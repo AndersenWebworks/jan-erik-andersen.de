@@ -19,6 +19,8 @@ export default {
     hub: { d: [[-8.85, 8.85, -2.05, -.55, 1.62, 2.4, .5]], n: [[-7.85, 7.85, -2.05, -.65, 1.98, 2.4, .5]] }
   },
   weg: { d: [[-10.9, -1.0, 0, 6]], n: [[-9.9, -1.0, 0, 6]] },
+  // Zeitplan (Regiebuch 3.8): je Gerät Fahrt und Halt A2 bis A5 (Bauzustand dazwischen wie bisher), Totale A6
+  zeit: { halt: { 1: [100, 170], 2: [210, 290], 3: [330, 430], 4: [470, 540] } },
   beats: [
     { zeigt: "onkologie", stop: 1, fest: true, punkt: { d: [-6.3, -.95], n: [-5.55, -1] } },
     { zeigt: "mindblossom", stop: 2, fest: true, punkt: { d: [-2.1, -.95], n: [-1.85, -1] } },

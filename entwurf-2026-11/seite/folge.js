@@ -1,7 +1,7 @@
 // Szenenfolge der durchgehenden Seite (entwurf-2026-11/seite/): Reihenfolge, Ausschnitte, Längen, Inseln und Faden je Szene.
-// Reihenfolge laut Seitentext (entwurf-2026-10-b-raumtext-2/index.html): Eröffnung, Gerwing, Leistungen (Betreuung, Modernisierung,
-// Shops, Schnittstellen mit WBG Pooling als Beleg, Gestaltung), Weitere Arbeit (Außerdem), Wie ich arbeite, Werdegang,
-// Zusammenarbeit (danach die Karte; Kontakt steht im Menü und in der Fußzeile). Eigenes Modul, damit die Prüfskripte dieselbe Folge rechnen wie die Seite.
+// Reihenfolge nach dem Regiebuch (werkzeug/storyboard/REGIEBUCH.md, Entscheidungen von Erik 27.10.2026): Eröffnung, dann Akt II dem Kernsatz folgend
+// (entwickeln: Gerwing, Shop; anbinden: Schnittstellen mit WBG Pooling; erhalten: Modernisierung, Betreuung), Gestaltung, Außerdem, Werdegang, Wie ich arbeite,
+// Zusammenarbeit mit der Kontaktkarte als Endbild. Eigenes Modul, damit die Prüfskripte dieselbe Folge rechnen wie die Seite.
 import eroeffnung from "./eroeffnung.js";
 import gerwing from "./gerwing.js";
 import betreuung from "./betreuung.js";
@@ -25,23 +25,26 @@ const RAW = [
     // Schlüssel bis zum Tablett (Lesestelle „faden“); danach Verfolgung
     keys: d => d.keys.slice(0, d.keys.findIndex(k => k.stop && k.stop === d.stops[2]) + 1) },
   { name: "gerwing", label: "Gerwing", short: "Gerwing", mod: gerwing },
-  { name: "betreuung", label: "Betreuung und Absicherung", short: "Betreuung", mod: betreuung },
-  { name: "modernisierung", label: "Modernisierung", short: "Modernisierung", mod: modernisierung },
   { name: "shop", label: "Shops und Shop-Wechsel", short: "Shops", mod: shop },
-  // Schnittstellen und WBG Pooling: eine durchgehende Szene (b 0 … 1), WBG Pooling als Beleg; #s=wbg zeigt auf die Lesestelle c (WBG-Satz). Scheitelinsel.
+  // Schnittstellen und WBG Pooling: eine durchgehende Szene (b 0 … 1), WBG Pooling als Beleg; #s=wbg zeigt auf die Lesestelle c (WBG-Satz)
   { name: "schnittstellen", label: "Schnittstellen und eigene Werkzeuge", short: "Schnittstellen", mod: schnittstellen,
     anchors: { wbg: d => d.keys.findIndex(k => k.stop && k.stop === d.names.c) } },
+  { name: "modernisierung", label: "Modernisierung", short: "Modernisierung", mod: modernisierung },
+  // Betreuung schließt Akt II (Scheitelinsel)
+  { name: "betreuung", label: "Betreuung und Absicherung", short: "Betreuung", mod: betreuung },
   { name: "gestaltung", label: "Gestaltung", short: "Gestaltung", optional: "./staffelei.js", pick: m => m.default },
   { name: "ausserdem", label: "Außerdem", short: "Außerdem", optional: "./platzhalter.js", pick: m => m.ausserdem },
-  // Abschluss ist ein Modul mit zwei Szenen auf einem langen Bogen: „Wie ich arbeite“ hier, „Zusammenarbeit“ am Schluss
+  { name: "werdegang", label: "Werdegang", short: "Werdegang", mod: werdegang },
+  // Abschluss ist ein Modul mit zwei Szenen auf einem langen Bogen: „Wie ich arbeite“ hier, „Zusammenarbeit“ mit der Kontaktkarte am Schluss
   { name: "arbeitsweise", label: "Wie ich arbeite", short: "Wie ich arbeite", mod: abschluss,
     keys: d => d.keys.slice(0, 7), bMax: .36, clip: [-1e5, 8.5, -1e5, 1e5] },
-  { name: "werdegang", label: "Werdegang", short: "Werdegang", mod: werdegang },
   { name: "agenturen", label: "Zusammenarbeit", short: "Zusammenarbeit", mod: abschluss,
     keys: d => [{ w: 0, b: .37 }, ...d.keys.slice(8)],
     clip: [8.5, 26, -1e5, 1e5],
     // kein Raster: die Lesestellen beginnen bei b .43, kurz nach dem Szenenanfang (b .37); Gerüst und Spur bleiben
-    grid: false }
+    grid: false,
+    // Ende der Seite: der Lauf endet als Schlusspunkt auf der Kontaktkarte (abschluss.js, dotEnd); #s=kontakt springt ans Ende
+    ende: true, anchors: { kontakt: "ende" } }
 ];
 
 // Zahlen (Länge, Insel, Türen, Rig-Werte, Lesestellen) aus der Stationstabelle (stationen.js)

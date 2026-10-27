@@ -15,6 +15,8 @@ export default {
   // dort klappen Pfosten und Brückenschürze bis z 2 vor, bevor der Punkt kommt; Gebührenstapel (Breitbild rechts vor dem Karton): der Punkt steigt 0,4 dahinter ab.
   // stW, rMin, a2 wie ausserdem: die Stationen ziehen den Lauf auf die Ebene; noGuide [3]: das Stück bis zur Lesestelle 3 (vom Regal zum Karton) gerade über die Brücke, ohne Umweg des Korridors
   faden: { stW: 150, rMin: 2.85, a2: .05, clear: .1, noGuide: [3], free: [[-4.05, 4.05, -1.35, .05, 1.45], [-4.1, 4.1, -.05, 2.1], [3.95, 5.5, .3, 1.1]], hub: [[-4.0, 4.0, -1.3, 0, 1.45, 1.6, 1.4]] },
+  // Zeitplan (Regiebuch 3.3): Schild S1, Regal baut sich und Satz 1 S2, Gebühren wachsen, dann Satz 2 und 3 S3, Pakete fahren S4 (der Punkt wartet dabei auf dem Karton), Totale S5
+  zeit: { halt: { 1: [60, 80], 2: [130, 200, 135], 3: [285, 500] }, b: [[0, 0], [20, .06], [60, .3], [80, .31], [130, .46], [135, .5], [200, .5], [240, .575], [280, .66], [380, .74], [500, .86], [560, 1]] },
   beats: [
     { zeigt: "ueberschrift", stop: 1 },
     { zeigt: "regal", stop: 2, fest: true, punkt: [-2.3, -.05] },

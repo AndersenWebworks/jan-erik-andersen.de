@@ -32,6 +32,8 @@ function routenSchreiben() {
     const r = {};
     if (Object.keys(stops).length) r.stops = stops;
     if (way.d.length || B.faden) r.faden = { ...(B.faden || {}), ...(way.d.length ? { way } : {}) };
+    // Zeitplan aus der Regie (Haltefenster und Bauzustand in vh, kern.js timelineZeit): unverändert durchgereicht
+    if (B.zeit) r.zeit = B.zeit;
     bisher[n] = r;
   }
   const zeilen = Object.keys(bisher).map(k => ` ${JSON.stringify(k)}: ${JSON.stringify(bisher[k])}`).join(",\n");
@@ -183,6 +185,8 @@ async function fotos(o, m) {
   await pg.close();
 }
 
+// --nur-route: nur kamera/routen.js schreiben (Route, Zeitplan), ohne Browser; die Kamera-Stützstellen bleiben (für Probeläufe des Zeitplans)
+if (flag("--nur-route")) { routenSchreiben(); console.log("kamera/routen.js geschrieben"); process.exit(0); }
 const t0 = Date.now(), o = await oeffnen();
 try {
   if (!flag("--nur-fotos")) {

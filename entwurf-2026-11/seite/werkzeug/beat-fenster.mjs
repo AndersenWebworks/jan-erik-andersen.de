@@ -30,6 +30,8 @@ export function fensterVon(b, stops, dots, R, n, m, bAuf = []) {
     const s = stops[b.stop - 1]; if (!s) throw new Error(`${n}: Lesestelle ${b.stop} gibt es nicht (${stops.length})`);
     let a = s.u0, e = s.u1;
     if (e - a < .004) { const hw = hw0 || .015; a -= hw; e += hw; }   // Lesestelle ohne Haltefenster (Eröffnung: Schlüsselfahrt)
+    // bisStop: eine Einstellung über mehrere Lesestellen (Werdegang: die frühen Stationen zusammen), das Fenster reicht bis zum Ende der Lesestelle bisStop
+    if (b.bisStop !== undefined) { const s2 = stops[b.bisStop - 1]; if (!s2) throw new Error(`${n}: Lesestelle ${b.bisStop} gibt es nicht (${stops.length})`); e = Math.max(e, s2.u1); }
     w = [a, e + (proM(b.nach, m) || 0)];
   } else if (proM(b.bei, m) !== undefined) {
     const hw = hw0 || .013, uc = uBei(proM(b.bei, m)); w = [uc - hw, uc + hw];

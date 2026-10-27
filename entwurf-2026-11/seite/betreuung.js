@@ -161,7 +161,7 @@ export default function (K) {
   const ck = K.box(R, CX0, CX0 + TW, CZ0, CZ0 - TD, TH, .24, .1, { col: CASE, fcol: FRONTC });
   K.onPanel(ck.fr, K.decal(Math.round(TW * 600), Math.round(TH * 600), clockFront, TW, TH, .31, .04), TW / 2, TH / 2, -1);
   // Satz 1 ganz auf der Uhr, Umbrüche nach Satzgliedern; Uhr höher und breiter für fünf Zeilen unter dem Zifferblatt
-  const T1 = K.print(["Zwischen dem Bekanntwerden", "einer Lücke in einem", "WordPress-Plugin und dem", "ersten Angriff vergehen", "oft nur Stunden."], .13, .4, { align: "center", lh: 1.18 });
+  const T1 = K.print(["Zwischen dem Bekanntwerden", "einer Lücke in einem", "WordPress-Plugin und dem", "ersten Angriff vergehen", "oft nur Stunden."], .13, .44, { align: "center", lh: 1.18 });
   K.onPanel(ck.fr, T1, TW / 2, .6, -1);
   // Zeiger: eigene Gruppe auf der Front (oben = Oberkante), drehen sich um die Mitte des Zifferblatts
   const hands = new THREE.Group(); K.add(hands);
@@ -189,7 +189,7 @@ export default function (K) {
   const cb = K.panel(cf, cf.uv(0, L), cf.uv(CW, L), [0, -1], .28, .07, -2 * AL, ko);
   K.rect(cb, 0, 0, CW, L, CALC, .5);
   // Satz 2 ganz auf dem Fuß der Vorderseite (höherer Fuß: die Blätter bedecken nur die oberen 1,3 von 2,3), vier Zeilen nach Satzgliedern
-  const T2 = K.print(["Ich halte Ihre Seite", "deshalb laufend aktuell", "und sehe regelmäßig nach,", "ob sie sauber läuft."], .14, .7, { align: "center", lh: 1.18 });
+  const T2 = K.print(["Ich halte Ihre Seite", "deshalb laufend aktuell", "und sehe regelmäßig nach,", "ob sie sauber läuft."], .14, .9, { align: "center", lh: 1.18 });
   K.onPanel(cf, T2, CW / 2, .5, 1, [0, -1]);
   F.part("blaetter", .5, .01);
   const NP = 6, PU0 = .1, PWc = CW - .2, PL = 1.3, PA = PI + 2 * AL - .06, PF0 = .75, PFS = .035, PFD = .05;
@@ -250,9 +250,10 @@ export default function (K) {
     // Bildlagen gerechnet (tmp/seite-pruefung/rechnen.mjs): Textträger ganz im Bild (x 0…W, y 64…H−70)
     // Uhr-Lesestelle: Bildschirm mit laufendem Update und Uhr zusammen im Bild (Text rechts), am Handy nur die Uhr
     // Folgefahrt (kern.js): frontal vor dem Text (Sehlinie senkrecht zur Fläche, tilt = Neigung der Fläche), Text bei (sx, sy) im Bild: Platz unten für den Punkt
-    t1: { prints: [T1], px: pxD, frontal: true, tilt: 3, sx: .3, sy: .3, b: .56, ntilt: 3, nsx: 0, nsy: .3 },
+    // Regiebuch (27.10.2026): Satz 1 erst nach dem Schild (b .42), während die Zeiger rasen; Satz 2 erst nach den Kalenderblättern (b .75 bis .94)
+    t1: { prints: [T1], px: pxD, frontal: true, tilt: 3, sx: .3, sy: .3, b: .46, ntilt: 3, nsx: 0, nsy: .3 },
     // Kalender: Update ist durch, Abstand mit Luft nach oben für die umschlagenden Blätter, Uhr ganz draußen
-    t2: { prints: [T2], px: pxD, frontal: true, tilt: 20, sx: .1, sy: .3, b: .86, ntilt: 20, nsx: 0, nsy: .3 }
+    t2: { prints: [T2], px: pxD, frontal: true, tilt: 20, sx: .1, sy: .3, b: .93, ntilt: 20, nsx: 0, nsy: .3 }
   };
   return {
     fov: 32, fovN: 44,

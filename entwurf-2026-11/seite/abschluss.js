@@ -185,7 +185,7 @@ export default function (K) {
     const place = (cd, x, y) => { cd.g.position.set(x, y, ZC); cd.pr.mesh.position.set(x, y + CHt / 2, ZC + FZ + .0125); };
     const cards = SATZ.map((ls, i) => {
       const cd = makeCard(CW, ls);
-      cd.app = .132 + .004 * i; cd.drop = .14 + .035 * i;
+      cd.app = .132 + .035 * i; cd.drop = .14 + .035 * i;   // Regiebuch (27.10.2026): Karte für Karte, je kurz vor ihrer Lesestelle (vorher alle drei bei b .132 bis .14)
       const ck = K.decal(128, 128, checkDraw, .34, .34, 0, .01);
       cd.ck = ck;
       return cd;
@@ -314,12 +314,18 @@ export default function (K) {
     const colH = sp => sp.cards.reduce((a, ls, i) => a + cardH(ls) + (i ? GAPB : 0), 0);
     const HDR = .9, FB0 = 2.45, BOTP = .25, FB1 = FB0 + HDR + Math.max(...SP.map(colH)) + BOTP;
     const COLW = 2.55, MARG = .5, BW2 = 3 * COLW + 2 * MARG, PO2 = .3, ZBd = z(-2.7);
+    // Kontaktkarte (Regiebuch, Entscheidung 6, 27.10.2026): rechts neben den drei Spalten auf derselben Tafel, die Tafel ist dafür um KW breiter (nach rechts, die Spalten bleiben,
+    // wo sie waren). Wortlaut und Daten aus dem Kontaktblatt der Seite (index.html), der rote Punkt setzt sich am Ende als Schlusspunkt hinter „geht“.
+    const KT1 = ["Schreiben Sie mir,"], KT2 = ["worum es geht"], KL = [["Mail: mail@andersen-webworks.de", "mailto:mail@andersen-webworks.de"], ["Telefon: +49 38733 270015", "tel:+4938733270015"], ["LinkedIn: andersen-erik", "https://www.linkedin.com/in/andersen-erik/"]];
+    const KE = N ? .2 : .27, KEL = N ? .125 : .11, KPAD = .2, kmw = Math.max(K.measure(KT1, { font: "marke" }).tw * KE, (K.measure(KT2, { font: "marke", italic: 1 }).tw + .3) * KE, ...KL.map(([t]) => K.measure([t]).tw * KEL));
+    const KCW = kmw + 2 * KPAD + .1, KW = KCW + .45, BW2K = BW2 + KW, KON = .70;
     F.part("tafel", .44, .06);
-    const bd = K.panel(R, [OX2 - BW2 / 2, ZBd], [OX2 + BW2 / 2, ZBd], [0, -1], .46, .05, Q, { over: .05 });
+    const bd = K.panel(R, [OX2 - BW2 / 2, ZBd], [OX2 - BW2 / 2 + BW2K, ZBd], [0, -1], .46, .05, Q, { over: .05 });
     K.P(bd, [[0, 0], [PO2, 0], [PO2, FB0], [0, FB0]], FRAMEC, [.5, .5, 0, .5]);
-    K.P(bd, [[BW2 - PO2, 0], [BW2, 0], [BW2, FB0], [BW2 - PO2, FB0]], FRAMEC, [.5, .5, 0, .5]);
-    K.P(bd, [[0, FB0], [BW2, FB0], [BW2, FB1], [0, FB1]], BOARD);
-    const colPrints = [], colTimes = [.52, .54, .56];
+    K.P(bd, [[BW2K - PO2, 0], [BW2K, 0], [BW2K, FB0], [BW2K - PO2, FB0]], FRAMEC, [.5, .5, 0, .5]);
+    K.P(bd, [[0, FB0], [BW2K, FB0], [BW2K, FB1], [0, FB1]], BOARD);
+    // Regiebuch (27.10.2026, Z2 bis Z5): Spaltenköpfe stehen mit der Tafel (b .52 bis .53), die Karten jeder Spalte erst kurz vor ihrer Lesestelle (c1 .585, c2 .625, c3 .665)
+    const colPrints = [], colTimes = [.52, .525, .53], cardTimes = [.565, .603, .643];
     SP.forEach((sp, ci) => {
       const uc = MARG + COLW * (ci + .5), ons = colTimes[ci];
       const hp = K.print([sp.h], .2, ons, { font: "marke" }); K.onPanel(bd, hp, uc, FB1 - .5, 1);
@@ -328,13 +334,31 @@ export default function (K) {
       sp.cards.forEach((ls, k) => {
         const h = cardH(ls);
         K.rect(bd, uc - CWb / 2, v - h, uc + CWb / 2, v, TILE, .5, .0008);
-        const pr = K.print(ls, E, ons + .006 * (k + 1), TT);
+        const pr = K.print(ls, E, cardTimes[ci] + .008 * k, TT);
         K.onPanel(bd, pr, uc, v - h / 2, 1);
         prs.push(pr); v -= h + GAPB;
       });
       colPrints.push(prs);
       carriers.push({ n: "tafel" + ci, nodes: [bd], prints: prs });
     });
+    // Kontaktkarte: oben bündig mit den Spaltenköpfen, Überschrift in der Marke (zweite Zeile kursiv wie im Kontaktblatt), darunter die drei Wege als Links
+    const ku = BW2 - MARG + .45 + KCW / 2, kTop = FB1 - .25, kh1 = 1.18 * KE, kgap = .14, klh = 1.5 * KEL, kH = 2 * KPAD + 2 * kh1 + kgap + .12 + KL.length * klh;
+    K.rect(bd, ku - KCW / 2, kTop - kH, ku + KCW / 2, kTop, TILE, .5, .0008);
+    const kx0 = ku - KCW / 2 + KPAD;
+    const kp1 = K.print(KT1, KE, KON, { font: "marke" }), kp2 = K.print(KT2, KE, KON + .004, { font: "marke", italic: 1 });
+    K.onPanel(bd, kp1, kx0 + kp1.w / 2 - kp1.t.padX * KE, kTop - KPAD - kh1 / 2, 1);
+    K.onPanel(bd, kp2, kx0 + kp2.w / 2 - kp2.t.padX * KE, kTop - KPAD - kh1 - kgap / 2 - kh1 / 2, 1);
+    const kLinks = KL.map(([t, href], i) => {
+      const pr = K.link(K.print([t], KEL, KON + .01 + .004 * i), href);
+      K.onPanel(bd, pr, kx0 + pr.w / 2 - pr.t.padX * KEL, kTop - KPAD - 2 * kh1 - kgap - .12 - klh * (i + .5), 1);
+      return pr;
+    });
+    const kontaktPrints = [kp1, kp2, ...kLinks];
+    carriers.push({ n: "kontakt", nodes: [bd], prints: kontaktPrints });
+    // Schlusspunkt: hinter „geht“ auf der Grundlinie, Größe und Abstand wie der Punkt hinter „Andersen.“ (wortmarke.js: Radius 0,085 em, Abstand 0,01 em).
+    // Szenenkoordinaten: die Tafel steht senkrecht bei z ZBd (Scharnier am Boden, v = Höhe), Vorderseite nach +z, u läuft nach rechts.
+    const DOTR = .085 * KE, kBase = kTop - KPAD - kh1 - kgap / 2 - kh1 / 2 - (kp2.h / 2 - kp2.t.bfb * KE);
+    const schluss = { x: OX2 - BW2 / 2 + kx0 + kp2.t.tw * KE + .01 * KE + DOTR, y: kBase + DOTR, z: ZBd + .02, r: DOTR };
 
     // Konstruktionsphase (seite/): Gerüst je Tischteil kurz vor dem Heben, Bleistiftspur (Zarge, Tafel und Monitore nur Eckmarken)
     F.geruest({ tags: ["tisch", "monitore"], t0: .365, t1: .4, du: .02, a: .5 });
@@ -346,6 +370,13 @@ export default function (K) {
     // Lesestellen: Spalte für Spalte von links nach rechts, gleiche Schriftgröße (e0), Kamera frontal
     const spalte = (i, b) => ({ prints: colPrints[i], e0: E, px: pxD, frontal: true, tilt: 6, ntilt: 6, sx: 0, sy: .25, nsy: .25, fit: .9, fitN: .95, b });
     stops.c1 = spalte(0, .585); stops.c2 = spalte(1, .625); stops.c3 = spalte(2, .665);
+    // Kontaktkarte: Endbild, frontal, Überschrift groß (der Punkt als Schlusspunkt hat die Größe des Punkts hinter „Andersen.“); ohne Station am Boden (ohneStation): der Lauf endet
+    // auf der Karte (dotEnd), das Fenster der Kamera legt die Beat-Datei fest
+    stops.k = { prints: kontaktPrints, e0: KE, px: 62, pxN: 30, frontal: true, tilt: 3, ntilt: 3, sx: 0, sy: 0, nsy: 0, fit: .62, fitN: .94, b: KON + .03, ohneStation: true };
+    // Endlage des Laufs (kern.js, dotEnd): der Punkt kommt von rechts vorn an die Tafel, klettert am rechten Rand neben der Karte hoch und läuft auf der Grundlinie nach links bis hinter „geht“
+    const xs = OX2 - BW2 / 2 + BW2K - .26, zf = ZBd + .025;
+    var dotEnd = { p: [xs, ZBd + .7], r: DOTR, tail: [V(xs, .02, ZBd + .3), V(xs, .03, zf + .03), V(xs, .6, zf), V(xs, schluss.y - .4, zf), V(xs - .08, schluss.y - .06, zf), V(xs - .3, schluss.y, zf), V(schluss.x + .25, schluss.y, schluss.z), V(schluss.x, schluss.y, schluss.z)],
+      kontaktBox: [[OX2 - BW2 / 2 + ku - KCW / 2, kTop - kH, ZBd - .05], [OX2 - BW2 / 2 + ku + KCW / 2, kTop, ZBd + .05]], schluss };
   }
 
   // ---------- Roter Faden: vor dem Tisch entlang, endet vor dem rechten Platz ----------
@@ -370,10 +401,12 @@ export default function (K) {
     { w: .8, stop: S.c2 },
     { w: .8, stop: S.c3 },
     // Schluss: die ganze Szene, Tafel und Plätze mit ihren Schreibtischdingen, bevor die Karte kommt
-    { w: .9, slow: 1, b: .70, ...orbit(V(OX2, 2.0, -.8), 24, 0, 20, 26, 38) }
+    { w: .9, slow: 1, b: .70, ...orbit(V(OX2, 2.0, -.8), 24, 0, 20, 26, 38) },
+    // Endbild: Kontaktkarte (bleibt bis zum Seitenende stehen)
+    { w: .9, stop: S.k }
   ];
   Object.entries(S).forEach(([k, v]) => { v.name = k; });
   // Raster (seite/) für „Wie ich arbeite“; „Zusammenarbeit“ setzt in der Szenenfolge ein eigenes Zeitfenster
   const grid = { step: .5, every: 5, a: .12, aM: .22, t0: .004, wave: .0025, d: .04, out: .05 }; // weg vor der ersten Lesestelle (t1, b .172)
-  return { fov: 32, fovN: 44, track: 1250, grid, stops: Object.values(S), keys, thread, carriers };
+  return { fov: 32, fovN: 44, track: 1250, grid, stops: Object.values(S), keys, thread, carriers, dotEnd };
 }

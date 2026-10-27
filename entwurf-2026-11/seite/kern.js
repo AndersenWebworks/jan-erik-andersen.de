@@ -869,7 +869,8 @@ export function seite(renderer, SEQ, opt = {}) {
     const stepOf = bq => { let bs = SB.steps[0]; for (const t of SB.steps) if (Math.abs(t.b - bq) < Math.abs(bs.b - bq)) bs = t; return bs; };
     const obsOne = bq => { const bs = stepOf(bq); return [...bs.list, ...SB.extra].filter(okBox); };
     const obsAllOf = bq => { const bs = stepOf(bq); return [...bs.list, ...SB.extra].filter(b => !b.isEmpty() && inClip(b) && b.max.y > .12 && (b.max.x - b.min.x) * (b.max.z - b.min.z) < 400); };
-    const seen = new Set(), stops = []; for (const k of I.def.keys) if (k.stop && !seen.has(k.stop)) { seen.add(k.stop); stops.push(k.stop); }
+    // ohneStation: Lesestelle ohne Station am Boden (Kontaktkarte: der Lauf endet auf der Karte, dotEnd); sie hält den Punkt nicht und hat kein Haltefenster im Zeitplan
+    const seen = new Set(), stops = []; for (const k of I.def.keys) if (k.stop && !seen.has(k.stop)) { seen.add(k.stop); if (!k.stop.ohneStation) stops.push(k.stop); }
     const obsUnion = obstaclesOf(I);
     const out = [];
     for (const s of stops) {
@@ -1059,7 +1060,9 @@ export function seite(renderer, SEQ, opt = {}) {
       for (const w of way) if ((w.k === i) || (i === st.length && w.k > st.length)) nodes.push({ p: w.p, w: w.w });
       if (i < st.length && !st[i].same) nodes.push({ p: st[i].p, w: pickN(f.stW) || LAY.ST_W, st: st[i] });
     }
-    const X = I.outL;
+    // Ende der Seite (cfg.ende, def.dotEnd: Kontaktkarte): der Lauf endet nicht am Ausgang der Insel, sondern vor der Karte (p, Laufrichtung −z) und klettert über tail (im Raum) auf sie
+    const dEnd = I.cfg.ende && def.dotEnd ? def.dotEnd : null;
+    const X = dEnd ? dEnd.p : I.outL;
     const start = def.dotStart ? def.dotStart.p : I.inL, t0 = def.dotStart ? def.dotStart.t : [0, -1];
     // Teilstücke zwischen den Knoten: Korridor um die Bauteile (beginnt nach dem geraden Eintritt und endet vor dem geraden Austritt), seine Ecken als weiche Leitpunkte
     const cl = (f.clear !== undefined ? f.clear : CLEAR * .6) + .1, all = [{ p: start }, ...nodes, { p: X }], full = [all[0]];
@@ -1093,6 +1096,12 @@ export function seite(renderer, SEQ, opt = {}) {
     if (def.lift) for (const q of pts) q.y = THREAD_Y + def.lift(q.x, q.z);
     // Ebenen im Bild (faden.hub, aus werkzeug/beats/*.mjs: [x0, x1, z0, z1, Höhe, Auslauf in x, Auslauf in z]): der Lauf steigt auf Tische, Regale, Ablagen und läuft dort, der Punkt steht im Motiv statt davor
     const hub = pickN(f.hub); if (hub && hub.length) for (const q of pts) { let hy = 0; for (const h of hub) { const dx = Math.max(h[0] - q.x, 0, q.x - h[1]), dz = Math.max(h[2] - q.z, 0, q.z - h[3]), sx = Math.max(0, 1 - dx / (h[5] || .01)), sz = Math.max(0, 1 - dz / (h[6] || .01)); hy = Math.max(hy, h[4] * (sx * sx * (3 - 2 * sx)) * (sz * sz * (3 - 2 * sz))); } q.y = Math.max(q.y, THREAD_Y + hy); }
+    // Ende auf der Karte: Punkte im Raum anhängen (nach Hub und Treppe, sie gelten so, wie sie stehen), gleichmäßig nachgetastet
+    if (dEnd && dEnd.tail && dEnd.tail.length) {
+      const tl0 = mkPoly([pts[pts.length - 1].clone(), ...dEnd.tail.map(q => q.clone())]), nT = Math.max(2, Math.round(tl0.len / .2));
+      for (let k = 1; k <= nT; k++) pts.push(tl0.at(tl0.len * k / nT));
+      I.tailS = tl0.len;
+    }
     const R = mkPoly(pts);
     R.minR = minRadiusOf(Pr); R.rUsed = R_USED;
     R.st = st;
@@ -1111,6 +1120,55 @@ export function seite(renderer, SEQ, opt = {}) {
   // Tempo des Punktes (Erik 23.10.2026: „gleiches Tempo je Scrollweg“): DOT_V Welteinheiten je vh, in Flügen genau, in den Szenen so, dass der Lauf die Länge der Szene füllt
   // (folge.js: Längen so gewählt, dass dort fast dasselbe Tempo herauskommt). An Lesestellen sinkt das Tempo weich auf SLOW_F (Schulter SLOW_SH Einheiten), dort steht die Kamera.
   const { DOT_V, SLOW_F, SLOW_SH, GROUP_GAP } = BAHN;               // stationen.js
+  // Dauer eines Flugs (vh) aus seiner Länge (makeSegments und Zeitplan der Szenen rechnen gleich)
+  const flyT = rl => Math.round(Math.min(rl / DOT_V, Math.max(BAHN.FLY_VH || 1e9, rl / (DOT_V * (BAHN.FLY_MAXF || 1)))));
+  // Zeitplan aus der Regie (27.10.2026, Regiebuch Abschnitt 5 „Wo die Zeiten heute liegen“, Punkte 1 und 2): zeit = { halt: { Lesestelle: [vh0, vh1] }, ansicht: [[vh0, vh1]],
+  // langsam: [[vh0, vh1]], b: [[vh, b]] } (Halt mit drittem Wert [vh0, vh1, vhText]: der Punkt steht ab vh0, sein Text erst ab vhText) in vh des Breitbilds ab Szenenanfang (hochkant mit der Szenenlänge skaliert). In jedem Haltefenster steht der Punkt an seiner
+  // Station (Lesestelle, Ansicht k.view, Langsamstelle def.slow), dazwischen fährt er weich an und ab (kubisch, an Halten Tempo 0, am Szenenrand das Tempo des Flugs, nie
+  // rückwärts); der Bauzustand folgt den Stützstellen b, an jedem Halt mindestens bis zum Bauzustand seines Textes (der Text steht, wenn der Punkt ankommt). Ohne Angabe
+  // für eine Lesestelle hält der Punkt dort nicht, ihr Fenster ist dann kurz um seine Vorbeifahrt (Kamera-Beats brauchen ein Fenster).
+  function timelineZeit(I, Z, an, slow, T) {
+    const R = I.route, L = R.len, def = I.def, k = T / ((I.cfg.len && I.cfg.len.d) || T), sc = v => v * k;
+    const holds = [], free = [];
+    let ti = 0, vi = 0;
+    for (const a of an) {
+      if (a.kind === "text") { ti++; const h = Z.halt && Z.halt[ti]; if (a.s === null) continue; if (h) { a.h0 = sc(h[0]); a.h1 = sc(h[1]); holds.push({ s: a.s, t0: a.h0, t1: a.h1, tb: h[2] !== undefined ? sc(h[2]) : a.h0, b0: a.b, b1: a.b }); } else free.push(a); }
+      else if (a.kind === "view") { const h = Z.ansicht && Z.ansicht[vi++]; if (h) { a.h0 = sc(h[0]); a.h1 = sc(h[1]); holds.push({ s: a.s, t0: a.h0, t1: a.h1, b0: a.b, b1: a.b1 }); } else free.push(a); }
+    }
+    slow.forEach((o, i) => { const h = Z.langsam && Z.langsam[i]; if (h) holds.push({ s: o.s, t0: sc(h[0]), t1: sc(h[1]), b0: o.b, b1: o.b }); });
+    holds.sort((p, q) => p.t0 - q.t0);
+    const endHold = I.cfg.ende && def.dotEnd ? (def.dotEnd.hold || 160) : 0;
+    const LA = layoutOf(), vIn = I.idx > 0 ? LA.rivers[I.idx].len / Math.max(1, flyT(LA.rivers[I.idx].len)) : DOT_V;
+    const vOut = endHold || I.idx + 1 >= INST.length ? 0 : LA.rivers[I.idx + 1].len / Math.max(1, flyT(LA.rivers[I.idx + 1].len));
+    // Stützpunkte (t, s, Tempo): Anfang, je Halt Ankunft und Abfahrt, Ende; s und t steigen
+    const P = [{ t: 0, s: 0, v: vIn }];
+    for (const h of holds) { const pv = P[P.length - 1], s = Math.max(pv.s, h.s), t0 = Math.max(pv.t + 1, h.t0); P.push({ t: t0, s, v: 0 }, { t: Math.max(t0 + 1, h.t1), s, v: 0 }); }
+    P.push({ t: Math.max(P[P.length - 1].t + 1, T - endHold), s: L, v: vOut });
+    const sOfT = t => {
+      if (t <= 0) return 0; if (t >= P[P.length - 1].t) return L;
+      let j = 0; while (j < P.length - 2 && P[j + 1].t <= t) j++;
+      const a = P[j], b = P[j + 1], h = b.t - a.t, d = b.s - a.s; if (d < 1e-9) return a.s;
+      const m0 = Math.min(a.v, 3 * d / h), m1 = Math.min(b.v, 3 * d / h), u = (t - a.t) / h, u2 = u * u, u3 = u2 * u;   // kubische Hermite-Kurve, monoton (Tempo höchstens das Dreifache des Mittels)
+      return clamp((2 * u3 - 3 * u2 + 1) * a.s + (u3 - 2 * u2 + u) * h * m0 + (-2 * u3 + 3 * u2) * b.s + (u3 - u2) * h * m1, a.s, b.s);
+    };
+    const NT = Math.ceil(T), tsS = new Float64Array(NT + 1); for (let t = 0; t <= NT; t++) tsS[t] = sOfT(t);
+    const tOfS = s => { if (s <= 0) return 0; if (s >= L) return P[P.length - 1].t; let lo = 0, hi = NT; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (tsS[m] < s) lo = m; else hi = m; } return lo + (s - tsS[lo]) / Math.max(1e-9, tsS[hi] - tsS[lo]); };
+    // Lesestellen ohne Halt: Fenster um die Vorbeifahrt
+    for (const a of free) { const tc = tOfS(a.s); a.h0 = Math.max(0, tc - 12); a.h1 = Math.min(T, tc + 12); }
+    // Bauzustand: Stützstellen aus der Regie, an jedem Halt mindestens der Bauzustand seines Textes
+    const kn = (Z.b || []).map(([v, b]) => [sc(v), b]);
+    if (!kn.length || kn[0][0] > 0) kn.unshift([0, I.b0]);
+    const bTab = t => { let j = 0; while (j < kn.length - 2 && kn[j + 1][0] <= t) j++; const a = kn[j], b = kn[Math.min(kn.length - 1, j + 1)]; return b[0] > a[0] ? a[1] + (b[1] - a[1]) * clamp((t - a[0]) / (b[0] - a[0]), 0, 1) : a[1]; };
+    const add = [];
+    for (const h of holds) { const tb = h.tb !== undefined ? h.tb : h.t0; add.push([tb, Math.max(bTab(tb), h.b0 || 0)], [h.t1, Math.max(bTab(h.t1), h.b1 || h.b0 || 0)]); }
+    kn.push(...add);
+    kn.sort((p, q) => p[0] - q[0]);
+    const kk = []; for (const q of kn) { const l = kk[kk.length - 1]; if (l && q[0] - l[0] < .5) l[1] = Math.max(l[1], q[1]); else kk.push(q.slice()); }
+    if (kk[kk.length - 1][0] < T - 1) kk.push([T, Math.max(kk[kk.length - 1][1], Z.bEnde !== undefined ? Z.bEnde : I.bMax)]);
+    for (let j = 1; j < kk.length; j++) kk[j][1] = Math.max(kk[j][1], kk[j - 1][1]);
+    const bP = pchip(kk.map(q => q[0]), kk.map(q => clamp(q[1], 0, I.bMax)));
+    return { lenNeed: T, T, Tpre: 0, preAn: null, tDot0: 0, tVis: 0, V0: L / Math.max(1, T - endHold), an, zones: [], zeit: true, plan: P, sAt: sOfT, tOfS, bAt: t => clamp(bP(t), 0, I.bMax), bIn: clamp(bP(0), 0, I.bMax), bEnd: clamp(bP(T), 0, I.bMax) };
+  }
   // Zeitplan der Szene (vh ab Szenenanfang): Lage des Punktes (sAt), Bauzustand (bAt), Lesestellen und Ansichten mit Haltefenster (an)
   function timeline(I) {
     const def = I.def, R = I.route, T = I.cfg.len[narrow ? "n" : "d"], keyed = !!I.cfg.keyed, an = [];
@@ -1120,6 +1178,8 @@ export function seite(renderer, SEQ, opt = {}) {
       else if (k.view) an.push({ kind: "view", ki, key: k, s: R.near(k.view.at[0], k.view.at[1]).s, hold: k.view.hold || 40, b: k.b, b1: k.view.b1 !== undefined ? k.view.b1 : k.b });
     });
     const slow = (def.slow || []).map(o => ({ kind: "slow", s: R.near(o.at[0], o.at[1]).s, b: o.b, f: o.f || .4 }));
+    // Zeitplan aus der Regie (cfg.zeit aus werkzeug/beats/<szene>.mjs über kamera/routen.js; Regiebuch, Abschnitt 5): Haltefenster und Bauzustand in vh statt aus Weg und Tempo
+    if (!keyed && I.cfg.zeit) return timelineZeit(I, I.cfg.zeit, an, slow, T);
     // Eröffnung: vorne der Schlüsselteil (Startbild, Podest, Aufbau, Tablett), danach läuft der Punkt vom Statuspunkt zum Ausgang
     let Tpre = 0, preAn = null;
     const dotAn = an.filter(a => !keyed && a.s !== null);
@@ -1151,6 +1211,8 @@ export function seite(renderer, SEQ, opt = {}) {
       for (const a of an.slice(0, -1)) { const u = a.ki < def.keys.length ? def.keys[a.ki].u : 0; a.h0 = a.h1 = Tpre * (def.pOfU ? def.pOfU(u) : u); }
       preAn = { T: Tpre };
     }
+    // Ende der Seite (dotEnd): der Punkt erreicht seinen Schlusspunkt endHold vh vor dem Ende und bleibt dort (Endbild)
+    if (I.cfg.ende && def.dotEnd) Tavail -= def.dotEnd.hold || 160;
     for (let it = 0; it < 40; it++) { const t = runT(V0); V0 = clamp(V0 * t / Tavail, DOT_V * .4, DOT_V * 3); }
     if (Math.abs(V0 / DOT_V - 1) > .12) console.warn("Punkttempo in", I.name, (V0 / DOT_V * 100).toFixed(0) + " % von DOT_V (Länge in stationen.js: " + Math.round(runT(DOT_V) + (T - Tavail)) + " vh)");
     // Zeit je Bogenlänge (Tabelle) und Umkehrung
@@ -1172,7 +1234,7 @@ export function seite(renderer, SEQ, opt = {}) {
       const NP = 60; for (let k = 1; k <= NP; k++) { const q = k / NP; kn.push([Tpre * q, clamp(def.bOfU(def.uOfP(q)), 0, 1)]); }
     }
     const evs = [];
-    for (const a of an) if (!keyed || a === an[an.length - 1]) evs.push({ t0: a.h0, t1: a.h1, b0: a.b, b1: a.kind === "view" ? a.b1 : a.b });
+    for (const a of an) if ((!keyed || a === an[an.length - 1]) && a.h0 !== undefined) evs.push({ t0: a.h0, t1: a.h1, b0: a.b, b1: a.kind === "view" ? a.b1 : a.b });
     for (const z of zones) if (z.slowOnly) { const o = slow.find(q => Math.abs(q.s - z.s) < .6); evs.push({ t0: z.t, t1: z.t, b0: o.b, b1: o.b }); }
     for (const o of slow) { const z = zones.find(q => !q.slowOnly && Math.abs(q.s - o.s) < .6); if (z && z.list.length) { const a = z.list[0]; evs.push({ t0: (a.h0 + a.h1) / 2, t1: (a.h0 + a.h1) / 2, b0: o.b, b1: o.b }); } }
     evs.sort((a, b) => a.t0 - b.t0);
@@ -1414,7 +1476,8 @@ export function seite(renderer, SEQ, opt = {}) {
   function makeSegments() {
     SEGS = []; let acc = 0; const LA = layoutOf();
     INST.forEach((I, i) => {
-      const L = I.cfg.len[narrow ? "n" : "d"], T = i ? Math.round(LA.rivers[i].len / DOT_V) : 0;
+      // Flug: Weg mit DOT_V, höchstens BAHN.FLY_VH vh, solange der Punkt dafür nicht schneller als FLY_MAXF · DOT_V läuft (Regiebuch: Anflüge rund 100 vh)
+      const L = I.cfg.len[narrow ? "n" : "d"], T = i ? flyT(LA.rivers[i].len) : 0;
       if (i) { SEGS.push({ kind: "t", i, v0: acc, v1: acc + T }); acc += T; }
       SEGS.push({ kind: "b", i, v0: acc, v1: acc + L }); acc += L;
     });
@@ -1429,7 +1492,7 @@ export function seite(renderer, SEQ, opt = {}) {
     const out = [];
     for (const I of INST) {
       out.push({ name: I.name, label: I.cfg.label, p: I.body.p0, main: true });
-      if (I.cfg.anchors) for (const [nm, ki] of Object.entries(I.cfg.anchors)) out.push({ name: nm, label: nm, p: null, inst: I, ki, main: true });
+      if (I.cfg.anchors) for (const [nm, ki] of Object.entries(I.cfg.anchors)) out.push(ki === "ende" ? { name: nm, label: nm, p: I.body.p1 - 1e-6, main: true } : { name: nm, label: nm, p: null, inst: I, ki, main: true });
     }
     return out;
   }
@@ -1971,7 +2034,14 @@ export function seite(renderer, SEQ, opt = {}) {
     if (vis) {
       own.curve.getPointAt(clamp(ownK, 0, 1), dot.position); if (dot.position.y < THREAD_Y) dot.position.y = THREAD_Y;
       dot.quaternion.copy(camera.quaternion);
-      const dd = camera.position.distanceTo(dot.position), rN = Math.max(.05, dd * .0065);
+      const dd = camera.position.distanceTo(dot.position);
+      let rN = Math.max(.05, dd * .0065);
+      // Schlusspunkt am Anfang (dotStart.r) und am Ende (dotEnd.r): dort hat der Punkt die Größe eines Satzzeichens im Text (Welt), dazwischen bleibt er gleich groß im Bild
+      if (own.kind === "route" && own.I.def) {
+        const D = own.I.def, sNow = ownK * own.I.route.len, Lr = own.I.route.len;
+        if (D.dotStart && D.dotStart.r) rN += (D.dotStart.r - rN) * (1 - smoother(sNow / 1.2));
+        if (own.I.cfg.ende && D.dotEnd && D.dotEnd.r) rN += (D.dotEnd.r - rN) * smoother(1 - (Lr - sNow) / 1.4);
+      }
       dot.scale.setScalar(rN); if (dot.userData.ring) dot.userData.ring.visible = false;
       // Tiefentest wie beim Faden (Bauteile verdecken den Punkt); die Scheibe steht senkrecht zum Blick und würde zur Hälfte im Boden stecken:
       // entlang des Sehstrahls um ihren Radius nach vorn (die Lage im Bild ändert sich dabei nicht), nie über die halbe Entfernung

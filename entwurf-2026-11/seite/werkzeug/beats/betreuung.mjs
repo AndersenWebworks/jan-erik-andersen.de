@@ -11,6 +11,8 @@ export default {
   faden: { stW: 100, a2: .05 },
   // Stationen auf einer Linie von links nach rechts (die Kurve kann keine scharfe Kehre an einer Station fahren); Wegpunkte hinter den Stationen wie in stationen.js
   weg: [[-1.5, 2.4, 0, 4], [12.2, 2.6, 2, 2], [11.6, -5, 2, 2]],
+  // Zeitplan (Regiebuch 3.6, verdichtet für den Auslauf): Schild und rasende Zeiger B2, Satz 1 B3, Balken und Haken B4, Kalenderblätter, dann Satz 2 B5
+  zeit: { halt: { 1: [140, 200, 140], 2: [290, 390, 360] }, b: [[0, 0], [30, .3], [50, .38], [70, .42], [140, .46], [200, .46], [220, .52], [280, .74], [290, .75], [355, .92], [360, .93]] },
   beats: [
     { zeigt: "uhr", stop: 1, fest: true, punkt: [3.65, 2.4] },
     { zeigt: "kalender", stop: 2, fest: true, punkt: [7.5, 2.4] }

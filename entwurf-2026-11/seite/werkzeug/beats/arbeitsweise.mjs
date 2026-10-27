@@ -19,6 +19,8 @@ export default {
   faden: { lane: false, stW: 60, rMin: 2.85, a2: .05, clear: .18, noGuide: [3, 4, 5, 6], free: [[-9.35, -3.05, -2.5, .8]] },
   weg: [[-10.9, 1.4, 1, 8]],
   // Titel hochkant ohne Punkt im Bild: der Punkt steht für die Titelkurve weit links, der Titel soll groß bleiben
+  // Zeitplan (Regiebuch 3.10): Titel AW1, Karte für Karte AW2 bis AW4, Prüfrahmen AW5, letzte Karte AW6, Fahrt zum Teamtisch AW7
+  zeit: { halt: { 1: [40, 70], 2: [100, 170], 3: [190, 260], 4: [280, 340], 5: [360, 450], 6: [480, 560] } },
   beats: [
     { zeigt: "titel", stop: 1, punkt: [-11.2, 6.2], blick: { el: 30 }, ohnePunkt: { n: true } },
     // Fokus (27.10.2026): die Sätze an Platz 1/2, Platz 3 und am Prüfrahmen erscheinen fast zugleich (b .112–.15, Lage aus werkzeug/fokus.mjs): Überblick über alle drei,

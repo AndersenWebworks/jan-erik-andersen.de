@@ -372,7 +372,8 @@ export default function (K) {
   const ST = steps.map(st => {
     const top = st.k === 8;
     // Kamera-Umbau 23.10.2026: frontal vor der Setzstufe (Schräge höchstens 15°), die Kamera steigt Stufe für Stufe mit; Bildlage wie bisher (Text oben, die Stufe darunter im Bild)
-    const s = { near: [XL - .16, Zf(st.k) - .12], nearR: .3, prints: st.prints, e0: ED, b: st.s + S, px: pxD, frontal: true, tilt: 7, ntilt: 7, yaw: -6 + (st.k - 1) * .8, sy: top ? .2 : syD, pxN: 22, nyaw: 0, nsy: top ? .25 : syN };
+    // at: feste Station auf der linken Textkante (27.10.2026: vorher nur near, der Lauf stieg schräg über die Texte der ersten Stufen)
+    const s = { near: [XL - .16, Zf(st.k) - .12], at: [XL - .16, Zf(st.k) - .12], nearR: .3, prints: st.prints, e0: ED, b: st.s + S, px: pxD, frontal: true, tilt: 7, ntilt: 7, yaw: -6 + (st.k - 1) * .8, sy: top ? .2 : syD, pxN: 22, nyaw: 0, nsy: top ? .25 : syN };
     s.sx = sxOf(s, false); s.nsx = sxOf(s, true);
     return s;
   });
@@ -397,7 +398,8 @@ export default function (K) {
       return 0;
     },
     // Lauf auf der linken Textkante (Szenenkoordinaten), nach jeder Lesestelle ein Wegpunkt; der Punkt steht an der Oberkante der jeweiligen Setzstufe
-    way: [[XL - .16, Z1 + 1.0, 1, 4]],
+    // zwei starke Wegpunkte vor der ersten Setzstufe: der Lauf kommt gerade auf der linken Textkante an und klettert dort, nie schräg über einen Text
+    way: [[XL - .16, Z1 + 1.6, 1, 40], [XL - .16, Z1 + .35, 1, 40]],
     free: [X0 - .6, X1 + .6, ZB - 1, Z1 + 2],
     stops: [SH, ...ST],
     keys: [

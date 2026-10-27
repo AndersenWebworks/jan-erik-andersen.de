@@ -19,8 +19,10 @@ export default {
   motive: M,
   // Fokus (27.10.2026): die Lettern „Modernisierung“ (Motiv titel) stehen schon im Anflug auf (b .007 wird vor u = 0 erreicht); ein Beat bei u ≥ 0 käme nach dem Ereignis,
   // im Anflug führt die Kamera der Punkt. Offen, kein Beat.
+  // Zeitplan (Regiebuch 3.5, Auslauf länger: der Ausgang liegt hinten): Röhre und Flachbildschirm M2, Blöcke wandern M3, Röhre legt sich M4, beide Sätze M5
+  zeit: { halt: { 1: [330, 395, 340] }, b: [[0, 0], [20, .08], [60, .25], [90, .4], [115, .46], [130, .47], [240, .78], [255, .795], [300, .93], [335, .935], [340, .965]] },
   beats: [
-    { zeigt: ["roehre", "flach"], u: [.12, .23], ohnePunkt: { n: true }, blick: { d: { az: 0, el: 24 }, n: { az: 0, el: 55 } } },   // hochkant steil von oben: Röhre (hinten) und Flachbildschirm (vorn) etwa gleich weit von der Kamera, die Röhre wirkt nicht mehr klein
+    { zeigt: ["roehre", "flach"], bei: .6, halb: .01, ab: .47, bis: .79, ohnePunkt: { n: true }, blick: { d: { az: 0, el: 24 }, n: { az: 0, el: 55 } } },   // hochkant steil von oben: Röhre (hinten) und Flachbildschirm (vorn) etwa gleich weit von der Kamera, die Röhre wirkt nicht mehr klein
     { zeigt: { d: ["text", "flach"], n: "text" }, stop: 1, blick: { d: { az: 0, el: 50 }, n: { az: 0, el: 55 } } }
   ]
 };

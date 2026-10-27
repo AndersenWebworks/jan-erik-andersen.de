@@ -12,6 +12,8 @@ export default {
   szene: "schnittstellen",
   motive: { d: M, n: M },
   blick: { az: 0, el: 12 },
+  // Zeitplan (Regiebuch 3.4): Titel SW1, Brett und Geräte SW2, Seite 1 SW3, ERP-Stecker und Adapter SW4, Seite 2 SW5, WBG-Teile SW6, Seite 3 SW7, Totale SW8
+  zeit: { halt: { 1: [50, 80], 2: [210, 280, 215], 3: [380, 440], 4: [600, 670] }, b: [[0, 0], [50, .06], [80, .09], [180, .245], [210, .3], [215, .345], [280, .35], [300, .375], [360, .5], [380, .575], [440, .58], [480, .7], [580, .93], [670, .995], [700, 1]] },
   beats: [
     { zeigt: "brett", stop: 1 },
     // Fokus (27.10.2026): Namensschilder der Geräte und Brett-Satz erscheinen zusammen (b .21–.27): Überblick über das Brett, danach der Satz
