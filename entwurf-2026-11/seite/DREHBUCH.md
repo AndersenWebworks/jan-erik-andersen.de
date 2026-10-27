@@ -18,6 +18,11 @@ Alle Einzelszenen aus `entwurf-2026-11/*/` laufen hier auf einer gemeinsamen Kam
 - Nächster Schritt: Mechanik für „über den Tisch laufen“, Kehren an Stationen und „Schilder mitnehmen“. Angefangen und nicht fertig auf dem Zweig `wip-punkt-mechanik` (Commit a2005fe: 3D-Untergrund `auf`, `kehre` in `kern.js`, `werkzeug/kamera-bauen.mjs`, `werkzeug/seite-anbindung.mjs`), ungeprüft und nicht in `entwuerfe-2026-10`. Vorher den Stand lesen, nicht blind übernehmen.
 - Live gegangen ist nichts. Push auf main nur über `weg-auf-main.sh` und mit Eriks ausdrücklichem Ja.
 
+### Kamera auf der Schiene (27.10.2026, Erik: „von vorn bis Ende EINE durchgehende Linie, quasi auf einer Linienschiene wie der Punkt“)
+
+- `buildRail` in `kern.js`: eine Ausgleichskurve für Ort und Blickpunkt über die ganze Seite statt Stücken je Szene mit Wechsel an der Szenengrenze. Rohdaten wie bisher (Verfolgung des Punktes, Stützstellen aus den Beats, Mindesthöhe, Nachführung); gebunden nur die Mitte jedes Lesefensters und die Schlüsselfahrt der Eröffnung. Vorher stand die Kamera in den Lesefenstern fast still und sprintete dazwischen (Tempo 0 → 0,3 Einheiten je vh in rund 40 vh), jetzt bremst sie an Lesestellen weich und gleitet durch. Anleitung und Gewichte: `werkzeug/README.md`, Abschnitt Schiene.
+- Gemessen (alle vh, 1440 × 900 und 390 × 844): Ruck (dritte Differenz) je Szene 2- bis 10-fach kleiner, Spitzen der Blickdrehung in modernisierung 0,138 → 0,026 °/vh², Höchsttempo in Szenen 0,30 → 0,22; Motiv in der Mitte jedes Lesefensters unverändert ganz im Bild, an den Fensterrändern (±75 %) wie zuvor teils im Rand. Punkt aus dem Bild: Breitbild wie zuvor, hochkant betreuung 1,8 → 4,7 % der Strecke (sonst gleich oder besser). Eröffnung (Schlüsselfahrt) unverändert.
+
 ## Aufbau
 
 - `index.html`: Marke N4 im Header, Navigation (Projekte, Leistungen, Kontakt), Vor/Zurück zu den Szenenanfängen, HTML-Vorbild mit Name und Unterzeile (steht sofort, bis die Lettern im 3D stehen). Ohne WebGL der ganze Seitentext mit Kontaktlinks.

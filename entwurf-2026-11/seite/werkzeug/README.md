@@ -33,6 +33,10 @@ export default {
 
 Die Eröffnung hat keine Stationen und keine Route (`beats/eroeffnung.mjs`, Route bleibt leer). Zeitfenster der Beats: `stop` mit `nach` (Verlängerung in u) bzw. `halb` (Lesestelle ohne Haltefenster: Fenster ± halb), `bei: b` (Fenster um den Zeitpunkt, an dem der Bauzustand b erreicht ist, ± `halb`) oder `u` von Hand. `u`, `halb`, `nach`, `bei`, `behalten` dürfen je Format `{ d: ..., n: ... }` stehen, `zeigt` auch. `ohneFoto: true` lässt das Probebild weg (Überblicke mit `behalten`). Da der Punkt dort bis zum Tablett unsichtbar am Statuspunkt steht, bekommen die Beats `ohnePunkt: true`.
 
+## Schiene (Kamera über die ganze Seite)
+
+Die Stützstellen aus `kamera/<szene>.js` sind seit 27.10.2026 Stützpunkte einer einzigen Kamerabahn über die ganze Seite (`buildRail` in `kern.js`): eine Ausgleichskurve (dritte Differenzen) durch die Rohstellung aller Szenen und Flüge, eng gebunden nur in der Mitte jedes Lesefensters (zwei gleiche Stützstellen eines Beats, innere 40 %) und in der Schlüsselfahrt der Eröffnung, sonst frei. Die Kamera gleitet so durch die Lesestellen (bremst weich, steht nicht), Wechsel zwischen zwei Lesestellen verteilen sich auf die ganze Zeit dazwischen, an Szenengrenzen gibt es keine Stückwechsel mehr. Danach: Mindesthöhe über Bauteilen, Nachführung des Punktes (Drehung geglättet). Gewichte zum Ausprobieren über die Adresse: `#rail_mitte=.4&rail_hold=1e-3&rail_body=1e-9&rail_fly=2e-8&rail_keepS=12`, `#rail=aus` zeigt die alte Stückspur. Die Probebilder dieses Werkzeugs zeigen die Mitte des Fensters, dort weicht die Schiene nicht ab.
+
 ## Ausgabe und Bilder
 
 Je Szene und Format: Stationen (Abstand des Fadens zur Station), je Beat Abstand L, Schriftgröße in Pixeln, Zeitfenster. Je Beat und Format ein Bild `_pruefung/motiv/<tag>-<szene>-<nr>-<motiv>-<d|n>.png` mit Zeile „motiv ganz im Bild / ABGESCHNITTEN“, freiem Rand in Prozent, Lage des Punkts und Abweichung Kamera-Ist/Soll (über die echte Kamera der Seite gemessen). Die Bilder sind Prüfmaterial, nicht committen.

@@ -1479,6 +1479,7 @@ export function seite(renderer, SEQ, opt = {}) {
   //   über RAMP_IN, Rückkehr in die Verfolgung über RAMP_OUT, nahe Lesestellen gehen ohne Zwischenstellung ineinander über (JOIN).
   // - Nachführung: steht der Punkt außerhalb von DOT_FRAME, dreht der Blick weich mit (Totzone, keine Wirkung, solange er im Rahmen steht).
   // - Glättung: Gaußfilter (SMOOTH_S vh) über Ort und Blickpunkt; das Startbild und die Schlüsselfahrt der Eröffnung bleiben unberührt.
+  // - Schiene (27.10.2026): aus den Stücken wird EINE Ausgleichskurve über die ganze Seite (buildRail, unten); die Stücke sind nur noch Rohdaten und Rückfall beim Laden.
   // Rig-Vorgaben: stationen.js (RIG)
   const RAMP_IN = RIG.rampIn, RAMP_OUT = RIG.rampOut, RAMP_MID = RIG.rampMid, JOIN = RIG.join, LAMBDA_T = RIG.lambda, SMOOTH_S = RIG.smooth, FIN_DEC = 70;
   const CHASE = RIG.chase, FOLLOW = RIG.follow, YAW_K = RIG.yawK, YAW_WIN = RIG.yawWin, DOT_FRAME = RIG.frame;
@@ -1623,6 +1624,9 @@ export function seite(renderer, SEQ, opt = {}) {
       if (hasB[k] && dotV[k]) keepDot(bc, bt, D.set(dotP[3 * k], dotP[3 * k + 1], dotP[3 * k + 2]), (1 - hkA[k]) * kv);
       cam[3 * k] = bc.x; cam[3 * k + 1] = bc.y; cam[3 * k + 2] = bc.z; tgt[3 * k] = bt.x; tgt[3 * k + 1] = bt.y; tgt[3 * k + 2] = bt.z;
     }
+    // Rohspur für die Schiene der ganzen Seite (buildRail): Ort, Blickpunkt, Mindesthöhe, Nachführung des Punktes (Gewicht und Lage)
+    const kd = new Float64Array(n); for (let k = 0; k < n; k++) { const v = a0 + k; kd[k] = hasB[k] && dotV[k] ? (1 - hkA[k]) * (I.cfg.keyed && v < I.body.v1 ? smoother((v - I.body.v0 - I.tl.tVis + 40) / 80) : 1) : 0; }
+    const raw = { cam: cam.slice(), tgt: tgt.slice(), need: ndS, kd, dot: dotP };
     // Glättung (Gauß, SMOOTH_S vh); ausgenommen die Schlüsselfahrt der Eröffnung (Startbild bleibt genau)
     const S = SMOOTH_S, R3 = Math.ceil(3 * S), ker = []; for (let j = -R3; j <= R3; j++) ker.push(Math.exp(-j * j / (2 * S * S)));
     const smooth = arr => { const out = new Float64Array(arr.length); for (let k = 0; k < n; k++) for (let c = 0; c < 3; c++) { let s = 0, ws = 0; for (let j = -R3; j <= R3; j++) { const q = k + j; if (q < 0 || q >= n) continue; s += arr[3 * q + c] * ker[j + R3]; ws += ker[j + R3]; } out[3 * k + c] = s / ws; } return out; };
@@ -1631,11 +1635,113 @@ export function seite(renderer, SEQ, opt = {}) {
       const v = a0 + k, m = smoother((v - keyedEnd) / (3 * S));
       for (let c = 0; c < 3; c++) { cam[3 * k + c] += (cS[3 * k + c] - cam[3 * k + c]) * m; tgt[3 * k + c] += (tS[3 * k + c] - tgt[3 * k + c]) * m; }
     }
-    CHUNKS[i] = { va, vb, a0, n, cam, tgt };
+    CHUNKS[i] = { va, vb, a0, n, cam, tgt, raw };
+    RAIL.dirty = true;
+  }
+  // ---------- Schiene: eine Kamerabahn über die ganze Seite (27.10.2026, Erik: „von vorn bis Ende EINE durchgehende Linie, wie auf einer Linienschiene“) ----------
+  // Die Stücke (computeChunk) liefern je vh die Rohstellung (Ort, Blickpunkt: Verfolgung des Punktes, Stützstellen aus den Beats, Mindesthöhe, Nachführung). Daraus wird
+  // EINE Ausgleichskurve über die ganze Seite gerechnet (wie der Lauf des Punktes, fair(): Σ|Δ³|² + a2·Σ|Δ²|² + Σ w·|x − Roh|²): keine Stückgrenzen, keine Knicke an
+  // Szenengrenzen, Ort und Blickpunkt ändern Tempo und Richtung stetig. Gewichte: Lesestellen der Beats (Stützstellen l = 1) und die Schlüsselfahrt der Eröffnung eng
+  // (Motiv ganz im Bild), Szene mittel, Flug weich. Danach: Mindesthöhe über Bauteilen (Kurve wird angehoben, nicht abgeschnitten) und Nachführung des Punktes (Drehung).
+  // Gilt für das zusammenhängende Anfangsstück gebauter Szenen; dahinter (noch ungebaut) die Stücke wie bisher.
+  const RAIL = { dirty: true, n: 0, v1: -1, cam: null, tgt: null };
+  const RAIL_W = (() => { const w = { hold: 1e-3, mitte: .4, mu: 0, pin: 50, body: 1e-9, fly: 2e-8, a2: 1e-5, keepS: 12 }; for (const k of Object.keys(w)) { const q = parseFloat(fq.get("rail_" + k)); if (isFinite(q)) w[k] = q; } return w; })();
+  const RAIL_KEEP = fq.get("rail_keep") !== "0", RAIL_AUS = fq.get("rail") === "aus";        // Prüfhilfe: #rail=aus zeigt die alte Stückspur
+  function railSolve(chs, w, a2, mu) {
+    // Bandmatrix (Breite 3) A = D3ᵀD3 + a2·D2ᵀD2 + D1ᵀ·diag(mu)·D1 + diag(w), rechte Seiten w·Roh je Kanal; Cholesky wie fair(). mu: Tempodämpfung (Lesestellen)
+    const n = w.length, B = 3, W = B + 1, A = new Float64Array(n * W);
+    const term = (r, ws, g) => { for (let a = 0; a < ws.length; a++) for (let b = 0; b <= a; b++) A[(r + a) * W + (a - b)] += g * ws[a] * ws[b]; };
+    for (let r = 0; r + 3 < n; r++) term(r, [-1, 3, -3, 1], 1);
+    if (a2) for (let r = 0; r + 2 < n; r++) term(r, [1, -2, 1], a2);
+    if (mu) for (let r = 0; r + 1 < n; r++) if (mu[r] > 0) term(r, [-1, 1], mu[r]);
+    for (let i = 0; i < n; i++) A[i * W] += w[i] + 1e-12;
+    for (let i = 0; i < n; i++) for (let k = Math.max(0, i - B); k <= i; k++) {
+      let s = A[i * W + (i - k)];
+      for (let l = Math.max(0, i - B); l < k; l++) s -= A[i * W + (i - l)] * A[k * W + (k - l)];
+      if (i === k) A[i * W] = Math.sqrt(Math.max(s, 1e-30)); else A[i * W + (i - k)] = s / A[k * W];
+    }
+    return chs.map(x => {
+      const y = new Float64Array(n);
+      for (let i = 0; i < n; i++) { let s = w[i] * x[i]; for (let k = Math.max(0, i - B); k < i; k++) s -= A[i * W + (i - k)] * y[k]; y[i] = s / A[i * W]; }
+      for (let i = n - 1; i >= 0; i--) { let s = y[i]; for (let k = i + 1; k <= Math.min(n - 1, i + B); k++) s -= A[k * W + (k - i)] * y[k]; y[i] = s / A[i * W]; }
+      return y;
+    });
+  }
+  function buildRail() {
+    RAIL.dirty = false; const t0 = performance.now();
+    let kc = 0; while (kc < INST.length && CHUNKS[kc]) kc++;
+    if (!kc) { RAIL.n = 0; RAIL.v1 = -1; return; }
+    const vEnd = kc === INST.length ? TOTAL : CHUNKS[kc - 1].vb, n = Math.floor(vEnd) + 1;
+    const own = v => { for (let i = kc - 1; i >= 0; i--) { const c = CHUNKS[i]; if (v >= c.va - 1e-6 && v <= c.vb + 1e-6) return c; } return CHUNKS[0]; };
+    const ch = [0, 1, 2, 3, 4, 5].map(() => new Float64Array(n)), need = new Float64Array(n), kd = new Float64Array(n), dot = new Float64Array(3 * n), w = new Float64Array(n), mu = new Float64Array(n);
+    for (let v = 0; v < n; v++) {
+      const C = own(v), k = clamp(v - C.a0, 0, C.n - 1), R = C.raw;
+      for (let q = 0; q < 3; q++) { ch[q][v] = R.cam[3 * k + q]; ch[3 + q][v] = R.tgt[3 * k + q]; dot[3 * v + q] = R.dot[3 * k + q]; }
+      need[v] = R.need[k]; kd[v] = R.kd[k];
+      w[v] = SEGS[segAtV(v)].kind === "t" ? RAIL_W.fly : RAIL_W.body;
+    }
+    // Lesestellen der Beats (zwei aufeinanderfolgende Stützstellen mit l = 1) und Schlüsselfahrt der Eröffnung: eng an der Rohstellung
+    for (let i = 0; i < kc; i++) {
+      const I = INST[i], K = kameraKurve(I), dat = I.cfg.kamera && I.cfg.kamera[narrow ? "n" : "d"];
+      if (I.cfg.keyed && I.tl) { const e = Math.min(n - 1, Math.floor(I.body.v0 + I.tl.an[I.tl.an.length - 1].h1)); for (let v = Math.max(0, Math.floor(I.body.v0)); v <= e; v++) w[v] = RAIL_W.pin; }
+      if (!K || !dat) continue;
+      // je Beat zwei gleiche Stützstellen (Haltefenster): in der Mitte eng, zum Rand hin weicher (die Kamera gleitet durch die Lesestelle, statt anzuhalten und loszusprinten)
+      const same = (a, b) => a.c.every((x, q) => x === b.c[q]) && a.t.every((x, q) => x === b.t[q]);
+      for (let j = 0; j + 1 < dat.length; j++) if (dat[j].l && dat[j + 1].l && same(dat[j], dat[j + 1])) {
+        const x0 = K.xs[j], x1 = K.xs[j + 1], hw = Math.max(1, (x1 - x0) / 2), xm = (x0 + x1) / 2, hc = Math.max(2, hw * RAIL_W.mitte);
+        for (let v = Math.max(0, Math.ceil(xm - hw)); v <= Math.min(n - 1, Math.floor(xm + hw)); v++) {
+          const e = Math.abs(v - xm), g = e < hc ? (1 - (e / hc) ** 2) ** 2 : 0, gm = (1 - (e / hw) ** 2) ** 2;
+          w[v] = Math.max(w[v], RAIL_W.hold * g + RAIL_W.body * (1 - g)); mu[v] = Math.max(mu[v], RAIL_W.mu * gm);
+        }
+      }
+    }
+    let S = railSolve(ch, w, RAIL_W.a2, mu);
+    // Mindesthöhe: wo die Kurve unter die nötige Höhe fällt, wird die Rohstellung dort angehoben und enger gebunden (Ort ganz, Blickpunkt halb), bis sie frei ist
+    const wy = Float64Array.from(w), cy = Float64Array.from(ch[1]), ty = Float64Array.from(ch[4]);
+    for (let it = 0; it < 6; it++) {
+      let bad = 0;
+      for (let v = 0; v < n; v++) { const d = need[v] + .02 - S[1][v]; if (d > 0) { bad++; cy[v] += d * 1.2; ty[v] += d * .6; wy[v] = Math.max(wy[v] * 4, RAIL_W.body * 10); } }
+      if (!bad) break;
+      const Y = railSolve([cy, ty], wy, RAIL_W.a2, mu); S[1] = Y[0]; S[4] = Y[1];
+    }
+    // Nachführung: steht der Punkt außerhalb seines Rahmens, dreht der Blick mit (keepDot wie in den Stücken). Die Drehung (Gier, Neigung) wird je vh bestimmt und
+    // selbst geglättet (Gauß, RAIL_W.keepS vh), erst dann angewandt: so bleibt der Blick stetig, auch wo keepDot springt (Punkt hinter der Kamera)
+    const cam = new Float64Array(3 * n), tgt = new Float64Array(3 * n), bc = V(), bt = V(), D = V(), dY = new Float64Array(n), dP = new Float64Array(n);
+    for (let v = 0; v < n; v++) { cam[3 * v] = S[0][v]; cam[3 * v + 1] = S[1][v]; cam[3 * v + 2] = S[2][v]; tgt[3 * v] = S[3][v]; tgt[3 * v + 1] = S[4][v]; tgt[3 * v + 2] = S[5][v]; }
+    const gs = RAIL_W.keepS, R3 = Math.ceil(3 * gs), ker = []; for (let j = -R3; j <= R3; j++) ker.push(Math.exp(-j * j / (2 * gs * gs)));
+    const gauss = a => { const o = new Float64Array(n); for (let v = 0; v < n; v++) { let s = 0, ws = 0; for (let j = -R3; j <= R3; j++) { const q = v + j; if (q < 0 || q >= n) continue; s += a[q] * ker[j + R3]; ws += ker[j + R3]; } o[v] = s / ws; } return o; };
+    for (let pass = 0; pass < (RAIL_KEEP ? 2 : 0); pass++) {
+      dY.fill(0); dP.fill(0);
+      for (let v = 0; v < n; v++) {
+        if (!(kd[v] > 0) || w[v] >= RAIL_W.pin) continue;
+        bc.fromArray(cam, 3 * v); bt.fromArray(tgt, 3 * v);
+        const d0 = _m0.subVectors(bt, bc), y0 = yawOf(d0), p0 = pitchOf(d0);
+        keepDot(bc, bt, D.set(dot[3 * v], dot[3 * v + 1], dot[3 * v + 2]), kd[v]);
+        const d1 = _m1.subVectors(bt, bc); dY[v] = wrapPi(yawOf(d1) - y0); dP[v] = pitchOf(d1) - p0;
+      }
+      const sY = gauss(dY), sP = gauss(dP);
+      for (let v = 0; v < n; v++) {
+        if (w[v] >= RAIL_W.pin || !(sY[v] || sP[v])) continue;
+        bc.fromArray(cam, 3 * v); bt.fromArray(tgt, 3 * v);
+        const d0 = _m0.subVectors(bt, bc), L = d0.length(); dirAng(yawOf(d0) + sY[v], pitchOf(d0) + sP[v], _m2); bt.copy(bc).addScaledVector(_m2, L);
+        tgt[3 * v] = bt.x; tgt[3 * v + 1] = bt.y; tgt[3 * v + 2] = bt.z;
+      }
+    }
+    Object.assign(RAIL, { n, v1: kc === INST.length ? TOTAL + 1 : n - 1, cam, tgt, ms: performance.now() - t0 });
   }
   // Stellung bei v aus der Spur (kubisch zwischen den Stützstellen je vh)
   const _q0 = V(), _q1 = V(), _q2 = V(), _q3 = V();
   function trackAt(v, cam, tgt) {
+    // neu rechnen erst, wenn alle Stücke da sind oder v nahe am Ende des fertigen Stücks liegt (beim Laden kommen die Szenen nacheinander; weiter vorn ändert sich nichts)
+    if (RAIL.dirty && !RAIL_AUS && (!RAIL.n || v > RAIL.v1 - 300 || CHUNKS.filter(Boolean).length === INST.length)) buildRail();
+    if (RAIL.n > 4 && v <= RAIL.v1) {
+      const N = RAIL.n, u = clamp(v, 0, N - 1.000001), k = Math.floor(u), f = u - k;
+      for (const [arr, out] of [[RAIL.cam, cam], [RAIL.tgt, tgt]]) {
+        _q0.fromArray(arr, 3 * Math.max(0, k - 1)); _q1.fromArray(arr, 3 * k); _q2.fromArray(arr, 3 * Math.min(N - 1, k + 1)); _q3.fromArray(arr, 3 * Math.min(N - 1, k + 2));
+        cr(_q0, _q1, _q2, _q3, f, out);
+      }
+      return true;
+    }
     let C = null;
     for (let i = CHUNKS.length - 1; i >= 0; i--) { const c = CHUNKS[i]; if (c && v >= c.va - 1e-6 && v <= c.vb + 1e-6) { C = c; break; } }
     if (!C) { for (const c of CHUNKS) if (c) { C = c; break; } }
@@ -2332,6 +2438,7 @@ export function seite(renderer, SEQ, opt = {}) {
     camTgt: () => _t,
     route: i => { const I = INST[i]; ensure(i); if (!I.route) return null; const R = I.route; return { pts: R.pts.map(p => [p.x, p.z]), len: R.len, st: (R.st || []).map(o => ({ p: o.p, s: o.s, d: o.d, how: o.how, c: o.stop.C.toArray() })), nodes: (R.nodes || []).map(n => n.p), obs: (R.obs || []).map(b => [b.min.x, b.max.x, b.min.z, b.max.z, b.max.y]), cell: I.cell, disc: I.disc, inL: I.inL, outL: I.outL, content: I.content, minR: R.minR.r, minAt: [R.pts[R.minR.at] ? R.pts[R.minR.at].x : 0, R.pts[R.minR.at] ? R.pts[R.minR.at].z : 0], tl: { T: I.tl.T, V0: I.tl.V0, Tpre: I.tl.Tpre, tDot0: I.tl.tDot0, bIn: I.tl.bIn, an: I.tl.an.map(a => ({ kind: a.kind, ki: a.ki, s: a.s, h0: a.h0, h1: a.h1, b: a.b })) } }; },
     chunk: i => CHUNKS[i] ? CHUNKS[i] : null,
+    rail: () => ({ n: RAIL.n, v1: RAIL.v1, ms: RAIL.ms, w: RAIL_W }),
     free(sceneName, camLocal, tgtLocal) { wake(); if (!sceneName) { FREE = null; return; } const I = INST.find(q => q.name === sceneName); FREE = { cam: V(...camLocal).applyMatrix4(I.M4), tgt: V(...tgtLocal).applyMatrix4(I.M4) }; },
     dot: v => { const D = V(), d = dotAt(clamp(v, 0, TOTAL), D); return d ? { p: D.toArray(), vis: d.vis, kind: d.kind } : null; },
     lay: () => { const L = layoutOf(); return { isl: L.isl.map(q => ({ C: q.C.toArray(), yaw: q.yaw, R: q.R, door: q.door, E: q.E.toArray(), X: q.X.toArray() })), rivers: L.rivers.map(r => r ? r.len : 0) }; },
