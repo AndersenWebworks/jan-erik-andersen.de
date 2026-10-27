@@ -16,6 +16,8 @@ export default {
       kern: { box: kernBox.d, text: .15 },
       aufbau: { box: [[-3.7, 0, -2.05], [7.3, 5.95, 7.95]] },
       monitor: { box: [[-.75, 3.2, -2.05], [2.75, 5.95, -1.78]], text: .1 },
+      // Tischplatte mit Monitor, Lampe, Tablett, Pflanze, Tasse, Tastatur, Maus (Lage aus schreibtisch.js)
+      tisch: { box: [[-3.6, 2.3, -2.05], [3.2, 5.95, 1.7]] },
       tablett: { box: [[-3.5, 2.3, -1.85], [-.5, 2.9, 1.35]], text: .1 }
     },
     n: {
@@ -24,14 +26,23 @@ export default {
       aufbau: { box: [[-2.7, 0, -2.05], [5.2, 5.6, 12.55]] },
       // hochkant trägt das Smartphone (Ständer x 1,9, z 1,0) den Text, der Monitor zeigt dort nur die Skizze der Website
       telefon: { box: [[1.45, 2.4, .85], [2.35, 3.72, 1.35]], text: .05 },
+      tisch: { box: [[-2.5, 2.3, -2.05], [2.4, 4.6, 1.55]] },
       tablett: { box: [[-2.45, 2.4, -.4], [-1.1, 2.6, 1.0]], text: .1 }
     }
   },
+  // Fokus (27.10.2026, Erik: „null fokus … wie zB beim tablet“): bisher zeigte das Monitor-Beat (bei .735) den längst fertigen Monitor genau, während auf dem Tablett
+  // geschrieben wurde (b .70–.83), und die Kamera kam erst nach dem Schreiben ans Tablett. Jetzt: Überblick nur bis zum Tisch (b ≈ .36), Tisch mit Monitor bzw. Telefon,
+  // solange Monitor fertig wird und Lampe, Tastatur, Maus, Tablett, Becher, Pflanze, Tasse entstehen (b .45–.60; hochkant das Telefon, b .45–.58), Tablett ab dem Anfahren des Stifts (b .665) über das ganze
+  // Schreiben bis zum Aufbruch des Punktes.
   beats: [
     { zeigt: "name", u: [0, .015], behalten: true, ohnePunkt: true, ohneFoto: true },
-    { zeigt: "kern", u: { d: [.0406, .0739], n: [.057, .0982] }, blick: { el: 2 }, ohnePunkt: true },
-    { zeigt: "aufbau", u: { d: [.095, .44], n: [.12, .43] }, behalten: true, ohnePunkt: true, ohneFoto: true },
-    { zeigt: { d: "monitor", n: "telefon" }, bei: .735, blick: { el: 5 }, ohnePunkt: true },
-    { zeigt: "tablett", stop: 3, nach: { d: .075, n: .08 }, blick: { el: 82 }, ohnePunkt: true }
-  ]
+    { zeigt: "kern", u: { d: [.0406, .0739], n: [.057, .0982] }, blick: { el: 2 }, ohnePunkt: true, vorlauf: false },
+    { zeigt: "aufbau", u: { d: [.095, .285], n: [.12, .285] }, behalten: true, ohnePunkt: true, ohneFoto: true },
+    { zeigt: "tisch", bei: .45, halb: .004, bis: .60, nur: "d", blick: { el: 20 }, ohnePunkt: true, vorlauf: false },
+    // hochkant trägt das Telefon die Website (Monitor zeigt nur die Skizze), im schmalen Tischbild stünde es klein am Rand: eigenes Bild wie bisher, solange die Tischdinge entstehen
+    { zeigt: "telefon", bei: .45, halb: .004, bis: .58, nur: "n", blick: { el: 5 }, ohnePunkt: true, vorlauf: false },
+    { zeigt: "tablett", stop: 3, ab: .665, nach: { d: .075, n: .08 }, blick: { el: 82 }, ohnePunkt: true }
+  ],
+  // nur Messlatte (fokus.mjs): Monitor bzw. Telefon muss im Tischbild im Fokus stehen
+  pruefen: [{ zeigt: { d: "monitor", n: "telefon" }, bei: .5, bis: { d: .6, n: .58 } }]
 };

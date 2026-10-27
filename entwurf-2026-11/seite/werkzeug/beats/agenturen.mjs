@@ -15,6 +15,8 @@ export default {
   weg: [[11.6, 5, 1, 2], [10.8, 1.12, 1, 30], [23.2, 1.12, 4, 30], [24.6, 2, 4, 2], [24.6, -9, 4, 2]],
   beats: [
     { zeigt: "titel", stop: 1 },
+    // Fokus (27.10.2026): Überschriften und Sätze aller drei Spalten erscheinen innerhalb von b .52–.59 (Lage aus werkzeug/fokus.mjs, u .248–.31): Überblick über die Tafel bis kurz vor die Lesestelle Erledigt (u von Hand: b steht dort fast still, .59 fiele erst ans Ende des Lesefensters), danach Spalte für Spalte
+    { zeigt: ["erledigt", "inarbeit", "naechstes"], u: [.24, .312], nur: "d", halten: true, ohnePunkt: true, vorlauf: false },   // hochkant nicht: drei Spalten nebeneinander, Schrift unter 8 px
     { zeigt: "erledigt", stop: 2, fest: true, punkt: [14.45, 1.12], ohnePunkt: true },
     { zeigt: "inarbeit", stop: 3, fest: true, punkt: [17, 1.12], ohnePunkt: true },
     { zeigt: "naechstes", stop: 4, fest: true, punkt: [19.55, 1.12], ohnePunkt: true }

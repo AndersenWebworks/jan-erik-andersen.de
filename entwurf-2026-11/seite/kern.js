@@ -1651,7 +1651,7 @@ export function seite(renderer, SEQ, opt = {}) {
   // (Motiv ganz im Bild), Szene mittel, Flug weich. Danach: Mindesthöhe über Bauteilen (Kurve wird angehoben, nicht abgeschnitten) und Nachführung des Punktes (Drehung).
   // Gilt für das zusammenhängende Anfangsstück gebauter Szenen; dahinter (noch ungebaut) die Stücke wie bisher.
   const RAIL = { dirty: true, n: 0, v1: -1, cam: null, tgt: null };
-  const RAIL_W = (() => { const w = { hold: 1e-3, mitte: .4, mu: 0, pin: 50, body: 1e-9, fly: 2e-8, a2: 1e-5, keepS: 12 }; for (const k of Object.keys(w)) { const q = parseFloat(fq.get("rail_" + k)); if (isFinite(q)) w[k] = q; } return w; })();
+  const RAIL_W = (() => { const w = { hold: 2e-5, kanteT: .3, kanteC: .6, mu: 0, pin: 50, body: 1e-9, fly: 2e-8, a2: 1e-5, keepS: 12 }; for (const k of Object.keys(w)) { const q = parseFloat(fq.get("rail_" + k)); if (isFinite(q)) w[k] = q; } return w; })();
   const RAIL_KEEP = fq.get("rail_keep") !== "0", RAIL_AUS = fq.get("rail") === "aus";        // Prüfhilfe: #rail=aus zeigt die alte Stückspur
   function railSolve(chs, w, a2, mu) {
     // Bandmatrix (Breite 3) A = D3ᵀD3 + a2·D2ᵀD2 + D1ᵀ·diag(mu)·D1 + diag(w), rechte Seiten w·Roh je Kanal; Cholesky wie fair(). mu: Tempodämpfung (Lesestellen)
@@ -1686,29 +1686,52 @@ export function seite(renderer, SEQ, opt = {}) {
       need[v] = R.need[k]; kd[v] = R.kd[k];
       w[v] = SEGS[segAtV(v)].kind === "t" ? RAIL_W.fly : RAIL_W.body;
     }
-    // Lesestellen der Beats (zwei aufeinanderfolgende Stützstellen mit l = 1) und Schlüsselfahrt der Eröffnung: eng an der Rohstellung
+    // Fokus (27.10.2026, Erik: „die kamera hat null fokus auf die orte wo grad was passiert“): bisher war nur die Mitte jedes Lesefensters gebunden (innere 40 %), an den
+    // Rändern zog die Ausgleichskurve die Kamera schon vom Motiv weg. Jetzt ist jedes Fenster ganz gebunden (Paar gleicher Stützstellen oder Kette h = 1 mit gleicher
+    // Weltstellung), der Blickpunkt (wT) eng bis kurz vor den Rand (kanteT), der Ort (wC) mit weicherem Rand (kanteC): die Kamera hat das Motiv in der Mitte, sobald das
+    // Ereignis beginnt, und gleitet erst zwischen den Fenstern. Die Schlüsselfahrt der Eröffnung bleibt ganz gebunden (pin).
+    const wC = Float64Array.from(w), wT = Float64Array.from(w), FEN = [];
     for (let i = 0; i < kc; i++) {
       const I = INST[i], K = kameraKurve(I), dat = I.cfg.kamera && I.cfg.kamera[narrow ? "n" : "d"];
-      if (I.cfg.keyed && I.tl) { const e = Math.min(n - 1, Math.floor(I.body.v0 + I.tl.an[I.tl.an.length - 1].h1)); for (let v = Math.max(0, Math.floor(I.body.v0)); v <= e; v++) w[v] = RAIL_W.pin; }
+      // Eröffnung: fest nur Startbild, Podest und Kernsatz (bis zum Ende des ersten Lesefensters der Stützstellen); Tisch und Tablett binden wie alle Fenster, damit die Schiene
+      // den Weg dazwischen glätten kann (vorher bis zum Tablett fest, die Fahrt Tisch–Tablett liefe sonst ungeglättet)
+      if (I.cfg.keyed && I.tl) {
+        let e = Math.floor(I.body.v0 + I.tl.an[I.tl.an.length - 1].h1);
+        if (K && dat) { const j = dat.findIndex((k, q) => q + 1 < dat.length && k.l && dat[q + 1].l); if (j >= 0) e = Math.min(e, Math.ceil(K.xs[j + 1])); }
+        for (let v = Math.max(0, Math.floor(I.body.v0)); v <= Math.min(n - 1, e); v++) wC[v] = wT[v] = RAIL_W.pin;
+      }
       if (!K || !dat) continue;
-      // je Beat zwei gleiche Stützstellen (Haltefenster): in der Mitte eng, zum Rand hin weicher (die Kamera gleitet durch die Lesestelle, statt anzuhalten und loszusprinten)
       const same = (a, b) => a.c.every((x, q) => x === b.c[q]) && a.t.every((x, q) => x === b.t[q]);
-      for (let j = 0; j + 1 < dat.length; j++) if (dat[j].l && dat[j + 1].l && same(dat[j], dat[j + 1])) {
-        const x0 = K.xs[j], x1 = K.xs[j + 1], hw = Math.max(1, (x1 - x0) / 2), xm = (x0 + x1) / 2, hc = Math.max(2, hw * RAIL_W.mitte);
-        for (let v = Math.max(0, Math.ceil(xm - hw)); v <= Math.min(n - 1, Math.floor(xm + hw)); v++) {
-          const e = Math.abs(v - xm), g = e < hc ? (1 - (e / hc) ** 2) ** 2 : 0, gm = (1 - (e / hw) ** 2) ** 2;
-          w[v] = Math.max(w[v], RAIL_W.hold * g + RAIL_W.body * (1 - g)); mu[v] = Math.max(mu[v], RAIL_W.mu * gm);
-        }
+      // gebunden: zwei gleiche Stützstellen eines Beats (Paar) oder zwei Glieder derselben Kette (h = Nummer des Beats)
+      const chain = j => dat[j].l && dat[j + 1].l && dat[j].h && dat[j].h === dat[j + 1].h;
+      const bound = j => (dat[j].l && dat[j + 1].l && same(dat[j], dat[j + 1])) || chain(j);
+      for (let j = 0; j + 1 < dat.length; j++) {
+        if (!bound(j)) continue;
+        let j1 = j; if (chain(j)) while (j1 + 2 < dat.length && chain(j1 + 1)) j1++;      // Kette: ein Fenster über alle Glieder
+        FEN.push([K.xs[j], K.xs[j1 + 1]]);
+        j = j1;
       }
     }
-    let S = railSolve(ch, w, RAIL_W.a2, mu);
+    // Blickpunkt: im ganzen Fenster gebunden, davor und danach weicher Auslauf über kanteT der halben Fensterbreite (höchstens die halbe Lücke zum Nachbarfenster): die Kamera
+    // schaut schon aufs Motiv, wenn das Ereignis beginnt. Ort: im Fenster mit weichem Rand über kanteC (gleitet an den Rändern, das Motiv bleibt über den Blick in der Mitte).
+    FEN.sort((a, b) => a[0] - b[0]);
+    FEN.forEach(([x0, x1], k) => {
+      const hw = Math.max(1, (x1 - x0) / 2), gv = k ? x0 - FEN[k - 1][1] : 1e9, gn = k + 1 < FEN.length ? FEN[k + 1][0] - x1 : 1e9;
+      const rTa = Math.max(0, Math.min(Math.max(2, hw * RAIL_W.kanteT), gv / 2)), rTb = Math.max(0, Math.min(Math.max(2, hw * RAIL_W.kanteT), gn / 2)), rC = Math.max(2, hw * RAIL_W.kanteC);
+      for (let v = Math.max(0, Math.floor(x0 - rTa)); v <= Math.min(n - 1, Math.ceil(x1 + rTb)); v++) {
+        const gT = v < x0 ? (rTa ? smoother(1 - (x0 - v) / rTa) : 0) : v > x1 ? (rTb ? smoother(1 - (v - x1) / rTb) : 0) : 1;
+        const gC = v < x0 || v > x1 ? 0 : smoother(Math.min(v - x0, x1 - v) / rC), gm = v < x0 || v > x1 ? 0 : (1 - ((v - (x0 + x1) / 2) / hw) ** 2) ** 2;
+        wT[v] = Math.max(wT[v], RAIL_W.hold * gT + RAIL_W.body * (1 - gT)); wC[v] = Math.max(wC[v], RAIL_W.hold * gC + RAIL_W.body * (1 - gC)); mu[v] = Math.max(mu[v], RAIL_W.mu * gm);
+      }
+    });
+    let S = [...railSolve(ch.slice(0, 3), wC, RAIL_W.a2, mu), ...railSolve(ch.slice(3), wT, RAIL_W.a2, mu)];
     // Mindesthöhe: wo die Kurve unter die nötige Höhe fällt, wird die Rohstellung dort angehoben und enger gebunden (Ort ganz, Blickpunkt halb), bis sie frei ist
-    const wy = Float64Array.from(w), cy = Float64Array.from(ch[1]), ty = Float64Array.from(ch[4]);
+    const wy = Float64Array.from(wC), wty = Float64Array.from(wT), cy = Float64Array.from(ch[1]), ty = Float64Array.from(ch[4]);
     for (let it = 0; it < 6; it++) {
       let bad = 0;
-      for (let v = 0; v < n; v++) { const d = need[v] + .02 - S[1][v]; if (d > 0) { bad++; cy[v] += d * 1.2; ty[v] += d * .6; wy[v] = Math.max(wy[v] * 4, RAIL_W.body * 10); } }
+      for (let v = 0; v < n; v++) { const d = need[v] + .02 - S[1][v]; if (d > 0) { bad++; cy[v] += d * 1.2; ty[v] += d * .6; wy[v] = Math.max(wy[v] * 4, RAIL_W.body * 10); wty[v] = Math.max(wty[v], wy[v]); } }
       if (!bad) break;
-      const Y = railSolve([cy, ty], wy, RAIL_W.a2, mu); S[1] = Y[0]; S[4] = Y[1];
+      S[1] = railSolve([cy], wy, RAIL_W.a2, mu)[0]; S[4] = railSolve([ty], wty, RAIL_W.a2, mu)[0];
     }
     // Nachführung: steht der Punkt außerhalb seines Rahmens, dreht der Blick mit (keepDot wie in den Stücken). Die Drehung (Gier, Neigung) wird je vh bestimmt und
     // selbst geglättet (Gauß, RAIL_W.keepS vh), erst dann angewandt: so bleibt der Blick stetig, auch wo keepDot springt (Punkt hinter der Kamera)
@@ -1719,7 +1742,7 @@ export function seite(renderer, SEQ, opt = {}) {
     for (let pass = 0; pass < (RAIL_KEEP ? 2 : 0); pass++) {
       dY.fill(0); dP.fill(0);
       for (let v = 0; v < n; v++) {
-        if (!(kd[v] > 0) || w[v] >= RAIL_W.pin) continue;
+        if (!(kd[v] > 0) || wT[v] >= RAIL_W.pin) continue;
         bc.fromArray(cam, 3 * v); bt.fromArray(tgt, 3 * v);
         const d0 = _m0.subVectors(bt, bc), y0 = yawOf(d0), p0 = pitchOf(d0);
         keepDot(bc, bt, D.set(dot[3 * v], dot[3 * v + 1], dot[3 * v + 2]), kd[v]);
@@ -1727,7 +1750,7 @@ export function seite(renderer, SEQ, opt = {}) {
       }
       const sY = gauss(dY), sP = gauss(dP);
       for (let v = 0; v < n; v++) {
-        if (w[v] >= RAIL_W.pin || !(sY[v] || sP[v])) continue;
+        if (wT[v] >= RAIL_W.pin || !(sY[v] || sP[v])) continue;
         bc.fromArray(cam, 3 * v); bt.fromArray(tgt, 3 * v);
         const d0 = _m0.subVectors(bt, bc), L = d0.length(); dirAng(yawOf(d0) + sY[v], pitchOf(d0) + sP[v], _m2); bt.copy(bc).addScaledVector(_m2, L);
         tgt[3 * v] = bt.x; tgt[3 * v + 1] = bt.y; tgt[3 * v + 2] = bt.z;

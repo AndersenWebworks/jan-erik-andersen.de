@@ -37,6 +37,8 @@ export async function oeffnen(port = 8953) {
       await pg.waitForTimeout(800);
       return pg;
     },
+    // leere Seite im selben Browser (Kontaktbogen u. Ä.)
+    leer: viewport => b.newPage({ viewport }),
     async zu() { await b.close(); srv.close(); }
   };
 }

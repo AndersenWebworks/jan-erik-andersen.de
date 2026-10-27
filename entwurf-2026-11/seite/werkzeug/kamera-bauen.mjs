@@ -8,6 +8,7 @@ import { pathToFileURL } from "node:url";
 import { stuetzstellen } from "./kamera-kern.mjs";
 import { oeffnen, messen, foto, FORMATE, SEITE } from "./seite-anbindung.mjs";
 import { rahmenVon, ecken, zeigtIn, punktIn, proM, fensterVon } from "./beat-fenster.mjs";
+import { ereignisseSeite, gruppiereTexte, gruppiereBewegung } from "./ereignisse.mjs";
 
 const args = process.argv.slice(2), flag = n => args.includes(n), opt = (n, d) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : d; };
 const pos = args.filter((a, i) => !a.startsWith("--") && args[i - 1] !== "--tag" && args[i - 1] !== "--modus");
@@ -37,6 +38,48 @@ function routenSchreiben() {
   fs.writeFileSync(datei, "// ERZEUGT von werkzeug/kamera-bauen.mjs aus werkzeug/beats/*.mjs, nicht von Hand ändern.\n// Route des Punktes je Szene (Lesestelle Nr. -> Wunschlage near [x, z]; Wegpunkte faden.way [x, z, nach-k-Lesestellen, Gewicht]); stationen.js mischt sie über die Grundwerte.\nexport const ROUTEN = {\n" + zeilen + "\n};\n");
 }
 
+// ---- 1b. Ereignis-Vorlauf (27.10.2026, Erik: „die kamera hat null fokus auf die orte wo grad was passiert oder text erscheint“). Texte, die erscheinen, und Teile, die sich
+// bewegen (ereignisse.mjs, gleiche Suche wie die Messlatte fokus.mjs), gehören zu dem Beat, in dessen Motiv sie liegen. Beginnt ein Ereignis vor dem Fenster seines Beats
+// (Text erscheint, bevor die Kamera da ist), rückt der Anfang des Fensters bis kurz vor das Ereignis, höchstens bis hinter das Fenster des vorigen Beats; liegt es nach dem
+// letzten Fenster seines Motivs (Pakete fahren nach dem Lesen ins Regal), reicht das Ende bis dahin. Beat-Felder: vorlauf: false (Beat bleibt), Szene: ereignisse: false.
+const VOR = { lead: .008, gap: .014, max: .15 };
+async function vorlauf(pg, n, m, B, beats, me, R) {
+  const E = await ereignisseSeite(pg, n, 400), A = me.bAuf, len = me.v1 - me.v0;
+  const uVonB = bb => { const i = A.findIndex(q => q.b >= bb - 1e-9); if (i < 1) return null; const p = A[i - 1], q = A[i]; return p.u + (q.u - p.u) * (bb - p.b) / Math.max(1e-9, q.b - p.b); };
+  const evs = [];
+  for (const g of gruppiereTexte(E.texts)) evs.push({ art: "Text", lab: g.lab, b: [g.s, g.f], box: g.box });
+  for (const g of gruppiereBewegung(E.runs)) evs.push({ art: "Bewegung", lab: `${g.n} Teile`, b: [g.s, g.e], box: g.box });
+  const ord = beats.map((b, i) => ({ b, i, B: B.beats[i] })).filter(q => !q.b.behalten && !q.b.aus && q.B.vorlauf !== false).sort((p, q) => p.b.u[0] - q.b.u[0]);
+  const alle = beats.filter(b => !b.behalten && !b.aus).map(b => b.u.slice()).sort((p, q) => p[0] - q[0]);
+  // Motivbox im Rahmen (rechts, hoch, voraus) je Beat
+  const mb = new Map(ord.map(q => { const P = q.b.punkte; return [q, [0, 1, 2].map(k => [Math.min(...P.map(p => p[k])), Math.max(...P.map(p => p[k]))])]; }));
+  const ext = new Map(ord.map(q => [q, q.b.u.slice()])), frei = [];
+  for (const ev of evs) {
+    const us = uVonB(ev.b[0]), ue = uVonB(ev.b[1]); if (us === null || ue === null || us < 0 || us > 1.05) continue;
+    const c = R.rahW([(ev.box[0] + ev.box[3]) / 2, (ev.box[1] + ev.box[4]) / 2, (ev.box[2] + ev.box[5]) / 2]), gr = Math.max(ev.box[3] - ev.box[0], ev.box[4] - ev.box[1], ev.box[5] - ev.box[2]);
+    const in_ = q => { const M = mb.get(q), dm = Math.max(...M.map(r => r[1] - r[0])); return c[0] >= M[0][0] - .3 && c[0] <= M[0][1] + .3 && c[2] >= M[2][0] - .3 && c[2] <= M[2][1] + .3 && c[1] >= M[1][0] - .3 && c[1] <= M[1][1] + .5 && gr <= 1.2 * dm + 1; };
+    const kand = ord.filter(in_);
+    if (!kand.length) { frei.push(`${ev.art} ${ev.lab} b ${ev.b.map(x => x.toFixed(3)).join("–")}`); continue; }
+    if (kand.some(q => q.b.u[0] <= us + 1e-6 && q.b.u[1] >= us)) continue;                 // schon im Fenster seines Motivs
+    const nach = kand.find(q => q.b.u[0] > us), vor = [...kand].reverse().find(q => q.b.u[1] < us);
+    if (nach) {
+      // Ende der Fenster davor; ein Fenster, das in den Kandidaten hineinreicht (Überblick ohne Vorlauf), zählt bis zu dessen Anfang
+      const davor = alle.filter(w => w[0] < nach.b.u[0] - 1e-6).reduce((a, w) => Math.max(a, Math.min(w[1], nach.b.u[0])), -1);
+      if (us > davor) { const e = ext.get(nach); e[0] = Math.max(Math.min(e[0], us - VOR.lead), davor + VOR.gap, nach.b.u[0] - VOR.max, 0); continue; }
+    }
+    if (vor) {
+      const danach = alle.filter(w => w[1] > vor.b.u[1] + 1e-6).reduce((a, w) => Math.min(a, Math.max(w[0], vor.b.u[1])), 9);
+      if (ue < danach) { const e = ext.get(vor); e[1] = Math.min(Math.max(e[1], ue + VOR.lead), danach - VOR.gap, vor.b.u[1] + VOR.max); continue; }
+    }
+    frei.push(`${ev.art} ${ev.lab} b ${ev.b.map(x => x.toFixed(3)).join("–")} (zwischen anderen Fenstern)`);
+  }
+  for (const [q, e] of ext) if (e[0] < q.b.u[0] - 1e-4 || e[1] > q.b.u[1] + 1e-4) {
+    console.log(`${n} ${m} Vorlauf ${q.b.name}: u ${q.b.u.map(x => x.toFixed(3)).join("–")} → ${e.map(x => x.toFixed(3)).join("–")} (${Math.round((q.b.u[0] - e[0]) * len)} vh davor, ${Math.round((e[1] - q.b.u[1]) * len)} vh danach)`);
+    q.b.uKern = q.b.u; q.b.u = e;
+  }
+  if (frei.length) console.log(`${n} ${m} Ereignisse ohne Beat (kein Motiv, das sie zeigt): ${frei.length}\n  ` + frei.slice(0, 12).join("\n  "));
+}
+
 // ---- 2. Kamera rechnen (je Bildformat eine Messung der Seite)
 const kameras = {}, berichte = [];
 async function rechnen(o, m) {
@@ -50,16 +93,17 @@ async function rechnen(o, m) {
     const beats = B.beats.map(b => {
       const z = zeigtIn(b, m), pts = [];
       let text = 0;
-      for (const k of z) { const MO = B.motive.d ? B.motive[m] : B.motive, mo = MO[k]; if (!mo) throw new Error(`${n}: Motiv "${k}" fehlt`); pts.push(...ecken(mo.box).map(R.lok)); text = Math.max(text, mo.text || 0); }
+      if (!(b.nur && b.nur !== m)) for (const k of z) { const MO = B.motive.d ? B.motive[m] : B.motive, mo = MO[k]; if (!mo) throw new Error(`${n}: Motiv "${k}" fehlt`); pts.push(...ecken(mo.box).map(R.lok)); text = Math.max(text, mo.text || 0); }
       const bl = b.blick || {}, ba = bl[m] || bl, bb = B.blick || {}, bm = bb[m] || bb;
-      return { name: z.join("+"), punkte: pts, u: fensterVon(b, stops, dots, R, n, m, me.bAuf), az: ba.az ?? bm.az ?? 0, el: ba.el ?? bm.el ?? 12, text, behalten: proM(b.behalten, m), ohnePunkt: b.ohnePunkt && (b.ohnePunkt === true || b.ohnePunkt[m]) };
+      return { name: z.join("+"), aus: !!(b.nur && b.nur !== m), halt: b.stop !== undefined || b.halten === true, punkte: pts, u: fensterVon(b, stops, dots, R, n, m, me.bAuf), az: ba.az ?? bm.az ?? 0, el: ba.el ?? bm.el ?? 12, text, behalten: proM(b.behalten, m), ohnePunkt: b.ohnePunkt && (b.ohnePunkt === true || b.ohnePunkt[m]) };
     });
+    if (B.ereignisse !== false) await vorlauf(pg, n, m, B, beats, me, R);
     // überlappende Haltefenster (nahe Lesestellen gehen ineinander über) in der Mitte der Überlappung trennen
-    const ord = beats.filter(b => !b.behalten).sort((a, b) => a.u[0] - b.u[0]);
+    const ord = beats.filter(b => !b.behalten && !b.aus).sort((a, b) => a.u[0] - b.u[0]);
     for (let i = 1; i < ord.length; i++) { const p = ord[i - 1], q = ord[i]; if (q.u[0] < p.u[1] + .012) { const mid = (Math.max(q.u[0], p.u[0] + .02) + Math.min(p.u[1], q.u[1])) / 2; p.u = [p.u[0], Math.max(p.u[0] + .01, mid - .006)]; q.u = [Math.max(mid + .006, p.u[1] + .012), Math.max(q.u[1], mid + .02)]; } }
     (kameras[n] ||= { fenster: {} }).ende = { ...(kameras[n].ende || {}), [m]: { v: me.v0 + Math.max(...ord.map(b => b.u[1])) * (me.v1 - me.v0), alle: me.alle } };
     const altDat = (await import(pathToFileURL(path.join(SEITE, "kamera", n + ".js")).href + "?t=" + Date.now())).default[m];
-    const erg = stuetzstellen(beats, fmt, punktBei, altDat);
+    const erg = stuetzstellen(beats.filter(b => !b.aus), fmt, punktBei, altDat);
     (kameras[n] ||= { fenster: {} })[m] = erg.keys;
     kameras[n].fenster[m] = beats.map(b => b.u);
     berichte.push({ szene: n, modus: m, info: erg.info.map(x => ({ ...x, u: beats.find(b => b.name === x.name).u.map(v => +v.toFixed(3)) })) });
@@ -89,7 +133,7 @@ async function nachbarnAnpassen() {
 }
 
 // ---- 3. Kamera schreiben (Kopfkommentar der Datei bleibt)
-const fmtKey = k => `{ u: ${k.u}, c: [${k.c.join(", ")}], t: [${k.t.join(", ")}]${k.l ? ", l: 1" : ""}${k.o ? ", o: 1" : ""} }`;
+const fmtKey = k => `{ u: ${k.u}, c: [${k.c.join(", ")}], t: [${k.t.join(", ")}]${k.l ? ", l: 1" : ""}${k.h ? `, h: ${k.h}` : ""}${k.o ? ", o: 1" : ""} }`;
 function kameraSchreiben(n) {
   const f = path.join(SEITE, "kamera", n + ".js"), alt = fs.readFileSync(f, "utf8"), kopf = alt.slice(0, alt.indexOf("export default"));
   const neuerKopf = kopf.includes("ERZEUGT") ? kopf : kopf + `// ERZEUGT von werkzeug/kamera-bauen.mjs aus werkzeug/beats/${n}.mjs: die Lesestellen-Stützstellen (l = 1) entstehen aus den Beats, Handänderungen dort gehen beim nächsten Lauf verloren.\n`;
@@ -114,7 +158,7 @@ async function fotos(o, m) {
     const dots = me.dot.filter(d => d.p).map(d => ({ u: d.u, p: R.rahW(d.p) }));
     for (let i = 0; i < B.beats.length; i++) {
       const b = B.beats[i], z = zeigtIn(b, m);
-      if (b.ohneFoto) continue;
+      if (b.ohneFoto || (b.nur && b.nur !== m)) continue;
       const u = (kameras[n] && kameras[n].fenster[m] && kameras[n].fenster[m][i]) || fensterVon(b, stops, dots, R, n, m, me.bAuf), um = (u[0] + u[1]) / 2;
       const welt = []; for (const k of z) welt.push(...ecken((B.motive.d ? B.motive[m] : B.motive)[k].box).map(P => R.welt(P)));
       const fn = `${tag}-${n}-${String(i + 1).padStart(2, "0")}-${z.join("+")}-${m}.png`;

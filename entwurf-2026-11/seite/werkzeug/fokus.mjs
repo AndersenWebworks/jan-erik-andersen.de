@@ -3,7 +3,7 @@
 // Je Ereignis über sein Zeitfenster: im Bild (ganz im nutzbaren Fenster), nahe der Mitte (Mitte der Bildfläche des Ereignisses in den mittleren 50 % je Achse),
 // groß genug (Text: Schrifthöhe e ≥ 14 px; Motiv und Bewegung: ≥ 25 % der Bildhöhe oder -breite). Dazu Ruck der Kamera je Szene (dritte Differenz je vh) und Punkt im Bild.
 // Aufruf im Seitenordner: node werkzeug/fokus.mjs [szene,szene|alle] [--modus dn] [--var neu,alt] [--tag vorher] [--alle-zeilen]
-//   var: neu = Seite wie sie ist, alt = #rail=aus (Stückspur vor der Schiene). Ergebnis: Tabelle in der Konsole, Rohdaten _pruefung/fokus/<tag>-<var>-<d|n>.json
+//   var: neu = Seite wie sie ist, alt = #rail=aus (Stückspur vor der Schiene), h:<hash> = Seite mit Prüfhilfen der Adresse (z. B. h:rail_kanteT=.1&rail_kanteC=.5). Ergebnis: Tabelle in der Konsole, Rohdaten _pruefung/fokus/<tag>-<var>-<d|n>.json
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -74,7 +74,7 @@ async function laufen() {
       const fmt = FORMATE[m], W = fmt.rand, win = { x0: -1 + 2 * W.l / fmt.width, x1: 1 - 2 * W.r / fmt.width, y0: -1 + 2 * W.u / fmt.height, y1: 1 - 2 * W.o / fmt.height };   // nutzbares Fenster (Kopf und Fuß frei) wie kamera-bauen
       let ereig = null;
       for (const va of VARS) {
-        const pg = await o.seite(m, va === "alt" ? "rail=aus" : "");
+        const pg = await o.seite(m, va === "alt" ? "rail=aus" : va.startsWith("h:") ? va.slice(2) : "");
         const K = await kameraSpur(pg);
         if (!ereig) {
           ereig = {};
@@ -88,9 +88,16 @@ async function laufen() {
               const B = (await import(pathToFileURL(bf).href)).default, me = await messen(pg, n, 240), R = rahmenVon(me), stops = me.stops.slice().sort((a, b) => a.u0 - b.u0);
               const dots = me.dot.filter(d => d.p).map(d => ({ u: d.u, p: R.rahW(d.p) })), len = me.v1 - me.v0;
               B.beats.forEach((b, i) => {
+                if (b.nur && b.nur !== m) return;
                 const z = zeigtIn(b, m), u = fensterVon(b, stops, dots, R, n, m, me.bAuf), um = (u[0] + u[1]) / 2, hw = (u[1] - u[0]) * .3;
                 const pts = []; for (const k of z) pts.push(...ecken(motiveIn(B, m)[k].box).map(R.welt));
                 liste.push({ art: b.stop !== undefined ? "Lesestelle" : "Beat", lab: `${i + 1} ${z.join("+")}`, v: [Math.round(me.v0 + (um - hw) * len), Math.round(me.v0 + (um + hw) * len)], pts });
+              });
+              // nur zur Messung: Motive, die in einem Fenster im Fokus stehen müssen, ohne eigenes Beat (pruefen in der Beat-Datei, ganzes Fenster)
+              (B.pruefen || []).forEach(b => {
+                const z = zeigtIn(b, m), u = fensterVon(b, stops, dots, R, n, m, me.bAuf), pts = [];
+                for (const k of z) pts.push(...ecken(motiveIn(B, m)[k].box).map(R.welt));
+                liste.push({ art: "Beat", lab: `Prüfmotiv ${z.join("+")}`, v: [Math.round(me.v0 + u[0] * len), Math.round(me.v0 + u[1] * len)], pts });
               });
             }
             const E = await ereignisseSeite(pg, n, 500);
@@ -121,20 +128,21 @@ async function laufen() {
           }
           // Ruck: dritte Differenz von Ort und Blickpunkt je vh über Anflug und Szene; Tempo; Drehung des Blicks (zweite Differenz von Gier und Neigung, Grad je vh²)
           const a = Math.max(3, Math.floor(sz.va)), z = Math.min(K.sc.length - 1, Math.floor(sz.v1));
-          let j2 = 0, jmax = 0, jt2 = 0, jtmax = 0, vmax = 0, rmax = 0, cnt = 0, dotIn = 0, dotN = 0;
+          let j2 = 0, jmax = 0, jt2 = 0, jtmax = 0, vmax = 0, rmax = 0, cnt = 0, dotIn = 0, dotN = 0, vAt = 0, jAt = 0;
           const P = (arr, v, q) => arr[3 * v + q], ang = v => { const f = nrm(sub(K.tgt.slice(3 * v, 3 * v + 3), K.cam.slice(3 * v, 3 * v + 3))); return [Math.atan2(f[0], -f[2]), Math.asin(f[1])]; };
           for (let v = a; v <= z; v++) {
             let s = 0, st = 0, sp = 0; for (let q = 0; q < 3; q++) { const d3 = P(K.cam, v, q) - 3 * P(K.cam, v - 1, q) + 3 * P(K.cam, v - 2, q) - P(K.cam, v - 3, q), dt3 = P(K.tgt, v, q) - 3 * P(K.tgt, v - 1, q) + 3 * P(K.tgt, v - 2, q) - P(K.tgt, v - 3, q), d1 = P(K.cam, v, q) - P(K.cam, v - 1, q); s += d3 * d3; st += dt3 * dt3; sp += d1 * d1; }
-            j2 += s; jt2 += st; jmax = Math.max(jmax, Math.sqrt(s)); jtmax = Math.max(jtmax, Math.sqrt(st)); vmax = Math.max(vmax, Math.sqrt(sp)); cnt++;
+            j2 += s; jt2 += st; if (Math.sqrt(s) > jmax) jAt = v; jmax = Math.max(jmax, Math.sqrt(s)); jtmax = Math.max(jtmax, Math.sqrt(st)); if (Math.sqrt(sp) > vmax) vAt = v; vmax = Math.max(vmax, Math.sqrt(sp)); cnt++;
             const A0 = ang(v), A1 = ang(v - 1), A2 = ang(v - 2), wr = x => { x = (x + Math.PI) % (2 * Math.PI); if (x < 0) x += 2 * Math.PI; return x - Math.PI; };
             rmax = Math.max(rmax, Math.hypot(wr(A0[0] - 2 * A1[0] + A2[0]), A0[1] - 2 * A1[1] + A2[1]) * 180 / Math.PI);
             if (v >= sz.v0 && K.dot[v]) { dotN++; const pp = projektor(K, v, fmt)(K.dot[v]); if (pp && pp[0] > win.x0 && pp[0] < win.x1 && pp[1] > win.y0 && pp[1] < win.y1) dotIn++; }
           }
-          res[n] = { zeilen, ruck: { rms: +(Math.sqrt(j2 / cnt) * 1e3).toFixed(2), max: +(jmax * 1e3).toFixed(2), zielRms: +(Math.sqrt(jt2 / cnt) * 1e3).toFixed(2), zielMax: +(jtmax * 1e3).toFixed(2), tempoMax: +vmax.toFixed(3), drehMax: +rmax.toFixed(3) }, punktAusBild: dotN ? +(100 * (1 - dotIn / dotN)).toFixed(1) : null };
+          res[n] = { zeilen, ruck: { rms: +(Math.sqrt(j2 / cnt) * 1e3).toFixed(2), max: +(jmax * 1e3).toFixed(2), zielRms: +(Math.sqrt(jt2 / cnt) * 1e3).toFixed(2), zielMax: +(jtmax * 1e3).toFixed(2), tempoMax: +vmax.toFixed(3), tempoBeiP: +(vAt / K.T).toFixed(4), ruckBeiP: +(jAt / K.T).toFixed(4), drehMax: +rmax.toFixed(3) }, punktAusBild: dotN ? +(100 * (1 - dotIn / dotN)).toFixed(1) : null };
         }
         await pg.close();
-        ergebnis[`${va}-${m}`] = res;
-        fs.writeFileSync(path.join(OUTD, `${TAG}-${va}-${m}.json`), JSON.stringify({ rail: K.rail, res }, null, 1));
+        const vn = va.replace(/[^a-z0-9.=_-]+/gi, "_");
+        ergebnis[`${vn}-${m}`] = res;
+        fs.writeFileSync(path.join(OUTD, `${TAG}-${vn}-${m}.json`), JSON.stringify({ rail: K.rail, res }, null, 1));
       }
     }
   } finally { await o.zu(); }

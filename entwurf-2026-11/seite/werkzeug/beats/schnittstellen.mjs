@@ -3,6 +3,8 @@
 const M = {
   brett: { box: [[-5.7, -.3, 6.3], [-.3, 1.6, 6.9]] },
   halle1: { box: [[2, 0, 5.8], [6.3, 2.4, 7.2]] },
+  // Brett mit den drei Geräten und ihren Namensschildern (CRM x ≈ .4, ERP x ≈ 3.8, Bewerbermanagement x ≈ 7.2 bei z 0) bis zur Zarge mit dem Brett-Satz (z 6,1 bis 7)
+  geraete: { box: [[-.6, 0, -1.6], [8.7, 2.4, 7.1]] },
   halle2: { box: [[6.2, 0, 5.8], [10.5, 2.4, 7.2]] },
   halle3: { box: [[10.4, 0, 5.8], [14.8, 2.4, 7.2]] }
 };
@@ -12,6 +14,8 @@ export default {
   blick: { az: 0, el: 12 },
   beats: [
     { zeigt: "brett", stop: 1 },
+    // Fokus (27.10.2026): Namensschilder der Geräte und Brett-Satz erscheinen zusammen (b .21–.27): Überblick über das Brett, danach der Satz
+    { zeigt: "geraete", bei: .205, halb: .006, bis: .275, nur: "d", halten: true, vorlauf: false },   // hochkant nicht: das ganze Brett ist 9 Einheiten breit, Sprung zum Satz zu hart
     { zeigt: "halle1", stop: 2 },
     { zeigt: "halle2", stop: 3 },
     { zeigt: "halle3", stop: 4 }

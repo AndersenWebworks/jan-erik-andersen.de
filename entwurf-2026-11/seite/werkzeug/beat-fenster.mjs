@@ -19,24 +19,27 @@ export const proM = (v, m) => v && !Array.isArray(v) && typeof v === "object" ? 
 // Motivtabelle eines Formats
 export const motiveIn = (B, m) => B.motive.d ? B.motive[m] : B.motive;
 
-// Zeitfenster eines Beats: u von Hand | Lesestelle (stop; ohne Haltefenster ±halb, nach = Verlängerung) | Bauzustand (bei: b, ± halb; bis: b verlängert das Fenster bis zu diesem
-// Bauzustand) | nächste Annäherung des Punktes an punkt
+// Zeitfenster eines Beats: u von Hand | Lesestelle (stop; ohne Haltefenster ±halb, nach = Verlängerung) | Bauzustand (bei: b, ± halb) | nächste Annäherung des Punktes an punkt.
+// Danach (alle Arten außer u): ab: b setzt den Beginn auf den Bauzustand b, bis: b das Ende (Fenster über ein Ereignis legen, z. B. das Schreiben auf dem Tablett).
 export function fensterVon(b, stops, dots, R, n, m, bAuf = []) {
   const u = proM(b.u, m), hw0 = proM(b.halb, m);
   if (u) return u;
   const uBei = bb => { const i = bAuf.findIndex(q => q.b >= bb); if (i < 1) throw new Error(`${n}: Bauzustand ${bb} wird nicht erreicht`); const p = bAuf[i - 1], q = bAuf[i]; return p.u + (q.u - p.u) * (bb - p.b) / Math.max(1e-9, q.b - p.b); };
+  let w;
   if (b.stop !== undefined) {
     const s = stops[b.stop - 1]; if (!s) throw new Error(`${n}: Lesestelle ${b.stop} gibt es nicht (${stops.length})`);
     let a = s.u0, e = s.u1;
     if (e - a < .004) { const hw = hw0 || .015; a -= hw; e += hw; }   // Lesestelle ohne Haltefenster (Eröffnung: Schlüsselfahrt)
-    return [a, e + (proM(b.nach, m) || 0)];
+    w = [a, e + (proM(b.nach, m) || 0)];
+  } else if (proM(b.bei, m) !== undefined) {
+    const hw = hw0 || .013, uc = uBei(proM(b.bei, m)); w = [uc - hw, uc + hw];
+  } else {
+    const pp = punktIn(b, m), P = R.lok([pp[0], 0, pp[1]]); let best = 1e9, bu = .5;
+    for (const d of dots) { if (d.u < 0 || d.u > 1) continue; const dd = Math.hypot(d.p[0] - P[0], d.p[2] - P[2]); if (dd < best) { best = dd; bu = d.u; } }
+    const hw = hw0 || .035; w = [bu - hw, bu + hw];
   }
-  const bei = proM(b.bei, m);
-  if (bei !== undefined) {
-    const hw = hw0 || .013, uc = uBei(bei), bis = proM(b.bis, m);
-    return [uc - hw, bis !== undefined ? uBei(bis) + hw : uc + hw];
-  }
-  const pp = punktIn(b, m), P = R.lok([pp[0], 0, pp[1]]); let best = 1e9, bu = .5;
-  for (const d of dots) { if (d.u < 0 || d.u > 1) continue; const dd = Math.hypot(d.p[0] - P[0], d.p[2] - P[2]); if (dd < best) { best = dd; bu = d.u; } }
-  const hw = hw0 || .035; return [bu - hw, bu + hw];
+  const ab = proM(b.ab, m), bis = proM(b.bis, m);
+  if (ab !== undefined) w[0] = uBei(ab);
+  if (bis !== undefined) w[1] = uBei(bis);
+  return w;
 }

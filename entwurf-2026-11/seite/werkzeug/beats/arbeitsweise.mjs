@@ -21,6 +21,9 @@ export default {
   // Titel hochkant ohne Punkt im Bild: der Punkt steht für die Titelkurve weit links, der Titel soll groß bleiben
   beats: [
     { zeigt: "titel", stop: 1, punkt: [-11.2, 6.2], blick: { el: 30 }, ohnePunkt: { n: true } },
+    // Fokus (27.10.2026): die Sätze an Platz 1/2, Platz 3 und am Prüfrahmen erscheinen fast zugleich (b .112–.15, Lage aus werkzeug/fokus.mjs): Überblick über alle drei,
+    // danach liest die Kamera Platz für Platz
+    { zeigt: ["platz1", "platz2", "platz3", "rahmen"], bei: .105, halb: .006, bis: .155, nur: "d", halten: true, vorlauf: false },   // hochkant nicht: 9,4 Einheiten breit im Hochformat, Schrift unter 7 px
     { zeigt: "platz1", stop: 2, fest: true, punkt: [-8.2, -.62] },
     { zeigt: "platz2", stop: 3, fest: true, punkt: [-6.2, -.62] },
     { zeigt: "platz3", stop: 4, fest: true, punkt: [-4.2, -.62] },
