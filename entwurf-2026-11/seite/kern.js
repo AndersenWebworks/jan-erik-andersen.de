@@ -2200,11 +2200,11 @@ export function seite(renderer, SEQ, opt = {}) {
   // Eine Tiefenkarte aus Richtung des Lichts (orthografisch), nur die Modelle der sichtbaren Szenen (Ebene 1 + Nummer der Szene, je Szene ein eigener Durchgang mit deren
   // Ausschnitt). Bereich: in der Karte der ganze Tisch (2048 px), sonst die Parzelle der Szene (im Übergang beide Parzellen) mit Rand (1024 px). Empfangen wird im
   // Papier-Shader auf waagerechten Flächen (weiche Probenmuster). Hochkant (Handy) ohne Schatten.
-  const SM = { rt: null, size: 0, cam: null, mat: null, off: false };
+  const SM = { rt: null, size: 0, cam: null, mat: null, off: false, key: null };      // key: Zustand der letzten Schattenkarte (siehe shadowPass)
   const LIGHT_DIR = V(...PAL.light).normalize();
   function shadowPass(st) {
     const on = !SM.off && !narrow && aspect >= 1 && INST[0].built;
-    if (!on) { U.smp.value.x = 0; return; }
+    if (!on) { U.smp.value.x = 0; SM.key = null; return; }
     let x0, x1, z0, z1;
     {
       const ids = st.kind === "t" ? [st.i - 1, st.i] : [st.i]; x0 = z0 = 1e9; x1 = z1 = -1e9;
@@ -2218,6 +2218,13 @@ export function seite(renderer, SEQ, opt = {}) {
       SM.cam = SM.cam || new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 600);
       SM.mat = SM.mat || new THREE.MeshDepthMaterial({ side: THREE.DoubleSide, colorWrite: false });
     }
+    // Schattenkarte nur neu zeichnen, wenn sich etwas ändert, das Schatten wirft: das Modell einer Szene hängt allein von (Aufbau b, Zeit der Lettern) ab (I.M.update in applyState),
+    // dazu Auswahl der sichtbaren Szenen, Ausschnitt/Größe der Karte und die Sichtbarkeit des Modells. Die Kamera geht nicht ein (Licht und Karte hängen nur an der Parzelle).
+    let key = INST.length + "|" + size + "|" + x0 + "," + x1 + "," + z0 + "," + z1;
+    for (const I of visible) key += "|" + I.idx + ":" + (I.mesh && I.mesh.visible ? 1 : 0) + ":" + I.curB + ":" + I.curT;
+    const ctx = renderer.getContext();
+    if (SM.key === key && SM.inst === INST && SM.ctx === ctx && !ctx.isContextLost() && U.sm.value === SM.rt.depthTexture) return;
+    SM.key = key; SM.inst = INST; SM.ctx = ctx;
     const cam = SM.cam, ctr = V((x0 + x1) / 2, 0, (z0 + z1) / 2);
     cam.left = -R; cam.right = R; cam.top = R; cam.bottom = -R; cam.updateProjectionMatrix();
     cam.position.copy(ctr).addScaledVector(LIGHT_DIR, 300); cam.lookAt(ctr); cam.updateMatrixWorld(true);
@@ -2448,17 +2455,19 @@ export function seite(renderer, SEQ, opt = {}) {
   }
   // Renderschleife nur bei Bedarf: gezeichnet wird bei Scroll/Resize/Eingabe, laufender Bewegung (Feder, Lettern, Ein-/Ausblenden, Texturtausch) und danach noch
   // SETTLE_MS; in Ruhe steht die Schleife still (kein requestAnimationFrame, 0 Bilder). Einzige Daueranimation: der Puls des roten Punktes, nur solange er im Bild
-  // steht, mit höchstens 30 Bildern/s und nur in den Phasen, in denen sich am Bild etwas ändert. Verstecktes Fenster: nichts. Das Bild selbst bleibt unverändert.
-  const SETTLE_MS = 1000, PULSE_MIN_MS = 30;
+  // steht, mit höchstens 33 Bildern/s im Schlag, sonst rund 15, und nur in den Phasen, in denen sich am Bild etwas ändert. Verstecktes Fenster: nichts. Das Bild selbst bleibt unverändert.
+  // Puls: der Schlag (Punkt wächst, erste 12 % der Periode) mit bis zu 33 Bildern/s, der ausklingende Ring mit rund 15 Bildern/s (im Mittel gut 10 über die Periode)
+  const SETTLE_MS = 1000, PULSE_MIN_MS = 30, PULSE_RING_MS = 66;
   let frameErrors = 0, rafId = 0, inFrame = false, lastChange = performance.now(), lastDraw = -1e9;
   const pulseHide = t => ((t / 1000) % PULSE_T) / PULSE_T >= .7;       // Ring unsichtbar, Punkt in Ruhe: nichts ändert sich
+  const pulseBeat = t => ((t / 1000) % PULSE_T) / PULSE_T < .12;
   function frame(now) {
     rafId = 0;
     if (document.hidden) return;
     const settled = now - lastChange >= SETTLE_MS;
     if (settled && !pulse.on) return;                                   // Ruhe: Schleife stoppt, wake() startet sie wieder
     // nur Puls: gedrosselt, und ohne Zeichnen, solange er in der unveränderten Ruhephase steht (letztes Bild lag schon darin)
-    if (settled && (now - lastDraw < PULSE_MIN_MS || (pulseHide(now) && pulseHide(lastDraw)))) { rafId = requestAnimationFrame(frame); return; }
+    if (settled && (now - lastDraw < (pulseBeat(now) ? PULSE_MIN_MS : PULSE_RING_MS) || (pulseHide(now) && pulseHide(lastDraw)))) { rafId = requestAnimationFrame(frame); return; }
     lastDraw = now; inFrame = true;
     try { frameStep(now); }
     catch (e) {
