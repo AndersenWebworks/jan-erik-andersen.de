@@ -12,14 +12,19 @@ export default {
   szene: "arbeitsweise",
   motive: M,
   blick: { az: 0, el: 8 },
-  faden: { lane: false, stW: 60, rMin: 2.85, a2: .05 },
+  // Punkt im Motiv (27.10.2026): er läuft auf dem Papierband (z −1,52 bis −0,48) vor den Karten (Vorderseite z −0,98) mit, unter den Armen und am Prüfrahmen vorbei bis zur
+  // letzten Karte am Bandende (z −0,62: vor den Karten am Anfang und nach ihrer Fahrt nach rechts); clear: enger Abstand zu den Karten, damit er auf dem Band bleibt;
+  // noGuide [3, 4, 5, 6]: die Stücke bis zu den Lesestellen 3 bis 6 gerade auf dem Band, ohne Umweg des Korridors; weg: links vor Platz 1, damit der Lauf im Bogen
+  // aufs Band einbiegt; free: Arme und Karten der drei Plätze (vor dem Aufklappen liegen die Arme flach über dem Band bis z +0,72, der Punkt kommt erst danach)
+  faden: { lane: false, stW: 60, rMin: 2.85, a2: .05, clear: .18, noGuide: [3, 4, 5, 6], free: [[-9.35, -3.05, -2.5, .8]] },
+  weg: [[-10.9, 1.4, 1, 8]],
   // Titel hochkant ohne Punkt im Bild: der Punkt steht für die Titelkurve weit links, der Titel soll groß bleiben
   beats: [
     { zeigt: "titel", stop: 1, punkt: [-11.2, 6.2], blick: { el: 30 }, ohnePunkt: { n: true } },
-    { zeigt: "platz1", stop: 2, fest: true, punkt: [-8.2, 1.3] },
-    { zeigt: "platz2", stop: 3, fest: true, punkt: [-6.2, 1.3] },
-    { zeigt: "platz3", stop: 4, fest: true, punkt: [-4.2, 1.3] },
-    { zeigt: "rahmen", stop: 5, fest: true, punkt: [-1.5, 1.05] },
-    { zeigt: "bandende", stop: 6, fest: true, punkt: [7.2, .55], blick: { el: 20 } }
+    { zeigt: "platz1", stop: 2, fest: true, punkt: [-8.2, -.62] },
+    { zeigt: "platz2", stop: 3, fest: true, punkt: [-6.2, -.62] },
+    { zeigt: "platz3", stop: 4, fest: true, punkt: [-4.2, -.62] },
+    { zeigt: "rahmen", stop: 5, fest: true, punkt: [-1.5, -.62] },
+    { zeigt: "bandende", stop: 6, fest: true, punkt: [7.2, -.62], blick: { el: 20 } }
   ]
 };

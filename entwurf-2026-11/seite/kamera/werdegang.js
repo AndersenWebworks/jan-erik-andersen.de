@@ -7,7 +7,7 @@
 // ERZEUGT von werkzeug/kamera-bauen.mjs aus werkzeug/beats/werdegang.mjs: die Lesestellen-Stützstellen (l = 1) entstehen aus den Beats, Handänderungen dort gehen beim nächsten Lauf verloren.
 export default {
   d: [
-    { u: -0.2201, c: [0, 0.85, 4.6], t: [0, 0.25, 9] },
+    { u: -0.2132, c: [0, 0.85, 4.6], t: [0, 0.25, 9] },
     { u: 0.0862, c: [2.02, 1.45, 5.17], t: [2.02, 0.35, 1.03], l: 1 },
     { u: 0.1049, c: [2.02, 1.45, 5.17], t: [2.02, 0.35, 1.03], l: 1 },
     { u: 0.216, c: [-0.89, 0.2, 3.38], t: [0.56, -0.77, 0.22], l: 1 },

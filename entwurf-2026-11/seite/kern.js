@@ -325,7 +325,7 @@ export function seite(renderer, SEQ, opt = {}) {
     if (!I.cfg.keyed && I.stations.some(o => o.d > .4)) {
       const obsU = obstaclesOf(I);
       for (const o of I.stations) {
-        if (o.d <= .4 || o.same) continue;
+        if (o.d <= .4 || o.same || o.stop.at) continue;                      // feste Stationen (at, z. B. auf einem Regalboden) bleiben, wo sie stehen
         const q = I.route.at(o.s), s0 = o.stop, keepNear = s0.near; s0.near = [q.x, q.z];
         const fit = readingFit(I, s0, obsU, obsU);
         s0.near = keepNear;
@@ -341,7 +341,7 @@ export function seite(renderer, SEQ, opt = {}) {
       const obsU = obstaclesOf(I);
       for (const a of I.tl.an) {
         if (a.kind !== "text" || a.h0 === undefined) continue;
-        const q = I.route.at(I.tl.sAt((a.h0 + a.h1) / 2)), st0 = a.stop; st0.fixP = [q.x, q.z];
+        const q = I.route.at(I.tl.sAt((a.h0 + a.h1) / 2)), st0 = a.stop; st0.fixP = [q.x, q.z, q.y];      // mit Höhe: der Punkt kann auf einer Fläche stehen (faden.hub)
         let obsB = obsU; if (I.sb) { let bs = I.sb.steps[0]; for (const t of I.sb.steps) if (Math.abs(t.b - st0.b) < Math.abs(bs.b - st0.b)) bs = t; obsB = [...bs.list, ...I.sb.extra].filter(b => !b.isEmpty() && b.max.y > .12 && (b.max.x - b.min.x) * (b.max.z - b.min.z) < 400); }
         const fit = readingFit(I, st0, [], obsB); st0.fixP = null;
         if (fit) st0.fitPose = { cam: fit.cam, tgt: fit.tgt, px: fit.px };
@@ -769,7 +769,7 @@ export function seite(renderer, SEQ, opt = {}) {
     if (s.near && !cands.length) cands.push({ P: V(s.near[0], THREAD_Y, s.near[1]), c: 0 });
     cands.sort((a, b) => a.c - b.c);
     if (textOnly && !cands.length) cands.push({ P: V(s.C.x, THREAD_Y, s.C.z), c: 50 });
-    if (s.fixP) { cands.length = 0; cands.push({ P: V(s.fixP[0], THREAD_Y, s.fixP[1]), c: 0 }); }
+    if (s.fixP) { cands.length = 0; cands.push({ P: V(s.fixP[0], s.fixP[2] !== undefined ? s.fixP[2] : THREAD_Y, s.fixP[1]), c: 0 }); }
     const pc = new THREE.PerspectiveCamera(FOVC(), aspect, .1, 300), ob2 = obsAll.filter(bx => bx.max.y > .12);
     const lim = { x: DOT_FRAME.x - .1, y0: DOT_FRAME.y0 + .1, y1: DOT_FRAME.y1 - .1, ty: 1 - 2 * 70 / H, by: -1 + 2 * 80 / H };
     const d0 = base.cam.distanceTo(base.tgt), F0 = base.tgt.clone().sub(base.cam).normalize();
@@ -813,7 +813,7 @@ export function seite(renderer, SEQ, opt = {}) {
           // Text gewinnt: der Punkt darf außerhalb liegen, aber so nah am Bild wie möglich (je NDC-Einheit draußen 40)
           tot += out * 40; if (best && tot >= best.cost) continue;
           dbgC.inFrame++;
-          const occl = ob2.some(bx => segBox(cam, V(cd.P.x, THREAD_Y + .05, cd.P.z), bx, .1));
+          const occl = ob2.some(bx => segBox(cam, V(cd.P.x, cd.P.y + .05, cd.P.z), bx, .1));
           if (occl && !textOnly) { dbgC.occl++; continue; }
           if (occl) tot += 15;
           if (best && tot >= best.cost) continue;
@@ -843,9 +843,12 @@ export function seite(renderer, SEQ, opt = {}) {
   }
   // Hindernisse der Szene (Szenenkoordinaten, x0, x1, z0, z1): was in irgendeinem Zustand zwischen Eintreffen und Ende steht (flach liegende Faltpläne zählen nicht),
   // ohne Teile in cfg.faden.free (Überschriften, die vor dem Weg ausblenden)
+  // faden.free: [x0, x1, z0, z1] gibt alles darin frei (Überschriften, die vor dem Weg ausblenden); mit fünftem Wert (Höhe einer Fläche, auf der der Punkt läuft: Regalboden,
+  // Kartondeckel) nur, was zur Fläche gehört oder unter ihr liegt und was hoch über ihr hängt; was auf ihr steht (Paket, Karte), bleibt ein Hindernis (aus wip-punkt-mechanik)
+  const freed = (b, fr) => fr.some(r => b.min.x >= r[0] - (r.length > 4 ? .2 : 0) && b.max.x <= r[1] + (r.length > 4 ? .2 : 0) && b.min.z >= r[2] - (r.length > 4 ? .2 : 0) && b.max.z <= r[3] + (r.length > 4 ? .2 : 0) && (r.length < 5 || b.max.y <= r[4] + .12 || b.min.y >= r[4] + .45));
   function obstaclesOf(I) {
     const SB = I.sb, fr = (I.fcfg && I.fcfg.free) || [], seen = new Set(), out = [];
-    const ok = b => !b.isEmpty() && b.max.y > .15 && b.min.y < 3 && (b.max.x - b.min.x) * (b.max.z - b.min.z) < 400 && !fr.some(r => b.min.x >= r[0] && b.max.x <= r[1] && b.min.z >= r[2] && b.max.z <= r[3]);
+    const ok = b => !b.isEmpty() && b.max.y > .15 && b.min.y < 3 && (b.max.x - b.min.x) * (b.max.z - b.min.z) < 400 && !freed(b, fr);
     const cl = I.clip;
     // nur Zustände, in denen der Punkt durch die Szene läuft (ab kurz vor der ersten Lesestelle): Teile, die vorher aufklappen und dabei die Fläche überstreichen, hindern ihn nicht
     const bFrom = Math.max(I.b0, Math.min(...I.def.keys.filter(k => k.stop).map(k => k.stop.b), I.bMax) - .04);
@@ -862,7 +865,7 @@ export function seite(renderer, SEQ, opt = {}) {
   function stationsOf(I) {
     const SB = I.sb, fr = (I.fcfg && I.fcfg.free) || [];
     const cl = I.clip, inClip = b => !cl || !(b.max.x < cl[0] || b.min.x > cl[1] || b.max.z < cl[2] || b.min.z > cl[3]);
-    const okBox = b => !b.isEmpty() && inClip(b) && b.max.y > .08 && b.min.y < 3 && (b.max.x - b.min.x) * (b.max.z - b.min.z) < 400 && !fr.some(r => b.min.x >= r[0] && b.max.x <= r[1] && b.min.z >= r[2] && b.max.z <= r[3]);
+    const okBox = b => !b.isEmpty() && inClip(b) && b.max.y > .08 && b.min.y < 3 && (b.max.x - b.min.x) * (b.max.z - b.min.z) < 400 && !freed(b, fr);
     const stepOf = bq => { let bs = SB.steps[0]; for (const t of SB.steps) if (Math.abs(t.b - bq) < Math.abs(bs.b - bq)) bs = t; return bs; };
     const obsOne = bq => { const bs = stepOf(bq); return [...bs.list, ...SB.extra].filter(okBox); };
     const obsAllOf = bq => { const bs = stepOf(bq); return [...bs.list, ...SB.extra].filter(b => !b.isEmpty() && inClip(b) && b.max.y > .12 && (b.max.x - b.min.x) * (b.max.z - b.min.z) < 400); };
@@ -882,7 +885,7 @@ export function seite(renderer, SEQ, opt = {}) {
     if (fl !== false && out.length > 1) {
       const zs = out.map(o => o.p[1]).sort((a, b) => a - b), lz = typeof fl === "number" ? fl : zs[Math.floor(zs.length / 2)];
       for (const o of out) {
-        if (o.same || Math.abs(o.p[1] - lz) > 2.5) continue;
+        if (o.same || o.stop.at || Math.abs(o.p[1] - lz) > 2.5) continue;          // feste Stationen bleiben (aus wip-punkt-mechanik)
         if (!obsUnion.some(bx => boxNear(bx, o.p[0], lz, CLEAR * 1.1))) { o.p = [o.p[0], lz]; o.lane = true; }
       }
       for (let i = 1; i < out.length; i++) if (out[i].same) out[i].p = out[i - 1].p;
@@ -1063,7 +1066,10 @@ export function seite(renderer, SEQ, opt = {}) {
     const sA = [start[0] + t0[0] * 1.6, start[1] + t0[1] * 1.6], xB = [X[0], X[1] + 1.6];
     for (let k = 1; k < all.length; k++) {
       const a = k === 1 ? sA : all[k - 1].p, b = k === all.length - 1 ? xB : all[k].p;
-      const c = corridor(a, b, obs, disc, cl);
+      // faden.noGuide (stationen.js, Beats): true oder Liste von Lesestellen n: das Teilstück bis zur Station der Lesestelle n hat keine Leitpunkte, dort zieht nur die
+      // Ausgleichskurve (Hindernisse drücken weiter), z. B. ein gerader Lauf auf einer Fläche, um den der Korridor wegen naher Bauteile sonst einen Umweg legt
+      const ng = f.noGuide === true || (Array.isArray(f.noGuide) && all[k].st && f.noGuide.includes(st.indexOf(all[k].st) + 1));
+      const c = ng ? [a, b] : corridor(a, b, obs, disc, cl);
       for (let q = 1; q < c.length - 1; q++) full.push({ p: c[q], w: LAY.GUIDE_W, guide: true });
       full.push(all[k]);
     }
@@ -1074,12 +1080,12 @@ export function seite(renderer, SEQ, opt = {}) {
     // keine engen Kehren: Mindestradius 2,6 (örtlich geglättet), danach erneut gleichmäßig
     // Stationen bleiben bei der Entspannung fest (der Lauf muss sie treffen), gerundet wird um sie herum
     const samp0 = Array.from({ length: nR0 + 1 }, (_, k) => flat0.at(flat0.len * k / nR0)), fixIdx = [];
-    for (const nd of nodes) if (nd.st && P[nd.j]) { let bi = 0, bd = 1e9; samp0.forEach((q, k) => { const d = Math.hypot(q.x - P[nd.j][0], q.z - P[nd.j][1]); if (d < bd) { bd = d; bi = k; } }); fixIdx.push(bi); }
+    for (const nd of nodes) if (nd.st && nd.st.stop.at && P[nd.j]) { let bi = 0, bd = 1e9; samp0.forEach((q, k) => { const d = Math.hypot(q.x - P[nd.j][0], q.z - P[nd.j][1]); if (d < bd) { bd = d; bi = k; } }); fixIdx.push(bi - 1, bi, bi + 1); }   // nur feste Stationen (at)
     // möglichst großer Mindestradius (ruhiger Faden, auch auf der Karte ohne Haken): von R_MAX abwärts der größte, bei dem der Faden kein Bauteil schneidet
     const mOb = Math.min(.3, cl * .6), hitsN = P2 => P2.reduce((n, q) => n + (obs.some(b => q.x > b[0] - mOb && q.x < b[1] + mOb && q.z > b[2] - mOb && q.z < b[3] + mOb) ? 1 : 0), 0);
-    const base0 = relaxRadius(samp0, LAY.R_MIN, 2, 4000), hit0 = hitsN(base0), hitsObs = P2 => hitsN(P2) > hit0;      // enge Durchlässe (faden.clear) zählen nicht gegen einen größeren Radius
+    const base0 = relaxRadius(samp0, LAY.R_MIN, 2, 4000, fixIdx), hit0 = hitsN(base0), hitsObs = P2 => hitsN(P2) > hit0;      // enge Durchlässe (faden.clear) zählen nicht gegen einen größeren Radius
     let relaxed = null; const rTop = pickN(f.rMin) || LAY.R_MAX, rLow = LAY.R_MIN;
-    for (let rr = rTop; rr >= rLow - 1e-6; rr -= .5) { const q = relaxRadius(samp0, rr, 2, 4000); relaxed = q; R_USED = rr; if (!hitsObs(q) && minRadiusOf(q, p => [p.x, p.z]).r > rr * .8) break; }
+    for (let rr = rTop; rr >= rLow - 1e-6; rr -= .5) { const q = relaxRadius(samp0, rr, 2, 4000, fixIdx); relaxed = q; R_USED = rr; if (!hitsObs(q) && minRadiusOf(q, p => [p.x, p.z]).r > rr * .8) break; }
     if (hitsObs(relaxed) || minRadiusOf(relaxed, p => [p.x, p.z]).r < R_USED * .8) { relaxed = base0; R_USED = rLow; }
     const flat = mkPoly(relaxed), nR = Math.max(4, Math.round(flat.len / .2)), Pr = Array.from({ length: nR + 1 }, (_, k) => flat.at(flat.len * k / nR));
     const pts = [...head, ...Pr.slice(head.length ? 1 : 0)];
