@@ -30,6 +30,11 @@ Alle Einzelszenen aus `entwurf-2026-11/*/` laufen hier auf einer gemeinsamen Kam
 
 - agenturen: Der Lauf steigt links vorn auf den Teamtisch und läuft auf dem vorderen Streifen (z 1,12) unter den Spalten entlang, rechts hinunter. Zu sehen nur beim Aufstieg und im Schlussbild; an den Spalten bleibt `ohnePunkt` (mit Punkt im Bild 11,6 statt 18,7 px Schrift im Breitbild). Nicht umgestellt: gerwing, schnittstellen (die Sätze stehen auf dem Leporello vor dem Brett, ein Punkt auf dem Brett stünde verdeckt dahinter), betreuung (der Kalender steht weit vor, die Linie Uhr–Kalender bleibt deshalb vor den Stellflächen).
 
+### Handy (27.10.2026)
+
+- modernisierung hochkant: Überblick über Röhre und Flachbildschirm steil von oben (el 55 statt 34, Beat-Zeile): beide Geräte etwa gleich weit von der Kamera, die Röhre wirkt nicht mehr klein neben dem Flachbildschirm (Breite im Bild rund 155 zu 260 px statt 150 zu 300), beide ganz im Bild; Fahrt hochkant als Bildfolge gesehen.
+- Eröffnung hochkant, Streifen hinter „Jan-Erik“: nicht behoben. Befund: Die Kamera steht in der ganzen Eröffnung am Handy unter der oberen Stufe (y 1,92 bis 2,61, Stufe 3,07), die Deckfläche ist unsichtbar; so endet die graue Setzstufe hart genau an den Füßen von „Jan-Erik“ vor dem weißen Dunst, beim Einblenden des Papiers (erste Scrollschritte) schneidet die Kante sichtbar durch den Fuß der Lettern. Versuch el 8 statt 2 an der Lesestelle `kern`: Deckfläche nur als Linie, Haarkante dann durch den Fuß, zurückgenommen. Lösung braucht eine Entscheidung (Startbild höher, Stufe niedriger oder Ton der Setzstufe näher am Dunst).
+
 ### Scrolltempo (27.10.2026, Erik: „mal viel zu schnell, mal viel zu langsam“)
 
 - `kern.js`, Abschnitt „Eingabe gleich machen“: Mausrad, Trackpad und Wischen laufen durch `pushInput`, das die echte Scrollposition setzt (Scrollleiste, Tastatur, Anker, Navigation bleiben nativ). Je Radereignis höchstens eine Raste (0,12 Bildschirmhöhen, Zeilen und Seiten umgerechnet), Trackpad-Schritte eins zu eins, Wischen eins zu eins mit gedeckeltem, abklingendem Schwung (2,4 Bildschirmhöhen/s, 0,32 s); je Bild höchstens 0,25 Bildschirmhöhen, und das Ziel läuft der gezeigten Fahrt höchstens 1,2 Bildschirmhöhen voraus. VMAX (1,6 Bildschirmhöhen/s) bleibt die Höchstgeschwindigkeit der Fahrt. Zum Ausprobieren `?in_notch=…&in_lead=…`, `?in=aus` = alt.

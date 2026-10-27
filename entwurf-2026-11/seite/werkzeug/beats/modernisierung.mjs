@@ -16,7 +16,7 @@ export default {
   szene: "modernisierung",
   motive: M,
   beats: [
-    { zeigt: ["roehre", "flach"], u: [.12, .23], ohnePunkt: { n: true }, blick: { d: { az: 0, el: 24 }, n: { az: 0, el: 34 } } },
+    { zeigt: ["roehre", "flach"], u: [.12, .23], ohnePunkt: { n: true }, blick: { d: { az: 0, el: 24 }, n: { az: 0, el: 55 } } },   // hochkant steil von oben: Röhre (hinten) und Flachbildschirm (vorn) etwa gleich weit von der Kamera, die Röhre wirkt nicht mehr klein
     { zeigt: { d: ["text", "flach"], n: "text" }, stop: 1, blick: { d: { az: 0, el: 50 }, n: { az: 0, el: 55 } } }
   ]
 };
