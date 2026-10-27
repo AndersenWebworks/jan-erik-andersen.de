@@ -28,10 +28,11 @@ export async function oeffnen(port = 8953) {
   await new Promise(r => srv.listen(port, "127.0.0.1", r));
   const b = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
   return {
-    async seite(modus) {
+    // hash (optional): Prüfhilfen der Seite, z. B. "rail=aus"
+    async seite(modus, hash = "") {
       const f = FORMATE[modus], pg = await b.newPage({ viewport: { width: f.width, height: f.height } });
       pg.on("pageerror", e => console.log("pageerror", e.message));
-      await pg.goto(`http://127.0.0.1:${port}/entwurf-2026-11/seite/index.html`);
+      await pg.goto(`http://127.0.0.1:${port}/entwurf-2026-11/seite/index.html${hash ? "#" + hash : ""}`);
       await pg.waitForFunction(() => window.__seite && window.__seite.inst().every(I => I.built), null, { timeout: 240000 });
       await pg.waitForTimeout(800);
       return pg;

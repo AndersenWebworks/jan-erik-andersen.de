@@ -7,6 +7,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { stuetzstellen } from "./kamera-kern.mjs";
 import { oeffnen, messen, foto, FORMATE, SEITE } from "./seite-anbindung.mjs";
+import { rahmenVon, ecken, zeigtIn, punktIn, proM, fensterVon } from "./beat-fenster.mjs";
 
 const args = process.argv.slice(2), flag = n => args.includes(n), opt = (n, d) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : d; };
 const pos = args.filter((a, i) => !a.startsWith("--") && args[i - 1] !== "--tag" && args[i - 1] !== "--modus");
@@ -15,15 +16,6 @@ const BEATDIR = path.join(SEITE, "werkzeug/beats"), tag = opt("--tag", "nachher"
 const namen = (pos[0] && pos[0] !== "alle") ? pos[0].split(",") : fs.readdirSync(BEATDIR).filter(f => f.endsWith(".mjs")).map(f => f.replace(/\.mjs$/, ""));
 const beatsVon = {};
 for (const n of namen) beatsVon[n] = (await import(pathToFileURL(path.join(BEATDIR, n + ".mjs")).href + "?t=" + Date.now())).default;
-
-// ---- Rahmen: Szenenkoordinaten → Welt → (rechts, hoch, voraus) der Szene
-const rahmenVon = m => {
-  const e = m.M, c = Math.cos(m.yaw), s = Math.sin(m.yaw);
-  const welt = P => [e[0] * P[0] + e[4] * P[1] + e[8] * P[2] + e[12], e[1] * P[0] + e[5] * P[1] + e[9] * P[2] + e[13], e[2] * P[0] + e[6] * P[1] + e[10] * P[2] + e[14]];
-  const rahW = W => [W[0] * c + W[2] * s, W[1], W[0] * s - W[2] * c];
-  return { welt, lok: P => rahW(welt(P)), rahW };
-};
-const ecken = b => { const o = []; for (const x of [b[0][0], b[1][0]]) for (const y of [b[0][1], b[1][1]]) for (const z of [b[0][2], b[1][2]]) o.push([x, y, z]); return o; };
 
 // ---- 1. Route schreiben (kamera/routen.js, von stationen.js über die Grundwerte gemischt)
 function routenSchreiben() {
@@ -43,34 +35,6 @@ function routenSchreiben() {
   }
   const zeilen = Object.keys(bisher).map(k => ` ${JSON.stringify(k)}: ${JSON.stringify(bisher[k])}`).join(",\n");
   fs.writeFileSync(datei, "// ERZEUGT von werkzeug/kamera-bauen.mjs aus werkzeug/beats/*.mjs, nicht von Hand ändern.\n// Route des Punktes je Szene (Lesestelle Nr. -> Wunschlage near [x, z]; Wegpunkte faden.way [x, z, nach-k-Lesestellen, Gewicht]); stationen.js mischt sie über die Grundwerte.\nexport const ROUTEN = {\n" + zeilen + "\n};\n");
-}
-
-// Motive eines Beats für ein Bildformat: Name, Liste oder { d: ..., n: ... }
-const zeigtIn = (b, m) => { const z = b.zeigt && !Array.isArray(b.zeigt) && typeof b.zeigt === "object" ? b.zeigt[m] : b.zeigt; return Array.isArray(z) ? z : [z]; };
-// Punkt eines Beats für ein Bildformat: [x, z] oder { d: [x, z], n: [x, z] }
-const punktIn = (b, m) => Array.isArray(b.punkt) ? b.punkt : b.punkt[m];
-
-// Wert je Bildformat: Zahl bzw. Liste oder { d: ..., n: ... }
-const proM = (v, m) => v && !Array.isArray(v) && typeof v === "object" ? v[m] : v;
-// Zeitfenster eines Beats: u von Hand | Lesestelle (stop; ohne Haltefenster ±halb, nach = Verlängerung) | Bauzustand (bei: b, nur Szenen mit Aufbau wie die Eröffnung) | nächste Annäherung des Punktes an punkt
-function fensterVon(b, stops, dots, R, n, m, bAuf = []) {
-  const u = proM(b.u, m), hw0 = proM(b.halb, m);
-  if (u) return u;
-  if (b.stop !== undefined) {
-    const s = stops[b.stop - 1]; if (!s) throw new Error(`${n}: Lesestelle ${b.stop} gibt es nicht (${stops.length})`);
-    let a = s.u0, e = s.u1;
-    if (e - a < .004) { const hw = hw0 || .015; a -= hw; e += hw; }   // Lesestelle ohne Haltefenster (Eröffnung: Schlüsselfahrt)
-    return [a, e + (proM(b.nach, m) || 0)];
-  }
-  const bei = proM(b.bei, m);
-  if (bei !== undefined) {
-    const i = bAuf.findIndex(q => q.b >= bei); if (i < 1) throw new Error(`${n}: Bauzustand ${bei} wird nicht erreicht`);
-    const p = bAuf[i - 1], q = bAuf[i], uc = p.u + (q.u - p.u) * (bei - p.b) / Math.max(1e-9, q.b - p.b), hw = hw0 || .013;
-    return [uc - hw, uc + hw];
-  }
-  const pp = punktIn(b, m), P = R.lok([pp[0], 0, pp[1]]); let best = 1e9, bu = .5;
-  for (const d of dots) { if (d.u < 0 || d.u > 1) continue; const dd = Math.hypot(d.p[0] - P[0], d.p[2] - P[2]); if (dd < best) { best = dd; bu = d.u; } }
-  const hw = hw0 || .035; return [bu - hw, bu + hw];
 }
 
 // ---- 2. Kamera rechnen (je Bildformat eine Messung der Seite)
