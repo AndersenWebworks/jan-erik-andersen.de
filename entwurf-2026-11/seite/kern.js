@@ -246,7 +246,7 @@ export function seite(renderer, SEQ, opt = {}) {
   }
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(32, 1, .1, 300);
-  const maxAniso = renderer.capabilities.getMaxAnisotropy();
+  const maxAniso = Math.min(4, renderer.capabilities.getMaxAnisotropy());          // 4 reicht für Schrift und Drucke bei schrägem Blick (16 kostet Bandbreite, kaum sichtbarer Gewinn)
   const INK = "#303033", RED = "#d40235", IMPRINT = "#e1e4e9";
 
   // ---------- Druck (Canvas-Textur auf der Fläche) ----------
@@ -257,7 +257,7 @@ export function seite(renderer, SEQ, opt = {}) {
   // sonst liegt der Druck hinter einer Nachbarebene und verschwindet im Raster der Tiefenprüfung (Z-Fighting: ausgefranste, halb verschwundene Schrift)
   const PRINT_LIFT = .014;
   let buildScale = 1;
-  const PXEM = 120, MAXTEX = Math.min(4096, renderer.capabilities.maxTextureSize || 4096);
+  const PXEM = 120, MAXTEX = Math.min(innerWidth < innerHeight || innerWidth < 600 ? 2048 : 4096, renderer.capabilities.maxTextureSize || 4096);       // Handy (schmal/hochkant): Druck-Texturen höchstens 2048 px breit
   const texOf = cv => { const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = maxAniso; t.minFilter = THREE.LinearMipmapLinearFilter; return t; };
   function printTex(lines, o = {}) {
     // Marke zweifach aufgelöst (bei Pixeldichte 2 bleiben Überschriften bis rund 120 px Schrift scharf); o.hi (nur die große Wortmarke

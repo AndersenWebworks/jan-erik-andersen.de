@@ -47,7 +47,9 @@ async function bilder() {
 }
 const canvas = document.getElementById("stage");
 let renderer = null;
-try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true }); if (!renderer.getContext()) renderer = null; } catch (e) { renderer = null; }
+// Kantenglättung (MSAA) des Standard-Framebuffers braucht nur der Rückfall ohne Nachbearbeitung (#fx=aus): sonst wird immer in Renderziele gezeichnet (SMAA), MSAA wäre wirkungslos und kostet Speicher
+const ohneFx = /[#&]fx=aus(&|$)/.test(location.hash);
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: ohneFx }); if (!renderer.getContext()) renderer = null; } catch (e) { renderer = null; }
 if (!renderer) document.documentElement.classList.add("nogl");
 else {
   // 3D-Ansicht: der Seitentext ist nur für Screenreader da (visuell verborgen); seine Links stehen nicht in der Tab-Reihenfolge, sonst läge der Fokus auf Unsichtbarem
