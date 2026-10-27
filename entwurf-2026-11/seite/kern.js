@@ -2236,13 +2236,13 @@ export function seite(renderer, SEQ, opt = {}) {
   // Höchstgeschwindigkeit der Fahrt in Bildschirmhöhen je Sekunde: Mausrad und Wischen liefern je nach Kraft sehr unterschiedliche Sprünge;
   // langsames Scrollen bleibt eins zu eins, schnelles wird gedeckelt. Zum Ausprobieren: ?vmax=2 in der Adresse (0 = aus).
   const VMAX = (() => { const q = parseFloat(new URLSearchParams(location.search).get("vmax")); return isFinite(q) && q >= 0 ? q : 1.6; })();
-  let navFahrt = false;                                                   // Sprung über Navigation/Vor/Zurück: ohne Deckel
+  let navFahrt = false, navZiel = 0;                                                   // Sprung über Navigation/Vor/Zurück: ohne Deckel
   function jumpTo(pp, instant) {
     pp = clamp(pp, 0, 1);
     const st = stateAt(pp); ensure(st.i);
     // Sprung: frühere Szenen stehen schon fertig da (Lettern nach der Zeit eingeschlossen), die aktuelle auch, wenn p > 0
     for (const I of INST) if (I.built && (I.idx < st.i || (I.idx === st.i && pp > 0))) I.tStart = -1e9;
-    target = p = pp; pVel = 0; hold = true;
+    target = p = pp; pVel = 0; hold = true; inPos = null; fling = 0;
     scrollTo(0, pp * maxScroll()); wake();
   }
   // Sprung beim Laden weit nach hinten: erst vorn malen, dann Szene für Szene bauen (zwischen den Schritten wird gemalt), dann springen; liegt das Ziel in der
@@ -2268,10 +2268,57 @@ export function seite(renderer, SEQ, opt = {}) {
     return false;
   }
   addEventListener("hashchange", () => { applyHash(); wake(); });
-  addEventListener("scroll", () => { if (!hold) target = clamp(scrollY / maxScroll(), 0, 1); wake(); }, { passive: true });
+  addEventListener("scroll", () => { if (inPos !== null && Math.abs(scrollY - inPos) > 2) inPos = null; if (!hold) target = clamp(scrollY / maxScroll(), 0, 1); wake(); }, { passive: true });
   for (const ev of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(ev, () => { hold = false; navFahrt = false; pendingJump = null; wake(); }, { passive: true });
+  // ---------- Eingabe gleich machen (27.10.2026, Erik: „mal viel zu schnell, mal viel zu langsam“) ----------
+  // Mausrad (Zeilen, Seiten, Pixel je Gerät verschieden), Trackpad (viele kleine Schritte mit Nachlauf) und Wischen (Schwung) liefern sehr unterschiedliche Wege je Geste.
+  // Hier gehen sie durch eine Stelle (pushInput), die die echte Scrollposition setzt (Scrollleiste, Tastatur, Anker und Navigation bleiben nativ, kein Scroll-Lock):
+  // - je Radereignis höchstens eine Raste (IN.notch Bildschirmhöhen), Zeilen und Seiten in Pixel umgerechnet; kleine Trackpad-Schritte eins zu eins
+  // - Wischen: Finger eins zu eins, Schwung nach dem Loslassen gedeckelt (IN.fling Bildschirmhöhen/s) und weich abklingend (IN.flingT s)
+  // - je Bild höchstens IN.frame Bildschirmhöhen, und das Ziel läuft der gezeigten Fahrt höchstens IN.lead Bildschirmhöhen voraus (der Rest der Geste verfällt):
+  //   so endet die Fahrt kurz nach der Geste, statt sekundenlang mit VMAX nachzulaufen; schnelles Dauerscrollen fährt mit VMAX
+  // Zum Ausprobieren: ?in_lead=1.2&in_notch=.12 … in der Adresse, ?in=aus schaltet die Angleichung ab.
+  const IN = (() => { const o = { notch: .12, lead: 1.2, frame: .25, fling: 2.4, flingT: .32, touch: 1, release: 90 }, q = new URLSearchParams(location.search); for (const k of Object.keys(o)) { const v = parseFloat(q.get("in_" + k)); if (isFinite(v) && v >= 0) o[k] = v; } o.aus = q.get("in") === "aus"; return o; })();
+  let inPos = null, inBudget = 0, inBudgetT = -1e9, fling = 0;
+  function pushInput(dy) {
+    hold = false; navFahrt = false; pendingJump = null;
+    const H = innerHeight, ms = maxScroll(), now = performance.now();
+    if (now - inBudgetT > 34) { inBudget = IN.frame * H; inBudgetT = now; }        // Schleife ruhte: neues Bildbudget
+    dy = Math.sign(dy) * Math.min(Math.abs(dy), inBudget); inBudget -= Math.abs(dy);
+    if (!dy) { wake(); return; }
+    const base = inPos !== null ? inPos : scrollY, shown = p * ms, lim = IN.lead * H;
+    let want = base + dy;
+    if (dy > 0) want = Math.min(want, Math.max(base, shown + lim)); else want = Math.max(want, Math.min(base, shown - lim));
+    want = clamp(want, 0, ms);
+    inPos = want; if (Math.round(want) !== Math.round(scrollY)) scrollTo(0, want);
+    wake();
+  }
+  if (!IN.aus) {
+    addEventListener("wheel", ev => {
+      if (ev.ctrlKey || ev.defaultPrevented) return;                     // Zoomen (auch Trackpad-Spreizen) bleibt dem Browser
+      let d = ev.deltaY * (ev.deltaMode === 1 ? 33 : ev.deltaMode === 2 ? innerHeight : 1);
+      if (!d) return;
+      ev.preventDefault(); fling = 0;
+      pushInput(Math.sign(d) * Math.min(Math.abs(d), IN.notch * innerHeight));
+    }, { passive: false });
+    let tY = null, tX0 = 0, tY0 = 0, tT = 0, tV = 0, tDir = null;
+    addEventListener("touchstart", ev => { fling = 0; if (ev.touches.length !== 1) { tY = null; return; } const t = ev.touches[0]; tY = tY0 = t.clientY; tX0 = t.clientX; tT = performance.now(); tV = 0; tDir = null; }, { passive: true });
+    addEventListener("touchmove", ev => {
+      if (tY === null || ev.touches.length !== 1) return;
+      const t = ev.touches[0];
+      if (tDir === null) tDir = Math.abs(t.clientX - tX0) > 1.2 * Math.abs(t.clientY - tY0) + 2 ? "h" : "v";      // gleich beim ersten Schritt entscheiden (später lässt sich das native Scrollen nicht mehr abfangen)
+      if (tDir !== "v") return;
+      ev.preventDefault();
+      const now = performance.now(), d = tY - t.clientY, dt = Math.max(4, now - tT);
+      tV = tV * .5 + d / dt * 1000 * .5; tY = t.clientY; tT = now;
+      pushInput(d * IN.touch);
+    }, { passive: false });
+    const tEnd = () => { if (tDir === "v" && performance.now() - tT < IN.release) { const c = IN.fling * innerHeight; fling = clamp(tV * IN.touch, -c, c); } tY = null; tDir = null; wake(); };
+    addEventListener("touchend", tEnd, { passive: true });
+    addEventListener("touchcancel", () => { tY = null; tDir = null; fling = 0; }, { passive: true });
+  }
   // Vor/Zurück und Navigation: normales (weiches) Scrollen an den Anfang einer Szene, kein Einrasten
-  function scrollToP(pp) { hold = false; navFahrt = true; scrollTo({ top: clamp(pp, 0, 1) * maxScroll(), behavior: "smooth" }); }
+  function scrollToP(pp) { hold = false; navFahrt = true; navZiel = clamp(pp, 0, 1); scrollTo({ top: navZiel * maxScroll(), behavior: "smooth" }); }
   function go(dir) {
     const list = ANCH.filter(a => a.main).map(anchorP).filter(v => v !== null).sort((a, b) => a - b);
     const now = target;
@@ -2362,8 +2409,11 @@ export function seite(renderer, SEQ, opt = {}) {
   }
   let last = performance.now(), first = true;
   function frameStep(now) {
-    const dtRoh = Math.min(.25, (now - last) / 1000), dt = Math.min(.05, dtRoh); last = now;
+    const dtRoh = clamp((now - last) / 1000, 0, .25), dt = Math.min(.05, dtRoh); last = Math.max(last, now);        // rAF-Zeit kann vor dem letzten wake() liegen: nie rückwärts
     const p0 = p;
+    // Eingabe: Bildbudget (IN.frame) erneuern, Schwung nach dem Wischen weiterführen
+    inBudget = IN.frame * innerHeight; inBudgetT = now;
+    if (fling) { pushInput(fling * dtRoh); fling *= Math.exp(-dtRoh / IN.flingT); if (Math.abs(fling) < .02 * innerHeight) fling = 0; }
     // Dargestellter Fortschritt folgt dem Scrollfortschritt wie eine kritisch gedämpfte Feder (Eigenfrequenz SMOOTH_W, bildratenunabhängig,
     // ohne Überschwingen aus der Ruhe): Mausrad-Sprünge und schnelles Wischen werden weich, Beschleunigung und Abbremsen sind stetig
     {
@@ -2372,7 +2422,7 @@ export function seite(renderer, SEQ, opt = {}) {
       if (Math.abs(target - p) < 1e-5 && Math.abs(pVel) < 1e-4) { p = target; pVel = 0; }
       const lim = VMAX * innerHeight / maxScroll() * dtRoh;   // echte Zeit: auch bei niedriger Bildrate gilt dasselbe Tempo
       if (VMAX > 0 && !navFahrt && Math.abs(p - p0) > lim) { p = p0 + Math.sign(p - p0) * lim; pVel = (p - p0) / dt; }
-      if (navFahrt && Math.abs(target - p) < 1e-4) navFahrt = false;
+      if (navFahrt && Math.abs(navZiel - p) < 1e-4) navFahrt = false;      // erst am Ziel (vorher: schon im ersten Bild, solange das weiche Scrollen noch nicht lief)
     }
     const st = stateAt(p);
     hint && hint.classList.toggle("off", p > .004);
@@ -2394,7 +2444,7 @@ export function seite(renderer, SEQ, opt = {}) {
   // SETTLE_MS; in Ruhe steht die Schleife still (kein requestAnimationFrame, 0 Bilder). Einzige Daueranimation: der Puls des roten Punktes, nur solange er im Bild
   // steht, mit höchstens 30 Bildern/s und nur in den Phasen, in denen sich am Bild etwas ändert. Verstecktes Fenster: nichts. Das Bild selbst bleibt unverändert.
   const SETTLE_MS = 1000, PULSE_MIN_MS = 30;
-  let frameErrors = 0, rafId = 0, lastChange = performance.now(), lastDraw = -1e9;
+  let frameErrors = 0, rafId = 0, inFrame = false, lastChange = performance.now(), lastDraw = -1e9;
   const pulseHide = t => ((t / 1000) % PULSE_T) / PULSE_T >= .7;       // Ring unsichtbar, Punkt in Ruhe: nichts ändert sich
   function frame(now) {
     rafId = 0;
@@ -2403,15 +2453,17 @@ export function seite(renderer, SEQ, opt = {}) {
     if (settled && !pulse.on) return;                                   // Ruhe: Schleife stoppt, wake() startet sie wieder
     // nur Puls: gedrosselt, und ohne Zeichnen, solange er in der unveränderten Ruhephase steht (letztes Bild lag schon darin)
     if (settled && (now - lastDraw < PULSE_MIN_MS || (pulseHide(now) && pulseHide(lastDraw)))) { rafId = requestAnimationFrame(frame); return; }
-    lastDraw = now;
+    lastDraw = now; inFrame = true;
     try { frameStep(now); }
     catch (e) {
       console.error(e); frameErrors++; lastChange = now;
       if (first) { first = false; try { opt.onFirstFrame && opt.onFirstFrame(); } catch (e3) { /* nichts */ } setTimeout(more, 250); }
     }
+    inFrame = false;
     rafId = requestAnimationFrame(frame);
   }
-  wake = () => { lastChange = performance.now(); if (!rafId && !document.hidden) { last = performance.now(); rafId = requestAnimationFrame(frame); } };
+  // während eines Bildes (Eingabe aus frameStep, z. B. Schwung) nur als Änderung vermerken: kein zweites rAF, die Zeitbasis (last) bleibt
+  wake = () => { lastChange = performance.now(); if (!rafId && !inFrame && !document.hidden) { last = performance.now(); rafId = requestAnimationFrame(frame); } };
   document.addEventListener("visibilitychange", () => { if (document.hidden) { if (rafId) cancelAnimationFrame(rafId); rafId = 0; } else wake(); });
   renderer.domElement.addEventListener("webglcontextrestored", () => wake());
   wake();
@@ -2439,6 +2491,7 @@ export function seite(renderer, SEQ, opt = {}) {
     route: i => { const I = INST[i]; ensure(i); if (!I.route) return null; const R = I.route; return { pts: R.pts.map(p => [p.x, p.z]), len: R.len, st: (R.st || []).map(o => ({ p: o.p, s: o.s, d: o.d, how: o.how, c: o.stop.C.toArray() })), nodes: (R.nodes || []).map(n => n.p), obs: (R.obs || []).map(b => [b.min.x, b.max.x, b.min.z, b.max.z, b.max.y]), cell: I.cell, disc: I.disc, inL: I.inL, outL: I.outL, content: I.content, minR: R.minR.r, minAt: [R.pts[R.minR.at] ? R.pts[R.minR.at].x : 0, R.pts[R.minR.at] ? R.pts[R.minR.at].z : 0], tl: { T: I.tl.T, V0: I.tl.V0, Tpre: I.tl.Tpre, tDot0: I.tl.tDot0, bIn: I.tl.bIn, an: I.tl.an.map(a => ({ kind: a.kind, ki: a.ki, s: a.s, h0: a.h0, h1: a.h1, b: a.b })) } }; },
     chunk: i => CHUNKS[i] ? CHUNKS[i] : null,
     rail: () => ({ n: RAIL.n, v1: RAIL.v1, ms: RAIL.ms, w: RAIL_W }),
+    eingabe: () => ({ fling, inPos, inBudget, target, p, pVel, IN }),
     free(sceneName, camLocal, tgtLocal) { wake(); if (!sceneName) { FREE = null; return; } const I = INST.find(q => q.name === sceneName); FREE = { cam: V(...camLocal).applyMatrix4(I.M4), tgt: V(...tgtLocal).applyMatrix4(I.M4) }; },
     dot: v => { const D = V(), d = dotAt(clamp(v, 0, TOTAL), D); return d ? { p: D.toArray(), vis: d.vis, kind: d.kind } : null; },
     lay: () => { const L = layoutOf(); return { isl: L.isl.map(q => ({ C: q.C.toArray(), yaw: q.yaw, R: q.R, door: q.door, E: q.E.toArray(), X: q.X.toArray() })), rivers: L.rivers.map(r => r ? r.len : 0) }; },
