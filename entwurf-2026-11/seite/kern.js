@@ -2369,10 +2369,13 @@ export function seite(renderer, SEQ, opt = {}) {
     if (/^(https?:)/.test(l.href)) window.open(l.href, "_blank", "noopener"); else location.href = l.href;
   });
 
+  // Pixeldichte: höchstens 1,5 (hochkant/Handy 1,25) statt der vollen Geräte-Dichte (bei 2 bis 3 wären es 4 bis 9 Mal so viele Pixel für Schatten, AO und SMAA);
+  // lowRatio (gesetzt, wenn die Bildzeit in der Bewegung dauerhaft zu hoch liegt, siehe frame()) senkt weiter auf 1 (bei Dichte 1: 0,85)
+  const pixelRatio = asp => { const dpr = devicePixelRatio || 1; return lowRatio ? (dpr > 1 ? 1 : .85) : Math.min(dpr, asp < 1 ? 1.25 : 1.5); };
   function resize() {
     const w = VW(), h = VH();
     if (FORCE) Object.assign(canvas.style, { width: w + "px", height: h + "px", left: "50%", top: "0", transform: "translateX(-50%)", outline: "1px solid #999" });
-    renderer.setPixelRatio(lowRatio ? 1.25 : Math.min(devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(pixelRatio(w / h));
     renderer.setSize(w, h, false);
     if (post) post.resize(w, h, renderer.getPixelRatio());
     aspect = w / h;
@@ -2458,6 +2461,8 @@ export function seite(renderer, SEQ, opt = {}) {
   // steht, mit höchstens 33 Bildern/s im Schlag, sonst rund 15, und nur in den Phasen, in denen sich am Bild etwas ändert. Verstecktes Fenster: nichts. Das Bild selbst bleibt unverändert.
   // Puls: der Schlag (Punkt wächst, erste 12 % der Periode) mit bis zu 33 Bildern/s, der ausklingende Ring mit rund 15 Bildern/s (im Mittel gut 10 über die Periode)
   const SETTLE_MS = 1000, PULSE_MIN_MS = 30, PULSE_RING_MS = 66;
+  let perfSum = 0, perfN = 0, perfT = -1e9;
+  function applyRatio() { const w = VW(), h = VH(); renderer.setPixelRatio(pixelRatio(w / h)); renderer.setSize(w, h, false); if (post) post.resize(w, h, renderer.getPixelRatio()); }
   let frameErrors = 0, rafId = 0, inFrame = false, lastChange = performance.now(), lastDraw = -1e9;
   const pulseHide = t => ((t / 1000) % PULSE_T) / PULSE_T >= .7;       // Ring unsichtbar, Punkt in Ruhe: nichts ändert sich
   const pulseBeat = t => ((t / 1000) % PULSE_T) / PULSE_T < .12;
@@ -2468,6 +2473,14 @@ export function seite(renderer, SEQ, opt = {}) {
     if (settled && !pulse.on) return;                                   // Ruhe: Schleife stoppt, wake() startet sie wieder
     // nur Puls: gedrosselt, und ohne Zeichnen, solange er in der unveränderten Ruhephase steht (letztes Bild lag schon darin)
     if (settled && (now - lastDraw < (pulseBeat(now) ? PULSE_MIN_MS : PULSE_RING_MS) || (pulseHide(now) && pulseHide(lastDraw)))) { rafId = requestAnimationFrame(frame); return; }
+    // Bildzeit in der Bewegung (Abstand zweier Bilder bei laufender Fahrt, auch langsame): liegt der Mittelwert über 3 s Bewegung über 25 ms, sinkt die Pixeldichte einmalig (lowRatio)
+    if (!settled) {
+      if (now - perfT < 1000 && !lowRatio && fq.get("ratio") !== "fest" && INST.every(I => I.built)) {
+        perfSum += now - perfT; perfN++;
+        if (perfSum >= 3000) { if (perfSum / perfN > 25) { lowRatio = true; dbg("Bildzeit " + (perfSum / perfN).toFixed(1) + " ms: Pixeldichte gesenkt"); applyRatio(); } perfSum = perfN = 0; }
+      } else perfSum = perfN = 0;
+      perfT = now;
+    } else perfT = -1e9;
     lastDraw = now; inFrame = true;
     try { frameStep(now); }
     catch (e) {
