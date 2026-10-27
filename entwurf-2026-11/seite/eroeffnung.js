@@ -147,8 +147,9 @@ export default function (K) {
   // hoch (Uhr b, Fenster 0 bis PB, siehe Schlüssel 1). Handy: zwei Stufen, flach lägen beide Zeilen hintereinander, daher wie bisher beim Laden.
   const PB = .012;
   // Handy: die Stufenflächen stehen im Papierton des Bogens (#f5f8fd bei 0,967 Licht); senkrechte Flächen bekommen im Shader nur 0,927,
-  // daher hellere Grundfarbe, sonst steht „Andersen“ auf einem grauen Band („Etikett“), während „Jan-Erik“ auf Weiß steht
-  const STEP = N ? c3("#f6f8fe") : c3("#f0f3f8"), PL = 2 * PW, pt = N ? { clock: "t", over: .04 } : { clock: "b", over: .04 }, PT0 = N ? -5 : 0, PD = N ? .01 : PB;
+  // daher hellere Grundfarbe, sonst steht „Andersen“ auf einem grauen Band („Etikett“), während „Jan-Erik“ auf Weiß steht;
+  // zusätzlich je Kanal um 4 bis 7,5 % über den Dunst (#f3f8fd) angehoben, damit die Stufe unter der Kamera nicht als grauer Streifen vor dem Dunst endet (27.10.2026)
+  const STEP = N ? c3("#f6f8fe").map((v, i) => v * [1.075, 1.075, 1.04][i]) : c3("#f0f3f8"), PL = 2 * PW, pt = N ? { clock: "t", over: .04 } : { clock: "b", over: .04 }, PT0 = N ? -5 : 0, PD = N ? .01 : PB;
   const face1 = K.panel(R, [-PW, PZ], [PW, PZ], [0, -1], PT0, PD, Q, pt);
   K.P(face1, [[0, 0], [PL, 0], [PL, H1], [0, H1]], STEP, [.35, .5, 0, .5]);
   const deck1 = K.panel(face1, face1.uv(0, H1), face1.uv(PL, H1), [0, -1], PT0, PD, -Q, pt);
