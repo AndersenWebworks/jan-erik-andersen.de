@@ -1010,7 +1010,8 @@ export function seite(renderer, SEQ, opt = {}) {
   }
   // Korridor zwischen zwei Punkten (Szenenkoordinaten) um die Hindernisse (Rechtecke mit Rand cl) herum, im Boden (disc): Rastersuche (A*, Raster .25, Wege nahe an
   // Bauteilen kosten mehr), danach auf die Eckpunkte vereinfacht (längste freie Sichtlinie). Die Eckpunkte dienen nur als weiche Leitpunkte der Ausgleichskurve.
-  function corridor(a, b, obs, disc, cl) {
+  // man: Leiterbahn (#bahn=leiter): nur Schritte längs x und z, jedes Abbiegen kostet; Ergebnis sind die Ecken, ohne Abkürzung über Sichtlinien
+  function corridor(a, b, obs, disc, cl, man = false) {
     const res = .25, x0 = disc.cx - disc.R, z0 = disc.cz - disc.R, nx = Math.floor(2 * disc.R / res) + 1, nz = nx, N = nx * nz, blk = new Uint8Array(N);
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) if (Math.hypot(x0 + i * res - disc.cx, z0 + j * res - disc.cz) > disc.R - 1.1) blk[j * nx + i] = 1;
     for (const o of obs) {
@@ -1034,9 +1035,10 @@ export function seite(renderer, SEQ, opt = {}) {
       const [, k] = pop(); if (closed[k]) continue; closed[k] = 1; if (k === G) break;
       const ki = k % nx, kj = (k / nx) | 0;
       for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
-        if (!di && !dj) continue; const i = ki + di, j = kj + dj; if (i < 0 || j < 0 || i >= nx || j >= nz) continue;
+        if (!di && !dj) continue; if (man && di && dj) continue; const i = ki + di, j = kj + dj; if (i < 0 || j < 0 || i >= nx || j >= nz) continue;
         const q = j * nx + i; if (blk[q] || closed[q] || (di && dj && (blk[kj * nx + i] || blk[j * nx + ki]))) continue;
-        const near = Math.max(0, 8 - dst[q]) / 8, g = gs[k] + (di && dj ? 1.414 : 1) * (1 + 2 * near * near);
+        const turn = man && from[k] >= 0 && (k - from[k]) !== (q - k) ? 4 : 0;
+        const near = Math.max(0, 8 - dst[q]) / 8, g = gs[k] + (di && dj ? 1.414 : 1) * (1 + 2 * near * near) + turn;
         if (g < gs[q]) { gs[q] = g; from[q] = k; push(g + hx(q), q); }
       }
     }
@@ -1044,11 +1046,25 @@ export function seite(renderer, SEQ, opt = {}) {
     const path = []; for (let k = G; k >= 0; k = from[k]) path.push([x0 + (k % nx) * res, z0 + ((k / nx) | 0) * res]);
     path.reverse();
     const pts = [a.slice(), ...path.slice(1, -1), b.slice()];
+    if (man) { const c = [pts[0]]; for (let i = 1; i < path.length - 1; i++) { const p = path[i - 1], q = path[i], r = path[i + 1]; if ((q[0] - p[0]) * (r[1] - q[1]) - (q[1] - p[1]) * (r[0] - q[0]) !== 0) c.push(q); } c.push(b.slice()); return c; }
     const free = (p, q) => { const L = Math.hypot(q[0] - p[0], q[1] - p[1]), n = Math.max(1, Math.ceil(L / .15)); for (let t = 1; t < n; t++) { const x = p[0] + (q[0] - p[0]) * t / n, z = p[1] + (q[1] - p[1]) * t / n; const c = cell([x, z]); if (blk[c[1] * nx + c[0]]) return false; } return true; };
     const out = [pts[0]]; let i = 0;
     while (i < pts.length - 1) { let j = pts.length - 1; while (j > i + 1 && !free(pts[i], pts[j])) j--; out.push(pts[j]); i = j; }
     return out;
   }
+  // Ecken abrunden (28.10.2026, Erik: „weiche Kurven, nie Knicke“): an jeder Ecke ein Bogen mit Radius r (höchstens die halbe Länge der Nachbarstücke), Punkte im Raum
+  function rundeEcken(pts, r) {
+    if (pts.length < 3 || !(r > 0)) return pts.map(q => q.clone());
+    const out = [pts[0].clone()], a = V(), b = V();
+    for (let i = 1; i < pts.length - 1; i++) {
+      const A = pts[i - 1], B = pts[i], C = pts[i + 1], l1 = A.distanceTo(B), l2 = B.distanceTo(C); if (l1 < 1e-6 || l2 < 1e-6) continue;
+      a.subVectors(B, A).divideScalar(l1); b.subVectors(C, B).divideScalar(l2); const th = Math.acos(clamp(a.dot(b), -1, 1)); if (th < 2 * PI / 180) { out.push(B.clone()); continue; }
+      const d = Math.min(r * Math.tan(th / 2), l1 / 2, l2 / 2), P1 = B.clone().addScaledVector(a, -d), P2 = B.clone().addScaledVector(b, d), n = Math.max(3, Math.ceil(th / (12 * PI / 180)));
+      for (let s = 0; s <= n; s++) { const t = s / n; out.push(V().addScaledVector(P1, (1 - t) * (1 - t)).addScaledVector(B, 2 * t * (1 - t)).addScaledVector(P2, t * t)); }
+    }
+    out.push(pts[pts.length - 1].clone()); return out;
+  }
+  const BAHN_LEITER = fq.get("bahn") === "leiter";        // #bahn=leiter: Punkt-Linie als Leiterbahn (gerade Stücke, rechte Winkel mit Rundung BAHN.R_LEITER); Standard: weiche Kurve
   // Szenenlauf (Szenenkoordinaten): Eingang (oder Start der Szene, def.dotStart) → Stationen der Lesestellen bzw. Wegpunkte der Szene (def.way, cfg.faden.way: [x, z, k],
   // nach k Lesestellen) → rechts um die Bauteile herum → Ausgang. Ergebnis: Polygonzug (Szenenkoordinaten, y = THREAD_Y; bei dotStart vorn die Punkte im Raum)
   let R_USED = 0;
@@ -1081,6 +1097,7 @@ export function seite(renderer, SEQ, opt = {}) {
     const hs = def.dotStart && def.dotStart.head; let head = [];
     if (typeof hs === "function") { I.M.update(def.dotStart.bHead !== undefined ? def.dotStart.bHead : I.bMax, 1e9); head = hs().map(q => q.clone()); I.M.update(I.b0, 0); }
     else if (hs) head = hs.map(q => q.clone());
+    if (head.length > 2) head = rundeEcken(head, LAY.R_KNICK || .25);            // Knicke im Raum (Stufenkante, Tischbein, Kabel) als Bogen
     // gleichmäßig neu abtasten (Abstand .2): keine doppelten oder sehr nahen Punkte (die Catmull-Rom-Kurve des Bandes bildet dort sonst kleine Schleifen)
     const flat0 = mkPoly(P.map(q => V(q[0], THREAD_Y, q[1]))), nR0 = Math.max(4, Math.round(flat0.len / .2));
     // keine engen Kehren: Mindestradius 2,6 (örtlich geglättet), danach erneut gleichmäßig
@@ -1093,7 +1110,16 @@ export function seite(renderer, SEQ, opt = {}) {
     let relaxed = null; const rTop = pickN(f.rMin) || LAY.R_MAX, rLow = Math.min(LAY.R_MIN, rTop);      // faden.rMin unter R_MIN erlaubt engere Bögen (Betreuung: Einbiegen zwischen Bildschirm und Uhr)
     for (let rr = rTop; rr >= rLow - 1e-6; rr -= .5) { const q = relaxRadius(samp0, rr, 2, 4000, fixIdx); relaxed = q; R_USED = rr; if (!hitsObs(q) && minRadiusOf(q, p => [p.x, p.z]).r > rr * .8) break; }
     if (hitsObs(relaxed) || minRadiusOf(relaxed, p => [p.x, p.z]).r < R_USED * .8) { relaxed = base0; R_USED = rLow; }
-    const flat = mkPoly(relaxed), nR = Math.max(4, Math.round(flat.len / .2)), Pr = Array.from({ length: nR + 1 }, (_, k) => flat.at(flat.len * k / nR));
+    let flat = mkPoly(relaxed), nR = Math.max(4, Math.round(flat.len / .2)), Pr = Array.from({ length: nR + 1 }, (_, k) => flat.at(flat.len * k / nR));
+    // Leiterbahn (#bahn=leiter, 28.10.2026, zum Vergleich): dieselben Knoten (Eingang, Stationen, Wegpunkte, Ausgang), je Stück eine Rastersuche nur längs x und z um die Bauteile,
+    // gerade Stücke, Ecken mit Radius BAHN.R_LEITER; Stationen bleiben besucht
+    if (BAHN_LEITER) {
+      const lp = [all[0].p.slice()];
+      for (let q = 1; q < all.length; q++) { const c = corridor(all[q - 1].p, all[q].p, obs, disc, cl, true); for (let j = 1; j < c.length; j++) lp.push(c[j]); }
+      const lv = []; for (const p of lp) { const l = lv[lv.length - 1]; if (!l || Math.hypot(l.x - p[0], l.z - p[1]) > .05) lv.push(V(p[0], THREAD_Y, p[1])); }
+      flat = mkPoly(rundeEcken(lv, LAY.R_LEITER || .6)); nR = Math.max(4, Math.round(flat.len / .2)); Pr = Array.from({ length: nR + 1 }, (_, k) => flat.at(flat.len * k / nR));
+      for (const nd of nodes) { let bj = 0, bd = 1e9; Pr.forEach((q, j) => { const d = Math.hypot(q.x - nd.p[0], q.z - nd.p[1]); if (d < bd) { bd = d; bj = j; } }); nd.j = undefined; }
+    }
     const pts = [...head, ...Pr.slice(head.length ? 1 : 0)];
     // Szenen mit Höhe (Treppe): def.lift(x, z) hebt den Lauf über den Boden, der Faden klettert mit
     if (def.lift) for (const q of pts) q.y = THREAD_Y + def.lift(q.x, q.z);
@@ -1101,7 +1127,7 @@ export function seite(renderer, SEQ, opt = {}) {
     const hub = pickN(f.hub); if (hub && hub.length) for (const q of pts) { let hy = 0; for (const h of hub) { const dx = Math.max(h[0] - q.x, 0, q.x - h[1]), dz = Math.max(h[2] - q.z, 0, q.z - h[3]), sx = Math.max(0, 1 - dx / (h[5] || .01)), sz = Math.max(0, 1 - dz / (h[6] || .01)); hy = Math.max(hy, h[4] * (sx * sx * (3 - 2 * sx)) * (sz * sz * (3 - 2 * sz))); } q.y = Math.max(q.y, THREAD_Y + hy); }
     // Ende auf der Karte: Punkte im Raum anhängen (nach Hub und Treppe, sie gelten so, wie sie stehen), gleichmäßig nachgetastet
     if (dEnd && dEnd.tail && dEnd.tail.length) {
-      const tl0 = mkPoly([pts[pts.length - 1].clone(), ...dEnd.tail.map(q => q.clone())]), nT = Math.max(2, Math.round(tl0.len / .2));
+      const tl0 = mkPoly(rundeEcken([pts[pts.length - 1].clone(), ...dEnd.tail.map(q => q.clone())], LAY.R_KNICK || .25)), nT = Math.max(2, Math.round(tl0.len / .2));
       for (let k = 1; k <= nT; k++) pts.push(tl0.at(tl0.len * k / nT));
       I.tailS = tl0.len;
     }
