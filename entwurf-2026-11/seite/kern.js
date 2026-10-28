@@ -1848,7 +1848,7 @@ export function seite(renderer, SEQ, opt = {}) {
   // Folgephase dazwischen). Der Blick erreicht die nächste Einstellung FOLGE.vorT vh vor dem Ort. Kamera = Folgen · (1 − w) + Einstellung · w, Ort linear, Blick über Gier,
   // Neigung und Abstand. Alles allein aus der Scrollstellung (Zurückscrollen, Menüsprung und Messlatte sehen dasselbe); Zeitglättung bleibt VMAX.
   // Prüfhilfen: #kam=schiene zeigt die Schiene (buildRail), #folge_la=…&folge_ein=…&folge_aus=…&folge_direkt=…&folge_vorT=… zum Ausprobieren.
-  const FOLGE = (() => { const o = { la: 15, laFly: 25, ein: 60, aus: 40, direkt: 110, vorT: 10, glatt: 4, rand: 40, min: 40, wFen: 2e-4, wFrei: 3e-7 }; for (const k of Object.keys(o)) { const q = parseFloat(fq.get("folge_" + k)); if (isFinite(q)) o[k] = q; } return o; })();
+  const FOLGE = (() => { const o = { la: 15, laFly: 25, ein: 60, aus: 40, direkt: 110, vorT: 10, glatt: 4, rand: 40, min: 40, wFen: 2e-4, wFrei: 3e-7, vDrift: .02, dreh: 1.5, heran: .02, seit: .015, armC: 7, armT: 5, daempf: 1.05, blickVor: 6, zweiweg: 0, luft: .06, luftN: .1, vMin: .011 }; for (const k of Object.keys(o)) { const q = parseFloat(fq.get("folge_" + k)); if (isFinite(q)) o[k] = q; } return o; })();
   const KAM_SCHIENE = fq.get("kam") === "schiene";
   // zwei Stellungen mischen, Ort mit wC, Blickrichtung und Abstand mit wT
   const _f0 = V(), _f1 = V(), _f2 = V();
@@ -1897,7 +1897,11 @@ export function seite(renderer, SEQ, opt = {}) {
       const same = (p, q) => p.c.every((x, j) => x === q.c[j]) && p.t.every((x, j) => x === q.t[j]);
       const chain = j => dat[j].l && dat[j + 1].l && dat[j].h && dat[j].h === dat[j + 1].h;
       const bound = j => (dat[j].l && dat[j + 1].l && same(dat[j], dat[j + 1])) || chain(j);
+      const fen0 = FEN.length;
       for (let j = 0; j + 1 < dat.length; j++) { if (!bound(j)) continue; let j1 = j; if (chain(j)) while (j1 + 2 < dat.length && chain(j1 + 1)) j1++; FEN.push({ I, K, x0: K.xs[j], x1: K.xs[j1 + 1] }); j = j1; }
+      // Eröffnung (Schlüsselfahrt): Startbild, Podest, Aufbau-Überblick und Tablett sind eine durchgehende, gestaltete Fahrt (freie Stützstellen zwischen den Fenstern): sie gilt
+      // als eine Einstellung vom Anfang der Kurve bis zum Ende des letzten Fensters; danach folgt die Kamera dem Punkt
+      if (I.cfg.keyed && FEN.length > fen0) { const x1 = Math.max(...FEN.slice(fen0).map(F => F.x1)); FEN.splice(fen0, FEN.length - fen0, { I, K, x0: K.x0, x1, keyed: true }); }
     }
     FEN.sort((p, q) => p.x0 - q.x0);
     // überlappende Fenster: das spätere beginnt, wo das frühere endet
@@ -1909,6 +1913,8 @@ export function seite(renderer, SEQ, opt = {}) {
       // Bezugspunkt: Punkt bei vv; Eröffnung vor dem Statuspunkt der Anfang des Laufs am Statuspunkt (dort sind die Stützstellen bezogen)
       if (keyed && X.tl && vv - sg.v0 < X.tl.tDot0) X.route.at(X.tl.sRef || 0, Dn).applyMatrix4(X.M4); else P(vv, Dn);
       kameraPose(X, F.K, vv, Dn, cO, tO);
+      // Luft für den Arm: die Einstellungen sind knapp gerahmt (Motiv bis an den Rand), der Arm bewegt sich darin; Kamera um FOLGE.luft zurück (nicht in der Schlüsselfahrt der Eröffnung)
+      if (!F.keyed) { const lf = narrow ? FOLGE.luftN : FOLGE.luft; cO.sub(tO).multiplyScalar(1 + lf).add(tO); }
     };
     const cam = new Float64Array(3 * n), tgt = new Float64Array(3 * n), sc = V(), st = V(), s2c = V(), s2t = V(), oc = V(), ot = V();
     let k = 0;
@@ -1948,10 +1954,60 @@ export function seite(renderer, SEQ, opt = {}) {
     // Ausgleichskurve wie die Schiene (railSolve): die zusammengesetzte Bahn ist Rohstellung, in den Fenstern eng gebunden (FOLGE.wFen), dazwischen locker (FOLGE.wFrei):
     // Sprünge und Knicke an den Rändern der Überblendungen werden glatt, die Einstellungen bleiben, wo sie sind
     if (FOLGE.wFrei > 0) {
-      const inF2 = new Float64Array(n); for (const F of FEN) for (let v = Math.max(0, Math.ceil(F.x0)); v <= Math.min(n - 1, Math.floor(F.x1)); v++) inF2[v] = 1;
-      const w = Float64Array.from(inF2, f => f ? FOLGE.wFen : FOLGE.wFrei), chs = [0, 1, 2].map(c => Float64Array.from({ length: n }, (_, v) => cam[3 * v + c])), cht = [0, 1, 2].map(c => Float64Array.from({ length: n }, (_, v) => tgt[3 * v + c]));
+      const inF2 = new Float64Array(n); for (const F of FEN) for (let v = Math.max(0, Math.ceil(F.x0)); v <= Math.min(n - 1, Math.floor(F.x1)); v++) inF2[v] = F.keyed ? 2 : 1;
+      const w = Float64Array.from(inF2, f => f === 2 ? RAIL_W.pin : f ? FOLGE.wFen : FOLGE.wFrei), chs = [0, 1, 2].map(c => Float64Array.from({ length: n }, (_, v) => cam[3 * v + c])), cht = [0, 1, 2].map(c => Float64Array.from({ length: n }, (_, v) => tgt[3 * v + c]));
       const sc2 = railSolve(chs, w, RAIL_W.a2, null), st2 = railSolve(cht, w, RAIL_W.a2, null);
       for (let v = 0; v < n; v++) for (let c = 0; c < 3; c++) { cam[3 * v + c] = sc2[c][v]; tgt[3 * v + c] = st2[c][v]; }
+    }
+    // Kranarm (28.10.2026, Erik: „wie an einem physischen Kameraarm, mit Trägheit; nie Stillstand, an Ereignissen langsamer statt Halt“). Zwei Schritte, einmal vorab
+    // entlang des Scrollwegs gerechnet (fester Schritt, nichts hängt von der Scrollgeschichte ab: vor und zurück dasselbe Bild):
+    // 1 Drift: auf jeder ruhenden Strecke der Rohstellung (Einstellung, Lesestelle; mindestens 20 vh) läuft der Arm einmal gleichmäßig durch, um die gestaltete Einstellung herum:
+    //   seitlich mitfahren (Arm und Blick, ±FOLGE.seit · Abstand), um den Blickpunkt schwenken (±FOLGE.dreh °) und leicht heran (von +FOLGE.heran auf −FOLGE.heran Abstand), Richtung je Strecke wechselnd.
+    //   Ausschläge begrenzt (das Motiv bleibt im Bild), Tempo des Durchlaufs aus Ausschlag und Länge; die Federn glätten den Ein- und Austritt.
+    // 2 Federn: Ort und Blickpunkt folgen ihrer Rohstellung über gedämpfte Federn zweiter Ordnung (Dämpfung FOLGE.daempf ≥ 1, kein Überschwingen), Zeitkonstante FOLGE.armC
+    //   (Ort) und FOLGE.armT (Blick, kürzer: der Blick eilt vor); vorwärts und rückwärts gerechnet (nullphasig, kein Nachlauf), der Blick sieht FOLGE.blickVor vh voraus. Position
+    //   und Geschwindigkeit sind damit stetig, harte Bremsungen und Knicke sind ausgeschlossen. #arm=aus zeigt die Rohbahn ohne Arm.
+    if (fq.get("arm") !== "aus") {
+      const ohneDrift = fq.get("arm") === "feder";   // Prüfhilfe: #arm=feder nur Federn, ohne Drift
+      const spd = new Float64Array(n); for (let v = 0; v < n; v++) { const a = Math.max(0, v - 1), b = Math.min(n - 1, v + 1); spd[v] = Math.hypot(cam[3 * b] - cam[3 * a], cam[3 * b + 1] - cam[3 * a + 1], cam[3 * b + 2] - cam[3 * a + 2]) / Math.max(1, b - a); }
+      const spS = new Float64Array(n); for (let v = 0; v < n; v++) { let s = 0, c = 0; for (let j = Math.max(0, v - 8); j <= Math.min(n - 1, v + 8); j++) { s += spd[j]; c++; } spS[v] = s / c; }
+      const P0 = V(), T0 = V(), Dv = V(), Rt = V(), runs = [];
+      { let a = -1; for (let v = 0; v <= n; v++) { const ru = v < n && spS[v] < FOLGE.vDrift * .5; if (ru && a < 0) a = v; if (!ru && a >= 0) { if (v - a >= 20) runs.push([a, v - 1]); a = -1; } } }
+      runs.forEach(([a, b], ri) => {
+        if (ohneDrift) return;
+        const Lr = Math.max(1, b - a), sg = ri % 2 ? -1 : 1, dm = Math.hypot(cam[3 * a] - tgt[3 * a], cam[3 * a + 1] - tgt[3 * a + 1], cam[3 * a + 2] - tgt[3 * a + 2]);
+        // Ausschlag so, dass der Durchlauf nicht langsamer als FOLGE.vMin wird (lange Strecken), höchstens das 4-Fache
+        // Weg des Durchlaufs mit einfachem Ausschlag (Stellung bei s = −1 und s = +1, tatsächlich gerechnet: von oben bewegen Schwenk und Seitwärtsfahrt weniger)
+        const drift = (v, s, f, cO, tO) => { cO.fromArray(cam, 3 * v); tO.fromArray(tgt, 3 * v); Dv.subVectors(cO, tO); Rt.set(Dv.z, 0, -Dv.x); if (Rt.lengthSq() < 1e-9) Rt.set(1, 0, 0); Rt.normalize().multiplyScalar(FOLGE.seit * f * Dv.length() * s * sg);
+          Dv.applyAxisAngle(UP, FOLGE.dreh * f * s * sg * PI / 180).multiplyScalar(1 - FOLGE.heran * f * s); cO.copy(tO).add(Dv).add(Rt); tO.add(Rt); };
+        const qa = V(), qb = V(), qt = V(); drift(a, -1, 1, qa, qt); drift(a, 1, 1, qb, qt);
+        const fA = clamp(FOLGE.vMin * Lr / Math.max(1e-3, qa.distanceTo(qb)), 1, 4);
+        for (let v = a; v <= b; v++) {
+          if (v < 8) continue;                                                              // Startbild bleibt genau (HTML-Vorbild)
+          const s = 2 * (v - a) / Lr - 1;                                                    // −1 … +1 über die Strecke
+          drift(v, s, fA, P0, T0); P0.toArray(cam, 3 * v); T0.toArray(tgt, 3 * v);
+        }
+      });
+      const spring = (raw, tau) => {
+        const out = new Float64Array(3 * n), w0 = 1 / tau, z = FOLGE.daempf, h = .25, lead = FOLGE.zweiweg ? 0 : 2 * z * tau;
+        const p = [raw[0], raw[1], raw[2]], vel = [0, 0, 0];
+        const rawAt = (x, q) => { x = clamp(x, 0, n - 1); const i = Math.min(n - 2, Math.floor(x)), f = x - i; return raw[3 * i + q] * (1 - f) + raw[3 * (i + 1) + q] * f; };
+        for (let v = 0; v < n; v++) {
+          for (let q = 0; q < 3; q++) out[3 * v + q] = p[q];
+          for (let s = 0; s < 4; s++) {
+            const x = v + s * h, L = Math.min(lead, x);                                   // am Seitenanfang ohne Vorgriff (Startbild genau)
+            for (let q = 0; q < 3; q++) { const a = w0 * w0 * (rawAt(x + L, q) - p[q]) - 2 * z * w0 * vel[q]; vel[q] += a * h; p[q] += vel[q] * h; }
+          }
+        }
+        return out;
+      };
+      // vorwärts und rückwärts (nullphasig): kein Nachlauf an den Einstellungen, Anfahren und Bremsen beidseits weich; der Blick sieht FOLGE.blickVor vh voraus
+      const rueck = arr => { const o = new Float64Array(arr.length); for (let v = 0; v < n; v++) for (let q = 0; q < 3; q++) o[3 * v + q] = arr[3 * (n - 1 - v) + q]; return o; };
+      const zweiweg = (raw, tau) => rueck(spring(rueck(spring(raw, tau)), tau));
+      const tgtV = new Float64Array(3 * n); for (let v = 0; v < n; v++) { const w = Math.min(n - 1, v + FOLGE.blickVor); for (let q = 0; q < 3; q++) tgtV[3 * v + q] = v < 8 ? tgt[3 * v + q] : tgt[3 * w + q]; }
+      const vor1 = (raw, tau) => { const sv = FOLGE.armC; return spring(raw, tau); };
+      const cA2 = FOLGE.zweiweg ? zweiweg(cam, FOLGE.armC) : spring(cam, FOLGE.armC), tA3 = FOLGE.zweiweg ? zweiweg(tgtV, FOLGE.armT) : spring(tgtV, FOLGE.armT);
+      cam.set(cA2); tgt.set(tA3);
     }
     for (let v = 0; v < n; v++) { const d = ndS[v] + .02 - cam[3 * v + 1]; if (d > 0) { cam[3 * v + 1] += d; tgt[3 * v + 1] += d * .5; } }
     Object.assign(RAIL, { n, v1: kc === INST.length ? TOTAL + 1 : n - 1, cam, tgt, ms: performance.now() - tA, fen: FEN.length, modell: "folge" });

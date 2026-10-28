@@ -18,11 +18,12 @@ export const FORMATE = { d: { width: 1440, height: 900, fov: 32, rand: { o: 84, 
 export function schonen() { cp.spawnSync("powershell", ["-NoProfile", "-Command", `$p=Get-Process -Id ${process.pid}; $p.ProcessorAffinity=0x0FFF; $p.PriorityClass='BelowNormal'`]); }
 
 // Server und Browser öffnen; liefert { seite(modus), zu() }. Immer mit zu() beenden.
-export async function oeffnen(port = 8953) {
+// root (optional): anderes Arbeitsverzeichnis ausliefern (Vergleich mit einem früheren Stand, z. B. git worktree)
+export async function oeffnen(port = 8953, root = ROOT) {
   schonen();
   const srv = http.createServer((q, r) => {
-    const f = path.join(ROOT, decodeURIComponent(q.url.split("?")[0].split("#")[0]));
-    if (!f.startsWith(ROOT)) { r.writeHead(403); return r.end(); }
+    const f = path.join(root, decodeURIComponent(q.url.split("?")[0].split("#")[0]));
+    if (!f.startsWith(root)) { r.writeHead(403); return r.end(); }
     fs.readFile(f, (e, b) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { "content-type": MIME[path.extname(f)] || "application/octet-stream", "cache-control": "no-store" }); r.end(b); });
   });
   await new Promise(r => srv.listen(port, "127.0.0.1", r));
