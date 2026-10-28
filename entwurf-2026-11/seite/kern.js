@@ -847,7 +847,7 @@ export function seite(renderer, SEQ, opt = {}) {
   // Kartondeckel) nur, was zur Fläche gehört oder unter ihr liegt und was hoch über ihr hängt; was auf ihr steht (Paket, Karte), bleibt ein Hindernis (aus wip-punkt-mechanik)
   const freed = (b, fr) => fr.some(r => b.min.x >= r[0] - (r.length > 4 ? .2 : 0) && b.max.x <= r[1] + (r.length > 4 ? .2 : 0) && b.min.z >= r[2] - (r.length > 4 ? .2 : 0) && b.max.z <= r[3] + (r.length > 4 ? .2 : 0) && (r.length < 5 || b.max.y <= r[4] + .12 || b.min.y >= r[4] + .45));
   function obstaclesOf(I) {
-    const SB = I.sb, fr = (I.fcfg && I.fcfg.free) || [], seen = new Set(), out = [];
+    const SB = I.sb, fr = pickN(I.fcfg && I.fcfg.free) || [], seen = new Set(), out = [];
     const ok = b => !b.isEmpty() && b.max.y > .15 && b.min.y < 3 && (b.max.x - b.min.x) * (b.max.z - b.min.z) < 400 && !freed(b, fr);
     const cl = I.clip;
     // nur Zustände, in denen der Punkt durch die Szene läuft (ab kurz vor der ersten Lesestelle): Teile, die vorher aufklappen und dabei die Fläche überstreichen, hindern ihn nicht
@@ -863,7 +863,7 @@ export function seite(renderer, SEQ, opt = {}) {
   }
   // Stationen aller Lesestellen der Szene in Reihenfolge der Schlüssel (Szenenkoordinaten)
   function stationsOf(I) {
-    const SB = I.sb, fr = (I.fcfg && I.fcfg.free) || [];
+    const SB = I.sb, fr = pickN(I.fcfg && I.fcfg.free) || [];
     const cl = I.clip, inClip = b => !cl || !(b.max.x < cl[0] || b.min.x > cl[1] || b.max.z < cl[2] || b.min.z > cl[3]);
     const okBox = b => !b.isEmpty() && inClip(b) && b.max.y > .08 && b.min.y < 3 && (b.max.x - b.min.x) * (b.max.z - b.min.z) < 400 && !freed(b, fr);
     const stepOf = bq => { let bs = SB.steps[0]; for (const t of SB.steps) if (Math.abs(t.b - bq) < Math.abs(bs.b - bq)) bs = t; return bs; };
@@ -1077,7 +1077,10 @@ export function seite(renderer, SEQ, opt = {}) {
       full.push(all[k]);
     }
     const P = fairPath(full, { t0, t1: [0, -1], obs, disc, lead: 1.2, clear: f.clear, a2: pickN(f.a2) || LAY.A2 });
-    const head = def.dotStart && def.dotStart.head ? def.dotStart.head.map(q => q.clone()) : [];
+    // Kopf im Raum (dotStart.head): Liste oder Funktion; als Funktion im Bauzustand dotStart.bHead gerechnet (Eröffnung: der Schlusspunkt sitzt auf dem hochgefahrenen Podest)
+    const hs = def.dotStart && def.dotStart.head; let head = [];
+    if (typeof hs === "function") { I.M.update(def.dotStart.bHead !== undefined ? def.dotStart.bHead : I.bMax, 1e9); head = hs().map(q => q.clone()); I.M.update(I.b0, 0); }
+    else if (hs) head = hs.map(q => q.clone());
     // gleichmäßig neu abtasten (Abstand .2): keine doppelten oder sehr nahen Punkte (die Catmull-Rom-Kurve des Bandes bildet dort sonst kleine Schleifen)
     const flat0 = mkPoly(P.map(q => V(q[0], THREAD_Y, q[1]))), nR0 = Math.max(4, Math.round(flat0.len / .2));
     // keine engen Kehren: Mindestradius 2,6 (örtlich geglättet), danach erneut gleichmäßig
@@ -1087,7 +1090,7 @@ export function seite(renderer, SEQ, opt = {}) {
     // möglichst großer Mindestradius (ruhiger Faden, auch auf der Karte ohne Haken): von R_MAX abwärts der größte, bei dem der Faden kein Bauteil schneidet
     const mOb = Math.min(.3, cl * .6), hitsN = P2 => P2.reduce((n, q) => n + (obs.some(b => q.x > b[0] - mOb && q.x < b[1] + mOb && q.z > b[2] - mOb && q.z < b[3] + mOb) ? 1 : 0), 0);
     const base0 = relaxRadius(samp0, LAY.R_MIN, 2, 4000, fixIdx), hit0 = hitsN(base0), hitsObs = P2 => hitsN(P2) > hit0;      // enge Durchlässe (faden.clear) zählen nicht gegen einen größeren Radius
-    let relaxed = null; const rTop = pickN(f.rMin) || LAY.R_MAX, rLow = LAY.R_MIN;
+    let relaxed = null; const rTop = pickN(f.rMin) || LAY.R_MAX, rLow = Math.min(LAY.R_MIN, rTop);      // faden.rMin unter R_MIN erlaubt engere Bögen (Betreuung: Einbiegen zwischen Bildschirm und Uhr)
     for (let rr = rTop; rr >= rLow - 1e-6; rr -= .5) { const q = relaxRadius(samp0, rr, 2, 4000, fixIdx); relaxed = q; R_USED = rr; if (!hitsObs(q) && minRadiusOf(q, p => [p.x, p.z]).r > rr * .8) break; }
     if (hitsObs(relaxed) || minRadiusOf(relaxed, p => [p.x, p.z]).r < R_USED * .8) { relaxed = base0; R_USED = rLow; }
     const flat = mkPoly(relaxed), nR = Math.max(4, Math.round(flat.len / .2)), Pr = Array.from({ length: nR + 1 }, (_, k) => flat.at(flat.len * k / nR));
@@ -1196,6 +1199,7 @@ export function seite(renderer, SEQ, opt = {}) {
       tDot0 = T - R.len / DOT_V - .0001;                 // vorläufig, genau unten
     }
     const L = R.len, NS = Math.max(400, Math.ceil(L / .04)), dsS = L / NS;
+    const MK = keyed && def.dotStart && def.dotStart.marks, S0k = MK && R.cum ? R.cum[MK[MK.length - 1].k] : 0;
     const fz = (z, V0) => z.slowOnly ? z.f : Math.min(z.f, 1.1 / Math.max(1e-6, V0 * z.H));             // Tempo in der Zone: der Punkt kriecht dort höchstens gut eine Einheit
     // Tempo (Anteil von V0) weich überblendet: 1 auf freier Strecke, f in der Zone, dazwischen eine Kosinus-Schulter; Zeit je Weg = 1 / Tempo
     const slowAt = (s, V0) => { let g = 1; for (const z of zones) { const f = fz(z, V0), hw = z.slowOnly ? .25 : f * V0 * z.H / 2, sh = z.slowOnly ? 1.6 : SLOW_SH, d = Math.abs(s - z.s); const pl = d <= hw ? 1 : d < hw + sh ? .5 * (1 + Math.cos(PI * (d - hw) / sh)) : 0; g = Math.min(g, 1 - (1 - f) * pl); } return 1 / g; };
@@ -1203,7 +1207,8 @@ export function seite(renderer, SEQ, opt = {}) {
     let V0 = DOT_V, Tavail = T;
     if (keyed) {
       // Schlüsselteil: Dauer so, dass der Punkt danach mit DOT_V zum Ausgang läuft; Tablett-Halt und Wechsel zur Verfolgung dazwischen
-      const tab = an[an.length - 1], Trun = runT(DOT_V);
+      // mit Vorlauf (dotStart.marks): gelaufen wird nach dem Statuspunkt nur noch das Stück ab dort
+      const tab = an[an.length - 1], Trun = S0k ? (L - S0k) / DOT_V : runT(DOT_V);
       const rOut = I.cfg.rampOut || RAMP_OUT;
       Tpre = Math.max(200, T - Trun - tab.hold - rOut);
       tab.h0 = Tpre; tab.h1 = Tpre + tab.hold;
@@ -1213,12 +1218,25 @@ export function seite(renderer, SEQ, opt = {}) {
     }
     // Ende der Seite (dotEnd): der Punkt erreicht seinen Schlusspunkt endHold vh vor dem Ende und bleibt dort (Endbild)
     if (I.cfg.ende && def.dotEnd) Tavail -= def.dotEnd.hold || 160;
-    for (let it = 0; it < 40; it++) { const t = runT(V0); V0 = clamp(V0 * t / Tavail, DOT_V * .4, DOT_V * 3); }
-    if (Math.abs(V0 / DOT_V - 1) > .12) console.warn("Punkttempo in", I.name, (V0 / DOT_V * 100).toFixed(0) + " % von DOT_V (Länge in stationen.js: " + Math.round(runT(DOT_V) + (T - Tavail)) + " vh)");
+    if (S0k) V0 = (L - S0k) / Math.max(1, Tavail);
+    else for (let it = 0; it < 40; it++) { const t = runT(V0); V0 = clamp(V0 * t / Tavail, DOT_V * .4, DOT_V * 3); }
+    if (!S0k && Math.abs(V0 / DOT_V - 1) > .12) console.warn("Punkttempo in", I.name, (V0 / DOT_V * 100).toFixed(0) + " % von DOT_V (Länge in stationen.js: " + Math.round(runT(DOT_V) + (T - Tavail)) + " vh)");
     // Zeit je Bogenlänge (Tabelle) und Umkehrung
     const tS = new Float64Array(NS + 1); for (let k = 0; k < NS; k++) tS[k + 1] = tS[k] + slowAt((k + .5) * dsS, V0) * dsS / V0;
-    const tOfS = s => { const f = clamp(s / dsS, 0, NS), k = Math.min(NS - 1, Math.floor(f)); return tDot0 + tS[k] + (tS[k + 1] - tS[k]) * (f - k); };
-    const sOfT = t => { const u = t - tDot0; if (u <= 0) return 0; if (u >= tS[NS]) return L; let lo = 0, hi = NS; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (tS[m] <= u) lo = m; else hi = m; } return (lo + (u - tS[lo]) / Math.max(1e-12, tS[hi] - tS[lo])) * dsS; };
+    let tOfS = s => { const f = clamp(s / dsS, 0, NS), k = Math.min(NS - 1, Math.floor(f)); return tDot0 + tS[k] + (tS[k + 1] - tS[k]) * (f - k); };
+    let sOfT = t => { const u = t - tDot0; if (u <= 0) return 0; if (u >= tS[NS]) return L; let lo = 0, hi = NS; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (tS[m] <= u) lo = m; else hi = m; } return (lo + (u - tS[lo]) / Math.max(1e-12, tS[hi] - tS[lo])) * dsS; };
+    // Eröffnung (Regiebuch, Entscheidung 1, 27.10.2026): der Punkt lebt schon vor dem Statuspunkt. Vorlauf dotStart.marks = [{ k: Index im Lauf, key: Schlüssel (Bruchteil erlaubt)
+    // | at: "h1" (Ende des Tablett-Halts) | "dot0" (Ankunft am Statuspunkt, letzter Eintrag) }]: monotone Kurve durch diese Zeiten; vorher sitzt er als Schlusspunkt (unsichtbar, die Marke zeigt ihn)
+    if (S0k) {
+      const tab = an[an.length - 1], ks = def.keys;
+      const tKey = x => { const i = clamp(Math.floor(x), 0, ks.length - 1), j = Math.min(ks.length - 1, i + 1), u = ks[i].u + (ks[j].u - ks[i].u) * (x - i); return Tpre * (def.pOfU ? def.pOfU(u) : u); };
+      const ts = MK.map(m => m.at === "h1" ? tab.h1 : m.at === "dot0" ? tDot0 : tKey(m.key)), ss = MK.map(m => R.cum[m.k]);
+      for (let j = 1; j < ts.length; j++) ts[j] = Math.max(ts[j], ts[j - 1] + 1);
+      const pre = pchip(ts, ss);
+      sOfT = t => t <= ts[0] ? ss[0] : t < tDot0 ? clamp(pre(t), ss[0], S0k) : Math.min(L, S0k + (t - tDot0) * V0);
+      tOfS = s => { if (s >= S0k) return tDot0 + (s - S0k) / V0; let lo = 0, hi = tDot0; for (let it = 0; it < 40; it++) { const m = (lo + hi) / 2; if (sOfT(m) < s) lo = m; else hi = m; } return hi; };
+      tVis = ts[0];
+    }
     // Haltefenster: Zone um ihre Mitte, Lesestellen einer Zone nacheinander
     for (const z of zones) {
       if (z.slowOnly) { z.t = tOfS(z.s); continue; }
@@ -1247,7 +1265,7 @@ export function seite(renderer, SEQ, opt = {}) {
     if (kn[kn.length - 1][0] < T - 1) kn.push([T, Math.max(kn[kn.length - 1][1], I.bMax)]);
     for (let k = 1; k < kn.length; k++) kn[k][1] = Math.max(kn[k][1], kn[k - 1][1]);
     const bP = pchip(kn.map(q => q[0]), kn.map(q => q[1]));
-    return { lenNeed: Math.round(runT(DOT_V) + (T - Tavail)), T, Tpre, preAn, tDot0, tVis, V0, an, zones, sAt: sOfT, tOfS, bAt: t => clamp(bP(t), 0, I.bMax), bIn, bEnd: clamp(bP(T), 0, I.bMax) };
+    return { lenNeed: Math.round(runT(DOT_V) + (T - Tavail)), T, Tpre, preAn, tDot0, tVis, V0, an, zones, sRef: S0k, sAt: sOfT, tOfS, bAt: t => clamp(bP(t), 0, I.bMax), bIn, bEnd: clamp(bP(T), 0, I.bMax) };
   }
   function buildPath(I) {
     const def = I.def, k = aspect < 1.25 ? Math.pow(1.25 / aspect, .55) : 1, nar = aspect < 1;
@@ -1659,10 +1677,10 @@ export function seite(renderer, SEQ, opt = {}) {
     const cam = new Float64Array(3 * n), tgt = new Float64Array(3 * n), hasB = new Uint8Array(n), hkA = new Float64Array(n), dotP = new Float64Array(3 * n), dotV = new Uint8Array(n);
     const bc = V(), bt = V(), D = V(), kc = V(), kt = V();
     const boxes = []; for (const X of [INST[i - 1], I, INST[i + 1]]) if (X && X.built && X.boxes) boxes.push(...X.boxes);
-    const need = new Float64Array(n), D0 = I.route.at(0).clone().applyMatrix4(I.M4);
+    const need = new Float64Array(n), D0 = I.route.at(I.tl.sRef || 0).clone().applyMatrix4(I.M4);
     for (let k = 0; k < n; k++) {
       const v = clamp(a0 + k, 0, TOTAL), d = dotAt(v, D), c = hasCurve(v);
-      if (d) { hasB[k] = 1; dotP[3 * k] = D.x; dotP[3 * k + 1] = D.y; dotP[3 * k + 2] = D.z; dotV[k] = d.vis ? 1 : 0; }
+      if (d) { hasB[k] = 1; dotP[3 * k] = D.x; dotP[3 * k + 1] = D.y; dotP[3 * k + 2] = D.z; dotV[k] = d.vis ? 1 : 0; if (c && c.X === I && I.cfg.keyed && d.kind === "b" && d.i === I.idx && d.t < I.tl.tDot0) D.copy(D0); }
       else if (c && c.X.cfg.keyed) D.copy(D0);                          // Eröffnung vor dem Statuspunkt: die Stützstellen sind auf den Startpunkt des Fadens bezogen
       else { if (k) { for (let q = 0; q < 3; q++) { cam[3 * k + q] = cam[3 * k - 3 + q]; tgt[3 * k + q] = tgt[3 * k - 3 + q]; } need[k] = need[k - 1]; } continue; }
       const ya = avg(k), sk = sig[k + W2], yawC = ya + YAW_K * wrapPi(sk - ya);
@@ -2031,6 +2049,8 @@ export function seite(renderer, SEQ, opt = {}) {
     let vis = !!own;
     if (own && own.kind === "route" && own.I.tl) { const t = st.q * (own.I.body.v1 - own.I.body.v0); vis = t >= own.I.tl.tVis; }
     dot.visible = vis;
+    // Eröffnung: sobald der Punkt sich löst, verschwindet der gedruckte Schlusspunkt der Marke (dotStart.hand); er bleibt fort, auch in allen späteren Szenen
+    { const I0 = INST[0], hp = I0 && I0.def && I0.def.dotStart && I0.def.dotStart.hand; if (hp && (st.i > 0 || (vis && own && own.I === I0))) hp.mat.opacity = 0; }
     if (vis) {
       own.curve.getPointAt(clamp(ownK, 0, 1), dot.position); if (dot.position.y < THREAD_Y) dot.position.y = THREAD_Y;
       dot.quaternion.copy(camera.quaternion);
@@ -2615,6 +2635,8 @@ export function seite(renderer, SEQ, opt = {}) {
     eingabe: () => ({ fling, inPos, inBudget, target, p, pVel, IN }),
     free(sceneName, camLocal, tgtLocal) { wake(); if (!sceneName) { FREE = null; return; } const I = INST.find(q => q.name === sceneName); FREE = { cam: V(...camLocal).applyMatrix4(I.M4), tgt: V(...tgtLocal).applyMatrix4(I.M4) }; },
     dot: v => { const D = V(), d = dotAt(clamp(v, 0, TOTAL), D); return d ? { p: D.toArray(), vis: d.vis, kind: d.kind } : null; },
+    // Bezugspunkt der Kamera-Stützstellen (wie dot, in der Eröffnung vor dem Statuspunkt der Anfang des Laufs am Statuspunkt)
+    camRef: v => { const D = V(), d = dotAt(clamp(v, 0, TOTAL), D); if (!d) return null; if (d.kind === "b" && d.I.cfg.keyed && d.t < d.I.tl.tDot0) d.I.route.at(d.I.tl.sRef || 0, D).applyMatrix4(d.I.M4); return { p: D.toArray(), vis: d.vis, kind: d.kind }; },
     lay: () => { const L = layoutOf(); return { isl: L.isl.map(q => ({ C: q.C.toArray(), yaw: q.yaw, R: q.R, door: q.door, E: q.E.toArray(), X: q.X.toArray() })), rivers: L.rivers.map(r => r ? r.len : 0) }; },
     // Anordnung und Karte (Prüfung): Bahn, Parzellen, Tisch, Kartenstellung, Segment der Karte
     layout: () => INST.map(I => ({ name: I.name, rot: Math.round(I.rot * 180 / PI), O: I.O.toArray(), fp: I.fp, cell: I.cell, content: I.content })),

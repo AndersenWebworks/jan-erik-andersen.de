@@ -554,8 +554,11 @@ export default function (K) {
   ];
   // Kamera-Umbau 23.10.2026 (kern.js): Lauf des Punktes durch die Szene (Wegpunkte nach der Lesestelle an der Wand: Laptop, Stationen auf der Lauflinie, Lücke zwischen
   // den Hallen, Haus) und Langsamstellen an den Stationen (dort wird gestempelt, der Punkt fließt langsam weiter); Kamera in der Insel: cfg.view (folge.js)
-  const WAY = [[-1.9, ZL, 1, 6], ...SXS.map(x => [x, ZL, 1, 8]), [GX - .3, ZL - 1.2, 1, 1], [GX, GZ2, 1, 2], [SH6[0], SH6[1], 1, 6], [SH6[0] + 2.2, SH6[1], 1, 3]];
-  const SLOW = [...SXS.map((x, i) => ({ at: [x, ZL], b: (HOLD[i][0] + HOLD[i][1]) / 2 })), { at: SH6, b: (HOLD[6][0] + HOLD[6][1]) / 2 }];
+  // Punkt in der Szene (27.10.2026, Regiebuch G4): die beiden Stationen der Fläche (m², ganze Steine) liegen auf den Steinen statt davor, der Punkt läuft über die Fläche
+  // (Höhe der Steine: faden.hub in stationen.js); die übrigen Stationen auf der Lauflinie vor den Fronten
+  const ZFA = (PZB + ZFR) / 2 + .2, stZ = i => i === 1 || i === 2 ? ZFA : ZL;
+  const WAY = [[-1.9, ZL, 1, 6], ...SXS.map((x, i) => [x, stZ(i), 1, 8]), [GX - .3, ZL - 1.2, 1, 1], [GX, GZ2, 1, 2], [SH6[0], SH6[1], 1, 6], [SH6[0] + 2.2, SH6[1], 1, 3]];
+  const SLOW = [...SXS.map((x, i) => ({ at: [x, stZ(i)], b: (HOLD[i][0] + HOLD[i][1]) / 2 })), { at: SH6, b: (HOLD[6][0] + HOLD[6][1]) / 2 }];
 
   return {
     fov: 32, fovN: 44,

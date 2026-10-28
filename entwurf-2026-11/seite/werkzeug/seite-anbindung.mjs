@@ -29,11 +29,15 @@ export async function oeffnen(port = 8953) {
   const b = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
   return {
     // hash (optional): Prüfhilfen der Seite, z. B. "rail=aus"
-    async seite(modus, hash = "") {
+    // vorher (optional): Funktion(pg) vor dem Laden, z. B. Konsole mitschreiben
+    async seite(modus, hash = "", vorher = null) {
       const f = FORMATE[modus], pg = await b.newPage({ viewport: { width: f.width, height: f.height } });
-      pg.on("pageerror", e => console.log("pageerror", e.message));
+      if (vorher) vorher(pg);
+      // Seitenfehler: Meldung mit Ort; das Warten auf den Aufbau bricht dann sofort ab (statt 240 s)
+      let fehler; const fp = new Promise((_, rej) => { fehler = rej; });
+      pg.on("pageerror", e => { console.log("pageerror", e.message, (e.stack || "").split("\n").slice(1, 4).join(" | ")); fehler(e); });
       await pg.goto(`http://127.0.0.1:${port}/entwurf-2026-11/seite/index.html${hash ? "#" + hash : ""}`);
-      await pg.waitForFunction(() => window.__seite && window.__seite.inst().every(I => I.built), null, { timeout: 240000 });
+      await Promise.race([pg.waitForFunction(() => window.__seite && window.__seite.inst().every(I => I.built), null, { timeout: 240000 }), fp]);
       await pg.waitForTimeout(800);
       return pg;
     },
@@ -50,7 +54,8 @@ export async function messen(pg, szene, schritte = 120) {
     const M = I.M4.elements.slice(), yaw = A.lay ? null : null;
     const isl = A.lay().isl[I.idx];
     const stops = A.stops().filter(s => s.scene === sc).map(s => { const mid = (s.p * T - v0) / len, w = s.hold / len; return { ki: s.ki, u0: mid - w / 2, u1: mid + w / 2, mid }; });
-    const dot = []; for (let i = 0; i <= n; i++) { const u = -.1 + 1.2 * i / n, d = A.dot(v0 + u * len); dot.push({ u, p: d ? d.p : null, vis: d ? d.vis : null }); }
+    // Punktbahn als Bezug der Stützstellen (camRef: in der Eröffnung vor dem Statuspunkt der Statuspunkt)
+    const dot = []; for (let i = 0; i <= n; i++) { const u = -.1 + 1.2 * i / n, d = (A.camRef || A.dot)(v0 + u * len); dot.push({ u, p: d ? d.p : null, vis: d ? d.vis : null }); }
     // Bauzustand b über u (nur Szenen mit Aufbau, z. B. die Eröffnung: dort legen Beats ihr Zeitfenster über den Bauzustand fest, `bei`)
     const bAuf = []; if (I.tl && I.tl.bAt) for (let i = 0; i <= n; i++) { const u = -.1 + 1.2 * i / n; bAuf.push({ u, b: +I.tl.bAt(Math.max(0, u * len)).toFixed(4) }); }
     const boxes = I.boxes.map(b => ({ min: b.min.toArray(), max: b.max.toArray() }));

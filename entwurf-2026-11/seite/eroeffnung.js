@@ -351,7 +351,47 @@ export default function (K) {
     // schwingt in einem weiten Bogen rechts um den Rechner und läuft an seiner rechten Seite nach hinten zum Ausgang der Insel
     // Startstück: vom Statuspunkt an der Front nach rechts über die Kante des Rechners auf den Bogen (Laufrichtung rechts), dann in einem weiten Bogen
     // an der rechten Seite des Rechners nach hinten zum Ausgang der Insel (kern.js: dotStart, way)
-    dotStart: { head: Array.from({ length: 7 }, (_, k) => { const q = k / 6; return V(LED.x + (PX0 + TW + .06 - LED.x) * q, LED.y + (AY - LED.y) * q, LED.z); }), p: [PX0 + TW + .06, LED.z], t: [1, 0] },
+    // Regiebuch, Entscheidung 1 (27.10.2026): der Punkt ist der Schlusspunkt hinter „Andersen.“ und lebt von Anfang an. Nach dem Kernsatz löst er sich (die gedruckte Marke gibt
+    // ihn ab, hand), rollt auf der Stufenkante nach rechts, fällt an der Seite des Podests auf den Bogen, läuft vor dem Tisch nach links, klettert am linken Vorderbein auf die
+    // Platte und wartet am Tablett, solange geschrieben wird (für wen); danach läuft er an der Vorderkante nach rechts, das Kabel hinunter (anbinden) und an der Front des Rechners
+    // zum Statuspunkt (betreuen). Von dort wie bisher zum Ausgang. Zeiten: marks (kern.js timeline: Schlüssel der Fahrt, Ende des Tablett-Halts, Ankunft am Statuspunkt).
+    dotStart: (() => {
+      const yT = HT + .02, A2 = .02, lx = X0 + .1, lz = ZF + .07, cz = zd, wait = N ? V(-.5, yT, .35) : V(-3.0, yT, 1.45), zf = ZF - .08;
+      const ledFall = Array.from({ length: 7 }, (_, k) => { const q = k / 6; return V(LED.x + (PX0 + TW + .06 - LED.x) * q, LED.y + (AY - LED.y) * q, LED.z); });
+      const idx = {};
+      const head = () => {
+        // Schlusspunkt: Mitte der Scheibe (Druck der Marke, Unterkante auf der Grundlinie: 0,265 em unter der Mitte des Drucks), knapp vor den Lettern
+        const m = mark.dot.mesh.matrix, P0 = V().setFromMatrixPosition(m), up = V().setFromMatrixColumn(m, 1).normalize(), fw = V().setFromMatrixColumn(m, 2).normalize();
+        P0.addScaledVector(up, -.265 * mark.e).addScaledVector(fw, .02);
+        const y0 = P0.y, z0 = P0.z, pts = [];
+        const add = (name, ...ps) => { pts.push(...ps); if (name) idx[name] = pts.length - 1; };
+        add("los", P0);
+        add(null, V(P0.x + .3, y0, z0), V((P0.x + PW) / 2, y0, z0));
+        add("kante", V(PW - .3, y0, z0), V(PW - .05, y0 - .01, z0));
+        add(null, V(PW + .05, y0 - .15, z0), V(PW + .07, y0 * .5, z0), V(PW + .08, .25, z0));
+        add("boden", V(PW + .2, A2, z0 - .2), V(PW - .2, A2, z0 - 1.6), V(X1 + .9, A2, 5.1), V(X1 - .4, A2, 4.6), V(0, A2, 4.6));
+        add("vorn", V(X0 + 1.0, A2, 4.6), V(lx + .1, A2, 3.4), V(lx, A2, 2.2), V(lx, A2, lz + .05));
+        add(null, V(lx, .25, lz), V(lx, HT * .5, lz), V(lx, HT - .2, lz));
+        add("oben", V(lx, yT, lz - .06), V(lx + .15, yT, zf));
+        if (N) add("warten", V(-1.4, yT, zf), V(-.5, yT, zf), V(-.48, yT, 1.0), wait);
+        else add("warten", V(lx + .4, yT, (zf + wait.z) / 2), wait);
+        // nach dem Schreiben: an der Vorderkante nach rechts, an der rechten Kante nach hinten bis zum Kabel, das Kabel hinunter, um die Front des Rechners zum Statuspunkt
+        if (N) add(null, V(-.5, yT, .35), V(.8, yT, .35), V(X1 - .25, yT, .35));
+        else add(null, V(wait.x + .4, yT, zf), V(0, yT, zf), V(X1 - .25, yT, zf));
+        if (!N) add(null, V(X1 - .2, yT, .6));
+        add(null, V(X1 - .2, yT, cz + .1), V(X1 - .1, yT, cz), V(xe + .01, HT - .1, cz), V(xe + .03, 1.4, cz + .02), V(xe + .05, .3, cz + .03),
+          V(xe + .22, A2 + .01, cz), V(xe + gap * .45, A2 + .01, cz - .12), V(PX0 - .35, A2, -.6), V(PX0 - .4, A2, PZ0 + .3), V(PX0 + .3, A2, PZ0 + .35), V(LED.x, A2, PZ0 + .2));
+        add(null, V(LED.x, .25, PZ0 + .03), V(LED.x, LED.y - .2, PZ0 + .025));
+        add("led", LED.clone());
+        pts.push(...ledFall.slice(1));
+        return pts;
+      };
+      const o = { head, bHead: N ? .004 : PB, hand: mark.dot, r: mark.dotR, p: [PX0 + TW + .06, LED.z], t: [1, 0] };
+      // Zeiten (Schlüssel: 0 Startbild, 1 und 2 Kernsatz, 3 Überblick, 4 Tisch hebt sich, 5 Platte oben, 6 Tisch steht, 7 Tablett)
+      Object.defineProperty(o, "marks", { get: () => [{ k: idx.los, key: 2 }, { k: idx.kante, key: 2.45 }, { k: idx.boden, key: 2.85 }, { k: idx.vorn, key: 4.3 }, { k: idx.oben, key: 5.4 },
+        { k: idx.warten, key: 6.5 }, { k: idx.warten, at: "h1" }, { k: idx.led, at: "dot0" }] });
+      return o;
+    })(),
     way: [[PX0 + TW + 3.4, PZ0 - 1.6, 0, 1.5]],
     stops: Object.values(S),
     keys: [

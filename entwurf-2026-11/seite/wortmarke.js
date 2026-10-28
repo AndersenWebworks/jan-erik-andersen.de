@@ -49,7 +49,7 @@ export function wortmarke(K, { cx = 0, zb, narrow, par, zb2, par2, k1 = 1, falz 
   }
   // Höhe der Lettern über der Fußlinie (= Tiefe des Abdrucks hinter dem Scharnier)
   const asc = (n1.t.h - n1.t.bfb) * e;
-  return { prints: [n1, n2], e, front, back: zb - asc, w: tot, folds, w1, l2: w2 + dw + dd, asc };
+  return { prints: [n1, n2], e, front, back: zb - asc, w: tot, folds, w1, l2: w2 + dw + dd, asc, dot: n3, dotR: DOT * e };
 }
 // Falzlinie der Marke auf einer beliebigen Fläche fortsetzen (Podest: Oberkante der senkrechten Vorderseite).
 // nd: Fläche (K.panel), fold aus folds, u0: u der linken Linienkante auf der Fläche, v: Lage der Linienmitte; q wie bei K.onPanel

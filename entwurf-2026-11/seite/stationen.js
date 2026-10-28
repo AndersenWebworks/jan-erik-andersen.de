@@ -37,7 +37,8 @@ const STATIONEN_BASIS = {
     view: { d: { back: 5.2, h: 2.2, ahead: 2.6, ty: .55, side: -.8, tx: .4 }, n: { back: 6.8, h: 2.8, ahead: 2.6, ty: .6, side: -.4, tx: 0 } },
     // durch die Lücke zwischen zweiter und dritter Halle (1,0 breit): dort nur 0,25 Abstand zu den Bauteilen
     // Wand: von links vorn kommend, der Punkt biegt vor der Wand nach rechts und steht beim Lesen links unten an der Wand
-    faden: { clear: .25, way: { d: [], n: [] } },
+    // hub: Pflasterfläche (Steine 0,12 hoch), der Punkt läuft über die Steine (27.10.2026)
+    faden: { clear: .25, way: { d: [], n: [] }, free: { d: [[.95, 6.5, -4.5, -1.3, .14]], n: [[1.85, 5.6, -4.9, -.5, .14]] }, hub: { d: [[1.025, 6.425, -4.4, -1.4, .14, .45, .45]], n: [[1.925, 5.525, -4.8, -.6, .14, .45, .45]] } },
     // Wand mit dem Gerwing-Text: frontal (Schräge unter 15°), etwas größere Schrift
     stops: { 1: { near: [-9.8, -4.4], d: { pose: { frontal: true, tilt: 6, yaw: -2, px: 23.8, sy: 0 } } } } },
   // Betreuung: von vorn rechts am Bildschirmfuß vorbei zur Uhr, am Kalender vorbei, rechts um ihn herum nach hinten
