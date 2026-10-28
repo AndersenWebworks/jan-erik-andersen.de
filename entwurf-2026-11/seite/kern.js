@@ -1839,11 +1839,128 @@ export function seite(renderer, SEQ, opt = {}) {
     }
     Object.assign(RAIL, { n, v1: kc === INST.length ? TOTAL + 1 : n - 1, cam, tgt, ms: performance.now() - t0 });
   }
+  // ---------- Kamera-Modell „Folgen und Einstellungen“ (27.10.2026, Regiebuch Abschnitt 2 „Kamera-Modell“; Vorbild A Word From Afar, szenen/buch/motor.js:
+  // kameraFolgen und Aussichtsstellen) ----------
+  // Grundzustand Folgen: die Kamera hängt mit festem Versatz am Punkt (in der Szene Blickrichtung der Szene und Versatz RIG.follow bzw. cfg.view, im Flug hinter ihm, RIG.chase),
+  // ihr Blickpunkt ist die Lage des Punktes FOLGE.la vh später (im Flug FOLGE.laFly): sie schaut dorthin, wo er gleich ist. Einstellungen: die Fenster der Beats (Paare und
+  // Ketten der Stützstellen aus kamera/<szene>.js, wie die Schiene sie bindet) sind feste Einstellungen. Gewicht w je vh: 1 im Fenster, davor Einblenden über FOLGE.ein vh,
+  // danach Ausblenden über FOLGE.aus vh; liegen zwei Fenster höchstens FOLGE.direkt vh auseinander, blendet die Kamera direkt von Einstellung zu Einstellung (keine
+  // Folgephase dazwischen). Der Blick erreicht die nächste Einstellung FOLGE.vorT vh vor dem Ort. Kamera = Folgen · (1 − w) + Einstellung · w, Ort linear, Blick über Gier,
+  // Neigung und Abstand. Alles allein aus der Scrollstellung (Zurückscrollen, Menüsprung und Messlatte sehen dasselbe); Zeitglättung bleibt VMAX.
+  // Prüfhilfen: #kam=schiene zeigt die Schiene (buildRail), #folge_la=…&folge_ein=…&folge_aus=…&folge_direkt=…&folge_vorT=… zum Ausprobieren.
+  const FOLGE = (() => { const o = { la: 15, laFly: 25, ein: 60, aus: 40, direkt: 110, vorT: 10, glatt: 4, rand: 40, min: 40, wFen: 2e-4, wFrei: 3e-7 }; for (const k of Object.keys(o)) { const q = parseFloat(fq.get("folge_" + k)); if (isFinite(q)) o[k] = q; } return o; })();
+  const KAM_SCHIENE = fq.get("kam") === "schiene";
+  // zwei Stellungen mischen, Ort mit wC, Blickrichtung und Abstand mit wT
+  const _f0 = V(), _f1 = V(), _f2 = V();
+  function mix2(c0, t0, c1, t1, wC, wT, cO, tO) {
+    const D0 = _f0.subVectors(t0, c0), D1 = _f1.subVectors(t1, c1), y0 = yawOf(D0), p0 = pitchOf(D0), y1 = yawOf(D1), p1 = pitchOf(D1);
+    const l0 = Math.log(Math.max(.3, D0.length())), l1 = Math.log(Math.max(.3, D1.length()));
+    cO.lerpVectors(c0, c1, wC);
+    dirAng(y0 + wrapPi(y1 - y0) * wT, p0 + (p1 - p0) * wT, _f2);
+    tO.copy(cO).addScaledVector(_f2, Math.exp(l0 + (l1 - l0) * wT));
+  }
+  function buildFolge() {
+    RAIL.dirty = false; const tA = performance.now();
+    let kc = 0; while (kc < INST.length && CHUNKS[kc]) kc++;
+    if (!kc) { RAIL.n = 0; RAIL.v1 = -1; return; }
+    const vEnd = kc === INST.length ? TOTAL : CHUNKS[kc - 1].vb, n = Math.floor(vEnd) + 1;
+    const own = v => { for (let i = kc - 1; i >= 0; i--) { const c = CHUNKS[i]; if (v >= c.va - 1e-6 && v <= c.vb + 1e-6) return c; } return CHUNKS[0]; };
+    // Punkt je vh (Welt) und Bezugspunkt der Stützstellen (Eröffnung vor dem Statuspunkt: Anfang des Laufs am Statuspunkt)
+    const dot = new Float64Array(3 * (n + 40)), D = V(), need = new Float64Array(n);
+    for (let v = 0; v < n + 40; v++) { const d = dotAt(clamp(v, 0, TOTAL), D); if (d) D.toArray(dot, 3 * v); else if (v) for (let q = 0; q < 3; q++) dot[3 * v + q] = dot[3 * v - 3 + q]; }
+    for (let v = 0; v < n; v++) { const C = own(v), k = clamp(v - C.a0, 0, C.n - 1); need[v] = C.raw.need[k]; }
+    const P = (v, out) => out.fromArray(dot, 3 * clamp(Math.round(v), 0, n + 39));
+    // Folgen: im Flug hinter dem Punkt (Richtung von jetzt zur Lage in laFly vh, über ±30 vh gemittelt), in der Szene fester Versatz in Blickrichtung der Szene
+    const yawF = new Float64Array(n), a = V(), b = V();
+    for (let v = 0; v < n; v++) { P(v, a); P(v + FOLGE.laFly, b); const dx = b.x - a.x, dz = b.z - a.z; yawF[v] = Math.hypot(dx, dz) > 1e-4 ? Math.atan2(dx, -dz) : (v ? yawF[v - 1] : layoutOf().isl[0].yaw); if (v) yawF[v] = yawF[v - 1] + wrapPi(yawF[v] - yawF[v - 1]); }
+    const yS = new Float64Array(n); { const W = 30; for (let v = 0; v < n; v++) { let s = 0, c = 0; for (let j = Math.max(0, v - W); j <= Math.min(n - 1, v + W); j++) { s += yawF[j]; c++; } yS[v] = s / c; } }
+    const fc = new Float64Array(3 * n), ft = new Float64Array(3 * n), cA = V(), tA2 = V(), cB = V(), tB = V(), Dn = V(), Dl = V();
+    for (let v = 0; v < n; v++) {
+      const sg = SEGS[segAtV(v)], I = INST[sg.i];
+      P(v, Dn); P(v + FOLGE.laFly, Dl);
+      chasePose(Dn, yS[v], cA, tA2);
+      // Gewicht der Szene: weich über ±rand vh um Anfang und Ende jeder Szene
+      let wI = 0; for (const X of INST) { if (!X.body) continue; const r = FOLGE.rand; wI = Math.max(wI, Math.min(smoother((v - X.body.v0 + r) / (2 * r)), 1 - smoother((v - X.body.v1 + r) / (2 * r)))); }
+      if (wI > 0) {
+        const X = INST[sg.i], vw = { ...FOLLOW[narrow ? "n" : "d"], ...(pickN(X.cfg.view) || {}) }, yw = slotOf(X.idx).yaw, fw = hdir(yw), rt = hright(yw);
+        P(v + FOLGE.la, Dl);
+        cB.copy(Dn).addScaledVector(fw, -vw.back).addScaledVector(rt, vw.side || 0); cB.y = Dn.y + vw.h;
+        tB.copy(Dl).addScaledVector(fw, vw.ahead).addScaledVector(rt, vw.tx || 0); tB.y = Dl.y + vw.ty;
+        mix2(cA, tA2, cB, tB, wI, wI, cA, tA2);
+      }
+      cA.toArray(fc, 3 * v); tA2.toArray(ft, 3 * v);
+    }
+    // Einstellungen: Fenster der Beats (wie buildRail: Paar gleicher Stützstellen oder Kette gleicher Nummer h), Stellung je vh aus der Kurve der Szene
+    const FEN = [];
+    for (let i = 0; i < kc; i++) {
+      const I = INST[i], K = kameraKurve(I), dat = I.cfg.kamera && I.cfg.kamera[narrow ? "n" : "d"]; if (!K || !dat) continue;
+      const same = (p, q) => p.c.every((x, j) => x === q.c[j]) && p.t.every((x, j) => x === q.t[j]);
+      const chain = j => dat[j].l && dat[j + 1].l && dat[j].h && dat[j].h === dat[j + 1].h;
+      const bound = j => (dat[j].l && dat[j + 1].l && same(dat[j], dat[j + 1])) || chain(j);
+      for (let j = 0; j + 1 < dat.length; j++) { if (!bound(j)) continue; let j1 = j; if (chain(j)) while (j1 + 2 < dat.length && chain(j1 + 1)) j1++; FEN.push({ I, K, x0: K.xs[j], x1: K.xs[j1 + 1] }); j = j1; }
+    }
+    FEN.sort((p, q) => p.x0 - q.x0);
+    // überlappende Fenster: das spätere beginnt, wo das frühere endet
+    for (let k = 1; k < FEN.length; k++) if (FEN[k].x0 < FEN[k - 1].x1) { const m = (FEN[k].x0 + FEN[k - 1].x1) / 2; FEN[k - 1].x1 = m; FEN[k].x0 = m; }
+    // Übergang zwischen zwei Fenstern mindestens FOLGE.min vh (sonst springt die Kamera von Einstellung zu Einstellung): beide Fenster geben je die Hälfte ab, höchstens 40 % ihrer Länge
+    for (let k = 1; k < FEN.length; k++) { const A = FEN[k - 1], B = FEN[k], gap = B.x0 - A.x1; if (gap >= FOLGE.min) continue; const need = (FOLGE.min - gap) / 2; A.x1 -= Math.min(need, .4 * (A.x1 - A.x0)); B.x0 += Math.min(need, .4 * (B.x1 - B.x0)); }
+    const shot = (F, v, cO, tO) => {
+      const X = F.I, sg = X.body, keyed = X.cfg.keyed, vv = clamp(v, F.x0, F.x1);
+      // Bezugspunkt: Punkt bei vv; Eröffnung vor dem Statuspunkt der Anfang des Laufs am Statuspunkt (dort sind die Stützstellen bezogen)
+      if (keyed && X.tl && vv - sg.v0 < X.tl.tDot0) X.route.at(X.tl.sRef || 0, Dn).applyMatrix4(X.M4); else P(vv, Dn);
+      kameraPose(X, F.K, vv, Dn, cO, tO);
+    };
+    const cam = new Float64Array(3 * n), tgt = new Float64Array(3 * n), sc = V(), st = V(), s2c = V(), s2t = V(), oc = V(), ot = V();
+    let k = 0;
+    for (let v = 0; v < n; v++) {
+      cA.fromArray(fc, 3 * v); tA2.fromArray(ft, 3 * v);
+      while (k < FEN.length && FEN[k].x1 < v) k++;
+      const cur = FEN[k], prev = k ? FEN[k - 1] : null;
+      if (cur && v >= cur.x0) { shot(cur, v, oc, ot); }
+      else {
+        const gap = cur && prev ? cur.x0 - prev.x1 : 1e9;
+        if (cur && prev && gap <= FOLGE.direkt) {
+          // direkt von Einstellung zu Einstellung (Blick FOLGE.vorT vh früher am Ziel)
+          const q = (v - prev.x1) / gap; shot(prev, prev.x1, sc, st); shot(cur, cur.x0, s2c, s2t);
+          mix2(sc, st, s2c, s2t, smoother(q), smoother(Math.min(1, q * gap / Math.max(1, gap - FOLGE.vorT))), oc, ot);
+        } else {
+          // Folgen, mit Aus- und Einblenden der Nachbareinstellungen
+          oc.copy(cA); ot.copy(tA2);
+          if (prev && v - prev.x1 < FOLGE.aus) { const w = 1 - smoother((v - prev.x1) / FOLGE.aus); shot(prev, prev.x1, sc, st); mix2(oc, ot, sc, st, w, w, oc, ot); }
+          if (cur && cur.x0 - v < FOLGE.ein) { const q = 1 - (cur.x0 - v) / FOLGE.ein; shot(cur, cur.x0, sc, st); mix2(oc, ot, sc, st, smoother(q), smoother(Math.min(1, q * FOLGE.ein / Math.max(1, FOLGE.ein - FOLGE.vorT))), oc, ot); }
+        }
+      }
+      oc.toArray(cam, 3 * v); ot.toArray(tgt, 3 * v);
+    }
+    // leichte Glättung außerhalb der Fenster (Gauß, FOLGE.glatt vh), Mindesthöhe über Bauteilen (Kamera wird angehoben, der Blick halb mit)
+    if (FOLGE.glatt > 0) {
+      const S = FOLGE.glatt, R3 = Math.ceil(3 * S), ker = []; for (let j = -R3; j <= R3; j++) ker.push(Math.exp(-j * j / (2 * S * S)));
+      const inF = new Uint8Array(n); for (const F of FEN) for (let v = Math.max(0, Math.ceil(F.x0)); v <= Math.min(n - 1, Math.floor(F.x1)); v++) inF[v] = 1;
+      for (const arr of [cam, tgt]) { const src = arr.slice(); for (let v = 0; v < n; v++) { if (inF[v]) continue; for (let c = 0; c < 3; c++) { let s = 0, ws = 0; for (let j = -R3; j <= R3; j++) { const q = v + j; if (q < 0 || q >= n) continue; s += src[3 * q + c] * ker[j + R3]; ws += ker[j + R3]; } arr[3 * v + c] = s / ws; } } }
+    }
+    // Mindesthöhe an der Stellung dieser Kamera (Bauteile der Szene und ihrer Nachbarn unter ihr), über ±30 vh aufgeweitet und geglättet wie in computeChunk
+    const nd = new Float64Array(n);
+    for (let v = 0; v < n; v++) { const i = SEGS[segAtV(v)].i, x = cam[3 * v], y = cam[3 * v + 1], z = cam[3 * v + 2]; let m = Math.max(.35, need[v] * 0); for (const X of [INST[i - 1], INST[i], INST[i + 1]]) if (X && X.built && X.boxes) for (const bx of X.boxes) if (x > bx.min.x - .45 && x < bx.max.x + .45 && z > bx.min.z - .45 && z < bx.max.z + .45) m = Math.max(m, Math.min(y + 3, bx.max.y + .9)); nd[v] = m; }
+    const dil = new Float64Array(n); for (let v = 0; v < n; v++) { let m = 0; for (let j = Math.max(0, v - 30); j <= Math.min(n - 1, v + 30); j++) m = Math.max(m, nd[j]); dil[v] = m; }
+    const boxS = (src, r) => { const out = new Float64Array(n); for (let v = 0; v < n; v++) { let a = 0, c = 0; for (let j = Math.max(0, v - r); j <= Math.min(n - 1, v + r); j++) { a += src[j]; c++; } out[v] = a / c; } return out; };
+    const ndS = boxS(boxS(dil, 20), 20);
+    for (let v = 0; v < n; v++) { const d = ndS[v] + .02 - cam[3 * v + 1]; if (d > 0) { cam[3 * v + 1] += d; tgt[3 * v + 1] += d * .5; } }
+    // Ausgleichskurve wie die Schiene (railSolve): die zusammengesetzte Bahn ist Rohstellung, in den Fenstern eng gebunden (FOLGE.wFen), dazwischen locker (FOLGE.wFrei):
+    // Sprünge und Knicke an den Rändern der Überblendungen werden glatt, die Einstellungen bleiben, wo sie sind
+    if (FOLGE.wFrei > 0) {
+      const inF2 = new Float64Array(n); for (const F of FEN) for (let v = Math.max(0, Math.ceil(F.x0)); v <= Math.min(n - 1, Math.floor(F.x1)); v++) inF2[v] = 1;
+      const w = Float64Array.from(inF2, f => f ? FOLGE.wFen : FOLGE.wFrei), chs = [0, 1, 2].map(c => Float64Array.from({ length: n }, (_, v) => cam[3 * v + c])), cht = [0, 1, 2].map(c => Float64Array.from({ length: n }, (_, v) => tgt[3 * v + c]));
+      const sc2 = railSolve(chs, w, RAIL_W.a2, null), st2 = railSolve(cht, w, RAIL_W.a2, null);
+      for (let v = 0; v < n; v++) for (let c = 0; c < 3; c++) { cam[3 * v + c] = sc2[c][v]; tgt[3 * v + c] = st2[c][v]; }
+    }
+    for (let v = 0; v < n; v++) { const d = ndS[v] + .02 - cam[3 * v + 1]; if (d > 0) { cam[3 * v + 1] += d; tgt[3 * v + 1] += d * .5; } }
+    Object.assign(RAIL, { n, v1: kc === INST.length ? TOTAL + 1 : n - 1, cam, tgt, ms: performance.now() - tA, fen: FEN.length, modell: "folge" });
+  }
   // Stellung bei v aus der Spur (kubisch zwischen den Stützstellen je vh)
   const _q0 = V(), _q1 = V(), _q2 = V(), _q3 = V();
   function trackAt(v, cam, tgt) {
     // neu rechnen erst, wenn alle Stücke da sind oder v nahe am Ende des fertigen Stücks liegt (beim Laden kommen die Szenen nacheinander; weiter vorn ändert sich nichts)
-    if (RAIL.dirty && !RAIL_AUS && (!RAIL.n || v > RAIL.v1 - 300 || CHUNKS.filter(Boolean).length === INST.length)) buildRail();
+    if (RAIL.dirty && !RAIL_AUS && (!RAIL.n || v > RAIL.v1 - 300 || CHUNKS.filter(Boolean).length === INST.length)) { if (KAM_SCHIENE) buildRail(); else buildFolge(); }
     if (RAIL.n > 4 && v <= RAIL.v1) {
       const N = RAIL.n, u = clamp(v, 0, N - 1.000001), k = Math.floor(u), f = u - k;
       for (const [arr, out] of [[RAIL.cam, cam], [RAIL.tgt, tgt]]) {
