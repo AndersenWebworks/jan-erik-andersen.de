@@ -1053,16 +1053,20 @@ export function seite(renderer, SEQ, opt = {}) {
     return out;
   }
   // Ecken abrunden (28.10.2026, Erik: „weiche Kurven, nie Knicke“): an jeder Ecke ein Bogen mit Radius r (höchstens die halbe Länge der Nachbarstücke), Punkte im Raum
-  function rundeEcken(pts, r) {
-    if (pts.length < 3 || !(r > 0)) return pts.map(q => q.clone());
+  // map (optional): bekommt zu jedem Index der Eingabe den Index des entsprechenden Punktes der Ausgabe (Bogen: dessen Mitte), damit Marken auf Eingabepunkten (dotStart.marks) nach dem Abrunden wieder passen
+  function rundeEcken(pts, r, map) {
+    if (pts.length < 3 || !(r > 0)) { if (map) pts.forEach((_, i) => { map[i] = i; }); return pts.map(q => q.clone()); }
     const out = [pts[0].clone()], a = V(), b = V();
+    if (map) map[0] = 0;
     for (let i = 1; i < pts.length - 1; i++) {
-      const A = pts[i - 1], B = pts[i], C = pts[i + 1], l1 = A.distanceTo(B), l2 = B.distanceTo(C); if (l1 < 1e-6 || l2 < 1e-6) continue;
-      a.subVectors(B, A).divideScalar(l1); b.subVectors(C, B).divideScalar(l2); const th = Math.acos(clamp(a.dot(b), -1, 1)); if (th < 2 * PI / 180) { out.push(B.clone()); continue; }
+      const A = pts[i - 1], B = pts[i], C = pts[i + 1], l1 = A.distanceTo(B), l2 = B.distanceTo(C); if (l1 < 1e-6 || l2 < 1e-6) { if (map) map[i] = out.length - 1; continue; }
+      a.subVectors(B, A).divideScalar(l1); b.subVectors(C, B).divideScalar(l2); const th = Math.acos(clamp(a.dot(b), -1, 1)); if (th < 2 * PI / 180) { out.push(B.clone()); if (map) map[i] = out.length - 1; continue; }
       const d = Math.min(r * Math.tan(th / 2), l1 / 2, l2 / 2), P1 = B.clone().addScaledVector(a, -d), P2 = B.clone().addScaledVector(b, d), n = Math.max(3, Math.ceil(th / (12 * PI / 180)));
+      const i0 = out.length;
       for (let s = 0; s <= n; s++) { const t = s / n; out.push(V().addScaledVector(P1, (1 - t) * (1 - t)).addScaledVector(B, 2 * t * (1 - t)).addScaledVector(P2, t * t)); }
+      if (map) map[i] = i0 + (n >> 1);
     }
-    out.push(pts[pts.length - 1].clone()); return out;
+    out.push(pts[pts.length - 1].clone()); if (map) map[pts.length - 1] = out.length - 1; return out;
   }
   const BAHN_LEITER = fq.get("bahn") === "leiter";        // #bahn=leiter: Punkt-Linie als Leiterbahn (gerade Stücke, rechte Winkel mit Rundung BAHN.R_LEITER); Standard: weiche Kurve
   // Szenenlauf (Szenenkoordinaten): Eingang (oder Start der Szene, def.dotStart) → Stationen der Lesestellen bzw. Wegpunkte der Szene (def.way, cfg.faden.way: [x, z, k],
@@ -1097,7 +1101,8 @@ export function seite(renderer, SEQ, opt = {}) {
     const hs = def.dotStart && def.dotStart.head; let head = [];
     if (typeof hs === "function") { I.M.update(def.dotStart.bHead !== undefined ? def.dotStart.bHead : I.bMax, 1e9); head = hs().map(q => q.clone()); I.M.update(I.b0, 0); }
     else if (hs) head = hs.map(q => q.clone());
-    if (head.length > 2) head = rundeEcken(head, LAY.R_KNICK || .25);            // Knicke im Raum (Stufenkante, Tischbein, Kabel) als Bogen
+    let headMap = null;
+    if (head.length > 2) { headMap = []; head = rundeEcken(head, LAY.R_KNICK || .25, headMap); }            // Knicke im Raum (Stufenkante, Tischbein, Kabel) als Bogen
     // gleichmäßig neu abtasten (Abstand .2): keine doppelten oder sehr nahen Punkte (die Catmull-Rom-Kurve des Bandes bildet dort sonst kleine Schleifen)
     const flat0 = mkPoly(P.map(q => V(q[0], THREAD_Y, q[1]))), nR0 = Math.max(4, Math.round(flat0.len / .2));
     // keine engen Kehren: Mindestradius 2,6 (örtlich geglättet), danach erneut gleichmäßig
@@ -1140,7 +1145,7 @@ export function seite(renderer, SEQ, opt = {}) {
       let bi = -1, bd = 1e9; for (let i = 0; i < R.pts.length; i++) { if (R.cum[i] < sMin - 1e-6) continue; const d = Math.hypot(R.pts[i].x - q[0], R.pts[i].z - q[1]); if (d < bd) { bd = d; bi = i; } }
       o.s = bi >= 0 ? R.cum[bi] : sMin; o.d = bd; sMin = o.s;
     }
-    R.nodes = nodes; R.obs = obsB;
+    R.nodes = nodes; R.obs = obsB; R.headMap = headMap;
     if (R.minR.r < 2.5) dbg("Fadenlauf " + I.name + ": kleinster Radius " + R.minR.r.toFixed(2));
     return R;
   }
@@ -1225,7 +1230,7 @@ export function seite(renderer, SEQ, opt = {}) {
       tDot0 = T - R.len / DOT_V - .0001;                 // vorläufig, genau unten
     }
     const L = R.len, NS = Math.max(400, Math.ceil(L / .04)), dsS = L / NS;
-    const MK = keyed && def.dotStart && def.dotStart.marks, S0k = MK && R.cum ? R.cum[MK[MK.length - 1].k] : 0;
+    const MK = keyed && def.dotStart && def.dotStart.marks, kOf = m => R.headMap ? R.headMap[m.k] : m.k, S0k = MK && R.cum ? R.cum[kOf(MK[MK.length - 1])] : 0;
     const fz = (z, V0) => z.slowOnly ? z.f : Math.min(z.f, 1.1 / Math.max(1e-6, V0 * z.H));             // Tempo in der Zone: der Punkt kriecht dort höchstens gut eine Einheit
     // Tempo (Anteil von V0) weich überblendet: 1 auf freier Strecke, f in der Zone, dazwischen eine Kosinus-Schulter; Zeit je Weg = 1 / Tempo
     const slowAt = (s, V0) => { let g = 1; for (const z of zones) { const f = fz(z, V0), hw = z.slowOnly ? .25 : f * V0 * z.H / 2, sh = z.slowOnly ? 1.6 : SLOW_SH, d = Math.abs(s - z.s); const pl = d <= hw ? 1 : d < hw + sh ? .5 * (1 + Math.cos(PI * (d - hw) / sh)) : 0; g = Math.min(g, 1 - (1 - f) * pl); } return 1 / g; };
@@ -1256,7 +1261,7 @@ export function seite(renderer, SEQ, opt = {}) {
     if (S0k) {
       const tab = an[an.length - 1], ks = def.keys;
       const tKey = x => { const i = clamp(Math.floor(x), 0, ks.length - 1), j = Math.min(ks.length - 1, i + 1), u = ks[i].u + (ks[j].u - ks[i].u) * (x - i); return Tpre * (def.pOfU ? def.pOfU(u) : u); };
-      const ts = MK.map(m => m.at === "h1" ? tab.h1 : m.at === "dot0" ? tDot0 : tKey(m.key)), ss = MK.map(m => R.cum[m.k]);
+      const ts = MK.map(m => m.at === "h1" ? tab.h1 : m.at === "dot0" ? tDot0 : tKey(m.key)), ss = MK.map(m => R.cum[kOf(m)]);
       for (let j = 1; j < ts.length; j++) ts[j] = Math.max(ts[j], ts[j - 1] + 1);
       const pre = pchip(ts, ss);
       sOfT = t => t <= ts[0] ? ss[0] : t < tDot0 ? clamp(pre(t), ss[0], S0k) : Math.min(L, S0k + (t - tDot0) * V0);
