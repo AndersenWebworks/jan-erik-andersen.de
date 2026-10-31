@@ -1054,14 +1054,15 @@ export function seite(renderer, SEQ, opt = {}) {
   }
   // Ecken abrunden (28.10.2026, Erik: „weiche Kurven, nie Knicke“): an jeder Ecke ein Bogen mit Radius r (höchstens die halbe Länge der Nachbarstücke), Punkte im Raum
   // map (optional): bekommt zu jedem Index der Eingabe den Index des entsprechenden Punktes der Ausgabe (Bogen: dessen Mitte), damit Marken auf Eingabepunkten (dotStart.marks) nach dem Abrunden wieder passen
+  // r: Zahl oder Funktion (A, B, C) → Radius je Ecke (Linienregel 1: am Boden große Bögen, an Kanten im Raum kleinere)
   function rundeEcken(pts, r, map) {
-    if (pts.length < 3 || !(r > 0)) { if (map) pts.forEach((_, i) => { map[i] = i; }); return pts.map(q => q.clone()); }
+    if (pts.length < 3 || !(typeof r === "function" || r > 0)) { if (map) pts.forEach((_, i) => { map[i] = i; }); return pts.map(q => q.clone()); }
     const out = [pts[0].clone()], a = V(), b = V();
     if (map) map[0] = 0;
     for (let i = 1; i < pts.length - 1; i++) {
       const A = pts[i - 1], B = pts[i], C = pts[i + 1], l1 = A.distanceTo(B), l2 = B.distanceTo(C); if (l1 < 1e-6 || l2 < 1e-6) { if (map) map[i] = out.length - 1; continue; }
       a.subVectors(B, A).divideScalar(l1); b.subVectors(C, B).divideScalar(l2); const th = Math.acos(clamp(a.dot(b), -1, 1)); if (th < 2 * PI / 180) { out.push(B.clone()); if (map) map[i] = out.length - 1; continue; }
-      const d = Math.min(r * Math.tan(th / 2), l1 / 2, l2 / 2), P1 = B.clone().addScaledVector(a, -d), P2 = B.clone().addScaledVector(b, d), n = Math.max(3, Math.ceil(th / (12 * PI / 180)));
+      const d = Math.min((typeof r === "function" ? r(A, B, C, i) : r) * Math.tan(th / 2), l1 / 2, l2 / 2), P1 = B.clone().addScaledVector(a, -d), P2 = B.clone().addScaledVector(b, d), n = Math.max(3, Math.ceil(th / (12 * PI / 180)));
       const i0 = out.length;
       for (let s = 0; s <= n; s++) { const t = s / n; out.push(V().addScaledVector(P1, (1 - t) * (1 - t)).addScaledVector(B, 2 * t * (1 - t)).addScaledVector(P2, t * t)); }
       if (map) map[i] = i0 + (n >> 1);
@@ -1102,7 +1103,9 @@ export function seite(renderer, SEQ, opt = {}) {
     if (typeof hs === "function") { I.M.update(def.dotStart.bHead !== undefined ? def.dotStart.bHead : I.bMax, 1e9); head = hs().map(q => q.clone()); I.M.update(I.b0, 0); }
     else if (hs) head = hs.map(q => q.clone());
     let headMap = null;
-    if (head.length > 2) { headMap = []; head = rundeEcken(head, LAY.R_KNICK || .25, headMap); }            // Knicke im Raum (Stufenkante, Tischbein, Kabel) als Bogen
+    // Ecken, an denen die Linie flach bleibt (Boden, Platte): großer Bogen R_BODEN, außer an den Ankern des Punktlaufs (dotStart.marks, nur gelesen): dort bleibt der Punkt, wo er steht
+    const prot = new Set(((def.dotStart && def.dotStart.marks) || []).map(m => m.k));
+    if (head.length > 2) { headMap = []; head = rundeEcken(head, (A, B, C, i) => Math.max(A.y, B.y, C.y) - Math.min(A.y, B.y, C.y) <= .03 && !prot.has(i) ? (LAY.R_BODEN || LAY.R_KNICK || .25) : (LAY.R_KNICK || .25), headMap); }            // Knicke im Raum (Stufenkante, Tischbein, Kabel) als Bogen
     // gleichmäßig neu abtasten (Abstand .2): keine doppelten oder sehr nahen Punkte (die Catmull-Rom-Kurve des Bandes bildet dort sonst kleine Schleifen)
     const flat0 = mkPoly(P.map(q => V(q[0], THREAD_Y, q[1]))), nR0 = Math.max(4, Math.round(flat0.len / .2));
     // keine engen Kehren: Mindestradius 2,6 (örtlich geglättet), danach erneut gleichmäßig
@@ -1136,7 +1139,7 @@ export function seite(renderer, SEQ, opt = {}) {
       for (let k = 1; k <= nT; k++) pts.push(tl0.at(tl0.len * k / nT));
       I.tailS = tl0.len;
     }
-    const R = mkPoly(pts);
+    const R = mkPoly(pts); R.headN = head.length;                                  // Prüfhilfe: Länge des Vorlaufs im Raum (linie-pruefen.mjs)
     R.minR = minRadiusOf(Pr); R.rUsed = R_USED;
     R.st = st;
     let sMin = 0;
@@ -2092,8 +2095,14 @@ export function seite(renderer, SEQ, opt = {}) {
   // Laufrichtung), dann zeitbasiert gedämpft (kritisch gedämpfte Feder, bildratenunabhängig). Nach dem letzten Haltepunkt übernimmt die Schiene; der Filter gleitet dorthin.
   const MAG_AUS = fq.get("magnet") === "aus";
   const MAG = { H: null, key: "", cache: null, active: false, c: 0, rate: 0, dir: 1, prevTarget: -1, use: false, snap: true, moving: false, f: null, cam: V(), tgt: V(), st: null, dPrev: V(), dVel: V(), dPrevOk: false, goal: 0 };
-  const MAG_SMOOTH = .5;                                                  // s: Zeit der Feder (Ort und Blickpunkt), 90 % des Weges nach rund 1,1 s
-  const MAG_LEAD = .45;                                                   // Vorlauf in Sekunden Laufweg des Punktes
+  const MAG_SMOOTH = .28;                                                 // s: Zeit der Feder (Ort und Blickpunkt); vorher .5 (90 % des Weges nach 1,1 s, jetzt nach rund .6 s)
+  const MAG_LEAD = .5;                                                    // Vorlauf in Sekunden Laufweg des Punktes; vorher .45
+  const MAG_FOLLOW = .25;                                                 // s: Feder, durch die der Punkt für die Folgekamera läuft (vorher ungefiltert; .35 und mehr verlor den Punkt im Hochformat aus dem Bild)
+  const MAG_EASE = 1.2;                                                   // Fahrtkurve: Quintik auf x^1,2 verzogen = weiches Anfahren, Spitze spät, kürzeres Abbremsen (vorher symmetrisch)
+  const haltEase = x => smoother(Math.pow(clamp(x, 0, 1), MAG_EASE));
+  const MAG_VEL = .3;                                                     // s: Glättung der Laufgeschwindigkeit des Punktes für den Vorlauf (wie zuvor)
+  const _dF = V(), _dFv = V();
+  const MAG_ANLAUF = .06, MAG_UMKEHR = .16, MAG_BREMS = 5;                // Uhr: Zeitkonstante des Anlaufs (vorher .18), der Umkehr, Bremsweg vor dem Ziel = 1/MAG_BREMS Sekunden (vorher 1/2,6)
   function haltSetup() {
     const I = INST[0];
     if (MAG_AUS || !I || !I.built || !I.tl || !I.cfg.halt || !I.body) return null;
@@ -2118,7 +2127,7 @@ export function seite(renderer, SEQ, opt = {}) {
   function haltAt(H, c) {
     let j = 0; while (j < H.N - 2 && c > H.C[j + 1]) j++;
     const TA = H.D.fahrten[j].sek, TB = H.D.stops[j + 1].ereignis, u = c - H.C[j];
-    if (u <= TA || TB <= 0) { const x = clamp(u / TA, 0, 1), e = smoother(x); return { j, t: H.ru[j] + (H.an[j + 1] - H.ru[j]) * e, w: e, fahrt: true }; }
+    if (u <= TA || TB <= 0) { const x = clamp(u / TA, 0, 1), e = haltEase(x); return { j, t: H.ru[j] + (H.an[j + 1] - H.ru[j]) * e, w: e, fahrt: true }; }
     const y = clamp((u - TA) / TB, 0, 1), ye = y + .35 * (sm(y) - y);
     return { j, t: H.an[j + 1] + (H.ru[j + 1] - H.an[j + 1]) * ye, w: 1, fahrt: false };
   }
@@ -2157,8 +2166,9 @@ export function seite(renderer, SEQ, opt = {}) {
   function haltDesired(H, stt, dt, outC, outT) {
     const I = INST[0], j = stt.j, Sa = H.D.stops[j], Sb = H.D.stops[j + 1], fa = H.D.fahrten[j], D = _hD;
     if (!dotAt(H.v0 + stt.t, D)) D.set(0, 0, 0);
-    // Laufgeschwindigkeit des Punktes (geglättet) für den Vorlauf
-    if (MAG.dPrevOk && dt > 1e-4) { _hv.subVectors(D, MAG.dPrev).divideScalar(dt); MAG.dVel.lerp(_hv, 1 - Math.exp(-dt / .25)); } else MAG.dVel.set(0, 0, 0);
+    // Punkt für die Folgekamera durch eine kurze kritisch gedämpfte Feder (MAG_FOLLOW; rundet die Knicke seiner Bahn ab, der Punkt selbst bleibt unverändert); der Vorlauf kommt wie bisher aus der geglätteten Laufgeschwindigkeit des rohen Punktes
+    if (MAG.dPrevOk) haltFeder(_dF, _dFv, D, dt, MAG_FOLLOW); else { _dF.copy(D); _dFv.set(0, 0, 0); }
+    if (MAG.dPrevOk && dt > 1e-4) { _hv.subVectors(D, MAG.dPrev).divideScalar(dt); MAG.dVel.lerp(_hv, 1 - Math.exp(-dt / MAG_VEL)); } else MAG.dVel.set(0, 0, 0);
     MAG.dPrev.copy(D); MAG.dPrevOk = true;
     const at = (q, mit, oc, ot) => { _hv.subVectors(D, q.d).multiplyScalar(mit); oc.copy(q.c).add(_hv); ot.copy(q.t).add(_hv); };
     const pb = haltPose(H, j + 1);
@@ -2172,7 +2182,7 @@ export function seite(renderer, SEQ, opt = {}) {
       if (wf > 1e-4) {
         const lead = _hv.copy(MAG.dVel).multiplyScalar(MAG_LEAD); lead.y *= .3; if (lead.length() > 2.4) lead.setLength(2.4);
         const vs = fa.versatz || [0, 3, 8], bk = fa.blick || [0, .5, 1];
-        const fc = V(vs[0], vs[1], vs[2]).applyMatrix4(I.R4).add(D).add(lead), ft = V(bk[0], bk[1], -bk[2]).applyMatrix4(I.R4).add(D).add(lead);
+        const fc = V(vs[0], vs[1], vs[2]).applyMatrix4(I.R4).add(_dF).add(lead), ft = V(bk[0], bk[1], -bk[2]).applyMatrix4(I.R4).add(_dF).add(lead);
         outC.lerp(fc, wf); outT.lerp(ft, wf);
       }
     }
@@ -2207,9 +2217,9 @@ export function seite(renderer, SEQ, opt = {}) {
     let sp = 0;
     if (Math.abs(dist) > 1e-3) {
       let far = 0; for (let j = 0; j < H.N; j++) if (Math.abs(H.C[j] - MAG.c) < Math.abs(dist) - 1e-6 && (H.C[j] - MAG.c) * dist > 0) far++;
-      sp = Math.sign(dist) * clamp(Math.abs(dist) * 2.6, .1, far >= 1 ? 1.5 : 1);
+      sp = Math.sign(dist) * clamp(Math.abs(dist) * MAG_BREMS, .1, far >= 1 ? 1.5 : 1);
     }
-    MAG.rate += (sp - MAG.rate) * (1 - Math.exp(-dt / .18));
+    MAG.rate += (sp - MAG.rate) * (1 - Math.exp(-dt / (sp * MAG.rate < 0 ? MAG_UMKEHR : MAG_ANLAUF)));   // Anlauf kurz, bei Umkehr etwas weicher (die Feder der Kamera glättet den Rest)
     let nc = MAG.c + MAG.rate * dt;
     if ((Math.abs(cg - nc) < 4e-3 && Math.abs(MAG.rate) < .3) || (dist > 0 && nc >= cg) || (dist < 0 && nc <= cg)) { nc = cg; MAG.rate = 0; }
     MAG.c = clamp(nc, 0, H.C[last]);
@@ -2353,31 +2363,52 @@ export function seite(renderer, SEQ, opt = {}) {
   // Faden und Punkt liegen immer über jeder flachen Bodenfläche: Teile und Abdrücke liegen auf Ebenen y = Ebene · EPS (bis etwa .01), der
   // Bogen auf 0; Stützpunkte darunter werden auf THREAD_Y angehoben (Stehende Teile verdecken den Faden weiterhin über die Tiefe)
   const THREAD_Y = .02;
+  // Querschnitt (Linienregel 28.10./31.10.2026): ein Sechseck-Schlauch mit mitgeführtem Bezugssystem (Parallelverschiebung) statt eines flachen Bandes mit fester Lage. Das flache Band
+  // lag immer waagerecht: an senkrechten und schrägen Läufen (Stufenkante, Tischbein, Rechnerfront) stand es kantenscharf zum Blick und schrumpfte auf 2 bis 3 px, an den Übergängen
+  // waagerecht zu senkrecht verdrehte es sich zu Keilen. Der Schlauch hat aus jeder Richtung dieselbe Breite (2 · THREAD_HW). #band=flach zeigt das alte Band.
+  const BAND_FLACH = fq.get("band") === "flach", SEITEN = 6, IPS = BAND_FLACH ? 12 : SEITEN * 6;        // Indizes je Abschnitt
   function ribbon(pts0) {
     const pts = pts0.map(p => p.y < THREAD_Y ? V(p.x, THREAD_Y, p.z) : p);
     const curve = new THREE.CatmullRomCurve3(pts, false, "centripetal", .5);
+    // Tabelle der Bogenlänge fein genug für alle Stützpunkte (Vorgabe 200 Teilstücke je Kurve): bei ungleichen Abständen (dichte Rundungen neben langen geraden Stücken) blieben die
+    // gleichmäßigen Punkte der Kurve und der Punkt der Szene stellenweise stehen und sprangen danach, Rundungen wurden zu Ecken (Linienregel 1)
+    curve.arcLengthDivisions = clamp(pts.length * 10, 200, 30000);
     const len = curve.getLength(), N = Math.round(clamp(len * 12, 24, 4000)), sp = curve.getSpacedPoints(N);
     for (const q of sp) if (q.y < THREAD_Y) q.y = THREAD_Y;
-    // Querschnitt als flacher Giebel (links, Mitte oben, rechts): von oben ein flaches Band, aus der Mausperspektive eine Kante mit Höhe (sonst flimmert das dünne Band im flachen Blick)
-    const pos = new Float32Array((N + 1) * 9), idx = [];
-    // fill(hw): Halbbreite des Bandes neu schreiben (in der Karte wächst sie mit dem Abstand, damit der Faden ~2,5 px breit bleibt)
+    const VS = BAND_FLACH ? 3 : SEITEN, pos = new Float32Array((N + 1) * VS * 3), idx = [];
+    // fill(hw): Halbbreite neu schreiben
     const fill = hw => {
-      let prev = null; const hT = Math.min(hw * 1.5, .06);
+      if (BAND_FLACH) {
+        // altes Band: flacher Giebel (links, Mitte oben, rechts)
+        let prev = null; const hT = Math.min(hw * 1.5, .06);
+        for (let i = 0; i <= N; i++) {
+          const p = sp[i], q = sp[Math.min(N, i + 1)], r = sp[Math.max(0, i - 1)];
+          const d = V().subVectors(q, r); const vert = Math.abs(d.y) > .5 * d.length();
+          let sd;
+          if (vert) sd = V(hw, 0, 0); else { d.y = 0; d.normalize(); sd = V().crossVectors(d, UP).multiplyScalar(hw); }
+          if (prev && sd.dot(prev) < 0) sd.negate();
+          prev = sd;
+          pos.set([p.x - sd.x, p.y, p.z - sd.z, p.x, p.y + hT, p.z, p.x + sd.x, p.y, p.z + sd.z], i * 9);
+        }
+        return;
+      }
+      let nrm = null; const T = V(), Bv = V();
       for (let i = 0; i <= N; i++) {
-        const p = sp[i], q = sp[Math.min(N, i + 1)], r = sp[Math.max(0, i - 1)];
-        const d = V().subVectors(q, r); const vert = Math.abs(d.y) > .5 * d.length();
-        let sd;
-        if (vert) sd = V(hw, 0, 0); else { d.y = 0; d.normalize(); sd = V().crossVectors(d, UP).multiplyScalar(hw); }
-        if (prev && sd.dot(prev) < 0) sd.negate();
-        prev = sd;
-        pos.set([p.x - sd.x, p.y, p.z - sd.z, p.x, p.y + hT, p.z, p.x + sd.x, p.y, p.z + sd.z], i * 9);
+        const p = sp[i]; T.subVectors(sp[Math.min(N, i + 1)], sp[Math.max(0, i - 1)]).normalize();
+        if (!nrm) { nrm = Math.abs(T.y) < .9 ? V().crossVectors(UP, T).normalize() : V(1, 0, 0).addScaledVector(T, -T.x).normalize(); }
+        else nrm.addScaledVector(T, -nrm.dot(T)).normalize();               // Parallelverschiebung: keine Verdrehung des Querschnitts
+        Bv.crossVectors(T, nrm);
+        for (let k = 0; k < VS; k++) { const a = k / VS * 2 * PI, c = Math.cos(a) * hw, s = Math.sin(a) * hw; pos.set([p.x + nrm.x * c + Bv.x * s, p.y + nrm.y * c + Bv.y * s, p.z + nrm.z * c + Bv.z * s], (i * VS + k) * 3); }
       }
     };
     fill(THREAD_HW);
-    for (let i = 0; i < N; i++) { const a = i * 3, b = (i + 1) * 3; idx.push(a, a + 1, b, a + 1, b + 1, b, a + 1, a + 2, b + 1, a + 2, b + 2, b + 1); }
+    for (let i = 0; i < N; i++) {
+      if (BAND_FLACH) { const a = i * 3, b = (i + 1) * 3; idx.push(a, a + 1, b, a + 1, b + 1, b, a + 1, a + 2, b + 1, a + 2, b + 2, b + 1); continue; }
+      for (let k = 0; k < VS; k++) { const a = i * VS + k, a2 = i * VS + (k + 1) % VS, b = (i + 1) * VS + k, b2 = (i + 1) * VS + (k + 1) % VS; idx.push(a, b, a2, a2, b, b2); }
+    }
     const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setIndex(idx);
     const mesh = new THREE.Mesh(g, tmat); mesh.renderOrder = 2; mesh.frustumCulled = false; scene.add(mesh);
-    return { curve, N, g, mesh, fill };
+    return { curve, N, g, mesh, fill, vs: VS, ips: IPS, sp };
   }
   function addPiece(pts, info) {
     if (pts.length < 2) return null;
@@ -2410,7 +2441,7 @@ export function seite(renderer, SEQ, opt = {}) {
     for (const pc of pieces) {
       const k = threadK(pc, st), kd = k;
       pc.mesh.visible = kd > 0;
-      pc.g.setDrawRange(0, Math.floor(kd * pc.N) * 12);
+      pc.g.setDrawRange(0, Math.floor(kd * pc.N) * pc.ips);
       const mine = (st.kind === "t" && pc.kind === "br" && pc.i === st.i) || (st.kind === "b" && pc.kind === "route" && pc.i === st.i);
       if (mine) { own = pc; ownK = k; }
     }

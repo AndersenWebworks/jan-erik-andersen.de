@@ -17,35 +17,35 @@ export default {
   d: {
     stops: [
       { name: "start", rand: .05, an: { t: 0 }, ruhe: { t: 0 }, ereignis: 0, E: { legacy: 0 }, motiv: [[-3.73, 1.01, 7.85], [3.73, 2.32, 7.95]] },
-      { name: "kern", an: { t: 0 }, ruhe: { b: .0119 }, ereignis: 2.0, E: { rahmen: { box: [[-3.73, .16, 7.85], [3.73, 2.32, 7.95]], anteil: .5, az: 0, el: 3, maxBreite: .84 } }, motiv: [[-3.73, .16, 7.85], [3.73, 2.32, 7.95]] },
-      { name: "bau", an: { t: 100 }, ruhe: { b: .47 }, ereignis: 7.0, E: { rahmen: { box: [[-3.7, 0, -2.05], [7.3, 5.95, 7.95]], anteil: .85, az: -4, el: 36, maxBreite: .88 } }, motiv: [[-3.7, 0, -2.05], [7.3, 5.95, 7.95]] },
-      { name: "tisch", an: { b: .47 }, ruhe: { b: .665 }, ereignis: 3.2, E: { rahmen: { box: [[-3.6, 2.3, -2.05], [3.2, 5.95, 1.7]], anteil: .8, az: 0, el: 20, maxBreite: .86 } }, motiv: [[-3.6, 2.3, -2.05], [3.2, 5.95, 1.7]] },
-      { name: "tablett", an: { b: .665 }, ruhe: { h1: 1 }, ereignis: 6.5, E: { rahmen: { box: [[-3.5, 2.3, -1.85], [-.5, 2.9, 1.35]], anteil: .75, az: 0, el: 52, maxBreite: .8 } }, motiv: [[-3.5, 2.3, -1.85], [-.5, 2.9, 1.35]] },
-      { name: "schluss", an: { dot0: 1 }, ruhe: { dot0: 1, plus: 2 }, ereignis: 1.6, E: { rahmen: { box: TOWER.d, anteil: .8, az: 8, el: 10, maxBreite: .7 } }, motiv: TOWER.d }
+      { name: "kern", an: { t: 0 }, ruhe: { b: .0119 }, ereignis: 1.6, E: { rahmen: { box: [[-3.73, .16, 7.85], [3.73, 2.32, 7.95]], anteil: .5, az: 0, el: 3, maxBreite: .84 } }, motiv: [[-3.73, .16, 7.85], [3.73, 2.32, 7.95]] },
+      { name: "bau", an: { t: 100 }, ruhe: { b: .47 }, ereignis: 5.6, E: { rahmen: { box: [[-3.7, 0, -2.05], [7.3, 5.95, 7.95]], anteil: .85, az: -4, el: 36, maxBreite: .88 } }, motiv: [[-3.7, 0, -2.05], [7.3, 5.95, 7.95]] },
+      { name: "tisch", an: { b: .47 }, ruhe: { b: .665 }, ereignis: 2.6, E: { rahmen: { box: [[-3.6, 2.3, -2.05], [3.2, 5.95, 1.7]], anteil: .8, az: 0, el: 20, maxBreite: .86 } }, motiv: [[-3.6, 2.3, -2.05], [3.2, 5.95, 1.7]] },
+      { name: "tablett", an: { b: .665 }, ruhe: { h1: 1 }, ereignis: 5.2, E: { rahmen: { box: [[-3.5, 2.3, -1.85], [-.5, 2.9, 1.35]], anteil: .75, az: 0, el: 52, maxBreite: .8 } }, motiv: [[-3.5, 2.3, -1.85], [-.5, 2.9, 1.35]] },
+      { name: "schluss", an: { dot0: 1 }, ruhe: { dot0: 1, plus: 2 }, ereignis: 1.3, E: { rahmen: { box: TOWER.d, anteil: .8, az: 8, el: 10, maxBreite: .7 } }, motiv: TOWER.d }
     ],
     fahrten: [
-      { sek: 2.8, folgen: 0 },
-      { sek: 3.8, folgen: .5, versatz: [0, 2.6, 8.5], blick: [0, .6, .5] },
-      { sek: 2.8, folgen: 0 },
-      { sek: 2.8, folgen: 0 },
-      { sek: 4.6, folgen: .55, versatz: [0, 3.2, 7.5], blick: [0, .4, 1] }
+      { sek: 1.4, folgen: 0 },
+      { sek: 2.4, folgen: .5, versatz: [0, 2.6, 8.5], blick: [0, .6, .5] },
+      { sek: 1.8, folgen: 0 },
+      { sek: 1.5, folgen: 0 },
+      { sek: 3.0, folgen: .55, versatz: [0, 3.2, 7.5], blick: [0, .4, 1] }
     ]
   },
   n: {
     stops: [
       { name: "start", rand: .05, an: { t: 0 }, ruhe: { t: 0 }, ereignis: 0, E: { legacy: 0 }, motiv: [[-2.15, 1.6, 11.4], [2.18, 4.14, 12.55]] },
-      { name: "kern", an: { t: 0 }, ruhe: { b: .0039 }, ereignis: 2.0, E: { rahmen: { box: [[-2.22, .2, 11.4], [2.22, 4.14, 12.55]], anteil: .62, az: 0, el: 3, maxBreite: .88 } }, motiv: [[-2.22, .2, 11.4], [2.22, 4.14, 12.55]] },
-      { name: "bau", an: { t: 110 }, ruhe: { b: .47 }, ereignis: 7.0, E: { rahmen: { box: [[-2.7, 0, -2.05], [6.2, 5.6, 12.55]], anteil: .85, az: -4, el: 40, maxBreite: .86 } }, motiv: [[-2.7, 0, -2.05], [6.2, 5.6, 12.55]] },
-      { name: "tisch", an: { b: .47 }, ruhe: { b: .665 }, ereignis: 3.2, E: { rahmen: { box: [[-2.5, 2.3, -2.05], [2.4, 4.6, 1.55]], anteil: .75, az: 0, el: 16, maxBreite: .88 } }, motiv: [[-2.5, 2.3, -2.05], [2.4, 4.6, 1.55]] },
-      { name: "tablett", an: { b: .665 }, ruhe: { h1: 1 }, ereignis: 6.5, E: { rahmen: { box: [[-2.45, 2.4, -.4], [-.85, 2.6, 1.0]], anteil: .7, az: 0, el: 55, maxBreite: .9 } }, motiv: [[-2.45, 2.4, -.4], [-.85, 2.6, 1.0]] },
-      { name: "schluss", an: { dot0: 1 }, ruhe: { dot0: 1, plus: 2 }, ereignis: 1.6, E: { rahmen: { box: TOWER.n, anteil: .6, az: 8, el: 10, maxBreite: .8 } }, motiv: TOWER.n }
+      { name: "kern", an: { t: 0 }, ruhe: { b: .0039 }, ereignis: 1.6, E: { rahmen: { box: [[-2.22, .2, 11.4], [2.22, 4.14, 12.55]], anteil: .62, az: 0, el: 3, maxBreite: .88 } }, motiv: [[-2.22, .2, 11.4], [2.22, 4.14, 12.55]] },
+      { name: "bau", an: { t: 110 }, ruhe: { b: .47 }, ereignis: 5.6, E: { rahmen: { box: [[-2.7, 0, -2.05], [6.2, 5.6, 12.55]], anteil: .85, az: -4, el: 40, maxBreite: .86 } }, motiv: [[-2.7, 0, -2.05], [6.2, 5.6, 12.55]] },
+      { name: "tisch", an: { b: .47 }, ruhe: { b: .665 }, ereignis: 2.6, E: { rahmen: { box: [[-2.5, 2.3, -2.05], [2.4, 4.6, 1.55]], anteil: .75, az: 0, el: 16, maxBreite: .88 } }, motiv: [[-2.5, 2.3, -2.05], [2.4, 4.6, 1.55]] },
+      { name: "tablett", an: { b: .665 }, ruhe: { h1: 1 }, ereignis: 5.2, E: { rahmen: { box: [[-2.45, 2.4, -.4], [-.85, 2.6, 1.0]], anteil: .7, az: 0, el: 55, maxBreite: .9 } }, motiv: [[-2.45, 2.4, -.4], [-.85, 2.6, 1.0]] },
+      { name: "schluss", an: { dot0: 1 }, ruhe: { dot0: 1, plus: 2 }, ereignis: 1.3, E: { rahmen: { box: TOWER.n, anteil: .6, az: 8, el: 10, maxBreite: .8 } }, motiv: TOWER.n }
     ],
     fahrten: [
-      { sek: 2.8, folgen: 0 },
-      { sek: 3.8, folgen: .5, versatz: [0, 3.4, 11], blick: [0, .6, .5] },
-      { sek: 2.8, folgen: 0 },
-      { sek: 2.8, folgen: 0 },
-      { sek: 4.6, folgen: .55, versatz: [0, 3.6, 8.5], blick: [0, .4, 1] }
+      { sek: 1.4, folgen: 0 },
+      { sek: 2.4, folgen: .5, versatz: [0, 3.4, 11], blick: [0, .6, .5] },
+      { sek: 1.8, folgen: 0 },
+      { sek: 1.5, folgen: 0 },
+      { sek: 3.0, folgen: .85, versatz: [0, 3.6, 8.5], blick: [0, .4, 1] }
     ]
   }
 };

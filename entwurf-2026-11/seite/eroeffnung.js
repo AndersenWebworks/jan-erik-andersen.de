@@ -356,8 +356,12 @@ export default function (K) {
     // Platte und wartet am Tablett, solange geschrieben wird (für wen); danach läuft er an der Vorderkante nach rechts, das Kabel hinunter (anbinden) und an der Front des Rechners
     // zum Statuspunkt (betreuen). Von dort wie bisher zum Ausgang. Zeiten: marks (kern.js timeline: Schlüssel der Fahrt, Ende des Tablett-Halts, Ankunft am Statuspunkt).
     dotStart: (() => {
-      const yT = HT + .02, A2 = .02, lx = X0 + .1, lz = ZF + .07, cz = zd, wait = N ? V(-1.0, yT, .6) : V(-3.0, yT, 1.45), zf = ZF - .08;
-      const ledFall = Array.from({ length: 7 }, (_, k) => { const q = k / 6; return V(LED.x + (PX0 + TW + .06 - LED.x) * q, LED.y + (AY - LED.y) * q, LED.z); });
+      const yT = HT + .02, A2 = .02, xa = X1 - .75, lx = X0 + .1, lz = ZF + .07, cz = zd, wait = N ? V(-1.0, yT, .6) : V(-3.0, yT, 1.45), zf = ZF - .08;
+      // Statuspunkt (Linienregel 1, 31.10.2026): Auf- und Abstieg sind ein Halbkreis um den Punkt (Halbmesser rH) statt einer Kehre von rund 160 Grad: links die Front hinauf,
+      // über dem Statuspunkt der Scheitel, rechts neben dem Rechner hinunter auf den Boden (Austritt wie bisher bei PX0 + TW + .06)
+      const rH = PX0 + TW + .06 - LED.x, arcC = V(LED.x, LED.y - rH, LED.z), arc = (a0, a1, n) => Array.from({ length: n + 1 }, (_, k) => { const a = (a0 + (a1 - a0) * k / n) * Math.PI / 180; return V(arcC.x + rH * Math.cos(a), arcC.y + rH * Math.sin(a), arcC.z); });
+      const ledAuf = arc(180, 90, 6).slice(0, -1), rQ = .3, PSI = 30 * Math.PI / 180, RHB = 2.2, ledDown = [...arc(90, 0, 6), V(LED.x + rH, (arcC.y + AY + rQ) / 2, LED.z), ...Array.from({ length: 6 }, (_, k) => { const a = (k + 1) / 6 * Math.PI / 2; return V(LED.x + rH + rQ * (1 - Math.cos(a)), AY + rQ - rQ * Math.sin(a), LED.z); })];      // rechts hinunter und in einem Viertelkreis auf den Boden, Laufrichtung +x
+      const ledEnd = ledDown[ledDown.length - 1], ledFall = [...ledDown, ...Array.from({ length: 5 }, (_, k) => { const u = (k + 1) / 5 * PSI; return V(ledEnd.x + RHB * Math.sin(u), AY, ledEnd.z - RHB * (1 - Math.cos(u))); })];       // dann flach in der Ebene um 30° nach hinten, Richtung der Wegpunkte (way)
       const idx = {};
       const head = () => {
         // Schlusspunkt: Mitte der Scheibe (Druck der Marke, Unterkante auf der Grundlinie: 0,265 em unter der Mitte des Drucks), knapp vor den Lettern
@@ -369,24 +373,25 @@ export default function (K) {
         add(null, V(P0.x + .3, y0, z0), V((P0.x + PW) / 2, y0, z0));
         add("kante", V(PW - .3, y0, z0), V(PW - .05, y0 - .01, z0));
         add(null, V(PW + .05, y0 - .15, z0), V(PW + .07, y0 * .5, z0), V(PW + .08, .25, z0));
-        add("boden", V(PW + .2, A2, z0 - .2), V(PW - .2, A2, z0 - 1.6), V(X1 + .9, A2, 5.1), V(X1 - .4, A2, 4.6), V(0, A2, 4.6));
-        add("vorn", V(X0 + 1.0, A2, 4.6), V(lx + .1, A2, 3.4), V(lx, A2, 2.2), V(lx, A2, lz + .05));
-        add(null, V(lx, .25, lz), V(lx, HT * .5, lz), V(lx, HT - .2, lz));
-        add("oben", V(lx, yT, lz - .06), V(lx + .15, yT, zf));
+        add("boden", V(PW + .2, A2, z0 - .2), V(PW + .25, A2, z0 - 1.7), V(X1 + 1.1, A2, 5.2), V(0, A2, 4.6));
+        // links neben dem liegenden Bein entlang (das Bein hebt sich beim Aufstellen über den Boden, die Linie lag darunter) und von vorn links an den Fuß
+        add("vorn", V(lx - .5, A2, 4.6), V(lx - .5, A2, lz + .6), V(lx, A2, lz + .05));
+        add(null, V(lx, .25, lz), V(lx, HT * .5, lz));
+        add("oben", V(lx, HT + .075, lz - .04), V(lx + .44, yT, zf));
         if (N) add("warten", V(-1.4, yT, zf), V(-.5, yT, zf), V(-.48, yT, .9), wait);     // hochkant wartet der Punkt rechts neben dem Tablett (Haltepunkt tablett: Tablett und Punkt im Bild, Text groß genug)
-        else add("warten", V(lx + .4, yT, (zf + wait.z) / 2), wait);
+        else add("warten", V(lx + .48, yT, (zf + wait.z) / 2), wait);
         // nach dem Schreiben: an der Vorderkante nach rechts, an der rechten Kante nach hinten bis zum Kabel, das Kabel hinunter, um die Front des Rechners zum Statuspunkt
-        if (N) add(null, V(-.5, yT, .35), V(.8, yT, .35), V(X1 - .25, yT, .35));
-        else add(null, V(wait.x + .4, yT, zf), V(0, yT, zf), V(X1 - .25, yT, zf));
-        if (!N) add(null, V(X1 - .2, yT, .6));
-        add(null, V(X1 - .2, yT, cz + .1), V(X1 - .1, yT, cz), V(xe + .01, HT - .1, cz), V(xe + .03, 1.4, cz + .02), V(xe + .05, .3, cz + .03),
-          V(xe + .22, A2 + .01, cz), V(xe + gap * .45, A2 + .01, cz - .12), V(PX0 - .35, A2, -.6), V(PX0 - .4, A2, PZ0 + .3), V(PX0 + .3, A2, PZ0 + .35), V(LED.x, A2, PZ0 + .2));
-        add(null, V(LED.x, .25, PZ0 + .03), V(LED.x, LED.y - .2, PZ0 + .025));
+        // Linienregel 1: an der Vorderkante entlang, mit großem Bogen nach hinten und von dort über die rechte Kante des Tisches; jede Ecke hat lange Schenkel
+        if (N) add(null, V(-.5, yT, .35), V(.8, yT, .35), V(xa, yT, .35));
+        else add(null, V(wait.x + .4, yT, zf), V(0, yT, zf), V(xa, yT, zf));
+        add(null, V(xa, yT, cz), V(xe + .07, HT + .1, cz), V(xe + .03, 1.4, cz + .02), V(xe + .05, .3, cz + .03),
+          V(xe + .22, A2 + .01, cz), V(xe + gap * .45, A2 + .01, cz - .12), V(PX0 - .5, A2, -.6), V(PX0 - .5, A2, PZ0 + .75), V(LED.x - rH, A2, PZ0 + .75));
+        add(null, V(LED.x - rH, A2, PZ0 + .25), V(LED.x - rH, .25, PZ0 + .03), V(LED.x - rH, arcC.y - .2, PZ0 + .025), ...ledAuf);
         add("led", LED.clone());
         pts.push(...ledFall.slice(1));
         return pts;
       };
-      const o = { head, bHead: N ? .004 : PB, hand: mark.dot, r: mark.dotR, p: [PX0 + TW + .06, LED.z], t: [1, 0] };
+      const o = { head, bHead: N ? .004 : PB, hand: mark.dot, r: mark.dotR, p: [ledFall[ledFall.length - 1].x, ledFall[ledFall.length - 1].z], t: [Math.cos(PSI), -Math.sin(PSI)] };
       // Zeiten (Schlüssel: 0 Startbild, 1 und 2 Kernsatz, 3 Überblick, 4 Tisch hebt sich, 5 Platte oben, 6 Tisch steht, 7 Tablett)
       Object.defineProperty(o, "marks", { get: () => [{ k: idx.los, key: 2 }, { k: idx.kante, key: 2.45 }, { k: idx.boden, key: 2.85 }, { k: idx.vorn, key: 4.3 }, { k: idx.oben, key: 5.4 },
         { k: idx.warten, key: 6.5 }, { k: idx.warten, at: "h1" }, { k: idx.led, at: "dot0" }] });

@@ -10,8 +10,8 @@ import { ROUTEN } from "./kamera/routen.js";
 // Anflüge (Regiebuch, Entscheidung 7, 27.10.2026): rund 100 vh statt 200 bis 420. Kürzerer Fluss (FL 17 statt 30, FA 7 statt 12, Scheitelbögen RT 14 statt 40, L0/L1 2 statt 4)
 //   und je Flug höchstens FLY_VH vh, solange der Punkt dafür nicht schneller als FLY_MAXF · DOT_V laufen muss (Scheitelflüge).
 // Linie (28.10.2026): R_MIN kleinster Krümmungsradius der weichen Kurve (Standard, Szenen etwa 10 bis 20 Einheiten groß; je Szene faden.rMin), R_KNICK Rundung der Ecken im Raum
-//   (Stufenkanten, Tischbeine, Kabel, Karte am Ende), R_LEITER Eckradius der Leiterbahn (#bahn=leiter, nur zum Vergleich).
-export const BAHN = { R_KNICK: .25, R_LEITER: .6, FL: 17, FA: 7, RT: 14, L0: 2, L1: 2, FLY_VH: 100, FLY_MAXF: 1.6, Q: 4.2, DOT_V: .17, SLOW_F: .08, SLOW_SH: 3, GROUP_GAP: 90, ST_W: 4, R_MIN: 2.85, R_MAX: 8, A2: .2, GUIDE_W: .08 };
+//   (Stufenkanten, Tischbeine, Kabel, Karte am Ende), R_BODEN Rundung der Ecken im Raum-Vorlauf, wo die Linie flach auf dem Boden oder einer Platte läuft (31.10.2026; höchstens die halbe Teillänge; Linienregel: keine Zickzackecken), R_LEITER Eckradius der Leiterbahn (#bahn=leiter, nur zum Vergleich).
+export const BAHN = { R_KNICK: .25, R_BODEN: .9, R_LEITER: .6, FL: 17, FA: 7, RT: 14, L0: 2, L1: 2, FLY_VH: 100, FLY_MAXF: 1.6, Q: 4.2, DOT_V: .17, SLOW_F: .08, SLOW_SH: 3, GROUP_GAP: 90, ST_W: 4, R_MIN: 2.85, R_MAX: 8, A2: .2, GUIDE_W: .08 };
 // RIG: Vorgaben der Kamera. chase = Mausperspektive im Fluss (hinter dem Punkt: back, Höhe h, Blick voraus ahead auf Höhe ty), follow = in der Insel (feste Blickrichtung
 //   der Szene; side/tx seitlich), je d (Breitbild) und n (hochkant). rampIn/rampOut/rampMid: weiche Übergänge zu und von Lesestellen (vh), join: nahe Lesestellen gehen ohne
 //   Zwischenstellung ineinander über (vh), lambda: Wechsel Fluss ↔ Insel (vh), yawK/yawWin: im Fluss folgt der Blick zu yawK der Richtung des Fadens, sonst der über ±yawWin vh

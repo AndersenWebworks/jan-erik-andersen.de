@@ -3,6 +3,7 @@
 //   ablauf: "weiter" (Standard: von Haltepunkt zu Haltepunkt, Scroll jeweils knapp über der 20-%-Schwelle, Halt bis zur Ruhe), "schnell" (ein Sprung ans Ende des Magnetbereichs: Fahrt in fester Zeit
 //   durch alle Haltepunkte), "umkehr" (Scroll zu über 20 %, dann früh zurück: die Fahrt kehrt um), "ausgang" (bis zum letzten Haltepunkt, dann weiter in die Schiene), "alt" (#magnet=aus, nur Scroll)
 //   fps: Bilder je Sekunde der Szenenuhr (Standard 12)
+// OHNEBILD=1 (Umgebung): nur Messwerte (film-*.json), keine Bilder, kein MP4 (schnell; für die Ruckmessung).
 // Ausgabe: _pruefung/haltepunkte-eroeffnung/film-<ablauf>-<d|n>.mp4 (und .gif), Standbilder an Ankunft/Ruhe jedes Haltepunkts: stand-<ablauf>-<d|n>-<nr>.png, Messwerte: film-<ablauf>-<d|n>.json
 // (Bild für Bild: Kamera, Punkt, Uhr, Ziel). Die Bilder liegen zuerst in tmp/film-<ablauf>-<d|n>/ (nicht in Git).
 import { oeffnen, SEITE } from "./seite-anbindung.mjs";
@@ -23,10 +24,10 @@ const INIT = `(() => {
   window.__schritt = ms => {
     vt += ms; window.dispatchEvent(new Event("scroll"));
     const l = q; q = []; for (const [id, cb] of l) { try { cb(vt); } catch (e) { console.error(e); } }
-    return document.getElementById("stage").toDataURL("image/jpeg", .9);
+    return ${JSON.stringify(!!process.env.OHNEBILD)} ? "," : document.getElementById("stage").toDataURL("image/jpeg", .9);
   };
 })();`;
-const o = await oeffnen(8953);
+const o = await oeffnen(+process.env.PORT || 8953);
 try {
   const pg = await o.seite(modus, ablauf === "alt" ? "magnet=aus&ratio=fest" : "ratio=fest", p => p.addInitScript(INIT));
   await pg.waitForTimeout(1500);
@@ -37,7 +38,7 @@ try {
   const bild = async (marke) => {
     const url = await pg.evaluate(ms => window.__schritt(ms), dt);
     const w = await hole();
-    fs.writeFileSync(path.join(TMP, `f${String(n).padStart(5, "0")}.jpg`), Buffer.from(url.split(",")[1], "base64"));
+    if (!process.env.OHNEBILD) fs.writeFileSync(path.join(TMP, `f${String(n).padStart(5, "0")}.jpg`), Buffer.from(url.split(",")[1], "base64"));
     daten.push({ n, zeit: +(n / fps).toFixed(3), marke: marke || null, c: w.m.c, ziel: w.m.ziel, rate: w.m.rate, p: w.p, cam: w.cam, tgt: w.tgt, dot: w.dot, scroll: w.scroll });
     n++; return w;
   };
@@ -80,10 +81,11 @@ try {
   }
   fs.writeFileSync(path.join(AUS, `film-${ablauf}-${modus}.json`), JSON.stringify({ fps, modus, ablauf, info, bilder: daten }));
   // Standbilder an markierten Stellen
-  const marken = daten.filter(d => d.marke && /^(start|ruhe-|ausgang)/.test(d.marke));
+  const marken = process.env.OHNEBILD ? [] : daten.filter(d => d.marke && /^(start|ruhe-|ausgang)/.test(d.marke));
   const gesehen = new Set(); let k = 0;
   for (const d of marken) { if (gesehen.has(d.marke)) continue; gesehen.add(d.marke); const mitte = daten.filter(e => e.marke === d.marke); const e = mitte[Math.floor(mitte.length / 2)]; fs.copyFileSync(path.join(TMP, `f${String(e.n).padStart(5, "0")}.jpg`), path.join(AUS, `stand-${ablauf}-${modus}-${String(k++).padStart(2, "0")}-${d.marke}.jpg`)); }
 } finally { await o.zu(); }
+if (process.env.OHNEBILD) process.exit(0);
 const mp4 = path.join(AUS, `film-${ablauf}-${modus}.mp4`);
 const r = cp.spawnSync("ffmpeg", ["-y", "-loglevel", "error", "-framerate", String(fps), "-i", path.join(TMP, "f%05d.jpg"), "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "20", "-vf", "pad=ceil(iw/2)*2:ceil(ih/2)*2", mp4], { stdio: "inherit" });
 console.log(r.status === 0 ? "Film: " + mp4 : "ffmpeg Fehler " + r.status);
