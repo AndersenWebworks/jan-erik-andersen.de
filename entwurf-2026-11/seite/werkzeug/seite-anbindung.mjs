@@ -33,7 +33,7 @@ export async function oeffnen(port = 8953, root = ROOT) {
     // vorher (optional): Funktion(pg) vor dem Laden, z. B. Konsole mitschreiben
     async seite(modus, hash = "", vorher = null) {
       const f = FORMATE[modus], pg = await b.newPage({ viewport: { width: f.width, height: f.height } });
-      if (vorher) vorher(pg);
+      if (vorher) await vorher(pg);
       // Seitenfehler: Meldung mit Ort; das Warten auf den Aufbau bricht dann sofort ab (statt 240 s)
       let fehler; const fp = new Promise((_, rej) => { fehler = rej; });
       pg.on("pageerror", e => { console.log("pageerror", e.message, (e.stack || "").split("\n").slice(1, 4).join(" | ")); fehler(e); });

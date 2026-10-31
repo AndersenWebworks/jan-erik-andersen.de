@@ -2073,10 +2073,174 @@ export function seite(renderer, SEQ, opt = {}) {
   const FOVC = () => narrow ? 44 : 32;
   let FREE = null;                                                    // Prüfhilfe: feste Kamera (Szenenkoordinaten) zum Entwerfen der Stützstellen
   function poseOf(st, cam, tgt) {
+    if (MAG.use && !FREE) { cam.copy(MAG.cam); tgt.copy(MAG.tgt); return FOVC(); }        // Haltepunkte (Folgekamera), siehe unten
     const v = st.sg.v0 + clamp(st.q, 0, 1) * (st.sg.v1 - st.sg.v0);
     trackAt(v, cam, tgt);
     if (FREE) { cam.copy(FREE.cam); tgt.copy(FREE.tgt); }
     return FOVC();
+  }
+
+  // ---------- Haltepunkte, Folgekamera und weicher Magnet (31.10.2026, Erik; Szene eroeffnung, cfg.halt aus haltepunkte/<szene>.js) ----------
+  // Prinzip HALTEPUNKTE ZUERST: Die Szene hat wenige feste Orte (Haltepunkte), an denen der Punkt steht; zu jedem gehört eine feste Kamerastellung (Bildfeld), Text und Motiv sind
+  // in dieses Bild gesetzt. EINE Uhr (MAG.c, Sekunden) läuft zwischen den Haltepunkten und ersetzt den Scrollweg als Zeit: je Abschnitt zuerst die Fahrt (nur Kamera und Punkt unterwegs,
+  // feste Sekunden), dann bei Ankunft die Ereignisse (Podest, Aufbau, Text, Schreiben; feste Sekunden). Aus c wird der Szenenweg t gelesen, aus dem wie bisher Bauzustand und Lauf des
+  // Punktes folgen; die vorberechnete Schiene entfällt für diese Szene.
+  // Magnet: natives Scrollen bleibt (Leiste, Tasten, Anker). Das Ziel ist der Haltepunkt, dessen Abschnitt der Scrollweg zu 20 % durchlaufen hat (zurück ebenso, nach der Richtung der
+  // letzten Bewegung; zwischen 20 und 80 % hält die Wahl die Richtung, keine Unruhe an der Schwelle); die Uhr läuft in fester Zeit dorthin, unabhängig vom Scrolltempo, und kehrt um,
+  // wenn der Scrollweg zurückgeht. Kein Scroll-Lock. #magnet=aus: bisheriges Verhalten (Schiene).
+  // Folgekamera: Stellung je Bild aus dem Punkt (Haltepunkt: feste Stellung, in der Fahrt Mischung aus beiden Stellungen und, wo `folgen` gesetzt ist, aus Punkt + Versatz mit Vorlauf in
+  // Laufrichtung), dann zeitbasiert gedämpft (kritisch gedämpfte Feder, bildratenunabhängig). Nach dem letzten Haltepunkt übernimmt die Schiene; der Filter gleitet dorthin.
+  const MAG_AUS = fq.get("magnet") === "aus";
+  const MAG = { H: null, key: "", cache: null, active: false, c: 0, rate: 0, dir: 1, prevTarget: -1, use: false, snap: true, moving: false, f: null, cam: V(), tgt: V(), st: null, dPrev: V(), dVel: V(), dPrevOk: false, goal: 0 };
+  const MAG_SMOOTH = .5;                                                  // s: Zeit der Feder (Ort und Blickpunkt), 90 % des Weges nach rund 1,1 s
+  const MAG_LEAD = .45;                                                   // Vorlauf in Sekunden Laufweg des Punktes
+  function haltSetup() {
+    const I = INST[0];
+    if (MAG_AUS || !I || !I.built || !I.tl || !I.cfg.halt || !I.body) return null;
+    const key = (narrow ? "n" : "d") + ":" + I.body.v0 + ":" + I.body.v1 + ":" + I.tl.tDot0 + ":" + I.tl.T;
+    if (MAG.H && MAG.key === key) return MAG.H;
+    const D = I.cfg.halt[narrow ? "n" : "d"], tl = I.tl, len = I.body.v1 - I.body.v0;
+    const res = o => {
+      const plus = o.plus || 0;
+      if (o.t !== undefined) return o.t + plus;
+      if (o.b !== undefined) { for (let t = 0; t <= len; t += .25) if (tl.bAt(t) >= o.b - 1e-4) return t + plus; return len; }
+      if (o.h1) return tl.an[tl.an.length - 1].h1 + plus;
+      if (o.dot0) return tl.tDot0 + plus;
+      return 0;
+    };
+    const N = D.stops.length, an = [], ru = [];
+    for (let j = 0; j < N; j++) { let a = res(D.stops[j].an), r = res(D.stops[j].ruhe); if (j) a = Math.max(a, ru[j - 1]); r = Math.max(r, a); an.push(a); ru.push(r); }
+    const C = [0]; for (let j = 0; j < N - 1; j++) C.push(C[j] + D.fahrten[j].sek + D.stops[j + 1].ereignis);
+    MAG.key = key; MAG.cache = null;
+    return MAG.H = { D, N, an, ru, C, v0: I.body.v0 };
+  }
+  // Zustand der Uhr: Szenenweg t, Abschnitt j (von Haltepunkt j zu j + 1), Mischung w der Stellungen (0 = j, 1 = j + 1), in der Fahrt?
+  function haltAt(H, c) {
+    let j = 0; while (j < H.N - 2 && c > H.C[j + 1]) j++;
+    const TA = H.D.fahrten[j].sek, TB = H.D.stops[j + 1].ereignis, u = c - H.C[j];
+    if (u <= TA || TB <= 0) { const x = clamp(u / TA, 0, 1), e = smoother(x); return { j, t: H.ru[j] + (H.an[j + 1] - H.ru[j]) * e, w: e, fahrt: true }; }
+    const y = clamp((u - TA) / TB, 0, 1), ye = y + .35 * (sm(y) - y);
+    return { j, t: H.an[j + 1] + (H.ru[j + 1] - H.an[j + 1]) * ye, w: 1, fahrt: false };
+  }
+  // Uhr zu einem Szenenweg t (Eintritt aus der Schiene): die Stelle, an der haltAt t liefert
+  function haltCOf(H, t) {
+    let best = 0, bd = 1e9;
+    for (let c = 0; c <= H.C[H.N - 1] + 1e-9; c += .02) { const d = Math.abs(haltAt(H, c).t - t); if (d < bd - 1e-9) { bd = d; best = c; } }
+    return best;
+  }
+  // Ziel des Magneten aus dem Scrollweg sv (t)
+  function haltGoal(H, sv, dir) {
+    const R = H.ru, last = H.N - 1;
+    if (sv <= R[0]) return 0;
+    if (sv >= R[last]) return last;
+    let j = 0; while (j < last - 1 && sv >= R[j + 1]) j++;
+    const f = (sv - R[j]) / Math.max(1e-6, R[j + 1] - R[j]);
+    return dir > 0 ? (f >= .2 ? j + 1 : j) : (f <= .8 ? j : j + 1);
+  }
+  const _hD = V(), _hA = V(), _hB = V(), _hv = V(), _mC = V(), _mT = V();
+  // Stellung des Haltepunkts j in der Welt (Ort, Blickpunkt, Bezugspunkt des Punktes), einmal gerechnet; die Startstellung kommt aus dem Schlüssel der alten Fahrt (deckt das HTML-Vorbild)
+  function haltPose(H, j) {
+    const I = INST[0], S = H.D.stops[j];
+    if (!MAG.cache) MAG.cache = [];
+    let q = MAG.cache[j];
+    if (!q || S.E.legacy !== undefined) {
+      let c, t;
+      if (S.E.legacy !== undefined) { const ps = I.def.keys[S.E.legacy].stop.pose; c = ps.cam.clone().applyMatrix4(I.M4); t = ps.tgt.clone().applyMatrix4(I.M4); }
+      else { c = V(...S.E.c).applyMatrix4(I.M4); t = V(...S.E.t).applyMatrix4(I.M4); }
+      const d = V(), dd = dotAt(H.v0 + H.ru[j], d);
+      q = { c, t, d: dd ? d : V() };
+      if (S.E.legacy === undefined) MAG.cache[j] = q;
+    }
+    return q;
+  }
+  // gewünschte Stellung (Welt) zum Zustand der Uhr; der Punkt folgt aus t
+  function haltDesired(H, stt, dt, outC, outT) {
+    const I = INST[0], j = stt.j, Sa = H.D.stops[j], Sb = H.D.stops[j + 1], fa = H.D.fahrten[j], D = _hD;
+    if (!dotAt(H.v0 + stt.t, D)) D.set(0, 0, 0);
+    // Laufgeschwindigkeit des Punktes (geglättet) für den Vorlauf
+    if (MAG.dPrevOk && dt > 1e-4) { _hv.subVectors(D, MAG.dPrev).divideScalar(dt); MAG.dVel.lerp(_hv, 1 - Math.exp(-dt / .25)); } else MAG.dVel.set(0, 0, 0);
+    MAG.dPrev.copy(D); MAG.dPrevOk = true;
+    const at = (q, mit, oc, ot) => { _hv.subVectors(D, q.d).multiplyScalar(mit); oc.copy(q.c).add(_hv); ot.copy(q.t).add(_hv); };
+    const pb = haltPose(H, j + 1);
+    if (!stt.fahrt) at(pb, Sb.mit || 0, outC, outT);
+    else {
+      const pa = haltPose(H, j);
+      at(pa, Sa.mit || 0, _hA, _hB); at(pb, Sb.mit || 0, outC, outT);
+      outC.lerpVectors(_hA, outC, stt.w); outT.lerpVectors(_hB, outT, stt.w);
+      // in der Fahrt dem Punkt folgen: Punkt + Versatz (Stellung hinter und über ihm), Blick auf ihn mit Vorlauf in Laufrichtung; das Gewicht wächst und fällt mit der Fahrt
+      const wf = (fa.folgen || 0) * 4 * stt.w * (1 - stt.w);
+      if (wf > 1e-4) {
+        const lead = _hv.copy(MAG.dVel).multiplyScalar(MAG_LEAD); lead.y *= .3; if (lead.length() > 2.4) lead.setLength(2.4);
+        const vs = fa.versatz || [0, 3, 8], bk = fa.blick || [0, .5, 1];
+        const fc = V(vs[0], vs[1], vs[2]).applyMatrix4(I.R4).add(D).add(lead), ft = V(bk[0], bk[1], -bk[2]).applyMatrix4(I.R4).add(D).add(lead);
+        outC.lerp(fc, wf); outT.lerp(ft, wf);
+      }
+    }
+    // schmalere Fenster als die Bezugsform: Kamera entlang der Blickachse zurück (wie kameraZug der Schiene), damit das Motiv nicht seitlich anschneidet
+    const z = kameraZug(); if (z !== 1) outC.sub(outT).multiplyScalar(z).add(outT);
+  }
+  // kritisch gedämpfte Feder (bildratenunabhängig) für einen Vektor
+  function haltFeder(cur, vel, goal, dt, smoothT) {
+    const om = 2 / smoothT, x = om * dt, ex = 1 / (1 + x + .48 * x * x + .235 * x * x * x);
+    for (const k of ["x", "y", "z"]) { const ch = cur[k] - goal[k], tm = (vel[k] + om * ch) * dt; vel[k] = (vel[k] - om * tm) * ex; cur[k] = goal[k] + (ch + tm) * ex; }
+  }
+  // Uhr und Magnet je Bild; true = die Haltepunkte führen p (statt der Feder auf dem Scrollweg)
+  function magnetStep(dt, now) {
+    const H = haltSetup();
+    MAG.moving = false;
+    if (!H) { MAG.active = false; return false; }
+    const T0 = H.v0, sv = target * TOTAL - T0, R = H.ru, last = H.N - 1, st0 = stateAt(p);
+    if (MAG.prevTarget >= 0 && Math.abs(target - MAG.prevTarget) > 1e-7) MAG.dir = target > MAG.prevTarget ? 1 : -1;
+    MAG.prevTarget = target;
+    if (!MAG.active) {
+      // Eintritt: Scrollweg im Bereich der Haltepunkte, und die gezeigte Stellung liegt nicht hinter dem letzten (dort läuft die Schiene)
+      if (st0.i === 0 && sv <= R[last] + 2 && (p * TOTAL - T0) <= R[last] + 1e-3) { MAG.active = true; MAG.c = haltCOf(H, p * TOTAL - T0); MAG.rate = 0; MAG.dir = 1; }
+      else return false;
+    }
+    const goal = haltGoal(H, sv, MAG.dir); MAG.goal = goal;
+    if (goal === last && sv > R[last] + 2 && Math.abs(MAG.c - H.C[last]) < 1e-3) {
+      // Austritt: die Schiene übernimmt, p setzt in der letzten Ruhe an
+      MAG.active = false; p = clamp((T0 + R[last]) / TOTAL, 0, 1); pVel = 0; MAG.rate = 0; return false;
+    }
+    const cg = H.C[goal], dist = cg - MAG.c;
+    // Ziel in fester Zeit: Geschwindigkeit 1 s/s (1,5 bei mehr als einem Haltepunkt Entfernung), vor dem Ziel weich abgebremst, Anlauf über die Zeitkonstante der Rate
+    let sp = 0;
+    if (Math.abs(dist) > 1e-3) {
+      let far = 0; for (let j = 0; j < H.N; j++) if (Math.abs(H.C[j] - MAG.c) < Math.abs(dist) - 1e-6 && (H.C[j] - MAG.c) * dist > 0) far++;
+      sp = Math.sign(dist) * clamp(Math.abs(dist) * 2.6, .1, far >= 1 ? 1.5 : 1);
+    }
+    MAG.rate += (sp - MAG.rate) * (1 - Math.exp(-dt / .18));
+    let nc = MAG.c + MAG.rate * dt;
+    if ((Math.abs(cg - nc) < 4e-3 && Math.abs(MAG.rate) < .3) || (dist > 0 && nc >= cg) || (dist < 0 && nc <= cg)) { nc = cg; MAG.rate = 0; }
+    MAG.c = clamp(nc, 0, H.C[last]);
+    MAG.moving = Math.abs(MAG.rate) > 1e-4 || MAG.c !== cg;
+    const stt = haltAt(H, MAG.c); MAG.st = stt;
+    p = clamp((T0 + stt.t) / TOTAL, 0, 1); pVel = 0;
+    return true;
+  }
+  // Kamera je Bild: Haltepunkte (aktiv) oder, nach dem Austritt, die Schiene durch den Filter, bis er sie eingeholt hat
+  function magnetCamera(active, st, dt) {
+    const H = MAG.H;
+    if (!active && !MAG.f) { MAG.use = false; return; }
+    const dC = _mC, dT = _mT;
+    if (active && MAG.st) haltDesired(H, MAG.st, dt, dC, dT);
+    else { const v = st.sg.v0 + clamp(st.q, 0, 1) * (st.sg.v1 - st.sg.v0); trackAt(v, dC, dT); MAG.dPrevOk = false; }
+    if (!MAG.f || MAG.snap) { MAG.f = { c: dC.clone(), t: dT.clone(), cv: V(), tv: V() }; MAG.snap = false; }
+    else { haltFeder(MAG.f.c, MAG.f.cv, dC, dt, MAG_SMOOTH); haltFeder(MAG.f.t, MAG.f.tv, dT, dt, MAG_SMOOTH); }
+    MAG.cam.copy(MAG.f.c); MAG.tgt.copy(MAG.f.t); MAG.use = true;
+    const bew = MAG.f.cv.length() + MAG.f.tv.length() > 2e-4 || MAG.f.c.distanceTo(dC) > 2e-3 || MAG.f.t.distanceTo(dT) > 2e-3;
+    if (bew) MAG.moving = true;
+    if (!active && !bew) { MAG.f = null; MAG.use = false; }                                  // Schiene eingeholt: der Filter gibt die Kamera frei
+  }
+  // Sprung (Anker, Hash, Navigation): Uhr auf den Haltepunkt des Ziels, Kamera ohne Gleiten
+  function magnetJump() {
+    const H = haltSetup(); MAG.snap = true; MAG.f = null; MAG.dPrevOk = false;
+    if (!H) { MAG.active = false; return; }
+    const sv = p * TOTAL - H.v0, last = H.N - 1, st = stateAt(p);
+    if (st.i === 0 && sv <= H.ru[last] + 2) {
+      const g = haltGoal(H, sv, 1); MAG.active = true; MAG.c = H.C[g]; MAG.rate = 0; MAG.dir = 1; MAG.prevTarget = target;
+      p = clamp((H.v0 + H.ru[g]) / TOTAL, 0, 1);
+    } else MAG.active = false;
   }
 
   // ---------- Füllung entlang des Fadens zwischen den Parzellen (Erik 22.10.2026: „Mit Mausperspektive zusammen“) ----------
@@ -2573,6 +2737,7 @@ export function seite(renderer, SEQ, opt = {}) {
     // Sprung: frühere Szenen stehen schon fertig da (Lettern nach der Zeit eingeschlossen), die aktuelle auch, wenn p > 0
     for (const I of INST) if (I.built && (I.idx < st.i || (I.idx === st.i && pp > 0))) I.tStart = -1e9;
     target = p = pp; pVel = 0; hold = true; inPos = null; fling = 0;
+    magnetJump();
     scrollTo(0, pp * maxScroll()); wake();
   }
   // Sprung beim Laden weit nach hinten: erst vorn malen, dann Szene für Szene bauen (zwischen den Schritten wird gemalt), dann springen; liegt das Ziel in der
@@ -2749,7 +2914,8 @@ export function seite(renderer, SEQ, opt = {}) {
     if (fling) { pushInput(fling * dtRoh); fling *= Math.exp(-dtRoh / IN.flingT); if (Math.abs(fling) < .02 * innerHeight) fling = 0; }
     // Dargestellter Fortschritt folgt dem Scrollfortschritt wie eine kritisch gedämpfte Feder (Eigenfrequenz SMOOTH_W, bildratenunabhängig,
     // ohne Überschwingen aus der Ruhe): Mausrad-Sprünge und schnelles Wischen werden weich, Beschleunigung und Abbremsen sind stetig
-    {
+    const magA = magnetStep(dtRoh, now);       // Haltepunkte der Eröffnung führen p mit eigener Uhr, sonst die Feder auf dem Scrollweg
+    if (!magA) {
       const x = p - target, ex = Math.exp(-SMOOTH_W * dt), tm = (pVel + SMOOTH_W * x) * dt;
       pVel = (pVel - SMOOTH_W * tm) * ex; p = clamp(target + (x + tm) * ex, 0, 1);
       if (Math.abs(target - p) < 1e-5 && Math.abs(pVel) < 1e-4) { p = target; pVel = 0; }
@@ -2758,12 +2924,14 @@ export function seite(renderer, SEQ, opt = {}) {
       if (navFahrt && Math.abs(navZiel - p) < 1e-4) navFahrt = false;      // erst am Ziel (vorher: schon im ersten Bild, solange das weiche Scrollen noch nicht lief)
     }
     const st = stateAt(p);
+    magnetCamera(magA, st, dtRoh);
     hint && hint.classList.toggle("off", p > .004);
     document.body.classList.toggle("scrolled", scrollY > innerHeight * .6 || p > INST[0].body.p1 * .1);
     if (bar) bar.style.width = (p * 100).toFixed(2) + "%";
     applyState(st, now);
+    MAG.use = false;
     // Bewegt sich noch etwas? (Feder, Anzeige-b, Lettern-Uhr 6 s, Texturstufen) -> Schleife läuft weiter, sonst ruht sie nach SETTLE_MS
-    if (p !== p0 || p !== target || pVel !== 0 || INST.some(I => I.easing || I.lodPos !== undefined) || [...visible].some(I => I.tStart !== undefined && now - I.tStart < 6100)) lastChange = now;
+    if (MAG.moving || (!magA && (p !== p0 || p !== target || pVel !== 0)) || (magA && p !== p0) || INST.some(I => I.easing || I.lodPos !== undefined) || [...visible].some(I => I.tStart !== undefined && now - I.tStart < 6100)) lastChange = now;
     try { shadowPass(st); } catch (e) { console.error("Schatten abgeschaltet:", e); SM.off = true; U.smp.value.x = 0; scene.overrideMaterial = null; renderer.setRenderTarget(null); }
     drawScene();
     if (first) dbg("erster Frame gezeichnet");
@@ -2837,6 +3005,8 @@ export function seite(renderer, SEQ, opt = {}) {
     chunk: i => CHUNKS[i] ? CHUNKS[i] : null,
     rail: () => ({ n: RAIL.n, v1: RAIL.v1, ms: RAIL.ms, w: RAIL_W }),
     eingabe: () => ({ fling, inPos, inBudget, target, p, pVel, IN }),
+    // Haltepunkte (Prüfhilfe): Zustand der Uhr, Auflösung der Zeitfenster
+    magnet: () => ({ aktiv: MAG.active, c: MAG.c, rate: MAG.rate, ziel: MAG.goal, dir: MAG.dir, st: MAG.st, an: MAG.H && MAG.H.an, ru: MAG.H && MAG.H.ru, C: MAG.H && MAG.H.C, D: MAG.H && MAG.H.D, cam: camera.position.toArray(), tgt: _t.toArray(), p, target, moving: MAG.moving }),
     free(sceneName, camLocal, tgtLocal) { wake(); if (!sceneName) { FREE = null; return; } const I = INST.find(q => q.name === sceneName); FREE = { cam: V(...camLocal).applyMatrix4(I.M4), tgt: V(...tgtLocal).applyMatrix4(I.M4) }; },
     dot: v => { const D = V(), d = dotAt(clamp(v, 0, TOTAL), D); return d ? { p: D.toArray(), vis: d.vis, kind: d.kind } : null; },
     // Bezugspunkt der Kamera-Stützstellen (wie dot, in der Eröffnung vor dem Statuspunkt der Anfang des Laufs am Statuspunkt)

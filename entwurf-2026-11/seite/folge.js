@@ -12,6 +12,7 @@ import werdegang from "./werdegang.js";
 import abschluss from "./abschluss.js";
 import { STATIONEN } from "./stationen.js";
 import { KAMERA } from "./kamera/index.js";
+import HALT_EROEFFNUNG from "./haltepunkte/eroeffnung.js";
 
 // Kamera-Umbau 23.10.2026 (kern.js: Lage der Inseln, Szenenlauf, Zeitplan, Kameraspur). Je Szene:
 // - len: Scrollweg der Szene in vh (d: Breitbild, n: hochkant), fest, damit #p schon vor dem Bau aller Szenen gilt. So gewählt, dass der Punkt in der Szene fast genau
@@ -48,7 +49,9 @@ const RAW = [
 ];
 
 // Zahlen (Länge, Insel, Türen, Rig-Werte, Lesestellen) aus der Stationstabelle (stationen.js)
-export const SEQ = RAW.map(c => ({ ...c, ...(STATIONEN[c.name] || {}), kamera: KAMERA[c.name] }));
+// halt: Haltepunkte (kern.js, Abschnitt Haltepunkte; #magnet=aus schaltet sie ab), bisher nur die Eröffnung
+const HALT = { eroeffnung: HALT_EROEFFNUNG };
+export const SEQ = RAW.map(c => ({ ...c, ...(STATIONEN[c.name] || {}), kamera: KAMERA[c.name], halt: HALT[c.name] }));
 
 // Szenen eines anderen Helfers (Gestaltung, Außerdem): fehlen sie, entfällt ihr Abschnitt (Hinweis in der Konsole)
 export async function optional(cfg) {
