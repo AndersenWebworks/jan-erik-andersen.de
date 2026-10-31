@@ -37,7 +37,7 @@ export default {
       { name: "kern", an: { t: 0 }, ruhe: { b: .0039 }, ereignis: 2.0, E: { rahmen: { box: [[-2.22, .2, 11.4], [2.22, 4.14, 12.55]], anteil: .62, az: 0, el: 3, maxBreite: .88 } }, motiv: [[-2.22, .2, 11.4], [2.22, 4.14, 12.55]] },
       { name: "bau", an: { t: 110 }, ruhe: { b: .47 }, ereignis: 7.0, E: { rahmen: { box: [[-2.7, 0, -2.05], [6.2, 5.6, 12.55]], anteil: .85, az: -4, el: 40, maxBreite: .86 } }, motiv: [[-2.7, 0, -2.05], [6.2, 5.6, 12.55]] },
       { name: "tisch", an: { b: .47 }, ruhe: { b: .665 }, ereignis: 3.2, E: { rahmen: { box: [[-2.5, 2.3, -2.05], [2.4, 4.6, 1.55]], anteil: .75, az: 0, el: 16, maxBreite: .88 } }, motiv: [[-2.5, 2.3, -2.05], [2.4, 4.6, 1.55]] },
-      { name: "tablett", an: { b: .665 }, ruhe: { h1: 1 }, ereignis: 6.5, E: { rahmen: { box: [[-2.45, 2.4, -.4], [-.3, 2.6, 1.0]], anteil: .7, az: 0, el: 55, maxBreite: .8 } }, motiv: [[-2.45, 2.4, -.4], [-.3, 2.6, 1.0]] },
+      { name: "tablett", an: { b: .665 }, ruhe: { h1: 1 }, ereignis: 6.5, E: { rahmen: { box: [[-2.45, 2.4, -.4], [-.85, 2.6, 1.0]], anteil: .7, az: 0, el: 55, maxBreite: .9 } }, motiv: [[-2.45, 2.4, -.4], [-.85, 2.6, 1.0]] },
       { name: "schluss", an: { dot0: 1 }, ruhe: { dot0: 1, plus: 2 }, ereignis: 1.6, E: { rahmen: { box: TOWER.n, anteil: .6, az: 8, el: 10, maxBreite: .8 } }, motiv: TOWER.n }
     ],
     fahrten: [

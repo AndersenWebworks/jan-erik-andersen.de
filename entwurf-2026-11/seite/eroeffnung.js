@@ -356,7 +356,7 @@ export default function (K) {
     // Platte und wartet am Tablett, solange geschrieben wird (für wen); danach läuft er an der Vorderkante nach rechts, das Kabel hinunter (anbinden) und an der Front des Rechners
     // zum Statuspunkt (betreuen). Von dort wie bisher zum Ausgang. Zeiten: marks (kern.js timeline: Schlüssel der Fahrt, Ende des Tablett-Halts, Ankunft am Statuspunkt).
     dotStart: (() => {
-      const yT = HT + .02, A2 = .02, lx = X0 + .1, lz = ZF + .07, cz = zd, wait = N ? V(-.5, yT, .35) : V(-3.0, yT, 1.45), zf = ZF - .08;
+      const yT = HT + .02, A2 = .02, lx = X0 + .1, lz = ZF + .07, cz = zd, wait = N ? V(-1.0, yT, .6) : V(-3.0, yT, 1.45), zf = ZF - .08;
       const ledFall = Array.from({ length: 7 }, (_, k) => { const q = k / 6; return V(LED.x + (PX0 + TW + .06 - LED.x) * q, LED.y + (AY - LED.y) * q, LED.z); });
       const idx = {};
       const head = () => {
@@ -373,7 +373,7 @@ export default function (K) {
         add("vorn", V(X0 + 1.0, A2, 4.6), V(lx + .1, A2, 3.4), V(lx, A2, 2.2), V(lx, A2, lz + .05));
         add(null, V(lx, .25, lz), V(lx, HT * .5, lz), V(lx, HT - .2, lz));
         add("oben", V(lx, yT, lz - .06), V(lx + .15, yT, zf));
-        if (N) add("warten", V(-1.4, yT, zf), V(-.5, yT, zf), V(-.48, yT, 1.0), wait);
+        if (N) add("warten", V(-1.4, yT, zf), V(-.5, yT, zf), V(-.48, yT, .9), wait);     // hochkant wartet der Punkt rechts neben dem Tablett (Haltepunkt tablett: Tablett und Punkt im Bild, Text groß genug)
         else add("warten", V(lx + .4, yT, (zf + wait.z) / 2), wait);
         // nach dem Schreiben: an der Vorderkante nach rechts, an der rechten Kante nach hinten bis zum Kabel, das Kabel hinunter, um die Front des Rechners zum Statuspunkt
         if (N) add(null, V(-.5, yT, .35), V(.8, yT, .35), V(X1 - .25, yT, .35));

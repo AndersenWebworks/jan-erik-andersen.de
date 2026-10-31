@@ -48,6 +48,11 @@ Alle Einzelszenen aus `entwurf-2026-11/*/` laufen hier auf einer gemeinsamen Kam
 - Gemessen über echte Eingaben (CDP, Headless): eine Raste 100 px 0,22 → 0,12 Bildschirmhöhen bei 450 px Fensterhöhe (jetzt unabhängig von der Fenstergröße), beschleunigter Mac-Radstoß (12 × 600 px) 16 → 1,4 Bildschirmhöhen, Nachlauf der Kamera 12,7 → rund 2 s; Tasten unverändert. Touch: Finger eins zu eins, Schwung nur im Test mit gelockerter Loslass-Schwelle prüfbar (Headless liefert die Ereignisse träge), an echten Geräten nicht gesehen.
 - Nebenbei behoben: Vor/Zurück und Menü fuhren entgegen der Absicht mit VMAX (die Freigabe `navFahrt` erlosch im ersten Bild), jetzt erst am Ziel; Zeitschritt der Renderschleife nie negativ und kein zweites rAF aus `wake()` während eines Bildes.
 
+### Haltepunkte in der Eröffnung (31.10.2026, Erik: „Haltepunkt zuerst, weicher Magnet“)
+
+- Die Eröffnung läuft über sechs Haltepunkte (Start, Kern, Bau, Tisch, Tablett, Schluss) mit fester Kamerastellung je Format, einer Szenenuhr mit fester Fahrzeit und weichem Magnet (20 %); Ereignisse laufen bei Ankunft. Aufbau, Bedienung und Schalter (`#magnet=aus` für die alte Schiene): `werkzeug/README.md`, Abschnitt Haltepunkte. Prüfung: `werkzeug/haltepunkte-pruefen.mjs`, Filmchen unter `_pruefung/haltepunkte-eroeffnung/`.
+- Nebenbei behoben: Die Marken des Punktes (`dotStart.marks`) zeigten nach dem Abrunden der Ecken (`rundeEcken`) auf falsche Punkte; der Punkt blieb an der Podestkante stehen. Seitdem läuft er wieder vom Schlusspunkt über die Podestkante, vor dem Tisch nach links, auf die Platte zum Tablett und später das Kabel hinunter zum Statuspunkt. Dadurch verschiebt sich der Zeitplan der Eröffnung (Tablett-Halt jetzt bei rund 504 bis 557 vh statt 339 bis 392).
+
 ## Aufbau
 
 - `index.html`: Marke N4 im Header, Navigation (Projekte, Leistungen, Kontakt), Vor/Zurück zu den Szenenanfängen, HTML-Vorbild mit Name und Unterzeile (steht sofort, bis die Lettern im 3D stehen). Ohne WebGL der ganze Seitentext mit Kontaktlinks.
