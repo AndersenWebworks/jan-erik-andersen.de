@@ -27,7 +27,9 @@ export async function oeffnen(port = 8953, root = ROOT) {
     fs.readFile(f, (e, b) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { "content-type": MIME[path.extname(f)] || "application/octet-stream", "cache-control": "no-store" }); r.end(b); });
   });
   await new Promise(r => srv.listen(port, "127.0.0.1", r));
-  const b = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+  // Grafikkarte (03.11.2026): Standard ANGLE/Direct3D 11 (echte GPU, Bildzeiten wie im Browser des Besuchers, Aufbau schneller); GPU=aus nimmt die Software-Darstellung
+  const gpu = process.env.GPU !== "aus";
+  const b = await chromium.launch({ args: gpu ? ["--use-angle=d3d11", "--enable-gpu-rasterization", "--ignore-gpu-blocklist"] : ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
   return {
     // hash (optional): Prüfhilfen der Seite, z. B. "rail=aus"
     // vorher (optional): Funktion(pg) vor dem Laden, z. B. Konsole mitschreiben

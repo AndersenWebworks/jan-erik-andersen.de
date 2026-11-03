@@ -1,0 +1,108 @@
+// Bildschirme der Eröffnung (Drehbuch 03.11.2026, Erik): Tablett mit Posteingang (drei Nachrichten von Agentur, Unternehmen, Team, je einer der drei Sätze) und Monitor mit der
+// fertigen Website. Der rote Punkt steckt am Gehäuserand ein und ist im Display ein roter Mauszeiger. Alles folgt aus dem Szenenweg t und den Haltepunkten (K.szT, K.hz) sowie der
+// Lage des Punktes auf dem Weg (K.dotS): rückwärts scrollen spult rückwärts, nichts hängt an einer eigenen Uhr.
+// Inhalt und Darstellung (Textur und scharfes HTML darüber): bildschirm.js, posteingang.js, webseite.js. Hier stehen nur Ablauf und Lage.
+import { bildschirm } from "./bildschirm.js";
+import { posteingangLayout, posteingangZiele, POST } from "./posteingang.js";
+import { webseiteLayout, webseiteZiele, WEB } from "./webseite.js";
+
+const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const ss = x => { x = cl(x); return x * x * (3 - 2 * x); };
+const mix = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+// Abschnitt e eines Ereignisses auf [a, b] abgebildet (0 … 1, weich)
+const teil = (e, a, b) => ss((e - a) / (b - a));
+
+// o: { tab: { nd, x0, x1, z0, z1, y } (Anzeigefläche des Tabletts, Szenenkoordinaten), mon: { nd, u, v, w, h } (Anzeige des Monitors auf dem Bildschirmblatt),
+//      plug: { tablett: { seite, anteil_in, anteil_aus }, monitor: { anteil } }, marken (Bogenlängen des Weges) }
+export function schirme(K, o) {
+  const fmt = K.narrow ? "n" : "d";
+  // Haltepunkt nach Name: { an, ru } (t), Ereignis e (0 … 1) oder null; Fahrt dorthin x (0 … 1) oder null
+  const hp = name => K.hz && K.hz.stops.find(q => q.name === name);
+  const lage = () => {
+    const t = K.szT, S = K.hz ? K.hz.stops : [];
+    const ev = name => { const q = hp(name); if (!q) return null; return t < q.an ? (t < (S[S.indexOf(q) - 1] || q).ru ? -1 : null) : t > q.ru ? 2 : (t - q.an) / Math.max(1e-6, q.ru - q.an); };
+    const fahrt = name => { const j = S.findIndex(q => q.name === name); if (j < 1) return null; const a = S[j - 1].ru, b = S[j].an; return t <= a ? -1 : t >= b ? 2 : (t - a) / Math.max(1e-6, b - a); };
+    return { t, ev, fahrt };
+  };
+  // Fortschritt des Punktes durch einen Bereich ohne Linie (im Gerät): 0 am Stecker hinein, 1 am Stecker hinaus
+  const imGeraet = (a, b) => cl(((K.dotS || 0) - o.marken[a]) / Math.max(1e-6, o.marken[b] - o.marken[a]), -1, 2);
+
+  // ---------- Tablett: Posteingang ----------
+  const PZ = posteingangZiele(fmt), PS = POST[fmt];
+  const tabZ = () => {
+    const L = lage(), z = { sel: -1, auf: 0, gelesen: [false, false, false], hover: -1, cur: { x: 0, y: 0, o: 0, klick: 0 } };
+    const ein = PZ.rand(o.plug.tablett.seite, o.plug.tablett.ein), aus = PZ.rand(o.plug.tablett.seite, o.plug.tablett.aus), Z = PZ.zeile;
+    const e1 = L.ev("tablett1"), e2 = L.ev("tablett2"), e3 = L.ev("tablett3"), u = imGeraet("tablett_aus" in o.marken ? "tablett_in" : "tablett_in", "tablett_aus");
+    if (e1 === null || e1 < 0) return z;                                   // vor der Ankunft am Tablett
+    const oeffne = (i, e, t0) => { z.sel = i; z.auf = teil(e, t0, t0 + .22); z.gelesen = z.gelesen.map((g, k) => g || k < i || (k === i && e >= t0)); };
+    if (e1 <= 1 && (e2 === null || e2 < 0 || e2 === -1)) {
+      // Nachricht 1: der Zeiger taucht am Stecker auf, fährt zur ersten Zeile, klickt
+      z.cur = { ...mix(ein, Z[0], teil(e1, .12, .55)), o: teil(e1, 0, .12), klick: e1 > .55 && e1 < .7 ? (e1 - .55) / .15 : 0 };
+      z.hover = e1 > .5 ? 0 : -1;
+      if (e1 >= .6) oeffne(0, e1, .6);
+      return z;
+    }
+    z.gelesen[0] = true; z.sel = 0; z.auf = 1;
+    if (e2 !== 2) {
+      const e = Math.max(0, e2 === null ? 0 : e2);
+      z.cur = { ...mix(Z[0], Z[1], teil(e, 0, .45)), o: 1, klick: e > .45 && e < .6 ? (e - .45) / .15 : 0 };
+      z.hover = e > .4 ? 1 : 0;
+      if (e >= .5) oeffne(1, e, .5);
+      return z;
+    }
+    z.gelesen[1] = true; z.sel = 1;
+    if (e3 !== 2) {
+      const e = Math.max(0, e3 === null ? 0 : e3);
+      z.cur = { ...mix(Z[1], Z[2], teil(e, 0, .45)), o: 1, klick: e > .45 && e < .6 ? (e - .45) / .15 : 0 };
+      z.hover = e > .4 ? 2 : 1;
+      if (e >= .5) oeffne(2, e, .5);
+      return z;
+    }
+    // weiter zum Monitor: der Zeiger fährt zum Stecker hinaus, während der Punkt im Gerät ist
+    z.gelesen = [true, true, true]; z.sel = 2; z.auf = 1;
+    if (u < 1) z.cur = { ...mix(Z[2], aus, teil(u, 0, .85)), o: 1 - teil(u, .75, 1), klick: 0 };
+    return z;
+  };
+  const tabSicht = () => {
+    const L = lage(), f1 = L.fahrt("tablett1"), fm = L.fahrt("monitor");
+    if (f1 === -1 || f1 === null) return 0;
+    if (f1 < 2) return teil(f1, .82, 1);
+    if (fm === -1) return 1;
+    if (fm < 2) return 1 - teil(fm, .2, .35);
+    return 0;
+  };
+  let TS = null;
+  if (o.tab) TS = bildschirm(K, { name: "posteingang", W: PS.W, H: PS.H, w: o.tab.x1 - o.tab.x0, h: o.tab.z1 - o.tab.z0, layout: z => posteingangLayout(z, fmt), zustand: tabZ, sicht: tabSicht,
+    aufsetzen: pr => K.onFlat(o.tab.nd, pr, (o.tab.x0 + o.tab.x1) / 2, (o.tab.z0 + o.tab.z1) / 2, .006) });
+
+  // ---------- Monitor: Website ----------
+  const WZ = webseiteZiele(fmt), WS = WEB[fmt];
+  const monZ = () => {
+    const L = lage(), z = { scroll: 0, hover: null, cur: { x: 0, y: 0, o: 0, klick: 0 } };
+    const m1 = L.ev("monitor"), m2 = L.ev("monitor2"), u = imGeraet("monitor_in", "monitor_aus"), ein = WZ.rand("unten", o.plug.monitor), Mi = { x: (WZ.menu.x + WZ.knopf.x) / 2, y: WS.H * .55 };
+    if (m1 === null || m1 < 0) return z;
+    if (m2 === null || m2 < 0 || m2 === -1) {
+      const p1 = mix(ein, WZ.menu, teil(m1, .1, .45)), p2 = mix(p1, WZ.knopf, teil(m1, .5, .82));
+      z.cur = { ...p2, o: teil(m1, 0, .1), klick: 0 };
+      z.hover = m1 > .82 ? "knopf" : m1 > .42 && m1 < .52 ? "menu:Leistungen" : null;
+      return z;
+    }
+    const e = m2 === 2 ? 1 : Math.max(0, m2), sc = WZ.scrollMax * teil(e, .1, .65), k = WZ.karte[1];
+    const auf = mix(WZ.knopf, Mi, teil(e, 0, .12)), ziel = { x: k.x, y: k.y - WZ.scrollMax };
+    z.scroll = sc; z.cur = { ...mix(auf, ziel, teil(e, .68, .95)), o: 1, klick: 0 }; z.hover = e > .9 ? "karte:1" : null;
+    if (m2 === 2) { z.cur = { ...mix(ziel, ein, teil(u, 0, .85)), o: u >= 1 ? 0 : 1 - teil(u, .75, 1), klick: 0 }; z.hover = u > .15 ? null : "karte:1"; }
+    return z;
+  };
+  const monSicht = () => {
+    const L = lage(), fm = L.fahrt("monitor"), fr = L.fahrt("rechner");
+    if (fm === -1 || fm === null) return 0;
+    if (fm < 2) return teil(fm, .8, 1);
+    if (fr === -1) return 1;
+    if (fr < 2) return 1 - teil(fr, .1, .25);
+    return 0;
+  };
+  let MS = null;
+  if (o.mon) MS = bildschirm(K, { name: "website", W: WS.W, H: WS.H, w: o.mon.w, h: o.mon.h, layout: z => webseiteLayout(z, fmt), zustand: monZ, sicht: monSicht,
+    aufsetzen: pr => K.onPanel(o.mon.nd, pr, o.mon.u, o.mon.v, -1, null, .02) });
+  return { TS, MS };
+}

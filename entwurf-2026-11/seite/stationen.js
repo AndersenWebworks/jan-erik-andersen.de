@@ -34,7 +34,7 @@ export const RIG = {
 const STATIONEN_BASIS = {
   // Eröffnung: Tablett (Lesestelle 3) steil von oben, damit die liegende Schrift kaum schräg steht
   // Eröffnung: vom Tablett (steil von oben) langer, weicher Wechsel zur Verfolgung (rampOut, vh)
-  eroeffnung: { len: { d: 750, n: 750 }, rampOut: 110, R: 15, door: { d: [0, 9.3], n: [0, 8.0] }, stops: { 3: { pose: { pitch: 83, npitch: 83, px: 28, pxN: 22 } } } },
+  eroeffnung: { len: { d: 700, n: 700 }, rampOut: 110, R: 15, door: { d: [0, 9.3], n: [0, 8.0] }, stops: { 3: { pose: { pitch: 83, npitch: 83, px: 28, pxN: 22 } } } },
   gerwing: { len: { d: 900, n: 870 }, R: 21.5, door: { d: [-12, 15], n: [-12, 13] },
     view: { d: { back: 5.2, h: 2.2, ahead: 2.6, ty: .55, side: -.8, tx: .4 }, n: { back: 6.8, h: 2.8, ahead: 2.6, ty: .6, side: -.4, tx: 0 } },
     // durch die Lücke zwischen zweiter und dritter Halle (1,0 breit): dort nur 0,25 Abstand zu den Bauteilen

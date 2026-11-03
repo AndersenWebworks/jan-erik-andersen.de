@@ -2,12 +2,15 @@
 // hochkant 390 x 844, dazu zwei weitere Größen)? Steht der Punkt im Bild? Verdeckt etwas das Motiv (Sehstrahlen zu Punkten der Motivbox gegen die Bauteilboxen)? Ein Befehl, kurze Antwort.
 // Aufruf im Seitenordner:  node werkzeug/haltepunkte-pruefen.mjs [d|n|alle]      Rückgabecode 0 = ohne Befund, 1 = Befund
 // Gemessen wird an der Kamera, die die Seite wirklich zeigt (Sprung auf die Ruhe des Haltepunkts, ein Bild abwarten), nicht an den Rezeptzahlen.
-import { oeffnen, SEITE, FORMATE } from "./seite-anbindung.mjs";
+import { oeffnen, SEITE } from "./seite-anbindung.mjs";
+import { mitSperre } from "./sperre.mjs";
 import fs from "node:fs"; import path from "node:path";
 const wahl = process.argv[2] || "alle";
-const GROESSEN = [["d", 1440, 900], ["n", 390, 844], ["d", 1920, 1080], ["d", 1280, 720], ["n", 360, 740]].filter(g => wahl === "alle" || (wahl === g[0] && g[1] === FORMATE[wahl].width));
-const o = await oeffnen(8953);
+// Fenstergrößen (03.11.2026): vier Breitbild (Format d) und hochkant 390 x 844 (Format n); d bzw. n wählt alle Größen des Formats
+const GROESSEN = [["d", 1440, 900], ["d", 1280, 900], ["d", 1920, 1080], ["d", 1366, 768], ["n", 390, 844]].filter(g => wahl === "alle" || wahl === g[0]);
 let befund = 0; const bericht = [];
+await mitSperre(async () => {
+const o = await oeffnen(8953);
 try {
   for (const [modus, W, H] of GROESSEN) {
     const pg = await o.leer({ width: W, height: H });
@@ -29,12 +32,21 @@ try {
         await wait(2200);                                              // zwei Bilder: Kamera ohne Gleiten (Sprung)
         const m = A.magnet(), cam = A.camera; cam.updateMatrixWorld(); cam.updateProjectionMatrix();
         const P = new T.Vector3(), proj = v => { P.copy(v).applyMatrix4(I.M4); const q = P.clone(); q.project(cam); return { x: q.x, y: q.y, z: P.clone().applyMatrix4(cam.matrixWorldInverse).z }; };
+        // Bildschirm mit Zeiger (bildschirm.js): steckt der Punkt im Tablett oder Monitor, ist er dort der Mauszeiger; das scharfe HTML darüber muss im Bild stehen
+        // kleinste Schrift im Bild (px): je Textelement Schriftgröße × Verkürzung (Höhe der projizierten Zeile / Zeilenhöhe), nur sichtbare Elemente
+        const schirm = [...document.querySelectorAll("#bildschirme [data-name]")].filter(e => e.style.display !== "none" && +getComputedStyle(e).opacity > .5).map(e => {
+          const b = e.getBoundingClientRect(); let px = 1e9;
+          for (const n of e.querySelectorAll("div")) { if (n._t !== "x" || !n.textContent.trim() || +getComputedStyle(n).opacity < .5) continue; const r = n.getBoundingClientRect(), lh = parseFloat(n.style.lineHeight), f = parseFloat(n.style.fontSize); if (r.width < 1 || r.bottom < Math.max(0, b.top) || r.top > Math.min(innerHeight, b.bottom) || r.right < 0 || r.left > innerWidth) continue; px = Math.min(px, f * r.height / lh); }
+          return { name: e.dataset.name, im: b.width > 20 && b.right > 0 && b.bottom > 0 && b.left < innerWidth && b.top < innerHeight, px: px < 1e9 ? +px.toFixed(1) : null }; });
+        const dK = I.tl.dotK(ruT), sRu = I.tl.sAt(ruT), hid = (I.route.hidden || []).find(h => sRu >= h[0] - 1e-6 && sRu <= h[1] + 1e-6), imGeraet = !!hid && dK < .02, nochNicht = !hid && dK < .02;
+        // Punkt im Gerät: Stecker (Enden des versteckten Bereichs) bzw. Rand des Geräts statt Punkt prüfen
+        const stecker = hid ? hid.map(sv => { const q = I.route.at(sv, new T.Vector3()).applyMatrix4(I.M4).project(cam); return { s: sv, x: q.x, y: q.y, im: Math.abs(q.x) < .94 && Math.abs(q.y) < .94 }; }) : null;
+        const d = A.dot(A.p() * A.total()), dq = d ? (() => { const q = new T.Vector3(...d.p).project(cam); return { x: q.x, y: q.y }; })() : null;
+        if (!S.motiv) { out.push({ j, name: S.name, motiv: false, dotx: dq && dq.x, doty: dq && dq.y, punkt: d && d.vis, dK, imGeraet, nochNicht, stecker, schirm, cam: m.cam.map(v => +v.toFixed(2)), w: innerWidth, h: innerHeight }); continue; }
         const mn = S.motiv[0], mx = S.motiv[1], ecken = []; for (const x of [mn[0], mx[0]]) for (const y of [mn[1], mx[1]]) for (const z of [mn[2], mx[2]]) ecken.push(new T.Vector3(x, y, z));
         let x0 = 9, x1 = -9, y0 = 9, y1 = -9, hinter = 0; for (const e of ecken) { const q = proj(e); if (q.z > -.05) hinter++; x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); }
         const w = innerWidth, h = innerHeight, px = (a, b) => [(a + 1) / 2 * w, (1 - b) / 2 * h];
         const [l, o2] = px(x0, y1), [r, u] = px(x1, y0);
-        // Punkt
-        const d = A.dot(A.p() * A.total()), dq = d ? (() => { const q = new T.Vector3(...d.p).project(cam); return { x: q.x, y: q.y }; })() : null;
         // Sehstrahlen: Mitte und acht Punkte der Motivbox (Mitte der Flächen, 80 % der Ecken) gegen Bauteile außer denen, die den Punkt selbst enthalten
         // Punkte auf den der Kamera zugewandten Flächen der Motivbox (Mitte und vier innere Punkte je Fläche)
         const cw = cam.position.clone(), cl = cam.position.clone().applyMatrix4(new T.Matrix4().copy(I.M4).invert()), pts = [];
@@ -46,24 +58,38 @@ try {
         }
         let verdeckt = 0; const wer = new Set();
         for (const q of pts) { const Q = new T.Vector3(...q).applyMatrix4(I.M4); let hit = null; for (const b of bl) { if (inBox(Q, b, .08)) continue; const t = schnitt(cw, Q, b); if (t !== null && t < .999) { hit = b; break; } } if (hit) { verdeckt++; wer.add(hit.min.map(v => +v.toFixed(1)).join(",") + ".." + hit.max.map(v => +v.toFixed(1)).join(",")); } }
-        out.push({ j, name: S.name, rand: S.rand !== undefined ? S.rand : D.rand, links: l, oben: o2, rechts: w - r, unten: h - u, breite: r - l, hoehe: u - o2, hinter, dotx: dq && dq.x, doty: dq && dq.y, punkt: d && d.vis, verdeckt, von: pts.length, wer: [...wer], cam: m.cam.map(v => +v.toFixed(2)), w, h });
+        out.push({ j, name: S.name, rand: S.rand !== undefined ? S.rand : D.rand, links: l, oben: o2, rechts: w - r, unten: h - u, breite: r - l, hoehe: u - o2, hinter, dotx: dq && dq.x, doty: dq && dq.y, punkt: d && d.vis, dK, imGeraet, nochNicht, stecker, schirm, verdeckt, von: pts.length, wer: [...wer], cam: m.cam.map(v => +v.toFixed(2)), w, h });
       }
       return out;
     });
     await pg.close();
     for (const s of r) {
+      const punktTest = () => {                                    // [Befund?, Text]
+        if (s.imGeraet && s.schirm && s.schirm.some(q => q.im)) { const k = Math.min(...s.schirm.filter(q => q.im && q.px).map(q => q.px)); return [k < 15 ? `Schrift auf dem Bildschirm ${k} px (< 15)` : null, "Punkt im Gerät, Zeiger auf dem Bildschirm (" + s.schirm.filter(q => q.im).map(q => q.name + " " + q.px + " px").join(", ") + ") ganz im Bild"]; }
+        if (s.imGeraet) return s.stecker.some(q => q.im) ? [null, "Punkt im Gerät (nicht sichtbar), Stecker im Bild: " + s.stecker.map(q => `s ${q.s.toFixed(2)} (${q.x.toFixed(2)}, ${q.y.toFixed(2)}) ${q.im ? "im Bild" : "außerhalb"}`).join("; ")] : ["Punkt im Gerät, kein Stecker im Bild (" + s.stecker.map(q => `s ${q.s.toFixed(2)} (${q.x.toFixed(2)}, ${q.y.toFixed(2)})`).join("; ") + ")", ""];
+        if (s.nochNicht) return [null, "Punkt noch nicht erschienen (Punkt-Test ausgelassen)"];
+        if (s.punkt && s.dotx !== null && (Math.abs(s.dotx) > .94 || Math.abs(s.doty) > .94)) return ["Punkt aus dem Bild", ""];
+        return [null, ""];
+      };
+      if (s.motiv === false) {
+        const [pb, pn] = punktTest(), probs = pb ? [pb] : [];
+        if (probs.length) befund++;
+        const zeile = `${modus} ${W}x${H}  ${String(s.j).padEnd(2)}${s.name.padEnd(8)} ohne Motiv (Stellung aus der Schiene), Punkt ${s.dotx === null || s.dotx === undefined ? "-" : `(${s.dotx.toFixed(2)}, ${s.doty.toFixed(2)})`}  ${pn}  ${probs.length ? "BEFUND: " + probs.join("; ") : "ok"}`;
+        console.log(zeile); bericht.push(zeile); continue;
+      }
       const rd = Math.min(...[s.links, s.rechts].map(v => v / s.w), ...[s.oben, s.unten].map(v => v / s.h)), soll = s.rand;
       const probs = [];
       if (s.hinter) probs.push("Motiv hinter der Kamera");
       if (rd < soll) probs.push(`Rand ${(rd * 100).toFixed(1)} % < ${(soll * 100).toFixed(0)} %`);
-      if (s.punkt && s.dotx !== null && (Math.abs(s.dotx) > .94 || Math.abs(s.doty) > .94)) probs.push("Punkt aus dem Bild");
+      const [pb, pn] = punktTest(); if (pb) probs.push(pb);
       if (s.verdeckt > 1) probs.push(`${s.verdeckt}/${s.von} Sehstrahlen verdeckt (${s.wer.slice(0, 2).join(" | ")})`);
       if (probs.length) befund++;
-      const zeile = `${modus} ${W}x${H}  ${String(s.j).padEnd(2)}${s.name.padEnd(8)} Motiv ${Math.round(s.breite)}x${Math.round(s.hoehe)} px, Rand l${Math.round(s.links)} r${Math.round(s.rechts)} o${Math.round(s.oben)} u${Math.round(s.unten)} px (min ${(rd * 100).toFixed(1)} %)  Punkt ${s.dotx === null ? "-" : `(${s.dotx.toFixed(2)}, ${s.doty.toFixed(2)})`}  verdeckt ${s.verdeckt}/${s.von}  ${probs.length ? "BEFUND: " + probs.join("; ") : "ok"}`;
+      const zeile = `${modus} ${W}x${H}  ${String(s.j).padEnd(2)}${s.name.padEnd(8)} Motiv ${Math.round(s.breite)}x${Math.round(s.hoehe)} px, Rand l${Math.round(s.links)} r${Math.round(s.rechts)} o${Math.round(s.oben)} u${Math.round(s.unten)} px (min ${(rd * 100).toFixed(1)} %)  Punkt ${s.dotx === null ? "-" : `(${s.dotx.toFixed(2)}, ${s.doty.toFixed(2)})`}${pn ? " [" + pn + "]" : ""}  verdeckt ${s.verdeckt}/${s.von}  ${probs.length ? "BEFUND: " + probs.join("; ") : "ok"}`;
       console.log(zeile); bericht.push(zeile);
     }
   }
 } finally { await o.zu(); }
+});
 fs.mkdirSync(path.join(SEITE, "_pruefung/haltepunkte-eroeffnung"), { recursive: true });
 fs.writeFileSync(path.join(SEITE, "_pruefung/haltepunkte-eroeffnung/geometrie.txt"), bericht.join("\n") + `\n${befund ? befund + " Befund(e)" : "ohne Befund"}\n`);
 console.log(befund ? befund + " Befund(e)" : "ohne Befund");

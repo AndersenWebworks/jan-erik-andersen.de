@@ -16,6 +16,8 @@
 import { wortmarke, faltkante } from "./wortmarke.js";
 import { schreibtisch } from "./schreibtisch.js";
 import { MOCK_D, MOCK_H, zeichneMock } from "./mockup.js";
+import { tronWeg } from "./tron.js";
+import { schirme } from "./schirme.js";
 
 const ink = a => `rgba(48,48,51,${a})`;
 const RED = "#d40235";
@@ -149,7 +151,7 @@ export default function (K) {
   // Handy: die Stufenflächen stehen im Papierton des Bogens (#f5f8fd bei 0,967 Licht); senkrechte Flächen bekommen im Shader nur 0,927,
   // daher hellere Grundfarbe, sonst steht „Andersen“ auf einem grauen Band („Etikett“), während „Jan-Erik“ auf Weiß steht;
   // zusätzlich je Kanal um 4 bis 7,5 % über den Dunst (#f3f8fd) angehoben, damit die Stufe unter der Kamera nicht als grauer Streifen vor dem Dunst endet (27.10.2026)
-  const STEP = N ? c3("#f6f8fe").map((v, i) => v * [1.075, 1.075, 1.04][i]) : c3("#f0f3f8"), PL = 2 * PW, pt = N ? { clock: "t", over: .04 } : { clock: "b", over: .04 }, PT0 = N ? -5 : 0, PD = N ? .01 : PB;
+  const STEP = N ? c3("#f6f8fe").map((v, i) => v * [1.14, 1.14, 1.1][i]) : c3("#f0f3f8"), PL = 2 * PW, pt = N ? { clock: "t", over: .04 } : { clock: "b", over: .04 }, PT0 = N ? -5 : 0, PD = N ? .01 : PB;
   const face1 = K.panel(R, [-PW, PZ], [PW, PZ], [0, -1], PT0, PD, Q, pt);
   K.P(face1, [[0, 0], [PL, 0], [PL, H1], [0, H1]], STEP, [.35, .5, 0, .5]);
   const deck1 = K.panel(face1, face1.uv(0, H1), face1.uv(PL, H1), [0, -1], PT0, PD, -Q, pt);
@@ -235,9 +237,8 @@ export default function (K) {
     const bz = .055 * PXU, dx = (SW - DX) / 2 * PXU, dy = (SL - CH - DY) * PXU;
     x.fillStyle = ink(.84); rr(x, dx - bz, dy - bz, DX * PXU + 2 * bz, DY * PXU + 2 * bz, bz * .5); x.fill();
     // Breitbild: das Mockup der Website (Kopfzeile, Menü, Ortszeile, Kernsatz, Button, drei Karten); hochkant trägt das Smartphone den Text, der Monitor zeigt dort keine Schrift
-    x.save(); x.translate(dx, dy); x.beginPath(); x.rect(0, 0, DX * PXU, DY * PXU); x.clip();
-    if (N) webDraw(x, DX * PXU, DY * PXU); else zeichneMock(x, DX * PXU, DY * PXU, MOCK_D, "#f5f4ee");
-    x.restore();
+    // die Anzeige selbst trägt der Bildschirm „website“ (schirme.js: Textur und scharfes HTML), hier nur die helle Fläche darunter
+    x.fillStyle = "#ffffff"; x.fillRect(dx, dy, DX * PXU, DY * PXU);
   }, SW, SL, .405, .05), U(0), SL / 2, -1);
   // Das Kinn bleibt leer (der Kernsatz steht ganz auf dem Podest)
 
@@ -246,28 +247,10 @@ export default function (K) {
   const PZ0 = .1, { W: TW, D: TD, H: TH } = TOWER;
   const pc = K.box(R, PX0, PX0 + TW, PZ0, PZ0 - TD, TH, .31, .09, { col: CASE, fcol: FRONTC });
   K.onPanel(pc.fr, K.decal(Math.round(TW * 700), Math.round(TH * 700), towerFront, TW, TH, .17), TW / 2, TH / 2, -1);
-  K.ticker(pc.fr, .045, pc.fr.uv(TOWER.led[0], TOWER.led[1]), [0, 1], -1, .62);
-  // Kabel: hinter dem Hals auf die Platte, schräg zur rechten Kante, dort über die Kante und zwischen den Beinen
-  // auf den Bogen fallend (von vorn sichtbar), über den Bogen zur linken Seitenwand des Rechners
+  K.ticker(pc.fr, .045, pc.fr.uv(TOWER.led[0], TOWER.led[1]), [0, 1], -1, .62).userData.traegtLinie = true;      // die Linie beginnt am Statuspunkt
+  // Kabel (03.11.2026, Erik: „vom Monitor nach hinten, über die Tischkante hinunter, am Boden zum Rechner, keine Schräge“): derselbe Tron-Weg wie das Stück der roten Linie
+  // vom Monitor zum Rechner (WEG unten, Marken monitor_aus bis rechner_in). Die Linie liegt später genau auf dem Kabel und deckt es: das Kabel leuchtet rot auf, wo der Punkt durchläuft.
   const ty = HT + .026, xe = X1 + .05, zd = -.6, gap = PX0 - xe;
-  K.cable([V(MX, 2.62, ZFB - .05), V(MX + .15, ty, ZFB - .08), V(Math.max(X1 * .5, MX + .75), ty, ZFB - .02), V(X1 * .82, ty, -1.25), V(X1 - .14, ty, zd - .12), V(X1 - .01, ty - .004, zd - .02),
-    V(xe, HT - .1, zd), V(xe + .02, 1.4, zd + .02), V(xe + .05, .3, zd + .03), V(xe + .22, .025, zd), V(xe + gap * .45, .025, zd - .12), V(PX0 - .3, .03, -.78), V(PX0 - .07, .12, -.8), V(PX0, .2, -.8)], .024, "#88898d", .44, .05);
-
-  // ---------- Smartphone (nur hochkant): schmales Gerät aufrecht auf einem kleinen Ständer, trägt das Mockup in der mobilen Fassung ----------
-  // 0,62 × 1,30 (Seitenverhältnis wie ein Telefon), dünn, schmaler Rahmen; der Ständer ist eine flache Auflage vor dem Gerät, kein Monitorfuß
-  const PHONE = { x: 1.9, z: 1.0, W: .62, H: 1.3, T: .07 };
-  if (N) {
-    const PH = c3("#4d4f55"), pb = K.box(top, PHONE.x - PHONE.W / 2, PHONE.x + PHONE.W / 2, PHONE.z + PHONE.T, PHONE.z, PHONE.H, .33, .07, { col: PH, fcol: PH, roof: PH });
-    const sx = .035, sy = .035, SWd = PHONE.W - 2 * sx, SHd = PHONE.H - 2 * sy, PP = 700;
-    K.onPanel(pb.fr, K.decal(Math.round(PHONE.W * PP), Math.round(PHONE.H * PP), (x, W, H) => {
-      x.fillStyle = "#3a3c42"; rr(x, 0, 0, W, H, .06 * PP); x.fill();
-      x.save(); x.translate(sx * PP, sy * PP); x.beginPath(); x.roundRect(0, 0, SWd * PP, SHd * PP, .03 * PP); x.clip();
-      zeichneMock(x, SWd * PP, SHd * PP, MOCK_H, "#f5f4ee"); x.restore();
-    }, PHONE.W, PHONE.H, .4), PHONE.W / 2, PHONE.H / 2, -1);
-    // Auflage: niedrige Platte vor dem Gerät, hält es aufrecht
-    K.slab(top, PHONE.x - PHONE.W / 2 - .12, PHONE.x + PHONE.W / 2 + .12, PHONE.z + .3, PHONE.z - .12, .06, .34, .05, { col: METAL, top: METAL });
-  }
-
   // ---------- Roter Faden: eine ruhige Linie ----------
   // Der Faden läuft vom Statuspunkt über den Bogen an der Vorderseite des Tisches vorbei (außen um die Abdrücke der liegenden Vorderbeine herum),
   // quer vor dem Tisch nach links, außen um die Tischbeine herum, hinter dem Tisch entlang und weiter zum Ausgang Richtung Gerwing. Er kreuzt weder
@@ -278,7 +261,9 @@ export default function (K) {
   // Die drei Sätze stehen nicht mehr auf dem Faden, sondern werden auf dem Grafiktablett geschrieben (schreibtisch.js, zusammen mit Tastatur, Maus,
   // Tasse, Pflanze, Lampe und Stiftebecher auf der Tischplatte). Der Faden läuft als eine Linie weiter: vor dem Tisch zwischen den Beinabdrücken
   // quer nach links (z ZM), dann wie bisher außen herum und hinter dem Tisch zum Ausgang.
-  const DK = schreibtisch(K, { top, HT, MX });
+  // Display-Tablet (03.11.2026): Posteingang statt Schreiben mit Stift; die Anzeigefläche bekommt der Bildschirm „posteingang“ (unten)
+  let TABS = null;
+  const DK = schreibtisch(K, { top, HT, MX, anzeige: (nd, f) => { TABS = { nd, ...f }; } });
   const TA = DK.prints, sa = DK.e;
   const ZM = 4.6;                                                                  // Durchlauf vor dem Tisch: 0,5 vor den Enden der liegenden Vorderbeine (z 4,1)
   const lx = LED.x, lz = LED.z;
@@ -337,12 +322,70 @@ export default function (K) {
     // kern: Name und Kernsatz auf dem Podest (Podest ist hochgefahren: Desktop b = PB, Handy b .004); Schriftgröße nach dem Kernsatz (e0)
     kern: { prints: N ? [...mark.prints, kick, KS] : [...mark.prints, KS], e0: ks, b: N ? .004 : PB, px: pxD, pitch: 6, npitch: 8, sx: 0, nsx: 0, sy: 0, nsy: -.06 },
     // Tablett: die drei geschriebenen Sätze von schräg oben, Tisch mit Tasse, Pflanze, Tastatur im Bild (Neigung wie die Treppenstellen in werdegang.js)
-    faden: { prints: TA, e0: sa, b: .845, px: 25, pxN: 15.5, pitch: 40, npitch: 48, yaw: 0, nyaw: 0, sx: (W, H) => -Math.max(.2, Math.min(.6, 335 / (W / 2))), nsx: -.27, sy: (W, H) => -Math.max(.2, Math.min(.45, 135 / (H / 2))), nsy: -.3 }
+    faden: { prints: TA.length ? TA : [KS], e0: TA.length ? sa : ks, b: .845, px: 25, pxN: 15.5, pitch: 40, npitch: 48, yaw: 0, nyaw: 0, sx: (W, H) => -Math.max(.2, Math.min(.6, 335 / (W / 2))), nsx: -.27, sy: (W, H) => -Math.max(.2, Math.min(.45, 135 / (H / 2))), nsy: -.3 }
   };
+  // ---------- Tron-Weg (Wegpunkte, je zwei aufeinanderfolgende unterscheiden sich in genau einer Achse) ----------
+  // c0: Abstand der Mittellinie von der Fläche (der Schlauch .03 liegt auf). Radien: RB am Boden, RT auf der Platte, RH in Kehlen (Boden → Wand), RK über Kanten (Mitte knapp in der Kante).
+  const c0 = .035, yT = HT + c0, RB = .5, RT = .2, RH = .15, RK = .05, TB = DK.tablet, ZFN = ZFB + NH, PXI = PX0 + .4, ZQ = -2.6;
+  const WEG = out => {
+    const w = (x, y, z, o = {}) => ({ p: [x, y, z], ...o });
+    const lx = N ? X0 + .15 : X0 + .1, fz = N ? 2.45 : 2.5;
+    // Statuspunkt an der Front, hinunter, am Boden nach vorn, vor dem Tisch nach links, am linken Vorderbein hinauf, über die Vorderkante auf die Platte
+    const A = [w(LED.x, LED.y, PZ0 + c0, { name: "led" }), w(LED.x, c0, PZ0 + c0, { r: RH }), w(LED.x, c0, fz, { r: RB }), w(lx, c0, fz, { r: RB }), w(lx, c0, ZF + c0, { r: RH }), w(lx, yT, ZF + c0, { r: RK })];
+    // Tablett: Breitbild Stecker an der Vorderkante (zwei Stellen), hochkant an der linken Kante; dazwischen im Gerät (ohne Linie)
+    const xi = TB.x0 + .45 * (TB.x1 - TB.x0) - .1, xo = xi + .7, zi = .5, zo = 0;
+    const B = N
+      ? [w(lx, yT, zi, { r: RT }), w(TB.x0, yT, zi, { name: "tablett_in", aus: true }), w(TB.x0 + .3, yT, zi, { r: RT }), w(TB.x0 + .3, yT, zo, { r: RT }), w(TB.x0, yT, zo, { name: "tablett_aus", an: true }),
+         w(lx, yT, zo, { r: RT }), w(lx, yT, -.5, { r: RT }), w(MX, yT, -.5, { r: RT })]
+      : [w(lx, yT, 1.45, { r: RT }), w(xi, yT, 1.45, { r: RT }), w(xi, yT, TB.z1, { name: "tablett_in", aus: true }), w(xi, yT, TB.z1 - .3, { r: RT }), w(xo, yT, TB.z1 - .3, { r: RT }),
+         w(xo, yT, TB.z1, { name: "tablett_aus", an: true }), w(xo, yT, 1.5, { r: RT }), w(-.33, yT, 1.5, { r: RT }), w(-.33, yT, -.4, { r: RT }), w(MX, yT, -.4, { r: RT })];
+    // Monitor: Stecker vorn am Fuß, Austritt hinten am Hals; dann das Kabel: über die hintere Kante, hinunter, am Boden nach rechts, nach vorn, seitlich in den Rechner;
+    // im Rechner (ohne Linie) nach hinten, hinten als Datenimpuls hinaus (Marke puls), in Laufrichtung zum Ausgang der Insel
+    const C = [w(MX, yT, ZFN, { name: "monitor_in", aus: true }), w(MX, yT, ZFB - .03, { name: "monitor_aus", an: true }), w(MX, yT, ZB - c0, { r: RK }), w(MX, c0, ZB - c0, { r: RH }),
+      w(PX0 - .6, c0, ZB - c0, { r: RB }), w(PX0 - .6, c0, -.8, { r: RB }), w(PX0, c0, -.8, { name: "rechner_in", aus: true }), w(PXI, c0, -.8, { r: RT }),
+      w(PXI, c0, PZ0 - TD, { name: "puls", an: true }), w(PXI, c0, ZQ, { r: RB }), w(out[0], c0, ZQ, { r: RB }), w(out[0], c0, out[1], { name: "ende" })];
+    return [...A, ...B, ...C];
+  };
+  // Kabel auf dem Stück monitor_aus … rechner_in, als Rohr (Papier, grau), zieht sich beim Aufbau vom Monitor aus (b .44 … .49). Die Linie läuft später genau darauf und deckt es.
+  {
+    const all = WEG([PXI + 2, ZQ - 2]), i0 = all.findIndex(q => q.name === "monitor_aus"), i1 = all.findIndex(q => q.name === "rechner_in");
+    const KW = tronWeg(all.slice(i0, i1 + 1).map((q, k, A) => ({ p: q.p, r: k && k < A.length - 1 ? q.r : undefined })), { r: .3 });
+    const P = KW.pts.map(q => V(q[0], q[1], q[2])), RS = 8, rr0 = .026, pos = [], idx = [];
+    let nrm = null; const Tn = V(), Bn = V();
+    for (let i = 0; i < P.length; i++) {
+      Tn.subVectors(P[Math.min(P.length - 1, i + 1)], P[Math.max(0, i - 1)]).normalize();
+      if (!nrm) nrm = Math.abs(Tn.y) < .9 ? V().crossVectors(V(0, 1, 0), Tn).normalize() : V(1, 0, 0); else nrm.addScaledVector(Tn, -nrm.dot(Tn)).normalize();
+      Bn.crossVectors(Tn, nrm);
+      for (let k = 0; k < RS; k++) { const a = k / RS * 2 * Math.PI, ca = Math.cos(a) * rr0, sa = Math.sin(a) * rr0; pos.push(P[i].x + nrm.x * ca + Bn.x * sa, P[i].y + nrm.y * ca + Bn.y * sa, P[i].z + nrm.z * ca + Bn.z * sa); }
+      if (i) for (let k = 0; k < RS; k++) { const a = (i - 1) * RS + k, a2 = (i - 1) * RS + (k + 1) % RS, b = i * RS + k, b2 = i * RS + (k + 1) % RS; idx.push(a, b, a2, a2, b, b2); }
+    }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+    const mesh = K.add(new THREE.Mesh(geo, K.paperMaterial("#88898d"))); mesh.userData.traegtLinie = true;
+    K.anim(b => { const k = sm(K.win(b, .44, .05)); geo.setDrawRange(0, Math.floor(k * (P.length - 1)) * RS * 6); mesh.visible = k > 0; });
+    if (KW.fehler.length) console.error("Kabel:", KW.fehler);
+  }
+  // Statuspunkt blinkt, wenn der Punkt im Rechner ankommt (Ereignis des Haltepunkts „rechner“): drei kurze Schläge, ein Ring wächst mit
+  {
+    const g = new THREE.Group(), m = new THREE.Mesh(new THREE.RingGeometry(.06, .085, 40), new THREE.MeshBasicMaterial({ color: RED, transparent: true, opacity: 0, toneMapped: false, depthWrite: false }));
+    g.add(m); K.add(g); g.position.set(LED.x, LED.y, PZ0 + .02); g.visible = false; g.userData.traegtLinie = true;
+    K.anim(() => {
+      const hz = K.hz, t = K.szT; if (!hz) return;
+      const S = hz.stops.find(q => q.name === "rechner"); if (!S) return;
+      const e = (t - S.an) / Math.max(1e-6, S.ru - S.an), on = e >= 0 && e <= 1, ph = on ? (e * 3) % 1 : 0;
+      g.visible = on; m.material.opacity = on ? .8 * (1 - ph) : 0; m.scale.setScalar(1 + ph * 1.6);
+    });
+  }
+  // ---------- Bildschirme: Posteingang auf dem Tablett, Website auf dem Monitor (schirme.js) ----------
+  {
+    const MK = tronWeg(WEG([PXI + 2, ZQ - 2])).marken, ta = TABS, xi = TB.x0 + .45 * (TB.x1 - TB.x0) - .1;
+    const plugT = N ? { seite: "links", ein: (.5 - ta.z0) / (ta.z1 - ta.z0), aus: (0 - ta.z0) / (ta.z1 - ta.z0) } : { seite: "unten", ein: (xi - ta.x0) / (ta.x1 - ta.x0), aus: (xi + .7 - ta.x0) / (ta.x1 - ta.x0) };
+    schirme(K, { tab: ta, mon: { nd: scr, u: U(0), v: CH + DY / 2, w: DX, h: DY }, plug: { tablett: plugT, monitor: .5 }, marken: MK });
+  }
   return {
     // Sichtfeld Breitbild 32° statt 36° (Kamera rund 12 % weiter weg, Bogen weniger trapezförmig verzerrt); hochkant 44° wie bisher
     fov: 32, fovN: 44,
-    track: 750, linesFrom: N ? undefined : LINES_B,
+    // hochkant (03.11.2026): Haarkanten erst mit dem Aufbau (b .15), am Kernsatz lief die Kante der Podeststufe sonst genau durch den Fuß von „Andersen“
+    track: 700, linesFrom: N ? .15 : LINES_B,
     // Raster wie auf einer Schneidematte, auf den Bogen gedruckt: Teilung 0,5, jede fünfte Linie kräftiger; zieht als Welle von links
     // nach rechts mit den Bastellinien ein (b ab .004, voll bis rund .085), geht auf den Teilen weg, sobald sie hochklappen, verblasst b .40–.46
     grid: { step: .5, every: 5, a: .12, aM: .22, t0: N ? .004 : PB + .002, wave: .0025, d: .04, out: .40 },
@@ -355,48 +398,11 @@ export default function (K) {
     // ihn ab, hand), rollt auf der Stufenkante nach rechts, fällt an der Seite des Podests auf den Bogen, läuft vor dem Tisch nach links, klettert am linken Vorderbein auf die
     // Platte und wartet am Tablett, solange geschrieben wird (für wen); danach läuft er an der Vorderkante nach rechts, das Kabel hinunter (anbinden) und an der Front des Rechners
     // zum Statuspunkt (betreuen). Von dort wie bisher zum Ausgang. Zeiten: marks (kern.js timeline: Schlüssel der Fahrt, Ende des Tablett-Halts, Ankunft am Statuspunkt).
-    dotStart: (() => {
-      const yT = HT + .02, A2 = .02, xa = X1 - .75, lx = X0 + .1, lz = ZF + .07, cz = zd, wait = N ? V(-1.0, yT, .6) : V(-3.0, yT, 1.45), zf = ZF - .08;
-      // Statuspunkt (Linienregel 1, 31.10.2026): Auf- und Abstieg sind ein Halbkreis um den Punkt (Halbmesser rH) statt einer Kehre von rund 160 Grad: links die Front hinauf,
-      // über dem Statuspunkt der Scheitel, rechts neben dem Rechner hinunter auf den Boden (Austritt wie bisher bei PX0 + TW + .06)
-      const rH = PX0 + TW + .06 - LED.x, arcC = V(LED.x, LED.y - rH, LED.z), arc = (a0, a1, n) => Array.from({ length: n + 1 }, (_, k) => { const a = (a0 + (a1 - a0) * k / n) * Math.PI / 180; return V(arcC.x + rH * Math.cos(a), arcC.y + rH * Math.sin(a), arcC.z); });
-      const ledAuf = arc(180, 90, 6).slice(0, -1), rQ = .3, PSI = 30 * Math.PI / 180, RHB = 2.2, ledDown = [...arc(90, 0, 6), V(LED.x + rH, (arcC.y + AY + rQ) / 2, LED.z), ...Array.from({ length: 6 }, (_, k) => { const a = (k + 1) / 6 * Math.PI / 2; return V(LED.x + rH + rQ * (1 - Math.cos(a)), AY + rQ - rQ * Math.sin(a), LED.z); })];      // rechts hinunter und in einem Viertelkreis auf den Boden, Laufrichtung +x
-      const ledEnd = ledDown[ledDown.length - 1], ledFall = [...ledDown, ...Array.from({ length: 5 }, (_, k) => { const u = (k + 1) / 5 * PSI; return V(ledEnd.x + RHB * Math.sin(u), AY, ledEnd.z - RHB * (1 - Math.cos(u))); })];       // dann flach in der Ebene um 30° nach hinten, Richtung der Wegpunkte (way)
-      const idx = {};
-      const head = () => {
-        // Schlusspunkt: Mitte der Scheibe (Druck der Marke, Unterkante auf der Grundlinie: 0,265 em unter der Mitte des Drucks), knapp vor den Lettern
-        const m = mark.dot.mesh.matrix, P0 = V().setFromMatrixPosition(m), up = V().setFromMatrixColumn(m, 1).normalize(), fw = V().setFromMatrixColumn(m, 2).normalize();
-        P0.addScaledVector(up, -.265 * mark.e).addScaledVector(fw, .02);
-        const y0 = P0.y, z0 = P0.z, pts = [];
-        const add = (name, ...ps) => { pts.push(...ps); if (name) idx[name] = pts.length - 1; };
-        add("los", P0);
-        add(null, V(P0.x + .3, y0, z0), V((P0.x + PW) / 2, y0, z0));
-        add("kante", V(PW - .3, y0, z0), V(PW - .05, y0 - .01, z0));
-        add(null, V(PW + .05, y0 - .15, z0), V(PW + .07, y0 * .5, z0), V(PW + .08, .25, z0));
-        add("boden", V(PW + .2, A2, z0 - .2), V(PW + .25, A2, z0 - 1.7), V(X1 + 1.1, A2, 5.2), V(0, A2, 4.6));
-        // links neben dem liegenden Bein entlang (das Bein hebt sich beim Aufstellen über den Boden, die Linie lag darunter) und von vorn links an den Fuß
-        add("vorn", V(lx - .5, A2, 4.6), V(lx - .5, A2, lz + .6), V(lx, A2, lz + .05));
-        add(null, V(lx, .25, lz), V(lx, HT * .5, lz));
-        add("oben", V(lx, HT + .075, lz - .04), V(lx + .44, yT, zf));
-        if (N) add("warten", V(-1.4, yT, zf), V(-.5, yT, zf), V(-.48, yT, .9), wait);     // hochkant wartet der Punkt rechts neben dem Tablett (Haltepunkt tablett: Tablett und Punkt im Bild, Text groß genug)
-        else add("warten", V(lx + .48, yT, (zf + wait.z) / 2), wait);
-        // nach dem Schreiben: an der Vorderkante nach rechts, an der rechten Kante nach hinten bis zum Kabel, das Kabel hinunter, um die Front des Rechners zum Statuspunkt
-        // Linienregel 1: an der Vorderkante entlang, mit großem Bogen nach hinten und von dort über die rechte Kante des Tisches; jede Ecke hat lange Schenkel
-        if (N) add(null, V(-.5, yT, .35), V(.8, yT, .35), V(xa, yT, .35));
-        else add(null, V(wait.x + .4, yT, zf), V(0, yT, zf), V(xa, yT, zf));
-        add(null, V(xa, yT, cz), V(xe + .07, HT + .1, cz), V(xe + .03, 1.4, cz + .02), V(xe + .05, .3, cz + .03),
-          V(xe + .22, A2 + .01, cz), V(xe + gap * .45, A2 + .01, cz - .12), V(PX0 - .5, A2, -.6), V(PX0 - .5, A2, PZ0 + .75), V(LED.x - rH, A2, PZ0 + .75));
-        add(null, V(LED.x - rH, A2, PZ0 + .25), V(LED.x - rH, .25, PZ0 + .03), V(LED.x - rH, arcC.y - .2, PZ0 + .025), ...ledAuf);
-        add("led", LED.clone());
-        pts.push(...ledFall.slice(1));
-        return pts;
-      };
-      const o = { head, bHead: N ? .004 : PB, hand: mark.dot, r: mark.dotR, p: [ledFall[ledFall.length - 1].x, ledFall[ledFall.length - 1].z], t: [Math.cos(PSI), -Math.sin(PSI)] };
-      // Zeiten (Schlüssel: 0 Startbild, 1 und 2 Kernsatz, 3 Überblick, 4 Tisch hebt sich, 5 Platte oben, 6 Tisch steht, 7 Tablett)
-      Object.defineProperty(o, "marks", { get: () => [{ k: idx.los, key: 2 }, { k: idx.kante, key: 2.45 }, { k: idx.boden, key: 2.85 }, { k: idx.vorn, key: 4.3 }, { k: idx.oben, key: 5.4 },
-        { k: idx.warten, key: 6.5 }, { k: idx.warten, at: "h1" }, { k: idx.led, at: "dot0" }] });
-      return o;
-    })(),
+    // Roter Faden als Tron-Weg (03.11.2026, Erik): nur achsparallele Geraden und Viertelkreise (tron.js). Der Punkt erscheint am Statuspunkt, läuft über den Boden vor dem Tisch,
+    // klettert am linken Vorderbein, läuft auf der Platte zum Tablett und steckt dort ein (Stecker, im Display ist er der Mauszeiger), tritt am selben Rand wieder aus, läuft zum Fuß
+    // des Monitors, steckt ein, tritt hinten am Hals aus und folgt dem Kabel über die hintere Tischkante hinunter und am Boden zum Rechner, steckt seitlich ein (Statuspunkt blinkt),
+    // tritt hinten als Datenimpuls aus und läuft in Laufrichtung zum Ausgang der Insel (Anschluss an den Fluss zur nächsten Szene). Marken: Haltepunkte (werkzeug/haltepunkte/eroeffnung.mjs).
+    dotStart: { tron: ({ out }) => tronWeg(WEG(out), { r: .3 }), bHead: .7, p: [0, 0], t: [0, -1] },
     way: [[PX0 + TW + 3.4, PZ0 - 1.6, 0, 1.5]],
     stops: Object.values(S),
     keys: [

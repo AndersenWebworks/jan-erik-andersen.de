@@ -22,6 +22,7 @@ import * as THREE from "three";
 import { SCHRIFTEN } from "./fonts/schriften.js";
 import { BAHN, RIG } from "./stationen.js";
 import { ladeMock } from "./mockup.js";
+import { tronWeg } from "./tron.js";
 import { Model, kit, paperMaterial, edgeMaterial, rissMaterial, geruestMaterial, gridOn, frameOn, FAR, COL, PI, Q, EPS, clamp, sm, mech } from "./falt.js";
 import { EffectComposer } from "./vendor/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "./vendor/addons/postprocessing/RenderPass.js";
@@ -387,6 +388,8 @@ export function seite(renderer, SEQ, opt = {}) {
     Object.assign(K, {
       F, R, THREE, V, COL, PI, Q, EPS, sm, mech, win, clamp, narrow,
       anim: fn => anims.push(fn), add, paperMaterial, edgeMaterial, camera,
+      // nach jedem gezeichneten Zustand (Matrizen aktuell): HTML über Bildschirmen (bildschirm.js); Leinwand des Renderers für deren Lage
+      post: fn => (I.posts || (I.posts = [])).push(fn), canvas: renderer.domElement, renderer,
       print: mkPrint, decal: mkDecal,
       // Klickbarer Druck (Raycast auf die Fläche des Drucks): Kontaktwege bleiben echte Links, zusätzlich als HTML-Links im Dokument
       link(pr, href) { links3.push({ pr, href, I }); return pr; },
@@ -1074,6 +1077,16 @@ export function seite(renderer, SEQ, opt = {}) {
   // nach k Lesestellen) → rechts um die Bauteile herum → Ausgang. Ergebnis: Polygonzug (Szenenkoordinaten, y = THREAD_Y; bei dotStart vorn die Punkte im Raum)
   let R_USED = 0;
   function routeFor(I) {
+    // Tron-Weg (03.11.2026, Eröffnung: def.dotStart.tron): der ganze Lauf der Szene ist ein fester Weg aus achsparallelen Geraden und Viertelkreisen (tron.js), vom Statuspunkt
+    // bis zum Ausgang der Insel; keine Ausgleichskurve, keine Rundung danach. Gerechnet im fertigen Bauzustand (dotStart.bHead), Ausgang und Eingang der Insel als Vorgabe.
+    if (I.def.dotStart && I.def.dotStart.tron) {
+      const ds = I.def.dotStart; I.M.update(ds.bHead !== undefined ? ds.bHead : I.bMax, 1e9);
+      const W = ds.tron({ out: I.outL, inn: I.inL }); I.M.update(I.b0, 0);
+      if (W.fehler.length) console.error("Tron-Weg " + I.name + ":\n" + W.fehler.join("\n"));
+      const R = mkPoly(W.pts.map(q => V(q[0], q[1], q[2])));
+      Object.assign(R, { exact: true, hidden: W.versteckt, marken: W.marken, tron: W, headN: R.pts.length, minR: { r: 99, at: 0 }, rUsed: 0, st: [], nodes: [], obs: obstaclesOf(I), headMap: null });
+      return R;
+    }
     const def = I.def, f = I.fcfg || {}, disc = I.disc, obsB = obstaclesOf(I), obs = obsB.map(b => [b.min.x, b.max.x, b.min.z, b.max.z]);
     const st = I.stations || [], way = [...(def.way || []), ...(pickN(f.way) || [])].map(w => ({ p: [w[0], w[1]], k: w[2] === undefined ? 1e9 : w[2], w: w[3] || 4 }));
     const nodes = [];
@@ -1206,8 +1219,57 @@ export function seite(renderer, SEQ, opt = {}) {
     const bP = pchip(kk.map(q => q[0]), kk.map(q => clamp(q[1], 0, I.bMax)));
     return { lenNeed: T, T, Tpre: 0, preAn: null, tDot0: 0, tVis: 0, V0: L / Math.max(1, T - endHold), an, zones: [], zeit: true, plan: P, sAt: sOfT, tOfS, bAt: t => clamp(bP(t), 0, I.bMax), bIn: clamp(bP(0), 0, I.bMax), bEnd: clamp(bP(T), 0, I.bMax) };
   }
+  // Zeitplan aus den Haltepunkten (03.11.2026, Eröffnung mit Tron-Weg): jeder Haltepunkt j hat auf dem Szenenweg t (vh) die Ankunft an_j und die Ruhe ru_j, dazu die Lage des
+  // Punktes s_j (Marke des Weges) und den Bauzustand b_j in Ruhe. Zwischen ru_(j-1) und an_j fährt nur der Punkt (s läuft, b steht), zwischen an_j und ru_j laufen die Ereignisse
+  // (b läuft, s steht). Die Uhr der Haltepunkte (MAG) liest t daraus; #magnet=aus liest t direkt aus dem Scrollweg. Felder wie timeline(), damit Schiene und Prüfhilfen weiter laufen.
+  function haltTimeline(I) {
+    const D = I.cfg.halt[narrow ? "n" : "d"], R = I.route, T = I.cfg.len[narrow ? "n" : "d"], mk = R.marken;
+    const S = D.stops.map(o => ({ name: o.name, an: o.an.t, ru: o.ruhe.t, s: typeof o.punkt === "number" ? o.punkt : (mk[o.punkt] !== undefined ? mk[o.punkt] : 0), b: o.b !== undefined ? o.b : 0, ev: o.ereignis }));
+    if (D.stops.some(o => typeof o.punkt === "string" && mk[o.punkt] === undefined)) console.error("Haltepunkte: unbekannte Marke", D.stops.filter(o => mk[o.punkt] === undefined).map(o => o.punkt));
+    const last = S.length - 1, sEnd = R.len;
+    const sAt = t => {
+      if (t <= S[0].ru) return S[0].s;
+      for (let j = 1; j <= last; j++) {
+        if (t <= S[j].an) { const x = (t - S[j - 1].ru) / Math.max(1e-6, S[j].an - S[j - 1].ru); return S[j - 1].s + (S[j].s - S[j - 1].s) * clamp(x, 0, 1); }
+        if (t <= S[j].ru) return S[j].s;
+      }
+      return S[last].s + (sEnd - S[last].s) * clamp((t - S[last].ru) / Math.max(1e-6, T - S[last].ru), 0, 1);
+    };
+    const bAt = t => {
+      if (t <= S[0].an) return S[0].b;
+      if (t <= S[0].ru) return S[0].b;
+      for (let j = 1; j <= last; j++) {
+        if (t <= S[j].an) return S[j - 1].b;
+        if (t <= S[j].ru) return S[j - 1].b + (S[j].b - S[j - 1].b) * clamp((t - S[j].an) / Math.max(1e-6, S[j].ru - S[j].an), 0, 1);
+      }
+      return S[last].b;
+    };
+    // Haltepunkt und Fortschritt zu t: { j, name, e (Ereignis 0 … 1, null in der Fahrt), x (Fahrt 0 … 1 von j - 1 nach j, null im Ereignis) }
+    const evAt = t => {
+      if (t <= S[0].ru) return { j: 0, name: S[0].name, e: 1, x: null };
+      for (let j = 1; j <= last; j++) {
+        if (t <= S[j].an) return { j, name: S[j].name, e: null, x: clamp((t - S[j - 1].ru) / Math.max(1e-6, S[j].an - S[j - 1].ru), 0, 1) };
+        if (t <= S[j].ru) return { j, name: S[j].name, e: clamp((t - S[j].an) / Math.max(1e-6, S[j].ru - S[j].an), 0, 1), x: null };
+      }
+      return { j: last + 1, name: "aus", e: null, x: clamp((t - S[last].ru) / Math.max(1e-6, T - S[last].ru), 0, 1) };
+    };
+    // Punkt: erscheint am Statuspunkt (D.erscheint: Haltepunkt, in dessen Ereignis er ab Anteil .8 wächst), im Gerät fort (Bereiche ohne Linie, weich über .12)
+    const jA = Math.max(0, S.findIndex(o => o.name === (D.erscheint || "bau"))), tA0 = S[jA].an + .8 * (S[jA].ru - S[jA].an), tA1 = S[jA].ru;
+    const dotK = t => {
+      let k = t <= tA0 ? 0 : smoother((t - tA0) / Math.max(1e-6, tA1 - tA0));
+      const s = sAt(t);
+      for (const h of R.hidden || []) { if (s >= h[0] - 1e-6 && s <= h[1] + 1e-6) return 0; if (s < h[0]) k = Math.min(k, smoother((h[0] - s) / .12)); else k = Math.min(k, smoother((s - h[1]) / .12)); }
+      return k;
+    };
+    const pulsS = mk.puls !== undefined ? mk.puls : 1e9, puls = t => smoother((sAt(t) - pulsS) / .25);
+    const hz = { stops: S, evAt, T };
+    const an = [{ kind: "text", ki: 1, stop: I.def.stops[1], s: 0, h0: S[last].ru, h1: S[last].ru, hold: 0, b: S[last].b }];
+    return { lenNeed: T, T, Tpre: 0, preAn: null, tDot0: tA0, tVis: tA0, tBase0: 0, sRef: 0, V0: DOT_V, an, zones: [], halt: true, hz, sAt, bAt, dotK, puls, evAt,
+      tOfS: s => { for (let t = 0; t <= T; t += .5) if (sAt(t) >= s - 1e-6) return t; return T; }, bIn: S[0].b, bEnd: S[last].b };
+  }
   // Zeitplan der Szene (vh ab Szenenanfang): Lage des Punktes (sAt), Bauzustand (bAt), Lesestellen und Ansichten mit Haltefenster (an)
   function timeline(I) {
+    if (I.cfg.keyed && I.cfg.halt && I.route && I.route.marken) return haltTimeline(I);
     const def = I.def, R = I.route, T = I.cfg.len[narrow ? "n" : "d"], keyed = !!I.cfg.keyed, an = [];
     const seen = new Set();
     def.keys.forEach((k, ki) => {
@@ -1475,7 +1537,8 @@ export function seite(renderer, SEQ, opt = {}) {
     const skip = new Set([I.M.geoT, I.M.geoL, I.M.geoR, I.M.geoG]);
     I.group.updateMatrixWorld(true);
     for (const ch of I.group.children) {
-      if ((ch.geometry && skip.has(ch.geometry)) || I.sheets.includes(ch) || I.prints.some(pr => pr.mesh === ch)) continue;
+      // traegtLinie: Teile, auf denen die rote Linie absichtlich liegt oder beginnt (Kabel, Statuspunkt der Eröffnung), sind kein Hindernis
+      if ((ch.geometry && skip.has(ch.geometry)) || I.sheets.includes(ch) || I.prints.some(pr => pr.mesh === ch) || (ch.userData && ch.userData.traegtLinie)) continue;
       const bx = new THREE.Box3().setFromObject(ch); if (!bx.isEmpty() && bx.max.y > .05) out.push(bx);
     }
     I.M.update(I.b0, 0);
@@ -1517,7 +1580,8 @@ export function seite(renderer, SEQ, opt = {}) {
     const skip = new Set([I.M.geoT, I.M.geoL, I.M.geoR, I.M.geoG]), extra = [];
     I.group.updateMatrixWorld(true);
     for (const ch of I.group.children) {
-      if ((ch.geometry && skip.has(ch.geometry)) || I.sheets.includes(ch) || I.prints.some(pr => pr.mesh === ch)) continue;
+      // traegtLinie: Teile, auf denen die rote Linie absichtlich liegt oder beginnt (Kabel, Statuspunkt der Eröffnung), sind kein Hindernis
+      if ((ch.geometry && skip.has(ch.geometry)) || I.sheets.includes(ch) || I.prints.some(pr => pr.mesh === ch) || (ch.userData && ch.userData.traegtLinie)) continue;
       const bx = new THREE.Box3().setFromObject(ch); if (!bx.isEmpty() && bx.max.y > .05) extra.push(bx);
     }
     I.M.update(I.b0, 0);
@@ -2094,8 +2158,8 @@ export function seite(renderer, SEQ, opt = {}) {
   // Folgekamera: Stellung je Bild aus dem Punkt (Haltepunkt: feste Stellung, in der Fahrt Mischung aus beiden Stellungen und, wo `folgen` gesetzt ist, aus Punkt + Versatz mit Vorlauf in
   // Laufrichtung), dann zeitbasiert gedämpft (kritisch gedämpfte Feder, bildratenunabhängig). Nach dem letzten Haltepunkt übernimmt die Schiene; der Filter gleitet dorthin.
   const MAG_AUS = fq.get("magnet") === "aus";
-  const MAG = { H: null, key: "", cache: null, active: false, c: 0, rate: 0, dir: 1, prevTarget: -1, use: false, snap: true, moving: false, f: null, cam: V(), tgt: V(), st: null, dPrev: V(), dVel: V(), dPrevOk: false, goal: 0 };
-  const MAG_SMOOTH = .28;                                                 // s: Zeit der Feder (Ort und Blickpunkt); vorher .5 (90 % des Weges nach 1,1 s, jetzt nach rund .6 s)
+  const MAG = { H: null, key: "", cache: null, active: false, c: 0, rate: 0, rv: 0, dir: 1, prevTarget: -1, use: false, snap: true, moving: false, f: null, cam: V(), tgt: V(), st: null, dPrev: V(), dVel: V(), dPrevOk: false, goal: 0 };
+  const MAG_SMOOTH = .2;                                                 // s: Zeit der Feder (Ort und Blickpunkt); vorher .5 (90 % des Weges nach 1,1 s, jetzt nach rund .6 s)
   const MAG_LEAD = .5;                                                    // Vorlauf in Sekunden Laufweg des Punktes; vorher .45
   const MAG_FOLLOW = .25;                                                 // s: Feder, durch die der Punkt für die Folgekamera läuft (vorher ungefiltert; .35 und mehr verlor den Punkt im Hochformat aus dem Bild)
   const MAG_EASE = 1.2;                                                   // Fahrtkurve: Quintik auf x^1,2 verzogen = weiches Anfahren, Spitze spät, kürzeres Abbremsen (vorher symmetrisch)
@@ -2127,9 +2191,9 @@ export function seite(renderer, SEQ, opt = {}) {
   function haltAt(H, c) {
     let j = 0; while (j < H.N - 2 && c > H.C[j + 1]) j++;
     const TA = H.D.fahrten[j].sek, TB = H.D.stops[j + 1].ereignis, u = c - H.C[j];
-    if (u <= TA || TB <= 0) { const x = clamp(u / TA, 0, 1), e = haltEase(x); return { j, t: H.ru[j] + (H.an[j + 1] - H.ru[j]) * e, w: e, fahrt: true }; }
+    if (u <= TA || TB <= 0) { const x = clamp(u / Math.max(1e-6, TA), 0, 1), e = haltEase(x); return { j, t: H.ru[j] + (H.an[j + 1] - H.ru[j]) * e, w: e, x, fahrt: true }; }
     const y = clamp((u - TA) / TB, 0, 1), ye = y + .35 * (sm(y) - y);
-    return { j, t: H.an[j + 1] + (H.ru[j + 1] - H.an[j + 1]) * ye, w: 1, fahrt: false };
+    return { j, t: H.an[j + 1] + (H.ru[j + 1] - H.an[j + 1]) * ye, w: 1, x: 1, fahrt: false };
   }
   // Uhr zu einem Szenenweg t (Eintritt aus der Schiene): die Stelle, an der haltAt t liefert
   function haltCOf(H, t) {
@@ -2155,35 +2219,47 @@ export function seite(renderer, SEQ, opt = {}) {
     if (!q || S.E.legacy !== undefined) {
       let c, t;
       if (S.E.legacy !== undefined) { const ps = I.def.keys[S.E.legacy].stop.pose; c = ps.cam.clone().applyMatrix4(I.M4); t = ps.tgt.clone().applyMatrix4(I.M4); }
+      else if (S.E.schiene) { c = V(); t = V(); trackAt(H.v0 + H.ru[j] + (S.E.schiene.plus || 0), c, t); }     // Ausgang: Stellung der Schiene am Übergang, dort übernimmt sie ohne Sprung
       else { c = V(...S.E.c).applyMatrix4(I.M4); t = V(...S.E.t).applyMatrix4(I.M4); }
       const d = V(), dd = dotAt(H.v0 + H.ru[j], d);
       q = { c, t, d: dd ? d : V() };
-      if (S.E.legacy === undefined) MAG.cache[j] = q;
+      if (S.E.legacy === undefined && !(S.E.schiene && RAIL.dirty)) MAG.cache[j] = q;
     }
     return q;
   }
-  // gewünschte Stellung (Welt) zum Zustand der Uhr; der Punkt folgt aus t
+  // gewünschte Stellung (Welt) zum Zustand der Uhr (03.11.2026, Erik: „die Kamera darf nicht jede Ecke der Linie mitfahren“): eigene ruhige Bahn zwischen den beiden Stellungen,
+  // der Punkt zieht nur über eine vorab geglättete Spur (dotSpur: Lage des Punktes über die Fahrt, Gauß über ±SPUR_S der Fahrt) am Blick und, wo `folgen` gesetzt ist, am Ort.
+  // Keine Feder auf dem rohen Punkt, kein Vorlauf aus seiner Geschwindigkeit: die Ecken des Tron-Weges kommen in der Kamera nicht an.
+  // Fahrt-Felder: kamera [x0, x1] = Fenster der Fahrt, in dem die Kamera wechselt (davor steht sie, danach ist sie da), blick = Anteil, zu dem der Blick der Spur folgt,
+  // folgen = Anteil, zu dem der Ort mitwandert, bogen = Hub der Bahn über der Geraden (Welteinheiten, Mitte der Fahrt).
+  const SPUR_N = 64, SPUR_S = .09;
+  function dotSpur(H, j) {
+    if (!H.spur) H.spur = [];
+    if (H.spur[j]) return H.spur[j];
+    const raw = new Float64Array(3 * (SPUR_N + 1)), D = V();
+    for (let k = 0; k <= SPUR_N; k++) { const t = H.ru[j] + (H.an[j + 1] - H.ru[j]) * haltEase(k / SPUR_N); if (!dotAt(H.v0 + t, D)) D.set(0, 0, 0); raw[3 * k] = D.x; raw[3 * k + 1] = D.y; raw[3 * k + 2] = D.z; }
+    const out = new Float64Array(raw.length), r = Math.ceil(3 * SPUR_S * SPUR_N);
+    for (let k = 0; k <= SPUR_N; k++) for (let c = 0; c < 3; c++) { let a = 0, w = 0; for (let q = -r; q <= r; q++) { const i = clamp(k + q, 0, SPUR_N), g = Math.exp(-(q * q) / (2 * Math.pow(SPUR_S * SPUR_N, 2))); a += raw[3 * i + c] * g; w += g; } out[3 * k + c] = a / w; }
+    // Enden festhalten: die Spur beginnt und endet genau an den Punkten der beiden Haltepunkte (sonst stünde die Kamera dort nicht still)
+    const e0 = [out[0] - raw[0], out[1] - raw[1], out[2] - raw[2]], e1 = [out[3 * SPUR_N] - raw[3 * SPUR_N], out[3 * SPUR_N + 1] - raw[3 * SPUR_N + 1], out[3 * SPUR_N + 2] - raw[3 * SPUR_N + 2]];
+    for (let k = 0; k <= SPUR_N; k++) { const u = k / SPUR_N; for (let c = 0; c < 3; c++) out[3 * k + c] -= e0[c] * (1 - u) + e1[c] * u; }
+    return H.spur[j] = out;
+  }
+  const spurAt = (sp, x, out) => { const f = clamp(x, 0, 1) * SPUR_N, k = Math.min(SPUR_N - 1, Math.floor(f)), u = f - k; return out.set(sp[3 * k] + (sp[3 * k + 3] - sp[3 * k]) * u, sp[3 * k + 1] + (sp[3 * k + 4] - sp[3 * k + 1]) * u, sp[3 * k + 2] + (sp[3 * k + 5] - sp[3 * k + 2]) * u); };
+  const _hS = V(), _hL = V();
   function haltDesired(H, stt, dt, outC, outT) {
-    const I = INST[0], j = stt.j, Sa = H.D.stops[j], Sb = H.D.stops[j + 1], fa = H.D.fahrten[j], D = _hD;
-    if (!dotAt(H.v0 + stt.t, D)) D.set(0, 0, 0);
-    // Punkt für die Folgekamera durch eine kurze kritisch gedämpfte Feder (MAG_FOLLOW; rundet die Knicke seiner Bahn ab, der Punkt selbst bleibt unverändert); der Vorlauf kommt wie bisher aus der geglätteten Laufgeschwindigkeit des rohen Punktes
-    if (MAG.dPrevOk) haltFeder(_dF, _dFv, D, dt, MAG_FOLLOW); else { _dF.copy(D); _dFv.set(0, 0, 0); }
-    if (MAG.dPrevOk && dt > 1e-4) { _hv.subVectors(D, MAG.dPrev).divideScalar(dt); MAG.dVel.lerp(_hv, 1 - Math.exp(-dt / MAG_VEL)); } else MAG.dVel.set(0, 0, 0);
-    MAG.dPrev.copy(D); MAG.dPrevOk = true;
-    const at = (q, mit, oc, ot) => { _hv.subVectors(D, q.d).multiplyScalar(mit); oc.copy(q.c).add(_hv); ot.copy(q.t).add(_hv); };
-    const pb = haltPose(H, j + 1);
-    if (!stt.fahrt) at(pb, Sb.mit || 0, outC, outT);
+    const j = stt.j, fa = H.D.fahrten[j], pb = haltPose(H, j + 1);
+    if (!stt.fahrt) { outC.copy(pb.c); outT.copy(pb.t); }
     else {
-      const pa = haltPose(H, j);
-      at(pa, Sa.mit || 0, _hA, _hB); at(pb, Sb.mit || 0, outC, outT);
-      outC.lerpVectors(_hA, outC, stt.w); outT.lerpVectors(_hB, outT, stt.w);
-      // in der Fahrt dem Punkt folgen: Punkt + Versatz (Stellung hinter und über ihm), Blick auf ihn mit Vorlauf in Laufrichtung; das Gewicht wächst und fällt mit der Fahrt
-      const wf = (fa.folgen || 0) * 4 * stt.w * (1 - stt.w);
-      if (wf > 1e-4) {
-        const lead = _hv.copy(MAG.dVel).multiplyScalar(MAG_LEAD); lead.y *= .3; if (lead.length() > 2.4) lead.setLength(2.4);
-        const vs = fa.versatz || [0, 3, 8], bk = fa.blick || [0, .5, 1];
-        const fc = V(vs[0], vs[1], vs[2]).applyMatrix4(I.R4).add(_dF).add(lead), ft = V(bk[0], bk[1], -bk[2]).applyMatrix4(I.R4).add(_dF).add(lead);
-        outC.lerp(fc, wf); outT.lerp(ft, wf);
+      const pa = haltPose(H, j), kw = fa.kamera || [0, 1], w = stt.w, wc = smoother(clamp((stt.x - kw[0]) / Math.max(1e-6, kw[1] - kw[0]), 0, 1));     // Kamera: EINE Minimal-Ruck-Kurve über die Uhr der Fahrt (nicht über die schon geformte Kurve des Punktes)
+      outC.lerpVectors(pa.c, pb.c, wc); outT.lerpVectors(pa.t, pb.t, wc);
+      if (fa.bogen) outC.y += fa.bogen * Math.sin(PI * wc);
+      // Zug des Punktes: Abweichung der geglätteten Spur von der Geraden zwischen seinen beiden Ruhelagen, nur in der Fahrt (sin² um die Mitte)
+      const bl = fa.blick !== undefined && typeof fa.blick === "number" ? fa.blick : 0, fo = typeof fa.folgen === "number" ? fa.folgen : 0;
+      if (bl > 0 || fo > 0) {
+        const sp = dotSpur(H, j), Ds = spurAt(sp, stt.x, _hS), L0 = _hL.lerpVectors(pa.d, pb.d, w), bump = Math.pow(Math.sin(PI * clamp(stt.x, 0, 1)), 2);
+        _hv.subVectors(Ds, L0);
+        outT.addScaledVector(_hv, bl * bump); outC.addScaledVector(_hv, fo * bump);
       }
     }
     // schmalere Fenster als die Bezugsform: Kamera entlang der Blickachse zurück (wie kameraZug der Schiene), damit das Motiv nicht seitlich anschneidet
@@ -2204,7 +2280,7 @@ export function seite(renderer, SEQ, opt = {}) {
     MAG.prevTarget = target;
     if (!MAG.active) {
       // Eintritt: Scrollweg im Bereich der Haltepunkte, und die gezeigte Stellung liegt nicht hinter dem letzten (dort läuft die Schiene)
-      if (st0.i === 0 && sv <= R[last] + 2 && (p * TOTAL - T0) <= R[last] + 1e-3) { MAG.active = true; MAG.c = haltCOf(H, p * TOTAL - T0); MAG.rate = 0; MAG.dir = 1; }
+      if (st0.i === 0 && sv <= R[last] + 2 && (p * TOTAL - T0) <= R[last] + 1e-3) { MAG.active = true; MAG.c = haltCOf(H, p * TOTAL - T0); MAG.rate = 0; MAG.rv = 0; MAG.dir = 1; }
       else return false;
     }
     const goal = haltGoal(H, sv, MAG.dir); MAG.goal = goal;
@@ -2219,9 +2295,11 @@ export function seite(renderer, SEQ, opt = {}) {
       let far = 0; for (let j = 0; j < H.N; j++) if (Math.abs(H.C[j] - MAG.c) < Math.abs(dist) - 1e-6 && (H.C[j] - MAG.c) * dist > 0) far++;
       sp = Math.sign(dist) * clamp(Math.abs(dist) * MAG_BREMS, .1, far >= 1 ? 1.5 : 1);
     }
-    MAG.rate += (sp - MAG.rate) * (1 - Math.exp(-dt / (sp * MAG.rate < 0 ? MAG_UMKEHR : MAG_ANLAUF)));   // Anlauf kurz, bei Umkehr etwas weicher (die Feder der Kamera glättet den Rest)
+    // Rate als kritisch gedämpfte Feder 2. Ordnung (03.11.2026; vorher 1. Ordnung: der Knick im Anlauf kam als Ruckspitze in der Kamera an), Anlauf kurz, Umkehr etwas weicher
+    { const tau = sp * MAG.rate < 0 ? MAG_UMKEHR : MAG_ANLAUF, om = 2 / tau, x = om * dt, ex = 1 / (1 + x + .48 * x * x + .235 * x * x * x), ch = MAG.rate - sp, tm = (MAG.rv + om * ch) * dt;
+      MAG.rv = (MAG.rv - om * tm) * ex; MAG.rate = sp + (ch + tm) * ex; }
     let nc = MAG.c + MAG.rate * dt;
-    if ((Math.abs(cg - nc) < 4e-3 && Math.abs(MAG.rate) < .3) || (dist > 0 && nc >= cg) || (dist < 0 && nc <= cg)) { nc = cg; MAG.rate = 0; }
+    if ((Math.abs(cg - nc) < 4e-3 && Math.abs(MAG.rate) < .3) || (dist > 0 && nc >= cg) || (dist < 0 && nc <= cg)) { nc = cg; MAG.rate = 0; MAG.rv = 0; }
     MAG.c = clamp(nc, 0, H.C[last]);
     MAG.moving = Math.abs(MAG.rate) > 1e-4 || MAG.c !== cg;
     const stt = haltAt(H, MAG.c); MAG.st = stt;
@@ -2248,7 +2326,7 @@ export function seite(renderer, SEQ, opt = {}) {
     if (!H) { MAG.active = false; return; }
     const sv = p * TOTAL - H.v0, last = H.N - 1, st = stateAt(p);
     if (st.i === 0 && sv <= H.ru[last] + 2) {
-      const g = haltGoal(H, sv, 1); MAG.active = true; MAG.c = H.C[g]; MAG.rate = 0; MAG.dir = 1; MAG.prevTarget = target;
+      const g = haltGoal(H, sv, 1); MAG.active = true; MAG.c = H.C[g]; MAG.rate = 0; MAG.rv = 0; MAG.dir = 1; MAG.prevTarget = target;
       p = clamp((H.v0 + H.ru[g]) / TOTAL, 0, 1);
     } else MAG.active = false;
   }
@@ -2367,13 +2445,26 @@ export function seite(renderer, SEQ, opt = {}) {
   // lag immer waagerecht: an senkrechten und schrägen Läufen (Stufenkante, Tischbein, Rechnerfront) stand es kantenscharf zum Blick und schrumpfte auf 2 bis 3 px, an den Übergängen
   // waagerecht zu senkrecht verdrehte es sich zu Keilen. Der Schlauch hat aus jeder Richtung dieselbe Breite (2 · THREAD_HW). #band=flach zeigt das alte Band.
   const BAND_FLACH = fq.get("band") === "flach", SEITEN = 6, IPS = BAND_FLACH ? 12 : SEITEN * 6;        // Indizes je Abschnitt
-  function ribbon(pts0) {
+  // exact (Tron-Weg, tron.js): die Punkte sind schon die fertige Linie (Geraden und abgetastete Viertelkreise); sie wird nicht durch eine Kurve gelegt, sondern als Polygonzug fein
+  // gleichmäßig abgetastet. hidden: Bereiche der Bogenlänge ohne Linie (der Punkt ist im Gerät), dort entstehen keine Dreiecke; der Fortschritt läuft über cnt(k).
+  function ribbon(pts0, exact = null) {
     const pts = pts0.map(p => p.y < THREAD_Y ? V(p.x, THREAD_Y, p.z) : p);
-    const curve = new THREE.CatmullRomCurve3(pts, false, "centripetal", .5);
-    // Tabelle der Bogenlänge fein genug für alle Stützpunkte (Vorgabe 200 Teilstücke je Kurve): bei ungleichen Abständen (dichte Rundungen neben langen geraden Stücken) blieben die
-    // gleichmäßigen Punkte der Kurve und der Punkt der Szene stellenweise stehen und sprangen danach, Rundungen wurden zu Ecken (Linienregel 1)
-    curve.arcLengthDivisions = clamp(pts.length * 10, 200, 30000);
-    const len = curve.getLength(), N = Math.round(clamp(len * 12, 24, 4000)), sp = curve.getSpacedPoints(N);
+    let curve;
+    if (exact) curve = mkPoly(pts);
+    else {
+      curve = new THREE.CatmullRomCurve3(pts, false, "centripetal", .5);
+      // Tabelle der Bogenlänge fein genug für alle Stützpunkte (Vorgabe 200 Teilstücke je Kurve): bei ungleichen Abständen (dichte Rundungen neben langen geraden Stücken) blieben die
+      // gleichmäßigen Punkte der Kurve und der Punkt der Szene stellenweise stehen und sprangen danach, Rundungen wurden zu Ecken (Linienregel 1)
+      curve.arcLengthDivisions = clamp(pts.length * 10, 200, 30000);
+    }
+    const len = curve.getLength();
+    let N, sp, cumS = null;
+    if (exact) {
+      // Stützpunkte des Weges behalten (Bögen alle 3 Grad, auch die engen an Kanten), lange Geraden in Stücke von höchstens .05 teilen
+      sp = [pts[0].clone()]; cumS = [0];
+      for (let i = 1; i < pts.length; i++) { const d = pts[i].distanceTo(pts[i - 1]), n = Math.max(1, Math.ceil(d / .05)); for (let k = 1; k <= n; k++) { sp.push(V().lerpVectors(pts[i - 1], pts[i], k / n)); cumS.push(cumS[cumS.length - 1] + d / n); } }
+      N = sp.length - 1;
+    } else { N = Math.round(clamp(len * 12, 24, 4000)); sp = curve.getSpacedPoints(N); }
     for (const q of sp) if (q.y < THREAD_Y) q.y = THREAD_Y;
     const VS = BAND_FLACH ? 3 : SEITEN, pos = new Float32Array((N + 1) * VS * 3), idx = [];
     // fill(hw): Halbbreite neu schreiben
@@ -2402,17 +2493,31 @@ export function seite(renderer, SEQ, opt = {}) {
       }
     };
     fill(THREAD_HW);
+    const hid = exact && exact.hidden ? exact.hidden : [], before = new Uint32Array(N + 1);
     for (let i = 0; i < N; i++) {
+      before[i] = idx.length;
+      const sm0 = cumS ? (cumS[i] + cumS[i + 1]) / 2 : (i + .5) / N * len; if (hid.some(h => sm0 > h[0] && sm0 < h[1])) continue;
       if (BAND_FLACH) { const a = i * 3, b = (i + 1) * 3; idx.push(a, a + 1, b, a + 1, b + 1, b, a + 1, a + 2, b + 1, a + 2, b + 2, b + 1); continue; }
       for (let k = 0; k < VS; k++) { const a = i * VS + k, a2 = i * VS + (k + 1) % VS, b = (i + 1) * VS + k, b2 = (i + 1) * VS + (k + 1) % VS; idx.push(a, b, a2, a2, b, b2); }
     }
+    before[N] = idx.length;
     const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setIndex(idx);
     const mesh = new THREE.Mesh(g, tmat); mesh.renderOrder = 2; mesh.frustumCulled = false; scene.add(mesh);
-    return { curve, N, g, mesh, fill, vs: VS, ips: IPS, sp };
+    // Stecker (Tron-Weg): an jedem Ende eines Bereichs ohne Linie eine kurze, etwas dickere Hülse in Laufrichtung; sie erscheint, sobald die Linie sie erreicht
+    const sleeves = [];
+    if (exact) for (const h of hid) for (const [sv, dirS] of [[h[0], -1], [h[1], 1]]) {
+      if (sv <= 1e-6 || sv >= len - 1e-6) continue;
+      const P = curve.at(sv), Q2 = curve.at(sv + dirS * .07), Lh = P.distanceTo(Q2), gm = new THREE.CylinderGeometry(THREAD_HW * 1.45, THREAD_HW * 1.45, Lh, 12, 1);
+      const m = new THREE.Mesh(gm, tmat); m.position.copy(P).lerp(Q2, .5); m.quaternion.setFromUnitVectors(UP, V().subVectors(Q2, P).normalize()); m.renderOrder = 2; m.frustumCulled = false; m.visible = false; scene.add(m);
+      sleeves.push({ mesh: m, s: dirS < 0 ? sv - .07 : sv });
+    }
+    // Fortschritt k (Anteil der Länge) → Zahl der Indizes bis dorthin
+    const cnt = cumS ? k => { const s = k * len; let lo = 0, hi = N; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (cumS[m] <= s) lo = m; else hi = m; } return before[s >= len ? N : lo]; } : k => before[clamp(Math.floor(k * N), 0, N)];
+    return { curve, N, g, mesh, fill, vs: VS, ips: IPS, sp, sleeves, cnt, len, exact: !!exact };
   }
-  function addPiece(pts, info) {
+  function addPiece(pts, info, exact) {
     if (pts.length < 2) return null;
-    const r = ribbon(pts); Object.assign(r, info); pieces.push(r); return r;
+    const r = ribbon(pts, exact); Object.assign(r, info); pieces.push(r); return r;
   }
   function buildThreadFor(I) {
     if (!dot) {
@@ -2420,10 +2525,10 @@ export function seite(renderer, SEQ, opt = {}) {
       // „Sie sind hier“ in der Karte (kein Lesestellen-Ring): dünner Ring um den Punkt, nur in der Übersicht
       const ring = new THREE.Mesh(new THREE.RingGeometry(1.45, 1.6, 48), new THREE.MeshBasicMaterial({ color: RED, toneMapped: false, depthWrite: false, transparent: true, opacity: .35, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })); ring.renderOrder = 6; ring.visible = false; dot.add(ring); dot.userData.ring = ring;
     }
-    for (let k = pieces.length - 1; k >= 0; k--) if (pieces[k].i === I.idx) { scene.remove(pieces[k].mesh); pieces[k].g.dispose(); pieces.splice(k, 1); }
+    for (let k = pieces.length - 1; k >= 0; k--) if (pieces[k].i === I.idx) { scene.remove(pieces[k].mesh); pieces[k].g.dispose(); for (const sl of pieces[k].sleeves || []) { scene.remove(sl.mesh); sl.mesh.geometry.dispose(); } pieces.splice(k, 1); }
     const LA = layoutOf();
     if (I.idx > 0) addPiece(LA.rivers[I.idx].pts, { i: I.idx, kind: "br", time: { br: true, tr: I.idx }, I, poly: LA.rivers[I.idx] });
-    addPiece(I.route.pts.map(p => p.clone().applyMatrix4(I.M4)), { i: I.idx, kind: "route", time: { route: true, I }, I, poly: I.route });
+    addPiece(I.route.pts.map(p => p.clone().applyMatrix4(I.M4)), { i: I.idx, kind: "route", time: { route: true, I }, I, poly: I.route }, I.route.exact ? { hidden: I.route.hidden || [] } : null);
   }
   // Fortschritt je Band (0 … 1) im Zustand st; dazu das Band des Punktes
   function threadK(pc, st) {
@@ -2441,12 +2546,17 @@ export function seite(renderer, SEQ, opt = {}) {
     for (const pc of pieces) {
       const k = threadK(pc, st), kd = k;
       pc.mesh.visible = kd > 0;
-      pc.g.setDrawRange(0, Math.floor(kd * pc.N) * pc.ips);
+      pc.g.setDrawRange(0, pc.cnt ? pc.cnt(kd) : Math.floor(kd * pc.N) * pc.ips);
+      if (pc.sleeves) for (const sl of pc.sleeves) sl.mesh.visible = kd > 0 && kd * pc.len >= sl.s - 1e-4;
       const mine = (st.kind === "t" && pc.kind === "br" && pc.i === st.i) || (st.kind === "b" && pc.kind === "route" && pc.i === st.i);
       if (mine) { own = pc; ownK = k; }
     }
-    let vis = !!own;
-    if (own && own.kind === "route" && own.I.tl) { const t = st.q * (own.I.body.v1 - own.I.body.v0); vis = t >= own.I.tl.tVis; }
+    let vis = !!own, hk = 1;
+    if (own && own.kind === "route" && own.I.tl) {
+      const t = st.q * (own.I.body.v1 - own.I.body.v0), tl = own.I.tl; vis = t >= tl.tVis;
+      // Tron-Weg: im Gerät (Bereich ohne Linie) ist der Punkt fort; er schrumpft auf den letzten .12 vor dem Stecker und wächst danach wieder (tl.dotK)
+      if (vis && tl.dotK) { hk = tl.dotK(t); vis = hk > .02; }
+    }
     dot.visible = vis;
     // Eröffnung: sobald der Punkt sich löst, verschwindet der gedruckte Schlusspunkt der Marke (dotStart.hand); er bleibt fort, auch in allen späteren Szenen
     { const I0 = INST[0], hp = I0 && I0.def && I0.def.dotStart && I0.def.dotStart.hand; if (hp && (st.i > 0 || (vis && own && own.I === I0))) hp.mat.opacity = 0; }
@@ -2461,7 +2571,14 @@ export function seite(renderer, SEQ, opt = {}) {
         if (D.dotStart && D.dotStart.r) rN += (D.dotStart.r - rN) * (1 - smoother(sNow / 1.2));
         if (own.I.cfg.ende && D.dotEnd && D.dotEnd.r) rN += (D.dotEnd.r - rN) * smoother(1 - (Lr - sNow) / 1.4);
       }
-      dot.scale.setScalar(rN); if (dot.userData.ring) dot.userData.ring.visible = false;
+      dot.scale.setScalar(rN * hk); if (dot.userData.ring) dot.userData.ring.visible = false;
+      // Datenimpuls (tl.puls: 0 … 1): die Scheibe streckt sich im Bild entlang der Laufrichtung (Kapsel statt Punkt)
+      const pk = own.kind === "route" && own.I.tl && own.I.tl.puls ? own.I.tl.puls(st.q * (own.I.body.v1 - own.I.body.v0)) : 0;
+      if (pk > .001) {
+        const s0 = ownK * own.len, a = own.curve.getPointAt(clamp((s0 - .05) / own.len, 0, 1), _pp), b = own.curve.getPointAt(clamp((s0 + .05) / own.len, 0, 1), _vv);
+        a.project(camera); b.project(camera); const ang = Math.atan2(b.y - a.y, (b.x - a.x) * aspect);
+        dot.rotateZ(ang); dot.scale.x *= 1 + 2.2 * pk; dot.scale.y *= 1 - .25 * pk;
+      }
       // Tiefentest wie beim Faden (Bauteile verdecken den Punkt); die Scheibe steht senkrecht zum Blick und würde zur Hälfte im Boden stecken:
       // entlang des Sehstrahls um ihren Radius nach vorn (die Lage im Bild ändert sich dabei nicht), nie über die halbe Entfernung
       (dot.userData.base || (dot.userData.base = V())).copy(dot.position);                                // Lage auf dem Faden (Prüfhilfe)
@@ -2673,6 +2790,8 @@ export function seite(renderer, SEQ, opt = {}) {
       if (I.def.linesFrom !== undefined) I.lines.visible = b >= I.def.linesFrom;
       // Lage des Punktes auf dem Lauf der Szene (Szenenkoordinaten) für Bauteile, die mit ihm reisen (Gerwing: Lieferschein)
       if (I.route && I.tl) { const sI = st.kind === "b" && st.i === I.idx ? I.tl.sAt(st.q * (I.body.v1 - I.body.v0)) : (st.i > I.idx) ? I.route.len : 0; I.K.dotS = sI; I.K.dotL = I.route.at(sI, I.K.dotL || V()); }
+      // Szenenweg t (vh) und Haltepunkte für Ereignisse der Szene (Eröffnung: Cursor, Posteingang, Statuspunkt); vor der Szene 0, danach ihre Länge
+      if (I.tl && I.tl.hz) { I.K.szT = st.kind === "b" && st.i === I.idx ? st.q * (I.body.v1 - I.body.v0) : st.i > I.idx ? I.tl.T : 0; I.K.hz = I.tl.hz; }
       for (const a of I.anims) a(b, time);
       I.group.updateMatrixWorld(true);
       const gfr = groupFrac(I, cw, ch);
@@ -2705,6 +2824,7 @@ export function seite(renderer, SEQ, opt = {}) {
     // Haarkanten der Bögen (LineBasicMaterial, ohne eigenen Shader) folgen dem Dunst ihrer Szene
     for (const I of visible) for (const sh of I.sheets) { const e = sh.children[0]; if (e && e.material) { _pp.setFromMatrixPosition(sh.matrixWorld); e.material.opacity = (camera.position.y > 2.5 ? .32 : 0) * (1 - sm((camera.position.distanceTo(_pp) - I.farS.x) / Math.max(1, I.farS.y - I.farS.x))); } }
     updateThread(st);
+    for (const I of INST) if (I.posts && I.built) for (const f of I.posts) f(visible.has(I));
     state = st;
   }
 
@@ -2901,8 +3021,9 @@ export function seite(renderer, SEQ, opt = {}) {
   // ---------- Aufbau ----------
   function init() {
     for (const I of INST) if (I.built) { scene.remove(I.group); I.group.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
-    for (const pc of pieces) { scene.remove(pc.mesh); pc.g.dispose(); }
+    for (const pc of pieces) { scene.remove(pc.mesh); pc.g.dispose(); if (pc.sleeves) for (const sl of pc.sleeves) { scene.remove(sl.mesh); sl.mesh.geometry.dispose(); } }
     pieces.length = 0; links3.length = 0; CHUNKS.length = 0; LAYC = null;
+    { const bs = document.getElementById("bildschirme"); if (bs) bs.textContent = ""; }                  // HTML der Bildschirme (bildschirm.js) gehört zu den alten Szenen
     if (fill) { scene.remove(fill.group); fill.group.traverse(o => { if (o.geometry) o.geometry.dispose(); }); fill = null; }
     if (table) { scene.remove(table.ground); table.ground.geometry.dispose(); table.mat.dispose(); table = null; }
     aspect = VW() / VH(); narrow = aspect < 1;

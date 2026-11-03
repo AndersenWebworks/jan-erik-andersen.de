@@ -1,0 +1,215 @@
+// Scharfe Bildschirminhalte in der 3D-Szene: derselbe Inhalt (Elementliste in Entwurfs-px) erscheint (a) als Canvas-Textur auf einer Fläche im Modell
+// und (b) als echtes HTML exakt deckungsgleich darüber (CSS-3D-Transform aus Kamera- und Objektmatrix, wie three.js CSS3DRenderer). Das HTML liegt in
+// einem gemeinsamen Overlay div#bildschirme über dem WebGL-Canvas (unter Kopfzeile und Navigation), nimmt keine Mausereignisse und ist für Hilfstechnik
+// verborgen (aria-hidden). Die Textur bleibt als Rückfall und für das Überblenden: ist das Overlay nicht ganz deckend, wird sie mit demselben Zustand
+// nachgezeichnet, damit beide beim Blenden übereinstimmen.
+//
+// Schnittstelle: bildschirm(K, cfg) → { pr, el, zeichne(), get deckkraft }
+//   K   { THREE, camera, canvas, decal(wpx, hpx, draw, w, h, on) → pr, post(fn) } vom Kern
+//   cfg { name, W, H (Entwurfsgröße in CSS-px), w, h (Weltgröße der Fläche), layout(z) → Elemente, zustand() → z, sicht() → Ziel-Deckkraft 0…1,
+//         aufsetzen(pr) (hängt die Fläche ins Modell), textur (Faktor der Texturauflösung, Vorgabe 2) }
+// Elemente (Entwurfs-px, y nach unten):
+//   {t:"r", x,y,w,h, f, s, sw, r, o}        Rechteck (Strich liegt innen, wie CSS-Rahmen)
+//   {t:"x", x,y (Grundlinie), z, wt, c, s, ff:"inter"|"mono", tr (em), al:"l"|"r"|"c", o}   eine Zeile Text
+//   {t:"k", x,y,r,f,o}                      Kreis
+//   {t:"i", x,y,w,h,r, src, o}              Bild (cover, Fokus 20 % von oben), src relativ zum Seitenordner
+//   {t:"g", x,y,w,h, dy, kids}              Ausschnitt; kids in Entwurfskoordinaten, Inhalt um dy nach oben geschoben (Scrollen)
+//   {t:"cur", x,y,o, klick}                 roter Mauszeiger, Spitze bei x,y; klick 0…1 = Ring beim Klicken
+
+const FAM = { inter: '"Inter", system-ui, sans-serif', mono: '"JetBrains Mono", ui-monospace, monospace' };
+const font = (z, wt, ff) => `${wt} ${z}px ${FAM[ff] || FAM.inter}`;
+const BASE = import.meta.url;
+const CUR = "M0 0 L0 20.6 L5.1 16.2 L8.5 24 L11.8 22.6 L8.4 14.9 L15 14.9 Z", ROT = "#d40235";
+const EPS = v => Math.abs(v) < 1e-10 ? 0 : v;
+
+// ---------- Messen (gleiche Schrift wie beim Zeichnen) ----------
+const mc = document.createElement("canvas").getContext("2d"), cache = new Map();
+const geladen = f => { try { return document.fonts.check(f); } catch (e) { return true; } };
+// Breite einer Zeile in Entwurfs-px (mit Laufweite tr in em)
+export function breite(text, z, wt, ff, tr = 0) {
+  const f = font(z, wt, ff), k = `${f}|${tr}|${text}`;
+  let w = cache.get(k); if (w !== undefined) return w;
+  mc.font = f; mc.letterSpacing = (tr * z) + "px"; w = mc.measureText(text).width;
+  if (geladen(f)) cache.set(k, w); return w;
+}
+// Ascent und Descent der Schrift (fontBoundingBox) bei Größe z, auf ganze Pixel gerundet (so setzt auch der Browser die Grundlinie der Zeile)
+export function metrik(z, wt, ff) {
+  const k = `m|${wt}|${ff}`; let m = cache.get(k);
+  if (!m) {
+    const f = font(100, wt, ff); mc.font = f; mc.letterSpacing = "0px"; const t = mc.measureText("Hg");
+    m = { a: t.fontBoundingBoxAscent / 100, d: t.fontBoundingBoxDescent / 100 }; if (geladen(f)) cache.set(k, m);
+  }
+  return { a: Math.round(m.a * z), d: Math.round(m.d * z) };     // ganze Pixel, wie Chrome Ascent/Descent der Zeilenbox rundet
+}
+// Umbruch an Leerzeichen in Zeilen höchstens breite breit
+export function umbrechen(text, z, wt, ff, b, tr = 0) {
+  const out = []; let cur = "";
+  for (const w of text.split(" ")) { const t = cur ? cur + " " + w : w; if (cur && breite(t, z, wt, ff, tr) > b) { out.push(cur); cur = w; } else cur = t; }
+  if (cur) out.push(cur); return out;
+}
+
+// ---------- Bilder ----------
+const bilder = new Map(); let bildStand = 0; const NACHLADEN = new Set();
+function bild(src) {
+  let im = bilder.get(src);
+  // geladen: alle Bildschirme sofort neu zeichnen und hochladen (sonst geschähe das erst im ersten Bild nach dem nächsten Scrollen, ein Bild mit 33 ms)
+  if (!im) { im = new Image(); im.onload = () => { bildStand++; for (const f of NACHLADEN) f(); }; im.src = new URL(src, BASE).href; bilder.set(src, im); }
+  return im;
+}
+const vorladen = l => { for (const e of l) { if (e.t === "i") bild(e.src); else if (e.t === "g") vorladen(e.kids); } };
+
+// ---------- Canvas ----------
+function pfad(x, X, Y, w, h, r) { x.beginPath(); if (r > 0) x.roundRect(X, Y, w, h, r); else x.rect(X, Y, w, h); }
+function malen(x, list) {
+  for (const e of list) {
+    x.save(); if (e.o !== undefined) x.globalAlpha *= e.o;
+    if (e.t === "r") {
+      if (e.f) { pfad(x, e.x, e.y, e.w, e.h, e.r || 0); x.fillStyle = e.f; x.fill(); }
+      if (e.s) { const sw = e.sw || 1; pfad(x, e.x + sw / 2, e.y + sw / 2, e.w - sw, e.h - sw, Math.max(0, (e.r || 0) - sw / 2)); x.strokeStyle = e.s; x.lineWidth = sw; x.stroke(); }
+    } else if (e.t === "x") {
+      const w = breite(e.s, e.z, e.wt, e.ff, e.tr || 0), px = e.al === "r" ? e.x - w : e.al === "c" ? e.x - w / 2 : e.x;
+      x.font = font(e.z, e.wt, e.ff); x.letterSpacing = ((e.tr || 0) * e.z) + "px"; x.fillStyle = e.c; x.textBaseline = "alphabetic"; x.textAlign = "left";
+      x.fillText(e.s, px, e.y);
+    } else if (e.t === "k") {
+      x.beginPath(); x.arc(e.x, e.y, e.r, 0, Math.PI * 2); x.fillStyle = e.f; x.fill();
+    } else if (e.t === "i") {
+      const im = bild(e.src);
+      if (im.complete && im.naturalWidth) {
+        const nw = im.naturalWidth, nh = im.naturalHeight, br = e.w / e.h; let sw = nw, sh = nh, sx = 0, sy = 0;
+        if (nw / nh > br) { sw = nh * br; sx = (nw - sw) / 2; } else { sh = nw / br; sy = (nh - sh) * .2; }
+        pfad(x, e.x, e.y, e.w, e.h, e.r || 0); x.clip(); x.imageSmoothingQuality = "high"; x.drawImage(im, sx, sy, sw, sh, e.x, e.y, e.w, e.h);
+      }
+    } else if (e.t === "g") {
+      pfad(x, e.x, e.y, e.w, e.h, 0); x.clip(); x.translate(0, -(e.dy || 0)); malen(x, e.kids);
+    } else if (e.t === "cur") {
+      x.translate(e.x, e.y);
+      if (e.klick > 0) { x.beginPath(); x.arc(0, 0, 5 + 17 * e.klick, 0, Math.PI * 2); x.globalAlpha *= .9 * (1 - e.klick); x.strokeStyle = ROT; x.lineWidth = 2; x.stroke(); x.globalAlpha = e.o !== undefined ? e.o : 1; }
+      const p = new Path2D(CUR); x.fillStyle = ROT; x.fill(p); x.strokeStyle = "#fff"; x.lineWidth = 1.6; x.lineJoin = "round"; x.stroke(p);
+    }
+    x.restore();
+  }
+}
+
+// ---------- HTML ----------
+// Stilwert nur schreiben, wenn er sich geändert hat
+function st(n, k, v, u) { const c = n._c || (n._c = {}); if (c[k] !== v) { c[k] = v; n.style[k] = u ? v + u : v; } }
+function bauen(t) {
+  const n = document.createElement("div"); n._t = t; n.style.position = "absolute"; n.style.margin = "0";
+  if (t === "x") { n.style.whiteSpace = "nowrap"; n.appendChild(document.createTextNode("")); }
+  else if (t === "g") { n.style.overflow = "hidden"; const i = document.createElement("div"); i.style.position = "absolute"; n.appendChild(i); }
+  else if (t === "r" || t === "i") n.style.boxSizing = "border-box";
+  else if (t === "k") n.style.borderRadius = "50%";
+  else if (t === "cur") {
+    n.innerHTML = `<svg width="1" height="1" style="position:absolute;left:0;top:0;overflow:visible"><circle cx="0" cy="0" r="0" fill="none" stroke="${ROT}" stroke-width="2"/><path d="${CUR}" fill="${ROT}" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
+    n._ring = n.querySelector("circle");
+  }
+  return n;
+}
+function fuellen(n, e) {
+  const t = e.t;
+  if (t !== "cur") st(n, "opacity", e.o !== undefined ? e.o : 1);
+  if (t === "r") {
+    st(n, "left", e.x, "px"); st(n, "top", e.y, "px"); st(n, "width", e.w, "px"); st(n, "height", e.h, "px");
+    st(n, "background", e.f || "none"); st(n, "borderRadius", e.r || 0, "px");
+    st(n, "border", e.s ? `${e.sw || 1}px solid ${e.s}` : "none");
+  } else if (t === "x") {
+    const m = metrik(e.z, e.wt, e.ff), tr = e.tr || 0, w = breite(e.s, e.z, e.wt, e.ff, tr);
+    st(n, "left", e.al === "r" ? e.x - w : e.al === "c" ? e.x - w / 2 : e.x, "px"); st(n, "top", e.y - m.a, "px");
+    st(n, "fontFamily", FAM[e.ff] || FAM.inter); st(n, "fontWeight", e.wt); st(n, "fontSize", e.z, "px"); st(n, "lineHeight", m.a + m.d, "px");
+    st(n, "letterSpacing", tr, "em"); st(n, "color", e.c);
+    if (n._c.s !== e.s) { n._c.s = e.s; n.firstChild.nodeValue = e.s; }
+  } else if (t === "k") {
+    st(n, "left", e.x - e.r, "px"); st(n, "top", e.y - e.r, "px"); st(n, "width", 2 * e.r, "px"); st(n, "height", 2 * e.r, "px"); st(n, "background", e.f);
+  } else if (t === "i") {
+    st(n, "left", e.x, "px"); st(n, "top", e.y, "px"); st(n, "width", e.w, "px"); st(n, "height", e.h, "px"); st(n, "borderRadius", e.r || 0, "px");
+    st(n, "backgroundImage", `url("${new URL(e.src, BASE).href}")`); st(n, "backgroundSize", "cover"); st(n, "backgroundPosition", "50% 20%");
+  } else if (t === "g") {
+    st(n, "left", e.x, "px"); st(n, "top", e.y, "px"); st(n, "width", e.w, "px"); st(n, "height", e.h, "px");
+    const i = n.firstChild; st(i, "left", -e.x, "px"); st(i, "top", -e.y - (e.dy || 0), "px"); abgleich(i, e.kids);
+  } else if (t === "cur") {
+    st(n, "left", e.x, "px"); st(n, "top", e.y, "px"); st(n, "opacity", e.o !== undefined ? e.o : 1);
+    const k = e.klick > 0 ? e.klick : 0, r = n._ring; if (n._k !== k) { n._k = k; r.setAttribute("r", k ? 5 + 17 * k : 0); r.setAttribute("stroke-opacity", k ? .9 * (1 - k) : 0); }
+  }
+}
+// Elementliste mit stabiler Reihenfolge auf vorhandene Knoten abbilden (Knoten nur bei geändertem Typ ersetzen)
+function abgleich(par, list) {
+  let i = 0;
+  for (const e of list) {
+    let n = par.children[i];
+    if (!n || n._t !== e.t) { const neu = bauen(e.t); if (n) par.replaceChild(neu, n); else par.appendChild(neu); n = neu; }
+    fuellen(n, e); i++;
+  }
+  while (par.children.length > i) par.removeChild(par.lastChild);
+}
+
+// ---------- Overlay ----------
+function wurzel() {
+  let r = document.getElementById("bildschirme");
+  if (!r) {
+    r = document.createElement("div"); r.id = "bildschirme"; r.setAttribute("aria-hidden", "true");
+    // z-index 1: über dem Canvas (#stage, ohne z-index), unter Kopfzeile (2), Hinweisen und Bedienung (2 bis 4)
+    Object.assign(r.style, { position: "fixed", zIndex: "1", overflow: "hidden", pointerEvents: "none", perspectiveOrigin: "50% 50%" });
+    const c = document.createElement("div");
+    Object.assign(c.style, { position: "absolute", left: "0", top: "0", width: "0", height: "0", transformOrigin: "0 0", transformStyle: "preserve-3d" });
+    r.appendChild(c); document.body.appendChild(r);
+  }
+  return r;
+}
+
+export function bildschirm(K, cfg) {
+  const { THREE } = K, W = cfg.W, H = cfg.H, tex = cfg.textur || 2, w = cfg.w, h = cfg.h;
+  const draw = (x, wpx, hpx) => { x.save(); x.scale(wpx / W, hpx / H); malen(x, cfg.layout(cfg.zustand())); x.restore(); };
+  const schluessel = () => { const z = { ...cfg.zustand() }; delete z.cur; return JSON.stringify(z); };
+  vorladen(cfg.layout(cfg.zustand()));
+  let texKey = "", bStand = bildStand;
+  const pr = K.decal(W * tex, H * tex, (x, a, b) => { texKey = schluessel(); bStand = bildStand; draw(x, a, b); }, w, h, 0);
+  cfg.aufsetzen(pr);
+  const root = wurzel(), cam = root.firstChild;
+  const el = document.createElement("div"); el.dataset.name = cfg.name || "";
+  Object.assign(el.style, { position: "absolute", left: "0", top: "0", width: W + "px", height: H + "px", overflow: "hidden", transformOrigin: "0 0", display: "none", userSelect: "none" });
+  cam.appendChild(el);
+  let op = 0, t0 = performance.now(), inhaltKey = "", matKey = "", letzterKey = "", keySeit = 0;
+  const S = new THREE.Matrix4().makeScale(w / W, -h / H, 1), T = new THREE.Matrix4().makeTranslation(-W / 2, -H / 2, 0);
+  const M = new THREE.Matrix4(), V = new THREE.Matrix4(), v = new THREE.Vector3();
+
+  function zeichne() {
+    const cv = pr.map.image, x = cv.getContext("2d");
+    x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, cv.width, cv.height);
+    x.setTransform(cv.width / (W * tex), 0, 0, cv.height / (H * tex), 0, 0);
+    texKey = schluessel(); bStand = bildStand; draw(x, W * tex, H * tex);
+    pr.map.needsUpdate = true;
+  }
+
+  NACHLADEN.add(() => { zeichne(); if (K.renderer && K.renderer.initTexture) K.renderer.initTexture(pr.map); });
+  K.post(sichtbar => {
+    const jetzt = performance.now(), dt = Math.min(.25, (jetzt - t0) / 1000); t0 = jetzt;
+    if (sichtbar === false) { st(el, "display", "none"); return; }                 // Szene gerade nicht sichtbar: kein DOM-Update
+    const ziel = Math.max(0, Math.min(1, cfg.sicht())), d = 4 * dt;                 // höchstens 1 je 0,25 s
+    op += Math.max(-d, Math.min(d, ziel - op));
+    // Textur nachziehen: sichtbar (Deckkraft < 1) sofort; unter dem HTML erst, wenn der Zustand 0,3 s steht (Ruhe am Haltepunkt), und dann gleich hochladen (initTexture):
+    // so liegt die passende Textur schon bereit, wenn das HTML bei der Abfahrt ausblendet, und das Hochladen fällt nicht in die Fahrt (sonst ein Bild mit 33 ms)
+    const sk = schluessel(); if (sk !== letzterKey) { letzterKey = sk; keySeit = jetzt; }
+    if (bStand !== bildStand || (op < 1 && sk !== texKey)) zeichne();
+    else if (sk !== texKey && jetzt - keySeit > 300) { zeichne(); if (K.renderer && K.renderer.initTexture) K.renderer.initTexture(pr.map); }
+    if (op <= 0) { st(el, "display", "none"); return; }
+    // Wurzel an das WebGL-Canvas legen
+    const cs = K.canvas.getBoundingClientRect(), cw = cs.width, ch = cs.height, cmr = K.camera;
+    const f = cmr.projectionMatrix.elements[5] * ch / 2;                           // = 0,5 · Höhe / tan(fov/2)
+    st(root, "left", cs.left, "px"); st(root, "top", cs.top, "px"); st(root, "width", cw, "px"); st(root, "height", ch, "px"); st(root, "perspective", f, "px");
+    // Kamera: translate(Mitte) · translateZ(f) · matrixWorldInverse mit gespiegelter y-Zeile (CSS y zeigt nach unten)
+    const ce = cmr.matrixWorldInverse.elements;
+    const ck = `translate(${cw / 2}px,${ch / 2}px) translateZ(${f}px) matrix3d(${[ce[0], -ce[1], ce[2], ce[3], ce[4], -ce[5], ce[6], ce[7], ce[8], -ce[9], ce[10], ce[11], ce[12], -ce[13], ce[14], ce[15]].map(EPS).join(",")})`;
+    st(cam, "transform", ck);
+    // Objekt: matrixWorld · Skalierung (w/W, −h/H) · Ursprung in die Mitte; Rückseite und Lage hinter der Kamera sind unsichtbar
+    V.copy(cmr.matrixWorldInverse).multiply(pr.mesh.matrixWorld);
+    const e = V.elements, vorn = -(e[8] * e[12] + e[9] * e[13] + e[10] * e[14]) > 0;
+    let davor = true; for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { v.set(sx * w / 2, sy * h / 2, 0).applyMatrix4(V); if (v.z > -1e-3) davor = false; }
+    if (!vorn || !davor) { st(el, "display", "none"); return; }
+    M.copy(pr.mesh.matrixWorld).multiply(S).multiply(T);
+    st(el, "transform", `matrix3d(${M.elements.map(EPS).join(",")})`); st(el, "opacity", op); st(el, "display", "block");
+    // Inhalt: nur neu abgleichen, wenn sich Zustand (mit Cursor), Schriften oder Bilder geändert haben
+    const z = cfg.zustand(), ik = JSON.stringify(z) + "|" + document.fonts.status + document.fonts.size + "|" + bildStand;
+    if (ik !== inhaltKey) { inhaltKey = ik; abgleich(el, cfg.layout(z)); }
+  });
+  return { pr, el, zeichne, get deckkraft() { return op; } };
+}

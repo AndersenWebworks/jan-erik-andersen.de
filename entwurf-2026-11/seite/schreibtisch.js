@@ -181,10 +181,12 @@ export function schreibtisch(K, G) {
   // Handy: Tisch schmaler, Bildausschnitt schmal (rund 1,9 Einheiten bei 15 px Schrift): alles rückt in eine Spalte, Tastatur vor dem Tablett, Tasse hinter dem Tablett (sie entsteht nach den Blättern der Pflanze, deren Schwenk sonst durch sie ginge).
   // Die Ruhelage der Randstreifen liegt unter der Platte, darf aber nirgends über deren Rand ragen (Streifen = Stufenhöhe + BUR): Abstand zum Rand
   // mindestens so groß wie die Streifen (Tastatur .15, Tasse und Becher .25, Lampenfuß .13).
+  // Hochkant (03.11.2026): Tablett, Tastatur und Maus etwas nach rechts, Tasse und Pflanze vorn rechts (der Platz des früheren Smartphones; hinter dem Tablett ragten sie am Haltepunkt oben ins Bild): links bleibt ein Streifen für die Linie (Aufstieg am linken Vorderbein,
+  // Stecker an der linken Kante des Tabletts), hinter dem Tablett eine Gasse nach rechts zum Monitor
   const L = N ? {
-    tab: [-2.4, -1.15, -.35, .95], key: [-2.3, -1.2, 1.0, 1.5], mouse: [-.88, 1.25], cup: [-1.15, -.75], plant: [-1.9, -.9], pencup: [-1.2, -1.35], lamp: [-2.1, -1.5]
+    tab: [-2.25, -1.0, -.35, .95], key: [-2.15, -1.05, 1.0, 1.5], mouse: [-.7, 1.25], cup: [.55, 1.15], plant: [1.65, .9], pencup: [-.55, -1.4], lamp: [-2.15, -1.6]
   } : {
-    tab: [-3.4, -1.25, -.45, 1.15], key: [MX - 1.1, MX + 1.1, .6, 1.38], mouse: [MX + 1.1 + .4, 1.0], cup: [-.8, 1.12], plant: [-2.4, -1.2], pencup: [-1.35, -1.25], lamp: [-3.1, -1.5]
+    tab: [-3.4, -1.25, -.45, 1.15], key: [MX - 1.1, MX + 1.1, .6, 1.38], mouse: [MX + 1.1 + .4, 1.0], cup: [-.9, .9], plant: [-2.4, -1.2], pencup: [-1.35, -1.25], lamp: [-3.1, -1.5]
   };
 
   // ---------- Tastatur ----------
@@ -197,101 +199,105 @@ export function schreibtisch(K, G) {
 
   // ---------- Grafiktablett (trägt die drei Sätze) ----------
   const [tx0, tx1, tz0, tz1] = L.tab, tcx = (tx0 + tx1) / 2, TH = .06;
-  const BZ = { l: .1, r: .1, t: .08, b: .22 };                                   // Rand: unten breiter (dort liegt der Stift)
+  // Display-Tablet (03.11.2026, Erik: Posteingang statt Schreiben mit Stift): gleichmäßiger schmaler Rand, die Anzeige (o.anzeige) bekommt die Fläche; ohne Stift und Sätze
+  const BZ = G.anzeige ? { l: .07, r: .07, t: .07, b: .07 } : { l: .1, r: .1, t: .08, b: .22 };     // Rand: unten breiter (dort liegt der Stift)
   const sx0 = tx0 + BZ.l, sx1 = tx1 - BZ.r, sz0 = tz0 + BZ.t, sz1 = tz1 - BZ.b;      // Schreibfläche
   F.part("tablett", T.tablet[0], T.tablet[1]);
   const tab = block(top, rrect(tx0, tx1, tz0, tz1, .08), [TH], T.tablet[0], T.tablet[1], {
     side: c("#46464b"), top: c("#5b5b60"), inner: { pts: rrect(sx0, sx1, sz0, sz1, .02), col: c("#f3f6fb") } });
-  // Sätze: je Satz zwei Zeilen (Texte wie im Fallbacktext der Seite), Grotesk wie bisher, linksbündig auf der Schreibfläche
-  const SENT = [["Agenturen holen mich", "als Entwickler ins Projekt."], ["Unternehmen arbeiten", "direkt mit mir."], ["Auf Wunsch arbeite ich auch", "befristet im Team mit."]];
-  const LINES = SENT.flat(), POPT = { track: .005, lh: 1.22 };
-  const tw = LINES.map(s => K.measure([s], POPT).tw);
-  const padX = .09 * (sx1 - sx0), padZ = .11 * (sz1 - sz0);                       // gleichmäßiger Innenrand (9 % der Schreibfläche), links wie oben, rechts und unten
-  const mx = sx1 - sx0 - 2 * padX;                                                // nutzbare Breite
-  const lhK = 1.32, gapK = .62 * lhK, hK = 5 * lhK + 2 * gapK + .9;                // Blockhöhe in Schrifthöhen (e)
-  const e = Math.min(.15, mx / Math.max(...tw), (sz1 - sz0 - 2 * padZ) / hK);
-  const lh = lhK * e, gapP = gapK * e;                                            // Zeilenabstand, Absatz zwischen den Sätzen
-  const blockH = hK * e;                                                          // erste Grundlinie bis letzte + Schrifthöhe
-  const zFirst = (sz0 + sz1) / 2 - blockH / 2 + e * .98;                          // erste Grundlinie
-  const x0 = sx0 + padX;                                                          // einheitlicher linker Einzug
-  const zBase = LINES.map((_, i) => zFirst + i * lh + Math.floor(i / 2) * gapP);
-  const prints = LINES.map(s => K.print([s], e, 0, POPT));
-  const TOPY = HT + TH + .0075;                                                    // Oberfläche der Schreibfläche (mit Auflage)
-  prints.forEach((pr, i) => {
-    pr.sched = b => b >= T.tablet[0] + T.tablet[1] ? 1 : 0;
-    const cx = x0 + pr.w / 2 - pr.t.padX * e, cz = zBase[i] + (pr.h / 2 - (pr.t.padY + .94) * e);
-    pr.cx = cx; pr.zb = zBase[i];
-    onTop(tab, pr, cx, cz, .004);
-  });
-  // Wisch: Fläche der Schrift wächst von links (Geometrie und Texturkoordinate der Fläche), frac = Anteil der Druckbreite
-  const frac = (pr, u) => u >= 1 ? 1 : Math.min(1, (pr.t.padX + u * pr.t.tw) / pr.t.w);
-  const setFrac = (pr, f) => {
-    if (pr._f === f) return; pr._f = f;
-    const g = pr.mesh.geometry, P = g.attributes.position, U = g.attributes.uv;
-    for (const i of [1, 3]) { P.setX(i, -pr.w / 2 + f * pr.w); U.setX(i, f); }
-    P.needsUpdate = true; U.needsUpdate = true;
-  };
-  prints.forEach(pr => setFrac(pr, 0));
-  // Wortkurve je Zeile: u (0 … 1 der Schrift) über s (0 … 1 der Schreibzeit); Zeit je Wort nach Zeichen, kurzer Sprung zwischen den Wörtern
-  const wordCurve = s => {
-    const words = s.split(" "), W = K.measure([s], POPT).tw, pts = [[0, 0]]; let t = 0, pre = "";
-    words.forEach((w, j) => {
-      const u0 = j ? K.measure([pre + " "], POPT).tw / W : 0;
-      pre = pre ? pre + " " + w : w;
-      const u1 = K.measure([pre], POPT).tw / W;
-      if (j) { t += .55; pts.push([t, u0]); }
-      else pts.push([0, 0]);
-      t += w.length; pts.push([t, u1]);
+  let prints = [], e = .1, zFirstA = 0;
+  if (G.anzeige) G.anzeige(tab, { x0: sx0, x1: sx1, z0: sz0, z1: sz1, y: HT + TH + .0075 });
+  else {
+    // Sätze: je Satz zwei Zeilen (Texte wie im Fallbacktext der Seite), Grotesk wie bisher, linksbündig auf der Schreibfläche
+    const SENT = [["Agenturen holen mich", "als Entwickler ins Projekt."], ["Unternehmen arbeiten", "direkt mit mir."], ["Auf Wunsch arbeite ich auch", "befristet im Team mit."]];
+    const LINES = SENT.flat(), POPT = { track: .005, lh: 1.22 };
+    const tw = LINES.map(s => K.measure([s], POPT).tw);
+    const padX = .09 * (sx1 - sx0), padZ = .11 * (sz1 - sz0);                       // gleichmäßiger Innenrand (9 % der Schreibfläche), links wie oben, rechts und unten
+    const mx = sx1 - sx0 - 2 * padX;                                                // nutzbare Breite
+    const lhK = 1.32, gapK = .62 * lhK, hK = 5 * lhK + 2 * gapK + .9;                // Blockhöhe in Schrifthöhen (e)
+    e = Math.min(.15, mx / Math.max(...tw), (sz1 - sz0 - 2 * padZ) / hK);
+    const lh = lhK * e, gapP = gapK * e;                                            // Zeilenabstand, Absatz zwischen den Sätzen
+    const blockH = hK * e;                                                          // erste Grundlinie bis letzte + Schrifthöhe
+    const zFirst = (sz0 + sz1) / 2 - blockH / 2 + e * .98;                          // erste Grundlinie
+    const x0 = sx0 + padX;                                                          // einheitlicher linker Einzug
+    const zBase = LINES.map((_, i) => zFirst + i * lh + Math.floor(i / 2) * gapP);
+    prints = LINES.map(s => K.print([s], e, 0, POPT));
+    const TOPY = HT + TH + .0075;                                                    // Oberfläche der Schreibfläche (mit Auflage)
+    prints.forEach((pr, i) => {
+      pr.sched = b => b >= T.tablet[0] + T.tablet[1] ? 1 : 0;
+      const cx = x0 + pr.w / 2 - pr.t.padX * e, cz = zBase[i] + (pr.h / 2 - (pr.t.padY + .94) * e);
+      pr.cx = cx; pr.zb = zBase[i];
+      onTop(tab, pr, cx, cz, .004);
     });
-    const tot = t; return x => { const q = x * tot; for (let k = 1; k < pts.length; k++) if (q <= pts[k][0] + 1e-9) { const a = pts[k - 1], b = pts[k]; return b[0] === a[0] ? b[1] : a[1] + (b[1] - a[1]) * (q - a[0]) / (b[0] - a[0]); } return 1; };
-  };
-  const curves = LINES.map(wordCurve);
-  // Schreibplan: Zeilen nacheinander, dazwischen Setzen der Spitze (Zeile → nächste Zeile, Absatz länger)
-  const plan = []; { let acc = 0; const wts = [];
-    LINES.forEach((s, i) => { wts.push({ k: "w", i, w: s.length + 2 }); if (i < LINES.length - 1) wts.push({ k: "m", i, w: i % 2 ? 7 : 4 }); });
-    const sum = wts.reduce((a, q) => a + q.w, 0);
-    for (const q of wts) { plan.push({ ...q, b0: WB0 + (WB1 - WB0) * acc / sum, b1: WB0 + (WB1 - WB0) * (acc + q.w) / sum }); acc += q.w; } }
+    // Wisch: Fläche der Schrift wächst von links (Geometrie und Texturkoordinate der Fläche), frac = Anteil der Druckbreite
+    const frac = (pr, u) => u >= 1 ? 1 : Math.min(1, (pr.t.padX + u * pr.t.tw) / pr.t.w);
+    const setFrac = (pr, f) => {
+      if (pr._f === f) return; pr._f = f;
+      const g = pr.mesh.geometry, P = g.attributes.position, U = g.attributes.uv;
+      for (const i of [1, 3]) { P.setX(i, -pr.w / 2 + f * pr.w); U.setX(i, f); }
+      P.needsUpdate = true; U.needsUpdate = true;
+    };
+    prints.forEach(pr => setFrac(pr, 0));
+    // Wortkurve je Zeile: u (0 … 1 der Schrift) über s (0 … 1 der Schreibzeit); Zeit je Wort nach Zeichen, kurzer Sprung zwischen den Wörtern
+    const wordCurve = s => {
+      const words = s.split(" "), W = K.measure([s], POPT).tw, pts = [[0, 0]]; let t = 0, pre = "";
+      words.forEach((w, j) => {
+        const u0 = j ? K.measure([pre + " "], POPT).tw / W : 0;
+        pre = pre ? pre + " " + w : w;
+        const u1 = K.measure([pre], POPT).tw / W;
+        if (j) { t += .55; pts.push([t, u0]); }
+        else pts.push([0, 0]);
+        t += w.length; pts.push([t, u1]);
+      });
+      const tot = t; return x => { const q = x * tot; for (let k = 1; k < pts.length; k++) if (q <= pts[k][0] + 1e-9) { const a = pts[k - 1], b = pts[k]; return b[0] === a[0] ? b[1] : a[1] + (b[1] - a[1]) * (q - a[0]) / (b[0] - a[0]); } return 1; };
+    };
+    const curves = LINES.map(wordCurve);
+    // Schreibplan: Zeilen nacheinander, dazwischen Setzen der Spitze (Zeile → nächste Zeile, Absatz länger)
+    const plan = []; { let acc = 0; const wts = [];
+      LINES.forEach((s, i) => { wts.push({ k: "w", i, w: s.length + 2 }); if (i < LINES.length - 1) wts.push({ k: "m", i, w: i % 2 ? 7 : 4 }); });
+      const sum = wts.reduce((a, q) => a + q.w, 0);
+      for (const q of wts) { plan.push({ ...q, b0: WB0 + (WB1 - WB0) * acc / sum, b1: WB0 + (WB1 - WB0) * (acc + q.w) / sum }); acc += q.w; } }
 
-  // ---------- Stift (Papierstab, Spitze hellere Farbe), liegt auf dem unteren Rand des Tabletts ----------
-  const pen = new THREE.Group(), PL = .96;
-  {
-    const body = new THREE.CylinderGeometry(.03, .03, PL - .14, 6, 1).rotateX(PI / 2).translate(0, 0, .14 + (PL - .14) / 2);
-    const tipG = new THREE.CylinderGeometry(.03, .007, .14, 6, 1).rotateX(PI / 2).translate(0, 0, .07);
-    const m1 = new THREE.Mesh(body, K.paperMaterial("#3d3d42")), m2 = new THREE.Mesh(tipG, K.paperMaterial("#e2e5ea"));
-    const em = g => new THREE.LineSegments(new THREE.EdgesGeometry(g), new THREE.LineBasicMaterial({ color: 0x303033, transparent: true, opacity: .55, depthWrite: false }));
-    pen.add(m1, m2, em(body), em(tipG));
-    for (const o of pen.children) o.frustumCulled = false;
-    pen.frustumCulled = false; K.add(pen);
+    // ---------- Stift (Papierstab, Spitze hellere Farbe), liegt auf dem unteren Rand des Tabletts ----------
+    const pen = new THREE.Group(), PL = .96;
+    {
+      const body = new THREE.CylinderGeometry(.03, .03, PL - .14, 6, 1).rotateX(PI / 2).translate(0, 0, .14 + (PL - .14) / 2);
+      const tipG = new THREE.CylinderGeometry(.03, .007, .14, 6, 1).rotateX(PI / 2).translate(0, 0, .07);
+      const m1 = new THREE.Mesh(body, K.paperMaterial("#3d3d42")), m2 = new THREE.Mesh(tipG, K.paperMaterial("#e2e5ea"));
+      const em = g => new THREE.LineSegments(new THREE.EdgesGeometry(g), new THREE.LineBasicMaterial({ color: 0x303033, transparent: true, opacity: .55, depthWrite: false }));
+      pen.add(m1, m2, em(body), em(tipG));
+      for (const o of pen.children) o.frustumCulled = false;
+      pen.frustumCulled = false; K.add(pen);
+    }
+    const Z = new THREE.Vector3(0, 0, 1);
+    const dirLie = new THREE.Vector3(1, 0, 0), dirWr = new THREE.Vector3(.5, .62, .6).normalize();
+    const qLie = new THREE.Quaternion().setFromUnitVectors(Z, dirLie), qWr = new THREE.Quaternion().setFromUnitVectors(Z, dirWr), qTmp = new THREE.Quaternion();
+    const tipAt = (i, u) => new THREE.Vector3(prints[i].cx - prints[i].w / 2 + (prints[i].t.padX + u * prints[i].t.tw) * e, 0, zBase[i] - .12 * e);
+    const lieZ = tz1 - BZ.b / 2 - .005, lieTip = new THREE.Vector3(tx0 + Math.min(.4, (tx1 - tx0 - PL) / 2), 0, lieZ);
+    const smooth = x => sm(x), lerpV = (a, b, t) => a.clone().lerp(b, t);
+    const penState = b => {
+      const rev = LINES.map(() => 0); let tip, wr = 1, arc = 0;
+      const first = tipAt(0, 0), last = tipAt(LINES.length - 1, 1);
+      if (b < WB0 - PEN_AP) { tip = lieTip; wr = 0; }
+      else if (b < WB0) { const q = smooth((b - (WB0 - PEN_AP)) / PEN_AP); tip = lerpV(lieTip, first, q); wr = q; arc = Math.sin(PI * q) * .22; }
+      else if (b <= WB1) {
+        let sgm = plan[plan.length - 1]; for (const q of plan) if (b <= q.b1) { sgm = q; break; }
+        const s = Math.min(1, Math.max(0, (b - sgm.b0) / (sgm.b1 - sgm.b0)));
+        LINES.forEach((_, i) => { if (i < sgm.i || (i === sgm.i && sgm.k === "m")) rev[i] = 1; });
+        if (sgm.k === "w") { const u = curves[sgm.i](s); rev[sgm.i] = u; tip = tipAt(sgm.i, u); }
+        else { const q = smooth(s); tip = lerpV(tipAt(sgm.i, 1), tipAt(sgm.i + 1, 0), q); arc = Math.sin(PI * q) * .1; }
+      } else { rev.fill(1); const q = smooth((b - WB1) / PEN_RET); tip = lerpV(last, lieTip, q); wr = 1 - q; arc = Math.sin(PI * q) * .22; if (b >= WB1 + PEN_RET) { tip = lieTip; wr = 0; arc = 0; } }
+      return { rev, tip, wr, arc };
+    };
+    K.anim(b => {
+      const w = mech((b - T.tablet[0]) / T.tablet[1], .04), yb = HT - BUR + (TH + BUR) * w + .0075;
+      pen.visible = w > .02;
+      const st = penState(b);
+      pen.position.set(st.tip.x, yb + .03 * (1 - st.wr) + st.arc + (st.wr ? .004 : 0), st.tip.z);
+      qTmp.copy(qLie).slerp(qWr, st.wr); pen.quaternion.copy(qTmp);
+      prints.forEach((pr, i) => setFrac(pr, st.rev[i] >= 1 ? 1 : st.rev[i] <= 0 ? 0 : frac(pr, st.rev[i])));
+    });
   }
-  const Z = new THREE.Vector3(0, 0, 1);
-  const dirLie = new THREE.Vector3(1, 0, 0), dirWr = new THREE.Vector3(.5, .62, .6).normalize();
-  const qLie = new THREE.Quaternion().setFromUnitVectors(Z, dirLie), qWr = new THREE.Quaternion().setFromUnitVectors(Z, dirWr), qTmp = new THREE.Quaternion();
-  const tipAt = (i, u) => new THREE.Vector3(prints[i].cx - prints[i].w / 2 + (prints[i].t.padX + u * prints[i].t.tw) * e, 0, zBase[i] - .12 * e);
-  const lieZ = tz1 - BZ.b / 2 - .005, lieTip = new THREE.Vector3(tx0 + Math.min(.4, (tx1 - tx0 - PL) / 2), 0, lieZ);
-  const smooth = x => sm(x), lerpV = (a, b, t) => a.clone().lerp(b, t);
-  const penState = b => {
-    const rev = LINES.map(() => 0); let tip, wr = 1, arc = 0;
-    const first = tipAt(0, 0), last = tipAt(LINES.length - 1, 1);
-    if (b < WB0 - PEN_AP) { tip = lieTip; wr = 0; }
-    else if (b < WB0) { const q = smooth((b - (WB0 - PEN_AP)) / PEN_AP); tip = lerpV(lieTip, first, q); wr = q; arc = Math.sin(PI * q) * .22; }
-    else if (b <= WB1) {
-      let sgm = plan[plan.length - 1]; for (const q of plan) if (b <= q.b1) { sgm = q; break; }
-      const s = Math.min(1, Math.max(0, (b - sgm.b0) / (sgm.b1 - sgm.b0)));
-      LINES.forEach((_, i) => { if (i < sgm.i || (i === sgm.i && sgm.k === "m")) rev[i] = 1; });
-      if (sgm.k === "w") { const u = curves[sgm.i](s); rev[sgm.i] = u; tip = tipAt(sgm.i, u); }
-      else { const q = smooth(s); tip = lerpV(tipAt(sgm.i, 1), tipAt(sgm.i + 1, 0), q); arc = Math.sin(PI * q) * .1; }
-    } else { rev.fill(1); const q = smooth((b - WB1) / PEN_RET); tip = lerpV(last, lieTip, q); wr = 1 - q; arc = Math.sin(PI * q) * .22; if (b >= WB1 + PEN_RET) { tip = lieTip; wr = 0; arc = 0; } }
-    return { rev, tip, wr, arc };
-  };
-  K.anim(b => {
-    const w = mech((b - T.tablet[0]) / T.tablet[1], .04), yb = HT - BUR + (TH + BUR) * w + .0075;
-    pen.visible = w > .02;
-    const st = penState(b);
-    pen.position.set(st.tip.x, yb + .03 * (1 - st.wr) + st.arc + (st.wr ? .004 : 0), st.tip.z);
-    qTmp.copy(qLie).slerp(qWr, st.wr); pen.quaternion.copy(qTmp);
-    prints.forEach((pr, i) => setFrac(pr, st.rev[i] >= 1 ? 1 : st.rev[i] <= 0 ? 0 : frac(pr, st.rev[i])));
-  });
-
   // ---------- Kaffeetasse (Achteck, zwei Stufen, Henkel) ----------
   const [ccx, ccz] = L.cup, CH = .38;
   dtTasse(K, { top, cx: ccx, cz: ccz, t: T.cup, th: T.handle, tag: "tasse", tagH: "henkel" });
@@ -309,7 +315,7 @@ export function schreibtisch(K, G) {
   dtLampe(K, { top, cx: lpx, cz: lpz, tb: T.lampBase, ts: T.lampStem, ta: T.lampArm, tsh: T.lampShade, tag: "lampe", dir: [1, 0] });
 
   // ---------- Daten für die Szene ----------
-  const sum = prints.reduce((a, p) => a.add(new THREE.Vector3(p.cx, TOPY, p.zb)), new THREE.Vector3()).multiplyScalar(1 / prints.length);
+  const sum = prints.length ? prints.reduce((a, p) => a.add(new THREE.Vector3(p.cx, HT + TH + .0075, p.zb)), new THREE.Vector3()).multiplyScalar(1 / prints.length) : new THREE.Vector3(tcx, HT + TH, (tz0 + tz1) / 2);
   return { prints, e, ctr: sum, tablet: { x0: tx0, x1: tx1, z0: tz0, z1: tz1 }, win: [WB0, WB1], T, L,
     // Punkte zur Prüfung der Bildausschnitte (Welt, Szenenkoordinaten): Tasse, Pflanze, Tastatur, Lampe, Becher, Maus
     marks: { tasse: [ccx, HT + CH, ccz], pflanze: [plx, HT + .9, plz], tastatur: [kcx, HT + .09, kcz], lampe: [lpx, HT + 1.8, lpz], becher: [pcx, HT + .4, pcz], maus: [mcx, HT + .11, mcz] } };
