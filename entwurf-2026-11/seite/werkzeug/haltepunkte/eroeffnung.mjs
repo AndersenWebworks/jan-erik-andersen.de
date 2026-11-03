@@ -19,7 +19,7 @@ export default {
   rand: { d: .06, n: .05 },
   // Der Punkt sitzt ab dem Haltepunkt „kern“ im Schlusspunkt des Namens (erscheint: Ereignisende des genannten Haltepunkts; die gedruckte Scheibe gibt ihn ab)
   // Zeiten (04.11.2026, Erik: „das pacing kann noch leicht angezogen werden“): Fahrzeiten (sek) und Ereignisse (ereignis) rund 15 bis 20 % kürzer, Scrollabstände t rund 12 % kürzer.
-  // Die Fahrten 3 (bau → tablett1) und 8 (monitor2 → rechner) richten sich nach der Weglänge: der Punkt läuft dort mindestens so schnell wie vorher (Tempo in Einheiten/s: 5,3 → 6,3 und 3,1 → 4,0 Breitbild;
+  // Die Fahrten 3 (bau → tablett1) und 8 (monitor2 → rechner) richten sich nach der Weglänge: der Punkt läuft dort mindestens so schnell wie vorher (Tempo in Einheiten/s: 5,3 → 6,3 und 3,1 → 3,8 Breitbild;
   // 4,7 → 6,0 und 2,7 → 3,5 hochkant), die Wege sind länger (Start am Namen, Zierfiguren, sichtbarer Weg zum Rechner). Hinter dem letzten Haltepunkt übernimmt die Schiene (Ausgang t 640 statt 700: die Stellung der
   // Schiene dort hält den Punkt in beiden Formaten im Bild; bei 617 stand er hochkant außerhalb). Kamera der Fahrten 3 und 8: kamera/blick/folgen/bogen so gewählt, dass der Punkt (fast) immer im Bild steht (gemessen mit Raycast gegen die Bauteile je Bild, Ergebnisse im DREHBUCH).
   d: {
@@ -33,7 +33,7 @@ export default {
       { name: "tablett3", t: 304, punkt: "tablett_in", b: .665, ereignis: 1.7, E: { rahmen: { box: TAB.d, anteil: .78, az: 0, el: 68, maxBreite: .72 } }, motiv: TAB.d },
       { name: "monitor", t: 388, punkt: "monitor_in", b: .665, ereignis: 2, E: { rahmen: { box: MON.d, anteil: .84, az: 0, el: 4, maxBreite: .86 } }, motiv: MON.d },
       { name: "monitor2", t: 445, punkt: "monitor_in", b: .665, ereignis: 1.8, E: { rahmen: { box: MON.d, anteil: .84, az: 0, el: 4, maxBreite: .86 } }, motiv: MON.d },
-      { name: "rechner", t: 529, punkt: "rechner_in", b: .665, ereignis: 1.15, E: { rahmen: { box: TOWER.d, anteil: .7, az: 30, el: 22, maxBreite: .75 } }, motiv: TOWER.d },
+      { name: "rechner", t: 529, punkt: "rechner_in", b: .665, ereignis: 1.15, E: { rahmen: { box: TOWER.d, anteil: .5, az: 30, el: 22, maxBreite: .75 } }, motiv: TOWER.d },
       { name: "ausgang", t: 640, punkt: "ende", b: .7, ereignis: 0, E: { schiene: {} }, motiv: null }
     ],
     fahrten: [
@@ -44,8 +44,8 @@ export default {
       { sek: .25 },
       { sek: 1.85, blick: .25, bogen: .3 },
       { sek: .25 },
-      { sek: 3.6, blick: .75, folgen: .92, bogen: 1.06, kamera: [0, .72] },
-      { sek: 2.2, blick: .2 }
+      { sek: 3.8, blick: .75, folgen: .92, bogen: 1.06, kamera: [0, .72] },
+      { sek: 2.45, blick: .2 }
     ]
   },
   n: {
