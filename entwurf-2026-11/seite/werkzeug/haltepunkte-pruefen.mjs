@@ -14,7 +14,7 @@ const o = await oeffnen(8953);
 try {
   for (const [modus, W, H] of GROESSEN) {
     const pg = await o.leer({ width: W, height: H });
-    await pg.goto(`http://127.0.0.1:8953/entwurf-2026-11/seite/index.html`);
+    await pg.goto(`http://127.0.0.1:8953/entwurf-2026-11/seite/index.html#bau=sofort`);
     await pg.waitForFunction(() => window.__seite && window.__seite.inst().every(I => I.built), null, { timeout: 240000 });
     await pg.waitForTimeout(800);
     const r = await pg.evaluate(async () => {

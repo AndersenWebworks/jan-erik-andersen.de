@@ -17,7 +17,7 @@ export async function ladeMock(base) {
   const u = n => new URL(n, base).href;
   await Promise.all([
     new FontFace("Inter", `url(${u("./fonts/Inter.woff2")})`, { weight: "100 900" }).load().then(f => document.fonts.add(f)),
-    new FontFace("JetBrains Mono", `url(${u("./fonts/JetBrainsMono.ttf")})`, { weight: "100 900" }).load().then(f => document.fonts.add(f)),
+    new FontFace("JetBrains Mono", `url(${u("./fonts/JetBrainsMono.woff")})`, { weight: "100 900" }).load().then(f => document.fonts.add(f)),
     fetch(u("./bilder/portrait.webp")).then(r => r.blob()).then(b => createImageBitmap(b)).then(b => { PORTRAIT = b; })
   ]);
 }

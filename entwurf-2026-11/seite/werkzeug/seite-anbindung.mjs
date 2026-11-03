@@ -39,7 +39,7 @@ export async function oeffnen(port = 8953, root = ROOT) {
       // Seitenfehler: Meldung mit Ort; das Warten auf den Aufbau bricht dann sofort ab (statt 240 s)
       let fehler; const fp = new Promise((_, rej) => { fehler = rej; });
       pg.on("pageerror", e => { console.log("pageerror", e.message, (e.stack || "").split("\n").slice(1, 4).join(" | ")); fehler(e); });
-      await pg.goto(`http://127.0.0.1:${port}/entwurf-2026-11/seite/index.html${hash ? "#" + hash : ""}`);
+      await pg.goto(`http://127.0.0.1:${port}/entwurf-2026-11/seite/index.html#${[hash, "bau=sofort"].filter(Boolean).join("&")}`);     // bau=sofort: Szenen sofort bauen (sonst im Leerlauf nach und nach)
       await Promise.race([pg.waitForFunction(() => window.__seite && window.__seite.inst().every(I => I.built), null, { timeout: 240000 }), fp]);
       await pg.waitForTimeout(800);
       return pg;

@@ -1,3 +1,4 @@
+// HINWEIS: Dieses Skript steht seit der Leistungsarbeit als Inline-Skript in index.html (ein Request weniger vor dem ersten Bild); diese Datei wird nicht mehr geladen. Änderungen in index.html machen.
 // Das HTML-Vorbild (Name und Unterzeile) gehört nur zum Startbild: Bei Einstieg mitten auf der Seite (Anker #p/#s oder
 // wiederhergestellte Scrollposition) sofort weg, noch bevor three.js geladen ist. Klassisches Skript, läuft synchron.
 (function () {

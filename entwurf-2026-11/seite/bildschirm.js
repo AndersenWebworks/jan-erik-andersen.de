@@ -228,7 +228,7 @@ export function bildschirm(K, cfg) {
     M.copy(pr.mesh.matrixWorld).multiply(S).multiply(T);
     st(el, "transform", `matrix3d(${M.elements.map(EPS).join(",")})`); st(el, "opacity", op); st(el, "display", "block");
     // Inhalt: nur neu abgleichen, wenn sich Zustand (mit Cursor), Schriften oder Bilder geändert haben
-    const z = cfg.zustand(), ik = JSON.stringify(z) + "|" + document.fonts.status + document.fonts.size + "|" + bildStand;
+    const z = cfg.zustand(), ik = JSON.stringify(z) + "|" + (geladen('400 12px "Inter"') ? 1 : 0) + (geladen('400 12px "JetBrains Mono"') ? 1 : 0) + "|" + bildStand;
     if (ik !== inhaltKey) { inhaltKey = ik; abgleich(inhalt, cfg.layout(z)); }
   });
   return { pr, el, zeichne, get deckkraft() { return op; } };

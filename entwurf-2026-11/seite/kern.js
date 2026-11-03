@@ -19,17 +19,12 @@
 // - Vorgabeszene „erste Variante“ (betreuung, gerwing, shop, werdegang) entfällt: die Seite hat keine Varianten mehr.
 // Zustände: #p=0…1 (ganze Seite), #s=<szene> (Szenenanfang), Handy-Ausschnitt #…&w=390&h=844 (Prüfhilfe).
 import * as THREE from "three";
-import { SCHRIFTEN } from "./fonts/schriften.js";
+import { SCHIBSTED } from "./fonts/schibsted.js";
 import { BAHN, RIG } from "./stationen.js";
 import { ladeMock } from "./mockup.js";
 import { tronWeg } from "./tron.js";
 import { Model, kit, paperMaterial, edgeMaterial, rissMaterial, geruestMaterial, gridOn, frameOn, FAR, COL, PI, Q, EPS, clamp, sm, mech } from "./falt.js";
-import { EffectComposer } from "./vendor/addons/postprocessing/EffectComposer.js";
-import { RenderPass } from "./vendor/addons/postprocessing/RenderPass.js";
-import { ShaderPass } from "./vendor/addons/postprocessing/ShaderPass.js";
-import { OutputPass } from "./vendor/addons/postprocessing/OutputPass.js";
-import { SMAAPass } from "./vendor/addons/postprocessing/SMAAPass.js";
-import { Pass, FullScreenQuad } from "./vendor/addons/postprocessing/Pass.js";
+import { EffectComposer, RenderPass, ShaderPass, OutputPass, SMAAPass, Pass, FullScreenQuad } from "three";   // aus dem Bündel vendor/three.min.js (Bau: vendor/three-eintrag.js)
 
 // ---------- Nachbearbeitung (Palette „Mirror's Edge mit Papier“, Erik 22.10.) ----------
 // Alle Stellschrauben an einer Stelle. Voll (Desktop): Umgebungsverdeckung (SSAO aus der Tiefe, halbe Auflösung) → Belichtung, kühle Abstimmung, Vignette →
@@ -160,14 +155,20 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const UP = V(0, 1, 0);
 
 function bytes(s) { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; }
+const schriftAdd = async (fam, style, b64) => { const ff = new FontFace(fam, bytes(b64), { style }); await ff.load(); document.fonts.add(ff); };
+// Schriften für Start und Eröffnung (kritisch, vor dem ersten 3D-Bild): Schibsted Grotesk (Kernsatz, Beschriftungen), Marke N4 (aus der Seite), Inter und JetBrains Mono (Bildschirme)
 export async function loadFonts() {
-  await Promise.all([["Newsreader", "Newsreader", "normal"], ["Newsreader Italic", "Newsreader", "italic"], ["Schibsted Grotesk", "Schibsted Grotesk", "normal"]].map(async ([key, fam, style]) => {
-    const ff = new FontFace(fam, bytes(SCHRIFTEN[key]), { style });
-    await ff.load(); document.fonts.add(ff);
-  }));
-  await ladeMock(import.meta.url).catch(e => console.warn("Mockup-Schriften:", e));
-  // Marke N4: variable Newsreader aus der Seite (@font-face "Newsreader N4"), Gewichte 380 / 340 im Canvas
-  await Promise.all(['380 120px "Newsreader N4"', 'italic 340 120px "Newsreader N4"'].map(f => document.fonts.load(f, "Jan-Erik Andersen"))).catch(() => {});
+  await Promise.all([
+    schriftAdd("Schibsted Grotesk", "normal", SCHIBSTED),
+    ladeMock(import.meta.url).catch(e => console.warn("Mockup-Schriften:", e)),
+    // Marke N4: variable Newsreader aus der Seite (@font-face "Newsreader N4"), Gewichte 380 / 340 im Canvas
+    Promise.all(['380 120px "Newsreader N4"', 'italic 340 120px "Newsreader N4"'].map(f => document.fonts.load(f, "Jan-Erik Andersen"))).catch(() => {})
+  ]);
+}
+// Newsreader (aufrecht, kursiv) braucht erst die zweite Szene (Gerwing und alle danach): im Hintergrund nachladen, bevor sie gebaut wird
+let schriftenSpaeter = null;
+export function loadFontsSpaeter() {
+  return schriftenSpaeter || (schriftenSpaeter = import("./fonts/newsreader.js").then(m => Promise.all([schriftAdd("Newsreader", "normal", m.NEWSREADER), schriftAdd("Newsreader", "italic", m.NEWSREADER_KURSIV)])).catch(e => { schriftenSpaeter = null; throw e; }));
 }
 // Monotone kubische Interpolation (Fritsch–Carlson)
 function pchip(xs, ys) {
@@ -311,17 +312,26 @@ export function seite(renderer, SEQ, opt = {}) {
   // ---------- Szenen ----------
   const links3 = [];
   let INST = [], SEGS = [], ANCH = [], TOTAL = 1, thread = null;
+  const BG = { on: false, est: {}, since: 0, laden: new Set(), fehler: new Set(), need: 0, cur: 0, q: 0, kind: "b", gpuT: 0, ab: false };          // Hintergrundaufbau (bgRun weiter unten)
+  let fillStale = false;
 
   function newInstance(cfg, idx) {
     return { cfg, idx, name: cfg.name, built: false, O: V(), rot: 0, M4: new THREE.Matrix4(), R4: new THREE.Matrix4(), fp: null, tStart: undefined, parked: false, lastKey: "" };
   }
 
   // Planung je Szene (hängt von der Fenstergröße ab, weil die Lesestellungen es tun): Stationen, Szenenlauf, Zeitplan, Haltestellungen, Faden, Kameraspur
-  function plan(I) {
+  // Alle drei langen Rechnungen (plan, routeFor, relaxRadius) und der Aufbau einer Szene (buildG) sind Generatoren: `yield "Name"` meldet den nächsten Schritt, so kann der Hintergrundaufbau
+  // (bgRun) sie in kleinen Häppchen zwischen den Bildern abarbeiten. drive() fährt einen Generator ohne Pause zu Ende (alles, was sofort fertig sein muss).
+  function drive(g) { for (;;) { const r = g.next(); if (r.done) return r.value; } }
+  const lebt = X => X.built || X.bauend;                  // gebaut oder gerade im Bau (plan() liest auch die eigene, noch nicht freigegebene Szene)
+  function plan(I) { return drive(planG(I)); }
+  function* planG(I) {
+    I.planAsp = aspect;
     if (I.cfg.keyed) buildPath(I);
     if (!I.cfg.keyed) { const ob = obstaclesOf(I); const fz = pickN(I.cfg.lane); I.laneZ = fz !== undefined ? fz : ob.length ? Math.min(I.disc.cz + I.disc.R - 4, Math.max(...ob.map(b => b.max.z)) + 1.1) : undefined; }
     I.stations = I.cfg.keyed ? [] : stationsOf(I);
-    I.route = routeFor(I);
+    yield "route";
+    I.route = yield* routeFor(I);
     // zweiter Durchgang: Stationen auf den nächsten Punkt des geglätteten Laufs setzen, Lesestellung dafür neu anpassen, Lauf erneut rechnen
     if (!I.cfg.keyed && I.stations.some(o => o.d > .4)) {
       const obsU = obstaclesOf(I);
@@ -334,8 +344,10 @@ export function seite(renderer, SEQ, opt = {}) {
         else { o.p = [q.x, q.z]; o.how = "auf dem Lauf"; }
       }
       for (let k = 1; k < I.stations.length; k++) if (I.stations[k].same) I.stations[k].p = I.stations[k - 1].p;
-      I.route = routeFor(I);
+      yield "route2";
+      I.route = yield* routeFor(I);
     }
+    yield "zeit";
     I.tl = timeline(I); I.lenNeed = I.tl.lenNeed;
     // jede Lesestellung an die tatsächliche Lage des Punktes in der Mitte ihres Haltefensters anpassen (feste Station)
     if (!I.cfg.keyed) {
@@ -348,17 +360,24 @@ export function seite(renderer, SEQ, opt = {}) {
         if (fit) st0.fitPose = { cam: fit.cam, tgt: fit.tgt, px: fit.px };
       }
     }
+    yield "faden";
     buildThreadFor(I);
-    for (const j of [I.idx - 1, I.idx, I.idx + 1]) if (INST[j] && INST[j].built && INST[j].tl) computeChunk(j);
+    yield "kamera";
+    for (const j of [I.idx - 1, I.idx, I.idx + 1]) if (INST[j] && lebt(INST[j]) && INST[j].tl) { yield "kamera"; computeChunk(j); }
   }
   // alle Szenen gebaut: Füllung am Fluss, Wortmarke, Höhenlinien
   function allBuilt() {
+    fillStale = false;
     try { buildFiller(); } catch (e) { console.error("Füllung:", e); }
   }
   // Eine Szene bauen: Modul ausführen, Faltmodell abschließen, Drucke und Netze in die Gruppe der Szene hängen
-  function build(I) {
+  function build(I) { return drive(I.gen || (I.gen = buildG(I))); }
+  function* buildG(I) {
     const cfg = I.cfg;
-    const group = new THREE.Group(); scene.add(group);
+    if (!cfg.mod) throw new Error("Szene " + cfg.name + ": Modul noch nicht geladen");
+    I.bauend = true;
+    const group = new THREE.Group(); group.visible = false; scene.add(group);               // unsichtbar, solange die Szene im Bau ist (zwischen den Schritten werden Bilder gezeichnet)
+    yield "modul";
     const prints = [], anims = [], sheets = [], sheetBox = [], bMats = [], mats = [];
     const rissMat = rissMaterial();
     const add = o => { group.add(o); return o; };
@@ -467,6 +486,7 @@ export function seite(renderer, SEQ, opt = {}) {
     buildScale = I.idx === 0 && START_FULL ? 1 : SMALL; I.lodSmall = buildScale < 1;
     const def = cfg.mod(K, cfg.modOpt);
     buildScale = 1;
+    yield "fertig";
     const M = F.finish();
     const mesh = add(new THREE.Mesh(M.geoT, paperMaterial()));
     const lines = add(new THREE.LineSegments(M.geoL, edgeMaterial()));
@@ -483,8 +503,9 @@ export function seite(renderer, SEQ, opt = {}) {
     // die Kamera kommt aus der Spur der Seite (computeChunk), nur die Eröffnung (cfg.keyed) fährt bis zum Tablett ihre eigenen Schlüssel.
     def.allKeys = def.keys;
     def.keys = (cfg.keys ? cfg.keys(def) : def.keys).map((k, i) => i === 0 ? { ...k, w: 0 } : k);
-    Object.assign(I, { group, lines, prints, anims, sheets, sheetBox, bMats, rissMat, F, K, M, def, built: true });
+    Object.assign(I, { group, lines, prints, anims, sheets, sheetBox, bMats, rissMat, F, K, M, def });
     if (cfg.stops) { let n = 0; const seen = new Set(); for (const k of def.keys) if (k.stop && !seen.has(k.stop)) { seen.add(k.stop); n++; const ov = cfg.stops[n]; if (!ov) continue; const o = { ...ov, ...((narrow ? ov.n : ov.d) || {}) }; if (o.pose) Object.assign(k.stop, o.pose); if (o.at) k.stop.at = o.at; if (o.near) k.stop.near = o.near; if (o.nearR !== undefined) k.stop.nearR = o.nearR; if (o.hold !== undefined) k.stop.hold = o.hold; } }
+    yield "vorbereiten";
     prep(I);
     I.b0 = clamp(def.bOfU(0), 0, 1);
     I.bMax = cfg.bMax !== undefined ? cfg.bMax : 1;
@@ -492,7 +513,9 @@ export function seite(renderer, SEQ, opt = {}) {
     // Ausschnitt: Szenen, die nur einen Teil eines Bogens zeigen (abschluss), oder deren Bogen weit nach hinten reicht (stimmen)
     I.clip = cfg.clip || null;
     I.fcfg = typeof cfg.faden === "function" ? cfg.faden(def, I) : cfg.faden || null;                      // Wegpunkte und Ausnahmen des Fadens (Szenenkoordinaten)
+    yield "zustaende";
     I.sb = stateBoxes(I, 24);                                            // Umgrenzungen je Zustand (Szenenkoordinaten, die Gruppe steht noch am Ursprung)
+    yield "platzieren";
     placeScene(I);
     group.position.copy(I.O); group.rotation.y = I.rot; group.updateMatrixWorld(true);
     I.boxes = partBoxes(I);
@@ -513,11 +536,14 @@ export function seite(renderer, SEQ, opt = {}) {
     group.traverse(o => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms) if (m.uniforms && m.uniforms.uFar) m.uniforms.uFar = { value: I.farP }; });
     for (const sh of sheets) if (sh.material.uniforms && sh.material.uniforms.uFar) sh.material.uniforms.uFar = { value: I.farS };
     I.M.update(I.b0, 0); I.curB = I.b0; I.curT = 0;
-    plan(I);
+    yield* planG(I);
+    yield "freigeben";
+    I.built = true; I.bauend = false; I.gen = null;
     dbg("Szene " + (I.idx + 1) + " " + I.name + " gebaut");
     try { updateTable(); } catch (e) { console.error("Boden:", e); }
     group.visible = false;
-    if (INST.every(X => X.built)) allBuilt();
+    if (BG.ab) { yield "kompilieren"; vorkompilieren(I); }
+    if (INST.every(X => X.built)) { if (BG.ab) fillStale = true; else allBuilt(); }
     return I;
   }
 
@@ -937,7 +963,8 @@ export function seite(renderer, SEQ, opt = {}) {
   // Weg durch Knoten: Anfang und Ende fest mit Richtung (t0, t1) und geradem Stück (lead), Zwischenknoten mit weicher Bindung w; stößt die Kurve an Hindernisse (Rechtecke
   // [x0, x1, z0, z1] mit Rand clear) oder verlässt sie den Boden (disc), wird sie dort schrittweise hinausgedrückt (die Kurve bleibt dabei eine Ausgleichskurve).
   // Ergebnis: Punkte [x, z] und für jeden Zwischenknoten seinen Index (nd.j)
-  function fairPath(nodes, o) {
+  function fairPath(nodes, o) { return drive(fairPathG(nodes, o)); }
+  function* fairPathG(nodes, o) {
     const ds = o.ds || .25, lead = Math.max(2, Math.round((o.lead || .5) / ds)), t0 = o.t0, t1 = o.t1;
     const P0 = nodes[0].p, P1 = nodes[nodes.length - 1].p, pts = [], pins = new Map(), soft = new Map();
     for (let k = 0; k <= lead; k++) { const q = [P0[0] + t0[0] * ds * k, P0[1] + t0[1] * ds * k]; pins.set(pts.length, q); pts.push(q); }
@@ -953,6 +980,7 @@ export function seite(renderer, SEQ, opt = {}) {
     const m = o.clear !== undefined ? o.clear : CLEAR * .47, obs = o.obs || [], push = new Map(), sideOf = new Map();
     let P = pts;
     for (let it = 0; it < 60; it++) {
+      if (it) yield "glaetten";
       const sf = new Map(soft); for (const [j, q] of push) sf.set(j, q);
       P = fair(pts, pins, sf, o.a2);
       let bad = 0;
@@ -985,20 +1013,35 @@ export function seite(renderer, SEQ, opt = {}) {
   }
   // Mindestradius erzwingen: wo drei aufeinanderfolgende Punkte (Abstand ds) einen kleineren Radius als rmin bilden, werden sie örtlich geglättet (Laplace), die ersten und
   // letzten keep Punkte bleiben fest (gerade Ein- und Austritte). Danach gleichmäßig neu abgetastet. Punkte als Vector3 (y bleibt).
-  function relaxRadius(pts, rmin, keep = 8, iters = 2000, fixed = [], maxD = 1e9) {
-    const P = pts.map(p => p.clone()), n = P.length; if (n < 2 * keep + 3) return P;
-    const P0 = pts.map(p => p.clone());
+  function* relaxRadius(pts, rmin, keep = 8, iters = 2000, fixed = [], maxD = 1e9) {
+    const n = pts.length; if (n < 2 * keep + 3) return pts.map(p => p.clone());
+    // Leistung (Ergebnis Bit für Bit wie vorher): Rechnung auf Float64-Feldern statt auf Vector3-Objekten, und ein Gut-Merker: ein Punkt, dessen Radius schon
+    // ≥ rmin war, wird erst wieder gerechnet, wenn sich einer seiner drei Stützpunkte bewegt hat (vorher wurden in jedem der bis zu 4000 Durchgänge alle Punkte gerechnet)
+    const X = new Float64Array(n), Z = new Float64Array(n), X0 = new Float64Array(n), Z0 = new Float64Array(n);
+    for (let i = 0; i < n; i++) { X[i] = X0[i] = pts[i].x; Z[i] = Z0[i] = pts[i].z; }
     const fix = new Uint8Array(n); for (const i of fixed) if (i >= 0 && i < n) fix[i] = 1;
-    const rad = i => { const a = P[i - 1], b = P[i], c = P[i + 1], ab = Math.hypot(b.x - a.x, b.z - a.z), bc = Math.hypot(c.x - b.x, c.z - b.z), ca = Math.hypot(a.x - c.x, a.z - c.z), ar = Math.abs((b.x - a.x) * (c.z - a.z) - (b.z - a.z) * (c.x - a.x)); return ar < 1e-12 ? 1e9 : ab * bc * ca / (2 * ar); };
+    const gut = new Uint8Array(n), lo = keep, hi = n - keep - 1, W = [.5, .5 / 2, .5 / 3, .5 / 4];
     for (let it = 0; it < iters; it++) {
+      if (it % 250 === 249) yield "relax";                                  // Hintergrundaufbau: alle 250 Durchgänge (rund 1 bis 4 ms) Pause möglich
       let bad = 0;
       for (let i = keep; i < n - keep; i++) {
-        if (rad(i) >= rmin) continue; bad++;
-        for (let j = Math.max(keep, i - 3); j <= Math.min(n - keep - 1, i + 3); j++) { if (fix[j]) continue; const w = j === i ? .5 : .5 / (1 + Math.abs(j - i)); const mx = (P[j - 1].x + P[j + 1].x) / 2, mz = (P[j - 1].z + P[j + 1].z) / 2; P[j].x += (mx - P[j].x) * w; P[j].z += (mz - P[j].z) * w; const dx = P[j].x - P0[j].x, dz = P[j].z - P0[j].z, dd = Math.hypot(dx, dz); if (dd > maxD) { P[j].x = P0[j].x + dx / dd * maxD; P[j].z = P0[j].z + dz / dd * maxD; } }
+        if (gut[i]) continue;
+        const ax = X[i - 1], az = Z[i - 1], bx = X[i], bz = Z[i], cx = X[i + 1], cz = Z[i + 1];
+        const ab = Math.sqrt((bx - ax) * (bx - ax) + (bz - az) * (bz - az)), bc = Math.sqrt((cx - bx) * (cx - bx) + (cz - bz) * (cz - bz)), ca = Math.sqrt((ax - cx) * (ax - cx) + (az - cz) * (az - cz));
+        const ar = Math.abs((bx - ax) * (cz - az) - (bz - az) * (cx - ax));
+        if ((ar < 1e-12 ? 1e9 : ab * bc * ca / (2 * ar)) >= rmin) { gut[i] = 1; continue; }
+        bad++;
+        for (let j = Math.max(lo, i - 3), je = Math.min(hi, i + 3); j <= je; j++) {
+          if (fix[j]) continue;
+          const w = W[j > i ? j - i : i - j], mx = (X[j - 1] + X[j + 1]) / 2, mz = (Z[j - 1] + Z[j + 1]) / 2;
+          X[j] += (mx - X[j]) * w; Z[j] += (mz - Z[j]) * w;
+          if (maxD < 1e9) { const dx = X[j] - X0[j], dz = Z[j] - Z0[j], dd = Math.hypot(dx, dz); if (dd > maxD) { X[j] = X0[j] + dx / dd * maxD; Z[j] = Z0[j] + dz / dd * maxD; } }
+          gut[j - 1] = gut[j] = gut[j + 1] = 0;
+        }
       }
       if (!bad) break;
     }
-    return P;
+    return pts.map((p, i) => { const q = p.clone(); q.x = X[i]; q.z = Z[i]; return q; });
   }
   // Polygonzug mit Bogenlänge (Vector3): at(s), tan(s); dazu die Schnittstelle einer three.js-Kurve (getLength, getPointAt, getSpacedPoints) für Prüfwerkzeuge
   function mkPoly(pts) {
@@ -1076,7 +1119,7 @@ export function seite(renderer, SEQ, opt = {}) {
   // Szenenlauf (Szenenkoordinaten): Eingang (oder Start der Szene, def.dotStart) → Stationen der Lesestellen bzw. Wegpunkte der Szene (def.way, cfg.faden.way: [x, z, k],
   // nach k Lesestellen) → rechts um die Bauteile herum → Ausgang. Ergebnis: Polygonzug (Szenenkoordinaten, y = THREAD_Y; bei dotStart vorn die Punkte im Raum)
   let R_USED = 0;
-  function routeFor(I) {
+  function* routeFor(I) {
     // Tron-Weg (03.11.2026, Eröffnung: def.dotStart.tron): der ganze Lauf der Szene ist ein fester Weg aus achsparallelen Geraden und Viertelkreisen (tron.js), vom Statuspunkt
     // bis zum Ausgang der Insel; keine Ausgleichskurve, keine Rundung danach. Gerechnet im fertigen Bauzustand (dotStart.bHead), Ausgang und Eingang der Insel als Vorgabe.
     if (I.def.dotStart && I.def.dotStart.tron) {
@@ -1102,6 +1145,7 @@ export function seite(renderer, SEQ, opt = {}) {
     const cl = (f.clear !== undefined ? f.clear : CLEAR * .6) + .1, all = [{ p: start }, ...nodes, { p: X }], full = [all[0]];
     const sA = [start[0] + t0[0] * 1.6, start[1] + t0[1] * 1.6], xB = [X[0], X[1] + 1.6];
     for (let k = 1; k < all.length; k++) {
+      yield "korridor";
       const a = k === 1 ? sA : all[k - 1].p, b = k === all.length - 1 ? xB : all[k].p;
       // faden.noGuide (stationen.js, Beats): true oder Liste von Lesestellen n: das Teilstück bis zur Station der Lesestelle n hat keine Leitpunkte, dort zieht nur die
       // Ausgleichskurve (Hindernisse drücken weiter), z. B. ein gerader Lauf auf einer Fläche, um den der Korridor wegen naher Bauteile sonst einen Umweg legt
@@ -1110,7 +1154,9 @@ export function seite(renderer, SEQ, opt = {}) {
       for (let q = 1; q < c.length - 1; q++) full.push({ p: c[q], w: LAY.GUIDE_W, guide: true });
       full.push(all[k]);
     }
-    const P = fairPath(full, { t0, t1: [0, -1], obs, disc, lead: 1.2, clear: f.clear, a2: pickN(f.a2) || LAY.A2 });
+    yield "faden";
+    const P = yield* fairPathG(full, { t0, t1: [0, -1], obs, disc, lead: 1.2, clear: f.clear, a2: pickN(f.a2) || LAY.A2 });
+    yield "ecken";
     // Kopf im Raum (dotStart.head): Liste oder Funktion; als Funktion im Bauzustand dotStart.bHead gerechnet (Eröffnung: der Schlusspunkt sitzt auf dem hochgefahrenen Podest)
     const hs = def.dotStart && def.dotStart.head; let head = [];
     if (typeof hs === "function") { I.M.update(def.dotStart.bHead !== undefined ? def.dotStart.bHead : I.bMax, 1e9); head = hs().map(q => q.clone()); I.M.update(I.b0, 0); }
@@ -1127,9 +1173,9 @@ export function seite(renderer, SEQ, opt = {}) {
     for (const nd of nodes) if (nd.st && nd.st.stop.at && P[nd.j]) { let bi = 0, bd = 1e9; samp0.forEach((q, k) => { const d = Math.hypot(q.x - P[nd.j][0], q.z - P[nd.j][1]); if (d < bd) { bd = d; bi = k; } }); fixIdx.push(bi - 1, bi, bi + 1); }   // nur feste Stationen (at)
     // möglichst großer Mindestradius (ruhiger Faden, auch auf der Karte ohne Haken): von R_MAX abwärts der größte, bei dem der Faden kein Bauteil schneidet
     const mOb = Math.min(.3, cl * .6), hitsN = P2 => P2.reduce((n, q) => n + (obs.some(b => q.x > b[0] - mOb && q.x < b[1] + mOb && q.z > b[2] - mOb && q.z < b[3] + mOb) ? 1 : 0), 0);
-    const base0 = relaxRadius(samp0, LAY.R_MIN, 2, 4000, fixIdx), hit0 = hitsN(base0), hitsObs = P2 => hitsN(P2) > hit0;      // enge Durchlässe (faden.clear) zählen nicht gegen einen größeren Radius
+    const base0 = yield* relaxRadius(samp0, LAY.R_MIN, 2, 4000, fixIdx), hit0 = hitsN(base0), hitsObs = P2 => hitsN(P2) > hit0;      // enge Durchlässe (faden.clear) zählen nicht gegen einen größeren Radius
     let relaxed = null; const rTop = pickN(f.rMin) || LAY.R_MAX, rLow = Math.min(LAY.R_MIN, rTop);      // faden.rMin unter R_MIN erlaubt engere Bögen (Betreuung: Einbiegen zwischen Bildschirm und Uhr)
-    for (let rr = rTop; rr >= rLow - 1e-6; rr -= .5) { const q = relaxRadius(samp0, rr, 2, 4000, fixIdx); relaxed = q; R_USED = rr; if (!hitsObs(q) && minRadiusOf(q, p => [p.x, p.z]).r > rr * .8) break; }
+    for (let rr = rTop; rr >= rLow - 1e-6; rr -= .5) { const q = yield* relaxRadius(samp0, rr, 2, 4000, fixIdx); relaxed = q; R_USED = rr; if (!hitsObs(q) && minRadiusOf(q, p => [p.x, p.z]).r > rr * .8) break; }
     if (hitsObs(relaxed) || minRadiusOf(relaxed, p => [p.x, p.z]).r < R_USED * .8) { relaxed = base0; R_USED = rLow; }
     let flat = mkPoly(relaxed), nR = Math.max(4, Math.round(flat.len / .2)), Pr = Array.from({ length: nR + 1 }, (_, k) => flat.at(flat.len * k / nR));
     // Leiterbahn (#bahn=leiter, 28.10.2026, zum Vergleich): dieselben Knoten (Eingang, Stationen, Wegpunkte, Ausgang), je Stück eine Rastersuche nur längs x und z um die Bauteile,
@@ -1614,7 +1660,7 @@ export function seite(renderer, SEQ, opt = {}) {
   }
   const anchorP = a => {
     if (a.p === null && a.inst) {
-      ensure(a.inst.idx);
+      if (!ensure(a.inst.idx)) return a.inst.body.p0;                       // Modul der Szene noch nicht geladen: vorläufig der Szenenanfang (nicht merken)
       const ki = typeof a.ki === "function" ? a.ki(a.inst.def) : a.ki, an = a.inst.tl && a.inst.tl.an.find(q => q.ki === ki && q.h0 !== undefined);
       a.p = an ? (a.inst.body.v0 + (an.h0 + an.h1) / 2) / TOTAL : a.inst.body.p0;
     }
@@ -1623,7 +1669,14 @@ export function seite(renderer, SEQ, opt = {}) {
 
   // Szene bis einschließlich Nummer i bauen (Reihenfolge nötig: die Lage hängt von der vorigen Szene ab)
   function ensure(i) {
-    for (let k = 0; k <= Math.min(i, INST.length - 1); k++) if (!INST[k].built) build(INST[k]);
+    for (let k = 0; k <= Math.min(i, INST.length - 1); k++) if (!INST[k].built) { if (!INST[k].cfg.mod) return false; build(INST[k]); }
+    return true;
+  }
+  // Obergrenze des Fortschritts, solange eine Szene noch nicht gebaut ist (Modul noch unterwegs oder Hintergrundaufbau noch nicht so weit): die Kamera hält am Ende der letzten fertigen
+  // Szene, vor dem Übergang in die fehlende; der Hintergrundaufbau baut dann dringend (bgDringend). Sprünge (jumpTo, Einstieg per Anker) bauen weiter sofort.
+  function pGrenze() {
+    const k = INST.findIndex(I => !I.built);
+    return k < 0 ? 1 : (INST[k].trIn || INST[k].body).p0 - 1e-6;
   }
   // Zustand der Seite bei p: Abschnitt, Szene, Übergangsanteil, b je Szene
   function stateAt(p) {
@@ -1631,7 +1684,7 @@ export function seite(renderer, SEQ, opt = {}) {
     return { k, sg, q, kind: sg.kind, i: sg.i };
   }
   function bOf(I, st) {
-    if (!I.built) return 0;
+    if (!lebt(I)) return 0;
     const tl = I.tl, bEnd = tl ? tl.bEnd : I.bMax;
     if (I.idx < st.i - 1 || (st.kind === "b" && I.idx < st.i)) return I.bMax;
     if (st.kind === "t" && I.idx === st.i - 1) return bEnd + (I.bMax - bEnd) * sm(st.q);
@@ -1673,7 +1726,7 @@ export function seite(renderer, SEQ, opt = {}) {
   function dotAt(v, out) {
     const sg = SEGS[segAtV(v)], LA = layoutOf();
     if (sg.kind === "t") { const R = LA.rivers[sg.i], q = clamp((v - sg.v0) / Math.max(1e-9, sg.v1 - sg.v0), 0, 1), s = q * R.len; R.at(s, out); return { kind: "t", i: sg.i, s, vis: true, yaw: yawOf(R.tan(s, _d0)) }; }
-    const I = INST[sg.i]; if (!I.built || !I.tl) return null;
+    const I = INST[sg.i]; if (!lebt(I) || !I.tl) return null;
     const t = v - sg.v0, tl = I.tl;
     if (t < tl.tBase0) return null;
     const s = tl.sAt(t); I.route.at(s, out).applyMatrix4(I.M4);
@@ -1761,7 +1814,7 @@ export function seite(renderer, SEQ, opt = {}) {
   // Spur eines Stücks (Flug in Szene i und Szene i): Ort und Blickpunkt je vh
   const CHUNKS = [];
   function computeChunk(i) {
-    const I = INST[i]; if (!I.built || !I.tl) return;
+    const I = INST[i]; if (!lebt(I) || !I.tl) return;
     const va = I.trIn ? I.trIn.v0 : 0, vb = I.body.v1, PADS = 120;
     const a0 = Math.floor(va) - PADS, n = Math.ceil(vb) - a0 + PADS + 1;
     // Kurven aller Szenen, die in diesen Bereich reichen (die Pads greifen in die Nachbarn)
@@ -1774,7 +1827,7 @@ export function seite(renderer, SEQ, opt = {}) {
     const avg = k => { const lo = Math.max(0, k), hi = Math.min(ny, k + 2 * W2 + 1); return (pre[hi] - pre[lo]) / (hi - lo); };
     const cam = new Float64Array(3 * n), tgt = new Float64Array(3 * n), hasB = new Uint8Array(n), hkA = new Float64Array(n), dotP = new Float64Array(3 * n), dotV = new Uint8Array(n);
     const bc = V(), bt = V(), D = V(), kc = V(), kt = V();
-    const boxes = []; for (const X of [INST[i - 1], I, INST[i + 1]]) if (X && X.built && X.boxes) boxes.push(...X.boxes);
+    const boxes = []; for (const X of [INST[i - 1], I, INST[i + 1]]) if (X && lebt(X) && X.boxes) boxes.push(...X.boxes);
     const need = new Float64Array(n), D0 = I.route.at(I.tl.sRef || 0).clone().applyMatrix4(I.M4);
     for (let k = 0; k < n; k++) {
       const v = clamp(a0 + k, 0, TOTAL), d = dotAt(v, D), c = hasCurve(v);
@@ -2044,7 +2097,7 @@ export function seite(renderer, SEQ, opt = {}) {
     }
     // Mindesthöhe an der Stellung dieser Kamera (Bauteile der Szene und ihrer Nachbarn unter ihr), über ±30 vh aufgeweitet und geglättet wie in computeChunk
     const nd = new Float64Array(n);
-    for (let v = 0; v < n; v++) { const i = SEGS[segAtV(v)].i, x = cam[3 * v], y = cam[3 * v + 1], z = cam[3 * v + 2]; let m = Math.max(.35, need[v] * 0); for (const X of [INST[i - 1], INST[i], INST[i + 1]]) if (X && X.built && X.boxes) for (const bx of X.boxes) if (x > bx.min.x - .45 && x < bx.max.x + .45 && z > bx.min.z - .45 && z < bx.max.z + .45) m = Math.max(m, Math.min(y + 3, bx.max.y + .9)); nd[v] = m; }
+    for (let v = 0; v < n; v++) { const i = SEGS[segAtV(v)].i, x = cam[3 * v], y = cam[3 * v + 1], z = cam[3 * v + 2]; let m = Math.max(.35, need[v] * 0); for (const X of [INST[i - 1], INST[i], INST[i + 1]]) if (X && lebt(X) && X.boxes) for (const bx of X.boxes) if (x > bx.min.x - .45 && x < bx.max.x + .45 && z > bx.min.z - .45 && z < bx.max.z + .45) m = Math.max(m, Math.min(y + 3, bx.max.y + .9)); nd[v] = m; }
     const dil = new Float64Array(n); for (let v = 0; v < n; v++) { let m = 0; for (let j = Math.max(0, v - 30); j <= Math.min(n - 1, v + 30); j++) m = Math.max(m, nd[j]); dil[v] = m; }
     const boxS = (src, r) => { const out = new Float64Array(n); for (let v = 0; v < n; v++) { let a = 0, c = 0; for (let j = Math.max(0, v - r); j <= Math.min(n - 1, v + r); j++) { a += src[j]; c++; } out[v] = a / c; } return out; };
     const ndS = boxS(boxS(dil, 20), 20);
@@ -2678,12 +2731,13 @@ export function seite(renderer, SEQ, opt = {}) {
   // voll. Der Tausch kostet ein neues Hochladen, daher höchstens LOD_BUDGET Drucke je Bild; kleine Texturen werden gleich hochgeladen.
   const LOD_BUDGET = 3;
   // Druck auf Auflösung sx (1 oder SMALL) bringen: neu zeichnen (unter ctx.scale), altes Canvas freigeben, Textur neu hochladen
-  function setScale(pr, sx, warm) {
+  function setScale(pr, sx, warm, hochladen = false) {
     const tex = pr.map; if (!tex || !pr.mk || pr.sc === sx) return;
     const old = tex.image, cv = pr.mk(sx);
     tex.image = cv; tex.dispose(); tex.needsUpdate = true; pr.sc = sx;
     if (old && old !== cv) { old.width = 0; old.height = 0; }
-    if (sx < 1 && warm && renderer.initTexture && !pr.mesh.visible) { try { renderer.initTexture(tex); } catch (e) { /* kein Vorwärmen */ } }
+    // hochladen: nur der Hintergrundaufbau (warmVollG) lädt die volle Stufe schon vor dem Erreichen der Szene hoch; sonst wie früher nur die kleine Stufe unsichtbarer Drucke
+    if (renderer.initTexture && (hochladen || (sx < 1 && warm && !pr.mesh.visible))) { try { renderer.initTexture(tex); } catch (e) { /* kein Vorwärmen */ } }
   }
   function lodStep(full, cur) {
     let budget = LOD_BUDGET;
@@ -2741,6 +2795,7 @@ export function seite(renderer, SEQ, opt = {}) {
       // volle Auflösung nur für die Szene der Kamera (im Übergang beide Enden, kurz vor dem Übergang schon die nächste)
       const full = new Set();
       if (st.kind === "t") { full.add(st.i - 1); full.add(st.i); } else { full.add(st.i); if (st.kind === "b" && st.q > .6) full.add(st.i + 1); }
+      { const nx = INST[st.i + 1]; if (nx && nx.warmFull && st.kind === "b") full.add(nx.idx); }        // im Hintergrund schon voll vorbereitet (warmVollG): bleibt voll, statt sofort wieder verkleinert zu werden
       try { lodStep(full, st.i); } catch (e) { console.error("Texturstufe:", e); }
     }
     // Dunst: die Szene, in der die Kamera ist, sieht weit (FAR); Nachbarszenen werden ab FOREIGN ausgeblendet und tauchen beim Näherkommen auf
@@ -2981,6 +3036,8 @@ export function seite(renderer, SEQ, opt = {}) {
     ev.preventDefault();
     scrollToP(anchorP(a) + 1e-6);
   });
+  // Sprung zu einer Szene von außen (Klick auf den Menüpunkt, bevor die Ansicht bereit war)
+  const zuSzene = name => { const a = ANCH.find(a => a.name === name); if (a) scrollToP(anchorP(a) + 1e-6); };
 
   // ---------- Klickbare Drucke (Kontaktwege) ----------
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
@@ -2990,7 +3047,7 @@ export function seite(renderer, SEQ, opt = {}) {
     ray.setFromCamera(ndc, camera);
     let best = null, bd = 1e9;
     for (const l of links3) {
-      if (!l.I.group.visible || !l.pr.mesh.visible || l.pr.mat.opacity < .6) continue;
+      if (!l.I.built || !l.I.group.visible || !l.pr.mesh.visible || l.pr.mat.opacity < .6) continue;
       const h = ray.intersectObject(l.pr.mesh, false)[0];
       if (h && h.distance < bd) { bd = h.distance; best = l; }
     }
@@ -3013,9 +3070,9 @@ export function seite(renderer, SEQ, opt = {}) {
     if (post) post.resize(w, h, renderer.getPixelRatio());
     aspect = w / h;
     camera.aspect = aspect; camera.updateProjectionMatrix();
-    // Lesestellungen hängen von der Fenstergröße ab: Bahnen neu (Lage der Szenen bleibt)
-    for (const I of INST) if (I.built) plan(I);
-    if (INST.length && INST.every(I => I.built)) try { buildFiller(); } catch (e) { console.error("Füllung:", e); }
+    // Lesestellungen hängen von der Fenstergröße ab: Bahnen neu (Lage der Szenen bleibt). Nicht mehr alle Szenen in einem Zug: die Neuplanung läuft im Hintergrund (bgRun,
+    // gleiche Rechnung, I.planAsp merkt, für welches Seitenverhältnis geplant wurde); am Handy löst schon das Ein- und Ausblenden der Adressleiste ein resize aus.
+    fillStale = true; bgKick();
   }
 
   // ---------- Aufbau ----------
@@ -3031,9 +3088,14 @@ export function seite(renderer, SEQ, opt = {}) {
     resize();
     makeSegments();
     ANCH = anchorsOf();
-    build(INST[0]); INST[0].tStart = performance.now();
+    BG.laden.clear(); BG.fehler.clear(); BG.need = 0; BG.cur = 0;
+    // Der allererste Aufbau (normaler Einstieg am Anfang) läuft in Häppchen von höchstens 20 ms mit Pausen für Eingaben (startAufbau, unten), nicht in einem Zug: am Handy dauert er über eine Sekunde
+    if (!ersterAufbau) { build(INST[0]); INST[0].tStart = performance.now(); }
+    if (BG.ab) bgKick();
   }
+  let ersterAufbau = START_FULL && !fq.get("sync0") && scrollY < innerHeight * .1;
   init();
+  ersterAufbau = false;
   addEventListener("resize", () => {
     const n = VW() / VH() < 1;
     if (n !== narrow) { const keep = target; init(); jumpTo(keep); } else resize();
@@ -3043,7 +3105,102 @@ export function seite(renderer, SEQ, opt = {}) {
   if (!applyHash()) { target = p = clamp(scrollY / maxScroll(), 0, 1); pVel = 0; }
   initPhase = false;
   // übrige Szenen im Hintergrund nacheinander bauen, erst nach dem ersten Bild (das Startbild steht vorher)
-  function more() { const n = INST.find(I => !I.built); if (!n) return; build(n); wake(); setTimeout(more, 40); }
+  // ---------- Hintergrundaufbau ----------
+  // Die Szenen nach der Eröffnung werden nicht mehr in einem Zug nach dem ersten Bild gebaut, sondern in kleinen Häppchen (Generator-Schritte, siehe buildG/planG) in der Leerlaufzeit
+  // zwischen den Bildern (requestIdleCallback, Restzeit des Leerlaufs): ein Schritt läuft nur, wenn er nach seinen bisherigen Messwerten in die Restzeit passt; Schritte, die länger
+  // sind als jede Leerlaufphase (über BG_SCHWER ms, z. B. Modulkörper einer Szene am Handy), laufen nur, wenn die Seite ruhig steht (kein Bild seit 400 ms); ein Schritt darf bis BG_UEBER ms über die Restzeit
+  // hinausragen; leichtere Schritte laufen spätestens, wenn 4 s nichts vorangegangen ist.
+  // Modul und Bilder der nächsten zwei Szenen werden dabei vorgeladen (opt.lade); steht ein Nutzer vor einer Szene, die noch fehlt (oder springt per Anker), baut bgRun dringend
+  // ohne Budget (je Aufgabe höchstens 12 ms, dann Pause für Bilder), und die Kamera hält solange an der Grenze (pGrenze).
+  const BG_UEBER = 6, BG_SCHWER = 18;                         // Schritte über BG_SCHWER ms (nach Messung auf diesem Gerät) laufen nur, wenn die Seite ruhig steht oder sie in die Restzeit passen
+  const ruhig = (ms = 400) => performance.now() - lastChange > ms;
+  const eingabeWartet = () => { try { return !!(navigator.scheduling && navigator.scheduling.isInputPending && navigator.scheduling.isInputPending()); } catch (e) { return false; } };
+  function bgLade(cfg) {
+    if (cfg.mod || BG.laden.has(cfg) || !opt.lade) return;
+    BG.laden.add(cfg);
+    opt.lade(cfg).then(() => { BG.laden.delete(cfg); bgKick(); wake(); }, e => { console.warn("Szene konnte nicht geladen werden:", cfg.name, e && e.message); setTimeout(() => { BG.laden.delete(cfg); bgKick(); }, 4000); });
+  }
+  // #bau=sofort (Prüfwerkzeuge): alles dringend bauen, wie früher in einem Zug nach dem ersten Bild (in Häppchen von 12 ms)
+  const BAU_SOFORT = fq.get("bau") === "sofort";
+  function bgDringend() { return INST.some(I => (BAU_SOFORT || I.idx <= BG.need) && !I.built); }
+  // nächste Arbeit: Szene bauen (in Reihenfolge), dann veraltete Planungen, dann die Füllung; null, wenn nichts zu tun ist oder aufs Laden gewartet wird
+  function bgWork() {
+    const n = INST.find(I => !I.built && !BG.fehler.has(I));
+    if (n) {
+      // vorladen: bei dringendem Bedarf alle Szenen bis zum Ziel, sonst die nächsten zwei
+      const un = INST.filter(I => !I.built && !I.cfg.mod);
+      for (const I of bgDringend() ? un.filter(q => BAU_SOFORT || q.idx <= BG.need) : un.slice(0, 2)) bgLade(I.cfg);
+      if (!n.cfg.mod) return null;
+      return { I: n, gen: () => n.gen || (n.gen = buildG(n)) };
+    }
+    const r = INST.find(I => I.built && I.planAsp !== aspect);
+    if (r) return { I: r, gen: () => r.rgen || (r.rgen = planG(r)), replan: true };
+    if (BG.cur < 1) return null;                                          // solange die Kamera in der Eröffnung ist, nichts hochladen: ihre Fahrten bleiben unberührt (Messung: Bilder von 50 bis 180 ms)
+    const wm = INST.find(I => I.built && !I.warm && I.idx <= BG.cur + 2);
+    if (wm) return { I: wm, gen: () => wm.wgen || (wm.wgen = warmG(wm)), warm: true, gpu: true };
+    // die nächste Szene in voller Auflösung vorbereiten, sobald die Kamera ein gutes Stück in der aktuellen ist (der Wechsel von klein auf voll zeichnet alle Drucke neu und lädt sie hoch)
+    const nx = INST[BG.cur + 1];
+    if (nx && nx.built && nx.warm && !nx.warmFull && BG.q > .3 && BG.kind === "b") return { I: nx, gen: () => nx.vgen || (nx.vgen = warmVollG(nx)), warm: true, gpu: true };
+    if (fillStale && INST.length && INST.every(I => I.built)) return { I: null, gen: () => BG.fgen || (BG.fgen = (function* () { yield "fuellung"; fillStale = false; BG.fgen = null; try { buildFiller(); } catch (e) { console.error("Füllung:", e); } })()) };
+    return null;
+  }
+  // Texturen einer Szene hochladen (in Häppchen), bevor man sie erreicht: nur für die Szene der Kamera und die nächsten beiden (Speicher), danach wirkt lodStep/setScale für die volle Stufe
+  function* warmG(I) {
+    const lst = I.prints.filter(pr => pr.map && renderer.initTexture);
+    for (let k = 0; k < lst.length; k++) { if (k % 3 === 0) yield "textur"; try { renderer.initTexture(lst[k].map); } catch (e) { /* kein Vorwärmen */ } }
+    I.warm = true; I.wgen = null;
+  }
+  function* warmVollG(I) {
+    for (let k = 0; k < I.prints.length; k++) { const pr = I.prints[k]; if (pr.mk && pr.sc !== 1) { yield "voll"; setScale(pr, 1, true, true); } }
+    I.lodSmall = false; I.lodPos = undefined; I.warmFull = true; I.vgen = null;
+  }
+  function bgRun(dl, ausBild = false) {
+    if (!ausBild) BG.on = false;
+    if (document.hidden || !BG.ab) return;
+    const t0 = performance.now(), dring = bgDringend();
+    for (let n = 0; n < 500; n++) {
+      const w = bgWork(); if (!w) return;
+      if (ausBild && dring) return;                                       // dringend baut der Zeitgeber (bgKick), nicht die Bildpause
+
+      // Hochladen von Texturen belastet den Grafikprozess über den Schritt hinaus (nach dem Aufruf arbeitet er noch 50 bis 300 ms und das nächste Bild steht still): nur wenn die Seite seit
+      // 1,5 s ruhig steht, höchstens ein Schritt je Aufruf und mindestens 0,4 s Abstand (verteilt sich auf die Ruhephasen, z. B. die Haltepunkte der Eröffnung)
+      if (w.gpu && !dring && (ausBild || !ruhig(1500) || performance.now() - BG.gpuT < 400)) break;
+      const g = w.gen(), label = g.naechster || "start", dauer = performance.now() - t0;
+      if (dring) { if (dauer > 12) { bgKick(); return; } }
+      else {
+        const rest = dl && dl.timeRemaining ? dl.timeRemaining() : 5 - dauer, e0 = BG.est[label], est = e0 === undefined ? 18 : e0.v * Math.pow(.85, (performance.now() - e0.t) / 1000);      // Schätzwert klingt mit der Zeit ab (ein einzelner kalter Lauf soll nicht dauerhaft sperren)
+        if (eingabeWartet()) break;
+        // passt in die Restzeit; oder ragt höchstens BG_UEBER ms darüber hinaus (das nächste Bild kommt dann spätestens nach rund 30 ms, nie über 33); oder die Seite steht ruhig
+        const schwer = est > BG_SCHWER;
+        if (!(est <= rest - 1) && !(rest >= 5 && est <= rest + BG_UEBER) && !(schwer && ruhig()) && !(!schwer && performance.now() - BG.since > 4000 && (!dl || dl.didTimeout))) break;
+      }
+      const ts = performance.now();
+      let r;
+      try { r = g.next(); } catch (e) { console.error("Aufbau " + (w.I && w.I.name) + ":", e); BG.fehler.add(w.I); if (w.I) { w.I.gen = null; w.I.rgen = null; w.I.bauend = false; } continue; }
+      const d = performance.now() - ts;
+      BG.est[label] = { v: Math.max(d, BG.est[label] ? BG.est[label].v * .85 : 0), t: performance.now() };
+      BG.since = performance.now();
+      if (w.gpu) { BG.gpuT = performance.now(); if (!r.done) g.naechster = r.value; break; }
+      if (r.done) { if (w.replan) { w.I.rgen = null; } if (!w.warm && !ausBild) wake(); } else g.naechster = r.value;       // in der Bildpause läuft die Schleife schon: wake() würde ein zweites Bild anfordern und die Zeitbasis verschieben
+    }
+    if (!ausBild) bgKick();
+  }
+  // Bildpause: nach jedem gezeichneten Bild bleibt von der Bildzeit (60 Hz: 16,7 ms) oft noch etwas übrig; diese Restzeit (abzüglich 3 ms Reserve) nutzt der Hintergrundaufbau für Schritte,
+  // die nach ihrer Messung hineinpassen. requestIdleCallback allein bekam während einer Bewegung kaum Zeit (Chrome vergibt Leerlauf nur nach Bildende bis zum nächsten Takt).
+  function bgBildpause(tBild) {
+    if (!BG.ab || document.hidden) return;
+    const rest = Math.min(16, 1000 / 60) - (performance.now() - tBild) - 3;
+    if (rest < 3) return;
+    const ende = performance.now() + rest;
+    bgRun({ timeRemaining: () => ende - performance.now(), didTimeout: false }, true);
+  }
+  function bgKick() {
+    if (BG.on || !BG.ab || document.hidden) return;
+    BG.on = true;
+    if (bgDringend()) setTimeout(() => bgRun(null), 0);
+    else if (window.requestIdleCallback) requestIdleCallback(bgRun, { timeout: 1000 });
+    else setTimeout(() => bgRun(null), 60);
+  }
 
   // Zeichnen mit Nachbearbeitung (FX): Stufe voll am Desktop, leicht (nur Tonemapping + SMAA) hochkant/Handy und bei Software-Rendering, aus per Hash fx=aus.
   // Gelingt der Aufbau nicht, wird ohne Nachbearbeitung gezeichnet (wie bisher).
@@ -3057,6 +3214,28 @@ export function seite(renderer, SEQ, opt = {}) {
     }
     renderer.toneMapping = THREE.NoToneMapping; renderer.setRenderTarget(null); renderer.render(scene, camera);
   }
+  // Schader vorab übersetzen: compileAsync stößt die Übersetzung an (KHR_parallel_shader_compile: der Treiber arbeitet parallel, der Hauptthread bleibt frei) und wird fertig, bevor man die
+  // Szene erreicht; ohne das stand beim ersten Zeichnen einer Szene (und der Eröffnung) ein Bild von mehreren hundert Millisekunden still. Die Programme hängen vom Renderziel ab
+  // (mit Nachbearbeitung zeichnet RenderPass in ein Renderziel), darum wird beim Anstoßen das der Nachbearbeitung gesetzt.
+  function ensurePost() {
+    if (post || fxFailed || fxMode() === "aus") return;
+    try { post = makePost(renderer, scene, camera, VW(), VH(), renderer.getPixelRatio()); }
+    catch (e) { console.error("Nachbearbeitung abgeschaltet:", e); fxFailed = true; post = null; renderer.setRenderTarget(null); }
+  }
+  function vorkompilieren(I) {
+    if (!renderer.compileAsync || fq.get("sync")) return Promise.resolve();
+    try {
+      ensurePost();
+      const cur = renderer.getRenderTarget();
+      renderer.setRenderTarget(post ? post.composer.readBuffer : null);
+      // Gruppe der Szene und ihre Fadenstücke (Bänder, Hülsen: eigene Netze im Raum, nicht in der Gruppe), Punkt und Ring
+      const ps = [renderer.compileAsync(I.group, camera, scene)];
+      for (const pc of pieces) if (pc.i === I.idx) { ps.push(renderer.compileAsync(pc.mesh, camera, scene)); for (const sl of pc.sleeves || []) ps.push(renderer.compileAsync(sl.mesh, camera, scene)); }
+      renderer.setRenderTarget(cur);
+      return Promise.all(ps).catch(() => {});
+    } catch (e) { return Promise.resolve(); }
+  }
+  let startOffen = false;                                          // erstes Bild erst, wenn die Schader der Eröffnung übersetzt sind (siehe unten, höchstens 2,5 s warten)
   let last = performance.now(), first = true;
   function frameStep(now) {
     const dtRoh = clamp((now - last) / 1000, 0, .25), dt = Math.min(.05, dtRoh); last = Math.max(last, now);        // rAF-Zeit kann vor dem letzten wake() liegen: nie rückwärts
@@ -3072,10 +3251,12 @@ export function seite(renderer, SEQ, opt = {}) {
       pVel = (pVel - SMOOTH_W * tm) * ex; p = clamp(target + (x + tm) * ex, 0, 1);
       if (Math.abs(target - p) < 1e-5 && Math.abs(pVel) < 1e-4) { p = target; pVel = 0; }
       const lim = VMAX * innerHeight / maxScroll() * dtRoh;   // echte Zeit: auch bei niedriger Bildrate gilt dasselbe Tempo
-      if (VMAX > 0 && !navFahrt && Math.abs(p - p0) > lim) { p = p0 + Math.sign(p - p0) * lim; pVel = (p - p0) / dt; }
+      if (VMAX > 0 && !navFahrt && dt > 0 && Math.abs(p - p0) > lim) { p = p0 + Math.sign(p - p0) * lim; pVel = (p - p0) / dt; }
       if (navFahrt && Math.abs(navZiel - p) < 1e-4) navFahrt = false;      // erst am Ziel (vorher: schon im ersten Bild, solange das weiche Scrollen noch nicht lief)
     }
+    { const pg = pGrenze(); if (p > pg) { p = pg; pVel = 0; } }                // Modul der nächsten Szene noch nicht da: Kamera hält an der Grenze
     const st = stateAt(p);
+    { const need = Math.max(st.i, stateAt(target).i); if (need !== BG.need || st.i !== BG.cur || st.kind !== BG.kind || (BG.q <= .3) !== (st.q <= .3)) { BG.need = need; BG.cur = st.i; BG.kind = st.kind; BG.q = st.q; if (BG.ab) bgKick(); } else BG.q = st.q; }
     magnetCamera(magA, st, dtRoh);
     hint && hint.classList.toggle("off", p > .004);
     document.body.classList.toggle("scrolled", scrollY > innerHeight * .6 || p > INST[0].body.p1 * .1);
@@ -3088,7 +3269,7 @@ export function seite(renderer, SEQ, opt = {}) {
     drawScene();
     if (first) dbg("erster Frame gezeichnet");
     if (first) {
-      first = false; opt.onFirstFrame && opt.onFirstFrame(); setTimeout(more, 250);
+      first = false; opt.onFirstFrame && opt.onFirstFrame(); setTimeout(() => { BG.ab = true; BG.since = performance.now(); bgKick(); }, 250);
       // Das HTML-Vorbild geht mit dem ersten 3D-Frame hart weg (kein Überblenden: sonst stünden Vorbild und Marke gleichzeitig im Bild); die Marke steht dann schon fertig
       const vb = document.querySelector(".vorbild"); if (vb) { vb.style.transition = "none"; vb.classList.add("weg"); }
     }
@@ -3122,20 +3303,37 @@ export function seite(renderer, SEQ, opt = {}) {
     try { frameStep(now); }
     catch (e) {
       console.error(e); frameErrors++; lastChange = now;
-      if (first) { first = false; try { opt.onFirstFrame && opt.onFirstFrame(); } catch (e3) { /* nichts */ } setTimeout(more, 250); }
+      if (first) { first = false; try { opt.onFirstFrame && opt.onFirstFrame(); } catch (e3) { /* nichts */ } setTimeout(() => { BG.ab = true; BG.since = performance.now(); bgKick(); }, 250); }
     }
     inFrame = false;
+    bgBildpause(now);
     rafId = requestAnimationFrame(frame);
   }
   // während eines Bildes (Eingabe aus frameStep, z. B. Schwung) nur als Änderung vermerken: kein zweites rAF, die Zeitbasis (last) bleibt
-  wake = () => { lastChange = performance.now(); if (!rafId && !inFrame && !document.hidden) { last = performance.now(); rafId = requestAnimationFrame(frame); } };
-  document.addEventListener("visibilitychange", () => { if (document.hidden) { if (rafId) cancelAnimationFrame(rafId); rafId = 0; } else wake(); });
+  wake = () => { lastChange = performance.now(); if (startOffen && !rafId && !inFrame && !document.hidden) { last = performance.now(); rafId = requestAnimationFrame(frame); } };
+  document.addEventListener("visibilitychange", () => { if (document.hidden) { if (rafId) cancelAnimationFrame(rafId); rafId = 0; } else { wake(); bgKick(); } });
   renderer.domElement.addEventListener("webglcontextrestored", () => wake());
-  wake();
+  // Start: Szene 0 in Häppchen bauen (Pausen für Klicks und Scrollen), ihre Texturen hochladen und die Schader übersetzen lassen, dann erst das erste Bild (höchstens 2,5 s auf den Treiber warten)
+  function startAufbau() {
+    return new Promise(fertig => {
+      const I = INST[0];
+      const g = I.built ? null : (I.gen || (I.gen = buildG(I)));
+      const weiter = () => {
+        const t0 = performance.now();
+        try { if (g) while (performance.now() - t0 < 20) { const r = g.next(); if (r.done) break; } } catch (e) { console.error("Aufbau Eröffnung:", e); document.documentElement.classList.add("nogl"); return fertig(); }
+        if (!I.built) return setTimeout(weiter, 0);
+        const w = warmG(I);
+        const warm = () => { const t1 = performance.now(); while (performance.now() - t1 < 20) { if (w.next().done) return Promise.race([vorkompilieren(I), new Promise(r => setTimeout(r, 2500))]).then(fertig); } setTimeout(warm, 0); };
+        warm();
+      };
+      weiter();
+    });
+  }
+  startAufbau().then(() => { INST[0].tStart = performance.now(); startOffen = true; wake(); });
 
   // Prüfhilfe (nur Entwurf): Zustände ohne Atem setzen, Lesestellen und Abschnitte als p
   const api = {
-    THREE, scene, camera, frameFrac, readingPose, stateAt, poseOf, bOf, ensure,
+    THREE, scene, camera, frameFrac, readingPose, stateAt, poseOf, bOf, ensure, zuSzene, bg: () => BG, renderer,
     labelAt: pp => { const st = stateAt(pp), I = INST[st.i]; if (st.kind === "b" && I.cfg.labels) { ensure(I.idx); let lb = I.cfg.label; for (const L of I.cfg.labels) { const ki = typeof L.ki === "function" ? L.ki(I.def) : L.ki, kk = I.def.keys[ki]; const an = kk && I.tl && I.tl.an.find(q => q.ki === ki); if (an && pp >= (I.body.v0 + an.h0) / TOTAL) lb = L.label; } return lb; } return I.cfg.label; },
     inst: () => INST, segs: () => SEGS, total: () => TOTAL, anchors: () => ANCH.map(a => ({ name: a.name, p: anchorP(a) })),
     setP(v) { jumpTo(v); },

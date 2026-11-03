@@ -64,7 +64,7 @@ try {
   await pg.addInitScript(INIT);
   let fehler; const fp = new Promise((_, rej) => { fehler = rej; });
   pg.on("pageerror", e => { console.log("pageerror", e.message); fehler(e); });
-  await pg.goto(`http://127.0.0.1:${PORT}/entwurf-2026-11/seite/index.html${HASH ? "#" + HASH : ""}`);
+  await pg.goto(`http://127.0.0.1:${PORT}/entwurf-2026-11/seite/index.html#${[HASH, "bau=sofort"].filter(Boolean).join("&")}`);   // bau=sofort: Szenen sofort bauen (sonst im Leerlauf nach und nach)
   await Promise.race([pg.waitForFunction(() => window.__seite && window.__seite.inst().every(I => I.built), null, { timeout: 240000 }), fp]);
   await pg.waitForTimeout(2500);
   ergebnis.renderer = await pg.evaluate(() => { const g = document.getElementById("stage").getContext("webgl2") || document.getElementById("stage").getContext("webgl"); const e = g && g.getExtension("WEBGL_debug_renderer_info"); return e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : "unbekannt"; });

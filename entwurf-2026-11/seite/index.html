@@ -30,16 +30,33 @@
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="favicon-16.png" sizes="16x16" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<!-- Module der 3D-Seite vorab holen (Importmap steht davor, damit "three" aufgelöst wird). Schrift der Marke N4 ohne preload: gemessen (Mobil-Emulation) verzögerte ein preload den ersten Paint, font-display: swap zeigt den Namen sofort -->
-<script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
-<link rel="modulepreload" href="./main.js" fetchpriority="low">
-<link rel="modulepreload" href="./vendor/three.module.js" fetchpriority="low">
-<link rel="modulepreload" href="./vendor/three.core.js" fetchpriority="low">
-<link rel="modulepreload" href="./kern.js" fetchpriority="low">
-<link rel="modulepreload" href="./falt.js" fetchpriority="low">
-<link rel="modulepreload" href="./fonts/schriften.js" fetchpriority="low">
-<link rel="modulepreload" href="./folge.js" fetchpriority="low">
-<link rel="modulepreload" href="./gerwing.js" fetchpriority="low">
+<!-- Module der 3D-Seite vorab holen (Importmap steht davor, damit "three" aufgelöst wird): genau die Module, die das erste 3D-Bild braucht (start.js mit Kern, three-Bündel, Eröffnung, Schibsted,
+     Kamera), sonst entdeckt der Browser sie erst Ebene für Ebene beim Auswerten. Die übrigen Szenen (gerwing.js usw.) lädt kern.js nach dem ersten Bild. Keine preload-Zeilen für Schriften:
+     gemessen (Mobil- und Desktop-Emulation, 03.11.2026) verschoben preload für Inter und JetBrains Mono den ersten Paint um rund 100 ms (FCP 110 auf 215 ms am Desktop); die Schriften der
+     Bildschirme holt kern.js nach dem Auswerten der Module. Auch für die Marke N4 gilt: ohne preload, font-display: swap zeigt den Namen sofort. Ein preload für das Portrait (as=fetch) ließ
+     das fetch() in jedem zehnten Lauf hängen. -->
+<script type="importmap">{ "imports": { "three": "./vendor/three.min.js" } }</script>
+<link rel="modulepreload" href="./main.js">
+<link rel="modulepreload" href="./start.js">
+<link rel="modulepreload" href="./vendor/three.min.js">
+<link rel="modulepreload" href="./kern.js">
+<link rel="modulepreload" href="./falt.js">
+<link rel="modulepreload" href="./folge.js">
+<link rel="modulepreload" href="./stationen.js">
+<link rel="modulepreload" href="./kamera/routen.js">
+<link rel="modulepreload" href="./mockup.js">
+<link rel="modulepreload" href="./tron.js">
+<link rel="modulepreload" href="./eroeffnung.js">
+<link rel="modulepreload" href="./wortmarke.js">
+<link rel="modulepreload" href="./schreibtisch.js">
+<link rel="modulepreload" href="./schirme.js">
+<link rel="modulepreload" href="./bildschirm.js">
+<link rel="modulepreload" href="./posteingang.js">
+<link rel="modulepreload" href="./webseite.js">
+<link rel="modulepreload" href="./haltepunkte/eroeffnung.js">
+<link rel="modulepreload" href="./kamera/eroeffnung.js">
+<link rel="modulepreload" href="./kamera/gerwing.js">
+<link rel="modulepreload" href="./fonts/schibsted.js">
 <style>
 @font-face { font-family: "Newsreader N4"; src: url("fonts/NewsreaderN4.woff2") format("woff2"); font-weight: 200 800; font-style: normal; font-display: swap; }
 @font-face { font-family: "Newsreader N4"; src: url("fonts/NewsreaderN4-Italic.woff2") format("woff2"); font-weight: 200 800; font-style: italic; font-display: swap; }
@@ -326,7 +343,62 @@ main.sr:focus { outline: none; }
   <p><span>LinkedIn</span><a href="https://www.linkedin.com/in/andersen-erik/" target="_blank" rel="noopener">andersen-erik</a></p>
 </div>
 <div class="vorbild" aria-hidden="true"><span class="n4"><span class="zl">Jan-Erik </span><span class="zl"><i>Andersen</i><span class="dot"></span></span></span><p><span>Webentwicklung</span><span class="sep"> · </span><span>Raum Plau am See · remote</span></p></div>
-<script src="./vorbild.js"></script>
+<script>
+// Das HTML-Vorbild (Name und Unterzeile) gehört nur zum Startbild: Bei Einstieg mitten auf der Seite (Anker #p/#s oder
+// wiederhergestellte Scrollposition) sofort weg, noch bevor three.js geladen ist. Klassisches Skript, läuft synchron.
+(function () {
+  var v = document.querySelector(".vorbild"); if (!v) return;
+  var h = new URLSearchParams(location.hash.slice(1));
+  function mitten() { return (h.has("p") && +h.get("p") > .004) || h.has("s") || scrollY > innerHeight * .1; }
+  // Schriftgröße des Namens im Breitbild so, dass sie dem 3D-Startbild (eroeffnung.js, startD()) gleicht: Name höchstens 1000 px und 70 % der Breite,
+  // dazu die Perspektive der Lettern (gerechnet an 1024 × 768 bis 3440 × 1440, Abweichung unter 0,1 px); Schrift höchstens 15,87 % der Höhe.
+  // Am Handy (Hochformat) setzt index.html 17vw.
+  function groesse() {
+    var W = innerWidth, H = innerHeight;
+    if (W < H) { v.style.removeProperty("--vf"); return; }
+    var Wn = Math.min(.7 * W, 1000);
+    // 0,9817: gemessen (1440 × 900 und 2560 × 1440): die 3D-Marke steht um diesen Faktor kleiner als die Rechnung; so deckt das Vorbild die Marke bis auf 1 px
+    v.style.setProperty("--vf", (Math.min(1 / (7.389 / Wn + .3 / H), .1587 * H) * .9817).toFixed(2) + "px");
+  }
+  // am Handy gehört die Unterzeile (Ortszeile) nicht zum Startbild: beim Laden steht nur der Name, die Ortszeile kommt mit dem Scrollen auf dem Podest
+  var pz = v.querySelector("p"); if (pz) pz.style.display = "none";
+  groesse(); addEventListener("resize", groesse);
+  if (mitten()) v.classList.add("weg");
+  else addEventListener("load", function () { if (mitten()) v.classList.add("weg"); }, { once: true });
+})();
+</script>
+<script>
+// Kopfzeile und Kontaktblatt laufen sofort, unabhängig vom Laden der 3D-Ansicht (main.js): Menüpunkt „Kontakt“ öffnet ein kleines Blatt (Dialog) mit Mail, Telefon und LinkedIn. Beim Öffnen
+// springt der Fokus auf den ersten Link, Tab bleibt im Blatt, Esc schließt und gibt den Fokus an den Menüpunkt zurück; Klick daneben oder erneut auf den Menüpunkt schließt ebenfalls.
+// Sprunglink: setzt den Fokus in den Seitentext (ohne die Adresse zu ändern, damit die Kamera nicht reagiert). Ein Klick auf „Projekte“ oder „Leistungen“, bevor die 3D-Ansicht bereit ist,
+// wird gemerkt (window.__vorab); main.js fährt dann nach dem Start dorthin.
+(function () {
+  var knopf = document.getElementById("kontaktknopf"), blatt = document.getElementById("kontaktblatt");
+  if (knopf && blatt) {
+    var setze = function (auf) { blatt.hidden = !auf; knopf.setAttribute("aria-expanded", String(auf)); };
+    var links = function () { return Array.prototype.slice.call(blatt.querySelectorAll("a[href]")); };
+    knopf.addEventListener("click", function (ev) { ev.stopPropagation(); var auf = blatt.hidden; setze(auf); if (auf) { var l = links()[0]; if (l) l.focus(); } });
+    document.addEventListener("click", function (ev) { if (!blatt.hidden && !blatt.contains(ev.target)) setze(false); });
+    document.addEventListener("keydown", function (ev) {
+      if (blatt.hidden) return;
+      if (ev.key === "Escape") { setze(false); knopf.focus(); return; }
+      if (ev.key !== "Tab") return;
+      var l = links(); if (!l.length) return;
+      var erster = l[0], letzter = l[l.length - 1];
+      if (ev.shiftKey && document.activeElement === erster) { ev.preventDefault(); letzter.focus(); }
+      else if (!ev.shiftKey && document.activeElement === letzter) { ev.preventDefault(); erster.focus(); }
+      else if (!blatt.contains(document.activeElement)) { ev.preventDefault(); (ev.shiftKey ? letzter : erster).focus(); }
+    });
+  }
+  var skip = document.querySelector(".skip"), inhalt = document.getElementById("inhalt");
+  if (skip && inhalt) skip.addEventListener("click", function (ev) { ev.preventDefault(); inhalt.focus(); });
+  document.addEventListener("click", function (ev) {
+    if (window.__bereit || document.documentElement.classList.contains("nogl")) return;
+    var l = ev.target.closest && ev.target.closest("[data-scene]"); if (!l) return;
+    ev.preventDefault(); window.__vorab = l.getAttribute("data-scene");
+  });
+})();
+</script>
 <main class="sr" id="inhalt" tabindex="-1">
   <section id="start">
     <h1>Jan-Erik <i>Andersen</i></h1>
