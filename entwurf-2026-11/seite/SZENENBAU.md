@@ -137,7 +137,8 @@ Diese Stellen müssen für eine zweite Szene mit Haltepunkten verallgemeinert we
 2. `haltepunkte-pruefen.mjs alle`: ohne Befund in allen fünf Fenstergrößen. Geprüft werden: Motiv im Bild mit Sicherheitsrand, Punkt im Bild (steckt er im Gerät: Zeiger bzw. Stecker im Bild), kleinste Schrift auf den Bildschirmen ≥ 15 px, Sehstrahlen gegen die Bauteile.
 3. `bewegung-messen.mjs d` und `n` im echten Browser mit Grafikkarte: 60 fps in allen Fahrten, kein Bild über 33 ms (Eröffnung: kein Bild über 20 ms), Ruck je Fahrt vor und nach der Änderung vergleichbar (für „vorher“ einen früheren Stand mit `--root` ausliefern), Reaktion aufs Scrollen.
 4. Kontaktbilder je Haltepunkt selbst ansehen (Breitbild und hochkant); Zahlen ersetzen das Bild nicht. Erzeugen mit `haltepunkte-film.mjs`.
-5. Doku nachziehen: Rezept-Kommentar, `werkzeug/README.md`, `DREHBUCH.md` (Messwerte, Datum), diese Datei.
+5. Laden und Leistung (Abschnitt 8): Fingerabdruck byte-gleich zum Stand vor der Änderung, Ladekennzahlen Handy und Desktop nicht schlechter als die Referenz, Einstieg per `#s=<szene>` fehlerfrei.
+6. Doku nachziehen: Rezept-Kommentar, `werkzeug/README.md`, `DREHBUCH.md` (Messwerte, Datum), diese Datei.
 
 **Referenzwerte der Eröffnung** (`DREHBUCH.md`, 03. und 04.11.2026; Messung `bewegung-messen.mjs`, echter Browser mit Grafikkarte, 60 Hz):
 
@@ -178,3 +179,43 @@ Alle im Bestand belegt, Quelle in Klammern.
 - Keine Pakete ins System-Python installieren; eigenes venv unter `tmp/<eigener-Unterordner>/`.
 - Blender nur über `D:/Tools/blender/blender.cmd` (höchstens 75 % Auslastung; nie `blender.exe` direkt).
 - Wegwerfdateien (Skripte, Screenshots, Logs) nur unter `tmp/<eigener-Unterordner>/` (git-ignoriert). Prüfausgaben unter `_pruefung/` sind Prüfmaterial und werden nicht committet.
+
+## 8. Laden und Leistung: die Seite ist eine Website, kein Spiel
+
+Erik, 03.11.2026: „wir reden hier immernoch über ne website, kein spiel. die muss alles erfüllen was eine gute website können muss.“ Daraus folgen für jede Szene dieselben Pflichten wie für die Eröffnung. Technik im Einzelnen: `werkzeug/README.md`, Abschnitt „Laden und Leistung“.
+
+### Grundsätze
+
+1. **Der Name ist das LCP-Element und kommt als HTML.** Das Startbild steht als HTML-Vorbild (Inline-Skript in `index.html`) sofort da; die 3D-Ansicht (`start.js`) wird erst nach dem ersten Bild geladen (`main.js`). Grund: Das Auswerten von three und Kern kostete vor dem ersten Bild 150 ms am Desktop und über 600 ms am Handy.
+2. **Vorab nur, was das erste 3D-Bild braucht.** `modulepreload` nur für die Module der Eröffnung; alle anderen Szenen kommen per `import()` aus `folge.js` (`ladeSzene`), die nächsten zwei voraus. Eine neue Szene wird dort eingetragen, nie statisch importiert.
+3. **Bauen in Schritten zwischen den Bildern.** Aufbau, Planung und Wegrechnung laufen als Generatoren in `bgRun` mit Zeitbudget; schwere Schritte (über 18 ms) nur, wenn die Seite 400 ms ruhig steht. Erreicht jemand eine noch nicht gebaute Szene, hält die Kamera an der Grenze (`pGrenze`) und es wird dringend gebaut. Wer ein Szenenmodul schreibt, hält einzelne Schritte klein: Ein Modul, das am Stück 26 ms rechnet, lässt sich vom Kern nicht teilen und wird am Handy zum Hänger.
+4. **Texturen und Shader nicht in einer Fahrt.** Texturen der nächsten Szenen erst hochladen, wenn die Seite 1,5 s ruhig steht; Shader nach jedem Szenenbau mit `compileAsync` vorübersetzen. In der Eröffnung selbst wird nichts vorab hochgeladen (das gab dort Bilder von 50 bis 180 ms).
+5. **Direkteinstieg funktioniert immer.** `#s=<szene>` lädt alle Module bis zu dieser Szene vor dem Start, `#p=` und eine gemerkte Scrollposition alle. Klicks auf Menüpunkte vor der Bereitschaft werden gemerkt und danach ausgeführt.
+6. **Gebaute Dateien liegen im Repo, das Werkzeug dafür auch.** `vendor/three.min.js` (three plus Nachbearbeitung, tree-shaken, 624 KB statt 2,1 MB) entsteht aus `vendor/three-eintrag.js` mit esbuild; der Befehl steht im Kopf der Datei. Braucht eine Szene einen three-Namen, der dort fehlt, ist er zur Laufzeit `undefined`: in `three-eintrag.js` ergänzen und neu bauen. Schriften kürzt `werkzeug/schriften-bauen.py` auf die gebrauchten Zeichen; die N4-Schriften und Inter bleiben ungekürzt, weil gekürzte Fassungen Kamera und Weg um bis zu 0,03 Einheiten verschoben.
+7. **Keine Optimierung ändert das Bild.** Prüfstein ist der Fingerabdruck (Kameraort und -ziel, Punktposition an 201 Stellen, Wege und Anker): vorher und nachher byte-gleich in Breitbild und hochkant.
+
+### Vorgehen bei einer Leistungsänderung
+
+1. Vorher messen, bevor etwas geändert wird, und den Stand als Schnappschuss sichern (`--root` auf eine Kopie), damit „vorher“ und „nachher“ unmittelbar nacheinander unter denselben Bedingungen laufen.
+2. Messen mit Playwright, CDP und PerformanceObserver (Lighthouse war nicht freigegeben): Handy 390×844, Pixelratio 3, 4× CPU, 1,6 MBit/s, 150 ms RTT; Desktop 1440×900, 10 MBit/s, 40 ms RTT; je drei Läufe, Median. Gemessen werden FCP, LCP, CLS, erstes 3D-Bild, Speed Index, Gesamtblockzeit, längste Aufgabe, Eingabeverzögerung bei Klickproben, Bytes und Anfragen bis zum ersten Bild und gesamt, Zeit bis alle Szenen gebaut sind; dazu Hänger beim Erreichen einer Szene und beim Scrollen während des Hintergrundaufbaus.
+3. Ändern, Fingerabdruck vergleichen, alle Prüfungen aus Abschnitt 5 laufen lassen, nachher messen.
+4. Ehrlich benennen: Das sind Lab-Werte aus Emulation, keine Felddaten. Echte Geräte, Safari, Firefox und HTTP/2 sind damit nicht geprüft.
+
+### Referenzwerte (03.11.2026, Lab, Median)
+
+| Kennzahl | Desktop vorher | Desktop nachher | Handy vorher | Handy nachher |
+|---|---|---|---|---|
+| LCP (ms) | 100 | 96 | 328 | 300 |
+| CLS | 0,0065 | 0,0026 | 0,0032 | 0,0032 |
+| Erstes 3D-Bild (ms) | 2827 | 1461 | 15173 | 5931 |
+| Gesamtblockzeit, erste 20 s (ms) | 4203 | 95 | 7660 | 2848 |
+| Längste Aufgabe (ms) | 2173 | 105 | 6690 | 518 |
+| Eingabeverzögerung max. (ms) | 2030 | 24 | 6510 | 163 |
+| Bytes bis zum ersten Bild (KB) | 2325 | 802 | 2325 | 802 |
+| Alle Szenen gebaut (s) | 8,1 | 8,9 | 33,9 | 19,9 |
+
+### Offen
+
+- **Hänger beim Nachbauen am Handy:** Beim Scrollen während des Hintergrundaufbaus bleiben auf dem emulierten Handy Bilder bis 167 ms (vorher 983 ms), am Desktop bis 117 ms (vorher 633 ms). Die Ursache sind Szenenmodule, die am Stück rechnen. Das wird beim Umbau jeder Szene mit erledigt (Grundsatz 3).
+- **Erstes 3D-Bild am Handy rund 5,9 s:** Es hängt am Netz, rund 800 KB vor dem ersten Bild. Weiter ginge es nur, wenn Inter, JetBrains Mono und das Portrait erst danach kommen; dafür müssten die Bildschirmtexturen nachgezeichnet werden.
+- **Direkteinstieg in alte Szenen:** Ohne gebaute Nachbarn sieht etwa Gerwing blass aus. Das war schon vor der Änderung so und verschwindet mit dem Umbau auf Haltepunkte.
