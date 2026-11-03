@@ -90,7 +90,7 @@ export function schirme(K, o) {
     const e = m2 === 2 ? 1 : Math.max(0, m2), sc = WZ.scrollMax * teil(e, .1, .65), k = WZ.karte[1];
     const auf = mix(WZ.knopf, Mi, teil(e, 0, .12)), ziel = { x: k.x, y: k.y - WZ.scrollMax };
     z.scroll = sc; z.cur = { ...mix(auf, ziel, teil(e, .68, .95)), o: 1, klick: 0 }; z.hover = e > .9 ? "karte:1" : null;
-    if (m2 === 2) { z.cur = { ...mix(ziel, ein, teil(u, 0, .85)), o: u >= 1 ? 0 : 1 - teil(u, .75, 1), klick: 0 }; z.hover = u > .15 ? null : "karte:1"; }
+    if (m2 === 2) { z.cur = { ...mix(ziel, ein, teil(u, 0, .85)), o: u >= 1 ? 0 : 1 - teil(u, .75, 1), klick: 0 }; z.hover = "karte:1"; }      // Hover bleibt beim Hinausfahren: ein Wechsel hier zöge die Textur mitten in der Fahrt neu (ein Bild mit 33 ms)
     return z;
   };
   const monSicht = () => {
@@ -104,5 +104,6 @@ export function schirme(K, o) {
   let MS = null;
   if (o.mon) MS = bildschirm(K, { name: "website", W: WS.W, H: WS.H, w: o.mon.w, h: o.mon.h, layout: z => webseiteLayout(z, fmt), zustand: monZ, sicht: monSicht,
     aufsetzen: pr => K.onPanel(o.mon.nd, pr, o.mon.u, o.mon.v, -1, null, .02) });
+  if (typeof window !== "undefined") window.__schirme = { TS, MS };                     // Prüfhilfe
   return { TS, MS };
 }

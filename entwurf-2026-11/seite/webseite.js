@@ -33,7 +33,7 @@ function geo(fmt) {
   } else {
     g.kopf = 64; g.x0 = 300; g.b = 400;
     g.burger = { x: 668, y: 31 };
-    g.ort = { x: 338, y: 106, dx: 324, dy: 100 }; g.ortZ = umbrechen(ORT, 18, 400, "mono", 342, .06); g.ortLH = 26;
+    g.ort = { x: 338, y: 106, dx: 324, dy: 100 }; g.ortZ = umbrechen(ORT, 20, 400, "mono", 342, .06); g.ortLH = 28;
     const oe = g.ort.y + (g.ortZ.length - 1) * g.ortLH;
     g.kern = umbrechen(TEXTE.kern, 30, 600, "inter", 360, -.015); g.kernX = 320; g.kernY = oe + 54; g.kernLH = 38;
     const lb = g.kernY + (g.kern.length - 1) * g.kernLH;
@@ -61,17 +61,17 @@ export function webseiteLayout(z, fmt = "d") {
   if (!d) els.push({ t: "r", x: g.x0, y: 0, w: g.b, h: g.H, f: WEISS });
   // Hero
   kids.push({ t: "k", x: g.ort.dx, y: g.ort.dy, r: 4, f: AKZ });
-  (d ? [ORT] : g.ortZ).forEach((s, i) => kids.push(tx(g.ort.x, g.ort.y + i * (g.ortLH || 0), d ? 16 : 18, 400, GRAU, s, { ff: "mono", tr: d ? .12 : .06 })));
+  (d ? [ORT] : g.ortZ).forEach((s, i) => kids.push(tx(g.ort.x, g.ort.y + i * (g.ortLH || 0), d ? 16 : 20, 400, GRAU, s, { ff: "mono", tr: d ? .12 : .06 })));
   const kz = d ? 38 : 30;
   g.kern.forEach((s, i) => kids.push(tx(g.kernX, g.kernY + i * g.kernLH, kz, 600, TEXT, s, { tr: d ? -.02 : -.015 })));
-  knopf(kids, g.kn, "Erstgespräch vereinbaren", d ? 18 : 19, hv === "knopf");
+  knopf(kids, g.kn, "Erstgespräch vereinbaren", d ? 18 : 20, hv === "knopf");
   // Porträtkarte
   const p = g.pk;
   kids.push({ t: "r", x: p.x, y: p.y, w: p.w, h: p.h, f: WEISS, s: LINIE, sw: 1, r: 14 });
   const bw = p.w - 32, bh = d ? 290 : 300;
   kids.push({ t: "i", x: p.x + 16, y: p.y + 16, w: bw, h: bh, r: 8, src: "bilder/portrait.webp" });
   kids.push(tx(p.x + 16, p.y + 16 + bh + (d ? 34 : 36), d ? 20 : 22, 600, TEXT, "Jan-Erik Andersen"));
-  kids.push(tx(p.x + 16, p.y + 16 + bh + (d ? 62 : 66), d ? 16 : 18, 400, GRAU, "Webentwickler & Berater", { ff: "mono", tr: .02 }));
+  kids.push(tx(p.x + 16, p.y + 16 + bh + (d ? 62 : 68), d ? 16 : 20, 400, GRAU, "Webentwickler & Berater", { ff: "mono", tr: .02 }));
   // Band mit drei Karten
   kids.push({ t: "r", x: g.x0, y: g.band, w: g.b, h: g.ende - g.band, f: BAND });
   kids.push({ t: "r", x: g.x0, y: g.band, w: g.b, h: 1, f: LINIE });

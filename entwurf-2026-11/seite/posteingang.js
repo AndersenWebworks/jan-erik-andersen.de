@@ -4,7 +4,7 @@
 import { breite, umbrechen } from "./bildschirm.js";
 
 // hochkant (03.11.2026): kleinere Entwurfsfläche bei gleicher Schrift = größere Schrift im Bild (gemessen ≥ 15 px bei 390 × 844)
-export const POST = { d: { W: 600, H: 436 }, n: { W: 260, H: 272 } };
+export const POST = { d: { W: 600, H: 436 }, n: { W: 250, H: 262 } };
 const TEXT = "#1a1a18", GRAU = "#66645e", GRAU2 = "#7a7972", LINIE = "#e2e1da", AKZ = "#a83a3a", ROT = "#d40235", WEISS = "#ffffff", PAPIER = "#f7f6f2", HOVER = "#efeee8";
 const MAIL = [
   { von: "Agentur", satz: "Agenturen holen mich als Entwickler ins Projekt." },
@@ -21,7 +21,7 @@ function vorschau(satz, z, b) {
 }
 const geo = {
   d: { kopf: 56, liste: 250, zeile: 126 },       // Kopfhöhe, Breite der Liste, Höhe einer Zeile
-  n: { kopf: 38, liste: 260, zeile: 33 }
+  n: { kopf: 38, liste: 250, zeile: 33 }
 };
 
 export function posteingangLayout(z, fmt = "d") {

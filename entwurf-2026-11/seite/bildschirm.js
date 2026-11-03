@@ -50,6 +50,17 @@ export function umbrechen(text, z, wt, ff, b, tr = 0) {
 
 // ---------- Bilder ----------
 const bilder = new Map(); let bildStand = 0; const NACHLADEN = new Set();
+let TON = [1, 1, 1];
+// Farbe mal TON (#rgb, #rrggbb, rgb(), rgba()); anderes bleibt
+function tonen(c) {
+  if (!c || c === "none" || TON[0] === 1 && TON[1] === 1 && TON[2] === 1) return c;
+  let r, g, b, a = 1, m;
+  if ((m = /^#([0-9a-f]{3})$/i.exec(c))) [r, g, b] = [...m[1]].map(h => parseInt(h + h, 16));
+  else if ((m = /^#([0-9a-f]{6})$/i.exec(c))) [r, g, b] = [0, 2, 4].map(i => parseInt(m[1].slice(i, i + 2), 16));
+  else if ((m = /^rgba?\(([^)]+)\)$/i.exec(c))) { const q = m[1].split(",").map(Number); [r, g, b] = q; if (q.length > 3) a = q[3]; }
+  else return c;
+  return `rgba(${Math.round(r * TON[0])},${Math.round(g * TON[1])},${Math.round(b * TON[2])},${a})`;
+}
 function bild(src) {
   let im = bilder.get(src);
   // geladen: alle Bildschirme sofort neu zeichnen und hochladen (sonst geschähe das erst im ersten Bild nach dem nächsten Scrollen, ein Bild mit 33 ms)
@@ -110,16 +121,16 @@ function fuellen(n, e) {
   if (t !== "cur") st(n, "opacity", e.o !== undefined ? e.o : 1);
   if (t === "r") {
     st(n, "left", e.x, "px"); st(n, "top", e.y, "px"); st(n, "width", e.w, "px"); st(n, "height", e.h, "px");
-    st(n, "background", e.f || "none"); st(n, "borderRadius", e.r || 0, "px");
-    st(n, "border", e.s ? `${e.sw || 1}px solid ${e.s}` : "none");
+    st(n, "background", tonen(e.f) || "none"); st(n, "borderRadius", e.r || 0, "px");
+    st(n, "border", e.s ? `${e.sw || 1}px solid ${tonen(e.s)}` : "none");
   } else if (t === "x") {
     const m = metrik(e.z, e.wt, e.ff), tr = e.tr || 0, w = breite(e.s, e.z, e.wt, e.ff, tr);
     st(n, "left", e.al === "r" ? e.x - w : e.al === "c" ? e.x - w / 2 : e.x, "px"); st(n, "top", e.y - m.a, "px");
     st(n, "fontFamily", FAM[e.ff] || FAM.inter); st(n, "fontWeight", e.wt); st(n, "fontSize", e.z, "px"); st(n, "lineHeight", m.a + m.d, "px");
-    st(n, "letterSpacing", tr, "em"); st(n, "color", e.c);
+    st(n, "letterSpacing", tr, "em"); st(n, "color", tonen(e.c));
     if (n._c.s !== e.s) { n._c.s = e.s; n.firstChild.nodeValue = e.s; }
   } else if (t === "k") {
-    st(n, "left", e.x - e.r, "px"); st(n, "top", e.y - e.r, "px"); st(n, "width", 2 * e.r, "px"); st(n, "height", 2 * e.r, "px"); st(n, "background", e.f);
+    st(n, "left", e.x - e.r, "px"); st(n, "top", e.y - e.r, "px"); st(n, "width", 2 * e.r, "px"); st(n, "height", 2 * e.r, "px"); st(n, "background", tonen(e.f));
   } else if (t === "i") {
     st(n, "left", e.x, "px"); st(n, "top", e.y, "px"); st(n, "width", e.w, "px"); st(n, "height", e.h, "px"); st(n, "borderRadius", e.r || 0, "px");
     st(n, "backgroundImage", `url("${new URL(e.src, BASE).href}")`); st(n, "backgroundSize", "cover"); st(n, "backgroundPosition", "50% 20%");
@@ -158,16 +169,25 @@ function wurzel() {
 
 export function bildschirm(K, cfg) {
   const { THREE } = K, W = cfg.W, H = cfg.H, tex = cfg.textur || 2, w = cfg.w, h = cfg.h;
-  const draw = (x, wpx, hpx) => { x.save(); x.scale(wpx / W, hpx / H); malen(x, cfg.layout(cfg.zustand())); x.restore(); };
+  // Textur ohne Mauszeiger: er lebt nur im HTML (sonst bliebe beim Ausblenden ein alter Zeiger in der Textur stehen)
+  const draw = (x, wpx, hpx) => { x.save(); x.scale(wpx / W, hpx / H); malen(x, cfg.layout(cfg.zustand()).filter(e => e.t !== "cur")); x.restore(); };
   const schluessel = () => { const z = { ...cfg.zustand() }; delete z.cur; return JSON.stringify(z); };
   vorladen(cfg.layout(cfg.zustand()));
   let texKey = "", bStand = bildStand;
   const pr = K.decal(W * tex, H * tex, (x, a, b) => { texKey = schluessel(); bStand = bildStand; draw(x, a, b); }, w, h, 0);
   cfg.aufsetzen(pr);
+  // vor dem Druck des Geräts (Rahmen, helle Fläche) zeichnen: beide sind durchsichtig ohne Tiefe, sonst entscheidet die Sortierung nach Abstand, und die leere Fläche deckt den Inhalt
+  pr.mesh.renderOrder = 3;
   const root = wurzel(), cam = root.firstChild;
   const el = document.createElement("div"); el.dataset.name = cfg.name || "";
   Object.assign(el.style, { position: "absolute", left: "0", top: "0", width: W + "px", height: H + "px", overflow: "hidden", transformOrigin: "0 0", display: "none", userSelect: "none" });
   cam.appendChild(el);
+  // Abgleich mit der Nachbearbeitung des 3D-Bildes (Tonemapping, kühle Abstimmung): Weiß kommt dort als #f4f5f8 (Breitbild) bzw. #f5f5f5 (hochkant, leichte Stufe) an
+  // (gemessen 03.11.2026). Die Farben des HTML werden damit multipliziert (tonen), damit Textur und HTML beim Überblenden gleich hell sind. Keine Mischfläche darüber:
+  // mix-blend-mode kostete beim Ausblenden ein Bild von 33 ms.
+  TON = (cfg.ton || (K.narrow ? [245, 245, 245] : [244, 245, 248])).map(v => v / 255);
+  const inhalt = document.createElement("div"); Object.assign(inhalt.style, { position: "absolute", left: "0", top: "0", width: "100%", height: "100%" });
+  el.appendChild(inhalt);
   let op = 0, t0 = performance.now(), inhaltKey = "", matKey = "", letzterKey = "", keySeit = 0;
   const S = new THREE.Matrix4().makeScale(w / W, -h / H, 1), T = new THREE.Matrix4().makeTranslation(-W / 2, -H / 2, 0);
   const M = new THREE.Matrix4(), V = new THREE.Matrix4(), v = new THREE.Vector3();
@@ -186,11 +206,11 @@ export function bildschirm(K, cfg) {
     if (sichtbar === false) { st(el, "display", "none"); return; }                 // Szene gerade nicht sichtbar: kein DOM-Update
     const ziel = Math.max(0, Math.min(1, cfg.sicht())), d = 4 * dt;                 // höchstens 1 je 0,25 s
     op += Math.max(-d, Math.min(d, ziel - op));
-    // Textur nachziehen: sichtbar (Deckkraft < 1) sofort; unter dem HTML erst, wenn der Zustand 0,3 s steht (Ruhe am Haltepunkt), und dann gleich hochladen (initTexture):
+    // Textur nachziehen: sichtbar (Deckkraft < 1) sofort; unter dem HTML erst, wenn der Zustand 50 ms steht (Ende des Ereignisses am Haltepunkt), und dann gleich hochladen (initTexture):
     // so liegt die passende Textur schon bereit, wenn das HTML bei der Abfahrt ausblendet, und das Hochladen fällt nicht in die Fahrt (sonst ein Bild mit 33 ms)
     const sk = schluessel(); if (sk !== letzterKey) { letzterKey = sk; keySeit = jetzt; }
     if (bStand !== bildStand || (op < 1 && sk !== texKey)) zeichne();
-    else if (sk !== texKey && jetzt - keySeit > 300) { zeichne(); if (K.renderer && K.renderer.initTexture) K.renderer.initTexture(pr.map); }
+    else if (sk !== texKey && jetzt - keySeit > 50) { zeichne(); if (K.renderer && K.renderer.initTexture) K.renderer.initTexture(pr.map); }
     if (op <= 0) { st(el, "display", "none"); return; }
     // Wurzel an das WebGL-Canvas legen
     const cs = K.canvas.getBoundingClientRect(), cw = cs.width, ch = cs.height, cmr = K.camera;
@@ -209,7 +229,7 @@ export function bildschirm(K, cfg) {
     st(el, "transform", `matrix3d(${M.elements.map(EPS).join(",")})`); st(el, "opacity", op); st(el, "display", "block");
     // Inhalt: nur neu abgleichen, wenn sich Zustand (mit Cursor), Schriften oder Bilder geändert haben
     const z = cfg.zustand(), ik = JSON.stringify(z) + "|" + document.fonts.status + document.fonts.size + "|" + bildStand;
-    if (ik !== inhaltKey) { inhaltKey = ik; abgleich(el, cfg.layout(z)); }
+    if (ik !== inhaltKey) { inhaltKey = ik; abgleich(inhalt, cfg.layout(z)); }
   });
   return { pr, el, zeichne, get deckkraft() { return op; } };
 }

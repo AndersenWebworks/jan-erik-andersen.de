@@ -53,6 +53,27 @@ Alle Einzelszenen aus `entwurf-2026-11/*/` laufen hier auf einer gemeinsamen Kam
 - Die Eröffnung läuft über sechs Haltepunkte (Start, Kern, Bau, Tisch, Tablett, Schluss) mit fester Kamerastellung je Format, einer Szenenuhr mit fester Fahrzeit und weichem Magnet (20 %); Ereignisse laufen bei Ankunft. Aufbau, Bedienung und Schalter (`#magnet=aus` für die alte Schiene): `werkzeug/README.md`, Abschnitt Haltepunkte. Prüfung: `werkzeug/haltepunkte-pruefen.mjs`, Filmchen unter `_pruefung/haltepunkte-eroeffnung/`.
 - Nebenbei behoben: Die Marken des Punktes (`dotStart.marks`) zeigten nach dem Abrunden der Ecken (`rundeEcken`) auf falsche Punkte; der Punkt blieb an der Podestkante stehen. Seitdem läuft er wieder vom Schlusspunkt über die Podestkante, vor dem Tisch nach links, auf die Platte zum Tablett und später das Kabel hinunter zum Statuspunkt. Dadurch verschiebt sich der Zeitplan der Eröffnung (Tablett-Halt jetzt bei rund 504 bis 557 vh statt 339 bis 392).
 
+### Eröffnung fertig nach Eriks Drehbuch (03.11.2026, gilt vor allen älteren Angaben zur Eröffnung)
+
+Die Eröffnung ist das Muster für die übrigen Szenen. Zehn Haltepunkte mit fester Kamerastellung je Format (Rezept `werkzeug/haltepunkte/eroeffnung.mjs`), Ereignisse erst bei Ankunft, natives Scrollen mit weichem Magnet (20 %), die Uhr läuft bis zum Szenenende (kein Rest auf der alten Schiene; am Ende übernimmt die Schiene ohne Sprung).
+
+1. **start**: Wortmarke (deckt das HTML-Vorbild). **kern**: Podest mit Name, Unterzeile und Kernsatz.
+2. **bau**: Der Tisch baut sich auf (Platte, Beine, Monitor, Rechner, Kabel, Tablett, Tasse, Pflanze, Lampe); am Ende erscheint der Punkt am Statuspunkt des Rechners.
+3. Fahrt zum **tablett1**: Der Punkt läuft mit der Linie im Tron-Raster hinunter, am Boden vor dem Tisch nach links, klettert am linken Vorderbein und läuft auf der Platte zum Tablett.
+4. **tablett1 bis 3**: Am Gehäuserand endet die Linie wie ein Stecker, der Punkt taucht ein und ist im Display ein roter Mauszeiger, ohne Linie. Das Tablett ist ein Display-Tablet mit dem Posteingang: drei Nachrichten von einer Agentur, einem Unternehmen und einem Team; der Zeiger öffnet sie nacheinander (je ein Haltepunkt), jede zeigt einen der drei Sätze („Agenturen holen mich als Entwickler ins Projekt.“, „Unternehmen arbeiten direkt mit mir.“, „Auf Wunsch arbeite ich auch befristet im Team mit.“). Ersetzt das Schreiben mit Stift (Stift und Sätze auf dem Tablett entfallen).
+5. Fahrt zum **monitor**: Austritt am selben Rand, die Linie läuft um die Tastatur zum Fuß des Monitors, der Punkt steckt ein und wird dort Zeiger.
+6. **monitor, monitor2**: Die Kamera fährt so nah, dass die Website lesbar ist (hochkant: die Mobilfassung in einem Fenster in der Mitte des Monitors). Der Zeiger geht über das Menü und den Knopf, dann scrollt die Seite zu den drei Karten, die zweite reagiert auf den Zeiger.
+7. Fahrt zum **rechner**: Austritt hinten am Hals; die Linie folgt dem neu verlegten Kabel (nach hinten, über die Tischkante hinunter, am Boden nach rechts und nach vorn, seitlich in den Rechner), sie liegt genau darauf. Der Statuspunkt blinkt dreimal.
+8. Fahrt zum **ausgang**: Hinten aus dem Rechner als Datenimpuls (die Scheibe streckt sich in Laufrichtung) zum Ausgang der Insel; dort schließt der Fluss zur nächsten Szene an (Stellung der Schiene).
+
+Bildschirme: Am Haltepunkt liegt der Inhalt von Tablett und Monitor als echtes HTML exakt auf der Fläche (scharf, echter Text), unterwegs eine Textur mit demselben Bild; Übergang ohne sichtbaren Sprung (Deckung unter 0,02 px, Farben an die Nachbearbeitung angeglichen). Kleinste Schrift am Haltepunkt (gemessen): Breitbild 15,1 bis 22,1 px je nach Fenster, hochkant 15,7 px (Tablett) bzw. über 15 px (Monitor). Anleitung: `werkzeug/README.md`, Abschnitte Haltepunkte, Bildschirme, Linie.
+
+Linie nach dem Tron-Prinzip (Erik, 03.11.2026): nur achsparallele Geraden und Viertelkreise mit festem Radius, keine Diagonalen, keine Knicke; einmal gebaut, über `drawRange` enthüllt. Kamera: eigene ruhige Bahn je Fahrt (Minimal-Ruck-Kurve), der Blick folgt dem Punkt nur über eine vorab geglättete Spur.
+
+Gemessen (`werkzeug/bewegung-messen.mjs`, echter Browser mit Grafikkarte, 60 Hz): Positionsruck der Kamera je Fahrt vorher höchstens 337 (Breitbild) bzw. 465 (hochkant, Fahrt zum Schluss), jetzt höchstens 38 bzw. 56; kein Bild über 20 ms (vorher eines mit 33 ms hochkant); Reaktion aufs Scrollen 100 bis 150 ms (vorher 133 bis 216). In Ruhe steht die Schleife still, nur wo der Statuspunkt im Bild pulst, zeichnet sie gedrosselt rund 12 Bilder je Sekunde (wie bisher). Prüfungen ohne Befund: `linie-pruefen.mjs` (Breitbild, hochkant), `haltepunkte-pruefen.mjs` (fünf Fenstergrößen).
+
+Erledigt aus dem letzten Lauf: Hochkant schneidet keine Haarkante der Podestfläche mehr durch den Fuß von „Andersen“ (Haarkanten hochkant erst mit dem Aufbau, Stufen heller); das Tischbein verdeckt die Linie nicht mehr (die Linie entsteht erst, wenn der Tisch steht, und läuft vorn am Bein hinauf); nach dem letzten Haltepunkt gibt es keinen Rest auf der alten Schiene mehr. Am Tisch hochkant stehen Tasse und Pflanze jetzt vorn rechts (der Platz des früheren Smartphones), im Breitbild die Tasse etwas weiter hinten (die Linie streifte ihren Henkel).
+
 ## Aufbau
 
 - `index.html`: Marke N4 im Header, Navigation (Projekte, Leistungen, Kontakt), Vor/Zurück zu den Szenenanfängen, HTML-Vorbild mit Name und Unterzeile (steht sofort, bis die Lettern im 3D stehen). Ohne WebGL der ganze Seitentext mit Kontaktlinks.
