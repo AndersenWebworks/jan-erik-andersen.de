@@ -1,7 +1,7 @@
 // Variante C – Vom Entwurf zur Technik, aus dem Bogen (Eröffnung).
 // Ein Schreibtisch hebt sich aus dem Bogen, auf der Platte zeichnet sich eine Website-Skizze in Haarlinien;
 // das Blatt steht auf Fuß und Hals auf und wird zum Bildschirm (zeigt die fertige Website, das Kinn bleibt leer).
-// Ein Kabel läuft hinten über die Platte, am Tischbein hinunter und über den Bogen zum Rechner (anbinden),
+// Ein Kabel läuft hinten über die Platte, am Tischbein hinunter und über den Bogen zum Rechner (anbinden; es ist Objekt, die rote Linie läuft vorn sichtbar daneben),
 // einem Mini-Tower mit Laufwerk, Einschalter und tickendem Statuspunkt (betreuen).
 // Der Kernsatz („Ich entwickle Websites und Onlineshops, binde sie an Ihre übrigen Systeme an und betreue sie, solange sie laufen.“) steht
 // als ein Druck, dreizeilig, auf der Vorderseite des Podests unter der Unterzeile; Lesestelle 1 (kern) zeigt Name und Kernsatz zusammen.
@@ -247,9 +247,7 @@ export default function (K) {
   const PZ0 = .1, { W: TW, D: TD, H: TH } = TOWER;
   const pc = K.box(R, PX0, PX0 + TW, PZ0, PZ0 - TD, TH, .31, .09, { col: CASE, fcol: FRONTC });
   K.onPanel(pc.fr, K.decal(Math.round(TW * 700), Math.round(TH * 700), towerFront, TW, TH, .17), TW / 2, TH / 2, -1);
-  K.ticker(pc.fr, .045, pc.fr.uv(TOWER.led[0], TOWER.led[1]), [0, 1], -1, .62).userData.traegtLinie = true;      // die Linie beginnt am Statuspunkt
-  // Kabel (03.11.2026, Erik: „vom Monitor nach hinten, über die Tischkante hinunter, am Boden zum Rechner, keine Schräge“): derselbe Tron-Weg wie das Stück der roten Linie
-  // vom Monitor zum Rechner (WEG unten, Marken monitor_aus bis rechner_in). Die Linie liegt später genau auf dem Kabel und deckt es: das Kabel leuchtet rot auf, wo der Punkt durchläuft.
+  K.ticker(pc.fr, .045, pc.fr.uv(TOWER.led[0], TOWER.led[1]), [0, 1], -1, .62).userData.traegtLinie = true;      // der Punkt kommt hier an (Blinken, Haltepunkt „rechner“)
   const ty = HT + .026, xe = X1 + .05, zd = -.6, gap = PX0 - xe;
   // ---------- Roter Faden: eine ruhige Linie ----------
   // Der Faden läuft vom Statuspunkt über den Bogen an der Vorderseite des Tisches vorbei (außen um die Abdrücke der liegenden Vorderbeine herum),
@@ -329,27 +327,40 @@ export default function (K) {
   const c0 = .035, yT = HT + c0, RB = .5, RT = .2, RH = .15, RK = .05, TB = DK.tablet, ZFN = ZFB + NH, PXI = PX0 + .4, ZQ = -2.6;
   const WEG = out => {
     const w = (x, y, z, o = {}) => ({ p: [x, y, z], ...o });
-    const lx = N ? X0 + .15 : X0 + .1, fz = N ? 2.45 : 2.5;
-    // Statuspunkt an der Front, hinunter, am Boden nach vorn, vor dem Tisch nach links, am linken Vorderbein hinauf, über die Vorderkante auf die Platte
-    const A = [w(LED.x, LED.y, PZ0 + c0, { name: "led" }), w(LED.x, c0, PZ0 + c0, { r: RH }), w(LED.x, c0, fz, { r: RB }), w(lx, c0, fz, { r: RB }), w(lx, c0, ZF + c0, { r: RH }), w(lx, yT, ZF + c0, { r: RK })];
-    // Tablett: Breitbild Stecker an der Vorderkante (zwei Stellen), hochkant an der linken Kante; dazwischen im Gerät (ohne Linie)
-    const xi = TB.x0 + .45 * (TB.x1 - TB.x0) - .1, xo = xi + .7, zi = .5, zo = 0;
+    const lx = N ? X0 + .15 : X0 + .1, fz = N ? 2.45 : 2.5, zf0 = ZF + c0;
+    // 1. Start am Namen (04.11.2026, Erik: „warum fängt der rote Punkt nicht bei meinem namen an“): der Punkt sitzt im Schlusspunkt von „Andersen.“ (Mitte der gedruckten Scheibe),
+    // löst sich, läuft an der Vorderkante des Decks nach rechts (hinter dem Ende des Namens ist nichts mehr), die Vorderseite des Podests neben dem Kernsatz hinunter (xs), am Boden
+    // um die Ecke des Podests (xo) und dann als Treppe (Zierfigur 1: nur Geraden und Viertelkreise) schräg nach links vorn auf die Höhe des Tisches (fz); vor dem Tisch nach links,
+    // am linken Vorderbein hinauf, über die Vorderkante auf die Platte. Lage: zp .045 vor der Vorderseite (Abstand zur Fläche mindestens .025, linie-pruefen), xo .4 neben dem Podest (außerhalb seiner Breite PW),
+    // die Treppe beginnt erst hinter dem Schatten der Rückwand des Podests (Kamera des Haltepunkts „bau“: Rückwand verdeckt den Boden dahinter bis rund 1,8 Einheiten Breitbild bzw. 3,7 hochkant)
+    // und bleibt östlich von Tisch und Zacke der Fahrt zum Rechner (x ≥ 3,3 bzw. 1,8; die Linie kreuzt sich nirgends selbst)
+    const xp = N ? .2 + mark.l2 / 2 - mark.dotR : mark.w / 2 - mark.dotR, yp = H1 + mark.dotR, zp = PZ + .045, xs = PW - .5, xo = PW + .4, RS = N ? .3 : .4;
+    const stair = N ? [[xo, 6], [xo - 1, 6], [xo - 1, 4.6], [xo - 2, 4.6], [xo - 2, fz]] : [[xo, 4.8], [4.5, 4.8], [4.5, 3.7], [3.3, 3.7], [3.3, fz]];
+    const A = [w(xp, yp, zp, { name: "name" }), w(xs, yp, zp, { r: .3 }), w(xs, c0, zp, { r: RH }), w(xo, c0, zp, { r: RB }), ...stair.map(([x, z]) => w(x, c0, z, { r: RS })),
+      w(lx, c0, fz, { r: RB }), w(lx, c0, zf0, { r: RH }), w(lx, yT, zf0, { r: RK })];
+    // 2. Tablett: Breitbild Stecker an der Vorderkante (zwei Stellen), hochkant an der linken Kante; dazwischen im Gerät (ohne Linie)
+    const xi = TB.x0 + .45 * (TB.x1 - TB.x0) - .1, xo2 = xi + .7, zi = .5, zo = 0;
     const B = N
       ? [w(lx, yT, zi, { r: RT }), w(TB.x0, yT, zi, { name: "tablett_in", aus: true }), w(TB.x0 + .3, yT, zi, { r: RT }), w(TB.x0 + .3, yT, zo, { r: RT }), w(TB.x0, yT, zo, { name: "tablett_aus", an: true }),
          w(lx, yT, zo, { r: RT }), w(lx, yT, -.5, { r: RT }), w(MX, yT, -.5, { r: RT })]
-      : [w(lx, yT, 1.45, { r: RT }), w(xi, yT, 1.45, { r: RT }), w(xi, yT, TB.z1, { name: "tablett_in", aus: true }), w(xi, yT, TB.z1 - .3, { r: RT }), w(xo, yT, TB.z1 - .3, { r: RT }),
-         w(xo, yT, TB.z1, { name: "tablett_aus", an: true }), w(xo, yT, 1.5, { r: RT }), w(-.33, yT, 1.5, { r: RT }), w(-.33, yT, -.4, { r: RT }), w(MX, yT, -.4, { r: RT })];
-    // Monitor: Stecker vorn am Fuß, Austritt hinten am Hals; dann das Kabel: über die hintere Kante, hinunter, am Boden nach rechts, nach vorn, seitlich in den Rechner;
-    // im Rechner (ohne Linie) nach hinten, hinten als Datenimpuls hinaus (Marke puls), in Laufrichtung zum Ausgang der Insel
-    const C = [w(MX, yT, ZFN, { name: "monitor_in", aus: true }), w(MX, yT, ZFB - .03, { name: "monitor_aus", an: true }), w(MX, yT, ZB - c0, { r: RK }), w(MX, c0, ZB - c0, { r: RH }),
-      w(PX0 - .6, c0, ZB - c0, { r: RB }), w(PX0 - .6, c0, -.8, { r: RB }), w(PX0, c0, -.8, { name: "rechner_in", aus: true }), w(PXI, c0, -.8, { r: RT }),
-      w(PXI, c0, PZ0 - TD, { name: "puls", an: true }), w(PXI, c0, ZQ, { r: RB }), w(out[0], c0, ZQ, { r: RB }), w(out[0], c0, out[1], { name: "ende" })];
+      : [w(lx, yT, 1.45, { r: RT }), w(xi, yT, 1.45, { r: RT }), w(xi, yT, TB.z1, { name: "tablett_in", aus: true }), w(xi, yT, TB.z1 - .3, { r: RT }), w(xo2, yT, TB.z1 - .3, { r: RT }),
+         w(xo2, yT, TB.z1, { name: "tablett_aus", an: true }), w(xo2, yT, 1.5, { r: RT }), w(-.33, yT, 1.5, { r: RT }), w(-.33, yT, -.4, { r: RT }), w(MX, yT, -.4, { r: RT })];
+    // 3. Monitor → Rechner (04.11.2026, Erik: „warum sieht man ihn schlecht, wenn er vom bildschirm zum rechner läuft“): Stecker vorn am Fuß, Austritt seitlich rechts aus dem Fuß
+    // (aus Sicht der Kamera offen), über die Platte (Zierfigur 2: kleine Treppe), am rechten Vorderbein (zur Kamera hin) hinunter, am Boden mit einer Zacke (Zierfigur 3) zur Front des Rechners
+    // und unten in die Front hinein; im Rechner (ohne Linie) nach hinten, hinten als Datenimpuls hinaus (Marke puls), in Laufrichtung zum Ausgang der Insel
+    const zE = ZFB + NH / 2, xA = MX + FW / 2 + .03, xr = X1 - .1, rP = N ? .15 : .2, RZ = N ? .3 : .4;
+    const plate = N ? [[2.1, zE], [2.1, -.8], [xr, -.8]] : [[2.2, zE], [2.2, -.75], [2.8, -.75], [2.8, -.1], [xr, -.1]];
+    const zack = N ? [3.3, 4.4, 3] : [4.3, 5.5, 3.1];
+    const C = [w(MX, yT, ZFN, { name: "monitor_in", aus: true }), w(MX, yT, zE, { r: .2 }), w(xA, yT, zE, { name: "monitor_aus", an: true }), ...plate.map(([x, z]) => w(x, yT, z, { r: rP })),
+      w(xr, yT, zf0, { r: RK }), w(xr, c0, zf0, { r: RH }), w(zack[0], c0, zf0, { r: RZ }), w(zack[0], c0, zack[2], { r: RZ }), w(zack[1], c0, zack[2], { r: RZ }), w(zack[1], c0, zf0, { r: RZ }),
+      w(PXI, c0, zf0, { r: RB }), w(PXI, c0, PZ0, { name: "rechner_in", aus: true }), w(PXI, c0, PZ0 - TD, { name: "puls", an: true }), w(PXI, c0, ZQ, { r: RB }), w(out[0], c0, ZQ, { r: RB }), w(out[0], c0, out[1], { name: "ende" })];
     return [...A, ...B, ...C];
   };
-  // Kabel auf dem Stück monitor_aus … rechner_in, als Rohr (Papier, grau), zieht sich beim Aufbau vom Monitor aus (b .44 … .49). Die Linie läuft später genau darauf und deckt es.
+  // Kabel (Objekt, hinten): vom Monitor über die hintere Tischkante hinunter, am Boden zum Rechner (Papierrohr, grau). Die Linie läuft nicht mehr darauf: sie geht sichtbar über die Platte und
+  // vorn am Tisch hinunter. Das Kabel zieht sich beim Aufbau vom Monitor aus (b .44 … .49).
   {
-    const all = WEG([PXI + 2, ZQ - 2]), i0 = all.findIndex(q => q.name === "monitor_aus"), i1 = all.findIndex(q => q.name === "rechner_in");
-    const KW = tronWeg(all.slice(i0, i1 + 1).map((q, k, A) => ({ p: q.p, r: k && k < A.length - 1 ? q.r : undefined })), { r: .3 });
+    const KB = [{ p: [MX, yT, ZFB - .03] }, { p: [MX, yT, ZB - c0], r: RK }, { p: [MX, c0, ZB - c0], r: RH }, { p: [PX0 - .6, c0, ZB - c0], r: RB }, { p: [PX0 - .6, c0, -.8], r: RB }, { p: [PX0, c0, -.8] }];
+    const KW = tronWeg(KB, { r: .3 });
     const P = KW.pts.map(q => V(q[0], q[1], q[2])), RS = 8, rr0 = .026, pos = [], idx = [];
     let nrm = null; const Tn = V(), Bn = V();
     for (let i = 0; i < P.length; i++) {
@@ -363,6 +374,11 @@ export default function (K) {
     const mesh = K.add(new THREE.Mesh(geo, K.paperMaterial("#88898d"))); mesh.userData.traegtLinie = true;
     K.anim(b => { const k = sm(K.win(b, .44, .05)); geo.setDrawRange(0, Math.floor(k * (P.length - 1)) * RS * 6); mesh.visible = k > 0; });
     if (KW.fehler.length) console.error("Kabel:", KW.fehler);
+  }
+  // Übergabe am Namen: der gedruckte Schlusspunkt gibt den Punkt ab, sobald dieser (Haltepunkt „kern“, Ende der Ereignisse) voll da ist; rückwärts steht er wieder
+  {
+    const dp = mark.dot;
+    K.post(() => { const hz = K.hz, S = hz && hz.stops.find(q => q.name === "kern"); if (S && K.szT >= S.ru - 1e-6) dp.mat.opacity = 0; });
   }
   // Statuspunkt blinkt, wenn der Punkt im Rechner ankommt (Ereignis des Haltepunkts „rechner“): drei kurze Schläge, ein Ring wächst mit
   {
@@ -390,19 +406,14 @@ export default function (K) {
     // nach rechts mit den Bastellinien ein (b ab .004, voll bis rund .085), geht auf den Teilen weg, sobald sie hochklappen, verblasst b .40–.46
     grid: { step: .5, every: 5, a: .12, aM: .22, t0: N ? .004 : PB + .002, wave: .0025, d: .04, out: .40 },
     thread: THR,
-    // Kamera-Umbau 23.10.2026 (kern.js): der Punkt startet nach dem Tablett am Statuspunkt, fällt an der Front des Rechners auf den Bogen (head, im Raum),
-    // schwingt in einem weiten Bogen rechts um den Rechner und läuft an seiner rechten Seite nach hinten zum Ausgang der Insel
-    // Startstück: vom Statuspunkt an der Front nach rechts über die Kante des Rechners auf den Bogen (Laufrichtung rechts), dann in einem weiten Bogen
-    // an der rechten Seite des Rechners nach hinten zum Ausgang der Insel (kern.js: dotStart, way)
-    // Regiebuch, Entscheidung 1 (27.10.2026): der Punkt ist der Schlusspunkt hinter „Andersen.“ und lebt von Anfang an. Nach dem Kernsatz löst er sich (die gedruckte Marke gibt
-    // ihn ab, hand), rollt auf der Stufenkante nach rechts, fällt an der Seite des Podests auf den Bogen, läuft vor dem Tisch nach links, klettert am linken Vorderbein auf die
-    // Platte und wartet am Tablett, solange geschrieben wird (für wen); danach läuft er an der Vorderkante nach rechts, das Kabel hinunter (anbinden) und an der Front des Rechners
-    // zum Statuspunkt (betreuen). Von dort wie bisher zum Ausgang. Zeiten: marks (kern.js timeline: Schlüssel der Fahrt, Ende des Tablett-Halts, Ankunft am Statuspunkt).
-    // Roter Faden als Tron-Weg (03.11.2026, Erik): nur achsparallele Geraden und Viertelkreise (tron.js). Der Punkt erscheint am Statuspunkt, läuft über den Boden vor dem Tisch,
-    // klettert am linken Vorderbein, läuft auf der Platte zum Tablett und steckt dort ein (Stecker, im Display ist er der Mauszeiger), tritt am selben Rand wieder aus, läuft zum Fuß
-    // des Monitors, steckt ein, tritt hinten am Hals aus und folgt dem Kabel über die hintere Tischkante hinunter und am Boden zum Rechner, steckt seitlich ein (Statuspunkt blinkt),
-    // tritt hinten als Datenimpuls aus und läuft in Laufrichtung zum Ausgang der Insel (Anschluss an den Fluss zur nächsten Szene). Marken: Haltepunkte (werkzeug/haltepunkte/eroeffnung.mjs).
-    dotStart: { tron: ({ out }) => tronWeg(WEG(out), { r: .3 }), bHead: .7, p: [0, 0], t: [0, -1] },
+    // Roter Faden als Tron-Weg (03.11.2026, Erik; Start am Namen und sichtbarer Weg zum Rechner 04.11.2026): nur achsparallele Geraden und Viertelkreise (tron.js).
+    // Der Punkt sitzt im Schlusspunkt von „Andersen.“ (die gedruckte Scheibe gibt ihn ab, sobald er voll da ist), rollt an der Vorderkante des Decks nach rechts, die Vorderseite des Podests
+    // hinunter, am Boden um die Ecke und als Treppe (Zierfigur 1) vor den Tisch, klettert am linken Vorderbein, läuft auf der Platte zum Tablett und steckt dort ein (Stecker, im Display ist er
+    // der Mauszeiger), tritt am selben Rand wieder aus, läuft zum Fuß des Monitors, steckt ein, tritt rechts aus dem Fuß aus, läuft über die Platte (Zierfigur 2, kleine Treppe), das rechte
+    // Vorderbein hinunter und am Boden mit einer Zacke (Zierfigur 3) zur Front des Rechners, steckt unten ein (Statuspunkt blinkt), tritt hinten als Datenimpuls aus und läuft in Laufrichtung
+    // zum Ausgang der Insel (Anschluss an den Fluss zur nächsten Szene). Marken: Haltepunkte (werkzeug/haltepunkte/eroeffnung.mjs).
+    // r: am Anfang hat der Punkt die Größe des gedruckten Schlusspunkts (er löst sich aus „Andersen.“)
+    dotStart: { tron: ({ out }) => tronWeg(WEG(out), { r: .3 }), bHead: .7, r: mark.dotR, p: [0, 0], t: [0, -1] },
     way: [[PX0 + TW + 3.4, PZ0 - 1.6, 0, 1.5]],
     stops: Object.values(S),
     keys: [

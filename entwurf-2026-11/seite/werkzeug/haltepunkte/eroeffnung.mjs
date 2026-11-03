@@ -17,54 +17,61 @@ const MON = { d: [[-.6, 3.82, -1.8], [2.6, 5.82, -1.76]], n: [[.47, 3.82, -1.8],
 export default {
   szene: "eroeffnung",
   rand: { d: .06, n: .05 },
+  // Der Punkt sitzt ab dem Haltepunkt „kern“ im Schlusspunkt des Namens (erscheint: Ereignisende des genannten Haltepunkts; die gedruckte Scheibe gibt ihn ab)
+  // Zeiten (04.11.2026, Erik: „das pacing kann noch leicht angezogen werden“): Fahrzeiten (sek) und Ereignisse (ereignis) rund 15 bis 20 % kürzer, Scrollabstände t rund 12 % kürzer.
+  // Die Fahrten 3 (bau → tablett1) und 8 (monitor2 → rechner) richten sich nach der Weglänge: der Punkt läuft dort mindestens so schnell wie vorher (Tempo in Einheiten/s: 5,3 → 6,3 und 3,1 → 4,0 Breitbild;
+  // 4,7 → 6,0 und 2,7 → 3,5 hochkant), die Wege sind länger (Start am Namen, Zierfiguren, sichtbarer Weg zum Rechner). Hinter dem letzten Haltepunkt übernimmt die Schiene (Ausgang t 640 statt 700: die Stellung der
+  // Schiene dort hält den Punkt in beiden Formaten im Bild; bei 617 stand er hochkant außerhalb). Kamera der Fahrten 3 und 8: kamera/blick/folgen/bogen so gewählt, dass der Punkt (fast) immer im Bild steht (gemessen mit Raycast gegen die Bauteile je Bild, Ergebnisse im DREHBUCH).
   d: {
+    erscheint: "kern",
     stops: [
-      { name: "start", t: 0, punkt: "led", b: 0, ereignis: 0, rand: .05, E: { legacy: 0 }, motiv: [[-3.73, 1.01, 7.85], [3.73, 2.32, 7.95]] },
-      { name: "kern", t: 45, punkt: "led", b: .012, ereignis: 1.6, E: { rahmen: { box: [[-3.73, .16, 7.85], [3.73, 2.32, 7.95]], anteil: .5, az: 0, el: 3, maxBreite: .84 } }, motiv: [[-3.73, .16, 7.85], [3.73, 2.32, 7.95]] },
-      { name: "bau", t: 130, punkt: "led", b: .665, ereignis: 5.0, E: { rahmen: { box: [[-3.7, 0, -2.05], [7.3, 5.95, 7.95]], anteil: .85, az: -4, el: 36, maxBreite: .88 } }, motiv: [[-3.7, 0, -2.05], [7.3, 5.95, 7.95]] },
-      { name: "tablett1", t: 215, punkt: "tablett_in", b: .665, ereignis: 2.4, E: { rahmen: { box: TAB.d, anteil: .78, az: 0, el: 68, maxBreite: .72 } }, motiv: TAB.d },
-      { name: "tablett2", t: 280, punkt: "tablett_in", b: .665, ereignis: 2.0, E: { rahmen: { box: TAB.d, anteil: .78, az: 0, el: 68, maxBreite: .72 } }, motiv: TAB.d },
-      { name: "tablett3", t: 345, punkt: "tablett_in", b: .665, ereignis: 2.0, E: { rahmen: { box: TAB.d, anteil: .78, az: 0, el: 68, maxBreite: .72 } }, motiv: TAB.d },
-      { name: "monitor", t: 440, punkt: "monitor_in", b: .665, ereignis: 2.4, E: { rahmen: { box: MON.d, anteil: .84, az: 0, el: 4, maxBreite: .86 } }, motiv: MON.d },
-      { name: "monitor2", t: 505, punkt: "monitor_in", b: .665, ereignis: 2.2, E: { rahmen: { box: MON.d, anteil: .84, az: 0, el: 4, maxBreite: .86 } }, motiv: MON.d },
-      { name: "rechner", t: 600, punkt: "rechner_in", b: .665, ereignis: 1.4, E: { rahmen: { box: TOWER.d, anteil: .7, az: 30, el: 22, maxBreite: .75 } }, motiv: TOWER.d },
-      { name: "ausgang", t: 700, punkt: "ende", b: .7, ereignis: 0, E: { schiene: {} }, motiv: null }
+      { name: "start", t: 0, punkt: "name", b: 0, ereignis: 0, rand: .05, E: { legacy: 0 }, motiv: [[-3.73, 1.01, 7.85], [3.73, 2.32, 7.95]] },
+      { name: "kern", t: 40, punkt: "name", b: .012, ereignis: 1.3, E: { rahmen: { box: [[-3.73, .16, 7.85], [3.73, 2.32, 7.95]], anteil: .5, az: 0, el: 3, maxBreite: .84 } }, motiv: [[-3.73, .16, 7.85], [3.73, 2.32, 7.95]] },
+      { name: "bau", t: 115, punkt: "name", b: .665, ereignis: 4.2, E: { rahmen: { box: [[-3.7, 0, -2.05], [7.3, 5.95, 7.95]], anteil: .85, az: -4, el: 36, maxBreite: .88 } }, motiv: [[-3.7, 0, -2.05], [7.3, 5.95, 7.95]] },
+      { name: "tablett1", t: 190, punkt: "tablett_in", b: .665, ereignis: 2, E: { rahmen: { box: TAB.d, anteil: .78, az: 0, el: 68, maxBreite: .72 } }, motiv: TAB.d },
+      { name: "tablett2", t: 247, punkt: "tablett_in", b: .665, ereignis: 1.7, E: { rahmen: { box: TAB.d, anteil: .78, az: 0, el: 68, maxBreite: .72 } }, motiv: TAB.d },
+      { name: "tablett3", t: 304, punkt: "tablett_in", b: .665, ereignis: 1.7, E: { rahmen: { box: TAB.d, anteil: .78, az: 0, el: 68, maxBreite: .72 } }, motiv: TAB.d },
+      { name: "monitor", t: 388, punkt: "monitor_in", b: .665, ereignis: 2, E: { rahmen: { box: MON.d, anteil: .84, az: 0, el: 4, maxBreite: .86 } }, motiv: MON.d },
+      { name: "monitor2", t: 445, punkt: "monitor_in", b: .665, ereignis: 1.8, E: { rahmen: { box: MON.d, anteil: .84, az: 0, el: 4, maxBreite: .86 } }, motiv: MON.d },
+      { name: "rechner", t: 529, punkt: "rechner_in", b: .665, ereignis: 1.15, E: { rahmen: { box: TOWER.d, anteil: .7, az: 30, el: 22, maxBreite: .75 } }, motiv: TOWER.d },
+      { name: "ausgang", t: 640, punkt: "ende", b: .7, ereignis: 0, E: { schiene: {} }, motiv: null }
     ],
     fahrten: [
-      { sek: 1.4 },
-      { sek: 2.4, bogen: .6 },
-      { sek: 3.4, blick: .35 },
-      { sek: .3 },
-      { sek: .3 },
-      { sek: 2.2, blick: .25, bogen: .3 },
-      { sek: .3 },
-      { sek: 3.0, blick: .15, bogen: .5 },
-      { sek: 2.6, blick: .2 }
+      { sek: 1.2 },
+      { sek: 2.05, bogen: .6 },
+      { sek: 3.4, blick: .99, folgen: .24, bogen: .66, kamera: [.08, 1] },
+      { sek: .25 },
+      { sek: .25 },
+      { sek: 1.85, blick: .25, bogen: .3 },
+      { sek: .25 },
+      { sek: 3.6, blick: .75, folgen: .92, bogen: 1.06, kamera: [0, .72] },
+      { sek: 2.2, blick: .2 }
     ]
   },
   n: {
+    erscheint: "kern",
     stops: [
-      { name: "start", t: 0, punkt: "led", b: 0, ereignis: 0, rand: .05, E: { legacy: 0 }, motiv: [[-2.15, 1.6, 11.4], [2.18, 4.14, 12.55]] },
-      { name: "kern", t: 45, punkt: "led", b: .004, ereignis: 1.6, E: { rahmen: { box: [[-2.22, .2, 11.4], [2.22, 4.14, 12.55]], anteil: .62, az: 0, el: 3, maxBreite: .88 } }, motiv: [[-2.22, .2, 11.4], [2.22, 4.14, 12.55]] },
-      { name: "bau", t: 130, punkt: "led", b: .665, ereignis: 5.0, E: { rahmen: { box: [[-2.7, 0, -2.05], [6.2, 5.6, 12.55]], anteil: .85, az: -4, el: 40, maxBreite: .86 } }, motiv: [[-2.7, 0, -2.05], [6.2, 5.6, 12.55]] },
-      { name: "tablett1", t: 215, punkt: "tablett_in", b: .665, ereignis: 2.4, E: { rahmen: { box: TAB.n, anteil: .6, az: 0, el: 72, maxBreite: .9 } }, motiv: TAB.n },
-      { name: "tablett2", t: 280, punkt: "tablett_in", b: .665, ereignis: 2.0, E: { rahmen: { box: TAB.n, anteil: .6, az: 0, el: 72, maxBreite: .9 } }, motiv: TAB.n },
-      { name: "tablett3", t: 345, punkt: "tablett_in", b: .665, ereignis: 2.0, E: { rahmen: { box: TAB.n, anteil: .6, az: 0, el: 72, maxBreite: .9 } }, motiv: TAB.n },
-      { name: "monitor", t: 440, punkt: "monitor_in", b: .665, ereignis: 2.4, E: { rahmen: { box: MON.n, anteil: .9, az: 0, el: 4, maxBreite: .88 } }, motiv: MON.n },
-      { name: "monitor2", t: 505, punkt: "monitor_in", b: .665, ereignis: 2.2, E: { rahmen: { box: MON.n, anteil: .9, az: 0, el: 4, maxBreite: .88 } }, motiv: MON.n },
-      { name: "rechner", t: 600, punkt: "rechner_in", b: .665, ereignis: 1.4, E: { rahmen: { box: TOWER.n, anteil: .55, az: 25, el: 22, maxBreite: .85 } }, motiv: TOWER.n },
-      { name: "ausgang", t: 700, punkt: "ende", b: .7, ereignis: 0, E: { schiene: {} }, motiv: null }
+      { name: "start", t: 0, punkt: "name", b: 0, ereignis: 0, rand: .05, E: { legacy: 0 }, motiv: [[-2.15, 1.6, 11.4], [2.18, 4.14, 12.55]] },
+      { name: "kern", t: 40, punkt: "name", b: .004, ereignis: 1.3, E: { rahmen: { box: [[-2.22, .2, 11.4], [2.22, 4.14, 12.55]], anteil: .62, az: 0, el: 3, maxBreite: .88 } }, motiv: [[-2.22, .2, 11.4], [2.22, 4.14, 12.55]] },
+      { name: "bau", t: 115, punkt: "name", b: .665, ereignis: 4.2, E: { rahmen: { box: [[-2.7, 0, -2.05], [6.2, 5.6, 12.55]], anteil: .85, az: -4, el: 40, maxBreite: .86 } }, motiv: [[-2.7, 0, -2.05], [6.2, 5.6, 12.55]] },
+      { name: "tablett1", t: 190, punkt: "tablett_in", b: .665, ereignis: 2, E: { rahmen: { box: TAB.n, anteil: .6, az: 0, el: 72, maxBreite: .9 } }, motiv: TAB.n },
+      { name: "tablett2", t: 247, punkt: "tablett_in", b: .665, ereignis: 1.7, E: { rahmen: { box: TAB.n, anteil: .6, az: 0, el: 72, maxBreite: .9 } }, motiv: TAB.n },
+      { name: "tablett3", t: 304, punkt: "tablett_in", b: .665, ereignis: 1.7, E: { rahmen: { box: TAB.n, anteil: .6, az: 0, el: 72, maxBreite: .9 } }, motiv: TAB.n },
+      { name: "monitor", t: 388, punkt: "monitor_in", b: .665, ereignis: 2, E: { rahmen: { box: MON.n, anteil: .9, az: 0, el: 4, maxBreite: .88 } }, motiv: MON.n },
+      { name: "monitor2", t: 445, punkt: "monitor_in", b: .665, ereignis: 1.8, E: { rahmen: { box: MON.n, anteil: .9, az: 0, el: 4, maxBreite: .88 } }, motiv: MON.n },
+      { name: "rechner", t: 529, punkt: "rechner_in", b: .665, ereignis: 1.15, E: { rahmen: { box: TOWER.n, anteil: .55, az: 25, el: 22, maxBreite: .85 } }, motiv: TOWER.n },
+      { name: "ausgang", t: 640, punkt: "ende", b: .7, ereignis: 0, E: { schiene: {} }, motiv: null }
     ],
     fahrten: [
-      { sek: 1.4 },
-      { sek: 2.4, bogen: .6 },
-      { sek: 3.4, blick: .35 },
-      { sek: .3 },
-      { sek: .3 },
-      { sek: 2.2, blick: .25, bogen: .3 },
-      { sek: .3 },
-      { sek: 3.0, blick: .15, bogen: .5 },
-      { sek: 2.6, blick: .2 }
+      { sek: 1.2 },
+      { sek: 2.05, bogen: .6 },
+      { sek: 3.9, blick: .7, folgen: .26, bogen: .86, kamera: [.27, 1] },
+      { sek: .25 },
+      { sek: .25 },
+      { sek: 1.85, blick: .25, bogen: .3 },
+      { sek: .25 },
+      { sek: 3.8, blick: .92, folgen: .59, bogen: 3.7, kamera: [0, .93] },
+      { sek: 2.2, blick: .2 }
     ]
   }
 };
