@@ -1,5 +1,7 @@
 # Drehbuch – Prototyp der ganzen Seite (Fassung 2026-11)
 
+Bauanleitung für die übrigen Szenen nach dem Muster der Eröffnung (Logik, Ablauf, Werkzeuge, Abnahme): `SZENENBAU.md`.
+
 Alle Einzelszenen aus `entwurf-2026-11/*/` laufen hier auf einer gemeinsamen Kamerabahn hintereinander, von der Eröffnung bis zum Kontakt. Stil „Bogen + Bastellinien“, Regeln aus `docs/FASSUNG-2026-11.md` und `docs/ENTWURFSRUNDE-2026-10.md`. Zustände über `#p=0…1`, Szenenanfänge über `#s=<name>`, Handy-Ansicht in der Vorschau über `&w=390&h=844`.
 
 ## Kamera und Punkt (24.10.2026, Erik; gilt vor allen Kameraangaben weiter unten)
@@ -50,7 +52,7 @@ Alle Einzelszenen aus `entwurf-2026-11/*/` laufen hier auf einer gemeinsamen Kam
 
 ### Haltepunkte in der Eröffnung (31.10.2026, Erik: „Haltepunkt zuerst, weicher Magnet“)
 
-- Die Eröffnung läuft über sechs Haltepunkte (Start, Kern, Bau, Tisch, Tablett, Schluss) mit fester Kamerastellung je Format, einer Szenenuhr mit fester Fahrzeit und weichem Magnet (20 %); Ereignisse laufen bei Ankunft. Aufbau, Bedienung und Schalter (`#magnet=aus` für die alte Schiene): `werkzeug/README.md`, Abschnitt Haltepunkte. Prüfung: `werkzeug/haltepunkte-pruefen.mjs`, Filmchen unter `_pruefung/haltepunkte-eroeffnung/`.
+- (Die Zahl „sechs Haltepunkte“ und ihre Namen gelten nicht mehr: seit 03.11.2026 zehn Haltepunkte, siehe unten und `SZENENBAU.md`.) Die Eröffnung läuft über sechs Haltepunkte (Start, Kern, Bau, Tisch, Tablett, Schluss) mit fester Kamerastellung je Format, einer Szenenuhr mit fester Fahrzeit und weichem Magnet (20 %); Ereignisse laufen bei Ankunft. Aufbau, Bedienung und Schalter (`#magnet=aus` für die alte Schiene): `werkzeug/README.md`, Abschnitt Haltepunkte. Prüfung: `werkzeug/haltepunkte-pruefen.mjs`, Filmchen unter `_pruefung/haltepunkte-eroeffnung/`.
 - Nebenbei behoben: Die Marken des Punktes (`dotStart.marks`) zeigten nach dem Abrunden der Ecken (`rundeEcken`) auf falsche Punkte; der Punkt blieb an der Podestkante stehen. Seitdem läuft er wieder vom Schlusspunkt über die Podestkante, vor dem Tisch nach links, auf die Platte zum Tablett und später das Kabel hinunter zum Statuspunkt. Dadurch verschiebt sich der Zeitplan der Eröffnung (Tablett-Halt jetzt bei rund 504 bis 557 vh statt 339 bis 392).
 
 ### Eröffnung fertig nach Eriks Drehbuch (03.11.2026, gilt vor allen älteren Angaben zur Eröffnung)

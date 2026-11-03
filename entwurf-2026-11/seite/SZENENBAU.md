@@ -1,0 +1,180 @@
+# Szenenbau nach dem Muster der Eröffnung
+
+Bauanleitung für die übrigen Szenen der 3D-Seite (`entwurf-2026-11/seite/`). Muster ist die Szene `eroeffnung`, abgenommen von Erik am 03.11.2026, nachgebessert am 04.11.2026. Die Datei beschreibt Logik, Ablauf und Werkzeuge so, dass ein Bau-Lauf ohne das Gespräch damit arbeiten kann. Jede Angabe stammt aus dem Bestand (Quelle in Klammern); was nicht belegt ist, steht unter „Offen“ (Abschnitt 4.4 und 6).
+
+Stand: 03.11.2026 (Eröffnung fertig), mit Nachtrag vom 04.11.2026. Alle Befehle laufen im Seitenordner `entwurf-2026-11/seite/`.
+
+Weiterführend: `werkzeug/README.md` (Abschnitte Haltepunkte, Bildschirme, Linie), `DREHBUCH.md` (Abschnitte „Eröffnung fertig nach Eriks Drehbuch“ und „Nachtrag 04.11.2026“), `werkzeug/haltepunkte/eroeffnung.mjs` (das Rezept).
+
+## 1. Grundsätze (die Logik)
+
+Jede Regel mit ihrem Grund. „Erik“ steht für Zitate aus dem Drehbuch.
+
+1. **Der Punkt ist der Erzähler und führt die Kamera.** Er fährt die Motive in Erzählreihenfolge an; die Linie ist nur seine Spur (DREHBUCH, „Kamera und Punkt“, 24.10.2026).
+2. **Haltepunkte zuerst.** Eine Szene hat wenige feste Orte, an denen der Punkt steht. Zu jedem gehört eine feste Kamerastellung; Text und Motiv werden in dieses Bild gesetzt, nicht umgekehrt. Das Motiv steht ganz im Bild, mit Sicherheitsrand in Breitbild und hochkant (`rand` im Rezept: Breitbild .06, hochkant .05). Grund: Vorher stand die Kamera an Lesestellen fast still und sprintete dazwischen, Texte erschienen, bevor die Kamera da war (DREHBUCH, Abschnitte „Kamera auf der Schiene“ und „Fokus auf die Ereignisorte“).
+3. **Unterwegs passiert nichts Wichtiges, Ereignisse laufen erst bei Ankunft.** Je Abschnitt zuerst die Fahrt (nur Kamera und Punkt), dann das Ereignis (Aufbau, Text, Cursor, Blinken) in festen Sekunden (`kern.js`, Abschnitt „Haltepunkte“; README).
+4. **Natives Scrollen mit weichem Magnet, kein Scroll-Lock.** Zielhaltepunkt ist der, dessen Abschnitt zu 20 % durchlaufen ist (zurück nach Richtung der letzten Bewegung; zwischen 20 und 80 % hält die Wahl die Richtung). Die Uhr läuft in fester Zeit dorthin (1 s/s, 1,5 bei mehr als einem Haltepunkt Entfernung), unabhängig vom Scrolltempo, und kehrt um, wenn der Scrollweg zurückgeht. Anfahren und Abbremsen sanft: Rate als kritisch gedämpfte Feder 2. Ordnung (`MAG_ANLAUF` .06 s, `MAG_UMKEHR` .16 s, Bremsweg .2 s). Grund: Der Knick im Anlauf kam vorher als Ruckspitze in der Kamera an (`kern.js`, `magnetStep`). Schalter `#magnet=aus` gibt das alte Verhalten (Schiene, Scrollweg als Zeit) zum Vergleichen.
+5. **Die Kamera fährt auf einer eigenen ruhigen Bahn, nicht auf der Linie.** Erik, 03.11.2026: „die Kamera darf nicht jede Ecke der Linie mitfahren“. Je Fahrt eine Minimal-Ruck-Kurve (Quintik) zwischen den beiden Stellungen, optional mit Hub (`bogen`). Der Punkt zieht nur über eine vorab geglättete Spur (`dotSpur`, Gauß über ±9 % der Fahrt) am Blick (`blick`) und am Ort (`folgen`), gewichtet mit sin² um die Mitte der Fahrt; danach eine Feder (`MAG_SMOOTH` .2 s) (`kern.js`, `haltDesired`).
+6. **Die Linie folgt dem Tron-Prinzip** (Erik, 03.11.2026):
+   - Nur achsparallele Geraden und Viertelkreise mit festem Radius, nie unter `TRON.R_MIN` .045. Keine Diagonalen, keine Knicke, keine freien Splines.
+   - Radien der Eröffnung: Boden .5, Tischplatte .2, Kehle (Boden zur Wand) .15, über Kanten .05 (`eroeffnung.js`: `RB`, `RT`, `RH`, `RK`).
+   - Einmal als Sechseck-Schlauch bauen und nur über `drawRange` enthüllen (`kern.js`: `routeFor`, `ribbon`). Der Schlauch (Radius .03) liegt auf den Flächen, die Mittellinie .035 darüber.
+   - An Geräten endet die Linie wie ein Stecker; im Gerät gibt es keine Linie (Wegpunkte `aus` und `an`).
+   - Zierfiguren (Treppen, Zacke) sind erlaubt, solange sie Tron bleiben (nur Geraden und Viertelkreise, Radius ≥ R_MIN, keine Selbstkreuzung). Nur in Fahrten, nie an Haltepunkten mit Text; die Kamera muss sie zeigen. Erik, 04.11.2026: „die linie darf ja an sich cool sein und auch unnötige schöne bewegungen machen“.
+   - Rot nur für den Weg und echte Akzente.
+7. **Der Punkt muss auf jeder Fahrt sichtbar sein.** Wege liegen auf der der Kamera zugewandten Seite (Vorderkante, Seitenbeine vorn), nie hinten um Bauteile herum. Grund: Der Weg Monitor zu Rechner lief hinten am Kabel und war nur in 28 % (Breitbild) bzw. 37 % (hochkant) der Bilder zu sehen; nach dem Umbau über Platte und rechtes Vorderbein 99 % bzw. 100 % (DREHBUCH, Nachtrag 04.11.2026). Messung: Raycast gegen die Dreiecke der Bauteile je Bild.
+8. **Bildschirminhalte sind echtes HTML am Haltepunkt, unterwegs eine Textur.** Das HTML liegt per CSS-3D-Transform (aus Kamera- und Objektmatrix, wie `CSS3DRenderer`) exakt auf der Fläche: scharf, echter Text, Deckung unter 0,02 px. Schrift auf den Bildschirmen am Haltepunkt mindestens 15 px. Die Textur zeichnet ohne Mauszeiger und zieht nach, sobald der Zustand 50 ms steht. Eine multiplizierende Fläche über dem HTML gleicht die Nachbearbeitung des 3D-Bildes an (Weiß kommt als #f4f5f8 bzw. #f5f5f5 an), damit das Überblenden nicht springt (README, „Bildschirme“; `bildschirm.js`).
+9. **Die Renderschleife steht in Ruhe, die Pixelratio ist gedrosselt.** Schleife läuft nur bei Bedarf (`wake()`); nur wo der Statuspunkt im Bild pulst, zeichnet sie gedrosselt rund 12 Bilder je Sekunde. Pixelratio höchstens 1,5 (Breitbild) bzw. 1,25 (hochkant) (`kern.js`: `pixelRatio`, Kommentar zu `wake`; DREHBUCH, Messung 03.11.2026).
+10. **Texturen in der Ruhe hochladen, nicht im ersten Fahrbild.** Ein Hochladen oder Nachzeichnen während der Fahrt kostete ein Bild von 33 ms; auch ein Hover-Wechsel beim Hinausfahren, ein `mix-blend-mode` beim Ausblenden und das erste Nachzeichnen nach dem Laden (Kommentare in `bildschirm.js`/`schirme.js`, Commit ea6f1cb). Darum: Textur am Haltepunkt nachziehen und gleich hochladen, damit sie bei der Abfahrt bereitliegt.
+11. **Zurückscrollen kehrt um.** Nichts hängt an einer eigenen Uhr; Szenenmodule lesen alles aus `K.szT` (Szenenweg) und `K.hz` (Haltepunkte mit `an`, `ru`, `s`), dadurch spult Rückwärts-Scrollen rückwärts (README, „Zeitleiste“).
+
+## 2. Ablauf der Eröffnung (Beispiel)
+
+Zehn Haltepunkte, neun Fahrten. Werte aus `werkzeug/haltepunkte/eroeffnung.mjs` (Stand 04.11.2026, Breitbild `d`; Abweichungen hochkant `n` in der Spalte „Fahrt“). `t` = Ruhe auf dem Scrollweg in vh ab Szenenanfang (dort liegt die Magnetstelle), identisch in `d` und `n`.
+
+| Nr. | Haltepunkt | t (vh) | Fahrt dorthin (s) | Ereignis (s) | Was dort passiert |
+|---|---|---|---|---|---|
+| 1 | start | 0 | – | 0 | Wortmarke (Stellung des Schlüssels 0 der alten Fahrt, deckt das HTML-Vorbild) |
+| 2 | kern | 40 | 1,2 | 1,3 | Podest hebt sich: Name, Unterzeile, Kernsatz; der 3D-Punkt übernimmt den gedruckten Schlusspunkt von „Andersen.“ (`erscheint: "kern"`) |
+| 3 | bau | 115 | 2,05 | 4,2 | Tisch baut sich auf (Bauzustand b .665): Platte, Beine, Monitor, Rechner, Kabel, Tablett, Tasse, Pflanze, Lampe |
+| 4 | tablett1 | 190 | 3,4 (n: 3,9) | 2,0 | Fahrt: Punkt läuft vom Namen über Podest, Boden (Zierfigur Treppe) und linkes Vorderbein zum Tablett. Ereignis: Stecker am Gehäuserand, Punkt ist im Display der rote Zeiger, öffnet Nachricht 1 |
+| 5 | tablett2 | 247 | 0,25 | 1,7 | Zeiger öffnet Nachricht 2 |
+| 6 | tablett3 | 304 | 0,25 | 1,7 | Zeiger öffnet Nachricht 3 (drei Sätze: Agentur, Unternehmen, Team) |
+| 7 | monitor | 388 | 1,85 | 2,0 | Austritt am Gehäuserand, Linie um die Tastatur zum Fuß des Monitors, Punkt steckt ein; Zeiger geht über Menü und Knopf der Website |
+| 8 | monitor2 | 445 | 0,25 | 1,8 | Seite scrollt zu den drei Karten, die zweite reagiert auf den Zeiger |
+| 9 | rechner | 529 | 3,8 | 1,15 | Fahrt: Austritt rechts aus dem Monitorfuß, über die Platte (Zierfigur Treppe), rechtes Vorderbein hinunter, Zacke am Boden (Zierfigur), unten in die Front. Ereignis: Statuspunkt blinkt dreimal |
+| 10 | ausgang | 640 | 2,45 (n: 2,2) | 0 | Hinten aus dem Rechner als Datenimpuls (Marke `puls`) zum Ausgang der Insel; dort übernimmt die Schiene ohne Sprung (`E: { schiene: {} }`) |
+
+Zusammen (aus den Rezeptwerten gerechnet, Breitbild): Fahrten 15,5 s, Ereignisse 15,85 s. Szenenlänge in `stationen.js`: `len` 700 vh; hinter `ausgang` (t 640) läuft der Rest auf der Schiene.
+
+Die Ankunft je Haltepunkt teilt den Abschnitt des Scrollweges nach Sekunden (Fahrt : Ereignis) (`haltepunkte-bauen.mjs`, Feld `an`). Fahrt j führt zu Haltepunkt j + 1 (`fahrten[j - 1]` zu `stops[j]`); die Fahrtnummern in DREHBUCH und Abnahmewerten zählen ab 1.
+
+```mermaid
+flowchart TD
+    A["start: Wortmarke"] -->|"1,2 s"| B["kern: Podest, Name, Kernsatz, Punkt erscheint"]
+    B -->|"2,05 s"| C["bau: Tisch baut sich auf"]
+    C -->|"3,4 s, Zierfigur Treppe"| D["tablett1 bis 3: Zeiger öffnet drei Nachrichten"]
+    D -->|"1,85 s"| E["monitor, monitor2: Website, Menü, Karten"]
+    E -->|"3,8 s, Zierfiguren"| F["rechner: Statuspunkt blinkt"]
+    F -->|"2,45 s, Datenimpuls"| G["ausgang"]
+    G --> H["Schiene: Anschluss an die nächste Szene"]
+```
+
+## 3. Bausteine: was wohin gehört
+
+| Baustein | Datei / Funktion | Rolle |
+|---|---|---|
+| Rezept | `werkzeug/haltepunkte/<szene>.mjs` | Haltepunkte, Fahrten, Rahmung je Format `d` und `n` |
+| Erzeugte Stellungen | `haltepunkte/<szene>.js` (ERZEUGT, nicht von Hand) | Ergebnis von `werkzeug/haltepunkte-bauen.mjs` |
+| Rahmung | `werkzeug/rahmen.mjs` (`rahmen`, `FOV`, `ASPEKT`) | Box, Bildanteil, `az`, `el` zu Kameraort und Blickpunkt |
+| Registrierung | `folge.js`: `import … from "./haltepunkte/<szene>.js"` und `HALT = { … }` | reicht das Rezept als `cfg.halt` an die Szene |
+| Szenenmodul | z. B. `eroeffnung.js`, `schreibtisch.js` | Objekte, Bauzustand b, Weg (`WEG`), Ereignisse über `K.anim`, `K.post`, `K.hz`, `K.szT` |
+| Weg | `tron.js`: `tronWeg(wegpunkte, opt)`, `TRON.R_MIN` | Wegpunkte, Marken (`name`), Bereiche ohne Linie (`aus`, `an`); Anbindung über `def.dotStart.tron` in `routeFor` (`kern.js`) |
+| Kern | `kern.js`: `haltSetup`, `haltTimeline`, `haltAt`, `haltGoal`, `haltPose`, `dotSpur`, `haltDesired`, `magnetStep`, `magnetCamera`, `magnetJump` | Uhr, Magnet, Zeitleiste, Kamerabahn |
+| Bildschirme | `bildschirm.js` (Textur + HTML), `schirme.js` (Ablauf, Zeiger), `posteingang.js`, `webseite.js`, `mockup.js` (Texte) | Inhalte der Geräte |
+
+**Gemeinsamer Kern, wiederverwendbar:** Uhr und Magnet, Zeitleiste aus den Haltepunkten, Kamerabahn je Fahrt, `tron.js`, `rahmen.mjs`, `bildschirm.js` (Schnittstelle `bildschirm(K, cfg)`), alle Prüfwerkzeuge in ihrem Kern.
+**Szenenspezifisch:** Rezept, Objekte der Szene, `WEG`, Ereignisse (z. B. das Blinken des Statuspunkts, `K.post`-Übergabe am Namen), Inhalte der Bildschirme (`posteingang.js`, `webseite.js`) und ihr Ablauf in `schirme.js`.
+
+## 4. Vorgehensweise für eine neue Szene
+
+### 4.1 Schritte
+
+1. **Drehbuch mit Erik klären.** Ergebnis: Liste der Haltepunkte (Name, Ort, was bei Ankunft passiert, Text, Unterschiede Breitbild/hochkant). Mockup- und Bildschirmtexte nur aus dem Seitentext (die Eröffnung nimmt sie wörtlich aus `mockup.js`, `TEXTE`).
+2. **Szenenobjekte und Bauzustand.** Die Szene als Modul bauen (Vorbild `eroeffnung.js`, `schreibtisch.js`). Jeder Haltepunkt bekommt einen Bauzustand `b` in Ruhe; im Ereignis läuft b, in der Fahrt steht es.
+3. **Weg als achsparallele Wegpunkte.** In der Szene eine Funktion `WEG(out)` mit Wegpunkten `w(x, y, z, { r, name, aus, an })`, je zwei aufeinanderfolgende unterscheiden sich in genau einer Achse; Marken (`name`) an den Haltepunkten; Radien wie in Abschnitt 1.6; `def.dotStart = { tron: ({ out }) => tronWeg(WEG(out), { r: .3 }), bHead, r, p, t }`. Gerechnet wird im fertigen Bauzustand (`bHead`). Wege auf der Kameraseite führen (Grundsatz 7). Die Fehlerliste von `tronWeg` (`fehler`) kommt in die Konsole.
+4. **Rezept anlegen:** `werkzeug/haltepunkte/<szene>.mjs`, Aufbau wie `eroeffnung.mjs`:
+   - oben `rand: { d, n }`; je Format `d` und `n`: `erscheint` (Haltepunkt, an dessen Ereignisende der 3D-Punkt voll da ist; Vorgabe im Kern `"bau"`), `stops`, `fahrten`.
+   - je Haltepunkt: `name`, `t` (Ruhe in vh), `punkt` (Marke des Weges), `b`, `ereignis` (s), `E` (Stellung), `motiv` (Box, die ganz ins Bild muss; Szenenkoordinaten, vorn = +z), optional `rand`.
+   - `E` ist `{ rahmen: { box, anteil, az, el, maxBreite } }` oder `{ legacy: k }` (Stellung des Schlüssels k der alten Fahrt; nur wo das Startbild mit dem HTML-Vorbild deckungsgleich sein muss) oder `{ schiene: {} }` (Stellung der Schiene am Szenenende; dort übernimmt sie ohne Sprung).
+   - `fahrten[j - 1]` (Fahrt zu Haltepunkt j): `sek`, optional `kamera` [x0, x1], `blick`, `folgen`, `bogen`.
+   - Boxen für Geräte als Konstanten (Beispiel `TAB`, `MON`, `TOWER` in `eroeffnung.mjs`).
+5. **Bauen:** `node werkzeug/haltepunkte-bauen.mjs <szene>` (reine Rechnung, ohne Browser) schreibt `haltepunkte/<szene>.js` und druckt je Haltepunkt Ort, Ziel, Bildanteil. Dann in `folge.js` den Import ergänzen und `HALT` um `<szene>` erweitern.
+6. **Ereignisse an die Ankunft hängen.** Im Szenenmodul über `K.hz.stops.find(q => q.name === "<haltepunkt>")` mit `an` (Ankunft) und `ru` (Ruhe) in `t`, Fortschritt `e = (K.szT - an) / (ru - an)`; Beispiel das Blinken in `eroeffnung.js` (Block „Statuspunkt blinkt“). Die Lage des Punktes im Gerät liefert `K.dotS`, Bogenlängen der Marken `schirme(K, { …, marken })`.
+7. **Bildschirm- und HTML-Inhalte, falls nötig:** Elementliste im Stil von `posteingang.js` / `webseite.js` (Zustand `z`, Layoutfunktion, Zielpositionen), Ablauf in `schirme.js`, Einbindung über `bildschirm(K, cfg)`. Schrift ≥ 15 px im Bild gegen die Prüfung `haltepunkte-pruefen.mjs`.
+8. **Anschluss an Vorgänger und Folgeszene.** Der letzte Haltepunkt nimmt `E: { schiene: {} }`; sein `t` so wählen, dass der Punkt mit der Stellung der Schiene im Bild bleibt, Breitbild und hochkant (Eröffnung: `ausgang` bei t 640; bei 617 stand der Punkt hochkant außerhalb, bei 700 wäre der Abschnitt zum Ausgang 171 statt 111 vh lang). Den Eintritt von der Vorgängerszene gibt es im Kern noch nicht (Abschnitt 4.4).
+9. **Prüfen** (Abschnitt 5), Rezept nachstellen, `haltepunkte-bauen.mjs` erneut, wieder prüfen. Danach Doku nachziehen (README, DREHBUCH, diese Datei).
+
+### 4.2 Befehle
+
+Alle im Seitenordner. Voraussetzung für alles mit Browser: Playwright mit Chromium im Projekt (`node_modules/playwright`, Wurzel des Repos).
+
+| Zweck | Befehl | Hinweis |
+|---|---|---|
+| Stellungen rechnen | `node werkzeug/haltepunkte-bauen.mjs <szene>` | ohne Browser |
+| Linie prüfen Breitbild | `node werkzeug/linie-pruefen.mjs <szene>` | 1440 × 900; Rückgabecode 0 = ohne Befund; Ergebnis `_pruefung/linie/linie-<szene>.txt` |
+| Linie prüfen hochkant | `node werkzeug/linie-pruefen.mjs <szene> --n` | 390 × 844; Ergebnis `linie-<szene>-n.txt`. Weitere Optionen `--hash x=y`, `--alle`, `--root <Ordner>` |
+| Haltepunkte prüfen | `node werkzeug/haltepunkte-pruefen.mjs alle` (auch `d` oder `n`) | 1440 × 900, 1280 × 900, 1920 × 1080, 1366 × 768 (alle `d`) und 390 × 844 (`n`); Rückgabecode 0 = ohne Befund; Ergebnis `_pruefung/haltepunkte-eroeffnung/geometrie.txt` |
+| Bewegung messen | `node werkzeug/bewegung-messen.mjs d --tag nachher` und `… n --tag nachher` | echter Browser mit Grafikkarte; Optionen `--root <Ordner>` (anderen Stand ausliefern, z. B. für „vorher“), `--hash x=y`, `--gpu aus`, `--port n` (Standard 8957); JSON in `_pruefung/bewegung/bewegung-<tag>-<d|n>.json` |
+| Filmen | `PORT=8966 node werkzeug/haltepunkte-film.mjs <d|n> [weiter|schnell|umkehr|ausgang|alt] [fps]` | `PORT` immer setzen (in der Clautz-Umgebung steht `PORT` auf dem Port des Webchats); `OHNEBILD=1` nur Messwerte; Ergebnis `_pruefung/haltepunkte-eroeffnung/` |
+
+Für `<szene>` gilt: `haltepunkte-bauen.mjs` und `linie-pruefen.mjs` nehmen den Szenennamen als Argument; die übrigen Werkzeuge sind heute auf die Eröffnung festgelegt (Abschnitt 4.4).
+
+### 4.3 Bewegung messen: Ablauf
+
+`bewegung-messen.mjs` scrollt je Haltepunkt j auf `ru[j-1] + 0,23 · (ru[j] − ru[j-1])`, wartet, bis die Fahrt in Ruhe ist, hält 1,2 s, zählt 2 s Ruhe und scrollt dann zum Haltepunkt weiter. Gemessen werden: Bildzeiten (Median, p95, Maximum, Bilder über 33 und 20 ms), Ruck von Kameraort und Blick (dritte Ableitung nach der Zeit), Reaktion aufs Scrollen (vom `scrollTo` bis zur ersten Kamerabewegung > 1e-4), Ruhe (Bilder in 2 s ohne Eingabe).
+
+### 4.4 Offen: heute eröffnungsspezifisch im Kern und in den Werkzeugen
+
+Diese Stellen müssen für eine zweite Szene mit Haltepunkten verallgemeinert werden. Nichts davon ist umgesetzt oder erprobt.
+
+1. **`kern.js`, `haltSetup` und `haltPose`:** lesen fest `INST[0]` (die erste Szene). Der Zustand `MAG` ist ein einziger Satz für die ganze Seite, nicht je Szene.
+2. **`kern.js`, `magnetStep` und `magnetJump`:** der Eintritt in den Magnetbereich verlangt `st.i === 0`; `haltCOf` übersetzt dabei die Stellung der Schiene in die Uhr (Rückkehr von hinter dem Ausgang). Ein Eintritt von der Vorgängerszene in einen Magnetbereich einer späteren Szene ist nicht vorhanden.
+3. **`kern.js`, `timeline`:** wählt `haltTimeline` nur bei `I.cfg.keyed && I.cfg.halt && I.route && I.route.marken`; `keyed` ist ein Begriff der Eröffnung (Schlüsselfahrt, `folge.js`: „keyed (nur Eröffnung)“). Ob eine Szene ohne `keyed` mit Haltepunkten laufen kann, ist nicht erprobt.
+4. **`kern.js`, `routeFor`:** der Tron-Weg hängt an `def.dotStart.tron`; `dotStart` heißt so, weil der Lauf der Eröffnung am Statuspunkt beginnt. Ein Tron-Weg, der in einer späteren Szene am Ausgang der Vorgängerszene beginnt, ist nicht vorgesehen. Weitere Stellen mit `INST[0]`: `dotStart.hand` (Zeile um 2562), `INST[0].body.p1` (Zeile um 3081).
+5. **`kern.js`, `haltTimeline`:** `erscheint` fällt ohne Angabe auf `"bau"` zurück; der Punkt „erscheint“ dort am Statuspunkt (Wachsen ab Anteil .8 des Ereignisses). Eine Szene, in der der Punkt schon da ist, ist nicht abgebildet.
+6. **`folge.js`:** `HALT = { eroeffnung: HALT_EROEFFNUNG }` ist von Hand gepflegt.
+7. **Prüfwerkzeuge:**
+   - `haltepunkte-pruefen.mjs`: `A.inst()[0]`, fester Ausgabeordner `_pruefung/haltepunkte-eroeffnung/`, Port 8953 fest.
+   - `haltepunkte-film.mjs`: Ausgabeordner `_pruefung/haltepunkte-eroeffnung/` fest.
+   - `linie-pruefen.mjs`: Szene als Argument, aber sucht den Haltepunkt `"bau"` (Zeile um 74) und gilt für Tron-Wege.
+   - `bewegung-messen.mjs`: beschreibt sich als „Eröffnungsszene“ und liest `window.__seite.magnet()` (damit `INST[0]`).
+8. **Szenenlänge:** `stationen.js` setzt `len` (Eröffnung 700 vh) getrennt vom Rezept (`ausgang` bei t 640); beide müssen zusammenpassen (README: Ausgang bei 640 statt 700).
+
+## 5. Abnahme (Checkliste)
+
+1. `linie-pruefen.mjs <szene>` und `… --n`: ohne Befund (Rückgabecode 0). Geprüft werden: Weg ohne Fehler, jedes Stück achsparallel oder genau ein Viertelkreis mit r ≥ R_MIN (Grenze 1e-3), keine Knicke (höchstens 3,5° zwischen zwei Abtaststücken), Abstand zu den Dreiecken der Bauteile mindestens .025 (Stecker und Bereiche ohne Linie ausgenommen), Höhe über flachen Flächen mindestens .025, Bastellinien, Querschnitt.
+2. `haltepunkte-pruefen.mjs alle`: ohne Befund in allen fünf Fenstergrößen. Geprüft werden: Motiv im Bild mit Sicherheitsrand, Punkt im Bild (steckt er im Gerät: Zeiger bzw. Stecker im Bild), kleinste Schrift auf den Bildschirmen ≥ 15 px, Sehstrahlen gegen die Bauteile.
+3. `bewegung-messen.mjs d` und `n` im echten Browser mit Grafikkarte: 60 fps in allen Fahrten, kein Bild über 33 ms (Eröffnung: kein Bild über 20 ms), Ruck je Fahrt vor und nach der Änderung vergleichbar (für „vorher“ einen früheren Stand mit `--root` ausliefern), Reaktion aufs Scrollen.
+4. Kontaktbilder je Haltepunkt selbst ansehen (Breitbild und hochkant); Zahlen ersetzen das Bild nicht. Erzeugen mit `haltepunkte-film.mjs`.
+5. Doku nachziehen: Rezept-Kommentar, `werkzeug/README.md`, `DREHBUCH.md` (Messwerte, Datum), diese Datei.
+
+**Referenzwerte der Eröffnung** (`DREHBUCH.md`, 03. und 04.11.2026; Messung `bewegung-messen.mjs`, echter Browser mit Grafikkarte, 60 Hz):
+
+| Messgröße | Breitbild | hochkant |
+|---|---|---|
+| Spitzenruck der Kamera (Position, größter Wert je Fahrt) vorher (alte Schiene) | 337 | 465 (Fahrt zum Schluss) |
+| nach dem ersten Bau (03.11.) | 38 | 56 |
+| nach dem Tempo-Nachtrag (04.11.) | 58 (Fahrt 2) | 84 (Fahrt 2) |
+| Reaktion aufs Scrollen vorher / danach | 133–216 ms / 100–150 ms | dito (Angabe gilt für die Eröffnung insgesamt) |
+| Bildrate / längstes Bild | 60 fps, kein Bild über 20 ms (vorher eines mit 33 ms hochkant) | 60 fps, kein Bild über 20 ms |
+| Sichtbarkeit des Punktes Fahrt zum Rechner vorher / nachher | 28 % / 99 % | 37 % / 100 % |
+
+Der Ruck wächst bei kürzerer Fahrtzeit mit der dritten Potenz (15 % kürzere Fahrt gibt rund 1,6-fachen Ruck); beim Anziehen des Tempos steigt er also, ohne dass die Fahrt schlechter wird (README, Haltepunkte). Fahrt 8 stieg 2,3- bis 2,9-fach, weil die Kamera dem Punkt jetzt folgt statt stillzustehen.
+
+Bekannte Restschwäche: Die Fahrt zum Monitor zeigt den Punkt kaum (Breitbild 0 %, hochkant 19 % der Bilder im Bild und unverdeckt), weil die Kamera auf das Display zufährt und die Platte mit dem Punkt unter dem Bildrand liegt. Nicht angefasst, weil bessere Werte nur mit mehrfach höherem Ruck gingen (DREHBUCH, Nachtrag 04.11.2026). Ein harter Grenzwert für den Ruck ist im Bestand nicht festgelegt; maßgeblich ist der Vergleich mit den Werten der Eröffnung.
+
+## 6. Bekannte Fallen aus dem Bau
+
+Alle im Bestand belegt, Quelle in Klammern.
+
+- **Punkt hinter Möbeln unsichtbar:** Weg Monitor zu Rechner hinten am Kabel, Punkt in 28 % der Bilder sichtbar. Lösung: Weg über Platte und rechtes Vorderbein (DREHBUCH, Nachtrag 04.11.2026).
+- **Linie hinter dem Header-Logo:** Der Haltepunkt `rechner` (Breitbild) rahmte so nah, dass Tischplatte und Zierfigur hinter dem Logo oben links lagen. Rahmung weiter weg (Bildanteil .5 statt .7); gemessen Linie im Headerbereich 0 von 34 Bildern statt 33 von 33 (Commit 9b3f055, DREHBUCH).
+- **Haarkante des Podests hochkant:** schnitt durch den Fuß von „Andersen“. Lösung: Haarkanten hochkant erst mit dem Aufbau, Stufen heller (DREHBUCH, „Erledigt aus dem letzten Lauf“; Befund davor im Abschnitt „Handy“).
+- **Tischbein verdeckt die Linie:** Die Linie entsteht erst, wenn der Tisch steht, und läuft vorn am Bein hinauf (DREHBUCH, ebenda).
+- **Marken des Punktes nach dem Abrunden falsch:** `dotStart.marks` zeigten nach `rundeEcken` auf falsche Punkte, der Punkt blieb an der Podestkante stehen. `rundeEcken` liefert jetzt die Zuordnung der Indizes (Commit 03ed598). Bei Tron-Wegen gibt es das Abrunden nicht; die Marken sind Bogenlängen des Weges.
+- **Wartepunkt hochkant neben dem Tablett:** Rahmung und Wartepunkt für das Format `n` eigens stellen (Commit 264b64c).
+- **Ruckler 33 ms durch Texturupload:** siehe Grundsatz 10.
+- **Weißstufen springen beim Überblenden:** HTML und Textur im Farbton angleichen (Grundsatz 8).
+- **Ausgang zu früh oder zu spät:** t 617 hochkant außerhalb, t 700 Abschnitt zu lang; 640 gewählt (README).
+- **Radius unter dem Mindestradius:** Ein Bogen mit r < `TRON.R_MIN` .045 gilt als Fehler (`linie-pruefen.mjs`, Prüfung „Form“).
+- **Keine erfundenen Angaben in Mockups:** Texte der Bildschirme stammen wörtlich aus dem Seitentext (`mockup.js`, `TEXTE`); `posteingang.js` zeigt nur „Agentur“, „Unternehmen“, „Team“ und die drei Sätze. Beim Bau hatte ein Helfer Uhrzeiten wie „08:12“ in die Nachrichtenliste gesetzt; sie wurden vor dem Commit entfernt, darum fehlen sie im Git-Bestand. Absender bleiben sachlich, ohne Firmennamen, Zahlen oder Zeiten.
+
+## 7. Rechner schonen beim Prüfen
+
+- Höchstens ein Headless-Browser gleichzeitig. `werkzeug/sperre.mjs` legt dazu `tmp/browser.lock` an (`mitSperre`); `haltepunkte-pruefen.mjs` nutzt sie.
+- Die Werkzeuge begrenzen sich selbst auf 12 von 16 Kernen und niedrige Priorität (`seite-anbindung.mjs`, `schonen()`).
+- Vorschau-Server nur für die Prüfung starten und danach beenden (die Werkzeuge öffnen und schließen ihren eigenen Server).
+- Keine Pakete ins System-Python installieren; eigenes venv unter `tmp/<eigener-Unterordner>/`.
+- Blender nur über `D:/Tools/blender/blender.cmd` (höchstens 75 % Auslastung; nie `blender.exe` direkt).
+- Wegwerfdateien (Skripte, Screenshots, Logs) nur unter `tmp/<eigener-Unterordner>/` (git-ignoriert). Prüfausgaben unter `_pruefung/` sind Prüfmaterial und werden nicht committet.

@@ -1,5 +1,7 @@
 # Kamera aus Erzähllisten (Beats)
 
+Neue Szenen nach dem Muster der Eröffnung bauen: Anleitung, Logik und Abnahme in `../SZENENBAU.md`.
+
 Pro Szene eine kurze Liste: welches Motiv der Punkt in welcher Reihenfolge zeigt. Daraus entstehen die Route des Punktes (`kamera/routen.js`) und die Kamera-Stützstellen (`kamera/<szene>.js`), getrennt für Breitbild (d, 1440x900) und hochkant (n, 390x844). Das Motiv steht ganz im Bild, der Text ist Bildunterschrift, der Punkt steht im Bild.
 
 ## Eine Korrektur
