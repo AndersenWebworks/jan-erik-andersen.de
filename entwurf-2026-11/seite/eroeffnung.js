@@ -18,6 +18,7 @@ import { schreibtisch } from "./schreibtisch.js";
 import { MOCK_D, MOCK_H, zeichneMock } from "./mockup.js";
 import { tronWeg } from "./tron.js";
 import { schirme } from "./schirme.js";
+import { POST } from "./posteingang.js";
 
 const ink = a => `rgba(48,48,51,${a})`;
 const RED = "#d40235";
@@ -261,7 +262,7 @@ export default function (K) {
   // quer nach links (z ZM), dann wie bisher außen herum und hinter dem Tisch zum Ausgang.
   // Display-Tablet (03.11.2026): Posteingang statt Schreiben mit Stift; die Anzeigefläche bekommt der Bildschirm „posteingang“ (unten)
   let TABS = null;
-  const DK = schreibtisch(K, { top, HT, MX, anzeige: (nd, f) => { TABS = { nd, ...f }; } });
+  const DK = schreibtisch(K, { top, HT, MX, aspekt: POST[N ? "n" : "d"].W / POST[N ? "n" : "d"].H, anzeige: (nd, f) => { TABS = { nd, ...f }; } });
   const TA = DK.prints, sa = DK.e;
   const ZM = 4.6;                                                                  // Durchlauf vor dem Tisch: 0,5 vor den Enden der liegenden Vorderbeine (z 4,1)
   const lx = LED.x, lz = LED.z;

@@ -26,7 +26,13 @@ for (const m of ["d", "n"]) {
 const r2 = v => v.map(x => +x.toFixed(3));
 const out = {};
 for (const m of ["d", "n"]) {
-  const F = R[m].fahrten;
+  // Fahrt mit Zwischenstellung (via: { rahmen, x, u, v }): die Kamera gleitet durch eine zweite Stellung, ohne zu halten; hier wird sie wie die Stellung eines Haltepunkts gerechnet
+  const F = R[m].fahrten.map((f, j) => {
+    if (!f.via) return f;
+    const k = rahmen({ ...f.via.rahmen, box: { min: f.via.rahmen.box[0], max: f.via.rahmen.box[1] }, fov: FOV[m], aspekt: ASPEKT[m] });
+    console.log(m, ("Fahrt " + (j + 1) + " via").padEnd(9), "pos", r2(k.pos).join(","), "ziel", r2(k.ziel).join(","), "Bildanteil h", (k.anteilH * 100).toFixed(0) + "%", "b", (k.anteilB * 100).toFixed(0) + "%");
+    return { ...f, via: { c: r2(k.pos), t: r2(k.ziel), x: f.via.x, u: f.via.u, v: f.via.v } };
+  });
   out[m] = { rand: R.rand[m], stops: [], fahrten: F };
   if (R[m].erscheint) out[m].erscheint = R[m].erscheint;              // ohne Angabe ist der Punkt schon da (Übernahme von der Vorgängerszene)
   R[m].stops.forEach((s, j) => {

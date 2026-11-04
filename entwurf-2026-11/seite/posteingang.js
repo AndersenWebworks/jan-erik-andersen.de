@@ -12,14 +12,14 @@ import { befund } from "./inhalt/befund.js";
 
 // hochkant (03.11.2026): kleinere Entwurfsfläche bei gleicher Schrift = größere Schrift im Bild (gemessen ≥ 15 px bei 390 × 844)
 export const POST = { d: { W: 600, H: 436 }, n: { W: 250, H: 262 } };
-const TEXT = "#1a1a18", GRAU = "#66645e", GRAU2 = "#7a7972", LINIE = "#d9d8d0", AKZ = "#a83a3a", ROT = "#d40235", WEISS = "#ffffff", PAPIER = "#f7f6f2", HOVER = "#efeee8";
+const TEXT = "#1a1a18", GRAU = "#66645e", GRAU2 = "#7a7972", LINIE = "#e6e5de", AKZ = "#a83a3a", ROT = "#d40235", WEISS = "#ffffff", PAPIER = "#f7f6f2", HOVER = "#f1f0ea", KASTEN = "#faf9f6";
 const tx = (x, y, z, wt, c, s, o = {}) => ({ t: "x", x, y, z, wt, c, s, ff: "inter", tr: 0, al: "l", ...o });
 const hr = (x, y, w, c = LINIE, o) => ({ t: "r", x, y: y + .5, w, h: .5, f: c, ...(o !== undefined ? { o } : {}) });
 const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const ss = x => { x = cl(x); return x * x * (3 - 2 * x); };
 const geo = {
-  d: { kopf: 56, liste: 240, zeile: 126 },       // Kopfhöhe, Breite der Liste, Höhe einer Zeile
-  n: { bar: 34, zeile: 72 }                      // Höhe der Leiste (Kopf bzw. Reiter), Höhe einer Listenzeile
+  d: { kopf: 48, liste: 236, zeile: 129 },       // Kopfhöhe, Breite der Liste, Höhe einer Zeile
+  n: { bar: 32, zeile: 72 }                      // Höhe der Leiste (Kopf bzw. Reiter), Höhe einer Listenzeile
 };
 const N = () => C.nachrichten.length;
 
@@ -44,19 +44,19 @@ function zuBreit(zeilen, z, wt, b, wo, was) {
 // Maße und Zeilen des Lesebereichs für Nachricht i (Entwurfskoordinaten)
 function lese(i, fmt) {
   const m = C.nachrichten[i], d = fmt === "d", P = POST[fmt], g = geo[fmt], wo = `Posteingang ${fmt === "d" ? "quer" : "hochkant"}, Nachricht ${i + 1} (${m.von})`;
-  const pad = d ? 22 : 10, lx = d ? g.liste + 1 : 0, b = P.W - lx - 2 * pad, x = lx + pad, py = d ? g.kopf + 1 : g.bar;
-  const zB = d ? 20 : 17, lhB = d ? 25 : 22, zT = d ? 18 : 15.8, lhT = d ? 26 : 21, zL = d ? 16 : 15.8;
+  const pad = d ? 28 : 10, lx = d ? g.liste + 1 : 0, b = P.W - lx - 2 * pad, x = lx + pad, py = d ? g.kopf + 1 : g.bar;
+  const zB = d ? 20 : 17, lhB = d ? 26 : 22, zT = d ? 17 : 15.8, lhT = d ? 27 : 21, zL = d ? 16 : 15.8;
   const L = { m, d, x, b, py, zB, lhB, zT, lhT, zL, wo };
-  L.betreff = umbrechen(m.betreff, zB, 600, "inter", b);
+  L.wtB = d ? 500 : 600; L.betreff = umbrechen(m.betreff, zB, L.wtB, "inter", b);
   if (L.betreff.length > 2) befund(wo, `Betreff braucht ${L.betreff.length} Zeilen (erlaubt 2)`);
   L.text = umbrechen(m.text, zT, 400, "inter", b);
-  L.wtA = d ? 500 : 600; L.einzug = d ? 16 : 11; L.ant = umbrechen(m.antwort, zT, L.wtA, "inter", b - L.einzug - (d ? 8 : 4));
-  zuBreit(L.betreff, zB, 600, b, wo, "Betreff"); zuBreit(L.text, zT, 400, b, wo, "Text"); zuBreit(L.ant, zT, L.wtA, b - L.einzug - (d ? 8 : 4), wo, "Antwort");
-  L.betrY0 = py + (d ? 40 : 26); const betrYn = L.betrY0 + (L.betreff.length - 1) * lhB;
-  if (d) { L.vonY = betrYn + 28; L.hrY = L.vonY + 12; L.textY0 = L.hrY + 32; } else L.textY0 = betrYn + 28;
+  L.wtA = d ? 400 : 600; L.einzug = d ? 16 : 11; L.ant = umbrechen(m.antwort, zT, L.wtA, "inter", b - L.einzug - (d ? 8 : 4));
+  zuBreit(L.betreff, zB, L.wtB, b, wo, "Betreff"); zuBreit(L.text, zT, 400, b, wo, "Text"); zuBreit(L.ant, zT, L.wtA, b - L.einzug - (d ? 8 : 4), wo, "Antwort");
+  L.betrY0 = py + (d ? 44 : 26); const betrYn = L.betrY0 + (L.betreff.length - 1) * lhB;
+  if (d) { L.vonY = betrYn + 30; L.hrY = L.vonY + 14; L.textY0 = L.hrY + 34; } else L.textY0 = betrYn + 28;
   const textYn = L.textY0 + (L.text.length - 1) * lhT;
-  L.top = textYn + (d ? 26 : 14); L.antY0 = d ? L.top + 34 : L.top + 24;
-  const antYn = L.antY0 + (L.ant.length - 1) * lhT; L.ende = antYn + (d ? 24 : 10);
+  L.top = textYn + (d ? 30 : 14); L.antY0 = d ? L.top + 36 : L.top + 24;
+  const antYn = L.antY0 + (L.ant.length - 1) * lhT; L.ende = antYn + (d ? 20 : 10);
   // Platz: quer muss alles stehen, hochkant darf der Lesebereich bis zum Textanfang scrollen
   const unten = P.H - (d ? 10 : 6), ueber = L.ende - unten;
   L.S = 0;
@@ -79,8 +79,8 @@ export function posteingangLayout(z, fmt = "d") {
   const zaehler = ung ? `${ung} ${C.neu}` : C.alleGelesen;
   if (d) {
     // Kopf
-    els.push(tx(24, 36, 20, 600, TEXT, C.titel));
-    els.push(tx(W - 24, 35, 16, 600, ung ? AKZ : GRAU, zaehler, { al: "r" }));
+    els.push(tx(28, 31, 18, 500, TEXT, C.titel, { tr: .01 }));
+    els.push(tx(W - 28, 30, 16, 500, ung ? AKZ : GRAU, zaehler, { al: "r" }));
     els.push(hr(0, g.kopf, W));
     // Liste
     const y0 = g.kopf + 1, bw = g.liste - 26 - 14;
@@ -89,12 +89,12 @@ export function posteingangLayout(z, fmt = "d") {
       const y = y0 + i * g.zeile, ungel = !z.gelesen[i], col = ungel ? TEXT : "#4a4a46", aktiv = sel === i, wo = `Posteingang quer, Liste, Nachricht ${i + 1} (${m.von})`;
       if (aktiv) els.push({ t: "r", x: 0, y, w: g.liste, h: g.zeile, f: WEISS });
       else if (z.hover === i) els.push({ t: "r", x: 0, y, w: g.liste, h: g.zeile, f: HOVER });
-      if (aktiv) els.push({ t: "r", x: 0, y, w: 3, h: g.zeile, f: AKZ });
-      if (ungel) els.push({ t: "k", x: 13, y: y + 27, r: 4, f: ROT });
-      if (breite(m.von, 17, 700, "inter") > bw) befund(wo, `Absender „${m.von}“ ist breiter als die Liste`);
-      els.push(tx(26, y + 32, 17, ungel ? 700 : 600, col, m.von));
-      betreffZeilen(m.betreff, 16, 400, bw, wo).forEach((s, k) => els.push(tx(26, y + 55 + k * 18, 16, 400, col, s)));
-      els.push(tx(26, y + 101, 16, 400, GRAU, vorschau(m.text, 16, bw)));
+      if (aktiv) els.push({ t: "r", x: 0, y: y + 10, w: 2, h: g.zeile - 21, f: AKZ });
+      if (ungel) els.push({ t: "k", x: 14, y: y + 28, r: 3, f: ROT });
+      if (breite(m.von, 17, 600, "inter") > bw) befund(wo, `Absender „${m.von}“ ist breiter als die Liste`);
+      els.push(tx(26, y + 33, 17, ungel ? 600 : 500, col, m.von));
+      betreffZeilen(m.betreff, 16, 400, bw, wo).forEach((s, k) => els.push(tx(26, y + 58 + k * 19, 16, 400, col, s)));
+      els.push(tx(26, y + 106, 16, 400, GRAU2, vorschau(m.text, 16, bw)));
       els.push(hr(0, y + g.zeile - 1, g.liste));
     });
     els.push({ t: "r", x: g.liste, y: y0, w: 1, h: H - y0, f: LINIE });
@@ -104,9 +104,9 @@ export function posteingangLayout(z, fmt = "d") {
     if (oL > 0) C.nachrichten.forEach((m, i) => {
       const y = y0 + i * g.zeile, ungel = !z.gelesen[i], col = ungel ? TEXT : "#4a4a46", wo = `Posteingang hochkant, Liste, Nachricht ${i + 1} (${m.von})`;
       if (z.hover === i) els.push({ t: "r", x: 0, y, w: W, h: g.zeile, f: HOVER, o: oL });
-      if (ungel) els.push({ t: "k", x: 11, y: y + 20, r: 3.5, f: ROT, o: oL });
-      if (breite(m.von, 17, 700, "inter") > bw) befund(wo, `Absender „${m.von}“ ist breiter als die Liste`);
-      els.push(tx(24, y + 26, 17, ungel ? 700 : 600, col, m.von, { o: oL }));
+      if (ungel) els.push({ t: "k", x: 11, y: y + 20, r: 3, f: ROT, o: oL });
+      if (breite(m.von, 17, 600, "inter") > bw) befund(wo, `Absender „${m.von}“ ist breiter als die Liste`);
+      els.push(tx(24, y + 26, 17, ungel ? 600 : 500, col, m.von, { o: oL }));
       betreffZeilen(m.betreff, 16, 400, bw, wo).forEach((s, k) => els.push(tx(24, y + 46 + k * 19, 16, 400, col, s, { o: oL })));
       els.push(hr(0, y + g.zeile - 1, W, LINIE, oL));
     });
@@ -117,7 +117,7 @@ export function posteingangLayout(z, fmt = "d") {
   } else if (auf > 0) {
     const L = lese(sel, fmt), oT = d ? auf : ss((auf - .35) / .65), dy = d ? (1 - auf) * 8 : 0, kids = d ? els : [];
     const m = L.m;
-    L.betreff.slice(0, 2).forEach((s, k) => kids.push(tx(L.x, L.betrY0 + k * L.lhB + dy, L.zB, 600, TEXT, s, { o: oT })));
+    L.betreff.slice(0, 2).forEach((s, k) => kids.push(tx(L.x, L.betrY0 + k * L.lhB + dy, L.zB, L.wtB, TEXT, s, { o: oT, tr: d ? -.005 : 0 })));
     if (d) {
       kids.push(tx(L.x, L.vonY + dy, L.zL, 400, GRAU, `${C.von}: ${m.von}`, { o: oT }));
       kids.push(hr(L.x, L.hrY + dy, L.b, LINIE, oT));
@@ -125,8 +125,9 @@ export function posteingangLayout(z, fmt = "d") {
     L.text.forEach((s, k) => kids.push(tx(L.x, L.textY0 + k * L.lhT + dy, L.zT, 400, TEXT, s, { o: oT })));
     if (ant > 0) {
       const bh = L.ende - L.top, oA = ant, ya = (1 - ant) * 6;
-      kids.push({ t: "r", x: L.x, y: L.top + ya, w: L.b, h: bh, f: PAPIER, o: oA });
-      kids.push({ t: "r", x: L.x, y: L.top + ya, w: 3, h: bh, f: AKZ, o: oA });
+      // dezenter Kasten: hauchdünne Kontur, kaum getönt, ein feiner Akzentstrich links (hochkant wie bisher in Akzentfarbe geschrieben, quer in Textfarbe)
+      kids.push({ t: "r", x: L.x, y: L.top + ya, w: L.b, h: bh, f: d ? KASTEN : PAPIER, s: LINIE, sw: 1, r: d ? 6 : 4, o: oA });
+      kids.push({ t: "r", x: L.x, y: L.top + ya + (d ? 9 : 5), w: 2, h: bh - (d ? 18 : 10), f: AKZ, o: oA });
       L.ant.forEach((s, k) => kids.push(tx(L.x + L.einzug, L.antY0 + k * L.lhT + ya, L.zT, L.wtA, d ? TEXT : AKZ, s, { o: oA })));
     }
     if (!d) els.push({ t: "g", x: 0, y: L.py, w: W, h: H - L.py, dy: L.S * ss(sc), kids });
@@ -136,8 +137,8 @@ export function posteingangLayout(z, fmt = "d") {
     els.push({ t: "r", x: 0, y: 0, w: W, h: g.bar, f: WEISS });
     els.push(hr(0, g.bar - 1, W));
     if (leiste < 1) {
-      els.push(tx(14, 24, 18, 600, TEXT, C.titel, { o: 1 - leiste }));
-      els.push(tx(W - 14, 24, 16, 600, ung ? AKZ : GRAU, zaehler, { al: "r", o: 1 - leiste }));
+      els.push(tx(14, 22, 18, 500, TEXT, C.titel, { o: 1 - leiste }));
+      els.push(tx(W - 14, 22, 16, 500, ung ? AKZ : GRAU, zaehler, { al: "r", o: 1 - leiste }));
     }
     if (leiste > 0) reiter(n, z, els, leiste, sel);
   }
@@ -157,8 +158,8 @@ function reiter(n, z, els, o, sel) {
   const M = reiterMasse();
   M.r.forEach((q, i) => {
     const ungel = !z.gelesen[i], aktiv = sel === i;
-    els.push(tx(q.x, 23, M.z, 600, aktiv || ungel ? TEXT : GRAU, C.nachrichten[i].von, { o }));
-    if (aktiv) els.push({ t: "r", x: q.x0 + 3, y: M.h - 4, w: q.x1 - q.x0 - 6, h: 3, f: AKZ, o });
+    els.push(tx(q.x, 21, M.z, aktiv ? 600 : 500, aktiv || ungel ? TEXT : GRAU, C.nachrichten[i].von, { o }));
+    if (aktiv) els.push({ t: "r", x: q.x0 + 3, y: M.h - 3, w: q.x1 - q.x0 - 6, h: 2, f: AKZ, o });
   });
 }
 

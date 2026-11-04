@@ -1280,10 +1280,18 @@ export function seite(renderer, SEQ, opt = {}) {
     const S = D.stops.map(o => ({ name: o.name, an: o.an.t, ru: o.ruhe.t, s: typeof o.punkt === "number" ? o.punkt : (mk[o.punkt] !== undefined ? mk[o.punkt] : 0), b: o.b !== undefined ? o.b : 0, ev: o.ereignis }));
     if (D.stops.some(o => typeof o.punkt === "string" && mk[o.punkt] === undefined)) console.error("Haltepunkte: unbekannte Marke", D.stops.filter(o => mk[o.punkt] === undefined).map(o => o.punkt));
     const last = S.length - 1, sEnd = R.len;
+    // Fahrt mit Aufbau (04.11.2026, Erik: kein Halt nach dem Tischaufbau): fahrten[j - 1].aufbau = [x0, x1] legt den Bauzustand von b(j - 1) nach b(j) in die Fahrt (Uhr x der Fahrt, wie `kamera`), das
+    // Ereignis des Haltepunkts j baut dann nichts mehr; fahrten[j - 1].lauf = x läuft der Punkt erst ab Uhr x los (er wartet, bis der Tisch steht). x ist die Uhr, t = ru + (an − ru) · haltEase(x): die Umkehrung aus einer Tabelle.
+    const FAH = D.fahrten || [], WT = new Float64Array(257); for (let i = 0; i <= 256; i++) WT[i] = haltEase(i / 256);
+    const xOfW = w => { if (w <= 0) return 0; if (w >= 1) return 1; let a = 0, b = 256; while (b - a > 1) { const m = (a + b) >> 1; if (WT[m] <= w) a = m; else b = m; } return (a + (w - WT[a]) / Math.max(1e-12, WT[b] - WT[a])) / 256; };
     const sAt = t => {
       if (t <= S[0].ru) return S[0].s;
       for (let j = 1; j <= last; j++) {
-        if (t <= S[j].an) { const x = (t - S[j - 1].ru) / Math.max(1e-6, S[j].an - S[j - 1].ru); return S[j - 1].s + (S[j].s - S[j - 1].s) * clamp(x, 0, 1); }
+        if (t <= S[j].an) {
+          const x = (t - S[j - 1].ru) / Math.max(1e-6, S[j].an - S[j - 1].ru), fa = FAH[j - 1], lauf = fa && typeof fa.lauf === "number" ? fa.lauf : 0;
+          const f = lauf > 0 ? haltEase(clamp((xOfW(clamp(x, 0, 1)) - lauf) / Math.max(1e-6, 1 - lauf), 0, 1)) : clamp(x, 0, 1);
+          return S[j - 1].s + (S[j].s - S[j - 1].s) * f;
+        }
         if (t <= S[j].ru) return S[j].s;
       }
       return S[last].s + (sEnd - S[last].s) * clamp((t - S[last].ru) / Math.max(1e-6, T - S[last].ru), 0, 1);
@@ -1292,8 +1300,13 @@ export function seite(renderer, SEQ, opt = {}) {
       if (t <= S[0].an) return S[0].b;
       if (t <= S[0].ru) return S[0].b;
       for (let j = 1; j <= last; j++) {
-        if (t <= S[j].an) return S[j - 1].b;
-        if (t <= S[j].ru) return S[j - 1].b + (S[j].b - S[j - 1].b) * clamp((t - S[j].an) / Math.max(1e-6, S[j].ru - S[j].an), 0, 1);
+        const au = FAH[j - 1] && FAH[j - 1].aufbau;
+        if (t <= S[j].an) {
+          if (!au) return S[j - 1].b;
+          const x = xOfW(clamp((t - S[j - 1].ru) / Math.max(1e-6, S[j].an - S[j - 1].ru), 0, 1));
+          return S[j - 1].b + (S[j].b - S[j - 1].b) * clamp((x - au[0]) / Math.max(1e-6, au[1] - au[0]), 0, 1);
+        }
+        if (t <= S[j].ru) return au ? S[j].b : S[j - 1].b + (S[j].b - S[j - 1].b) * clamp((t - S[j].an) / Math.max(1e-6, S[j].ru - S[j].an), 0, 1);
       }
       return S[last].b;
     };
@@ -2310,17 +2323,38 @@ export function seite(renderer, SEQ, opt = {}) {
   }
   const spurAt = (sp, x, out) => { const f = clamp(x, 0, 1) * SPUR_N, k = Math.min(SPUR_N - 1, Math.floor(f)), u = f - k; return out.set(sp[3 * k] + (sp[3 * k + 3] - sp[3 * k]) * u, sp[3 * k + 1] + (sp[3 * k + 4] - sp[3 * k + 1]) * u, sp[3 * k + 2] + (sp[3 * k + 5] - sp[3 * k + 2]) * u); };
   const _hS = V(), _hL = V();
+  // Zwischenstellung einer Fahrt in der Welt (einmal gerechnet)
+  function haltVia(H, j) {
+    const v = H.D.fahrten[j].via; if (!H.via) H.via = [];
+    return H.via[j] || (H.via[j] = { c: V(...v.c).applyMatrix4(H.I.M4), t: V(...v.t).applyMatrix4(H.I.M4) });
+  }
+  // Zeitkurve u(x) der Fahrt mit Zwischenstellung: Stück 1 von (0, 0, Geschwindigkeit 0) nach (via.x, via.u, v), Stück 2 weiter nach (1, 1, 0); quintische Hermite-Stücke, Beschleunigung an den Naht- und Endstellen 0.
+  // v = Geschwindigkeit bei via.x (du/dx, die mittlere über die ganze Fahrt ist 1; 0 = hält dort, .2 = gleitet langsam durch)
+  function viaU(via, x) {
+    x = clamp(x, 0, 1); const xv = via.x, uv = via.u, vv = via.v;
+    const herm = (u0, u1, v0, v1, h, s) => { const s2 = s * s, s3 = s2 * s, s4 = s3 * s, s5 = s4 * s; return (1 - 10 * s3 + 15 * s4 - 6 * s5) * u0 + (s - 6 * s3 + 8 * s4 - 3 * s5) * v0 * h + (10 * s3 - 15 * s4 + 6 * s5) * u1 + (-4 * s3 + 7 * s4 - 3 * s5) * v1 * h; };
+    if (x <= xv) return herm(0, uv, 0, vv, xv, x / xv);
+    return herm(uv, 1, vv, 0, 1 - xv, (x - xv) / (1 - xv));
+  }
   function haltDesired(H, stt, dt, outC, outT) {
     const j = stt.j, fa = H.D.fahrten[j], pb = haltPose(H, j + 1);
     if (!stt.fahrt) { outC.copy(pb.c); outT.copy(pb.t); }
     else {
       const pa = haltPose(H, j), kw = fa.kamera || [0, 1], w = stt.w, wc = smoother(clamp((stt.x - kw[0]) / Math.max(1e-6, kw[1] - kw[0]), 0, 1));     // Kamera: EINE Minimal-Ruck-Kurve über die Uhr der Fahrt (nicht über die schon geformte Kurve des Punktes)
+      if (fa.via) {
+        // Zwischenstellung (via): die Kamera gleitet durch eine zweite Stellung, ohne dort zu halten (Aufbau des Tisches im Vorbeifahren). Stellung = Parabel durch pa (u 0), via (u = via.u) und pb (u 1),
+        // Zeit: u(x) aus zwei Quintik-Stücken mit Geschwindigkeit via.v (Vielfaches der mittleren) bei x = via.x, Beschleunigung 0 an den Nahtstellen: kein Halt, kein Ruck an der Naht
+        const q = haltVia(H, j), uu = viaU(fa.via, stt.x), uv = fa.via.u, l0 = (uu - uv) * (uu - 1) / uv, lv = uu * (uu - 1) / (uv * (uv - 1)), lb = uu * (uu - uv) / (1 - uv);
+        outC.set(pa.c.x * l0 + q.c.x * lv + pb.c.x * lb, pa.c.y * l0 + q.c.y * lv + pb.c.y * lb, pa.c.z * l0 + q.c.z * lv + pb.c.z * lb);
+        outT.set(pa.t.x * l0 + q.t.x * lv + pb.t.x * lb, pa.t.y * l0 + q.t.y * lv + pb.t.y * lb, pa.t.z * l0 + q.t.z * lv + pb.t.z * lb);
+      } else {
       outC.lerpVectors(pa.c, pb.c, wc); outT.lerpVectors(pa.t, pb.t, wc);
       if (fa.bogen) outC.y += fa.bogen * Math.sin(PI * wc);
+      }
       // Zug des Punktes: Abweichung der geglätteten Spur von der Geraden zwischen seinen beiden Ruhelagen, nur in der Fahrt (sin² um die Mitte)
       const bl = fa.blick !== undefined && typeof fa.blick === "number" ? fa.blick : 0, fo = typeof fa.folgen === "number" ? fa.folgen : 0;
       if (bl > 0 || fo > 0) {
-        const sp = dotSpur(H, j), Ds = spurAt(sp, stt.x, _hS), L0 = _hL.lerpVectors(pa.d, pb.d, w), bump = Math.pow(Math.sin(PI * clamp(stt.x, 0, 1)), 2);
+        const sp = dotSpur(H, j), Ds = spurAt(sp, stt.x, _hS), L0 = _hL.lerpVectors(pa.d, pb.d, w), bump = Math.pow(Math.sin(PI * (fa.zug ? clamp((stt.x - fa.zug[0]) / Math.max(1e-6, fa.zug[1] - fa.zug[0]), 0, 1) : clamp(stt.x, 0, 1))), 2);      // zug [x0, x1]: Zug des Punktes nur in diesem Fenster der Fahrt (sonst über die ganze Fahrt)
         _hv.subVectors(Ds, L0);
         outT.addScaledVector(_hv, bl * bump); outC.addScaledVector(_hv, fo * bump);
       }

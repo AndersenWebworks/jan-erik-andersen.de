@@ -18,6 +18,12 @@ const BUR = .06, LV = -40, ink = a => `rgba(48,48,51,${a})`;
 const rrect = (x0, x1, z0, z1, ch) => [[x0 + ch, z0], [x1 - ch, z0], [x1, z0 + ch], [x1, z1 - ch], [x1 - ch, z1], [x0 + ch, z1], [x0, z1 - ch], [x0, z0 + ch]];
 // regelmäßiges Achteck, Seitenmitte im Abstand r (Seiten stehen parallel zu den Achsen)
 const oct = (cx, cz, r) => { const R = r / Math.cos(PI / 8); return Array.from({ length: 8 }, (_, k) => [cx + R * Math.cos(PI / 8 + k * PI / 4), cz + R * Math.sin(PI / 8 + k * PI / 4)]); };
+// Rechteck mit Viertelkreis-Ecken (Radius r, n Teilstücke je Ecke), dieselbe Umlaufrichtung wie rrect; konvex
+const rround = (x0, x1, z0, z1, r, n = 4) => {
+  const out = [], ecken = [[x1 - r, z0 + r, -PI / 2], [x1 - r, z1 - r, 0], [x0 + r, z1 - r, PI / 2], [x0 + r, z0 + r, PI]];
+  for (const [cx, cz, a0] of ecken) for (let k = 0; k <= n; k++) { const a = a0 + (PI / 2) * k / n; out.push([cx + r * Math.cos(a), cz + r * Math.sin(a)]); }
+  return out;
+};
 const hex6 = (cx, cz, r) => Array.from({ length: 6 }, (_, k) => [cx + r * Math.cos(k * PI / 3), cz + r * Math.sin(k * PI / 3)]);
 
 function werkzeug(K) {
@@ -26,10 +32,11 @@ function werkzeug(K) {
   const c = s => { const k = new THREE.Color(s); return [k.r, k.g, k.b]; };
   // Block aus Stufen: je Stufe Randstreifen an den Kanten der Grundfläche (klappen nach oben) und Platte, die sich parallel hebt. Erste Stufe um BUR länger.
   // o: side (Farbe der Seiten), top (Farbe der Oberseite), inner { pts, col } (zweite Fläche knapp über der Oberseite, z. B. Bildschirm, Kaffee)
-  const block = (par, pts, hs, t0, d, o) => {
-    const n = pts.length; let cx = 0, cz = 0; for (const p of pts) { cx += p[0]; cz += p[1]; } cx /= n; cz /= n;
+  const block = (par, pts0, hs, t0, d, o) => {
     let cur = par; const dt = d / hs.length; let Lh = null;
     hs.forEach((h0, i) => {
+      // o.stagePts: eigene (kleinere) Grundfläche je Stufe, so entsteht eine Absatzkante; sonst gilt pts für alle Stufen
+      const pts = (o.stagePts && o.stagePts[i]) || pts0, n = pts.length; let cx = 0, cz = 0; for (const p of pts) { cx += p[0]; cz += p[1]; } cx /= n; cz /= n;
       const h = h0 + (i ? 0 : BUR), t = t0 + i * dt, lv = LV + 2 * i;
       for (let k = 0; k < n; k++) {
         const p = pts[k], q = pts[(k + 1) % n]; let nx = p[1] - q[1], nz = q[0] - p[0]; const l = Math.hypot(nx, nz); nx /= l; nz /= l;
@@ -38,7 +45,7 @@ function werkzeug(K) {
       }
       Lh = F.lift(cur, h, t, dt, { lv: lv + 1, over: .04 });
       const last = i === hs.length - 1;
-      F.poly(Lh, pts, last ? o.top : o.side, .5, 0, undefined, i ? { nocut: true } : undefined);
+      F.poly(Lh, pts, last ? o.top : (o.ledge || o.side), .5, 0, undefined, i ? { nocut: true } : undefined);
       if (last && o.inner) F.poly(Lh, o.inner.pts, o.inner.col, .5, .0012, undefined, { nocut: true });
       cur = Lh;
     });
@@ -198,13 +205,21 @@ export function schreibtisch(K, G) {
   dtMaus(K, { top, cx: mcx, cz: mcz, t: T.mouse, tag: "maus" });
 
   // ---------- Grafiktablett (trägt die drei Sätze) ----------
-  const [tx0, tx1, tz0, tz1] = L.tab, tcx = (tx0 + tx1) / 2, TH = .06;
-  // Display-Tablet (03.11.2026, Erik: Posteingang statt Schreiben mit Stift): gleichmäßiger schmaler Rand, die Anzeige (o.anzeige) bekommt die Fläche; ohne Stift und Sätze
-  const BZ = G.anzeige ? { l: .07, r: .07, t: .07, b: .07 } : { l: .1, r: .1, t: .08, b: .22 };     // Rand: unten breiter (dort liegt der Stift)
+  const [tx0, tx1, tz0, tz1] = L.tab, tcx = (tx0 + tx1) / 2;
+  // Display-Tablet (03.11.2026, Erik: Posteingang statt Schreiben mit Stift); 04.11.2026 filigraner (Erik: auf 27 Zoll noch grob): schmaler Rand (.04 seitlich), Viertelkreis-Ecken statt Achteck-Fase,
+  // niedrigeres Gehäuse mit feinem Absatz (zweite, um .012 kleinere Stufe), die Anzeige (o.anzeige) bekommt die Fläche. Die Anzeige hat genau das Seitenverhältnis der Entwurfsfläche des Bildschirms (G.aspekt = W / H):
+  // der Rand oben und unten ergibt sich daraus (sonst wäre der Inhalt verzerrt). Ohne Anzeige (alter Stiftbetrieb) bleibt das alte Maß.
+  const RX = G.anzeige ? .04 : .1, TH = G.anzeige ? .05 : .06;
+  const dispH = G.anzeige && G.aspekt ? (tx1 - tx0 - 2 * RX) / G.aspekt : null, RZ = dispH ? (tz1 - tz0 - dispH) / 2 : (G.anzeige ? .04 : .08);
+  const BZ = G.anzeige ? { l: RX, r: RX, t: RZ, b: RZ } : { l: .1, r: .1, t: .08, b: .22 };     // Rand: ohne Anzeige unten breiter (dort liegt der Stift)
   const sx0 = tx0 + BZ.l, sx1 = tx1 - BZ.r, sz0 = tz0 + BZ.t, sz1 = tz1 - BZ.b;      // Schreibfläche
   F.part("tablett", T.tablet[0], T.tablet[1]);
-  const tab = block(top, rrect(tx0, tx1, tz0, tz1, .08), [TH], T.tablet[0], T.tablet[1], {
-    side: c("#46464b"), top: c("#5b5b60"), inner: { pts: rrect(sx0, sx1, sz0, sz1, .02), col: c("#f3f6fb") } });
+  const tab = G.anzeige
+    ? block(top, rround(tx0, tx1, tz0, tz1, .12, 4), [TH - .01, .01], T.tablet[0], T.tablet[1], {
+      side: c("#3b3b40"), ledge: c("#6a6a72"), top: c("#2c2c30"), stagePts: [null, rround(tx0 + .012, tx1 - .012, tz0 + .012, tz1 - .012, .108, 4)],
+      inner: { pts: rround(sx0, sx1, sz0, sz1, .05, 3), col: c("#f3f6fb") } })
+    : block(top, rrect(tx0, tx1, tz0, tz1, .08), [TH], T.tablet[0], T.tablet[1], {
+      side: c("#46464b"), top: c("#5b5b60"), inner: { pts: rrect(sx0, sx1, sz0, sz1, .02), col: c("#f3f6fb") } });
   let prints = [], e = .1, zFirstA = 0;
   if (G.anzeige) G.anzeige(tab, { x0: sx0, x1: sx1, z0: sz0, z1: sz1, y: HT + TH + .0075 });
   else {

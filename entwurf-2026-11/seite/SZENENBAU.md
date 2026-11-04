@@ -30,31 +30,31 @@ Jede Regel mit ihrem Grund. „Erik“ steht für Zitate aus dem Drehbuch.
 
 ## 2. Ablauf der Eröffnung (Beispiel)
 
-Zehn Haltepunkte, neun Fahrten. Werte aus `werkzeug/haltepunkte/eroeffnung.mjs` (Stand 04.11.2026, Breitbild `d`; Abweichungen hochkant `n` in der Spalte „Fahrt“). `t` = Ruhe auf dem Scrollweg in vh ab Szenenanfang (dort liegt die Magnetstelle), identisch in `d` und `n`.
+Neun Haltepunkte, acht Fahrten (bis 04.11.2026 zehn und neun: der Haltepunkt „bau“ ist entfallen, siehe unten). Werte aus `werkzeug/haltepunkte/eroeffnung.mjs` (Stand 04.11.2026, Breitbild `d`; Abweichungen hochkant `n` in der Spalte „Fahrt“). `t` = Ruhe auf dem Scrollweg in vh ab Szenenanfang (dort liegt die Magnetstelle), identisch in `d` und `n`.
 
 | Nr. | Haltepunkt | t (vh) | Fahrt dorthin (s) | Ereignis (s) | Was dort passiert |
 |---|---|---|---|---|---|
 | 1 | start | 0 | – | 0 | Wortmarke (Stellung des Schlüssels 0 der alten Fahrt, deckt das HTML-Vorbild) |
 | 2 | kern | 40 | 1,2 | 1,3 | Podest hebt sich: Name, Unterzeile, Kernsatz; der 3D-Punkt übernimmt den gedruckten Schlusspunkt von „Andersen.“ (`erscheint: "kern"`) |
-| 3 | bau | 115 | 2,05 | 4,2 | Tisch baut sich auf (Bauzustand b .665): Platte, Beine, Monitor, Rechner, Kabel, Tablett, Tasse, Pflanze, Lampe |
-| 4 | tablett1 | 190 | 3,4 (n: 3,9) | 2,0 | Fahrt: Punkt läuft vom Namen über Podest, Boden (Zierfigur Treppe) und linkes Vorderbein zum Tablett. Ereignis: Stecker am Gehäuserand, Punkt ist im Display der rote Zeiger, öffnet Nachricht 1 |
-| 5 | tablett2 | 247 | 0,25 | 1,7 | Zeiger öffnet Nachricht 2 |
-| 6 | tablett3 | 304 | 0,25 | 1,7 | Zeiger öffnet Nachricht 3 (drei Sätze: Agentur, Unternehmen, Team) |
-| 7 | monitor | 388 | 1,85 | 2,0 | Austritt am Gehäuserand, Linie um die Tastatur zum Fuß des Monitors, Punkt steckt ein; Zeiger geht über Menü und Knopf der Website |
-| 8 | monitor2 | 445 | 0,25 | 1,8 | Seite scrollt zu den drei Karten, die zweite reagiert auf den Zeiger |
-| 9 | rechner | 529 | 3,8 | 1,15 | Fahrt: Austritt rechts aus dem Monitorfuß, über die Platte (Zierfigur Treppe), rechtes Vorderbein hinunter, Zacke am Boden (Zierfigur), unten in die Front. Ereignis: Statuspunkt blinkt dreimal |
-| 10 | ausgang | 640 | 2,45 (n: 2,2) | 0 | Hinten aus dem Rechner als Datenimpuls (Marke `puls`) zum Ausgang der Insel; dort übernimmt die Schiene ohne Sprung (`E: { schiene: {} }`) |
+| 3 | tablett1 | 175 | 9,0 (n: 9,5) | 2,0 | Fahrt mit Aufbau: Die Kamera gleitet durch die Gesamtansicht (frühere Stellung „bau“, Zwischenstellung `via`), der Tisch baut sich dabei auf (Bauzustand .012 → .665 über die Uhr .26 bis .62 der Fahrt), danach läuft der Punkt los (ab Uhr .62; vom Namen über Podest, Boden mit Zierfigur Treppe und linkes Vorderbein zum Tablett) und die Kamera sinkt zum Tablett. Ereignis: Stecker am Gehäuserand, Punkt ist im Display der rote Zeiger, öffnet Nachricht 1 |
+| 4 | tablett2 | 229 | 0,25 | 1,7 | Zeiger öffnet Nachricht 2 |
+| 5 | tablett3 | 283 | 0,25 | 1,7 | Zeiger öffnet Nachricht 3 (drei Sätze: Agentur, Unternehmen, Team) |
+| 6 | monitor | 361 | 1,85 | 2,0 | Austritt am Gehäuserand, Linie um die Tastatur zum Fuß des Monitors, Punkt steckt ein; Zeiger geht zu „Leistungen“, Hover, Klick |
+| 7 | monitor2 | 456 | 0,25 | 7,0 | Seite scrollt, bis alle drei Karten ganz im Bild stehen (1 s), danach geht der Zeiger Shops, Schnittstellen, Betreuung ab, je mit Hover (je Karte rund 0,7 s Fahrt, 1,1 s Verweilen) |
+| 8 | rechner | 538 | 3,8 | 1,15 | Fahrt: Austritt rechts aus dem Monitorfuß, über die Platte (Zierfigur Treppe), rechtes Vorderbein hinunter, Zacke am Boden (Zierfigur), unten in die Front. Ereignis: Statuspunkt blinkt dreimal |
+| 9 | ausgang | 640 | 2,45 (n: 2,2) | 0 | Hinten aus dem Rechner als Datenimpuls (Marke `puls`) zum Ausgang der Insel; dort übernimmt die Schiene ohne Sprung (`E: { schiene: {} }`) |
 
-Zusammen (aus den Rezeptwerten gerechnet, Breitbild): Fahrten 15,5 s, Ereignisse 15,85 s. Szenenlänge in `stationen.js`: `len` 700 vh; hinter `ausgang` (t 640) läuft der Rest auf der Schiene.
+Zusammen (aus den Rezeptwerten gerechnet, Breitbild): Fahrten 19,05 s, Ereignisse 16,85 s. Szenenlänge in `stationen.js`: `len` 700 vh; hinter `ausgang` (t 640) läuft der Rest auf der Schiene.
 
-Die Ankunft je Haltepunkt teilt den Abschnitt des Scrollweges nach Sekunden (Fahrt : Ereignis) (`haltepunkte-bauen.mjs`, Feld `an`). Fahrt j führt zu Haltepunkt j + 1 (`fahrten[j - 1]` zu `stops[j]`); die Fahrtnummern in DREHBUCH und Abnahmewerten zählen ab 1.
+**Kein Halt nach dem Tischaufbau (04.11.2026, Erik).** Der Haltepunkt „bau“ (Kamera in der Gesamtansicht, 4,2 s Ereignis, dann Halt bis zum nächsten Scrollen) entfällt. Entschieden gegen „bau und kern zusammenlegen“ (die Gesamtansicht zeigt den Namen zu klein, die Nahansicht auf den Namen den Tisch gar nicht) und für den Aufbau im Vorbeifahren der Fahrt kern → tablett1: Die Kamera gleitet auf einer Parabel Start – Gesamtansicht – Tablett durch die Gesamtansicht (`via`, mit Geschwindigkeit .3 der mittleren dort, kein Halt, kein Ruck an der Naht), der Aufbau läuft in der langsamen Phase um die Gesamtansicht, der Punkt läuft erst los, wenn der Tisch steht (`lauf`; sonst liefe er an Beinen entlang, die noch nicht da sind). Ergebnis im Bild: ein ruhiger Zug statt zwei Fahrten mit Halt dazwischen; der Aufbau ist 3,2 s lang sichtbar, die Fahrt zum Tablett folgt ohne Scrollen. Neue Fahrtfelder im Rezept: `via` (Rahmung wie ein Haltepunkt, `x` Uhr der Fahrt bei der Zwischenstellung, `u` Lage auf der Parabel, `v` Geschwindigkeit dort), `aufbau` [x0, x1] (Bauzustand von b des vorigen auf b dieses Haltepunkts in diesem Fenster der Fahrt, das Ereignis baut dann nichts mehr), `lauf` (Uhr, ab der der Punkt losläuft), `zug` [x0, x1] (Fenster, in dem `blick`/`folgen` den Punkt nachführen); Umsetzung in `kern.js` (`haltTimeline`: `xOfW`, `sAt`, `bAt`; `haltVia`, `viaU`, `haltDesired`) und `haltepunkte-bauen.mjs` (rechnet `via` wie eine Stellung).
+
+Die Ankunft je Haltepunkt teilt den Abschnitt des Scrollweges nach Sekunden (Fahrt : Ereignis) (`haltepunkte-bauen.mjs`, Feld `an`). Fahrt j führt zu Haltepunkt j + 1 (`fahrten[j - 1]` zu `stops[j]`); die Fahrtnummern in DREHBUCH und Abnahmewerten zählen ab 1. Seit 04.11.2026 ohne „bau“: die Fahrt 2 ist die frühere Fahrt 2 und 3 zusammen, die späteren Fahrtnummern rücken um eins nach vorn.
 
 ```mermaid
 flowchart TD
     A["start: Wortmarke"] -->|"1,2 s"| B["kern: Podest, Name, Kernsatz, Punkt erscheint"]
-    B -->|"2,05 s"| C["bau: Tisch baut sich auf"]
-    C -->|"3,4 s, Zierfigur Treppe"| D["tablett1 bis 3: Zeiger öffnet drei Nachrichten"]
-    D -->|"1,85 s"| E["monitor, monitor2: Website, Menü, Karten"]
+    B -->|"9 s: Aufbau im Vorbeifahren, dann Punkt, Zierfigur Treppe"| D["tablett1 bis 3: Zeiger öffnet drei Nachrichten"]
+    D -->|"1,85 s"| E["monitor, monitor2: Website, Menü, drei Karten"]
     E -->|"3,8 s, Zierfiguren"| F["rechner: Statuspunkt blinkt"]
     F -->|"2,45 s, Datenimpuls"| G["ausgang"]
     G --> H["Schiene: Anschluss an die nächste Szene"]
@@ -87,7 +87,7 @@ flowchart TD
    - oben `rand: { d, n }`; je Format `d` und `n`: `erscheint` (Haltepunkt, an dessen Ereignisende der 3D-Punkt voll da ist; optional: ohne Angabe ist der Punkt schon da, Übernahme vom Vorgänger), `stops`, `fahrten`. Optional oben `len: { d, n }` als Gegenprobe zur Szenenlänge aus `stationen.js`.
    - je Haltepunkt: `name`, `t` (Ruhe in vh), `punkt` (Marke des Weges), `b`, `ereignis` (s), `E` (Stellung), `motiv` (Box, die ganz ins Bild muss; Szenenkoordinaten, vorn = +z), optional `rand`.
    - `E` ist `{ rahmen: { box, anteil, az, el, maxBreite } }` oder `{ legacy: k }` (Stellung des Schlüssels k der alten Fahrt; nur wo das Startbild mit dem HTML-Vorbild deckungsgleich sein muss) oder `{ schiene: {} }` (Stellung der Schiene am Szenenende; dort übernimmt sie ohne Sprung).
-   - `fahrten[j - 1]` (Fahrt zu Haltepunkt j): `sek`, optional `kamera` [x0, x1], `blick`, `folgen`, `bogen`.
+   - `fahrten[j - 1]` (Fahrt zu Haltepunkt j): `sek`, optional `kamera` [x0, x1], `blick`, `folgen`, `bogen`; für eine Fahrt mit Aufbau im Vorbeifahren `via`, `aufbau`, `lauf`, `zug` (Abschnitt 2, „Kein Halt nach dem Tischaufbau“).
    - Boxen für Geräte als Konstanten (Beispiel `TAB`, `MON`, `TOWER` in `eroeffnung.mjs`).
 5. **Bauen:** `node werkzeug/haltepunkte-bauen.mjs <szene>` (reine Rechnung, ohne Browser) schreibt `haltepunkte/<szene>.js` und druckt je Haltepunkt Ort, Ziel, Bildanteil. Das Werkzeug schreibt danach auch `haltepunkte/register.js` neu und prüft Reihenfolge, Fahrtenzahl und die Szenenlänge (`stationen.js`); in `folge.js` ist nichts einzutragen (die Szene steht dort wie bisher in `LADER` und `KAMLADER`).
 6. **Ereignisse an die Ankunft hängen.** Im Szenenmodul über `K.hz.stops.find(q => q.name === "<haltepunkt>")` mit `an` (Ankunft) und `ru` (Ruhe) in `t`, Fortschritt `e = (K.szT - an) / (ru - an)`; Beispiel das Blinken in `eroeffnung.js` (Block „Statuspunkt blinkt“). Die Lage des Punktes im Gerät liefert `K.dotS`, Bogenlängen der Marken `schirme(K, { …, marken })`.
@@ -168,6 +168,8 @@ Kern und Werkzeuge kannten die Eröffnung als einzige Szene mit Haltepunkten. Da
 | Sichtbarkeit des Punktes Fahrt zum Rechner vorher / nachher | 28 % / 99 % | 37 % / 100 % |
 
 Der Ruck wächst bei kürzerer Fahrtzeit mit der dritten Potenz (15 % kürzere Fahrt gibt rund 1,6-fachen Ruck); beim Anziehen des Tempos steigt er also, ohne dass die Fahrt schlechter wird (README, Haltepunkte). Fahrt 8 stieg 2,3- bis 2,9-fach, weil die Kamera dem Punkt jetzt folgt statt stillzustehen.
+
+**Messwerte nach dem Wegfall von „bau“ (04.11.2026, echter Browser mit Grafikkarte, 60 Hz; vorher = Stand davor, `--root`):** Beide Formate 60 fps, kein Bild über 20 ms. Spitzenruck der Kamera (Position) für den Zug zum Tablett: Breitbild vorher Fahrt 2 (zum Bau) 58,5 und Fahrt 3 (zum Tablett) 31,6, nachher die eine Fahrt 18,6; hochkant 84,5 und 61,5, nachher 26,8. Übrige Fahrten Breitbild vorher/nachher: 27,9/28,0 (Fahrt 1), 18,6/18,6 (zum Monitor), 36,9/36,9 (zum Rechner), 21,0/20,8 (zum Ausgang); hochkant gleich innerhalb der Streuung. Punkt im Bild auf der Fahrt zum Tablett (Anteil der Bilder, Punkt innerhalb des Bildes, ohne Verdeckung gemessen, 30 Bilder je Sekunde): Breitbild 96 %, hochkant 92 % (frühere Fahrt zum Tablett: 96 % bzw. 96 %, mit Verdeckung gemessen, DREHBUCH); das Fehlende liegt hochkant am Ende der Fahrt, wo der Punkt links vom Tablett einläuft.
 
 Bekannte Restschwäche: Die Fahrt zum Monitor zeigt den Punkt kaum (Breitbild 0 %, hochkant 19 % der Bilder im Bild und unverdeckt), weil die Kamera auf das Display zufährt und die Platte mit dem Punkt unter dem Bildrand liegt. Nicht angefasst, weil bessere Werte nur mit mehrfach höherem Ruck gingen (DREHBUCH, Nachtrag 04.11.2026). Ein harter Grenzwert für den Ruck ist im Bestand nicht festgelegt; maßgeblich ist der Vergleich mit den Werten der Eröffnung.
 

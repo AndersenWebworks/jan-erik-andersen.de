@@ -22,8 +22,8 @@ export const POSTEINGANG = {
     {
       von: "Agentur",
       betreff: "Entwickler für Shopprojekt gesucht",
-      text: "Unser Team ist ausgelastet, und der Kunde will im Frühjahr live gehen. Kannst du die Shoplogik und die Anbindung an die Warenwirtschaft übernehmen?",
-      antwort: "Gern. Ich steige als Entwickler in euer Projekt ein."
+      text: "Unser Team ist ausgelastet, und der Kunde will im Frühjahr live gehen. Können Sie die Shoplogik und die Anbindung an die Warenwirtschaft übernehmen?",
+      antwort: "Gern. Ich steige als Entwickler in Ihr Projekt ein."
     },
     {
       von: "Unternehmen",

@@ -96,11 +96,20 @@ export function schirme(K, o) {
       z.hover = m1 > .46 ? "menu:" + WZ.menuName : null;
       return z;
     }
-    // Haltepunkt monitor2: die Seite scrollt als Folge des Klicks weich zu den Karten, danach fährt der Zeiger auf Karte 2 (Schnittstellen)
-    const e = m2 === 2 ? 1 : Math.max(0, m2), sc = WZ.scrollMax * teil(e, .08, .6), k = WZ.karte[1], ziel = { x: k.x, y: k.y - WZ.scrollMax };
-    z.scroll = sc; z.cur = { ...mix(WZ.menu, ziel, teil(e, .66, .95)), o: 1, klick: 0 };
-    z.hover = e > .9 ? "karte:1" : e < .66 ? "menu:" + WZ.menuName : null;
-    if (m2 === 2) { z.cur = { ...mix(ziel, ein, teil(u, 0, .85)), o: u >= 1 ? 0 : 1 - teil(u, .75, 1), klick: 0 }; z.hover = "karte:1"; }      // Hover bleibt beim Hinausfahren: ein Wechsel hier zöge die Textur mitten in der Fahrt neu (ein Bild mit 33 ms)
+    // Haltepunkt monitor2 (Erik 04.11.2026): Die Seite scrollt als Folge des Klicks, bis alle drei Karten ganz im Bildschirm stehen (scrollMax: unterer Rand der Seite). Danach geht der Zeiger die Karten
+    // nacheinander von links nach rechts ab, jede mit Hover, langsam genug zum Lesen (Ereigniszeit 7 s: Scrollen 1 s, je Karte rund 0,7 s Fahrt und 1,1 s Verweilen). Alle Hover-Wechsel geschehen in diesem
+    // Ereignis bei stehender Kamera (ein Wechsel zieht die Textur neu), nie in einer Fahrt.
+    const e = m2 === 2 ? 1 : Math.max(0, m2), sc = WZ.scrollMax * teil(e, .02, .15), K3 = WZ.karte.map(k => ({ x: k.x, y: k.y - WZ.scrollMax }));
+    const FA = [[.16, .27], [.43, .54], [.70, .81]];       // je Karte: Fahrt von der vorigen Stelle (Menü, Karte 0, Karte 1) bis zur Ankunft
+    z.scroll = sc;
+    let pos = WZ.menu, hv = e < .16 ? "menu:" + WZ.menuName : null;
+    FA.forEach((f, i) => {
+      if (e >= f[0]) pos = mix(i ? K3[i - 1] : WZ.menu, K3[i], teil(e, f[0], f[1]));
+      const ab = i < 2 ? FA[i + 1][0] + .03 : 2;           // Hover von kurz vor der Ankunft bis kurz nach dem Aufbruch zur nächsten Karte
+      if (e >= f[1] - .02 && e < ab) hv = "karte:" + i; else if (e >= f[0] && e < f[1] - .02 && i === 0) hv = null;
+    });
+    z.cur = { ...pos, o: 1, klick: 0 }; z.hover = hv;
+    if (m2 === 2) { z.cur = { ...mix(K3[2], ein, teil(u, 0, .85)), o: u >= 1 ? 0 : 1 - teil(u, .75, 1), klick: 0 }; z.hover = "karte:2"; }      // Hover bleibt beim Hinausfahren: ein Wechsel hier zöge die Textur mitten in der Fahrt neu (ein Bild mit 33 ms)
     return z;
   };
   const monSicht = () => {
