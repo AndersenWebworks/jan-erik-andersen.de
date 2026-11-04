@@ -142,6 +142,14 @@ main.sr:focus { outline: none; }
 .controls svg { width: 18px; height: 18px; }
 .controls button.an { color: var(--red); border-color: var(--red); }
 
+/* Halteleiste (Erik, 04.11.2026): ein Punkt je Halt der Szene, der aktuelle in Rot; nur in Szenen mit Haltepunkten, keine Bedienung */
+.halte { position: fixed; z-index: 3; left: 50%; bottom: 94px; transform: translateX(-50%); display: flex; gap: 9px; align-items: center; pointer-events: none; opacity: 0; transition: opacity .35s; }
+.halte.an { opacity: 1; }
+.halte i { display: block; width: 6px; height: 6px; border-radius: 50%; background: rgba(48,48,51,.3); transition: background .2s; }
+.halte i.on { background: var(--red); }
+.halte i.puls { animation: haltepuls .6s ease-out; }
+@keyframes haltepuls { 0% { transform: scale(1); } 35% { transform: scale(2); } 100% { transform: scale(1); } }
+
 .bar { position: fixed; z-index: 2; left: var(--pad); right: var(--pad); bottom: 0; height: 1px; background: rgba(48,48,51,.15); }
 .bar i { display: block; height: 100%; width: 0; background: var(--ink); }
 
@@ -161,7 +169,7 @@ main.sr:focus { outline: none; }
 .nogl main.sr dt { font-size: 14px; color: var(--muted); letter-spacing: .03em; margin-top: .9em; }
 .nogl main.sr dd { font-size: 18px; margin: .1em 0 0; }
 .nogl main.sr footer { margin-top: 3em; font-size: 14px; color: var(--muted); }
-.nogl #stage, .nogl .controls, .nogl .hint, .nogl .track, .nogl .bar { display: none; }
+.nogl #stage, .nogl .controls, .nogl .halte, .nogl .hint, .nogl .track, .nogl .bar { display: none; }
 .nogl .draft { position: static; padding: 0 var(--pad) 2rem; }
 
 /* Rechtliche Links: dauerhaft, dezent am unteren Rand (3D-Ansicht), im Fallback am Ende der Seite */
@@ -485,6 +493,7 @@ main.sr:focus { outline: none; }
   <button id="prev" type="button" aria-label="Zurück"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M10 3 5 8l5 5"/></svg></button>
   <button id="next" type="button" aria-label="Weiter"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="m6 3 5 5-5 5"/></svg></button>
 </div>
+<div class="halte" id="halte" aria-hidden="true"></div>
 <div class="draft"><b>Entwurf Seite</b><span id="szene" aria-hidden="true"></span></div>
 <div class="bar"><i id="bar"></i></div>
 <footer class="rechtlich" aria-label="Kontakt und Rechtliches"><a href="mailto:mail@andersen-webworks.de">mail@andersen-webworks.de</a><span aria-hidden="true">·</span><a href="tel:+4938733270015">+49 38733 270015</a><span aria-hidden="true">·</span><a href="https://www.linkedin.com/in/andersen-erik/" target="_blank" rel="noopener">LinkedIn</a><span aria-hidden="true">·</span><a href="/de/impressum.html">Impressum</a><span aria-hidden="true">·</span><a href="/de/datenschutz.html">Datenschutz</a></footer>

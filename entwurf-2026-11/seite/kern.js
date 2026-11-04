@@ -2237,11 +2237,12 @@ export function seite(renderer, SEQ, opt = {}) {
   const MAG_SMOOTH = .2;                                                 // s: Zeit der Feder (Ort und Blickpunkt); vorher .5 (90 % des Weges nach 1,1 s, jetzt nach rund .6 s)
   const MAG_LEAD = .5;                                                    // Vorlauf in Sekunden Laufweg des Punktes; vorher .45
   const MAG_FOLLOW = .25;                                                 // s: Feder, durch die der Punkt für die Folgekamera läuft (vorher ungefiltert; .35 und mehr verlor den Punkt im Hochformat aus dem Bild)
-  const MAG_EASE = 1.2;                                                   // Fahrtkurve: Quintik auf x^1,2 verzogen = weiches Anfahren, Spitze spät, kürzeres Abbremsen (vorher symmetrisch)
-  const haltEase = x => smoother(Math.pow(clamp(x, 0, 1), MAG_EASE));
+  const MAG_EASE = 1, MAG_KIPP = .12;                                                   // Fahrtkurve (04.11.2026, Erik: „reaktionsfreudiger“): Quintik, deren Zeit um MAG_KIPP·x(1−x) nach vorn gezogen ist = schneller Anlauf, Spitze bei 45 % (vorher Quintik auf x^1,2: Spitze bei 58 %), weiches Ankommen
+  const haltEase = x => { x = clamp(x, 0, 1); return smoother(Math.pow(x + MAG_KIPP * x * (1 - x), MAG_EASE)); };
+  const MAG_TEMPO = 1.06;                                                 // Uhr läuft in der Fahrt um 10 % schneller (die Ereignisse nach der Ankunft behalten ihre Sekunden)
   const MAG_VEL = .3;                                                     // s: Glättung der Laufgeschwindigkeit des Punktes für den Vorlauf (wie zuvor)
   const _dF = V(), _dFv = V();
-  const MAG_ANLAUF = .06, MAG_UMKEHR = .16, MAG_BREMS = 5;                // Uhr: Zeitkonstante des Anlaufs (vorher .18), der Umkehr, Bremsweg vor dem Ziel = 1/MAG_BREMS Sekunden (vorher 1/2,6)
+  const MAG_ANLAUF = .05, MAG_UMKEHR = .16, MAG_BREMS = 5;                // Uhr: Zeitkonstante des Anlaufs (vorher .18), der Umkehr, Bremsweg vor dem Ziel = 1/MAG_BREMS Sekunden (vorher 1/2,6)
   function haltSetup(I) {
     if (MAG_AUS || !I || !I.built || !I.tl || !I.tl.halt || !I.cfg.halt || !I.body) return null;          // tl.halt: nur Szenen, deren Zeitleiste aus den Haltepunkten gebaut ist (Tron-Weg mit Marken)
     const key = (narrow ? "n" : "d") + ":" + I.body.v0 + ":" + I.body.v1 + ":" + I.tl.tDot0 + ":" + I.tl.T;
@@ -2382,27 +2383,32 @@ export function seite(renderer, SEQ, opt = {}) {
       const sv0 = target * TOTAL - Hn.v0, last0 = Hn.N - 1;
       if (sv0 >= -2 && sv0 <= Hn.ru[last0] + 2 && (p * TOTAL - Hn.v0) <= Hn.ru[last0] + 1e-3) {
         MAG.active = true; MAG.H = Hn; MAG.I = Hn.I; MAG.c = haltCOf(Hn, p * TOTAL - Hn.v0); MAG.rate = 0; MAG.rv = 0;
+        if (gestLebt(now)) GST.used = true;                                // Eintritt mitten in einer Geste: der Rest der Geste führt nicht in einem Zug durch diese Szene
         if (Hn.I.idx === 0) MAG.dir = 1;                                    // Eröffnung wie bisher; spätere Szenen behalten die Richtung der letzten Bewegung (von hinten eintreten heißt zurück)
         // aus der Schiene eintreten (spätere Szene): der Filter beginnt bei der Kamera der Schiene und gleitet zur Stellung des Haltepunkts, kein Schnitt
         if (Hn.I.idx > 0 && !MAG.f) { const c0 = V(), t0 = V(); trackAt(p * TOTAL, c0, t0); MAG.f = { c: c0, t: t0, cv: V(), tv: V() }; }
       } else return false;
     }
-    const H = MAG.H, T0 = H.v0, sv = target * TOTAL - T0, R = H.ru, last = H.N - 1;
+    const H = MAG.H, T0 = H.v0, sv0 = target * TOTAL - T0, R = H.ru, last = H.N - 1;
+    // vorgemerkter Schritt (Klick oder Geste während der Fahrt): startet erst, wenn die Uhr am Halt angekommen ist
+    if (GST.queue) { const g0 = haltGoal(H, sv0, MAG.dir); if (Math.abs(MAG.c - H.C[g0]) <= 1e-3) { const q = GST.queue; GST.queue = 0; haltStep(q); } }
+    const sv = target * TOTAL - T0;
     const goal = haltGoal(H, sv, MAG.dir); MAG.goal = goal;
+    leiste(true, H.N, goal);
     if (goal === 0 && sv < -2 && Math.abs(MAG.c - H.C[0]) < 1e-3 && H.I.idx > 0) {
       // Austritt nach vorn (Zurückscrollen vor die Szene): die Schiene übernimmt, p setzt in der ersten Ruhe an
-      MAG.active = false; p = clamp((T0 + R[0]) / TOTAL, 0, 1); pVel = 0; MAG.rate = 0; return false;
+      MAG.active = false; GST.queue = 0; leiste(false); p = clamp((T0 + R[0]) / TOTAL, 0, 1); pVel = 0; MAG.rate = 0; return false;
     }
     if (goal === last && sv > R[last] + 2 && Math.abs(MAG.c - H.C[last]) < 1e-3) {
       // Austritt: die Schiene übernimmt, p setzt in der letzten Ruhe an
-      MAG.active = false; p = clamp((T0 + R[last]) / TOTAL, 0, 1); pVel = 0; MAG.rate = 0; return false;
+      MAG.active = false; GST.queue = 0; leiste(false); p = clamp((T0 + R[last]) / TOTAL, 0, 1); pVel = 0; MAG.rate = 0; return false;
     }
     const cg = H.C[goal], dist = cg - MAG.c;
     // Ziel in fester Zeit: Geschwindigkeit 1 s/s (1,5 bei mehr als einem Haltepunkt Entfernung), vor dem Ziel weich abgebremst, Anlauf über die Zeitkonstante der Rate
     let sp = 0;
     if (Math.abs(dist) > 1e-3) {
       let far = 0; for (let j = 0; j < H.N; j++) if (Math.abs(H.C[j] - MAG.c) < Math.abs(dist) - 1e-6 && (H.C[j] - MAG.c) * dist > 0) far++;
-      sp = Math.sign(dist) * clamp(Math.abs(dist) * MAG_BREMS, .1, far >= 1 ? 1.5 : 1);
+      sp = Math.sign(dist) * clamp(Math.abs(dist) * MAG_BREMS, .1, (far >= 1 ? 1.5 : 1) * (haltAt(H, MAG.c).fahrt ? MAG_TEMPO : 1));
     }
     // Rate als kritisch gedämpfte Feder 2. Ordnung (03.11.2026; vorher 1. Ordnung: der Knick im Anlauf kam als Ruckspitze in der Kamera an), Anlauf kurz, Umkehr etwas weicher
     { const tau = sp * MAG.rate < 0 ? MAG_UMKEHR : MAG_ANLAUF, om = 2 / tau, x = om * dt, ex = 1 / (1 + x + .48 * x * x + .235 * x * x * x), ch = MAG.rate - sp, tm = (MAG.rv + om * ch) * dt;
@@ -3000,7 +3006,7 @@ export function seite(renderer, SEQ, opt = {}) {
     const st = stateAt(pp); ensure(st.i);
     // Sprung: frühere Szenen stehen schon fertig da (Lettern nach der Zeit eingeschlossen), die aktuelle auch, wenn p > 0
     for (const I of INST) if (I.built && (I.idx < st.i || (I.idx === st.i && pp > 0))) I.tStart = -1e9;
-    target = p = pp; pVel = 0; hold = true; inPos = null; fling = 0;
+    target = p = pp; pVel = 0; hold = true; inPos = null; fling = 0; GST.queue = 0;
     magnetJump();
     scrollTo(0, pp * maxScroll()); wake();
   }
@@ -3052,16 +3058,81 @@ export function seite(renderer, SEQ, opt = {}) {
     inPos = want; if (Math.round(want) !== Math.round(scrollY)) scrollTo(0, want);
     wake();
   }
+  // ---------- Ein Halt je Geste (Erik, 04.11.2026: schnelles Scrollen und Mehrfachklicks übersprangen Haltepunkte) ----------
+  // Innerhalb einer Szene mit Haltepunkten (Magnet aktiv) ist jede Eingabe ein Schritt von Halt zu Halt: Die erste Eingabe einer Geste (über der kleinen Totzone) setzt das Ziel sofort auf den
+  // nächsten Halt (Scrollweg und echte Scrollposition liegen dort, die Fahrt startet im selben Bild), der Rest der Geste verfällt. Eine Geste ist ein Strom von Eingaben ohne Pause von GST_GAP ms
+  // (dazu gehören Trackpad-Nachlauf und Schwung nach dem Wischen); die Gegenrichtung beginnt sofort eine neue Geste. Kommt eine neue Geste oder ein Klick in Fahrtrichtung, solange die Fahrt noch
+  // läuft, wird ein einziger Schritt vorgemerkt und beim Ankommen gestartet (weitere verfallen); in Gegenrichtung kehrt die Fahrt um. Ohne Magnet (Schiene, Austritt aus der Szene,
+  // #magnet=aus) bleibt alles beim Alten: haltStep liefert dann false und die Eingabe läuft wie bisher durch pushInput.
+  // Halteleiste (unten mittig über den Pfeilen): ein Punkt je Halt der Szene, der Halt, zu dem die Uhr unterwegs ist, in Rot; springt beim Start der Fahrt sofort aufs Ziel und pulst einmal
+  const halteEl = document.getElementById("halte"), LEISTE = { n: 0, idx: -1, an: false };
+  function leiste(on, N, idx) {
+    if (!halteEl) return;
+    if (!on) { if (LEISTE.an) { halteEl.classList.remove("an"); LEISTE.an = false; } return; }
+    if (LEISTE.n !== N) { halteEl.innerHTML = "<i></i>".repeat(N); LEISTE.n = N; LEISTE.idx = -1; }
+    if (!LEISTE.an) { halteEl.classList.add("an"); LEISTE.an = true; }
+    if (idx === LEISTE.idx) return;
+    const k = halteEl.children, alt = k[LEISTE.idx], neu = k[idx];
+    if (alt) alt.classList.remove("on", "puls");
+    if (neu) { neu.classList.add("on"); if (LEISTE.idx >= 0) { neu.classList.remove("puls"); void neu.offsetWidth; neu.classList.add("puls"); } }
+    LEISTE.idx = idx; LEISTE.t = performance.now();
+  }
+  const GST = { dir: 0, acc: 0, last: -1e9, used: false, queue: 0, touch: false };
+  const GST_GAP = 260, GST_DEAD = { wheel: 10, touch: 10, fling: 10, key: 0 };
+  const gestLebt = now => now - GST.last < GST_GAP || fling !== 0 || GST.touch;
+  // Lage der Uhr zum Ziel: g = Halt, zu dem sie unterwegs ist (oder steht), fly = unterwegs, fd = Richtung der Fahrt
+  function haltPlan(dir) {
+    if (MAG_AUS || !MAG.active || !MAG.H) return null;
+    const H = MAG.H, g = haltGoal(H, target * TOTAL - H.v0, MAG.dir), fly = Math.abs(MAG.c - H.C[g]) > 1e-3, fd = Math.sign(H.C[g] - MAG.c);
+    return { H, g, fly, fd, same: fly && dir === fd, n: g + dir };
+  }
+  function haltCan(dir) { const q = haltPlan(dir); return !!q && (q.same || (q.n >= 0 && q.n < q.H.N)); }
+  // einen Halt weiter (dir 1) oder zurück (-1); true = verbraucht (gestartet, vorgemerkt oder verfallen), false = nicht möglich (Austritt aus der Szene)
+  function haltStep(dir) {
+    const q = haltPlan(dir); if (!q) return false;
+    const { H } = q;
+    if (q.same) { if (q.n >= 0 && q.n < H.N) GST.queue = dir; return true; }      // laufende Fahrt in dieselbe Richtung: einen Schritt vormerken
+    GST.queue = 0;
+    if (q.n < 0 || q.n >= H.N) return false;
+    const y = clamp((H.v0 + H.ru[q.n]) / TOTAL, 0, 1);
+    MAG.dir = dir; target = y; MAG.prevTarget = y; hold = false; navFahrt = false; pendingJump = null; inPos = null;
+    scrollTo({ top: y * maxScroll(), behavior: "instant" });
+    leiste(true, H.N, q.n);
+    wake();
+    return true;
+  }
+  // Eingabe der Art kind (Betrag px in Richtung dir); true = von der Magnetlogik verbraucht, false = normal weiter (pushInput)
+  function gestIn(dir, px, kind, now, neu) {
+    if (neu || dir !== GST.dir || now - GST.last > GST_GAP) { GST.dir = dir; GST.acc = 0; GST.used = false; }
+    GST.last = now;
+    if (MAG_AUS || !MAG.active) return false;
+    if (GST.used) return true;
+    GST.acc += px;
+    if (GST.acc < GST_DEAD[kind]) return haltCan(dir);                  // Totzone: Zittern löst nichts aus
+    if (haltStep(dir)) { GST.used = true; return true; }
+    return false;
+  }
+  // Tastatur (Pfeile, Leertaste, Bild auf/ab): jeder Tastendruck (ohne Wiederholung) ist eine neue Geste, die Wiederholung bei gehaltener Taste verfällt
+  const KEYDIR = { ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1 };
+  addEventListener("keydown", ev => {
+    if (ev.defaultPrevented || ev.ctrlKey || ev.altKey || ev.metaKey || MAG_AUS || !MAG.active) return;
+    let dir = KEYDIR[ev.key] || (ev.key === " " || ev.code === "Space" ? (ev.shiftKey ? -1 : 1) : 0);
+    if (!dir || (ev.shiftKey && ev.key !== " ")) return;
+    const tg = ev.target;                                               // Eingabefelder behalten ihre Tasten; Leertaste auf einem Knopf oder Link bleibt dessen Klick (Pfeile und Bild auf/ab gelten weiter)
+    if (tg && tg.closest && (tg.closest("input,textarea,select,[contenteditable]") || (dir && (ev.key === " " || ev.code === "Space") && tg.closest("a,button,summary,[role=button]")))) return;
+    if (gestIn(dir, 1, "key", performance.now(), !ev.repeat)) ev.preventDefault();
+  }, { passive: false });
   if (!IN.aus) {
     addEventListener("wheel", ev => {
       if (ev.ctrlKey || ev.defaultPrevented) return;                     // Zoomen (auch Trackpad-Spreizen) bleibt dem Browser
       let d = ev.deltaY * (ev.deltaMode === 1 ? 33 : ev.deltaMode === 2 ? innerHeight : 1);
       if (!d) return;
       ev.preventDefault(); fling = 0;
+      if (gestIn(Math.sign(d), Math.abs(d), "wheel", performance.now(), false)) return;
       pushInput(Math.sign(d) * Math.min(Math.abs(d), IN.notch * innerHeight));
     }, { passive: false });
     let tY = null, tX0 = 0, tY0 = 0, tT = 0, tV = 0, tDir = null;
-    addEventListener("touchstart", ev => { fling = 0; if (ev.touches.length !== 1) { tY = null; return; } const t = ev.touches[0]; tY = tY0 = t.clientY; tX0 = t.clientX; tT = performance.now(); tV = 0; tDir = null; }, { passive: true });
+    addEventListener("touchstart", ev => { fling = 0; GST.touch = true; GST.last = performance.now(); GST.dir = 0; GST.used = false; if (ev.touches.length !== 1) { tY = null; return; } const t = ev.touches[0]; tY = tY0 = t.clientY; tX0 = t.clientX; tT = performance.now(); tV = 0; tDir = null; }, { passive: true });
     addEventListener("touchmove", ev => {
       if (tY === null || ev.touches.length !== 1) return;
       const t = ev.touches[0];
@@ -3070,17 +3141,19 @@ export function seite(renderer, SEQ, opt = {}) {
       ev.preventDefault();
       const now = performance.now(), d = tY - t.clientY, dt = Math.max(4, now - tT);
       tV = tV * .5 + d / dt * 1000 * .5; tY = t.clientY; tT = now;
+      if (d && gestIn(Math.sign(d), Math.abs(d), "touch", now, false)) return;
       pushInput(d * IN.touch);
     }, { passive: false });
-    const tEnd = () => { if (tDir === "v" && performance.now() - tT < IN.release) { const c = IN.fling * innerHeight; fling = clamp(tV * IN.touch, -c, c); } tY = null; tDir = null; wake(); };
+    const tEnd = () => { if (tDir === "v" && performance.now() - tT < IN.release) { const c = IN.fling * innerHeight; fling = clamp(tV * IN.touch, -c, c); } tY = null; tDir = null; GST.touch = false; GST.last = performance.now(); wake(); };
     addEventListener("touchend", tEnd, { passive: true });
-    addEventListener("touchcancel", () => { tY = null; tDir = null; fling = 0; }, { passive: true });
+    addEventListener("touchcancel", () => { tY = null; tDir = null; fling = 0; GST.touch = false; }, { passive: true });
   }
   // Vor/Zurück und Navigation: normales (weiches) Scrollen zum Ziel, kein Einrasten
   function scrollToP(pp) { hold = false; navFahrt = true; navZiel = clamp(pp, 0, 1); scrollTo({ top: navZiel * maxScroll(), behavior: "smooth" }); }
   // Vor/Zurück gehen von Haltepunkt zu Haltepunkt (Erik, 04.11.2026), in Szenen ohne Haltepunkte weiter zum Szenenanfang. Ziel eines Haltepunkts: seine Ruhe
   // (v0 + ru), dort wählt der Magnet genau diesen Halt (haltGoal); Szenen mit Haltepunkten tragen keinen eigenen Szenenanker bei.
   function go(dir) {
+    if (haltStep(dir)) return;                                          // in einer Szene mit Haltepunkten: genau ein Halt je Klick, ein weiterer Klick in Fahrtrichtung wird vorgemerkt
     const halte = [];
     for (const I of INST) { const H = haltSetup(I); if (H) for (let j = 0; j < H.N; j++) halte.push((H.v0 + H.ru[j]) / TOTAL); }
     const szenen = ANCH.filter(a => a.main && !(a.inst && haltSetup(a.inst))).map(anchorP).filter(v => v !== null);
@@ -3305,10 +3378,11 @@ export function seite(renderer, SEQ, opt = {}) {
     const p0 = p;
     // Eingabe: Bildbudget (IN.frame) erneuern, Schwung nach dem Wischen weiterführen
     inBudget = IN.frame * innerHeight; inBudgetT = now;
-    if (fling) { pushInput(fling * dtRoh); fling *= Math.exp(-dtRoh / IN.flingT); if (Math.abs(fling) < .02 * innerHeight) fling = 0; }
+    if (fling) { const fy = fling * dtRoh; if (!gestIn(Math.sign(fy), Math.abs(fy), "fling", now, false)) pushInput(fy); fling *= Math.exp(-dtRoh / IN.flingT); if (Math.abs(fling) < .02 * innerHeight) fling = 0; }
     // Dargestellter Fortschritt folgt dem Scrollfortschritt wie eine kritisch gedämpfte Feder (Eigenfrequenz SMOOTH_W, bildratenunabhängig,
     // ohne Überschwingen aus der Ruhe): Mausrad-Sprünge und schnelles Wischen werden weich, Beschleunigung und Abbremsen sind stetig
     const magA = magnetStep(dtRoh, now);       // Haltepunkte der Eröffnung führen p mit eigener Uhr, sonst die Feder auf dem Scrollweg
+    if (!MAG.active) leiste(false);
     if (!magA) {
       const x = p - target, ex = Math.exp(-SMOOTH_W * dt), tm = (pVel + SMOOTH_W * x) * dt;
       pVel = (pVel - SMOOTH_W * tm) * ex; p = clamp(target + (x + tm) * ex, 0, 1);
