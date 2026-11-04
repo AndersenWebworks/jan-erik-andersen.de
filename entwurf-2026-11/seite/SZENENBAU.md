@@ -71,7 +71,7 @@ flowchart TD
 | Szenenmodul | z. B. `eroeffnung.js`, `schreibtisch.js` | Objekte, Bauzustand b, Weg (`WEG`), Ereignisse über `K.anim`, `K.post`, `K.hz`, `K.szT` |
 | Weg | `tron.js`: `tronWeg(wegpunkte, opt)`, `TRON.R_MIN` | Wegpunkte, Marken (`name`), Bereiche ohne Linie (`aus`, `an`); Anbindung über `def.weg.tron` (jede Szene) bzw. `def.dotStart.tron` (Eröffnung), gelesen in `routeFor` (`kern.js`, `tronOf`) |
 | Kern | `kern.js`: `haltSetup`, `haltSzene`, `haltTimeline`, `haltAt`, `haltGoal`, `haltPose`, `dotSpur`, `haltDesired`, `magnetStep`, `magnetCamera`, `magnetJump` | Uhr, Magnet, Zeitleiste, Kamerabahn |
-| Bildschirme | `bildschirm.js` (Textur + HTML), `schirme.js` (Ablauf, Zeiger), `posteingang.js`, `webseite.js`, `mockup.js` (Texte) | Inhalte der Geräte |
+| Bildschirme | `bildschirm.js` (Textur + HTML), `schirme.js` (Ablauf, Zeiger), `posteingang.js`, `webseite.js` (Layout), `inhalt/eroeffnung.js` (alle Texte, Kopfkommentar „so ändern“), `inhalt/befund.js` und `werkzeug/inhalt-pruefen.mjs` (Textlängen) | Inhalte der Geräte |
 
 **Gemeinsamer Kern, wiederverwendbar:** Uhr und Magnet, Zeitleiste aus den Haltepunkten, Kamerabahn je Fahrt, `tron.js`, `rahmen.mjs`, `bildschirm.js` (Schnittstelle `bildschirm(K, cfg)`), alle Prüfwerkzeuge in ihrem Kern.
 **Szenenspezifisch:** Rezept, Objekte der Szene, `WEG`, Ereignisse (z. B. das Blinken des Statuspunkts, `K.post`-Übergabe am Namen), Inhalte der Bildschirme (`posteingang.js`, `webseite.js`) und ihr Ablauf in `schirme.js`.
@@ -185,7 +185,7 @@ Alle im Bestand belegt, Quelle in Klammern.
 - **Weißstufen springen beim Überblenden:** HTML und Textur im Farbton angleichen (Grundsatz 8).
 - **Ausgang zu früh oder zu spät:** t 617 hochkant außerhalb, t 700 Abschnitt zu lang; 640 gewählt (README).
 - **Radius unter dem Mindestradius:** Ein Bogen mit r < `TRON.R_MIN` .045 gilt als Fehler (`linie-pruefen.mjs`, Prüfung „Form“).
-- **Keine erfundenen Angaben in Mockups:** Texte der Bildschirme stammen wörtlich aus dem Seitentext (`mockup.js`, `TEXTE`); `posteingang.js` zeigt nur „Agentur“, „Unternehmen“, „Team“ und die drei Sätze. Beim Bau hatte ein Helfer Uhrzeiten wie „08:12“ in die Nachrichtenliste gesetzt; sie wurden vor dem Commit entfernt, darum fehlen sie im Git-Bestand. Absender bleiben sachlich, ohne Firmennamen, Zahlen oder Zeiten.
+- **Keine erfundenen Angaben in Mockups:** Alle Texte der Bildschirme stehen in `inhalt/eroeffnung.js` (der Kernsatz kommt aus `mockup.js`, `TEXTE.kern`); der Posteingang zeigt nur Absender („Agentur“, „Unternehmen“, „Team“), Betreff, Text und Antwort aus dieser Datei. Beim Bau hatte ein Helfer Uhrzeiten wie „08:12“ in die Nachrichtenliste gesetzt; sie wurden vor dem Commit entfernt, darum fehlen sie im Git-Bestand. Absender bleiben sachlich, ohne Firmennamen, Zahlen oder Zeiten.
 
 ## 7. Rechner schonen beim Prüfen
 

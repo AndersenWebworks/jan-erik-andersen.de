@@ -1,5 +1,5 @@
-// Bildschirme der Eröffnung (Drehbuch 03.11.2026, Erik): Tablett mit Posteingang (drei Nachrichten von Agentur, Unternehmen, Team, je einer der drei Sätze) und Monitor mit der
-// fertigen Website. Der rote Punkt steckt am Gehäuserand ein und ist im Display ein roter Mauszeiger. Alles folgt aus dem Szenenweg t und den Haltepunkten (K.szT, K.hz) sowie der
+// Bildschirme der Eröffnung (Drehbuch 03.11.2026, Erik): Tablett mit Posteingang (drei Nachrichten mit Absender, Betreff, Text und Antwort) und Monitor mit der
+// fertigen Website (Texte: inhalt/eroeffnung.js). Der rote Punkt steckt am Gehäuserand ein und ist im Display ein roter Mauszeiger. Alles folgt aus dem Szenenweg t und den Haltepunkten (K.szT, K.hz) sowie der
 // Lage des Punktes auf dem Weg (K.dotS): rückwärts scrollen spult rückwärts, nichts hängt an einer eigenen Uhr.
 // Inhalt und Darstellung (Textur und scharfes HTML darüber): bildschirm.js, posteingang.js, webseite.js. Hier stehen nur Ablauf und Lage.
 import { bildschirm } from "./bildschirm.js";
@@ -30,37 +30,44 @@ export function schirme(K, o) {
   // ---------- Tablett: Posteingang ----------
   const PZ = posteingangZiele(fmt), PS = POST[fmt];
   const tabZ = () => {
-    const L = lage(), z = { sel: -1, auf: 0, gelesen: [false, false, false], hover: -1, cur: { x: 0, y: 0, o: 0, klick: 0 } };
-    const ein = PZ.rand(o.plug.tablett.seite, o.plug.tablett.ein), aus = PZ.rand(o.plug.tablett.seite, o.plug.tablett.aus), Z = PZ.zeile;
+    const L = lage(), z = { sel: -1, auf: 0, ant: 0, scroll: 0, leiste: 0, gelesen: [false, false, false], hover: -1, cur: { x: 0, y: 0, o: 0, klick: 0 } };
+    const ein = PZ.rand(o.plug.tablett.seite, o.plug.tablett.ein), aus = PZ.rand(o.plug.tablett.seite, o.plug.tablett.aus), Z = PZ.zeile, R = PZ.reiter;
     const e1 = L.ev("tablett1"), e2 = L.ev("tablett2"), e3 = L.ev("tablett3"), u = imGeraet("tablett_aus" in o.marken ? "tablett_in" : "tablett_in", "tablett_aus");
     if (e1 === null || e1 < 0) return z;                                   // vor der Ankunft am Tablett
-    const oeffne = (i, e, t0) => { z.sel = i; z.auf = teil(e, t0, t0 + .22); z.gelesen = z.gelesen.map((g, k) => g || k < i || (k === i && e >= t0)); };
+    // Nachricht i öffnet sich im Ereignis e ab t0: Klick, dann Betreff und Text (auf), danach die Antwort (ant) und, wenn der Lesebereich zu niedrig ist (hochkant), sanftes Hochscrollen
+    // (scroll). Lesezeit bleibt: Text und Antwort stehen schon in der ersten Hälfte des Ereignisses, am Haltepunkt steht danach der Endzustand.
+    const oeffne = (i, e, t0, erste) => {
+      z.sel = i; z.auf = teil(e, t0, t0 + .18); z.ant = teil(e, t0 + .2, t0 + .4); z.scroll = teil(e, t0 + .26, t0 + .56); z.leiste = erste ? teil(e, t0, t0 + .12) : 1;
+      z.gelesen = z.gelesen.map((g, k) => g || k < i || (k === i && e >= t0));
+    };
+    const fertig = i => { z.sel = i; z.auf = 1; z.ant = 1; z.scroll = 1; z.leiste = 1; };
     if (e1 <= 1 && (e2 === null || e2 < 0 || e2 === -1)) {
       // Nachricht 1: der Zeiger taucht am Stecker auf, fährt zur ersten Zeile, klickt
-      z.cur = { ...mix(ein, Z[0], teil(e1, .12, .55)), o: teil(e1, 0, .12), klick: e1 > .55 && e1 < .7 ? (e1 - .55) / .15 : 0 };
-      z.hover = e1 > .5 ? 0 : -1;
-      if (e1 >= .6) oeffne(0, e1, .6);
+      // nach dem Klick rückt der Zeiger auf den Reiter der geöffneten Nachricht (hochkant, sonst bleibt er in der Zeile): so verdeckt er den Text nicht
+      z.cur = { ...mix(mix(ein, Z[0], teil(e1, .02, .32)), R[0], teil(e1, .46, .6)), o: teil(e1, 0, .08), klick: e1 > .32 && e1 < .44 ? (e1 - .32) / .12 : 0 };
+      z.hover = e1 > .28 ? 0 : -1;
+      if (e1 >= .38) oeffne(0, e1, .38, true);
       return z;
     }
-    z.gelesen[0] = true; z.sel = 0; z.auf = 1;
+    z.gelesen[0] = true; fertig(0);
     if (e2 !== 2) {
       const e = Math.max(0, e2 === null ? 0 : e2);
-      z.cur = { ...mix(Z[0], Z[1], teil(e, 0, .45)), o: 1, klick: e > .45 && e < .6 ? (e - .45) / .15 : 0 };
-      z.hover = e > .4 ? 1 : 0;
-      if (e >= .5) oeffne(1, e, .5);
+      z.cur = { ...mix(R[0], R[1], teil(e, 0, .28)), o: 1, klick: e > .28 && e < .4 ? (e - .28) / .12 : 0 };
+      z.hover = e > .24 ? 1 : 0;
+      if (e >= .34) oeffne(1, e, .34, false);
       return z;
     }
-    z.gelesen[1] = true; z.sel = 1;
+    z.gelesen[1] = true; fertig(1);
     if (e3 !== 2) {
       const e = Math.max(0, e3 === null ? 0 : e3);
-      z.cur = { ...mix(Z[1], Z[2], teil(e, 0, .45)), o: 1, klick: e > .45 && e < .6 ? (e - .45) / .15 : 0 };
-      z.hover = e > .4 ? 2 : 1;
-      if (e >= .5) oeffne(2, e, .5);
+      z.cur = { ...mix(R[1], R[2], teil(e, 0, .28)), o: 1, klick: e > .28 && e < .4 ? (e - .28) / .12 : 0 };
+      z.hover = e > .24 ? 2 : 1;
+      if (e >= .34) oeffne(2, e, .34, false);
       return z;
     }
     // weiter zum Monitor: der Zeiger fährt zum Stecker hinaus, während der Punkt im Gerät ist
-    z.gelesen = [true, true, true]; z.sel = 2; z.auf = 1;
-    if (u < 1) z.cur = { ...mix(Z[2], aus, teil(u, 0, .85)), o: 1 - teil(u, .75, 1), klick: 0 };
+    z.gelesen = [true, true, true]; fertig(2);
+    if (u < 1) z.cur = { ...mix(R[2], aus, teil(u, 0, .85)), o: 1 - teil(u, .75, 1), klick: 0 };
     return z;
   };
   const tabSicht = () => {
@@ -84,7 +91,7 @@ export function schirme(K, o) {
     if (m2 === null || m2 < 0 || m2 === -1) {
       const p1 = mix(ein, WZ.menu, teil(m1, .1, .45)), p2 = mix(p1, WZ.knopf, teil(m1, .5, .82));
       z.cur = { ...p2, o: teil(m1, 0, .1), klick: 0 };
-      z.hover = m1 > .82 ? "knopf" : m1 > .42 && m1 < .52 ? "menu:Leistungen" : null;
+      z.hover = m1 > .82 ? "knopf" : m1 > .42 && m1 < .52 ? "menu:" + WZ.menuName : null;
       return z;
     }
     const e = m2 === 2 ? 1 : Math.max(0, m2), sc = WZ.scrollMax * teil(e, .1, .65), k = WZ.karte[1];

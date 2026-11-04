@@ -11,9 +11,9 @@
 // E: { legacy: k } = Stellung des Schlüssels k der alten Fahrt (Startbild muss mit dem HTML-Vorbild deckungsgleich bleiben), { rahmen: { box, anteil, az, el, maxBreite } }
 // oder { schiene: {} } = Stellung der Schiene am Szenenende (Ausgang: dort übernimmt sie ohne Sprung).
 const TOWER = { d: [[5.2, 0, -2.05], [7.35, 1.9, .2]], n: [[4.1, 0, -2.05], [6.25, 1.9, .2]] };
-// Anzeigeflächen (Szenenkoordinaten): Tablett mit Stecker an der Vorderkante (Breitbild) bzw. linken Kante (hochkant); Monitor: Breitbild die ganze Anzeige, hochkant das Mobilfenster in ihrer Mitte
+// Anzeigeflächen (Szenenkoordinaten): Tablett mit Stecker an der Vorderkante (Breitbild) bzw. linken Kante (hochkant); Monitor: die ganze Anzeige (hochkant seit 04.11.2026 ebenfalls, Desktopfassung statt Mobilfenster)
 const TAB = { d: [[-3.4, 2.4, -.45], [-1.25, 2.5, 1.22]], n: [[-2.32, 2.4, -.35], [-1.0, 2.5, .95]] };
-const MON = { d: [[-.6, 3.82, -1.8], [2.6, 5.82, -1.76]], n: [[.47, 3.82, -1.8], [1.53, 5.42, -1.76]] };
+const MON = { d: [[-.6, 3.82, -1.8], [2.6, 5.82, -1.76]], n: [[-.28, 3.82, -1.8], [2.28, 5.42, -1.76]] };
 export default {
   szene: "eroeffnung",
   rand: { d: .06, n: .05 },
