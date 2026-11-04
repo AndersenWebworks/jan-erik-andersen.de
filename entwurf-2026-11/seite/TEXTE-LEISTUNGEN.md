@@ -1,6 +1,8 @@
 # Leistungstexte (Entwurf, 04.11.2026)
 
-Mit Erik im Gespräch erarbeitet. Noch nicht eingebaut. Offen: wo diese Sätze stehen (Karten auf dem Tablett, Stationen der Karte oder Szenen), damit nichts doppelt kommt, und die Referenzen bei „[Referenz offen]“.
+Mit Erik im Gespräch erarbeitet. Noch nicht eingebaut. Referenzen bei „[Referenz offen]“ sind offen.
+
+Entschieden (Erik, 04.11.2026): Diese Sätze stehen **nur in den Szenen**, jeweils als Einstieg der Szene ihrer Leistung; danach zeigt die Szene das Projekt dazu. Keine Leistungskarten auf dem Tablett (das zeigt nur die Mails), keine Wiederholung auf der Karte am Monitor (dort nur Name und kurze zweite Zeile). Für „Neue Website“ gibt es noch keine Szene; sie kommt in die Drehbücher.
 
 Reihenfolge gilt auch für die Stationen der Karte: 1 Neue Website, 2 Modernisierung und Migration, 3 Shops, 4 Schnittstellen, 5 Betreuung, 6 Gestaltung, danach Werdegang, Zusammenarbeit, Kontakt.
 
