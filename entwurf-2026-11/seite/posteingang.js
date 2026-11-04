@@ -1,6 +1,6 @@
 // Posteingang auf dem Tablett: Inhalt für bildschirm.js (Elementliste in Entwurfs-px). Alle Texte stehen in inhalt/eroeffnung.js (POSTEINGANG), hier nur Layout:
 // Umbrüche und Höhen ergeben sich aus der Breite; passt ein Text nicht, meldet inhalt/befund.js einen Befund (Konsole, werkzeug/inhalt-pruefen.mjs), nichts wird still abgeschnitten.
-// Format "d" (quer, 600 × 436): links die Liste (Absender, Betreff, Vorschau), rechts der Lesebereich (Betreff, Absender, Text, Block „Ihre Antwort“).
+// Format "d" (quer, 600 × 436): links die Liste (Absender, Betreff, Vorschau), rechts der Lesebereich (Betreff, Absender, Text, Antwortkasten).
 // Format "n" (hochkant, 250 × 262, kleine Fläche bei gleicher Schrift = große Schrift im Bild, gemessen ≥ 15 px bei 390 × 844): oben eine Leiste, darunter entweder die Liste
 // (Absender, Betreff) oder, sobald eine Nachricht offen ist, der Lesebereich; die Leiste zeigt dann die drei Absender als Reiter. Ist Text plus Antwort höher als der Lesebereich,
 // scrollt der Lesebereich in der Ereigniszeit sanft so weit, dass der Betreff aus dem Bild läuft (er steht schon in der Liste) und Text und Antwort ganz sichtbar sind.
@@ -12,9 +12,9 @@ import { befund } from "./inhalt/befund.js";
 
 // hochkant (03.11.2026): kleinere Entwurfsfläche bei gleicher Schrift = größere Schrift im Bild (gemessen ≥ 15 px bei 390 × 844)
 export const POST = { d: { W: 600, H: 436 }, n: { W: 250, H: 262 } };
-const TEXT = "#1a1a18", GRAU = "#66645e", GRAU2 = "#7a7972", LINIE = "#e2e1da", AKZ = "#a83a3a", ROT = "#d40235", WEISS = "#ffffff", PAPIER = "#f7f6f2", HOVER = "#efeee8";
+const TEXT = "#1a1a18", GRAU = "#66645e", GRAU2 = "#7a7972", LINIE = "#d9d8d0", AKZ = "#a83a3a", ROT = "#d40235", WEISS = "#ffffff", PAPIER = "#f7f6f2", HOVER = "#efeee8";
 const tx = (x, y, z, wt, c, s, o = {}) => ({ t: "x", x, y, z, wt, c, s, ff: "inter", tr: 0, al: "l", ...o });
-const hr = (x, y, w, c = LINIE, o) => ({ t: "r", x, y, w, h: 1, f: c, ...(o !== undefined ? { o } : {}) });
+const hr = (x, y, w, c = LINIE, o) => ({ t: "r", x, y: y + .5, w, h: .5, f: c, ...(o !== undefined ? { o } : {}) });
 const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const ss = x => { x = cl(x); return x * x * (3 - 2 * x); };
 const geo = {
@@ -49,14 +49,14 @@ function lese(i, fmt) {
   const L = { m, d, x, b, py, zB, lhB, zT, lhT, zL, wo };
   L.betreff = umbrechen(m.betreff, zB, 600, "inter", b);
   if (L.betreff.length > 2) befund(wo, `Betreff braucht ${L.betreff.length} Zeilen (erlaubt 2)`);
-  L.text = umbrechen(m.text, zT, 500, "inter", b);
+  L.text = umbrechen(m.text, zT, 400, "inter", b);
   L.wtA = d ? 500 : 600; L.einzug = d ? 16 : 11; L.ant = umbrechen(m.antwort, zT, L.wtA, "inter", b - L.einzug - (d ? 8 : 4));
-  zuBreit(L.betreff, zB, 600, b, wo, "Betreff"); zuBreit(L.text, zT, 500, b, wo, "Text"); zuBreit(L.ant, zT, L.wtA, b - L.einzug - (d ? 8 : 4), wo, "Antwort");
+  zuBreit(L.betreff, zB, 600, b, wo, "Betreff"); zuBreit(L.text, zT, 400, b, wo, "Text"); zuBreit(L.ant, zT, L.wtA, b - L.einzug - (d ? 8 : 4), wo, "Antwort");
   L.betrY0 = py + (d ? 40 : 26); const betrYn = L.betrY0 + (L.betreff.length - 1) * lhB;
   if (d) { L.vonY = betrYn + 28; L.hrY = L.vonY + 12; L.textY0 = L.hrY + 32; } else L.textY0 = betrYn + 28;
   const textYn = L.textY0 + (L.text.length - 1) * lhT;
-  L.top = textYn + (d ? 26 : 14); L.labY = d ? L.top + 27 : null; L.antY0 = d ? L.labY + 28 : L.top + 24;
-  const antYn = L.antY0 + (L.ant.length - 1) * lhT; L.ende = antYn + (d ? 16 : 10);
+  L.top = textYn + (d ? 26 : 14); L.antY0 = d ? L.top + 34 : L.top + 24;
+  const antYn = L.antY0 + (L.ant.length - 1) * lhT; L.ende = antYn + (d ? 24 : 10);
   // Platz: quer muss alles stehen, hochkant darf der Lesebereich bis zum Textanfang scrollen
   const unten = P.H - (d ? 10 : 6), ueber = L.ende - unten;
   L.S = 0;
@@ -83,31 +83,31 @@ export function posteingangLayout(z, fmt = "d") {
     els.push(tx(W - 24, 35, 16, 600, ung ? AKZ : GRAU, zaehler, { al: "r" }));
     els.push(hr(0, g.kopf, W));
     // Liste
-    const y0 = g.kopf + 1, bw = g.liste - 38 - 14;
+    const y0 = g.kopf + 1, bw = g.liste - 26 - 14;
     els.push({ t: "r", x: 0, y: y0, w: g.liste, h: H - y0, f: PAPIER });
     C.nachrichten.forEach((m, i) => {
       const y = y0 + i * g.zeile, ungel = !z.gelesen[i], col = ungel ? TEXT : "#4a4a46", aktiv = sel === i, wo = `Posteingang quer, Liste, Nachricht ${i + 1} (${m.von})`;
       if (aktiv) els.push({ t: "r", x: 0, y, w: g.liste, h: g.zeile, f: WEISS });
       else if (z.hover === i) els.push({ t: "r", x: 0, y, w: g.liste, h: g.zeile, f: HOVER });
       if (aktiv) els.push({ t: "r", x: 0, y, w: 3, h: g.zeile, f: AKZ });
-      if (ungel) els.push({ t: "k", x: 20, y: y + 27, r: 5, f: ROT });
+      if (ungel) els.push({ t: "k", x: 13, y: y + 27, r: 4, f: ROT });
       if (breite(m.von, 17, 700, "inter") > bw) befund(wo, `Absender „${m.von}“ ist breiter als die Liste`);
-      els.push(tx(38, y + 32, 17, ungel ? 700 : 500, col, m.von));
-      betreffZeilen(m.betreff, 16, ungel ? 600 : 400, bw, wo).forEach((s, k) => els.push(tx(38, y + 55 + k * 18, 16, ungel ? 600 : 400, col, s)));
-      els.push(tx(38, y + 101, 16, 400, GRAU, vorschau(m.text, 16, bw)));
+      els.push(tx(26, y + 32, 17, ungel ? 700 : 600, col, m.von));
+      betreffZeilen(m.betreff, 16, 400, bw, wo).forEach((s, k) => els.push(tx(26, y + 55 + k * 18, 16, 400, col, s)));
+      els.push(tx(26, y + 101, 16, 400, GRAU, vorschau(m.text, 16, bw)));
       els.push(hr(0, y + g.zeile - 1, g.liste));
     });
     els.push({ t: "r", x: g.liste, y: y0, w: 1, h: H - y0, f: LINIE });
   } else {
     // Liste (Absender, Betreff), blendet aus, sobald eine Nachricht offen ist
-    const y0 = g.bar, bw = W - 32 - 12, oL = 1 - leiste;
+    const y0 = g.bar, bw = W - 24 - 12, oL = 1 - leiste;
     if (oL > 0) C.nachrichten.forEach((m, i) => {
       const y = y0 + i * g.zeile, ungel = !z.gelesen[i], col = ungel ? TEXT : "#4a4a46", wo = `Posteingang hochkant, Liste, Nachricht ${i + 1} (${m.von})`;
       if (z.hover === i) els.push({ t: "r", x: 0, y, w: W, h: g.zeile, f: HOVER, o: oL });
-      if (ungel) els.push({ t: "k", x: 16, y: y + 20, r: 4.5, f: ROT, o: oL });
+      if (ungel) els.push({ t: "k", x: 11, y: y + 20, r: 3.5, f: ROT, o: oL });
       if (breite(m.von, 17, 700, "inter") > bw) befund(wo, `Absender „${m.von}“ ist breiter als die Liste`);
-      els.push(tx(32, y + 26, 17, ungel ? 700 : 500, col, m.von, { o: oL }));
-      betreffZeilen(m.betreff, 16, ungel ? 600 : 400, bw, wo).forEach((s, k) => els.push(tx(32, y + 46 + k * 19, 16, ungel ? 600 : 400, col, s, { o: oL })));
+      els.push(tx(24, y + 26, 17, ungel ? 700 : 600, col, m.von, { o: oL }));
+      betreffZeilen(m.betreff, 16, 400, bw, wo).forEach((s, k) => els.push(tx(24, y + 46 + k * 19, 16, 400, col, s, { o: oL })));
       els.push(hr(0, y + g.zeile - 1, W, LINIE, oL));
     });
   }
@@ -122,12 +122,11 @@ export function posteingangLayout(z, fmt = "d") {
       kids.push(tx(L.x, L.vonY + dy, L.zL, 400, GRAU, `${C.von}: ${m.von}`, { o: oT }));
       kids.push(hr(L.x, L.hrY + dy, L.b, LINIE, oT));
     }
-    L.text.forEach((s, k) => kids.push(tx(L.x, L.textY0 + k * L.lhT + dy, L.zT, 500, TEXT, s, { o: oT })));
+    L.text.forEach((s, k) => kids.push(tx(L.x, L.textY0 + k * L.lhT + dy, L.zT, 400, TEXT, s, { o: oT })));
     if (ant > 0) {
       const bh = L.ende - L.top, oA = ant, ya = (1 - ant) * 6;
       kids.push({ t: "r", x: L.x, y: L.top + ya, w: L.b, h: bh, f: PAPIER, o: oA });
       kids.push({ t: "r", x: L.x, y: L.top + ya, w: 3, h: bh, f: AKZ, o: oA });
-      if (L.labY !== null) kids.push(tx(L.x + L.einzug, L.labY + ya, L.zL, 600, AKZ, C.antwort, { o: oA }));
       L.ant.forEach((s, k) => kids.push(tx(L.x + L.einzug, L.antY0 + k * L.lhT + ya, L.zT, L.wtA, d ? TEXT : AKZ, s, { o: oA })));
     }
     if (!d) els.push({ t: "g", x: 0, y: L.py, w: W, h: H - L.py, dy: L.S * ss(sc), kids });

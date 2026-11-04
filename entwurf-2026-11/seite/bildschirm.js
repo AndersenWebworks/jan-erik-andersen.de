@@ -168,7 +168,15 @@ function wurzel() {
 }
 
 export function bildschirm(K, cfg) {
-  const { THREE } = K, W = cfg.W, H = cfg.H, tex = cfg.textur || 2, w = cfg.w, h = cfg.h;
+  const { THREE } = K, W = cfg.W, H = cfg.H, w = cfg.w, h = cfg.h;
+  // Schärfe (04.11.2026): Chrome rastert eine 3D-transformierte Ebene in der Größe ihres Elements (hier 600 px) und skaliert sie hoch, wenn die Matrix sie
+  // groß aufzieht (belegt: Posteingang bei 2560 × 1440 weich wie eine Textur, obwohl das HTML sichtbar ist). Darum wird das Element in Bildschirmpixeln aufgebaut
+  // (Breite W · KF, Inhalt per scale(KF)) und die Matrix zieht es nur noch klein (S durch KF). KF folgt der Bildschirmbreite mal Gerätepixelverhältnis.
+  // Die Textur entsteht ebenfalls in Gerätepixeln (Faktor tex), beides höchstens 4096 Pixel.
+  const MAXP = 4096, bs = () => { const c = K.canvas.getBoundingClientRect(); return Math.max(320, c.width) * (window.devicePixelRatio || 1); };
+  const faktor = (anteil, lo) => Math.max(lo, Math.min(MAXP / Math.max(W, H), Math.ceil(bs() * anteil / W * 4) / 4));
+  const tex = cfg.textur || faktor(.6, 1.5);
+  let KF = faktor(.7, 2);
   // Textur ohne Mauszeiger: er lebt nur im HTML (sonst bliebe beim Ausblenden ein alter Zeiger in der Textur stehen)
   const draw = (x, wpx, hpx) => { x.save(); x.scale(wpx / W, hpx / H); malen(x, cfg.layout(cfg.zustand()).filter(e => e.t !== "cur")); x.restore(); };
   const schluessel = () => { const z = { ...cfg.zustand() }; delete z.cur; return JSON.stringify(z); };
@@ -180,16 +188,21 @@ export function bildschirm(K, cfg) {
   pr.mesh.renderOrder = 3;
   const root = wurzel(), cam = root.firstChild;
   const el = document.createElement("div"); el.dataset.name = cfg.name || "";
-  Object.assign(el.style, { position: "absolute", left: "0", top: "0", width: W + "px", height: H + "px", overflow: "hidden", transformOrigin: "0 0", display: "none", userSelect: "none" });
+  Object.assign(el.style, { position: "absolute", left: "0", top: "0", width: W * KF + "px", height: H * KF + "px", overflow: "hidden", transformOrigin: "0 0", display: "none", userSelect: "none" });
   cam.appendChild(el);
   // Abgleich mit der Nachbearbeitung des 3D-Bildes (Tonemapping, kühle Abstimmung): Weiß kommt dort als #f4f5f8 (Breitbild) bzw. #f5f5f5 (hochkant, leichte Stufe) an
   // (gemessen 03.11.2026). Die Farben des HTML werden damit multipliziert (tonen), damit Textur und HTML beim Überblenden gleich hell sind. Keine Mischfläche darüber:
   // mix-blend-mode kostete beim Ausblenden ein Bild von 33 ms.
   TON = (cfg.ton || (K.narrow ? [245, 245, 245] : [244, 245, 248])).map(v => v / 255);
-  const inhalt = document.createElement("div"); Object.assign(inhalt.style, { position: "absolute", left: "0", top: "0", width: "100%", height: "100%" });
+  const inhalt = document.createElement("div"); Object.assign(inhalt.style, { position: "absolute", left: "0", top: "0", width: W + "px", height: H + "px", transformOrigin: "0 0" });
   el.appendChild(inhalt);
   let op = 0, t0 = performance.now(), inhaltKey = "", matKey = "", letzterKey = "", keySeit = 0;
-  const S = new THREE.Matrix4().makeScale(w / W, -h / H, 1), T = new THREE.Matrix4().makeTranslation(-W / 2, -H / 2, 0);
+  const S = new THREE.Matrix4(), T = new THREE.Matrix4();
+  const kfSetzen = () => {
+    S.makeScale(w / W / KF, -h / H / KF, 1); T.makeTranslation(-W * KF / 2, -H * KF / 2, 0);
+    st(el, "width", W * KF, "px"); st(el, "height", H * KF, "px"); st(inhalt, "transform", `scale(${KF})`); matKF = KF;
+  };
+  let matKF = 0, bsKey = 0;
   const M = new THREE.Matrix4(), V = new THREE.Matrix4(), v = new THREE.Vector3();
 
   function zeichne() {
@@ -202,6 +215,7 @@ export function bildschirm(K, cfg) {
 
   NACHLADEN.add(() => { zeichne(); if (K.renderer && K.renderer.initTexture) K.renderer.initTexture(pr.map); });
   K.post(sichtbar => {
+    if (matKF !== KF || bsKey !== Math.round(bs())) { bsKey = Math.round(bs()); KF = faktor(.7, 2); kfSetzen(); }
     const jetzt = performance.now(), dt = Math.min(.25, (jetzt - t0) / 1000); t0 = jetzt;
     if (sichtbar === false) { st(el, "display", "none"); return; }                 // Szene gerade nicht sichtbar: kein DOM-Update
     const ziel = Math.max(0, Math.min(1, cfg.sicht())), d = 4 * dt;                 // höchstens 1 je 0,25 s

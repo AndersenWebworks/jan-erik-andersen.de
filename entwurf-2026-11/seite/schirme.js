@@ -86,17 +86,20 @@ export function schirme(K, o) {
   const WZ = webseiteZiele(fmt), WS = WEB[fmt];
   const monZ = () => {
     const L = lage(), z = { scroll: 0, hover: null, cur: { x: 0, y: 0, o: 0, klick: 0 } };
-    const m1 = L.ev("monitor"), m2 = L.ev("monitor2"), u = imGeraet("monitor_in", "monitor_aus"), ein = WZ.rand("unten", o.plug.monitor), Mi = { x: (WZ.menu.x + WZ.knopf.x) / 2, y: WS.H * .55 };
+    const m1 = L.ev("monitor"), m2 = L.ev("monitor2"), u = imGeraet("monitor_in", "monitor_aus"), ein = WZ.rand("unten", o.plug.monitor);
     if (m1 === null || m1 < 0) return z;
     if (m2 === null || m2 < 0 || m2 === -1) {
-      const p1 = mix(ein, WZ.menu, teil(m1, .1, .45)), p2 = mix(p1, WZ.knopf, teil(m1, .5, .82));
-      z.cur = { ...p2, o: teil(m1, 0, .1), klick: 0 };
-      z.hover = m1 > .82 ? "knopf" : m1 > .42 && m1 < .52 ? "menu:" + WZ.menuName : null;
+      // Haltepunkt monitor (Erik 04.11.2026): der Zeiger fährt vom Stecker direkt zu „Leistungen“, Hover, dann ein sichtbarer Klick (Ring wie im Posteingang); das Ende (Zeiger im Menü, Hover, kein Ring)
+      // gilt bis zum Haltepunkt monitor2, in der Fahrt dazwischen ändert sich nichts (ein Wechsel des Hover-Zustands zöge die Textur neu: ein Bild mit 33 ms)
+      const k = m1 > .62 && m1 < .8 ? (m1 - .62) / .18 : 0;
+      z.cur = { ...mix(ein, WZ.menu, teil(m1, .1, .52)), o: teil(m1, 0, .1), klick: k };
+      z.hover = m1 > .46 ? "menu:" + WZ.menuName : null;
       return z;
     }
-    const e = m2 === 2 ? 1 : Math.max(0, m2), sc = WZ.scrollMax * teil(e, .1, .65), k = WZ.karte[1];
-    const auf = mix(WZ.knopf, Mi, teil(e, 0, .12)), ziel = { x: k.x, y: k.y - WZ.scrollMax };
-    z.scroll = sc; z.cur = { ...mix(auf, ziel, teil(e, .68, .95)), o: 1, klick: 0 }; z.hover = e > .9 ? "karte:1" : null;
+    // Haltepunkt monitor2: die Seite scrollt als Folge des Klicks weich zu den Karten, danach fährt der Zeiger auf Karte 2 (Schnittstellen)
+    const e = m2 === 2 ? 1 : Math.max(0, m2), sc = WZ.scrollMax * teil(e, .08, .6), k = WZ.karte[1], ziel = { x: k.x, y: k.y - WZ.scrollMax };
+    z.scroll = sc; z.cur = { ...mix(WZ.menu, ziel, teil(e, .66, .95)), o: 1, klick: 0 };
+    z.hover = e > .9 ? "karte:1" : e < .66 ? "menu:" + WZ.menuName : null;
     if (m2 === 2) { z.cur = { ...mix(ziel, ein, teil(u, 0, .85)), o: u >= 1 ? 0 : 1 - teil(u, .75, 1), klick: 0 }; z.hover = "karte:1"; }      // Hover bleibt beim Hinausfahren: ein Wechsel hier zöge die Textur mitten in der Fahrt neu (ein Bild mit 33 ms)
     return z;
   };

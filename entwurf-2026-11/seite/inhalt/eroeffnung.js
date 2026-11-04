@@ -18,7 +18,6 @@ export const POSTEINGANG = {
   alleGelesen: "Alles gelesen",
   keine: "Keine Nachricht geöffnet",
   von: "Von",
-  antwort: "Ihre Antwort",
   nachrichten: [
     {
       von: "Agentur",
