@@ -3176,10 +3176,16 @@ export function seite(renderer, SEQ, opt = {}) {
     const l = ev.target.closest && ev.target.closest("[data-scene]"); if (!l) return;
     const a = ANCH.find(a => a.name === l.dataset.scene); if (!a) return;
     ev.preventDefault();
-    scrollToP(anchorP(a) + 1e-6);
+    blendSprung(anchorP(a) + 1e-6);
   });
+  // Sprung über Karte, Menü und Wortmarke (Erik, 04.11.2026: weiches Scrollen über die ganze Seite dauerte rund 8 s): kurz abblenden, sofort springen, aufblenden.
+  // Bis der Sprungflug über die Speichen gebaut ist (konzept/netz/DREHBUCH-NETZ.md), ist das der schnelle Weg.
+  function blendSprung(pp) {
+    const c = canvas; c.style.transition = "opacity .16s ease-out"; c.style.opacity = "0";
+    setTimeout(() => { jumpAny(pp); wake(); requestAnimationFrame(() => requestAnimationFrame(() => { c.style.opacity = ""; })); }, 170);
+  }
   // Sprung zu einer Szene von außen (Klick auf den Menüpunkt, bevor die Ansicht bereit war)
-  const zuSzene = name => { const a = ANCH.find(a => a.name === name); if (a) scrollToP(anchorP(a) + 1e-6); };
+  const zuSzene = name => { const a = ANCH.find(a => a.name === name); if (a) blendSprung(anchorP(a) + 1e-6); };
 
   // ---------- Klickbare Drucke (Kontaktwege) ----------
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
