@@ -3042,10 +3042,15 @@ export function seite(renderer, SEQ, opt = {}) {
     addEventListener("touchend", tEnd, { passive: true });
     addEventListener("touchcancel", () => { tY = null; tDir = null; fling = 0; }, { passive: true });
   }
-  // Vor/Zurück und Navigation: normales (weiches) Scrollen an den Anfang einer Szene, kein Einrasten
+  // Vor/Zurück und Navigation: normales (weiches) Scrollen zum Ziel, kein Einrasten
   function scrollToP(pp) { hold = false; navFahrt = true; navZiel = clamp(pp, 0, 1); scrollTo({ top: navZiel * maxScroll(), behavior: "smooth" }); }
+  // Vor/Zurück gehen von Haltepunkt zu Haltepunkt (Erik, 04.11.2026), in Szenen ohne Haltepunkte weiter zum Szenenanfang. Ziel eines Haltepunkts: seine Ruhe
+  // (v0 + ru), dort wählt der Magnet genau diesen Halt (haltGoal); Szenen mit Haltepunkten tragen keinen eigenen Szenenanker bei.
   function go(dir) {
-    const list = ANCH.filter(a => a.main).map(anchorP).filter(v => v !== null).sort((a, b) => a - b);
+    const halte = [];
+    for (const I of INST) { const H = haltSetup(I); if (H) for (let j = 0; j < H.N; j++) halte.push((H.v0 + H.ru[j]) / TOTAL); }
+    const szenen = ANCH.filter(a => a.main && !(a.inst && haltSetup(a.inst))).map(anchorP).filter(v => v !== null);
+    const list = [...halte, ...szenen].sort((a, b) => a - b);
     const now = target;
     let to = dir > 0 ? list.find(s => s > now + .0015) : [...list].reverse().find(s => s < now - .0015);
     if (to === undefined) to = dir > 0 ? 1 : 0;
