@@ -13,7 +13,7 @@
 const TOWER = { d: [[5.2, 0, -2.05], [7.35, 1.9, .2]], n: [[4.1, 0, -2.05], [6.25, 1.9, .2]] };
 // Anzeigeflächen (Szenenkoordinaten): Tablett mit Stecker an der Vorderkante (Breitbild) bzw. linken Kante (hochkant); Monitor: die ganze Anzeige mit der Karte (Netzplan, Halt „karte“; seit 04.11.2026 ein Halt statt monitor und monitor2)
 const TAB = { d: [[-3.4, 2.4, -.45], [-1.25, 2.5, 1.22]], n: [[-2.32, 2.4, -.35], [-1.0, 2.5, .95]] };
-const MON = { d: [[-.6, 3.82, -1.8], [2.6, 5.82, -1.76]], n: [[-.28, 3.82, -1.8], [2.28, 5.42, -1.76]] };
+const MON = { d: [[-.6, 3.82, -1.8], [2.6, 5.82, -1.76]], n: [[.2, 3.82, -1.8], [1.8, 5.67, -1.76]] };   // hochkant steht der Monitor (Anzeige 1,6 × 1,85, eroeffnung.js DX, DY)
 // Zwischenstellung der Fahrt kern → tablett1 (Stellung des früheren Haltepunkts „bau“: der ganze Tisch im Bild). Die Kamera gleitet dort langsam durch, der Tisch baut sich dabei auf (aufbau, Uhr der Fahrt),
 // der Punkt läuft erst danach los (lauf). x = Uhr der Fahrt bei der Zwischenstellung, u = Anteil auf der Parabel Start – Zwischenstellung – Tablett, v = Geschwindigkeit dort (mittlere über die Fahrt = 1).
 const VIA = {
@@ -55,10 +55,10 @@ export default {
     stops: [
       { name: "start", t: 0, punkt: "name", b: 0, ereignis: 0, rand: .05, E: { legacy: 0 }, motiv: [[-2.15, 1.6, 11.4], [2.18, 4.14, 12.55]] },
       { name: "kern", t: 40, punkt: "name", b: .004, ereignis: 1.3, E: { rahmen: { box: [[-2.22, .2, 11.4], [2.22, 4.14, 12.55]], anteil: .62, az: 0, el: 3, maxBreite: .88 } }, motiv: [[-2.22, .2, 11.4], [2.22, 4.14, 12.55]] },
-      { name: "tablett1", t: 175, punkt: "tablett_in", b: .665, ereignis: 2, E: { rahmen: { box: TAB.n, anteil: .6, az: 0, el: 72, maxBreite: .9 } }, motiv: TAB.n },
-      { name: "tablett2", t: 229, punkt: "tablett_in", b: .665, ereignis: 1.7, E: { rahmen: { box: TAB.n, anteil: .6, az: 0, el: 72, maxBreite: .9 } }, motiv: TAB.n },
-      { name: "tablett3", t: 283, punkt: "tablett_in", b: .665, ereignis: 1.7, E: { rahmen: { box: TAB.n, anteil: .6, az: 0, el: 72, maxBreite: .9 } }, motiv: TAB.n },
-      { name: "karte", t: 361, punkt: "monitor_in", b: .665, ereignis: 1.2, E: { rahmen: { box: MON.n, anteil: .9, az: 0, el: 4, maxBreite: .93 } }, motiv: MON.n },
+      { name: "tablett1", t: 175, punkt: "tablett_in", b: .665, ereignis: 2, E: { rahmen: { box: TAB.n, anteil: .6, az: 0, el: 86, maxBreite: .9, versatz: [0, .16] } }, motiv: TAB.n },
+      { name: "tablett2", t: 229, punkt: "tablett_in", b: .665, ereignis: 1.7, E: { rahmen: { box: TAB.n, anteil: .6, az: 0, el: 86, maxBreite: .9, versatz: [0, .16] } }, motiv: TAB.n },
+      { name: "tablett3", t: 283, punkt: "tablett_in", b: .665, ereignis: 1.7, E: { rahmen: { box: TAB.n, anteil: .6, az: 0, el: 86, maxBreite: .9, versatz: [0, .16] } }, motiv: TAB.n },
+      { name: "karte", t: 361, punkt: "monitor_in", b: .665, ereignis: 1.2, E: { rahmen: { box: MON.n, anteil: .9, az: 0, el: 14, maxBreite: .9, versatz: [0, .24] } }, motiv: MON.n },
       { name: "rechner", t: 538, punkt: "rechner_in", b: .665, ereignis: 1.15, E: { rahmen: { box: TOWER.n, anteil: .55, az: 25, el: 22, maxBreite: .85 } }, motiv: TOWER.n },
       { name: "ausgang", t: 640, punkt: "ende", b: .7, ereignis: 0, E: { schiene: {} }, motiv: null }
     ],

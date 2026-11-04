@@ -40,7 +40,7 @@ Neun Haltepunkte, acht Fahrten (bis 04.11.2026 zehn und neun: der Haltepunkt „
 | 3 | tablett1 | 175 | 9,0 (n: 9,5) | 2,0 | Fahrt mit Aufbau: Die Kamera gleitet durch die Gesamtansicht (frühere Stellung „bau“, Zwischenstellung `via`), der Tisch baut sich dabei auf (Bauzustand .012 → .665 über die Uhr .26 bis .62 der Fahrt), danach läuft der Punkt los (ab Uhr .62; vom Namen über Podest, Boden mit Zierfigur Treppe und linkes Vorderbein zum Tablett) und die Kamera sinkt zum Tablett. Ereignis: Stecker am Gehäuserand, Punkt ist im Display der rote Zeiger, öffnet Nachricht 1 |
 | 4 | tablett2 | 229 | 0,25 | 1,7 | Zeiger öffnet Nachricht 2 |
 | 5 | tablett3 | 283 | 0,25 | 1,7 | Zeiger öffnet Nachricht 3 (drei Sätze: Agentur, Unternehmen, Team) |
-| 6 | karte | 361 | 1,85 | 1,2 | Austritt am Gehäuserand, Linie um die Tastatur zum Fuß des Monitors, Punkt steckt ein; die rote Netzlinie zeichnet sich in 1 s über die Karte (Speichen, Ring), danach sind die Stationen klickbar (Overlay nur an diesem Halt freigegeben) |
+| 6 | karte | 361 | 1,85 | 1,2 | Austritt am Gehäuserand, Linie um die Tastatur zum Fuß des Monitors, Punkt steckt ein; die rote Linie des Linienplans auf der Website im Monitor zeichnet sich in 1 s über die Karte, danach sind die neun Stationen klickbar (Overlay nur an diesem Halt freigegeben) |
 | 8 | rechner | 538 | 3,8 | 1,15 | Fahrt: Austritt rechts aus dem Monitorfuß, über die Platte (Zierfigur Treppe), rechtes Vorderbein hinunter, Zacke am Boden (Zierfigur), unten in die Front. Ereignis: Statuspunkt blinkt dreimal |
 | 9 | ausgang | 640 | 2,45 (n: 2,2) | 0 | Hinten aus dem Rechner als Datenimpuls (Marke `puls`) zum Ausgang der Insel; dort übernimmt die Schiene ohne Sprung (`E: { schiene: {} }`) |
 
@@ -54,7 +54,7 @@ Die Ankunft je Haltepunkt teilt den Abschnitt des Scrollweges nach Sekunden (Fah
 flowchart TD
     A["start: Wortmarke"] -->|"1,2 s"| B["kern: Podest, Name, Kernsatz, Punkt erscheint"]
     B -->|"9 s: Aufbau im Vorbeifahren, dann Punkt, Zierfigur Treppe"| D["tablett1 bis 3: Zeiger öffnet drei Nachrichten"]
-    D -->|"1,85 s"| E["karte: Netzplan mit acht Stationen, Links"]
+    D -->|"1,85 s"| E["karte: Website mit Linienplan, neun Stationen, Links"]
     E -->|"3,8 s, Zierfiguren"| F["rechner: Statuspunkt blinkt"]
     F -->|"2,45 s, Datenimpuls"| G["ausgang"]
     G --> H["Schiene: Anschluss an die nächste Szene"]
@@ -75,6 +75,7 @@ flowchart TD
 
 **Gemeinsamer Kern, wiederverwendbar:** Uhr und Magnet, Zeitleiste aus den Haltepunkten, Kamerabahn je Fahrt, `tron.js`, `rahmen.mjs`, `bildschirm.js` (Schnittstelle `bildschirm(K, cfg)`), alle Prüfwerkzeuge in ihrem Kern.
 **Szenenspezifisch:** Rezept, Objekte der Szene, `WEG`, Ereignisse (z. B. das Blinken des Statuspunkts, `K.post`-Übergabe am Namen), Inhalte der Bildschirme (`posteingang.js`, `karte.js`) und ihr Ablauf in `schirme.js`.
+**Bildschirme hochkant eigens gestalten (04.11.2026):** Am Handy nicht das Breitbild verkleinern, sondern eigene Entwurfsfläche und Kamera: Entwurfsfläche ungefähr so groß wie die Anzeige im Bild (1 Entwurfs-px ≈ 1 Bild-px), Schrift 14,8 bis 15,5 Entwurfs-px, Gewichte 400 bis 600; bei Querformat-Geräten prüfen, ob ein hochkant stehendes Gerät das Bild besser füllt (Beispiel Monitor der Eröffnung: `DX`, `DY` in `eroeffnung.js`, Motivbox im Rezept). Die gemessene kleinste Schrift (`haltepunkte-pruefen.mjs`) liegt je nach Kamerahöhe 2 bis 10 % unter dem Wert aus Breite und Entwurfsgröße (Perspektive, Neigung): erst messen, dann die Schrift festlegen.
 
 ## 4. Vorgehensweise für eine neue Szene
 

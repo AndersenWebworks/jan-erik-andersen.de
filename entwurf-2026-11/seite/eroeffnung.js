@@ -216,8 +216,9 @@ export default function (K) {
 
   // ---------- Skizzenblatt, das zum Bildschirm wird: Fuß, Hals, Bildschirm ----------
   F.part("blatt", .05, .06);
-  // am Handy etwas schmalerer Bildschirm, damit er bei 16 px Kinnschrift ganz ins Hochkantbild passt
-  const FW = 1.5, ZFB = -1.78, NH = .8, NW = .34, CH = .58, DX = N ? 2.56 : 3.2, DY = DX / 1.6, SW = DX + .3, SL = CH + DY + .1;
+  // Handy (04.11.2026, Erik: Monitor am Handy „plump“): der Monitor steht hochkant (Anzeige 1,6 × 1,85, Seitenverhältnis wie die Entwurfsfläche 320 × 370 in karte.js). Er füllt das Hochkantbild besser als das
+  // Querformat, das nur ein Drittel der Bildhöhe nutzte; das Blatt (Länge SL) reicht bis z 1,55, die Tischkante liegt bei 1,7
+  const FW = 1.5, ZFB = -1.78, NH = .8, NW = .34, CH = .58, DX = N ? 1.6 : 3.2, DY = N ? 1.85 : DX / 1.6, SW = DX + .3, SL = CH + DY + .1;
   // Fuß: flache Platte ohne Vorderwand (dort liegt in Ruhe das Bildschirmblatt an)
   const foot = K.slab(top, MX - FW / 2, MX + FW / 2, ZFB + NH, ZFB, .04, .345, .04, { col: METAL, top: METAL, walls: "lrb" });
   // Hals: liegt auf dem Fuß, steht an dessen Hinterkante auf; seine Oberkante geht nahtlos in den Bildschirm über

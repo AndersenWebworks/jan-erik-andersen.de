@@ -10,8 +10,9 @@ import { breite, umbrechen } from "./bildschirm.js";
 import { POSTEINGANG as C } from "./inhalt/eroeffnung.js";
 import { befund } from "./inhalt/befund.js";
 
-// hochkant (03.11.2026): kleinere Entwurfsfläche bei gleicher Schrift = größere Schrift im Bild (gemessen ≥ 15 px bei 390 × 844)
-export const POST = { d: { W: 600, H: 436 }, n: { W: 250, H: 262 } };
+// hochkant (04.11.2026, Erik: Tablett am Handy „plump“): eigene Gestaltung, Entwurfsfläche so groß wie die Anzeige im Bild (rund 1 Entwurfs-px = 1 Bild-px bei 390 × 844): feinere, leichtere Schrift (Gewicht 400 bis 500),
+// schmale Ränder, mehr Luft zwischen den Blöcken; kleinste Schrift 14,8 Entwurfs-px (gemessen ≥ 15 px im Bild)
+export const POST = { d: { W: 600, H: 436 }, n: { W: 288, H: 302 } };
 const TEXT = "#1a1a18", GRAU = "#66645e", GRAU2 = "#7a7972", LINIE = "#e6e5de", AKZ = "#a83a3a", ROT = "#d40235", WEISS = "#ffffff", PAPIER = "#f7f6f2", HOVER = "#f1f0ea", KASTEN = "#faf9f6";
 const tx = (x, y, z, wt, c, s, o = {}) => ({ t: "x", x, y, z, wt, c, s, ff: "inter", tr: 0, al: "l", ...o });
 const hr = (x, y, w, c = LINIE, o) => ({ t: "r", x, y: y + .5, w, h: .5, f: c, ...(o !== undefined ? { o } : {}) });
@@ -19,7 +20,7 @@ const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const ss = x => { x = cl(x); return x * x * (3 - 2 * x); };
 const geo = {
   d: { kopf: 48, liste: 236, zeile: 129 },       // Kopfhöhe, Breite der Liste, Höhe einer Zeile
-  n: { bar: 32, zeile: 72 }                      // Höhe der Leiste (Kopf bzw. Reiter), Höhe einer Listenzeile
+  n: { bar: 36, zeile: 86 }                      // Höhe der Leiste (Kopf bzw. Reiter), Höhe einer Listenzeile
 };
 const N = () => C.nachrichten.length;
 
@@ -44,19 +45,19 @@ function zuBreit(zeilen, z, wt, b, wo, was) {
 // Maße und Zeilen des Lesebereichs für Nachricht i (Entwurfskoordinaten)
 function lese(i, fmt) {
   const m = C.nachrichten[i], d = fmt === "d", P = POST[fmt], g = geo[fmt], wo = `Posteingang ${fmt === "d" ? "quer" : "hochkant"}, Nachricht ${i + 1} (${m.von})`;
-  const pad = d ? 28 : 10, lx = d ? g.liste + 1 : 0, b = P.W - lx - 2 * pad, x = lx + pad, py = d ? g.kopf + 1 : g.bar;
-  const zB = d ? 20 : 17, lhB = d ? 26 : 22, zT = d ? 17 : 15.8, lhT = d ? 27 : 21, zL = d ? 16 : 15.8;
+  const pad = d ? 28 : 16, lx = d ? g.liste + 1 : 0, b = P.W - lx - 2 * pad, x = lx + pad, py = d ? g.kopf + 1 : g.bar;
+  const zB = d ? 20 : 16.5, lhB = d ? 26 : 21, zT = d ? 17 : 14.8, lhT = d ? 27 : 22, zL = d ? 16 : 14.8;
   const L = { m, d, x, b, py, zB, lhB, zT, lhT, zL, wo };
-  L.wtB = d ? 500 : 600; L.betreff = umbrechen(m.betreff, zB, L.wtB, "inter", b);
+  L.wtB = 500; L.betreff = umbrechen(m.betreff, zB, L.wtB, "inter", b);
   if (L.betreff.length > 2) befund(wo, `Betreff braucht ${L.betreff.length} Zeilen (erlaubt 2)`);
   L.text = umbrechen(m.text, zT, 400, "inter", b);
-  L.wtA = d ? 400 : 600; L.einzug = d ? 16 : 11; L.ant = umbrechen(m.antwort, zT, L.wtA, "inter", b - L.einzug - (d ? 8 : 4));
+  L.wtA = d ? 400 : 500; L.einzug = d ? 16 : 15; L.ant = umbrechen(m.antwort, zT, L.wtA, "inter", b - L.einzug - (d ? 8 : 4));
   zuBreit(L.betreff, zB, L.wtB, b, wo, "Betreff"); zuBreit(L.text, zT, 400, b, wo, "Text"); zuBreit(L.ant, zT, L.wtA, b - L.einzug - (d ? 8 : 4), wo, "Antwort");
-  L.betrY0 = py + (d ? 44 : 26); const betrYn = L.betrY0 + (L.betreff.length - 1) * lhB;
-  if (d) { L.vonY = betrYn + 30; L.hrY = L.vonY + 14; L.textY0 = L.hrY + 34; } else L.textY0 = betrYn + 28;
+  L.betrY0 = py + (d ? 44 : 30); const betrYn = L.betrY0 + (L.betreff.length - 1) * lhB;
+  if (d) { L.vonY = betrYn + 30; L.hrY = L.vonY + 14; L.textY0 = L.hrY + 34; } else L.textY0 = betrYn + 34;
   const textYn = L.textY0 + (L.text.length - 1) * lhT;
-  L.top = textYn + (d ? 30 : 14); L.antY0 = d ? L.top + 36 : L.top + 24;
-  const antYn = L.antY0 + (L.ant.length - 1) * lhT; L.ende = antYn + (d ? 20 : 10);
+  L.top = textYn + (d ? 30 : 22); L.antY0 = d ? L.top + 36 : L.top + 27;
+  const antYn = L.antY0 + (L.ant.length - 1) * lhT; L.ende = antYn + (d ? 20 : 13);
   // Platz: quer muss alles stehen, hochkant darf der Lesebereich bis zum Textanfang scrollen
   const unten = P.H - (d ? 10 : 6), ueber = L.ende - unten;
   L.S = 0;
@@ -100,15 +101,15 @@ export function posteingangLayout(z, fmt = "d") {
     els.push({ t: "r", x: g.liste, y: y0, w: 1, h: H - y0, f: LINIE });
   } else {
     // Liste (Absender, Betreff), blendet aus, sobald eine Nachricht offen ist
-    const y0 = g.bar, bw = W - 24 - 12, oL = 1 - leiste;
+    const y0 = g.bar, bw = W - 18 - 16, oL = 1 - leiste;
     if (oL > 0) C.nachrichten.forEach((m, i) => {
       const y = y0 + i * g.zeile, ungel = !z.gelesen[i], col = ungel ? TEXT : "#4a4a46", wo = `Posteingang hochkant, Liste, Nachricht ${i + 1} (${m.von})`;
       if (z.hover === i) els.push({ t: "r", x: 0, y, w: W, h: g.zeile, f: HOVER, o: oL });
-      if (ungel) els.push({ t: "k", x: 11, y: y + 20, r: 3, f: ROT, o: oL });
-      if (breite(m.von, 17, 600, "inter") > bw) befund(wo, `Absender „${m.von}“ ist breiter als die Liste`);
-      els.push(tx(24, y + 26, 17, ungel ? 600 : 500, col, m.von, { o: oL }));
-      betreffZeilen(m.betreff, 16, 400, bw, wo).forEach((s, k) => els.push(tx(24, y + 46 + k * 19, 16, 400, col, s, { o: oL })));
-      els.push(hr(0, y + g.zeile - 1, W, LINIE, oL));
+      if (ungel) els.push({ t: "k", x: 9, y: y + 26, r: 2.8, f: ROT, o: oL });
+      if (breite(m.von, 14.8, 600, "inter") > bw) befund(wo, `Absender „${m.von}“ ist breiter als die Liste`);
+      els.push(tx(18, y + 31, 14.8, ungel ? 600 : 500, col, m.von, { o: oL }));
+      betreffZeilen(m.betreff, 14.8, 400, bw, wo).forEach((s, k) => els.push(tx(18, y + 54 + k * 20, 14.8, 400, ungel ? col : GRAU, s, { o: oL })));
+      els.push(hr(18, y + g.zeile - 1, W - 36, LINIE, oL));
     });
   }
   // Lesebereich
@@ -126,8 +127,8 @@ export function posteingangLayout(z, fmt = "d") {
     if (ant > 0) {
       const bh = L.ende - L.top, oA = ant, ya = (1 - ant) * 6;
       // dezenter Kasten: hauchdünne Kontur, kaum getönt, ein feiner Akzentstrich links (hochkant wie bisher in Akzentfarbe geschrieben, quer in Textfarbe)
-      kids.push({ t: "r", x: L.x, y: L.top + ya, w: L.b, h: bh, f: d ? KASTEN : PAPIER, s: LINIE, sw: 1, r: d ? 6 : 4, o: oA });
-      kids.push({ t: "r", x: L.x, y: L.top + ya + (d ? 9 : 5), w: 2, h: bh - (d ? 18 : 10), f: AKZ, o: oA });
+      kids.push({ t: "r", x: L.x, y: L.top + ya, w: L.b, h: bh, f: d ? KASTEN : KASTEN, s: LINIE, sw: 1, r: d ? 6 : 5, o: oA });
+      kids.push({ t: "r", x: L.x, y: L.top + ya + (d ? 9 : 8), w: 2, h: bh - (d ? 18 : 16), f: AKZ, o: oA });
       L.ant.forEach((s, k) => kids.push(tx(L.x + L.einzug, L.antY0 + k * L.lhT + ya, L.zT, L.wtA, d ? TEXT : AKZ, s, { o: oA })));
     }
     if (!d) els.push({ t: "g", x: 0, y: L.py, w: W, h: H - L.py, dy: L.S * ss(sc), kids });
@@ -137,8 +138,8 @@ export function posteingangLayout(z, fmt = "d") {
     els.push({ t: "r", x: 0, y: 0, w: W, h: g.bar, f: WEISS });
     els.push(hr(0, g.bar - 1, W));
     if (leiste < 1) {
-      els.push(tx(14, 22, 18, 500, TEXT, C.titel, { o: 1 - leiste }));
-      els.push(tx(W - 14, 22, 16, 500, ung ? AKZ : GRAU, zaehler, { al: "r", o: 1 - leiste }));
+      els.push(tx(18, 23.5, 15, 500, TEXT, C.titel, { o: 1 - leiste, tr: .01 }));
+      els.push(tx(W - 18, 23.5, 14.8, 500, ung ? AKZ : GRAU, zaehler, { al: "r", o: 1 - leiste }));
     }
     if (leiste > 0) reiter(n, z, els, leiste, sel);
   }
@@ -148,7 +149,7 @@ export function posteingangLayout(z, fmt = "d") {
 
 // Reiter (hochkant): die Absender in einer Zeile, der geöffnete mit Strich in Akzentfarbe; Mitten der Reiter = Ziele des Zeigers
 function reiterMasse() {
-  const { W } = POST.n, g = geo.n, z = 15.8, ws = C.nachrichten.map(m => breite(m.von, z, 600, "inter")), sum = ws.reduce((a, b) => a + b, 0), rand = 4;
+  const { W } = POST.n, g = geo.n, z = 14.8, ws = C.nachrichten.map(m => breite(m.von, z, 600, "inter")), sum = ws.reduce((a, b) => a + b, 0), rand = 6;
   const pad = (W - 2 * rand - sum) / (2 * ws.length);
   if (pad < 4) befund("Posteingang hochkant, Reiter", `die Absender ${C.nachrichten.map(m => `„${m.von}“`).join(", ")} passen nicht nebeneinander in die Leiste`);
   let x = rand; const r = ws.map((w, i) => { const q = { x: x + pad, w, x0: x, x1: x + w + 2 * pad, mitte: x + pad + w / 2 }; x += w + 2 * pad; return q; });
@@ -158,8 +159,8 @@ function reiter(n, z, els, o, sel) {
   const M = reiterMasse();
   M.r.forEach((q, i) => {
     const ungel = !z.gelesen[i], aktiv = sel === i;
-    els.push(tx(q.x, 21, M.z, aktiv ? 600 : 500, aktiv || ungel ? TEXT : GRAU, C.nachrichten[i].von, { o }));
-    if (aktiv) els.push({ t: "r", x: q.x0 + 3, y: M.h - 3, w: q.x1 - q.x0 - 6, h: 2, f: AKZ, o });
+    els.push(tx(q.x, 23.5, M.z, aktiv ? 600 : 500, aktiv || ungel ? TEXT : GRAU, C.nachrichten[i].von, { o }));
+    if (aktiv) els.push({ t: "r", x: q.x0 + 4, y: M.h - 2.5, w: q.x1 - q.x0 - 8, h: 2, f: AKZ, o });
   });
 }
 
