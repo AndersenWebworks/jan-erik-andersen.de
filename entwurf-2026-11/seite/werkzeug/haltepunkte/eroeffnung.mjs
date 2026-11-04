@@ -11,7 +11,7 @@
 // E: { legacy: k } = Stellung des Schlüssels k der alten Fahrt (Startbild muss mit dem HTML-Vorbild deckungsgleich bleiben), { rahmen: { box, anteil, az, el, maxBreite } }
 // oder { schiene: {} } = Stellung der Schiene am Szenenende (Ausgang: dort übernimmt sie ohne Sprung).
 const TOWER = { d: [[5.2, 0, -2.05], [7.35, 1.9, .2]], n: [[4.1, 0, -2.05], [6.25, 1.9, .2]] };
-// Anzeigeflächen (Szenenkoordinaten): Tablett mit Stecker an der Vorderkante (Breitbild) bzw. linken Kante (hochkant); Monitor: die ganze Anzeige (hochkant seit 04.11.2026 ebenfalls, Desktopfassung statt Mobilfenster)
+// Anzeigeflächen (Szenenkoordinaten): Tablett mit Stecker an der Vorderkante (Breitbild) bzw. linken Kante (hochkant); Monitor: die ganze Anzeige mit der Karte (Netzplan, Halt „karte“; seit 04.11.2026 ein Halt statt monitor und monitor2)
 const TAB = { d: [[-3.4, 2.4, -.45], [-1.25, 2.5, 1.22]], n: [[-2.32, 2.4, -.35], [-1.0, 2.5, .95]] };
 const MON = { d: [[-.6, 3.82, -1.8], [2.6, 5.82, -1.76]], n: [[-.28, 3.82, -1.8], [2.28, 5.42, -1.76]] };
 // Zwischenstellung der Fahrt kern → tablett1 (Stellung des früheren Haltepunkts „bau“: der ganze Tisch im Bild). Die Kamera gleitet dort langsam durch, der Tisch baut sich dabei auf (aufbau, Uhr der Fahrt),
@@ -25,7 +25,7 @@ export default {
   rand: { d: .06, n: .05 },
   // Der Punkt sitzt ab dem Haltepunkt „kern“ im Schlusspunkt des Namens (erscheint: Ereignisende des genannten Haltepunkts; die gedruckte Scheibe gibt ihn ab)
   // Zeiten (04.11.2026, Erik: „das pacing kann noch leicht angezogen werden“): Fahrzeiten (sek) und Ereignisse (ereignis) rund 15 bis 20 % kürzer, Scrollabstände t rund 12 % kürzer.
-  // Die Fahrten 3 (bau → tablett1) und 8 (monitor2 → rechner) richten sich nach der Weglänge: der Punkt läuft dort mindestens so schnell wie vorher (Tempo in Einheiten/s: 5,3 → 6,3 und 3,1 → 3,8 Breitbild;
+  // Die Fahrten 3 (bau → tablett1) und 7 (karte → rechner, früher monitor2 → rechner) richten sich nach der Weglänge: der Punkt läuft dort mindestens so schnell wie vorher (Tempo in Einheiten/s: 5,3 → 6,3 und 3,1 → 3,8 Breitbild;
   // 4,7 → 6,0 und 2,7 → 3,5 hochkant), die Wege sind länger (Start am Namen, Zierfiguren, sichtbarer Weg zum Rechner). Hinter dem letzten Haltepunkt übernimmt die Schiene (Ausgang t 640 statt 700: die Stellung der
   // Schiene dort hält den Punkt in beiden Formaten im Bild; bei 617 stand er hochkant außerhalb). Kamera der Fahrten 3 und 8: kamera/blick/folgen/bogen so gewählt, dass der Punkt (fast) immer im Bild steht (gemessen mit Raycast gegen die Bauteile je Bild, Ergebnisse im DREHBUCH).
   d: {
@@ -36,8 +36,7 @@ export default {
       { name: "tablett1", t: 175, punkt: "tablett_in", b: .665, ereignis: 2, E: { rahmen: { box: TAB.d, anteil: .78, az: 0, el: 68, maxBreite: .72 } }, motiv: TAB.d },
       { name: "tablett2", t: 229, punkt: "tablett_in", b: .665, ereignis: 1.7, E: { rahmen: { box: TAB.d, anteil: .78, az: 0, el: 68, maxBreite: .72 } }, motiv: TAB.d },
       { name: "tablett3", t: 283, punkt: "tablett_in", b: .665, ereignis: 1.7, E: { rahmen: { box: TAB.d, anteil: .78, az: 0, el: 68, maxBreite: .72 } }, motiv: TAB.d },
-      { name: "monitor", t: 361, punkt: "monitor_in", b: .665, ereignis: 2, E: { rahmen: { box: MON.d, anteil: .84, az: 0, el: 4, maxBreite: .86 } }, motiv: MON.d },
-      { name: "monitor2", t: 456, punkt: "monitor_in", b: .665, ereignis: 7, E: { rahmen: { box: MON.d, anteil: .84, az: 0, el: 4, maxBreite: .86 } }, motiv: MON.d },
+      { name: "karte", t: 361, punkt: "monitor_in", b: .665, ereignis: 1.2, E: { rahmen: { box: MON.d, anteil: .84, az: 0, el: 4, maxBreite: .86 } }, motiv: MON.d },
       { name: "rechner", t: 538, punkt: "rechner_in", b: .665, ereignis: 1.15, E: { rahmen: { box: TOWER.d, anteil: .5, az: 30, el: 22, maxBreite: .75 } }, motiv: TOWER.d },
       { name: "ausgang", t: 640, punkt: "ende", b: .7, ereignis: 0, E: { schiene: {} }, motiv: null }
     ],
@@ -47,7 +46,6 @@ export default {
       { sek: .25 },
       { sek: .25 },
       { sek: 1.85, blick: .25, bogen: .3 },
-      { sek: .25 },
       { sek: 3.8, blick: .75, folgen: .92, bogen: 1.06, kamera: [0, .72] },
       { sek: 2.45, blick: .2 }
     ]
@@ -60,8 +58,7 @@ export default {
       { name: "tablett1", t: 175, punkt: "tablett_in", b: .665, ereignis: 2, E: { rahmen: { box: TAB.n, anteil: .6, az: 0, el: 72, maxBreite: .9 } }, motiv: TAB.n },
       { name: "tablett2", t: 229, punkt: "tablett_in", b: .665, ereignis: 1.7, E: { rahmen: { box: TAB.n, anteil: .6, az: 0, el: 72, maxBreite: .9 } }, motiv: TAB.n },
       { name: "tablett3", t: 283, punkt: "tablett_in", b: .665, ereignis: 1.7, E: { rahmen: { box: TAB.n, anteil: .6, az: 0, el: 72, maxBreite: .9 } }, motiv: TAB.n },
-      { name: "monitor", t: 361, punkt: "monitor_in", b: .665, ereignis: 2, E: { rahmen: { box: MON.n, anteil: .9, az: 0, el: 4, maxBreite: .88 } }, motiv: MON.n },
-      { name: "monitor2", t: 456, punkt: "monitor_in", b: .665, ereignis: 7, E: { rahmen: { box: MON.n, anteil: .9, az: 0, el: 4, maxBreite: .88 } }, motiv: MON.n },
+      { name: "karte", t: 361, punkt: "monitor_in", b: .665, ereignis: 1.2, E: { rahmen: { box: MON.n, anteil: .9, az: 0, el: 4, maxBreite: .88 } }, motiv: MON.n },
       { name: "rechner", t: 538, punkt: "rechner_in", b: .665, ereignis: 1.15, E: { rahmen: { box: TOWER.n, anteil: .55, az: 25, el: 22, maxBreite: .85 } }, motiv: TOWER.n },
       { name: "ausgang", t: 640, punkt: "ende", b: .7, ereignis: 0, E: { schiene: {} }, motiv: null }
     ],
@@ -71,7 +68,6 @@ export default {
       { sek: .25 },
       { sek: .25 },
       { sek: 1.85, blick: .25, bogen: .3 },
-      { sek: .25 },
       { sek: 3.8, blick: .92, folgen: .59, bogen: 3.7, kamera: [0, .93] },
       { sek: 2.2, blick: .2 }
     ]

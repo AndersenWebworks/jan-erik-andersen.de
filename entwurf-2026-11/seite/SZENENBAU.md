@@ -40,8 +40,7 @@ Neun Haltepunkte, acht Fahrten (bis 04.11.2026 zehn und neun: der Haltepunkt „
 | 3 | tablett1 | 175 | 9,0 (n: 9,5) | 2,0 | Fahrt mit Aufbau: Die Kamera gleitet durch die Gesamtansicht (frühere Stellung „bau“, Zwischenstellung `via`), der Tisch baut sich dabei auf (Bauzustand .012 → .665 über die Uhr .26 bis .62 der Fahrt), danach läuft der Punkt los (ab Uhr .62; vom Namen über Podest, Boden mit Zierfigur Treppe und linkes Vorderbein zum Tablett) und die Kamera sinkt zum Tablett. Ereignis: Stecker am Gehäuserand, Punkt ist im Display der rote Zeiger, öffnet Nachricht 1 |
 | 4 | tablett2 | 229 | 0,25 | 1,7 | Zeiger öffnet Nachricht 2 |
 | 5 | tablett3 | 283 | 0,25 | 1,7 | Zeiger öffnet Nachricht 3 (drei Sätze: Agentur, Unternehmen, Team) |
-| 6 | monitor | 361 | 1,85 | 2,0 | Austritt am Gehäuserand, Linie um die Tastatur zum Fuß des Monitors, Punkt steckt ein; Zeiger geht zu „Leistungen“, Hover, Klick |
-| 7 | monitor2 | 456 | 0,25 | 7,0 | Seite scrollt, bis alle drei Karten ganz im Bild stehen (1 s), danach geht der Zeiger Shops, Schnittstellen, Betreuung ab, je mit Hover (je Karte rund 0,7 s Fahrt, 1,1 s Verweilen) |
+| 6 | karte | 361 | 1,85 | 1,2 | Austritt am Gehäuserand, Linie um die Tastatur zum Fuß des Monitors, Punkt steckt ein; die rote Netzlinie zeichnet sich in 1 s über die Karte (Speichen, Ring), danach sind die Stationen klickbar (Overlay nur an diesem Halt freigegeben) |
 | 8 | rechner | 538 | 3,8 | 1,15 | Fahrt: Austritt rechts aus dem Monitorfuß, über die Platte (Zierfigur Treppe), rechtes Vorderbein hinunter, Zacke am Boden (Zierfigur), unten in die Front. Ereignis: Statuspunkt blinkt dreimal |
 | 9 | ausgang | 640 | 2,45 (n: 2,2) | 0 | Hinten aus dem Rechner als Datenimpuls (Marke `puls`) zum Ausgang der Insel; dort übernimmt die Schiene ohne Sprung (`E: { schiene: {} }`) |
 
@@ -55,7 +54,7 @@ Die Ankunft je Haltepunkt teilt den Abschnitt des Scrollweges nach Sekunden (Fah
 flowchart TD
     A["start: Wortmarke"] -->|"1,2 s"| B["kern: Podest, Name, Kernsatz, Punkt erscheint"]
     B -->|"9 s: Aufbau im Vorbeifahren, dann Punkt, Zierfigur Treppe"| D["tablett1 bis 3: Zeiger öffnet drei Nachrichten"]
-    D -->|"1,85 s"| E["monitor, monitor2: Website, Menü, drei Karten"]
+    D -->|"1,85 s"| E["karte: Netzplan mit acht Stationen, Links"]
     E -->|"3,8 s, Zierfiguren"| F["rechner: Statuspunkt blinkt"]
     F -->|"2,45 s, Datenimpuls"| G["ausgang"]
     G --> H["Schiene: Anschluss an die nächste Szene"]
@@ -72,10 +71,10 @@ flowchart TD
 | Szenenmodul | z. B. `eroeffnung.js`, `schreibtisch.js` | Objekte, Bauzustand b, Weg (`WEG`), Ereignisse über `K.anim`, `K.post`, `K.hz`, `K.szT` |
 | Weg | `tron.js`: `tronWeg(wegpunkte, opt)`, `TRON.R_MIN` | Wegpunkte, Marken (`name`), Bereiche ohne Linie (`aus`, `an`); Anbindung über `def.weg.tron` (jede Szene) bzw. `def.dotStart.tron` (Eröffnung), gelesen in `routeFor` (`kern.js`, `tronOf`) |
 | Kern | `kern.js`: `haltSetup`, `haltSzene`, `haltTimeline`, `haltAt`, `haltGoal`, `haltPose`, `dotSpur`, `haltDesired`, `magnetStep`, `magnetCamera`, `magnetJump` | Uhr, Magnet, Zeitleiste, Kamerabahn |
-| Bildschirme | `bildschirm.js` (Textur + HTML), `schirme.js` (Ablauf, Zeiger), `posteingang.js`, `webseite.js` (Layout), `inhalt/eroeffnung.js` (alle Texte, Kopfkommentar „so ändern“), `inhalt/befund.js` und `werkzeug/inhalt-pruefen.mjs` (Textlängen) | Inhalte der Geräte |
+| Bildschirme | `bildschirm.js` (Textur + HTML), `schirme.js` (Ablauf, Zeiger), `posteingang.js`, `karte.js` (Layout), `inhalt/eroeffnung.js` (alle Texte, Kopfkommentar „so ändern“), `inhalt/befund.js` und `werkzeug/inhalt-pruefen.mjs` (Textlängen) | Inhalte der Geräte |
 
 **Gemeinsamer Kern, wiederverwendbar:** Uhr und Magnet, Zeitleiste aus den Haltepunkten, Kamerabahn je Fahrt, `tron.js`, `rahmen.mjs`, `bildschirm.js` (Schnittstelle `bildschirm(K, cfg)`), alle Prüfwerkzeuge in ihrem Kern.
-**Szenenspezifisch:** Rezept, Objekte der Szene, `WEG`, Ereignisse (z. B. das Blinken des Statuspunkts, `K.post`-Übergabe am Namen), Inhalte der Bildschirme (`posteingang.js`, `webseite.js`) und ihr Ablauf in `schirme.js`.
+**Szenenspezifisch:** Rezept, Objekte der Szene, `WEG`, Ereignisse (z. B. das Blinken des Statuspunkts, `K.post`-Übergabe am Namen), Inhalte der Bildschirme (`posteingang.js`, `karte.js`) und ihr Ablauf in `schirme.js`.
 
 ## 4. Vorgehensweise für eine neue Szene
 
@@ -92,7 +91,7 @@ flowchart TD
    - Boxen für Geräte als Konstanten (Beispiel `TAB`, `MON`, `TOWER` in `eroeffnung.mjs`).
 5. **Bauen:** `node werkzeug/haltepunkte-bauen.mjs <szene>` (reine Rechnung, ohne Browser) schreibt `haltepunkte/<szene>.js` und druckt je Haltepunkt Ort, Ziel, Bildanteil. Das Werkzeug schreibt danach auch `haltepunkte/register.js` neu und prüft Reihenfolge, Fahrtenzahl und die Szenenlänge (`stationen.js`); in `folge.js` ist nichts einzutragen (die Szene steht dort wie bisher in `LADER` und `KAMLADER`).
 6. **Ereignisse an die Ankunft hängen.** Im Szenenmodul über `K.hz.stops.find(q => q.name === "<haltepunkt>")` mit `an` (Ankunft) und `ru` (Ruhe) in `t`, Fortschritt `e = (K.szT - an) / (ru - an)`; Beispiel das Blinken in `eroeffnung.js` (Block „Statuspunkt blinkt“). Die Lage des Punktes im Gerät liefert `K.dotS`, Bogenlängen der Marken `schirme(K, { …, marken })`.
-7. **Bildschirm- und HTML-Inhalte, falls nötig:** Elementliste im Stil von `posteingang.js` / `webseite.js` (Zustand `z`, Layoutfunktion, Zielpositionen), Ablauf in `schirme.js`, Einbindung über `bildschirm(K, cfg)`. Schrift ≥ 15 px im Bild gegen die Prüfung `haltepunkte-pruefen.mjs`.
+7. **Bildschirm- und HTML-Inhalte, falls nötig:** Elementliste im Stil von `posteingang.js` / `karte.js` (Zustand `z`, Layoutfunktion, Zielpositionen), Ablauf in `schirme.js`, Einbindung über `bildschirm(K, cfg)`. Schrift ≥ 15 px im Bild gegen die Prüfung `haltepunkte-pruefen.mjs`.
 8. **Anschluss an Vorgänger und Folgeszene.** Der letzte Haltepunkt nimmt `E: { schiene: {} }`; sein `t` so wählen, dass der Punkt mit der Stellung der Schiene im Bild bleibt, Breitbild und hochkant (Eröffnung: `ausgang` bei t 640; bei 617 stand der Punkt hochkant außerhalb, bei 700 wäre der Abschnitt zum Ausgang 171 statt 111 vh lang). Der Eintritt von der Vorgängerszene ist im Kern vorhanden (Abschnitt 4.4): der erste Haltepunkt gehört auf `t: 0` mit `E: { schiene: {} }` (Stellung der Schiene am Szenenanfang, dann gibt es keinen Schnitt); bei einer anderen Stellung beginnt der Filter bei der Kamera der Schiene und gleitet dorthin.
 9. **Prüfen** (Abschnitt 5), Rezept nachstellen, `haltepunkte-bauen.mjs` erneut, wieder prüfen. Danach Doku nachziehen (README, DREHBUCH, diese Datei).
 

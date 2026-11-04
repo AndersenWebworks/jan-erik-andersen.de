@@ -52,7 +52,7 @@
 <link rel="modulepreload" href="./schirme.js">
 <link rel="modulepreload" href="./bildschirm.js">
 <link rel="modulepreload" href="./posteingang.js">
-<link rel="modulepreload" href="./webseite.js">
+<link rel="modulepreload" href="./karte.js">
 <link rel="modulepreload" href="./haltepunkte/eroeffnung.js">
 <link rel="modulepreload" href="./haltepunkte/register.js">
 <link rel="modulepreload" href="./kamera/eroeffnung.js">
@@ -343,8 +343,8 @@ main.sr:focus { outline: none; }
 <a class="skip" href="#inhalt">Zum Inhalt springen</a>
 <canvas id="stage" aria-hidden="true"></canvas>
 <header class="top">
-  <a class="mark n4" href="#start" data-scene="eroeffnung" aria-label="Jan-Erik Andersen"><span aria-hidden="true">Jan-Erik <i>Andersen</i><span class="dot"></span><span class="fold"></span></span></a>
-  <nav aria-label="Hauptnavigation"><a href="#arbeit" data-scene="gerwing">Projekte</a><a href="#leistungen" data-scene="shop">Leistungen</a><button type="button" class="kontaktknopf" id="kontaktknopf" aria-expanded="false" aria-controls="kontaktblatt">Kontakt</button></nav>
+  <a class="mark n4" href="#start" data-scene="karte" aria-label="Jan-Erik Andersen, zur Übersicht"><span aria-hidden="true">Jan-Erik <i>Andersen</i><span class="dot"></span><span class="fold"></span></span></a>
+  <nav aria-label="Hauptnavigation"><a href="#start" data-scene="karte">Übersicht</a><button type="button" class="kontaktknopf" id="kontaktknopf" aria-expanded="false" aria-controls="kontaktblatt">Kontakt</button></nav>
 </header>
 <div class="kontaktblatt" id="kontaktblatt" role="dialog" aria-modal="true" aria-labelledby="kontaktblatt-titel" hidden>
   <h2 id="kontaktblatt-titel">Schreiben Sie mir, <i>worum es geht.</i></h2>
@@ -380,7 +380,7 @@ main.sr:focus { outline: none; }
 <script>
 // Kopfzeile und Kontaktblatt laufen sofort, unabhängig vom Laden der 3D-Ansicht (main.js): Menüpunkt „Kontakt“ öffnet ein kleines Blatt (Dialog) mit Mail, Telefon und LinkedIn. Beim Öffnen
 // springt der Fokus auf den ersten Link, Tab bleibt im Blatt, Esc schließt und gibt den Fokus an den Menüpunkt zurück; Klick daneben oder erneut auf den Menüpunkt schließt ebenfalls.
-// Sprunglink: setzt den Fokus in den Seitentext (ohne die Adresse zu ändern, damit die Kamera nicht reagiert). Ein Klick auf „Projekte“ oder „Leistungen“, bevor die 3D-Ansicht bereit ist,
+// Sprunglink: setzt den Fokus in den Seitentext (ohne die Adresse zu ändern, damit die Kamera nicht reagiert). Ein Klick auf „Übersicht“ oder die Wortmarke (Ziel: Halt „karte“), bevor die 3D-Ansicht bereit ist,
 // wird gemerkt (window.__vorab); main.js fährt dann nach dem Start dorthin.
 (function () {
   var knopf = document.getElementById("kontaktknopf"), blatt = document.getElementById("kontaktblatt");

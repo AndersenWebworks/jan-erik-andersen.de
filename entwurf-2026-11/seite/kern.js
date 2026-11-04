@@ -1675,11 +1675,17 @@ export function seite(renderer, SEQ, opt = {}) {
     const out = [];
     for (const I of INST) {
       out.push({ name: I.name, label: I.cfg.label, p: I.body.p0, main: true });
+      // Haltepunkt als Sprungziel (Rezept: cfg.halt, Name des Halts = Name des Ankers, z. B. „karte“ der Eröffnung für „Übersicht“ und die Wortmarke); main: false, damit Vor/Zurück ihn nicht doppelt zählen
+      if (I.cfg.halt && I.cfg.halt.d) for (const sp of I.cfg.halt.d.stops) if (sp.name === "karte") out.push({ name: sp.name, label: "Karte", p: null, inst: I, halt: sp.name, main: false });
       if (I.cfg.anchors) for (const [nm, ki] of Object.entries(I.cfg.anchors)) out.push(ki === "ende" ? { name: nm, label: nm, p: I.body.p1 - 1e-6, main: true } : { name: nm, label: nm, p: null, inst: I, ki, main: true });
     }
     return out;
   }
   const anchorP = a => {
+    if (a.halt && a.inst) {                                                 // Ruhe des Haltepunkts (hängt vom Format ab, darum nicht merken)
+      const H = haltSetup(a.inst), j = H ? H.D.stops.findIndex(q => q.name === a.halt) : -1;
+      return j < 0 ? a.inst.body.p0 : (H.v0 + H.ru[j]) / TOTAL;
+    }
     if (a.p === null && a.inst) {
       if (!ensure(a.inst.idx)) return a.inst.body.p0;                       // Modul der Szene noch nicht geladen: vorläufig der Szenenanfang (nicht merken)
       const ki = typeof a.ki === "function" ? a.ki(a.inst.def) : a.ki, an = a.inst.tl && a.inst.tl.an.find(q => q.ki === ki && q.h0 !== undefined);

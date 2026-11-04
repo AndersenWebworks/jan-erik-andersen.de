@@ -1,5 +1,5 @@
-// Textlängen der Bildschirme der Eröffnung prüfen (Posteingang, Website), Breitbild und hochkant. Rechnet jeden Zustand durch (alle drei Nachrichten mit Antwort, Website oben und ganz unten)
-// und meldet jeden Befund aus inhalt/befund.js: zu lange Betreffs, Text plus Antwort höher als der Lesebereich, Kernsatz höher als die Seite, Menü oder Kartentitel zu breit.
+// Textlängen der Bildschirme der Eröffnung prüfen (Posteingang, Karte), Breitbild und hochkant. Rechnet jeden Zustand durch (alle drei Nachrichten mit Antwort, Karte ohne, halb und ganz gezeichnete Linie)
+// und meldet jeden Befund aus inhalt/befund.js: zu lange Betreffs, Text plus Antwort höher als der Lesebereich, Beschriftungen der Karte, die sich berühren oder über den Rand ragen.
 // Texte stehen in inhalt/eroeffnung.js. Aufruf im Seitenordner:  node werkzeug/inhalt-pruefen.mjs [--port n]      Rückgabecode 0 = ohne Befund, 1 = Befund
 // Braucht nur Schriften und Leinwand zum Messen (ein kurzer Chromium, danach beendet), nicht die 3D-Seite.
 import { oeffnen } from "./seite-anbindung.mjs";
@@ -15,9 +15,9 @@ await mitSperre(async () => {
     await pg.goto(`http://127.0.0.1:${PORT}/__leer.html`);
     befunde = await pg.evaluate(async basis => {
       const m = await import(basis + "mockup.js"); await m.ladeMock(location.origin + basis);
-      const bf = await import(basis + "inhalt/befund.js"), pe = await import(basis + "posteingang.js"), we = await import(basis + "webseite.js");
+      const bf = await import(basis + "inhalt/befund.js"), pe = await import(basis + "posteingang.js"), ka = await import(basis + "karte.js");
       await document.fonts.ready;
-      for (const f of ["d", "n"]) { pe.posteingangPruefen(f); we.webseitePruefen(f); }
+      for (const f of ["d", "n"]) { pe.posteingangPruefen(f); ka.kartePruefen(f); }
       // Überlauf: kein Element darf über die Bildschirmfläche W × H hinausgehen (Rechtecke, Kreise, Textzeilen mit gemessener Breite); in Ausschnitten (g, Scrollen) gilt nur die Breite
       const bs = await import(basis + "bildschirm.js"), C = await import(basis + "inhalt/eroeffnung.js");
       const pruefe = (liste, W, H, wo, nurX = false) => {
@@ -39,14 +39,12 @@ await mitSperre(async () => {
         for (const sel of [-1, 0, 1, 2]) for (const sc of [0, 1]) for (const hover of [-1, 0, 1, 2]) {
           pruefe(pe.posteingangLayout({ sel, auf: 1, ant: 1, scroll: sc, leiste: sel >= 0 ? 1 : 0, gelesen: [false, true, false], hover, cur: { x: 0, y: 0, o: 0, klick: 0 } }, f), P.W, P.H, `${wo}, Nachricht ${sel + 1}, scroll ${sc}`);
         }
-        const Wb = we.WEB[f], zi = we.webseiteZiele(f);
-        for (const scroll of [0, zi.scrollMax / 2, zi.scrollMax]) for (const hover of [null, "knopf", "karte:0", "karte:1", "karte:2", "menu:" + zi.menuName]) {
-          pruefe(we.webseiteLayout({ scroll, hover, cur: { x: 0, y: 0, o: 0, klick: 0 } }, f), Wb.W, Wb.H, `Überlauf Website ${f === "d" ? "quer" : "hochkant"}, scroll ${Math.round(scroll)}`);
-        }
+        const Wb = ka.KART[f];
+        for (const lauf of [0, .5, 1]) pruefe(ka.karteLayout({ lauf }, f), Wb.W, Wb.H, `Überlauf Karte ${f === "d" ? "quer" : "hochkant"}, Linie ${lauf}`);
       }
       return bf.BEFUNDE.slice();
     }, BASIS);
   } finally { await o.zu(); }
 }, "inhalt-pruefen");
 if (befunde.length) { for (const b of befunde) console.log("BEFUND  " + b); console.log(`${befunde.length} Befund(e)`); process.exit(1); }
-console.log("ohne Befund (Posteingang und Website, quer und hochkant)");
+console.log("ohne Befund (Posteingang und Karte, quer und hochkant)");

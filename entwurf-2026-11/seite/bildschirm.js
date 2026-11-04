@@ -1,13 +1,15 @@
 // Scharfe Bildschirminhalte in der 3D-Szene: derselbe Inhalt (Elementliste in Entwurfs-px) erscheint (a) als Canvas-Textur auf einer Fläche im Modell
 // und (b) als echtes HTML exakt deckungsgleich darüber (CSS-3D-Transform aus Kamera- und Objektmatrix, wie three.js CSS3DRenderer). Das HTML liegt in
 // einem gemeinsamen Overlay div#bildschirme über dem WebGL-Canvas (unter Kopfzeile und Navigation), nimmt keine Mausereignisse und ist für Hilfstechnik
-// verborgen (aria-hidden). Die Textur bleibt als Rückfall und für das Überblenden: ist das Overlay nicht ganz deckend, wird sie mit demselben Zustand
+// verborgen (aria-hidden). Ausnahme: Elemente vom Typ "a" (echte Links) und nur, solange cfg.aktiv() gilt (am Haltepunkt): dann ist der Bildschirm bedienbar
+// (Maus, Touch, Tastatur), sonst inert und verborgen. Die Textur bleibt als Rückfall und für das Überblenden: ist das Overlay nicht ganz deckend, wird sie mit demselben Zustand
 // nachgezeichnet, damit beide beim Blenden übereinstimmen.
 //
 // Schnittstelle: bildschirm(K, cfg) → { pr, el, zeichne(), get deckkraft }
 //   K   { THREE, camera, canvas, decal(wpx, hpx, draw, w, h, on) → pr, post(fn) } vom Kern
 //   cfg { name, W, H (Entwurfsgröße in CSS-px), w, h (Weltgröße der Fläche), layout(z) → Elemente, zustand() → z, sicht() → Ziel-Deckkraft 0…1,
-//         aufsetzen(pr) (hängt die Fläche ins Modell), textur (Faktor der Texturauflösung, Vorgabe 2) }
+//         aufsetzen(pr) (hängt die Fläche ins Modell), textur (Faktor der Texturauflösung, Vorgabe 2), aktiv() → bool (optional: Links bedienbar),
+//         klippen (Vorgabe true; false = overflow visible: Chrome trifft Links in einem 3D-transformierten Element mit overflow hidden nicht, belegt 04.11.2026; dann darf nichts über die Fläche ragen, inhalt-pruefen.mjs prüft das) }
 // Elemente (Entwurfs-px, y nach unten):
 //   {t:"r", x,y,w,h, f, s, sw, r, o}        Rechteck (Strich liegt innen, wie CSS-Rahmen)
 //   {t:"x", x,y (Grundlinie), z, wt, c, s, ff:"inter"|"mono", tr (em), al:"l"|"r"|"c", o}   eine Zeile Text
@@ -15,6 +17,8 @@
 //   {t:"i", x,y,w,h,r, src, o}              Bild (cover, Fokus 20 % von oben), src relativ zum Seitenordner
 //   {t:"g", x,y,w,h, dy, kids}              Ausschnitt; kids in Entwurfskoordinaten, Inhalt um dy nach oben geschoben (Scrollen)
 //   {t:"cur", x,y,o, klick}                 roter Mauszeiger, Spitze bei x,y; klick 0…1 = Ring beim Klicken
+//   {t:"p", d, len, p, s, sw, o}            Linienzug (SVG-Pfad d in Entwurfskoordinaten, Länge len), bis zum Anteil p 0…1 gezeichnet, Enden rund
+//   {t:"a", x,y,w,h, href, scene, label}    Link (nur im HTML, unsichtbare Trefferfläche; scene = data-scene für den Sprungweg des Kerns), Hover und Fokusrahmen per CSS
 
 const FAM = { inter: '"Inter", system-ui, sans-serif', mono: '"JetBrains Mono", ui-monospace, monospace' };
 const font = (z, wt, ff) => `${wt} ${z}px ${FAM[ff] || FAM.inter}`;
@@ -92,6 +96,8 @@ function malen(x, list) {
       }
     } else if (e.t === "g") {
       pfad(x, e.x, e.y, e.w, e.h, 0); x.clip(); x.translate(0, -(e.dy || 0)); malen(x, e.kids);
+    } else if (e.t === "p") {
+      if (e.p > 0) { x.strokeStyle = e.s; x.lineWidth = e.sw; x.lineCap = "round"; x.lineJoin = "round"; if (e.p < 1) x.setLineDash([e.len * e.p, e.len * 2]); x.stroke(new Path2D(e.d)); }
     } else if (e.t === "cur") {
       x.translate(e.x, e.y);
       if (e.klick > 0) { x.beginPath(); x.arc(0, 0, 5 + 17 * e.klick, 0, Math.PI * 2); x.globalAlpha *= .9 * (1 - e.klick); x.strokeStyle = ROT; x.lineWidth = 2; x.stroke(); x.globalAlpha = e.o !== undefined ? e.o : 1; }
@@ -105,20 +111,41 @@ function malen(x, list) {
 // Stilwert nur schreiben, wenn er sich geändert hat
 function st(n, k, v, u) { const c = n._c || (n._c = {}); if (c[k] !== v) { c[k] = v; n.style[k] = u ? v + u : v; } }
 function bauen(t) {
-  const n = document.createElement("div"); n._t = t; n.style.position = "absolute"; n.style.margin = "0";
+  let n = document.createElement("div"); n._t = t; n.style.position = "absolute"; n.style.margin = "0";
   if (t === "x") { n.style.whiteSpace = "nowrap"; n.appendChild(document.createTextNode("")); }
   else if (t === "g") { n.style.overflow = "hidden"; const i = document.createElement("div"); i.style.position = "absolute"; n.appendChild(i); }
   else if (t === "r" || t === "i") n.style.boxSizing = "border-box";
   else if (t === "k") n.style.borderRadius = "50%";
-  else if (t === "cur") {
+  else if (t === "a") { n = document.createElement("a"); n._t = t; n.className = "bs-a"; n.style.position = "absolute"; n.style.margin = "0"; n.style.pointerEvents = "auto"; n.style.boxSizing = "border-box"; }
+  else if (t === "p") {
+    n.innerHTML = `<svg width="1" height="1" style="position:absolute;left:0;top:0;overflow:visible"><path fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    n._pf = n.querySelector("path");
+  } else if (t === "cur") {
     n.innerHTML = `<svg width="1" height="1" style="position:absolute;left:0;top:0;overflow:visible"><circle cx="0" cy="0" r="0" fill="none" stroke="${ROT}" stroke-width="2"/><path d="${CUR}" fill="${ROT}" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
     n._ring = n.querySelector("circle");
   }
+  if (t !== "a") n.setAttribute("aria-hidden", "true");          // nur die Links zählen für Hilfstechnik
   return n;
 }
 function fuellen(n, e) {
   const t = e.t;
   if (t !== "cur") st(n, "opacity", e.o !== undefined ? e.o : 1);
+  if (t === "a") {
+    st(n, "left", e.x, "px"); st(n, "top", e.y, "px"); st(n, "width", e.w, "px"); st(n, "height", e.h, "px");
+    if (n._c.href !== e.href) { n._c.href = e.href; n.setAttribute("href", e.href); }
+    if (n._c.scene !== e.scene) { n._c.scene = e.scene; if (e.scene) n.dataset.scene = e.scene; else delete n.dataset.scene; }
+    if (n._c.label !== e.label) { n._c.label = e.label; n.setAttribute("aria-label", e.label); }
+    return;
+  }
+  if (t === "p") {
+    const k = [e.d, e.s, e.sw, e.len, e.p].join("|");
+    if (n._pk !== k) {
+      n._pk = k; const p = n._pf; p.setAttribute("d", e.d); p.setAttribute("stroke", tonen(e.s)); p.setAttribute("stroke-width", e.sw);
+      if (e.p >= 1) p.removeAttribute("stroke-dasharray"); else p.setAttribute("stroke-dasharray", `${e.len * Math.max(0, e.p)} ${e.len * 2}`);
+      p.style.display = e.p > 0 ? "" : "none";
+    }
+    return;
+  }
   if (t === "r") {
     st(n, "left", e.x, "px"); st(n, "top", e.y, "px"); st(n, "width", e.w, "px"); st(n, "height", e.h, "px");
     st(n, "background", tonen(e.f) || "none"); st(n, "borderRadius", e.r || 0, "px");
@@ -157,12 +184,17 @@ function abgleich(par, list) {
 function wurzel() {
   let r = document.getElementById("bildschirme");
   if (!r) {
-    r = document.createElement("div"); r.id = "bildschirme"; r.setAttribute("aria-hidden", "true");
+    r = document.createElement("div"); r.id = "bildschirme";
     // z-index 1: über dem Canvas (#stage, ohne z-index), unter Kopfzeile (2), Hinweisen und Bedienung (2 bis 4)
     Object.assign(r.style, { position: "fixed", zIndex: "1", overflow: "hidden", pointerEvents: "none", perspectiveOrigin: "50% 50%" });
     const c = document.createElement("div");
     Object.assign(c.style, { position: "absolute", left: "0", top: "0", width: "0", height: "0", transformOrigin: "0 0", transformStyle: "preserve-3d" });
-    r.appendChild(c); document.body.appendChild(r);
+    r.appendChild(c);
+    // Stil für Links (Hover, Fokusrahmen); Platz im Tabreihenfolge: gleich hinter der Kopfzeile (Tabfolge: Kopfzeile, Bildschirm, Seitentext), sonst am Ende des body
+    const stil = document.createElement("style");
+    stil.textContent = "#bildschirme a.bs-a{cursor:pointer;border-radius:14px;outline:none;-webkit-tap-highlight-color:transparent;text-decoration:none}#bildschirme a.bs-a:hover{background:rgba(212,2,53,.07)}#bildschirme a.bs-a:focus-visible{outline:4px solid #d40235;outline-offset:2px;background:rgba(212,2,53,.07)}";
+    r.appendChild(stil);
+    const kopf = document.querySelector("header.top"); if (kopf) kopf.after(r); else document.body.appendChild(r);
   }
   return r;
 }
@@ -188,7 +220,10 @@ export function bildschirm(K, cfg) {
   pr.mesh.renderOrder = 3;
   const root = wurzel(), cam = root.firstChild;
   const el = document.createElement("div"); el.dataset.name = cfg.name || "";
-  Object.assign(el.style, { position: "absolute", left: "0", top: "0", width: W * KF + "px", height: H * KF + "px", overflow: "hidden", transformOrigin: "0 0", display: "none", userSelect: "none" });
+  Object.assign(el.style, { position: "absolute", left: "0", top: "0", width: W * KF + "px", height: H * KF + "px", overflow: cfg.klippen === false ? "visible" : "hidden", transformOrigin: "0 0", display: "none", userSelect: "none" });
+  el.inert = true; el.setAttribute("aria-hidden", "true");          // bedienbar und für Hilfstechnik sichtbar nur, solange cfg.aktiv() gilt
+  // Tab auf einen Link darf den Ausschnitt (overflow hidden) nicht verschieben
+  el.addEventListener("focusin", () => { el.scrollLeft = 0; el.scrollTop = 0; root.scrollLeft = 0; root.scrollTop = 0; });
   cam.appendChild(el);
   // Abgleich mit der Nachbearbeitung des 3D-Bildes (Tonemapping, kühle Abstimmung): Weiß kommt dort als #f4f5f8 (Breitbild) bzw. #f5f5f5 (hochkant, leichte Stufe) an
   // (gemessen 03.11.2026). Die Farben des HTML werden damit multipliziert (tonen), damit Textur und HTML beim Überblenden gleich hell sind. Keine Mischfläche darüber:
@@ -220,6 +255,8 @@ export function bildschirm(K, cfg) {
     if (sichtbar === false) { st(el, "display", "none"); return; }                 // Szene gerade nicht sichtbar: kein DOM-Update
     const ziel = Math.max(0, Math.min(1, cfg.sicht())), d = 4 * dt;                 // höchstens 1 je 0,25 s
     op += Math.max(-d, Math.min(d, ziel - op));
+    const akt = !!cfg.aktiv && cfg.aktiv() && op > .5;
+    if (el._akt !== akt) { el._akt = akt; el.inert = !akt; el.setAttribute("aria-hidden", akt ? "false" : "true"); }
     // Textur nachziehen: sichtbar (Deckkraft < 1) sofort; unter dem HTML erst, wenn der Zustand 50 ms steht (Ende des Ereignisses am Haltepunkt), und dann gleich hochladen (initTexture):
     // so liegt die passende Textur schon bereit, wenn das HTML bei der Abfahrt ausblendet, und das Hochladen fällt nicht in die Fahrt (sonst ein Bild mit 33 ms)
     const sk = schluessel(); if (sk !== letzterKey) { letzterKey = sk; keySeit = jetzt; }

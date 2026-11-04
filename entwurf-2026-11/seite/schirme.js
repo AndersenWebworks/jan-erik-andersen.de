@@ -1,10 +1,11 @@
 // Bildschirme der Eröffnung (Drehbuch 03.11.2026, Erik): Tablett mit Posteingang (drei Nachrichten mit Absender, Betreff, Text und Antwort) und Monitor mit der
-// fertigen Website (Texte: inhalt/eroeffnung.js). Der rote Punkt steckt am Gehäuserand ein und ist im Display ein roter Mauszeiger. Alles folgt aus dem Szenenweg t und den Haltepunkten (K.szT, K.hz) sowie der
+// Karte (Netzplan, Drehbuch Netz 04.11.2026; Texte: inhalt/eroeffnung.js). Der rote Punkt steckt am Gehäuserand ein: im Tablett ist er ein roter Mauszeiger, im Monitor zeichnet
+// sich beim Ankommen die rote Netzlinie über die Karte (höchstens 1 s), danach stehen die Stationen als Links bereit (kein vorgeführter Zeiger). Alles folgt aus dem Szenenweg t und den Haltepunkten (K.szT, K.hz) sowie der
 // Lage des Punktes auf dem Weg (K.dotS): rückwärts scrollen spult rückwärts, nichts hängt an einer eigenen Uhr.
-// Inhalt und Darstellung (Textur und scharfes HTML darüber): bildschirm.js, posteingang.js, webseite.js. Hier stehen nur Ablauf und Lage.
+// Inhalt und Darstellung (Textur und scharfes HTML darüber): bildschirm.js, posteingang.js, karte.js. Hier stehen nur Ablauf und Lage.
 import { bildschirm } from "./bildschirm.js";
 import { posteingangLayout, posteingangZiele, POST } from "./posteingang.js";
-import { webseiteLayout, webseiteZiele, WEB } from "./webseite.js";
+import { karteLayout, KART } from "./karte.js";
 
 const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const ss = x => { x = cl(x); return x * x * (3 - 2 * x); };
@@ -71,7 +72,7 @@ export function schirme(K, o) {
     return z;
   };
   const tabSicht = () => {
-    const L = lage(), f1 = L.fahrt("tablett1"), fm = L.fahrt("monitor");
+    const L = lage(), f1 = L.fahrt("tablett1"), fm = L.fahrt("karte");
     if (f1 === -1 || f1 === null) return 0;
     if (f1 < 2) return teil(f1, .82, 1);
     if (fm === -1) return 1;
@@ -82,38 +83,15 @@ export function schirme(K, o) {
   if (o.tab) TS = bildschirm(K, { name: "posteingang", W: PS.W, H: PS.H, w: o.tab.x1 - o.tab.x0, h: o.tab.z1 - o.tab.z0, layout: z => posteingangLayout(z, fmt), zustand: tabZ, sicht: tabSicht,
     aufsetzen: pr => K.onFlat(o.tab.nd, pr, (o.tab.x0 + o.tab.x1) / 2, (o.tab.z0 + o.tab.z1) / 2, .006) });
 
-  // ---------- Monitor: Website ----------
-  const WZ = webseiteZiele(fmt), WS = WEB[fmt];
-  const monZ = () => {
-    const L = lage(), z = { scroll: 0, hover: null, cur: { x: 0, y: 0, o: 0, klick: 0 } };
-    const m1 = L.ev("monitor"), m2 = L.ev("monitor2"), u = imGeraet("monitor_in", "monitor_aus"), ein = WZ.rand("unten", o.plug.monitor);
-    if (m1 === null || m1 < 0) return z;
-    if (m2 === null || m2 < 0 || m2 === -1) {
-      // Haltepunkt monitor (Erik 04.11.2026): der Zeiger fährt vom Stecker direkt zu „Leistungen“, Hover, dann ein sichtbarer Klick (Ring wie im Posteingang); das Ende (Zeiger im Menü, Hover, kein Ring)
-      // gilt bis zum Haltepunkt monitor2, in der Fahrt dazwischen ändert sich nichts (ein Wechsel des Hover-Zustands zöge die Textur neu: ein Bild mit 33 ms)
-      const k = m1 > .62 && m1 < .8 ? (m1 - .62) / .18 : 0;
-      z.cur = { ...mix(ein, WZ.menu, teil(m1, .1, .52)), o: teil(m1, 0, .1), klick: k };
-      z.hover = m1 > .46 ? "menu:" + WZ.menuName : null;
-      return z;
-    }
-    // Haltepunkt monitor2 (Erik 04.11.2026): Die Seite scrollt als Folge des Klicks, bis alle drei Karten ganz im Bildschirm stehen (scrollMax: unterer Rand der Seite). Danach geht der Zeiger die Karten
-    // nacheinander von links nach rechts ab, jede mit Hover, langsam genug zum Lesen (Ereigniszeit 7 s: Scrollen 1 s, je Karte rund 0,7 s Fahrt und 1,1 s Verweilen). Alle Hover-Wechsel geschehen in diesem
-    // Ereignis bei stehender Kamera (ein Wechsel zieht die Textur neu), nie in einer Fahrt.
-    const e = m2 === 2 ? 1 : Math.max(0, m2), sc = WZ.scrollMax * teil(e, .02, .15), K3 = WZ.karte.map(k => ({ x: k.x, y: k.y - WZ.scrollMax }));
-    const FA = [[.16, .27], [.43, .54], [.70, .81]];       // je Karte: Fahrt von der vorigen Stelle (Menü, Karte 0, Karte 1) bis zur Ankunft
-    z.scroll = sc;
-    let pos = WZ.menu, hv = e < .16 ? "menu:" + WZ.menuName : null;
-    FA.forEach((f, i) => {
-      if (e >= f[0]) pos = mix(i ? K3[i - 1] : WZ.menu, K3[i], teil(e, f[0], f[1]));
-      const ab = i < 2 ? FA[i + 1][0] + .03 : 2;           // Hover von kurz vor der Ankunft bis kurz nach dem Aufbruch zur nächsten Karte
-      if (e >= f[1] - .02 && e < ab) hv = "karte:" + i; else if (e >= f[0] && e < f[1] - .02 && i === 0) hv = null;
-    });
-    z.cur = { ...pos, o: 1, klick: 0 }; z.hover = hv;
-    if (m2 === 2) { z.cur = { ...mix(K3[2], ein, teil(u, 0, .85)), o: u >= 1 ? 0 : 1 - teil(u, .75, 1), klick: 0 }; z.hover = "karte:2"; }      // Hover bleibt beim Hinausfahren: ein Wechsel hier zöge die Textur mitten in der Fahrt neu (ein Bild mit 33 ms)
-    return z;
-  };
+  // ---------- Monitor: Karte ----------
+  // Haltepunkt karte: Ereignis 1,2 s. Die rote Linie zeichnet sich in den ersten 0,83 des Ereignisses (1 s) von den Speichen über den Ring; danach steht alles. Nach der Abfahrt bleibt sie fertig stehen.
+  const KS = KART[fmt];
+  const kEv = () => lage().ev("karte");
+  const kartZ = () => { const e = kEv(); return { lauf: e === null || e < 0 ? 0 : e >= 2 ? 1 : teil(e, 0, .83) }; };
+  // Bedienbar (Links) nur am Haltepunkt, Ereignis und Ruhe; unterwegs nicht
+  const kartAktiv = () => { const e = kEv(); return e !== null && e >= 0 && e <= 1 + 1e-6; };
   const monSicht = () => {
-    const L = lage(), fm = L.fahrt("monitor"), fr = L.fahrt("rechner");
+    const L = lage(), fm = L.fahrt("karte"), fr = L.fahrt("rechner");
     if (fm === -1 || fm === null) return 0;
     if (fm < 2) return teil(fm, .8, 1);
     if (fr === -1) return 1;
@@ -121,7 +99,7 @@ export function schirme(K, o) {
     return 0;
   };
   let MS = null;
-  if (o.mon) MS = bildschirm(K, { name: "website", W: WS.W, H: WS.H, w: o.mon.w, h: o.mon.h, layout: z => webseiteLayout(z, fmt), zustand: monZ, sicht: monSicht,
+  if (o.mon) MS = bildschirm(K, { name: "karte", W: KS.W, H: KS.H, w: o.mon.w, h: o.mon.h, layout: z => karteLayout(z, fmt), zustand: kartZ, sicht: monSicht, aktiv: kartAktiv, klippen: false,
     aufsetzen: pr => K.onPanel(o.mon.nd, pr, o.mon.u, o.mon.v, -1, null, .02) });
   if (typeof window !== "undefined") window.__schirme = { TS, MS };                     // Prüfhilfe
   return { TS, MS };
