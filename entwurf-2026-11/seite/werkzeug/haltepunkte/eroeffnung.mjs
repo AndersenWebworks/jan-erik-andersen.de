@@ -36,7 +36,7 @@ export default {
       { name: "tablett1", t: 175, punkt: "tablett_in", b: .665, ereignis: 2, E: { rahmen: { box: TAB.d, anteil: .78, az: 0, el: 68, maxBreite: .72 } }, motiv: TAB.d },
       { name: "tablett2", t: 229, punkt: "tablett_in", b: .665, ereignis: 1.7, E: { rahmen: { box: TAB.d, anteil: .78, az: 0, el: 68, maxBreite: .72 } }, motiv: TAB.d },
       { name: "tablett3", t: 283, punkt: "tablett_in", b: .665, ereignis: 1.7, E: { rahmen: { box: TAB.d, anteil: .78, az: 0, el: 68, maxBreite: .72 } }, motiv: TAB.d },
-      { name: "karte", t: 361, punkt: "monitor_in", b: .665, ereignis: 1.2, E: { rahmen: { box: MON.d, anteil: .84, az: 0, el: 4, maxBreite: .86 } }, motiv: MON.d },
+      { name: "karte", t: 361, punkt: "monitor_in", b: .665, ereignis: 1.2, E: { rahmen: { box: MON.d, anteil: .78, az: 0, el: 4, maxBreite: .86, versatz: [0, .076] } }, motiv: MON.d },
       { name: "rechner", t: 538, punkt: "rechner_in", b: .665, ereignis: 1.15, E: { rahmen: { box: TOWER.d, anteil: .5, az: 30, el: 22, maxBreite: .75 } }, motiv: TOWER.d },
       { name: "ausgang", t: 640, punkt: "ende", b: .7, ereignis: 0, E: { schiene: {} }, motiv: null }
     ],
@@ -58,7 +58,7 @@ export default {
       { name: "tablett1", t: 175, punkt: "tablett_in", b: .665, ereignis: 2, E: { rahmen: { box: TAB.n, anteil: .6, az: 0, el: 72, maxBreite: .9 } }, motiv: TAB.n },
       { name: "tablett2", t: 229, punkt: "tablett_in", b: .665, ereignis: 1.7, E: { rahmen: { box: TAB.n, anteil: .6, az: 0, el: 72, maxBreite: .9 } }, motiv: TAB.n },
       { name: "tablett3", t: 283, punkt: "tablett_in", b: .665, ereignis: 1.7, E: { rahmen: { box: TAB.n, anteil: .6, az: 0, el: 72, maxBreite: .9 } }, motiv: TAB.n },
-      { name: "karte", t: 361, punkt: "monitor_in", b: .665, ereignis: 1.2, E: { rahmen: { box: MON.n, anteil: .9, az: 0, el: 4, maxBreite: .88 } }, motiv: MON.n },
+      { name: "karte", t: 361, punkt: "monitor_in", b: .665, ereignis: 1.2, E: { rahmen: { box: MON.n, anteil: .9, az: 0, el: 4, maxBreite: .93 } }, motiv: MON.n },
       { name: "rechner", t: 538, punkt: "rechner_in", b: .665, ereignis: 1.15, E: { rahmen: { box: TOWER.n, anteil: .55, az: 25, el: 22, maxBreite: .85 } }, motiv: TOWER.n },
       { name: "ausgang", t: 640, punkt: "ende", b: .7, ereignis: 0, E: { schiene: {} }, motiv: null }
     ],

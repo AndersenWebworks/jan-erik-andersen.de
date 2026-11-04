@@ -12,7 +12,7 @@
 //         klippen (Vorgabe true; false = overflow visible: Chrome trifft Links in einem 3D-transformierten Element mit overflow hidden nicht, belegt 04.11.2026; dann darf nichts über die Fläche ragen, inhalt-pruefen.mjs prüft das) }
 // Elemente (Entwurfs-px, y nach unten):
 //   {t:"r", x,y,w,h, f, s, sw, r, o}        Rechteck (Strich liegt innen, wie CSS-Rahmen)
-//   {t:"x", x,y (Grundlinie), z, wt, c, s, ff:"inter"|"mono", tr (em), al:"l"|"r"|"c", o}   eine Zeile Text
+//   {t:"x", x,y (Grundlinie), z, wt, c, s, ff:"inter"|"mono"|"serif", tr (em), al:"l"|"r"|"c", o}   eine Zeile Text
 //   {t:"k", x,y,r,f,o}                      Kreis
 //   {t:"i", x,y,w,h,r, src, o}              Bild (cover, Fokus 20 % von oben), src relativ zum Seitenordner
 //   {t:"g", x,y,w,h, dy, kids}              Ausschnitt; kids in Entwurfskoordinaten, Inhalt um dy nach oben geschoben (Scrollen)
@@ -20,7 +20,7 @@
 //   {t:"p", d, len, p, s, sw, o}            Linienzug (SVG-Pfad d in Entwurfskoordinaten, Länge len), bis zum Anteil p 0…1 gezeichnet, Enden rund
 //   {t:"a", x,y,w,h, href, scene, label}    Link (nur im HTML, unsichtbare Trefferfläche; scene = data-scene für den Sprungweg des Kerns), Hover und Fokusrahmen per CSS
 
-const FAM = { inter: '"Inter", system-ui, sans-serif', mono: '"JetBrains Mono", ui-monospace, monospace' };
+const FAM = { inter: '"Inter", system-ui, sans-serif', mono: '"JetBrains Mono", ui-monospace, monospace', serif: '"Newsreader N4", "Newsreader", Georgia, serif' };
 const font = (z, wt, ff) => `${wt} ${z}px ${FAM[ff] || FAM.inter}`;
 const BASE = import.meta.url;
 const CUR = "M0 0 L0 20.6 L5.1 16.2 L8.5 24 L11.8 22.6 L8.4 14.9 L15 14.9 Z", ROT = "#d40235";
@@ -71,6 +71,8 @@ function bild(src) {
   if (!im) { im = new Image(); im.onload = () => { bildStand++; for (const f of NACHLADEN) f(); }; im.src = new URL(src, BASE).href; bilder.set(src, im); }
   return im;
 }
+// Newsreader (Überschrift der Karte) lädt erst bei Gebrauch: nach dem Laden alle Bildschirme neu zeichnen
+try { document.fonts.load('400 40px "Newsreader N4"', "Übersicht").then(() => { bildStand++; for (const f of NACHLADEN) f(); }); } catch (e) { /* ohne Schriftenschnittstelle */ }
 const vorladen = l => { for (const e of l) { if (e.t === "i") bild(e.src); else if (e.t === "g") vorladen(e.kids); } };
 
 // ---------- Canvas ----------
@@ -279,7 +281,7 @@ export function bildschirm(K, cfg) {
     M.copy(pr.mesh.matrixWorld).multiply(S).multiply(T);
     st(el, "transform", `matrix3d(${M.elements.map(EPS).join(",")})`); st(el, "opacity", op); st(el, "display", "block");
     // Inhalt: nur neu abgleichen, wenn sich Zustand (mit Cursor), Schriften oder Bilder geändert haben
-    const z = cfg.zustand(), ik = JSON.stringify(z) + "|" + (geladen('400 12px "Inter"') ? 1 : 0) + (geladen('400 12px "JetBrains Mono"') ? 1 : 0) + "|" + bildStand;
+    const z = cfg.zustand(), ik = JSON.stringify(z) + "|" + (geladen('400 12px "Inter"') ? 1 : 0) + (geladen('400 12px "JetBrains Mono"') ? 1 : 0) + (geladen('400 12px "Newsreader N4"') ? 1 : 0) + "|" + bildStand;
     if (ik !== inhaltKey) { inhaltKey = ik; abgleich(inhalt, cfg.layout(z)); }
   });
   return { pr, el, zeichne, get deckkraft() { return op; } };

@@ -4,7 +4,7 @@
 // So ändern:
 //  - Text in den Anführungszeichen ändern (typografische Anführungszeichen „ “ und Umlaute direkt schreiben), speichern, Seite neu laden. Nichts weiter.
 //  - Nachrichten: Reihenfolge = Reihenfolge der Zeilen im Posteingang und der Klicks. Es sind genau drei (so viele Haltepunkte hat die Szene: tablett1 bis tablett3).
-//  - Karte: acht Stationen im Ring (Reihenfolge im Uhrzeigersinn ab oben), je mit Beschriftung und Ziel (Anker einer Szene). Kurze Namen: Jede Beschriftung muss hochkant neben ihre Nachbarn passen.
+//  - Karte: acht Stationen entlang der Linie (Nummern 1 bis 8), je mit Name, zweiter Zeile und Ziel (Anker einer Szene). Kurze Namen: Jede Beschriftung muss hochkant neben ihre Nachbarn passen.
 //  - Texte dürfen länger oder kürzer werden. Wird ein Text zu lang für seinen Platz (Betreff mehr als zwei Zeilen, Nachricht mit Antwort höher als der Lesebereich, Kernsatz höher als die Seite,
 //    Beschriftungen der Karte, die sich berühren oder über den Rand ragen), schneidet nichts still ab: Es erscheint eine Warnung „[inhalt] …“ in der Konsole, und
 //    `node werkzeug/inhalt-pruefen.mjs` nennt jeden Befund (beide Formate, alle Zustände). Dann kürzen.
@@ -40,21 +40,22 @@ export const POSTEINGANG = {
   ]
 };
 
-// Karte auf dem Monitor (Drehbuch Netz, 04.11.2026): Netzplan im Tron-Raster. Der Tisch der Eröffnung ist die Station „Start“ in der Mitte, um ihn liegt ein Ring mit acht Stationen,
-// vier Speichen führen zu den Seitenmitten des Rings. Reihenfolge = Reihenfolge im Ring im Uhrzeigersinn ab oben (12 Uhr); beim Taborder der Links gilt dieselbe Reihenfolge.
-// ziel = Anker der Szene in kern.js (ANCH: Name der Szene bzw. Sprungziel); der Klick springt über data-scene.
+// Karte auf dem Monitor (Entwurf A, Linienplan im U-Bahn-Stil, 04.11.2026): eine rote Linie in Leserichtung durch drei Reihen mit runden Wenden. Start ist die Eröffnung („Sie sind hier“),
+// danach acht Stationen, die letzte (Kontakt) ist die Endstation. Reihenfolge = Reihenfolge der Nummern 1 bis 8 und der Tabulatorfolge der Links.
+// name = kräftige Zeile, zeile = gedämpfte Zeile darunter (nur im Breitbild; hochkant entfällt sie, die Namen nicht). ziel = Anker der Szene in kern.js (ANCH); der Klick springt über data-scene.
 export const KARTE = {
   wortmarke: { vor: "JAN-ERIK", name: "Andersen" },
-  start: { name: "Start", hier: "Sie sind hier" },
+  titel: "Übersicht",
+  start: { name: "Eröffnung", hier: "Sie sind hier" },
   stationen: [
-    { name: "Shops", ziel: "gerwing" },
-    { name: "Schnittstellen", ziel: "schnittstellen" },
-    { name: "Modernisierung", ziel: "modernisierung" },
-    { name: "Betreuung", ziel: "betreuung" },
-    { name: "Gestaltung", ziel: "gestaltung" },
-    { name: "Werdegang", ziel: "werdegang" },
-    { name: "Zusammenarbeit", ziel: "agenturen" },
-    { name: "Kontakt", ziel: "kontakt" }
+    { name: "Shops", zeile: "Gerwing", ziel: "gerwing" },
+    { name: "Schnittstellen", zeile: "WBG", ziel: "schnittstellen" },
+    { name: "Modernisierung", zeile: "Inhalte und Adressen bleiben", ziel: "modernisierung" },
+    { name: "Betreuung", zeile: "Laufend aktuell", ziel: "betreuung" },
+    { name: "Gestaltung", zeile: "Erscheinungsbild und Oberflächen", ziel: "gestaltung" },
+    { name: "Werdegang", zeile: "Stationen und Referenzen", ziel: "werdegang" },
+    { name: "Zusammenarbeit", zeile: "So läuft ein Projekt", ziel: "agenturen" },
+    { name: "Kontakt", zeile: "Mail, Telefon, LinkedIn", ziel: "kontakt" }
   ],
   hinweis: "Station wählen oder weiterscrollen"
 };
