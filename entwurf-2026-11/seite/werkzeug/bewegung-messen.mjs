@@ -1,15 +1,16 @@
-// Bewegung messen: Eröffnungsszene im echten Browser in Echtzeit (keine virtuelle Uhr, wenn möglich mit GPU), je Fahrt Bildzeiten, Kameraruck, Scroll-Reaktion und Ruhe der Renderschleife.
-// Aufruf im Seitenordner:  node werkzeug/bewegung-messen.mjs <d|n> [--root <Ordner>] [--tag name] [--hash x=y] [--gpu aus] [--port n]      (d = 1440 × 900, n = 390 × 844; --root: anderen Stand ausliefern, Ordner mit entwurf-2026-11/seite darin; --gpu aus: SwiftShader statt GPU)
+// Bewegung messen: eine Szene mit Haltepunkten (Standard Eröffnung) im echten Browser in Echtzeit (keine virtuelle Uhr, wenn möglich mit GPU), je Fahrt Bildzeiten, Kameraruck, Scroll-Reaktion und Ruhe der Renderschleife.
+// Aufruf im Seitenordner:  node werkzeug/bewegung-messen.mjs <d|n> [szene] [--szene name] [--root <Ordner>] [--tag name] [--hash x=y] [--gpu aus] [--port n]      (d = 1440 × 900, n = 390 × 844; --root: anderen Stand ausliefern, Ordner mit entwurf-2026-11/seite darin; --gpu aus: SwiftShader statt GPU)
 // Ablauf wie „weiter“ in haltepunkte-film.mjs: je Haltepunkt j auf ru[j-1] + 0,23·(ru[j]-ru[j-1]) scrollen, warten bis die Fahrt in Ruhe ist, 1,2 s halten, 2 s Ruhe zählen, dann zum Haltepunkt weiterscrollen.
 // Gemessen wird an den rAF-Rückrufen der Seite (eingehängt vor dem Laden): Bildzeit = Abstand zweier gezeichneter Bilder (Zeitstempel des Rückrufs), Kameraruck = dritte Ableitung von Kameraposition und Blickrichtung
 //   (Winkelruck: Vektor der Drehgeschwindigkeit, rad/s³) nach der Zeit, Scroll-Reaktion = Zeit vom scrollTo bis zur ersten Kamerabewegung > 1e-4, Ruhe = Rückrufe und gezeichnete Bilder (WebGL-Zeichenaufrufe) in 2 s ohne Eingabe.
 // Ausgabe: Tabelle auf der Konsole und _pruefung/bewegung/bewegung-<tag>-<d|n>.json (Renderer, Kennzahlen je Fahrt, Rohproben Zeit/Kamera/Blickpunkt). Ein Browser, niedrige Priorität (seite-anbindung.mjs: schonen), Server und Browser werden am Ende geschlossen.
 import { createRequire } from "node:module";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path";
-import { SEITE, ROOT, FORMATE, schonen } from "./seite-anbindung.mjs";
+import { SEITE, ROOT, FORMATE, SEITE_HTML, schonen } from "./seite-anbindung.mjs";
 const { chromium } = createRequire(import.meta.url)(path.join(ROOT, "node_modules/playwright"));
 const args = process.argv.slice(2), opt = n => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : undefined; };
-const MODUS = args[0] === "n" ? "n" : "d", TAG = opt("--tag") || "lauf", HASH = opt("--hash") || "", PORT = +opt("--port") || 8957, SERVROOT = opt("--root") ? path.resolve(opt("--root")) : ROOT, GPU = opt("--gpu") !== "aus";
+const pos = args.filter((a, i) => !a.startsWith("--") && !(i > 0 && args[i - 1].startsWith("--")));
+const SZ = opt("--szene") || pos[1] || "eroeffnung", MODUS = args[0] === "n" ? "n" : "d", TAG = opt("--tag") || "lauf", HASH = opt("--hash") || "", PORT = +opt("--port") || 8957, SERVROOT = opt("--root") ? path.resolve(opt("--root")) : ROOT, GPU = opt("--gpu") !== "aus";
 const MIME = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".woff": "font/woff", ".ttf": "font/ttf", ".css": "text/css", ".jpg": "image/jpeg", ".webp": "image/webp" };
 
 // Einhängen vor dem Laden: jeder rAF-Rückruf der Seite wird vermessen (Zeitstempel, ob gezeichnet wurde, Kamera danach)
@@ -64,31 +65,35 @@ try {
   await pg.addInitScript(INIT);
   let fehler; const fp = new Promise((_, rej) => { fehler = rej; });
   pg.on("pageerror", e => { console.log("pageerror", e.message); fehler(e); });
-  await pg.goto(`http://127.0.0.1:${PORT}/entwurf-2026-11/seite/index.html#${[HASH, "bau=sofort"].filter(Boolean).join("&")}`);   // bau=sofort: Szenen sofort bauen (sonst im Leerlauf nach und nach)
+  await pg.goto(`http://127.0.0.1:${PORT}/${SEITE_HTML}#${[HASH, "bau=sofort"].filter(Boolean).join("&")}`);   // bau=sofort: Szenen sofort bauen (sonst im Leerlauf nach und nach)
   await Promise.race([pg.waitForFunction(() => window.__seite && window.__seite.inst().every(I => I.built), null, { timeout: 240000 }), fp]);
   await pg.waitForTimeout(2500);
   ergebnis.renderer = await pg.evaluate(() => { const g = document.getElementById("stage").getContext("webgl2") || document.getElementById("stage").getContext("webgl"); const e = g && g.getExtension("WEBGL_debug_renderer_info"); return e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : "unbekannt"; });
   ergebnis.hz = await pg.evaluate(() => new Promise(res => { let n = 0, t0; const k = t => { if (t0 === undefined) t0 = t; if (++n > 60) return res(+(1000 * 60 / (t - t0)).toFixed(1)); requestAnimationFrame(k); }; requestAnimationFrame(k); }));
   console.log("Renderer:", ergebnis.renderer, "· rAF-Takt der Seite grob", ergebnis.hz, "Hz · Format", MODUS, `${f.width}×${f.height}`, "· Stand", SERVROOT === ROOT ? "Arbeitsstand" : SERVROOT);
-  const info = await pg.evaluate(() => { const m = window.__seite.magnet(); return { an: m.an, ru: m.ru, C: m.C }; });
-  ergebnis.ru = info.ru;
+  // Szene mit Haltepunkten: Beginn auf dem Scrollweg (v0), Zeiten ru je Haltepunkt als Szenenweg ab v0
+  const info = await pg.evaluate(sz => { const A = window.__seite, m = A.magnet(sz), I = A.inst().find(q => q.name === sz); return m.ru && I ? { an: m.an, ru: m.ru, C: m.C, v0: I.body.v0 } : null; }, SZ);
+  if (!info) { console.log("Szene " + SZ + " hat keine Haltepunkte (cfg.halt) oder gibt es nicht"); process.exit(2); }
+  ergebnis.ru = info.ru; ergebnis.szene = SZ; ergebnis.v0 = info.v0;
+  // spätere Szene: erst an ihren ersten Haltepunkt springen (Anker) und die Sperre des Sprungs lösen, damit Scrollen wieder zählt
+  if (info.v0 > 0) { await pg.evaluate(([v0, ru0]) => { const A = window.__seite; A.setP((v0 + ru0) / A.total()); window.dispatchEvent(new Event("pointerdown")); }, [info.v0, info.ru[0]]); await pg.waitForTimeout(2500); }
   const zaehle = async s => { await pg.evaluate(() => { const B = window.__bm; B.rueck = 0; B.bilder = 0; }); await pg.waitForTimeout(s * 1000); return pg.evaluate(() => ({ rueck: window.__bm.rueck, bilder: window.__bm.bilder })); };
   // Ruhe am Start (nach Aufbau und Einschwingen)
   await pg.waitForTimeout(1500);
   ergebnis.ruheStart = { sekunden: 2, ...(await zaehle(2)) };
   const fahrten = [], ruhen = [];
-  const scrollJs = t => { const A = window.__seite; window.scrollTo(0, t / A.total() * (document.documentElement.scrollHeight - innerHeight)); };
+  const scrollJs = ([t, v0]) => { const A = window.__seite; window.scrollTo(0, (v0 + t) / A.total() * (document.documentElement.scrollHeight - innerHeight)); };
   for (let j = 1; j < info.ru.length; j++) {
     const ziel = info.ru[j - 1] + .23 * (info.ru[j] - info.ru[j - 1]);
     // Vorlage: Kamera steht (vorherige Ruhe). Proben leeren, Aufnahme an, scrollen, Zeit des Aufrufs in der Seite merken
     await pg.evaluate(() => { window.__bm.proben = []; window.__bm.an = true; });
-    const tScroll = await pg.evaluate(([ru, t]) => { const A = window.__seite; const t0 = performance.now(); window.scrollTo(0, t / A.total() * (document.documentElement.scrollHeight - innerHeight)); return t0; }, [info.ru, ziel]);
+    const tScroll = await pg.evaluate(([v0, t]) => { const A = window.__seite; const t0 = performance.now(); window.scrollTo(0, (v0 + t) / A.total() * (document.documentElement.scrollHeight - innerHeight)); return t0; }, [info.v0, ziel]);
     // warten bis Ziel = j und Ruhe (wie haltepunkte-film.mjs), höchstens 25 s
     let ende = null;
     const start = Date.now();
     while (Date.now() - start < 25000) {
       await pg.waitForTimeout(80);
-      const w = await pg.evaluate(() => { const m = window.__seite.magnet(); return { aktiv: m.aktiv, c: m.c, rate: m.rate, ziel: m.ziel, C: m.C, t: performance.now() }; });
+      const w = await pg.evaluate(sz => { const m = window.__seite.magnet(sz); return { aktiv: m.aktiv, c: m.c, rate: m.rate, ziel: m.ziel, C: m.C, t: performance.now() }; }, SZ);
       if (w.ziel === j && (!w.aktiv || Math.abs(w.rate) < .001 && Math.abs(w.c - w.C[w.ziel]) < .005)) { ende = w.t; break; }
     }
     const proben = await pg.evaluate(() => { window.__bm.an = false; return window.__bm.proben; });
@@ -103,11 +108,11 @@ try {
     // Ruhe an diesem Haltepunkt: 1,2 s halten (Schleife darf auslaufen), dann 2 s zählen
     await pg.waitForTimeout(1200);
     ruhen.push({ haltepunkt: j, sekunden: 2, ...(await zaehle(2)) });
-    await pg.evaluate(scrollJs, info.ru[j]); await pg.waitForTimeout(300);
+    await pg.evaluate(scrollJs, [info.ru[j], info.v0]); await pg.waitForTimeout(300);
   }
   ergebnis.fahrten = fahrten; ergebnis.ruhe = ruhen;
   const aus = path.join(SEITE, "_pruefung/bewegung"); fs.mkdirSync(aus, { recursive: true });
-  const datei = path.join(aus, `bewegung-${TAG}-${MODUS}.json`);
+  const datei = path.join(aus, SZ === "eroeffnung" ? `bewegung-${TAG}-${MODUS}.json` : `bewegung-${TAG}-${SZ}-${MODUS}.json`);
   fs.writeFileSync(datei, JSON.stringify(ergebnis));
   const pad = (v, n) => String(v ?? "–").padStart(n);
   console.log("Fahrt   fps  dt-med  dt-p95  dt-max  >33  >20  RuckPos med/max   RuckWinkel med/max  Reaktion  Fahrzeit  Bilder");

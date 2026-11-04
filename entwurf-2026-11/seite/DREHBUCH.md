@@ -86,6 +86,10 @@ Erledigt aus dem letzten Lauf: Hochkant schneidet keine Haarkante der Podestflä
 - **Haltepunkt rechner (Breitbild, Nachbesserung):** Rahmung weiter weg (Bildanteil .5 statt .7; Tower 481 × 450 px, seitlich mindestens 479 px frei), damit die Tischplatte mit der Zierfigur nicht mehr hinter dem Logo oben links liegt. Gemessen: Linie im Headerbereich (Logo x < 260, y < 70; Navigation) 0 von 34 Bildern in den letzten 30 % von Fahrt 8 und 0 Punkte am Haltepunkt (vorher 33 von 33 und 273 Punkte); hochkant 0 und 0 (war schon frei).
 - Prüfungen ohne Befund: `linie-pruefen.mjs` (Breitbild, hochkant), `haltepunkte-pruefen.mjs` (fünf Fenstergrößen), Ausgang ohne Sprung (Kamera Bild für Bild über den Übergang geprüft).
 
+### Nachtrag 04.11.2026 (später): Kern und Werkzeuge für jede Szene verallgemeinert
+
+Vorbereitung für den Umbau der übrigen Szenen auf Haltepunkte; an der Eröffnung ändert sich nichts (Fingerabdruck byte-gleich, Filme der Magnetuhr bis 8,5e-14 gleich, Ruck nicht höher). Jede Szene kann jetzt Haltepunkte, Folgekamera, Szenenuhr, weichen Magnet und Tron-Weg haben (`def.weg.tron`, Rezept, `haltepunkte/register.js`); Eintritt von der Vorgängerszene und von hinten, Austritt nach vorn, Punkt wird vom Fluss übernommen, Werkzeuge mit Szene als Argument. Eine echte Szene ist noch nicht umgebaut; ein Probelauf mit Gerwing (zwei Haltepunkte) trägt. Alles Weitere in `SZENENBAU.md`, Abschnitt 4.4.
+
 ## Aufbau
 
 - `index.html`: Marke N4 im Header, Navigation (Projekte, Leistungen, Kontakt), Vor/Zurück zu den Szenenanfängen, HTML-Vorbild mit Name und Unterzeile (steht sofort, bis die Lettern im 3D stehen). Ohne WebGL der ganze Seitentext mit Kontaktlinks.

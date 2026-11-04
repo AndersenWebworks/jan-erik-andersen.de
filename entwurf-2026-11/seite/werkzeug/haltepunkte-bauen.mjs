@@ -1,16 +1,34 @@
 // Haltepunkte: aus werkzeug/haltepunkte/<szene>.mjs (Rezepte) die Kamerastellungen rechnen und haltepunkte/<szene>.js schreiben (ERZEUGT, nicht von Hand ändern).
 // Aufruf im Seitenordner: node werkzeug/haltepunkte-bauen.mjs eroeffnung    (reine Rechnung, ohne Browser; Boxen und Ränder stehen im Rezept)
 // Ankunft je Haltepunkt: der Abschnitt des Scrollweges von der vorigen Ruhe bis zur eigenen wird nach Sekunden geteilt (Fahrt : Ereignis).
+// Danach wird haltepunkte/register.js neu erzeugt (alle vorhandenen haltepunkte/<szene>.js; die Eröffnung ist fest eingebunden, die übrigen werden von folge.js beim Laden der Szene per import() geholt):
+// nichts in folge.js von Hand eintragen. Die Szenenlänge steht in stationen.js (len, d und n); das Rezept darf sie als `len: { d, n }` wiederholen, dann wird die Abweichung gemeldet (Rückgabecode 1);
+// geprüft wird immer: Haltepunkte aufsteigend, der letzte liegt in der Szene, Fahrten = Haltepunkte − 1.
+// Weitere Angaben: --rezept <Datei> (anderes Rezept, z. B. ein Probelauf außerhalb des Seitenstands), --aus <Datei> (andere Ausgabedatei), --ohne-register (register.js nicht anfassen).
 import fs from "node:fs"; import path from "node:path"; import { fileURLToPath, pathToFileURL } from "node:url";
 import { rahmen, FOV, ASPEKT } from "./rahmen.mjs";
 const HIER = path.dirname(fileURLToPath(import.meta.url)), SEITE = path.resolve(HIER, "..");
-const name = process.argv[2] || "eroeffnung";
-const R = (await import(pathToFileURL(path.join(HIER, "haltepunkte", name + ".mjs")).href)).default;
+const args = process.argv.slice(2), opt = n => { const i = args.indexOf(n); return i < 0 ? null : args.splice(i, 2)[1]; }, flag = n => { const i = args.indexOf(n); return i < 0 ? false : !!args.splice(i, 1); };
+const rezeptDatei = opt("--rezept"), ausDatei = opt("--aus"), ohneRegister = flag("--ohne-register");
+const name = args[0] || "eroeffnung";
+const R = (await import(pathToFileURL(rezeptDatei ? path.resolve(rezeptDatei) : path.join(HIER, "haltepunkte", name + ".mjs")).href)).default;
+let fehlerZahl = 0; const fehler = t => { fehlerZahl++; console.error("FEHLER: " + t); };
+// Szenenlänge aus stationen.js (der Aufbau der Seite liest sie von dort, siehe folge.js)
+const LEN = ((await import(pathToFileURL(path.join(SEITE, "stationen.js")).href)).STATIONEN[name] || {}).len;
+for (const m of ["d", "n"]) {
+  const st = R[m].stops, F = R[m].fahrten, L = LEN && LEN[m];
+  if (F.length !== st.length - 1) fehler(m + ": " + F.length + " Fahrten für " + st.length + " Haltepunkte (nötig: " + (st.length - 1) + ")");
+  st.forEach((o, j) => { if (j && !(o.t > st[j - 1].t)) fehler(m + ": Haltepunkt " + o.name + " (t " + o.t + ") liegt nicht hinter " + st[j - 1].name + " (t " + st[j - 1].t + ")"); });
+  if (R.len && R.len[m] !== undefined && L !== undefined && R.len[m] !== L) fehler(m + ": Szenenlänge im Rezept " + R.len[m] + " weicht von stationen.js (" + L + ") ab");
+  if (L === undefined) console.log("Hinweis: keine Szenenlänge in stationen.js für " + name + " (len), nicht geprüft");
+  else { const t = st[st.length - 1].t; if (t > L) fehler(m + ": letzter Haltepunkt (t " + t + ") liegt hinter der Szenenlänge " + L + " (stationen.js)"); else console.log(m, "Szenenlänge", L, "vh (stationen.js), letzter Haltepunkt t", t, "→ Rest", L - t, "vh auf der Schiene"); }
+}
 const r2 = v => v.map(x => +x.toFixed(3));
 const out = {};
 for (const m of ["d", "n"]) {
   const F = R[m].fahrten;
-  out[m] = { rand: R.rand[m], stops: [], fahrten: F, erscheint: R[m].erscheint || "bau" };
+  out[m] = { rand: R.rand[m], stops: [], fahrten: F };
+  if (R[m].erscheint) out[m].erscheint = R[m].erscheint;              // ohne Angabe ist der Punkt schon da (Übernahme von der Vorgängerszene)
   R[m].stops.forEach((s, j) => {
     const prev = j ? R[m].stops[j - 1].t : 0, fa = j ? F[j - 1].sek : 0, an = j ? prev + (s.t - prev) * fa / Math.max(1e-6, fa + s.ereignis) : s.t;
     const o = { name: s.name, an: { t: +an.toFixed(2) }, ruhe: { t: s.t }, ereignis: s.ereignis, punkt: s.punkt, b: s.b, mit: 0, motiv: s.motiv };
@@ -25,6 +43,22 @@ for (const m of ["d", "n"]) {
     out[m].stops.push(o);
   });
 }
-const kopf = `// Haltepunkte Szene „${name}“: Kamerastellungen (Szenenkoordinaten, vorn = +z) und Zeitfenster. ERZEUGT von werkzeug/haltepunkte-bauen.mjs aus werkzeug/haltepunkte/${name}.mjs, dort ändern (Erklärung der Felder steht in der Rezeptdatei).\n`;
-fs.writeFileSync(path.join(SEITE, "haltepunkte", name + ".js"), kopf + "export default " + JSON.stringify(out, null, 1).replace(/\n\s+(?=[\d\-\[\]"{}])/g, m => m.includes("\n") ? " " : m).replace(/ {2,}/g, " ") + ";\n");
-console.log("geschrieben: haltepunkte/" + name + ".js");
+const kopf = `// Haltepunkte Szene „${name}“: Kamerastellungen (Szenenkoordinaten, vorn = +z) und Zeitfenster. ERZEUGT von werkzeug/haltepunkte-bauen.mjs aus ${rezeptDatei ? path.relative(SEITE, path.resolve(rezeptDatei)).split(path.sep).join("/") : "werkzeug/haltepunkte/" + name + ".mjs"}, dort ändern (Erklärung der Felder steht in der Rezeptdatei).\n`;
+const ziel = ausDatei ? path.resolve(ausDatei) : path.join(SEITE, "haltepunkte", name + ".js");
+fs.mkdirSync(path.dirname(ziel), { recursive: true });
+fs.writeFileSync(ziel, kopf + "export default " + JSON.stringify(out, null, 1).replace(/\n\s+(?=[\d\-\[\]"{}])/g, m => m.includes("\n") ? " " : m).replace(/ {2,}/g, " ") + ";\n");
+console.log("geschrieben: " + path.relative(SEITE, ziel).split(path.sep).join("/"));
+// Register der vorhandenen Szenen (folge.js): die Eröffnung macht das erste Bild und ist fest eingebunden, alle übrigen kommen beim Laden ihrer Szene per import()
+if (!ausDatei && !ohneRegister) {
+  const FEST = ["eroeffnung"], alle = fs.readdirSync(path.join(SEITE, "haltepunkte")).filter(f => f.endsWith(".js") && f !== "register.js").map(f => f.slice(0, -3)).sort();
+  const klammer = l => l.length ? "{ " + l.join(", ") + " }" : "{}";
+  const reg = `// Register der Haltepunkte aller Szenen (haltepunkte/<szene>.js). ERZEUGT von werkzeug/haltepunkte-bauen.mjs, nicht von Hand ändern; folge.js liest es.
+// HALT: fest eingebunden (nur die Eröffnung, sie macht das erste Bild). HALT_LADER: alle übrigen Szenen, geholt beim Laden der Szene (ladeSzene in folge.js).
+${alle.filter(n => FEST.includes(n)).map(n => `import ${n} from "./${n}.js";`).join("\n")}
+export const HALT = ${klammer(alle.filter(n => FEST.includes(n)))};
+export const HALT_LADER = ${klammer(alle.filter(n => !FEST.includes(n)).map(n => `${n}: () => import("./${n}.js").then(m => m.default)`))};
+`;
+  fs.writeFileSync(path.join(SEITE, "haltepunkte", "register.js"), reg);
+  console.log("geschrieben: haltepunkte/register.js (" + alle.join(", ") + ")");
+}
+if (fehlerZahl) { console.error(fehlerZahl + " Fehler"); process.exit(1); }

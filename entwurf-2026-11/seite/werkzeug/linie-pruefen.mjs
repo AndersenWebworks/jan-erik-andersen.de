@@ -1,5 +1,6 @@
-// Linie: geometrische Prüfung der Linienregeln (Szene eroeffnung, optional andere Szene), ein Befehl, kurze Antwort.
-// Aufruf im Seitenordner:  node werkzeug/linie-pruefen.mjs [szene] [--n] [--hash x=y] [--alle] [--root <Ordner>]      (--n: hochkant 390 × 844, sonst Breitbild 1440 × 900)        Rückgabecode 0 = ohne Befund, 1 = Befund
+// Linie: geometrische Prüfung der Linienregeln (Standard Szene eroeffnung; jede Szene mit Tron-Weg, def.weg.tron bzw. def.dotStart.tron), ein Befehl, kurze Antwort.
+// Aufruf im Seitenordner:  node werkzeug/linie-pruefen.mjs [szene] [--n] [--hash x=y] [--alle] [--root <Ordner>] [--ab <haltepunkt>] [--port n]
+//   --ab: Haltepunkt, ab dessen Bauzustand b die Linie gezeigt wird und geprüft ist (Standard „bau“, falls vorhanden, sonst der erste Haltepunkt); --port: Port des Prüfservers (Standard 8955)      (--n: hochkant 390 × 844, sonst Breitbild 1440 × 900)        Rückgabecode 0 = ohne Befund, 1 = Befund
 // Gemessen wird an der Linie, die die Seite wirklich baut (Mittellinie des Schlauchs, kern.js ribbon) in den Bauzuständen, in denen sie gezeigt wird, nicht an Rezeptzahlen.
 // Regeln (Quellen in werkzeug/README.md, Abschnitt Linie):
 //   1 Form      weich, stetige Krümmung, keine Knicke (FASSUNG-2026-11.md:298 (1), :340): größter Knickwinkel zweier Sehnen von 0,3 und kleinster Radius (Kreis durch drei Punkte im Abstand 0,5)
@@ -11,19 +12,20 @@
 import { oeffnen, SEITE } from "./seite-anbindung.mjs";
 import { mitSperre } from "./sperre.mjs";
 import fs from "node:fs"; import path from "node:path";
-const args = process.argv.slice(2), hi = args.indexOf("--hash"), HASH = hi >= 0 ? args[hi + 1] : "ratio=fest";
-const MODUS = args.includes("--n") ? "n" : "d", ALLE = args.includes("--alle"), ri = args.indexOf("--root"), ROOT2 = ri >= 0 ? path.resolve(args[ri + 1]) : undefined;      // --root: anderen Stand ausliefern (Vergleich vorher/nachher, Ordner mit entwurf-2026-11/seite darin)
-const szene = args.find((a, i) => !a.startsWith("--") && (hi < 0 || i !== hi + 1) && (ri < 0 || i !== ri + 1)) || "eroeffnung";
+const args = process.argv.slice(2), opt = n => { const i = args.indexOf(n); return i < 0 ? null : args.splice(i, 2)[1]; };
+const HASH = opt("--hash") || "ratio=fest", AB = opt("--ab"), PORT = +(opt("--port") || 8955), ROOTARG = opt("--root");
+const MODUS = args.includes("--n") ? "n" : "d", ALLE = args.includes("--alle"), ROOT2 = ROOTARG ? path.resolve(ROOTARG) : undefined;      // --root: anderen Stand ausliefern (Vergleich vorher/nachher, Ordner mit entwurf-2026-11/seite darin)
+const szene = args.find(a => !a.startsWith("--")) || "eroeffnung";
 const src = fs.readFileSync(path.join(SEITE, "stationen.js"), "utf8"), konst = n => +(src.match(new RegExp(n + ":\\s*([0-9.]+)")) || [])[1];
 const R_KNICK = konst("R_KNICK"), R_MIN = konst("R_MIN"), R_BODEN = konst("R_BODEN") || R_KNICK, KNICK_MAX = 2 * Math.asin(.15 / R_KNICK) * 180 / Math.PI;      // größter Winkel zweier Sehnen von 0,3 bei der kleinsten Rundung R_KNICK
 let befund = 0; const zeilen = [];
 const melde = (ok, text, einzel = []) => { if (!ok) befund++; zeilen.push((ok ? "ok      " : "BEFUND  ") + text); for (const e of einzel.slice(0, ALLE ? 1e9 : 4)) zeilen.push("          " + e); if (!ALLE && einzel.length > 4) zeilen.push(`          … und ${einzel.length - 4} weitere`); };
 let abbruch = null;
 await mitSperre(async () => {
-const o = await oeffnen(8955, ROOT2);
+const o = await oeffnen(PORT, ROOT2);
 try {
   const pg = await o.seite(MODUS, HASH);
-  const r = await pg.evaluate(async ([name, RK, RM, RB, KMAX]) => {
+  const r = await pg.evaluate(async ([name, RK, RM, RB, KMAX, AB]) => {
     const A = window.__seite, T = A.THREE, I = A.inst().find(q => q.name === name), tot = A.total(), V = (a, b) => new T.Vector3().subVectors(a, b);
     const F = await import("/entwurf-2026-11/seite/falt.js"), EPS = F.EPS;
     const pc = A.pieces().filter(q => q.i === I.idx && q.kind === "route")[0];
@@ -71,7 +73,10 @@ try {
       }
       X.knick = X.knick.map(e => `Knick ${e.a.toFixed(1)}° > 3,5° bei ${loc(e.i)}`);
       // (d), (e): Zustände über den Scrollweg; der Bauzustand ändert sich nur in den Ereignisphasen, geprüft wird je Zustand alles Gezeichnete (neue Stellen, bei geändertem Bauzustand alle)
-      const bBau = tl.hz.stops.find(q => q.name === "bau").b, ts = new Set([0, tl.T]); for (const q of tl.hz.stops) { ts.add(q.an); ts.add(q.ru); } for (let t = 0; t <= tl.T; t += 2) ts.add(t);
+      // Bauzustand, ab dem die Linie gezeigt wird: der des Haltepunkts AB (Standard „bau“, sonst der erste); ohne Haltepunkte (Tron-Weg mit normaler Zeitleiste) 0
+      const hzs = tl.hz ? tl.hz.stops : [], stAb = hzs.find(q => q.name === (AB || "bau")) || (AB ? null : hzs[0]);
+      if (AB && !stAb) return { fehler: "Haltepunkt " + AB + " (--ab) gibt es in " + name + " nicht" };
+      const bBau = stAb ? stAb.b : 0, ts = new Set([0, tl.T]); for (const q of hzs) { ts.add(q.an); ts.add(q.ru); } for (let t = 0; t <= tl.T; t += 2) ts.add(t);
       const nodes = I.M.dbg.nodes, grp = new Map(), grpT = new Map(), bset = [];
       let lastB = null, chk = 0, tri = [], dMin = 1e9;
       const Tr = new T.Triangle(), Cp = new T.Vector3();
@@ -176,7 +181,7 @@ try {
     if (vs > 3) for (let i = 2; i < N - 2; i += 7) { const c = sp[i]; for (let k = 0; k < vs; k++) { const d = Math.hypot(pos[(i * vs + k) * 3] - c.x, pos[(i * vs + k) * 3 + 1] - c.y, pos[(i * vs + k) * 3 + 2] - c.z); rmin = Math.min(rmin, d); rmax = Math.max(rmax, d); } }
     out.quer = { vs, rmin: +rmin.toFixed(4), rmax: +rmax.toFixed(4) };
     return out;
-  }, [szene, R_KNICK, R_MIN, R_BODEN, KNICK_MAX]);
+  }, [szene, R_KNICK, R_MIN, R_BODEN, KNICK_MAX, AB]);
   if (r.fehler) { console.log(r.fehler); abbruch = 2; return; }
   if (r.exakt) {
     const X = r.exakt;

@@ -10,6 +10,8 @@ const HIER = path.dirname(fileURLToPath(import.meta.url));
 export const SEITE = path.resolve(HIER, "..");
 export const ROOT = path.resolve(SEITE, "../..");
 export const OUT = path.join(SEITE, "_pruefung/motiv");
+// Seite, die die Werkzeuge laden (ab der Wurzel des Repos); Umgebungsvariable SEITE_HTML tauscht sie aus (z. B. eine Probeseite unter tmp/ für eine Szene, die noch nicht im Seitenstand steht)
+export const SEITE_HTML = process.env.SEITE_HTML || "entwurf-2026-11/seite/index.html";
 const { chromium } = createRequire(import.meta.url)(path.join(ROOT, "node_modules/playwright"));
 const MIME = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".woff": "font/woff", ".ttf": "font/ttf", ".css": "text/css", ".jpg": "image/jpeg", ".webp": "image/webp" };
 export const FORMATE = { d: { width: 1440, height: 900, fov: 32, rand: { o: 84, u: 96, l: 48, r: 48 } }, n: { width: 390, height: 844, fov: 44, rand: { o: 76, u: 116, l: 14, r: 14 } } };
@@ -39,7 +41,7 @@ export async function oeffnen(port = 8953, root = ROOT) {
       // Seitenfehler: Meldung mit Ort; das Warten auf den Aufbau bricht dann sofort ab (statt 240 s)
       let fehler; const fp = new Promise((_, rej) => { fehler = rej; });
       pg.on("pageerror", e => { console.log("pageerror", e.message, (e.stack || "").split("\n").slice(1, 4).join(" | ")); fehler(e); });
-      await pg.goto(`http://127.0.0.1:${port}/entwurf-2026-11/seite/index.html#${[hash, "bau=sofort"].filter(Boolean).join("&")}`);     // bau=sofort: Szenen sofort bauen (sonst im Leerlauf nach und nach)
+      await pg.goto(`http://127.0.0.1:${port}/${SEITE_HTML}#${[hash, "bau=sofort"].filter(Boolean).join("&")}`);     // bau=sofort: Szenen sofort bauen (sonst im Leerlauf nach und nach)
       await Promise.race([pg.waitForFunction(() => window.__seite && window.__seite.inst().every(I => I.built), null, { timeout: 240000 }), fp]);
       await pg.waitForTimeout(800);
       return pg;

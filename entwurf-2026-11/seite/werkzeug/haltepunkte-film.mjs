@@ -1,15 +1,16 @@
 // Haltepunkte: Filmchen der Fahrt, Bild für Bild mit deterministischer Zeit (Playwright-Uhr), ein Headless-Browser, niedrige Priorität (seite-anbindung.mjs: schonen).
-// Aufruf im Seitenordner:  node werkzeug/haltepunkte-film.mjs <d|n> [ablauf] [fps]
+// Aufruf im Seitenordner:  node werkzeug/haltepunkte-film.mjs <d|n> [ablauf] [fps] [--szene name]      (Standard Szene eroeffnung; jede Szene mit Haltepunkten, Scrollwege ab ihrem Anfang)
 //   ablauf: "weiter" (Standard: von Haltepunkt zu Haltepunkt, Scroll jeweils knapp über der 20-%-Schwelle, Halt bis zur Ruhe), "schnell" (ein Sprung ans Ende des Magnetbereichs: Fahrt in fester Zeit
 //   durch alle Haltepunkte), "umkehr" (Scroll zu über 20 %, dann früh zurück: die Fahrt kehrt um), "ausgang" (bis zum letzten Haltepunkt, dann weiter in die Schiene), "alt" (#magnet=aus, nur Scroll)
 //   fps: Bilder je Sekunde der Szenenuhr (Standard 12)
 // OHNEBILD=1 (Umgebung): nur Messwerte (film-*.json), keine Bilder, kein MP4 (schnell; für die Ruckmessung).
-// Ausgabe: _pruefung/haltepunkte-eroeffnung/film-<ablauf>-<d|n>.mp4 (und .gif), Standbilder an Ankunft/Ruhe jedes Haltepunkts: stand-<ablauf>-<d|n>-<nr>.png, Messwerte: film-<ablauf>-<d|n>.json
+// Ausgabe: _pruefung/haltepunkte-<szene>/film-<ablauf>-<d|n>.mp4 (und .gif), Standbilder an Ankunft/Ruhe jedes Haltepunkts: stand-<ablauf>-<d|n>-<nr>.png, Messwerte: film-<ablauf>-<d|n>.json
 // (Bild für Bild: Kamera, Punkt, Uhr, Ziel). Die Bilder liegen zuerst in tmp/film-<ablauf>-<d|n>/ (nicht in Git).
 import { oeffnen, SEITE } from "./seite-anbindung.mjs";
 import fs from "node:fs"; import path from "node:path"; import cp from "node:child_process";
-const [modus = "d", ablauf = "weiter", fpsArg = "12"] = process.argv.slice(2), fps = +fpsArg;
-const AUS = path.join(SEITE, "_pruefung/haltepunkte-eroeffnung"), TMP = path.join(SEITE, "tmp", `film-${ablauf}-${modus}`);
+const argv = process.argv.slice(2), si = argv.indexOf("--szene"), SZ = si >= 0 ? argv.splice(si, 2)[1] : "eroeffnung";
+const [modus = "d", ablauf = "weiter", fpsArg = "12"] = argv, fps = +fpsArg;
+const AUS = path.join(SEITE, "_pruefung/haltepunkte-" + SZ), TMP = path.join(SEITE, "tmp", SZ === "eroeffnung" ? `film-${ablauf}-${modus}` : `film-${SZ}-${ablauf}-${modus}`);
 fs.mkdirSync(AUS, { recursive: true }); fs.mkdirSync(TMP, { recursive: true });
 for (const f of fs.readdirSync(TMP)) if (f.endsWith(".jpg")) fs.unlinkSync(path.join(TMP, f));
 // Eigene Uhr in der Seite (statt der Playwright-Uhr, deren Bildaufnahmen minutenlang hingen): bis zum Umschalten laufen performance.now und requestAnimationFrame echt (Aufbau der Seite),
@@ -34,7 +35,7 @@ try {
   await pg.evaluate(() => window.__virt());
   const dt = 1000 / fps, daten = [];
   let n = 0;
-  const hole = () => pg.evaluate(() => { const A = window.__seite, m = A.magnet(), d = A.dot(A.p() * A.total()); return { m: { aktiv: m.aktiv, c: m.c, rate: m.rate, ziel: m.ziel, an: m.an, ru: m.ru, C: m.C, st: m.st }, cam: m.cam, tgt: m.tgt, p: m.p, dot: d ? d.p : null, dotVis: d ? d.vis : null, scroll: scrollY, vh: innerHeight, tot: A.total() }; });
+  const hole = () => pg.evaluate(sz => { const A = window.__seite, m = A.magnet(sz), d = A.dot(A.p() * A.total()); return { m: { aktiv: m.aktiv, c: m.c, rate: m.rate, ziel: m.ziel, an: m.an, ru: m.ru, C: m.C, st: m.st }, cam: m.cam, tgt: m.tgt, p: m.p, dot: d ? d.p : null, dotVis: d ? d.vis : null, scroll: scrollY, vh: innerHeight, tot: A.total() }; }, SZ);
   const bild = async (marke) => {
     const url = await pg.evaluate(ms => window.__schritt(ms), dt);
     const w = await hole();
@@ -42,10 +43,16 @@ try {
     daten.push({ n, zeit: +(n / fps).toFixed(3), marke: marke || null, c: w.m.c, ziel: w.m.ziel, rate: w.m.rate, p: w.p, cam: w.cam, tgt: w.tgt, dot: w.dot, scroll: w.scroll });
     n++; return w;
   };
-  const scroll = async t => { await pg.evaluate(t => { const A = window.__seite; window.scrollTo(0, t / A.total() * (document.documentElement.scrollHeight - innerHeight)); }, t); await pg.waitForTimeout(60); };
+  let V0 = 0;                                                    // Beginn der Szene auf dem Scrollweg (vh); t der Abläufe zählt ab Szenenanfang
+  const scroll = async t => { await pg.evaluate(([t, v0]) => { const A = window.__seite; window.scrollTo(0, (v0 + t) / A.total() * (document.documentElement.scrollHeight - innerHeight)); }, [t, V0]); await pg.waitForTimeout(60); };
   const warteBis = async (bed, max = 40, marke) => { for (let i = 0; i < max * fps; i++) { const w = await bild(marke); if (bed(w)) return w; } return null; };
   const ruhe = w => !w.m.aktiv || Math.abs(w.m.rate) < .001 && Math.abs(w.m.c - w.m.C[w.m.ziel]) < .005;
   const halt = async (s, marke) => { for (let i = 0; i < s * fps; i++) await bild(marke); };
+  if (SZ !== "eroeffnung") {                                       // spätere Szene: an ihren ersten Haltepunkt springen, Sperre des Sprungs lösen
+    const v = await pg.evaluate(sz => { const A = window.__seite, I = A.inst().find(q => q.name === sz), m = A.magnet(sz); if (!I || !m.ru) return null; A.setP((I.body.v0 + m.ru[0]) / A.total()); window.dispatchEvent(new Event("pointerdown")); return I.body.v0; }, SZ);
+    if (v === null) { console.log("Szene " + SZ + " hat keine Haltepunkte"); await o.zu(); process.exit(2); }
+    V0 = v; await pg.waitForTimeout(500);
+  }
   const info = (await hole()).m;
   console.log("an", info.an && info.an.map(x => +x.toFixed(1)).join(" "), "ru", info.ru && info.ru.map(x => +x.toFixed(1)).join(" "), "C", info.C && info.C.map(x => +x.toFixed(1)).join(" "));
   await halt(1.2, "start");

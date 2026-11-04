@@ -26,6 +26,7 @@ export const RIG = {
 //   vom Rand nur kurz zur ersten Station und von der letzten zum Ausgang.
 // STATIONEN je Szene (Name wie in folge.js):
 //   len    Scrollweg der Szene in vh (d/n); so gewählt, dass der Punkt dort mit DOT_V läuft (kern.js meldet Abweichungen über 12 % mit dem passenden Wert)
+//          Szenen mit Haltepunkten (haltepunkte/<szene>.js): len bleibt hier die einzige Quelle; der letzte Haltepunkt (Rezept, t) muss darin liegen, haltepunkte-bauen.mjs, haltepunkte-pruefen.mjs und kern.js (Konsole) melden eine Abweichung
 //   R      Radius der Insel; door [Eingang, Ausgang]: seitliche Lage der Türen im Inselmaß (vorn bzw. hinten am Rand), ctr: Mitte der Insel gegen die Mitte des Inhalts
 //   lane   Tiefe der Laufbahn vor den Bauteilen (Szenenkoordinaten z; ohne Angabe gerechnet)
 //   view   Rig-Werte in der Insel (überschreibt RIG.follow), faden: { way: [[x, z, k, Gewicht]], free: [[x0, x1, z0, z1]], noGuide }

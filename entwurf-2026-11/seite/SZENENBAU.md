@@ -2,7 +2,7 @@
 
 Bauanleitung für die übrigen Szenen der 3D-Seite (`entwurf-2026-11/seite/`). Muster ist die Szene `eroeffnung`, abgenommen von Erik am 03.11.2026, nachgebessert am 04.11.2026. Die Datei beschreibt Logik, Ablauf und Werkzeuge so, dass ein Bau-Lauf ohne das Gespräch damit arbeiten kann. Jede Angabe stammt aus dem Bestand (Quelle in Klammern); was nicht belegt ist, steht unter „Offen“ (Abschnitt 4.4 und 6).
 
-Stand: 03.11.2026 (Eröffnung fertig), mit Nachtrag vom 04.11.2026. Alle Befehle laufen im Seitenordner `entwurf-2026-11/seite/`.
+Stand: 03.11.2026 (Eröffnung fertig), mit Nachtrag vom 04.11.2026; der Kern und die Werkzeuge sind seit 04.11.2026 für jede Szene verallgemeinert (Abschnitt 4.4). Alle Befehle laufen im Seitenordner `entwurf-2026-11/seite/`.
 
 Weiterführend: `werkzeug/README.md` (Abschnitte Haltepunkte, Bildschirme, Linie), `DREHBUCH.md` (Abschnitte „Eröffnung fertig nach Eriks Drehbuch“ und „Nachtrag 04.11.2026“), `werkzeug/haltepunkte/eroeffnung.mjs` (das Rezept).
 
@@ -67,10 +67,10 @@ flowchart TD
 | Rezept | `werkzeug/haltepunkte/<szene>.mjs` | Haltepunkte, Fahrten, Rahmung je Format `d` und `n` |
 | Erzeugte Stellungen | `haltepunkte/<szene>.js` (ERZEUGT, nicht von Hand) | Ergebnis von `werkzeug/haltepunkte-bauen.mjs` |
 | Rahmung | `werkzeug/rahmen.mjs` (`rahmen`, `FOV`, `ASPEKT`) | Box, Bildanteil, `az`, `el` zu Kameraort und Blickpunkt |
-| Registrierung | `folge.js`: `import … from "./haltepunkte/<szene>.js"` und `HALT = { … }` | reicht das Rezept als `cfg.halt` an die Szene |
+| Registrierung | `haltepunkte/register.js` (ERZEUGT von `haltepunkte-bauen.mjs`), gelesen von `folge.js` (`HALT`, `HALT_LADER`) | reicht das Rezept als `cfg.halt` an die Szene: die Eröffnung fest eingebunden, alle übrigen per `import()` beim Laden der Szene (`ladeSzene`); in `folge.js` ist nichts von Hand einzutragen |
 | Szenenmodul | z. B. `eroeffnung.js`, `schreibtisch.js` | Objekte, Bauzustand b, Weg (`WEG`), Ereignisse über `K.anim`, `K.post`, `K.hz`, `K.szT` |
-| Weg | `tron.js`: `tronWeg(wegpunkte, opt)`, `TRON.R_MIN` | Wegpunkte, Marken (`name`), Bereiche ohne Linie (`aus`, `an`); Anbindung über `def.dotStart.tron` in `routeFor` (`kern.js`) |
-| Kern | `kern.js`: `haltSetup`, `haltTimeline`, `haltAt`, `haltGoal`, `haltPose`, `dotSpur`, `haltDesired`, `magnetStep`, `magnetCamera`, `magnetJump` | Uhr, Magnet, Zeitleiste, Kamerabahn |
+| Weg | `tron.js`: `tronWeg(wegpunkte, opt)`, `TRON.R_MIN` | Wegpunkte, Marken (`name`), Bereiche ohne Linie (`aus`, `an`); Anbindung über `def.weg.tron` (jede Szene) bzw. `def.dotStart.tron` (Eröffnung), gelesen in `routeFor` (`kern.js`, `tronOf`) |
+| Kern | `kern.js`: `haltSetup`, `haltSzene`, `haltTimeline`, `haltAt`, `haltGoal`, `haltPose`, `dotSpur`, `haltDesired`, `magnetStep`, `magnetCamera`, `magnetJump` | Uhr, Magnet, Zeitleiste, Kamerabahn |
 | Bildschirme | `bildschirm.js` (Textur + HTML), `schirme.js` (Ablauf, Zeiger), `posteingang.js`, `webseite.js`, `mockup.js` (Texte) | Inhalte der Geräte |
 
 **Gemeinsamer Kern, wiederverwendbar:** Uhr und Magnet, Zeitleiste aus den Haltepunkten, Kamerabahn je Fahrt, `tron.js`, `rahmen.mjs`, `bildschirm.js` (Schnittstelle `bildschirm(K, cfg)`), alle Prüfwerkzeuge in ihrem Kern.
@@ -82,17 +82,17 @@ flowchart TD
 
 1. **Drehbuch mit Erik klären.** Ergebnis: Liste der Haltepunkte (Name, Ort, was bei Ankunft passiert, Text, Unterschiede Breitbild/hochkant). Mockup- und Bildschirmtexte nur aus dem Seitentext (die Eröffnung nimmt sie wörtlich aus `mockup.js`, `TEXTE`).
 2. **Szenenobjekte und Bauzustand.** Die Szene als Modul bauen (Vorbild `eroeffnung.js`, `schreibtisch.js`). Jeder Haltepunkt bekommt einen Bauzustand `b` in Ruhe; im Ereignis läuft b, in der Fahrt steht es.
-3. **Weg als achsparallele Wegpunkte.** In der Szene eine Funktion `WEG(out)` mit Wegpunkten `w(x, y, z, { r, name, aus, an })`, je zwei aufeinanderfolgende unterscheiden sich in genau einer Achse; Marken (`name`) an den Haltepunkten; Radien wie in Abschnitt 1.6; `def.dotStart = { tron: ({ out }) => tronWeg(WEG(out), { r: .3 }), bHead, r, p, t }`. Gerechnet wird im fertigen Bauzustand (`bHead`). Wege auf der Kameraseite führen (Grundsatz 7). Die Fehlerliste von `tronWeg` (`fehler`) kommt in die Konsole.
+3. **Weg als achsparallele Wegpunkte.** In der Szene eine Funktion `WEG(out)` mit Wegpunkten `w(x, y, z, { r, name, aus, an })`, je zwei aufeinanderfolgende unterscheiden sich in genau einer Achse; Marken (`name`) an den Haltepunkten; Radien wie in Abschnitt 1.6; `def.weg = { tron: ({ out, inn }) => tronWeg(WEG(out, inn), { r: .3 }), bHead, start: "eingang" }` (nur die Eröffnung bleibt bei `def.dotStart = { tron, bHead, r, p, t }`, weil ihr Weg am gedruckten Schlusspunkt beginnt). Eine spätere Szene beginnt den Weg im Eingang der Insel: erster Wegpunkt `inn`, erste Strecke in −z; dort endet der Fluss der Vorgängerszene, der Punkt wird ohne Sprung übernommen (`start: "eingang"` lässt den Kern das prüfen und eine Abweichung über .02 in der Konsole melden). Gerechnet wird im fertigen Bauzustand (`bHead`). Wege auf der Kameraseite führen (Grundsatz 7). Die Fehlerliste von `tronWeg` (`fehler`) kommt in die Konsole.
 4. **Rezept anlegen:** `werkzeug/haltepunkte/<szene>.mjs`, Aufbau wie `eroeffnung.mjs`:
-   - oben `rand: { d, n }`; je Format `d` und `n`: `erscheint` (Haltepunkt, an dessen Ereignisende der 3D-Punkt voll da ist; Vorgabe im Kern `"bau"`), `stops`, `fahrten`.
+   - oben `rand: { d, n }`; je Format `d` und `n`: `erscheint` (Haltepunkt, an dessen Ereignisende der 3D-Punkt voll da ist; optional: ohne Angabe ist der Punkt schon da, Übernahme vom Vorgänger), `stops`, `fahrten`. Optional oben `len: { d, n }` als Gegenprobe zur Szenenlänge aus `stationen.js`.
    - je Haltepunkt: `name`, `t` (Ruhe in vh), `punkt` (Marke des Weges), `b`, `ereignis` (s), `E` (Stellung), `motiv` (Box, die ganz ins Bild muss; Szenenkoordinaten, vorn = +z), optional `rand`.
    - `E` ist `{ rahmen: { box, anteil, az, el, maxBreite } }` oder `{ legacy: k }` (Stellung des Schlüssels k der alten Fahrt; nur wo das Startbild mit dem HTML-Vorbild deckungsgleich sein muss) oder `{ schiene: {} }` (Stellung der Schiene am Szenenende; dort übernimmt sie ohne Sprung).
    - `fahrten[j - 1]` (Fahrt zu Haltepunkt j): `sek`, optional `kamera` [x0, x1], `blick`, `folgen`, `bogen`.
    - Boxen für Geräte als Konstanten (Beispiel `TAB`, `MON`, `TOWER` in `eroeffnung.mjs`).
-5. **Bauen:** `node werkzeug/haltepunkte-bauen.mjs <szene>` (reine Rechnung, ohne Browser) schreibt `haltepunkte/<szene>.js` und druckt je Haltepunkt Ort, Ziel, Bildanteil. Dann in `folge.js` den Import ergänzen und `HALT` um `<szene>` erweitern.
+5. **Bauen:** `node werkzeug/haltepunkte-bauen.mjs <szene>` (reine Rechnung, ohne Browser) schreibt `haltepunkte/<szene>.js` und druckt je Haltepunkt Ort, Ziel, Bildanteil. Das Werkzeug schreibt danach auch `haltepunkte/register.js` neu und prüft Reihenfolge, Fahrtenzahl und die Szenenlänge (`stationen.js`); in `folge.js` ist nichts einzutragen (die Szene steht dort wie bisher in `LADER` und `KAMLADER`).
 6. **Ereignisse an die Ankunft hängen.** Im Szenenmodul über `K.hz.stops.find(q => q.name === "<haltepunkt>")` mit `an` (Ankunft) und `ru` (Ruhe) in `t`, Fortschritt `e = (K.szT - an) / (ru - an)`; Beispiel das Blinken in `eroeffnung.js` (Block „Statuspunkt blinkt“). Die Lage des Punktes im Gerät liefert `K.dotS`, Bogenlängen der Marken `schirme(K, { …, marken })`.
 7. **Bildschirm- und HTML-Inhalte, falls nötig:** Elementliste im Stil von `posteingang.js` / `webseite.js` (Zustand `z`, Layoutfunktion, Zielpositionen), Ablauf in `schirme.js`, Einbindung über `bildschirm(K, cfg)`. Schrift ≥ 15 px im Bild gegen die Prüfung `haltepunkte-pruefen.mjs`.
-8. **Anschluss an Vorgänger und Folgeszene.** Der letzte Haltepunkt nimmt `E: { schiene: {} }`; sein `t` so wählen, dass der Punkt mit der Stellung der Schiene im Bild bleibt, Breitbild und hochkant (Eröffnung: `ausgang` bei t 640; bei 617 stand der Punkt hochkant außerhalb, bei 700 wäre der Abschnitt zum Ausgang 171 statt 111 vh lang). Den Eintritt von der Vorgängerszene gibt es im Kern noch nicht (Abschnitt 4.4).
+8. **Anschluss an Vorgänger und Folgeszene.** Der letzte Haltepunkt nimmt `E: { schiene: {} }`; sein `t` so wählen, dass der Punkt mit der Stellung der Schiene im Bild bleibt, Breitbild und hochkant (Eröffnung: `ausgang` bei t 640; bei 617 stand der Punkt hochkant außerhalb, bei 700 wäre der Abschnitt zum Ausgang 171 statt 111 vh lang). Der Eintritt von der Vorgängerszene ist im Kern vorhanden (Abschnitt 4.4): der erste Haltepunkt gehört auf `t: 0` mit `E: { schiene: {} }` (Stellung der Schiene am Szenenanfang, dann gibt es keinen Schnitt); bei einer anderen Stellung beginnt der Filter bei der Kamera der Schiene und gleitet dorthin.
 9. **Prüfen** (Abschnitt 5), Rezept nachstellen, `haltepunkte-bauen.mjs` erneut, wieder prüfen. Danach Doku nachziehen (README, DREHBUCH, diese Datei).
 
 ### 4.2 Befehle
@@ -104,37 +104,53 @@ Alle im Seitenordner. Voraussetzung für alles mit Browser: Playwright mit Chrom
 | Stellungen rechnen | `node werkzeug/haltepunkte-bauen.mjs <szene>` | ohne Browser |
 | Linie prüfen Breitbild | `node werkzeug/linie-pruefen.mjs <szene>` | 1440 × 900; Rückgabecode 0 = ohne Befund; Ergebnis `_pruefung/linie/linie-<szene>.txt` |
 | Linie prüfen hochkant | `node werkzeug/linie-pruefen.mjs <szene> --n` | 390 × 844; Ergebnis `linie-<szene>-n.txt`. Weitere Optionen `--hash x=y`, `--alle`, `--root <Ordner>` |
-| Haltepunkte prüfen | `node werkzeug/haltepunkte-pruefen.mjs alle` (auch `d` oder `n`) | 1440 × 900, 1280 × 900, 1920 × 1080, 1366 × 768 (alle `d`) und 390 × 844 (`n`); Rückgabecode 0 = ohne Befund; Ergebnis `_pruefung/haltepunkte-eroeffnung/geometrie.txt` |
-| Bewegung messen | `node werkzeug/bewegung-messen.mjs d --tag nachher` und `… n --tag nachher` | echter Browser mit Grafikkarte; Optionen `--root <Ordner>` (anderen Stand ausliefern, z. B. für „vorher“), `--hash x=y`, `--gpu aus`, `--port n` (Standard 8957); JSON in `_pruefung/bewegung/bewegung-<tag>-<d|n>.json` |
-| Filmen | `PORT=8966 node werkzeug/haltepunkte-film.mjs <d|n> [weiter|schnell|umkehr|ausgang|alt] [fps]` | `PORT` immer setzen (in der Clautz-Umgebung steht `PORT` auf dem Port des Webchats); `OHNEBILD=1` nur Messwerte; Ergebnis `_pruefung/haltepunkte-eroeffnung/` |
+| Haltepunkte prüfen | `node werkzeug/haltepunkte-pruefen.mjs alle [szene]` (auch `d` oder `n`; `--alle-szenen`, `--port n`) | 1440 × 900, 1280 × 900, 1920 × 1080, 1366 × 768 (alle `d`) und 390 × 844 (`n`); Rückgabecode 0 = ohne Befund; dazu die Szenenlänge gegen den letzten Haltepunkt; Ergebnis `_pruefung/haltepunkte-<szene>/geometrie.txt` |
+| Bewegung messen | `node werkzeug/bewegung-messen.mjs d [szene] --tag nachher` und `… n …` | echter Browser mit Grafikkarte; Optionen `--root <Ordner>` (anderen Stand ausliefern, z. B. für „vorher“), `--hash x=y`, `--gpu aus`, `--port n` (Standard 8957); JSON in `_pruefung/bewegung/bewegung-<tag>-<d|n>.json` (andere Szene: `bewegung-<tag>-<szene>-<d|n>.json`) |
+| Filmen | `PORT=8966 node werkzeug/haltepunkte-film.mjs <d|n> [weiter|schnell|umkehr|ausgang|alt] [fps] [--szene name]` | `PORT` immer setzen (in der Clautz-Umgebung steht `PORT` auf dem Port des Webchats); `OHNEBILD=1` nur Messwerte; Ergebnis `_pruefung/haltepunkte-<szene>/` |
 
-Für `<szene>` gilt: `haltepunkte-bauen.mjs` und `linie-pruefen.mjs` nehmen den Szenennamen als Argument; die übrigen Werkzeuge sind heute auf die Eröffnung festgelegt (Abschnitt 4.4).
+Für `<szene>` gilt: alle fünf Werkzeuge nehmen den Szenennamen als Argument, ohne Angabe gilt `eroeffnung` (alte Aufrufe laufen unverändert). `linie-pruefen.mjs` hat zusätzlich `--ab <haltepunkt>` (ab dessen Bauzustand die Linie gezeigt wird; Standard „bau“, sonst der erste Haltepunkt) und `--port n`. Mit der Umgebungsvariablen `SEITE_HTML` (Pfad ab der Wurzel des Repos) laden die Werkzeuge eine andere Seite, z. B. eine Probeseite unter `tmp/` für eine Szene, die noch nicht im Seitenstand steht.
 
 ### 4.3 Bewegung messen: Ablauf
 
 `bewegung-messen.mjs` scrollt je Haltepunkt j auf `ru[j-1] + 0,23 · (ru[j] − ru[j-1])`, wartet, bis die Fahrt in Ruhe ist, hält 1,2 s, zählt 2 s Ruhe und scrollt dann zum Haltepunkt weiter. Gemessen werden: Bildzeiten (Median, p95, Maximum, Bilder über 33 und 20 ms), Ruck von Kameraort und Blick (dritte Ableitung nach der Zeit), Reaktion aufs Scrollen (vom `scrollTo` bis zur ersten Kamerabewegung > 1e-4), Ruhe (Bilder in 2 s ohne Eingabe).
 
-### 4.4 Offen: heute eröffnungsspezifisch im Kern und in den Werkzeugen
+### 4.4 Der Kern für jede Szene (verallgemeinert am 04.11.2026)
 
-Diese Stellen müssen für eine zweite Szene mit Haltepunkten verallgemeinert werden. Nichts davon ist umgesetzt oder erprobt.
+Kern und Werkzeuge kannten die Eröffnung als einzige Szene mit Haltepunkten. Das ist behoben; die Eröffnung blieb dabei unverändert (Fingerabdruck byte-gleich, Magnetuhr und Kamera im Film bis auf 8,5e-14 gleich, Abschnitt 5 und 8). Eine echte zweite Szene ist **nicht** umgebaut; getragen hat es ein Probelauf mit einem Minimal-Rezept (unten).
 
-1. **`kern.js`, `haltSetup` und `haltPose`:** lesen fest `INST[0]` (die erste Szene). Der Zustand `MAG` ist ein einziger Satz für die ganze Seite, nicht je Szene.
-2. **`kern.js`, `magnetStep` und `magnetJump`:** der Eintritt in den Magnetbereich verlangt `st.i === 0`; `haltCOf` übersetzt dabei die Stellung der Schiene in die Uhr (Rückkehr von hinter dem Ausgang). Ein Eintritt von der Vorgängerszene in einen Magnetbereich einer späteren Szene ist nicht vorhanden.
-3. **`kern.js`, `timeline`:** wählt `haltTimeline` nur bei `I.cfg.keyed && I.cfg.halt && I.route && I.route.marken`; `keyed` ist ein Begriff der Eröffnung (Schlüsselfahrt, `folge.js`: „keyed (nur Eröffnung)“). Ob eine Szene ohne `keyed` mit Haltepunkten laufen kann, ist nicht erprobt.
-4. **`kern.js`, `routeFor`:** der Tron-Weg hängt an `def.dotStart.tron`; `dotStart` heißt so, weil der Lauf der Eröffnung am Statuspunkt beginnt. Ein Tron-Weg, der in einer späteren Szene am Ausgang der Vorgängerszene beginnt, ist nicht vorgesehen. Weitere Stellen mit `INST[0]`: `dotStart.hand` (Zeile um 2562), `INST[0].body.p1` (Zeile um 3081).
-5. **`kern.js`, `haltTimeline`:** `erscheint` fällt ohne Angabe auf `"bau"` zurück; der Punkt „erscheint“ dort am Statuspunkt (Wachsen ab Anteil .8 des Ereignisses). Eine Szene, in der der Punkt schon da ist, ist nicht abgebildet.
-6. **`folge.js`:** `HALT = { eroeffnung: HALT_EROEFFNUNG }` ist von Hand gepflegt.
-7. **Prüfwerkzeuge:**
-   - `haltepunkte-pruefen.mjs`: `A.inst()[0]`, fester Ausgabeordner `_pruefung/haltepunkte-eroeffnung/`, Port 8953 fest.
-   - `haltepunkte-film.mjs`: Ausgabeordner `_pruefung/haltepunkte-eroeffnung/` fest.
-   - `linie-pruefen.mjs`: Szene als Argument, aber sucht den Haltepunkt `"bau"` (Zeile um 74) und gilt für Tron-Wege.
-   - `bewegung-messen.mjs`: beschreibt sich als „Eröffnungsszene“ und liest `window.__seite.magnet()` (damit `INST[0]`).
-8. **Szenenlänge:** `stationen.js` setzt `len` (Eröffnung 700 vh) getrennt vom Rezept (`ausgang` bei t 640); beide müssen zusammenpassen (README: Ausgang bei 640 statt 700).
+**Erledigt** (Nummern wie in der früheren Liste):
+
+1. **`haltSetup`, `haltPose`, `MAG`** (`kern.js`): je Szene mit Haltepunkten ein eigener Satz (`I.mh`: Fenster, Stellungen, Spuren); die Uhr `MAG` gehört der Szene, die gerade führt (`MAG.I`, `MAG.H`). `haltSzene(st)` liefert die Szene mit Haltepunkten, in deren Körper ein Zustand liegt. `window.__seite.magnet(szene)` liefert die Fenster einer Szene (ohne Angabe die führende bzw. die erste).
+2. **`magnetStep`, `magnetJump`, `haltCOf`**: Eintritt in den Magnetbereich jeder Szene mit Haltepunkten, von vorn (Fluss der Vorgängerszene; Sprung und Anker: ein `p` genau auf dem Szenenanfang zählt zur Szene, nicht zum Ende des Flugs davor) und von hinten (Zurückscrollen aus der Schiene, `haltCOf` übersetzt die Stellung in die Uhr). Austritt hinter dem letzten Haltepunkt wie bisher; neu ab der zweiten Szene der Austritt nach vorn (Scrollweg mehr als 2 vh vor der Szene, Uhr am ersten Haltepunkt, dann übernimmt die Schiene). Beim Eintritt aus der Schiene beginnt der Filter bei deren Kamera und gleitet zur Stellung des Haltepunkts (kein Schnitt). Ab der zweiten Szene behält ein Eintritt die Richtung der letzten Bewegung (von hinten eintreten heißt zurück); die Eröffnung setzt sie wie bisher auf vorwärts.
+3. **`timeline`**: die Zeitleiste aus den Haltepunkten gilt für jede Szene mit `cfg.halt` und Tron-Weg (`route.marken`), nicht mehr nur mit `keyed`. `keyed` bleibt der Eröffnung (Schlüsselfahrt); der Magnet läuft nur mit einer solchen Zeitleiste (`tl.halt`), ein `cfg.halt` ohne Tron-Weg bleibt wirkungslos.
+4. **`routeFor`**: Tron-Weg allgemein über `def.weg.tron` (`tronOf`), `def.dotStart.tron` gilt weiter. `weg.start: "eingang"` = Übernahme des Punktes vom Ausgang der Vorgängerszene (Weg beginnt im Eingang der Insel, der Kern prüft es). Szenen mit Haltepunkten und Tron-Weg überspringen Stationen, Lesestellen und deren zweiten Durchgang (`planG`). Übrige `INST[0]`-Stellen geprüft: `dotStart.hand` (gedruckter Schlusspunkt) gilt jetzt für jede Szene; die vier übrigen (Schattenkarte, Erstaufbau, Klasse `scrolled`, `startAufbau`) betreffen den Seitenanfang, nicht die Haltepunkte, und bleiben bei `INST[0]`.
+5. **`haltTimeline`**: `erscheint` ist optional; ohne Angabe ist der Punkt vom Szenenanfang an da (`tVis` 0), mit Angabe wie bisher.
+6. **`folge.js`**: `HALT` und `HALT_LADER` kommen aus `haltepunkte/register.js`, das `haltepunkte-bauen.mjs` aus den vorhandenen `haltepunkte/<szene>.js` erzeugt (Eröffnung fest, die übrigen per `import()` in `ladeSzene` parallel zum Szenenmodul; das Nachladen aus Abschnitt 8 bleibt). `index.html` lädt `register.js` zusätzlich per `modulepreload`.
+7. **Werkzeuge**: `haltepunkte-pruefen.mjs`, `haltepunkte-film.mjs`, `linie-pruefen.mjs`, `bewegung-messen.mjs` nehmen die Szene als Argument (Befehle in 4.2), Ausgabe je Szene, kein fester Haltepunktname „bau“ mehr (`--ab`), Port wählbar; `seite-anbindung.mjs` kennt `SEITE_HTML`.
+8. **Szenenlänge**: `len` bleibt in `stationen.js` die einzige Quelle (`#p` braucht sie vor dem Laden der Szene). Abweichungen meldet `haltepunkte-bauen.mjs` (Rückgabecode 1; auch bei einem `len` im Rezept, das abweicht), `haltepunkte-pruefen.mjs` (je Format) und `kern.js` (Konsole, wenn der letzte Haltepunkt hinter der Szenenlänge liegt).
+
+**So wird eine Szene registriert** (Kurzfassung, die vollen Schritte stehen in 4.1):
+
+1. Szenenmodul: `def.weg = { tron: ({ out, inn }) => tronWeg(…), bHead, start: "eingang" }` mit Marken an den Haltepunkten.
+2. Rezept `werkzeug/haltepunkte/<szene>.mjs`: erster Haltepunkt `t: 0` mit `E: { schiene: {} }`, kein `erscheint` (Punkt vom Vorgänger übernommen), letzter Haltepunkt vor dem Ende von `len`.
+3. `node werkzeug/haltepunkte-bauen.mjs <szene>`: schreibt `haltepunkte/<szene>.js` und `haltepunkte/register.js`. In `folge.js` und `index.html` ist nichts zu ändern.
+4. Abschnitt 5: `linie-pruefen.mjs <szene>` (und `--n`), `haltepunkte-pruefen.mjs alle <szene>`, `bewegung-messen.mjs d <szene>` (und `n`), `#s=<szene>` ohne Konsolenfehler, fertig.
+
+**Abnahme der Verallgemeinerung (04.11.2026, Eröffnung gegen den Stand davor, Lab):** Fingerabdruck (Kamera und Punkt an 201 Stellen, Wege, Anker) byte-gleich, Breitbild 27 670 Bytes und hochkant 27 377 Bytes. Filme der Magnetuhr (weiter, schnell, umkehr, ausgang; je Breitbild und hochkant, 141 bis 729 Bilder) mit deterministischer Uhr: größte Abweichung von Kamera, Blickpunkt, Punkt und Uhr 8,5e-14 (Rauschen zweier Läufe desselben Standes: 8,5e-14). `linie-pruefen.mjs eroeffnung` und `… --n`, `haltepunkte-pruefen.mjs alle`: Rückgabecode 0, ohne Befund. `bewegung-messen.mjs d` und `n` (echter Browser, Grafikkarte): 60 fps, in allen Fahrten kein Bild über 20 ms (größtes 16,8 ms); Spitzenruck der Kamera (Position) Breitbild 58,4 (Fahrt 2) nach 60,8 vor der Änderung, hochkant 84,3 (Fahrt 2) nach 88,5; die übrigen Fahrten vorher/nachher innerhalb ±1,2 % (Streuung des Echtzeitlaufs), der Höchstwert je Format ist niedriger. Einstieg per `#s=` ohne Konsolenfehler für shop, modernisierung, werdegang, arbeitsweise und gerwing, Breitbild und hochkant. Handy (Abschnitt 8, drei Läufe, Median): LCP 300 ms (vorher 300), erstes 3D-Bild 5965 ms (5976), alle Szenen gebaut 19,9 s (20,0), 54 Anfragen / 1970 KB (53 / 1969: `register.js` kam dazu).
+
+**Probelauf (04.11.2026, nicht im Seitenstand):** Gerwing mit zwei Haltepunkten (`anfang` t 0 mit `E: { schiene: {} }`, `mitte` t 250 mit `rahmen`), Tron-Weg im Eingang der Insel (`start: "eingang"`), `erscheint` fehlt. Dateien: `tmp/kern/probe/` (git-ignoriert: `gerwing-rezept.mjs`, erzeugtes `gerwing-halt.js`, `probe.js` hängt Haltepunkte und Weg an die Szene und startet die Seite, `index.html`, `lauf.mjs`). Befund: Zeitleiste baut (`tl.halt`, Punkt ab Szenenanfang sichtbar, vom Fluss mit Abstand .015 übernommen); der Magnet greift beim Eintritt von vorn (nativ gescrollt), gibt hinter dem letzten Haltepunkt frei, greift beim Zurückscrollen von hinten wieder, gibt vor der Szene frei, Sprung auf den Szenenanfang landet am ersten Haltepunkt, Sprung hinter den letzten bleibt auf der Schiene; kein Kamerasprung (größter Schritt je Bild unter 0,8 Einheiten bei 60 Hz), keine Konsolenfehler, Breitbild und hochkant; Nachladen über `register.js` (`HALT_LADER`) ebenfalls getestet. Alle vier Werkzeuge liefen mit `SEITE_HTML` auf der Probeseite (`linie-pruefen.mjs gerwing`: ohne Befund).
+
+**Grenzen und Offen:**
+
+- Keine echte Szene umgebaut. Der Probelauf zeigt auch, dass die Stellung der Schiene als erster Haltepunkt nicht von selbst gut ist: `haltepunkte-pruefen.mjs` meldet für Gerwing den Punkt am ersten Haltepunkt in drei von fünf Fenstergrößen unten außerhalb des Bildes (Breitbild 1440 × 900, 1920 × 1080, 1366 × 768). Die Stellung des ersten Haltepunkts ist eine Entscheidung je Szene.
+- Ein erster Haltepunkt mit `t` > 0 lässt `p` beim Eintritt auf diese Ruhe springen (der Punkt hüpft); darum `t: 0`.
+- Hinter dem letzten Haltepunkt fährt die Schiene der Szene (`kamera/<szene>.js`, auf den neuen Weg des Punktes bezogen); die Zeitleiste hat nur einen künstlichen Textanker am letzten Haltepunkt (`ki` 1), `cfg.anchors` anderer `ki` fallen auf den Szenenanfang. Ob die Schiene nach dem letzten Haltepunkt gut aussieht, ist je Szene zu prüfen (Kamerakontakte ansehen).
+- Messwerte für eine zweite Szene (Ruck, Bildzeiten) gibt es nur für den Probelauf (Gerwing, Breitbild: 60 fps, ein Bild von 33,4 ms, Ruck 20 bei einer Fahrt); sie sind kein Referenzwert.
 
 ## 5. Abnahme (Checkliste)
 
 1. `linie-pruefen.mjs <szene>` und `… --n`: ohne Befund (Rückgabecode 0). Geprüft werden: Weg ohne Fehler, jedes Stück achsparallel oder genau ein Viertelkreis mit r ≥ R_MIN (Grenze 1e-3), keine Knicke (höchstens 3,5° zwischen zwei Abtaststücken), Abstand zu den Dreiecken der Bauteile mindestens .025 (Stecker und Bereiche ohne Linie ausgenommen), Höhe über flachen Flächen mindestens .025, Bastellinien, Querschnitt.
-2. `haltepunkte-pruefen.mjs alle`: ohne Befund in allen fünf Fenstergrößen. Geprüft werden: Motiv im Bild mit Sicherheitsrand, Punkt im Bild (steckt er im Gerät: Zeiger bzw. Stecker im Bild), kleinste Schrift auf den Bildschirmen ≥ 15 px, Sehstrahlen gegen die Bauteile.
+2. `haltepunkte-pruefen.mjs alle <szene>`: ohne Befund in allen fünf Fenstergrößen (dazu die Szenenlänge gegen den letzten Haltepunkt). Geprüft werden: Motiv im Bild mit Sicherheitsrand, Punkt im Bild (steckt er im Gerät: Zeiger bzw. Stecker im Bild), kleinste Schrift auf den Bildschirmen ≥ 15 px, Sehstrahlen gegen die Bauteile.
 3. `bewegung-messen.mjs d` und `n` im echten Browser mit Grafikkarte: 60 fps in allen Fahrten, kein Bild über 33 ms (Eröffnung: kein Bild über 20 ms), Ruck je Fahrt vor und nach der Änderung vergleichbar (für „vorher“ einen früheren Stand mit `--root` ausliefern), Reaktion aufs Scrollen.
 4. Kontaktbilder je Haltepunkt selbst ansehen (Breitbild und hochkant); Zahlen ersetzen das Bild nicht. Erzeugen mit `haltepunkte-film.mjs`.
 5. Laden und Leistung (Abschnitt 8): Fingerabdruck byte-gleich zum Stand vor der Änderung, Ladekennzahlen Handy und Desktop nicht schlechter als die Referenz, Einstieg per `#s=<szene>` fehlerfrei.
@@ -187,7 +203,7 @@ Erik, 03.11.2026: „wir reden hier immernoch über ne website, kein spiel. die 
 ### Grundsätze
 
 1. **Der Name ist das LCP-Element und kommt als HTML.** Das Startbild steht als HTML-Vorbild (Inline-Skript in `index.html`) sofort da; die 3D-Ansicht (`start.js`) wird erst nach dem ersten Bild geladen (`main.js`). Grund: Das Auswerten von three und Kern kostete vor dem ersten Bild 150 ms am Desktop und über 600 ms am Handy.
-2. **Vorab nur, was das erste 3D-Bild braucht.** `modulepreload` nur für die Module der Eröffnung; alle anderen Szenen kommen per `import()` aus `folge.js` (`ladeSzene`), die nächsten zwei voraus. Eine neue Szene wird dort eingetragen, nie statisch importiert.
+2. **Vorab nur, was das erste 3D-Bild braucht.** `modulepreload` nur für die Module der Eröffnung; alle anderen Szenen kommen per `import()` aus `folge.js` (`ladeSzene`), die nächsten zwei voraus. Eine neue Szene wird dort eingetragen, nie statisch importiert; ihre Haltepunkte kommen über `haltepunkte/register.js` (`HALT_LADER`) mit ihr (nur die Eröffnung ist fest eingebunden).
 3. **Bauen in Schritten zwischen den Bildern.** Aufbau, Planung und Wegrechnung laufen als Generatoren in `bgRun` mit Zeitbudget; schwere Schritte (über 18 ms) nur, wenn die Seite 400 ms ruhig steht. Erreicht jemand eine noch nicht gebaute Szene, hält die Kamera an der Grenze (`pGrenze`) und es wird dringend gebaut. Wer ein Szenenmodul schreibt, hält einzelne Schritte klein: Ein Modul, das am Stück 26 ms rechnet, lässt sich vom Kern nicht teilen und wird am Handy zum Hänger.
 4. **Texturen und Shader nicht in einer Fahrt.** Texturen der nächsten Szenen erst hochladen, wenn die Seite 1,5 s ruhig steht; Shader nach jedem Szenenbau mit `compileAsync` vorübersetzen. In der Eröffnung selbst wird nichts vorab hochgeladen (das gab dort Bilder von 50 bis 180 ms).
 5. **Direkteinstieg funktioniert immer.** `#s=<szene>` lädt alle Module bis zu dieser Szene vor dem Start, `#p=` und eine gemerkte Scrollposition alle. Klicks auf Menüpunkte vor der Bereitschaft werden gemerkt und danach ausgeführt.
@@ -213,6 +229,8 @@ Erik, 03.11.2026: „wir reden hier immernoch über ne website, kein spiel. die 
 | Eingabeverzögerung max. (ms) | 2030 | 24 | 6510 | 163 |
 | Bytes bis zum ersten Bild (KB) | 2325 | 802 | 2325 | 802 |
 | Alle Szenen gebaut (s) | 8,1 | 8,9 | 33,9 | 19,9 |
+
+Nach der Verallgemeinerung des Kerns (04.11.2026, Abschnitt 4.4), Handy nachher, drei Läufe, Median: LCP 300 ms, erstes 3D-Bild 5965 ms, alle Szenen gebaut 19,9 s, 54 Anfragen / 1970 KB; gegen den Stand davor unter denselben Bedingungen (300 ms, 5976 ms, 20,0 s, 53 Anfragen / 1969 KB) keine Verschlechterung.
 
 ### Offen
 

@@ -4,7 +4,7 @@
 // Zusammenarbeit mit der Kontaktkarte als Endbild. Eigenes Modul, damit die Prüfskripte dieselbe Folge rechnen wie die Seite.
 import eroeffnung from "./eroeffnung.js";
 import { STATIONEN } from "./stationen.js";
-import HALT_EROEFFNUNG from "./haltepunkte/eroeffnung.js";
+import { HALT, HALT_LADER } from "./haltepunkte/register.js";
 import KAM_EROEFFNUNG from "./kamera/eroeffnung.js";
 import KAM_GERWING from "./kamera/gerwing.js";
 
@@ -43,8 +43,8 @@ const RAW = [
 ];
 
 // Zahlen (Länge, Insel, Türen, Rig-Werte, Lesestellen) aus der Stationstabelle (stationen.js)
-// halt: Haltepunkte (kern.js, Abschnitt Haltepunkte; #magnet=aus schaltet sie ab), bisher nur die Eröffnung
-const HALT = { eroeffnung: HALT_EROEFFNUNG };
+// halt: Haltepunkte (kern.js, Abschnitt Haltepunkte; #magnet=aus schaltet sie ab). HALT (die Eröffnung, macht das erste Bild) und HALT_LADER (alle übrigen Szenen, per import() beim Laden der Szene)
+// kommen aus haltepunkte/register.js, das werkzeug/haltepunkte-bauen.mjs aus den vorhandenen haltepunkte/<szene>.js erzeugt: nichts von Hand eintragen.
 // Kamera-Stützstellen: Eröffnung und Gerwing stehen sofort da (der Aufbau der Eröffnung liest auch die Kamera der Nachbarszene), die übrigen kommen mit dem Laden der Szene
 const KAM = { eroeffnung: KAM_EROEFFNUNG, gerwing: KAM_GERWING };
 export const SEQ = RAW.map(c => ({ ...c, ...(STATIONEN[c.name] || {}), mod: c.mod, kamera: KAM[c.name], halt: HALT[c.name] }));
@@ -91,7 +91,7 @@ export function ladeSzene(cfg, opt = {}) {
   if (cfg.mod) return Promise.resolve(cfg);
   let p = geladen.get(cfg.name);
   if (!p) {
-    p = Promise.all([LADER[cfg.lade](), kameraAlle(), opt.schriften ? opt.schriften() : 0]).then(([mod]) => { cfg.mod = mod; return cfg; });
+    p = Promise.all([LADER[cfg.lade](), kameraAlle(), opt.schriften ? opt.schriften() : 0, HALT_LADER[cfg.name] ? HALT_LADER[cfg.name]() : null]).then(([mod, , , halt]) => { cfg.mod = mod; if (halt) cfg.halt = halt; return cfg; });
     p.catch(() => geladen.delete(cfg.name));
     geladen.set(cfg.name, p);
   }

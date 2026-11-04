@@ -1,24 +1,32 @@
 // Haltepunkte: geometrische Prüfung ohne Film. Liegt das Pflichtmotiv jedes Haltepunkts im Frustum der Haltepunkt-Kamera, mit Sicherheitsrand rundum (Breitbild 1440 x 900 UND
 // hochkant 390 x 844, dazu zwei weitere Größen)? Steht der Punkt im Bild? Verdeckt etwas das Motiv (Sehstrahlen zu Punkten der Motivbox gegen die Bauteilboxen)? Ein Befehl, kurze Antwort.
-// Aufruf im Seitenordner:  node werkzeug/haltepunkte-pruefen.mjs [d|n|alle]      Rückgabecode 0 = ohne Befund, 1 = Befund
+// Aufruf im Seitenordner:  node werkzeug/haltepunkte-pruefen.mjs [d|n|alle] [szene] [--szene a,b] [--alle-szenen] [--port n]      Rückgabecode 0 = ohne Befund, 1 = Befund
+//   szene: Szene mit Haltepunkten (Standard eroeffnung; alte Aufrufe ohne Szene gelten für sie); --alle-szenen: jede Szene, die Haltepunkte hat (haltepunkte/register.js). Ergebnis je Szene
+//   in _pruefung/haltepunkte-<szene>/geometrie.txt. Dazu die Szenenlänge (stationen.js, len) gegen den letzten Haltepunkt.
 // Gemessen wird an der Kamera, die die Seite wirklich zeigt (Sprung auf die Ruhe des Haltepunkts, ein Bild abwarten), nicht an den Rezeptzahlen.
-import { oeffnen, SEITE } from "./seite-anbindung.mjs";
+import { oeffnen, SEITE, SEITE_HTML } from "./seite-anbindung.mjs";
 import { mitSperre } from "./sperre.mjs";
 import fs from "node:fs"; import path from "node:path";
-const wahl = process.argv[2] || "alle";
+const argv = process.argv.slice(2), opt = n => { const i = argv.indexOf(n); return i < 0 ? null : argv.splice(i, 2)[1]; }, flag = n => { const i = argv.indexOf(n); return i < 0 ? false : !!argv.splice(i, 1); };
+const PORT = +(opt("--port") || 8953), SZ_OPT = opt("--szene"), ALLE_SZ = flag("--alle-szenen");
+const wahl = argv.find(a => ["d", "n", "alle"].includes(a)) || "alle", SZENEN = ALLE_SZ ? null : (SZ_OPT ? SZ_OPT.split(",") : [argv.find(a => !["d", "n", "alle"].includes(a)) || "eroeffnung"]);
 // Fenstergrößen (03.11.2026): vier Breitbild (Format d) und hochkant 390 x 844 (Format n); d bzw. n wählt alle Größen des Formats
 const GROESSEN = [["d", 1440, 900], ["d", 1280, 900], ["d", 1920, 1080], ["d", 1366, 768], ["n", 390, 844]].filter(g => wahl === "alle" || wahl === g[0]);
-let befund = 0; const bericht = [];
+let befund = 0; const berichte = {};
 await mitSperre(async () => {
-const o = await oeffnen(8953);
+const o = await oeffnen(PORT);
 try {
   for (const [modus, W, H] of GROESSEN) {
     const pg = await o.leer({ width: W, height: H });
-    await pg.goto(`http://127.0.0.1:8953/entwurf-2026-11/seite/index.html#bau=sofort`);
+    await pg.goto(`http://127.0.0.1:${PORT}/${SEITE_HTML}#bau=sofort`);
     await pg.waitForFunction(() => window.__seite && window.__seite.inst().every(I => I.built), null, { timeout: 240000 });
     await pg.waitForTimeout(800);
-    const r = await pg.evaluate(async () => {
-      const A = window.__seite, T = A.THREE, I = A.inst()[0], m0 = A.magnet(), D = m0.D, out = [];
+    const szenen = SZENEN || await pg.evaluate(() => window.__seite.inst().filter(q => q.cfg.halt).map(q => q.name));
+    for (const sz of szenen) {
+    const bericht = berichte[sz] || (berichte[sz] = []);
+    const r = await pg.evaluate(async sz => {
+      const A = window.__seite, T = A.THREE, I = A.inst().find(q => q.name === sz), m0 = A.magnet(sz), D = m0.D, out = [];
+      if (!D) return [{ fehlt: true }];
       const wait = ms => new Promise(r => setTimeout(r, ms));
       const bl = I.boxes.map(b => ({ min: b.min.toArray(), max: b.max.toArray() }));
       const inBox = (P, b, e = .03) => P.x > b.min[0] - e && P.x < b.max[0] + e && P.y > b.min[1] - e && P.y < b.max[1] + e && P.z > b.min[2] - e && P.z < b.max[2] + e;
@@ -30,7 +38,7 @@ try {
         const S = D.stops[j], ruT = m0.ru[j];
         A.setP((I.body.v0 + ruT) / A.total());
         await wait(2200);                                              // zwei Bilder: Kamera ohne Gleiten (Sprung)
-        const m = A.magnet(), cam = A.camera; cam.updateMatrixWorld(); cam.updateProjectionMatrix();
+        const m = A.magnet(sz), cam = A.camera; cam.updateMatrixWorld(); cam.updateProjectionMatrix();
         const P = new T.Vector3(), proj = v => { P.copy(v).applyMatrix4(I.M4); const q = P.clone(); q.project(cam); return { x: q.x, y: q.y, z: P.clone().applyMatrix4(cam.matrixWorldInverse).z }; };
         // Bildschirm mit Zeiger (bildschirm.js): steckt der Punkt im Tablett oder Monitor, ist er dort der Mauszeiger; das scharfe HTML darüber muss im Bild stehen
         // kleinste Schrift im Bild (px): je Textelement Schriftgröße × Verkürzung (Höhe der projizierten Zeile / Zeilenhöhe), nur sichtbare Elemente
@@ -60,10 +68,12 @@ try {
         for (const q of pts) { const Q = new T.Vector3(...q).applyMatrix4(I.M4); let hit = null; for (const b of bl) { if (inBox(Q, b, .08)) continue; const t = schnitt(cw, Q, b); if (t !== null && t < .999) { hit = b; break; } } if (hit) { verdeckt++; wer.add(hit.min.map(v => +v.toFixed(1)).join(",") + ".." + hit.max.map(v => +v.toFixed(1)).join(",")); } }
         out.push({ j, name: S.name, rand: S.rand !== undefined ? S.rand : D.rand, links: l, oben: o2, rechts: w - r, unten: h - u, breite: r - l, hoehe: u - o2, hinter, dotx: dq && dq.x, doty: dq && dq.y, punkt: d && d.vis, dK, imGeraet, nochNicht, stecker, schirm, verdeckt, von: pts.length, wer: [...wer], cam: m.cam.map(v => +v.toFixed(2)), w, h });
       }
+      const T0 = I.tl.T, last = m0.ru[m0.ru.length - 1]; out.push({ laenge: true, T: T0, last });
       return out;
-    });
-    await pg.close();
+    }, sz);
     for (const s of r) {
+      if (s.fehlt) { befund++; const z = `${modus} ${W}x${H}  Szene ${sz}: keine Haltepunkte (cfg.halt fehlt oder Szene nicht gebaut)  BEFUND`; console.log(z); bericht.push(z); continue; }
+      if (s.laenge) { const bad = s.last > s.T + 1e-6; if (bad) befund++; const z = `${modus} ${W}x${H}  Szenenlänge ${s.T} vh (stationen.js), letzter Haltepunkt t ${s.last}, Rest ${+(s.T - s.last).toFixed(1)} vh auf der Schiene  ${bad ? "BEFUND: letzter Haltepunkt hinter der Szenenlänge" : "ok"}`; console.log(z); bericht.push(z); continue; }
       const punktTest = () => {                                    // [Befund?, Text]
         if (s.imGeraet && s.schirm && s.schirm.some(q => q.im)) { const k = Math.min(...s.schirm.filter(q => q.im && q.px).map(q => q.px)); return [k < 15 ? `Schrift auf dem Bildschirm ${k} px (< 15)` : null, "Punkt im Gerät, Zeiger auf dem Bildschirm (" + s.schirm.filter(q => q.im).map(q => q.name + " " + q.px + " px").join(", ") + ") ganz im Bild"]; }
         if (s.imGeraet) return s.stecker.some(q => q.im) ? [null, "Punkt im Gerät (nicht sichtbar), Stecker im Bild: " + s.stecker.map(q => `s ${q.s.toFixed(2)} (${q.x.toFixed(2)}, ${q.y.toFixed(2)}) ${q.im ? "im Bild" : "außerhalb"}`).join("; ")] : ["Punkt im Gerät, kein Stecker im Bild (" + s.stecker.map(q => `s ${q.s.toFixed(2)} (${q.x.toFixed(2)}, ${q.y.toFixed(2)})`).join("; ") + ")", ""];
@@ -87,10 +97,15 @@ try {
       const zeile = `${modus} ${W}x${H}  ${String(s.j).padEnd(2)}${s.name.padEnd(8)} Motiv ${Math.round(s.breite)}x${Math.round(s.hoehe)} px, Rand l${Math.round(s.links)} r${Math.round(s.rechts)} o${Math.round(s.oben)} u${Math.round(s.unten)} px (min ${(rd * 100).toFixed(1)} %)  Punkt ${s.dotx === null ? "-" : `(${s.dotx.toFixed(2)}, ${s.doty.toFixed(2)})`}${pn ? " [" + pn + "]" : ""}  verdeckt ${s.verdeckt}/${s.von}  ${probs.length ? "BEFUND: " + probs.join("; ") : "ok"}`;
       console.log(zeile); bericht.push(zeile);
     }
+    }
+    await pg.close();
   }
 } finally { await o.zu(); }
 });
-fs.mkdirSync(path.join(SEITE, "_pruefung/haltepunkte-eroeffnung"), { recursive: true });
-fs.writeFileSync(path.join(SEITE, "_pruefung/haltepunkte-eroeffnung/geometrie.txt"), bericht.join("\n") + `\n${befund ? befund + " Befund(e)" : "ohne Befund"}\n`);
+for (const [sz, bericht] of Object.entries(berichte)) {
+  const dir = path.join(SEITE, "_pruefung/haltepunkte-" + sz); fs.mkdirSync(dir, { recursive: true });
+  const n = bericht.filter(z => /BEFUND/.test(z)).length;
+  fs.writeFileSync(path.join(dir, "geometrie.txt"), bericht.join("\n") + `\n${n ? n + " Befund(e)" : "ohne Befund"}\n`);
+}
 console.log(befund ? befund + " Befund(e)" : "ohne Befund");
 process.exit(befund ? 1 : 0);

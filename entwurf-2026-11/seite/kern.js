@@ -328,12 +328,14 @@ export function seite(renderer, SEQ, opt = {}) {
   function* planG(I) {
     I.planAsp = aspect;
     if (I.cfg.keyed) buildPath(I);
-    if (!I.cfg.keyed) { const ob = obstaclesOf(I); const fz = pickN(I.cfg.lane); I.laneZ = fz !== undefined ? fz : ob.length ? Math.min(I.disc.cz + I.disc.R - 4, Math.max(...ob.map(b => b.max.z)) + 1.1) : undefined; }
-    I.stations = I.cfg.keyed ? [] : stationsOf(I);
+    // Eröffnung (keyed) und Szenen mit Haltepunkten auf einem Tron-Weg haben keine Lesestellen-Stationen: der Weg ist fest, die Haltepunkte setzen die Kamera
+    const ohneSt = !!I.cfg.keyed || !!(I.cfg.halt && tronOf(I.def));
+    if (!ohneSt) { const ob = obstaclesOf(I); const fz = pickN(I.cfg.lane); I.laneZ = fz !== undefined ? fz : ob.length ? Math.min(I.disc.cz + I.disc.R - 4, Math.max(...ob.map(b => b.max.z)) + 1.1) : undefined; }
+    I.stations = ohneSt ? [] : stationsOf(I);
     yield "route";
     I.route = yield* routeFor(I);
     // zweiter Durchgang: Stationen auf den nächsten Punkt des geglätteten Laufs setzen, Lesestellung dafür neu anpassen, Lauf erneut rechnen
-    if (!I.cfg.keyed && I.stations.some(o => o.d > .4)) {
+    if (!ohneSt && I.stations.some(o => o.d > .4)) {
       const obsU = obstaclesOf(I);
       for (const o of I.stations) {
         if (o.d <= .4 || o.same || o.stop.at) continue;                      // feste Stationen (at, z. B. auf einem Regalboden) bleiben, wo sie stehen
@@ -350,7 +352,7 @@ export function seite(renderer, SEQ, opt = {}) {
     yield "zeit";
     I.tl = timeline(I); I.lenNeed = I.tl.lenNeed;
     // jede Lesestellung an die tatsächliche Lage des Punktes in der Mitte ihres Haltefensters anpassen (feste Station)
-    if (!I.cfg.keyed) {
+    if (!ohneSt) {
       const obsU = obstaclesOf(I);
       for (const a of I.tl.an) {
         if (a.kind !== "text" || a.h0 === undefined) continue;
@@ -1119,12 +1121,17 @@ export function seite(renderer, SEQ, opt = {}) {
   // Szenenlauf (Szenenkoordinaten): Eingang (oder Start der Szene, def.dotStart) → Stationen der Lesestellen bzw. Wegpunkte der Szene (def.way, cfg.faden.way: [x, z, k],
   // nach k Lesestellen) → rechts um die Bauteile herum → Ausgang. Ergebnis: Polygonzug (Szenenkoordinaten, y = THREAD_Y; bei dotStart vorn die Punkte im Raum)
   let R_USED = 0;
+  // Tron-Weg einer Szene: def.weg = { tron: ({ out, inn }) => tronWeg(…), bHead, start: "eingang" } für jede Szene; def.dotStart.tron (Eröffnung) gilt weiter
+  const tronOf = def => def && (def.weg && def.weg.tron ? def.weg : def.dotStart && def.dotStart.tron ? def.dotStart : null);
   function* routeFor(I) {
-    // Tron-Weg (03.11.2026, Eröffnung: def.dotStart.tron): der ganze Lauf der Szene ist ein fester Weg aus achsparallelen Geraden und Viertelkreisen (tron.js), vom Statuspunkt
-    // bis zum Ausgang der Insel; keine Ausgleichskurve, keine Rundung danach. Gerechnet im fertigen Bauzustand (dotStart.bHead), Ausgang und Eingang der Insel als Vorgabe.
-    if (I.def.dotStart && I.def.dotStart.tron) {
-      const ds = I.def.dotStart; I.M.update(ds.bHead !== undefined ? ds.bHead : I.bMax, 1e9);
+    // Tron-Weg (03.11.2026, Eröffnung: def.dotStart.tron; allgemein für jede Szene: def.weg.tron): der ganze Lauf der Szene ist ein fester Weg aus achsparallelen Geraden und Viertelkreisen
+    // (tron.js), keine Ausgleichskurve, keine Rundung danach. Gerechnet im fertigen Bauzustand (bHead), Ausgang (out) und Eingang (inn) der Insel als Vorgabe.
+    // Eröffnung: vom Statuspunkt bis zum Ausgang. Spätere Szene: weg.start = "eingang" nimmt den Punkt vom Ausgang der Vorgängerszene auf (der Fluss endet im Eingang), der Weg beginnt dort.
+    const ds = tronOf(I.def);
+    if (ds) {
+      I.M.update(ds.bHead !== undefined ? ds.bHead : I.bMax, 1e9);
       const W = ds.tron({ out: I.outL, inn: I.inL }); I.M.update(I.b0, 0);
+      if (ds.start === "eingang" && W.pts.length && Math.hypot(W.pts[0][0] - I.inL[0], W.pts[0][2] - I.inL[1]) > 2e-2) console.error("Tron-Weg " + I.name + ": beginnt nicht im Eingang der Insel (" + W.pts[0].map(v => +v.toFixed(3)) + " statt " + I.inL.map(v => +v.toFixed(3)) + "), der Punkt der Vorgängerszene käme mit Sprung an");
       if (W.fehler.length) console.error("Tron-Weg " + I.name + ":\n" + W.fehler.join("\n"));
       const R = mkPoly(W.pts.map(q => V(q[0], q[1], q[2])));
       Object.assign(R, { exact: true, hidden: W.versteckt, marken: W.marken, tron: W, headN: R.pts.length, minR: { r: 99, at: 0 }, rUsed: 0, st: [], nodes: [], obs: obstaclesOf(I), headMap: null });
@@ -1299,23 +1306,24 @@ export function seite(renderer, SEQ, opt = {}) {
       }
       return { j: last + 1, name: "aus", e: null, x: clamp((t - S[last].ru) / Math.max(1e-6, T - S[last].ru), 0, 1) };
     };
-    // Punkt: erscheint am Statuspunkt (D.erscheint: Haltepunkt, in dessen Ereignis er ab Anteil .8 wächst), im Gerät fort (Bereiche ohne Linie, weich über .12)
-    const jA = Math.max(0, S.findIndex(o => o.name === (D.erscheint || "bau"))), tA0 = S[jA].an + .8 * (S[jA].ru - S[jA].an), tA1 = S[jA].ru;
+    // Punkt: erscheint am Statuspunkt (D.erscheint: Haltepunkt, in dessen Ereignis er ab Anteil .8 wächst), im Gerät fort (Bereiche ohne Linie, weich über .12).
+    // Ohne D.erscheint ist der Punkt schon da (Übernahme vom Ausgang der Vorgängerszene): sichtbar vom Szenenanfang an.
+    const jA = D.erscheint ? Math.max(0, S.findIndex(o => o.name === D.erscheint)) : -1, tA0 = jA >= 0 ? S[jA].an + .8 * (S[jA].ru - S[jA].an) : 0, tA1 = jA >= 0 ? S[jA].ru : 0;
     const dotK = t => {
-      let k = t <= tA0 ? 0 : smoother((t - tA0) / Math.max(1e-6, tA1 - tA0));
+      let k = jA < 0 ? 1 : t <= tA0 ? 0 : smoother((t - tA0) / Math.max(1e-6, tA1 - tA0));
       const s = sAt(t);
       for (const h of R.hidden || []) { if (s >= h[0] - 1e-6 && s <= h[1] + 1e-6) return 0; if (s < h[0]) k = Math.min(k, smoother((h[0] - s) / .12)); else k = Math.min(k, smoother((s - h[1]) / .12)); }
       return k;
     };
     const pulsS = mk.puls !== undefined ? mk.puls : 1e9, puls = t => smoother((sAt(t) - pulsS) / .25);
     const hz = { stops: S, evAt, T };
-    const an = [{ kind: "text", ki: 1, stop: I.def.stops[1], s: 0, h0: S[last].ru, h1: S[last].ru, hold: 0, b: S[last].b }];
+    const an = [{ kind: "text", ki: 1, stop: (I.def.stops || [])[1], s: 0, h0: S[last].ru, h1: S[last].ru, hold: 0, b: S[last].b }];
     return { lenNeed: T, T, Tpre: 0, preAn: null, tDot0: tA0, tVis: tA0, tBase0: 0, sRef: 0, V0: DOT_V, an, zones: [], halt: true, hz, sAt, bAt, dotK, puls, evAt,
       tOfS: s => { for (let t = 0; t <= T; t += .5) if (sAt(t) >= s - 1e-6) return t; return T; }, bIn: S[0].b, bEnd: S[last].b };
   }
   // Zeitplan der Szene (vh ab Szenenanfang): Lage des Punktes (sAt), Bauzustand (bAt), Lesestellen und Ansichten mit Haltefenster (an)
   function timeline(I) {
-    if (I.cfg.keyed && I.cfg.halt && I.route && I.route.marken) return haltTimeline(I);
+    if (I.cfg.halt && I.route && I.route.marken) return haltTimeline(I);            // Haltepunkte auf einem Tron-Weg (Eröffnung oder jede Szene mit cfg.halt und def.weg.tron)
     const def = I.def, R = I.route, T = I.cfg.len[narrow ? "n" : "d"], keyed = !!I.cfg.keyed, an = [];
     const seen = new Set();
     def.keys.forEach((k, ki) => {
@@ -2211,7 +2219,8 @@ export function seite(renderer, SEQ, opt = {}) {
   // Folgekamera: Stellung je Bild aus dem Punkt (Haltepunkt: feste Stellung, in der Fahrt Mischung aus beiden Stellungen und, wo `folgen` gesetzt ist, aus Punkt + Versatz mit Vorlauf in
   // Laufrichtung), dann zeitbasiert gedämpft (kritisch gedämpfte Feder, bildratenunabhängig). Nach dem letzten Haltepunkt übernimmt die Schiene; der Filter gleitet dorthin.
   const MAG_AUS = fq.get("magnet") === "aus";
-  const MAG = { H: null, key: "", cache: null, active: false, c: 0, rate: 0, rv: 0, dir: 1, prevTarget: -1, use: false, snap: true, moving: false, f: null, cam: V(), tgt: V(), st: null, dPrev: V(), dVel: V(), dPrevOk: false, goal: 0 };
+  // Je Szene mit Haltepunkten gibt es einen eigenen Satz (I.mh, haltSetup: H mit Fenstern, Stellungen und Spuren); MAG ist die Uhr der Szene, die gerade führt (MAG.I, MAG.H).
+  const MAG = { H: null, I: null, active: false, c: 0, rate: 0, rv: 0, dir: 1, prevTarget: -1, use: false, snap: true, moving: false, f: null, cam: V(), tgt: V(), st: null, dPrev: V(), dVel: V(), dPrevOk: false, goal: 0 };
   const MAG_SMOOTH = .2;                                                 // s: Zeit der Feder (Ort und Blickpunkt); vorher .5 (90 % des Weges nach 1,1 s, jetzt nach rund .6 s)
   const MAG_LEAD = .5;                                                    // Vorlauf in Sekunden Laufweg des Punktes; vorher .45
   const MAG_FOLLOW = .25;                                                 // s: Feder, durch die der Punkt für die Folgekamera läuft (vorher ungefiltert; .35 und mehr verlor den Punkt im Hochformat aus dem Bild)
@@ -2220,11 +2229,10 @@ export function seite(renderer, SEQ, opt = {}) {
   const MAG_VEL = .3;                                                     // s: Glättung der Laufgeschwindigkeit des Punktes für den Vorlauf (wie zuvor)
   const _dF = V(), _dFv = V();
   const MAG_ANLAUF = .06, MAG_UMKEHR = .16, MAG_BREMS = 5;                // Uhr: Zeitkonstante des Anlaufs (vorher .18), der Umkehr, Bremsweg vor dem Ziel = 1/MAG_BREMS Sekunden (vorher 1/2,6)
-  function haltSetup() {
-    const I = INST[0];
-    if (MAG_AUS || !I || !I.built || !I.tl || !I.cfg.halt || !I.body) return null;
+  function haltSetup(I) {
+    if (MAG_AUS || !I || !I.built || !I.tl || !I.tl.halt || !I.cfg.halt || !I.body) return null;          // tl.halt: nur Szenen, deren Zeitleiste aus den Haltepunkten gebaut ist (Tron-Weg mit Marken)
     const key = (narrow ? "n" : "d") + ":" + I.body.v0 + ":" + I.body.v1 + ":" + I.tl.tDot0 + ":" + I.tl.T;
-    if (MAG.H && MAG.key === key) return MAG.H;
+    if (I.mh && I.mh.key === key) return I.mh;
     const D = I.cfg.halt[narrow ? "n" : "d"], tl = I.tl, len = I.body.v1 - I.body.v0;
     const res = o => {
       const plus = o.plus || 0;
@@ -2237,9 +2245,12 @@ export function seite(renderer, SEQ, opt = {}) {
     const N = D.stops.length, an = [], ru = [];
     for (let j = 0; j < N; j++) { let a = res(D.stops[j].an), r = res(D.stops[j].ruhe); if (j) a = Math.max(a, ru[j - 1]); r = Math.max(r, a); an.push(a); ru.push(r); }
     const C = [0]; for (let j = 0; j < N - 1; j++) C.push(C[j] + D.fahrten[j].sek + D.stops[j + 1].ereignis);
-    MAG.key = key; MAG.cache = null;
-    return MAG.H = { D, N, an, ru, C, v0: I.body.v0 };
+    // Szenenlänge: das Rezept kennt sie nicht, sie steht in stationen.js (cfg.len); der letzte Haltepunkt muss darin liegen (werkzeug/haltepunkte-bauen.mjs und haltepunkte-pruefen.mjs melden es ebenfalls)
+    if (N && ru[N - 1] > tl.T + 1e-6) console.error("Haltepunkte " + I.name + ": letzter Haltepunkt (t " + ru[N - 1] + ") liegt hinter der Szenenlänge " + tl.T + " (stationen.js, len)");
+    return I.mh = { I, key, D, N, an, ru, C, v0: I.body.v0, cache: [] };
   }
+  // Szene mit Haltepunkten, in deren Körper der Zustand st liegt (sonst null)
+  function haltSzene(st) { const I = INST[st.i]; return I && st.kind === "b" && I.cfg.halt ? haltSetup(I) : null; }
   // Zustand der Uhr: Szenenweg t, Abschnitt j (von Haltepunkt j zu j + 1), Mischung w der Stellungen (0 = j, 1 = j + 1), in der Fahrt?
   function haltAt(H, c) {
     let j = 0; while (j < H.N - 2 && c > H.C[j + 1]) j++;
@@ -2266,9 +2277,8 @@ export function seite(renderer, SEQ, opt = {}) {
   const _hD = V(), _hA = V(), _hB = V(), _hv = V(), _mC = V(), _mT = V();
   // Stellung des Haltepunkts j in der Welt (Ort, Blickpunkt, Bezugspunkt des Punktes), einmal gerechnet; die Startstellung kommt aus dem Schlüssel der alten Fahrt (deckt das HTML-Vorbild)
   function haltPose(H, j) {
-    const I = INST[0], S = H.D.stops[j];
-    if (!MAG.cache) MAG.cache = [];
-    let q = MAG.cache[j];
+    const I = H.I, S = H.D.stops[j];
+    let q = H.cache[j];
     if (!q || S.E.legacy !== undefined) {
       let c, t;
       if (S.E.legacy !== undefined) { const ps = I.def.keys[S.E.legacy].stop.pose; c = ps.cam.clone().applyMatrix4(I.M4); t = ps.tgt.clone().applyMatrix4(I.M4); }
@@ -2276,7 +2286,7 @@ export function seite(renderer, SEQ, opt = {}) {
       else { c = V(...S.E.c).applyMatrix4(I.M4); t = V(...S.E.t).applyMatrix4(I.M4); }
       const d = V(), dd = dotAt(H.v0 + H.ru[j], d);
       q = { c, t, d: dd ? d : V() };
-      if (S.E.legacy === undefined && !(S.E.schiene && RAIL.dirty)) MAG.cache[j] = q;
+      if (S.E.legacy === undefined && !(S.E.schiene && RAIL.dirty)) H.cache[j] = q;
     }
     return q;
   }
@@ -2325,18 +2335,30 @@ export function seite(renderer, SEQ, opt = {}) {
   }
   // Uhr und Magnet je Bild; true = die Haltepunkte führen p (statt der Feder auf dem Scrollweg)
   function magnetStep(dt, now) {
-    const H = haltSetup();
     MAG.moving = false;
-    if (!H) { MAG.active = false; return false; }
-    const T0 = H.v0, sv = target * TOTAL - T0, R = H.ru, last = H.N - 1, st0 = stateAt(p);
+    // bereit, sobald irgendeine Szene mit Haltepunkten gebaut ist (die Richtung der letzten Bewegung gilt seitenweit)
+    if (MAG_AUS || !INST.some(X => X.built && X.tl && X.cfg.halt && X.body)) { MAG.active = false; return false; }
     if (MAG.prevTarget >= 0 && Math.abs(target - MAG.prevTarget) > 1e-7) MAG.dir = target > MAG.prevTarget ? 1 : -1;
     MAG.prevTarget = target;
+    const st0 = stateAt(p);
     if (!MAG.active) {
-      // Eintritt: Scrollweg im Bereich der Haltepunkte, und die gezeigte Stellung liegt nicht hinter dem letzten (dort läuft die Schiene)
-      if (st0.i === 0 && sv <= R[last] + 2 && (p * TOTAL - T0) <= R[last] + 1e-3) { MAG.active = true; MAG.c = haltCOf(H, p * TOTAL - T0); MAG.rate = 0; MAG.rv = 0; MAG.dir = 1; }
-      else return false;
+      // Eintritt in den Magnetbereich einer Szene mit Haltepunkten, von vorn (Fluss der Vorgängerszene, Sprung) wie von hinten (Zurückscrollen aus der Schiene hinter dem letzten Haltepunkt):
+      // Scrollweg im Bereich der Haltepunkte, und die gezeigte Stellung liegt nicht hinter dem letzten (dort läuft die Schiene)
+      const Hn = haltSzene(st0); if (!Hn) return false;
+      const sv0 = target * TOTAL - Hn.v0, last0 = Hn.N - 1;
+      if (sv0 >= -2 && sv0 <= Hn.ru[last0] + 2 && (p * TOTAL - Hn.v0) <= Hn.ru[last0] + 1e-3) {
+        MAG.active = true; MAG.H = Hn; MAG.I = Hn.I; MAG.c = haltCOf(Hn, p * TOTAL - Hn.v0); MAG.rate = 0; MAG.rv = 0;
+        if (Hn.I.idx === 0) MAG.dir = 1;                                    // Eröffnung wie bisher; spätere Szenen behalten die Richtung der letzten Bewegung (von hinten eintreten heißt zurück)
+        // aus der Schiene eintreten (spätere Szene): der Filter beginnt bei der Kamera der Schiene und gleitet zur Stellung des Haltepunkts, kein Schnitt
+        if (Hn.I.idx > 0 && !MAG.f) { const c0 = V(), t0 = V(); trackAt(p * TOTAL, c0, t0); MAG.f = { c: c0, t: t0, cv: V(), tv: V() }; }
+      } else return false;
     }
+    const H = MAG.H, T0 = H.v0, sv = target * TOTAL - T0, R = H.ru, last = H.N - 1;
     const goal = haltGoal(H, sv, MAG.dir); MAG.goal = goal;
+    if (goal === 0 && sv < -2 && Math.abs(MAG.c - H.C[0]) < 1e-3 && H.I.idx > 0) {
+      // Austritt nach vorn (Zurückscrollen vor die Szene): die Schiene übernimmt, p setzt in der ersten Ruhe an
+      MAG.active = false; p = clamp((T0 + R[0]) / TOTAL, 0, 1); pVel = 0; MAG.rate = 0; return false;
+    }
     if (goal === last && sv > R[last] + 2 && Math.abs(MAG.c - H.C[last]) < 1e-3) {
       // Austritt: die Schiene übernimmt, p setzt in der letzten Ruhe an
       MAG.active = false; p = clamp((T0 + R[last]) / TOTAL, 0, 1); pVel = 0; MAG.rate = 0; return false;
@@ -2375,11 +2397,13 @@ export function seite(renderer, SEQ, opt = {}) {
   }
   // Sprung (Anker, Hash, Navigation): Uhr auf den Haltepunkt des Ziels, Kamera ohne Gleiten
   function magnetJump() {
-    const H = haltSetup(); MAG.snap = true; MAG.f = null; MAG.dPrevOk = false;
+    MAG.snap = true; MAG.f = null; MAG.dPrevOk = false;
+    // Szene des Ziels: p genau auf dem Szenenanfang gehört zur Szene (Anker), nicht zum Ende des Flugs davor
+    const H = haltSzene(stateAt(clamp(p + 1e-9, 0, 1)));
     if (!H) { MAG.active = false; return; }
-    const sv = p * TOTAL - H.v0, last = H.N - 1, st = stateAt(p);
-    if (st.i === 0 && sv <= H.ru[last] + 2) {
-      const g = haltGoal(H, sv, 1); MAG.active = true; MAG.c = H.C[g]; MAG.rate = 0; MAG.rv = 0; MAG.dir = 1; MAG.prevTarget = target;
+    const sv = p * TOTAL - H.v0, last = H.N - 1;
+    if (sv >= -2 && sv <= H.ru[last] + 2) {
+      const g = haltGoal(H, sv, 1); MAG.active = true; MAG.H = H; MAG.I = H.I; MAG.c = H.C[g]; MAG.rate = 0; MAG.rv = 0; MAG.dir = 1; MAG.prevTarget = target;
       p = clamp((H.v0 + H.ru[g]) / TOTAL, 0, 1);
     } else MAG.active = false;
   }
@@ -2612,7 +2636,7 @@ export function seite(renderer, SEQ, opt = {}) {
     }
     dot.visible = vis;
     // Eröffnung: sobald der Punkt sich löst, verschwindet der gedruckte Schlusspunkt der Marke (dotStart.hand); er bleibt fort, auch in allen späteren Szenen
-    { const I0 = INST[0], hp = I0 && I0.def && I0.def.dotStart && I0.def.dotStart.hand; if (hp && (st.i > 0 || (vis && own && own.I === I0))) hp.mat.opacity = 0; }
+    for (const X of INST) { const hp = X.def && X.def.dotStart && X.def.dotStart.hand; if (hp && (st.i > X.idx || (vis && own && own.I === X))) hp.mat.opacity = 0; }
     if (vis) {
       own.curve.getPointAt(clamp(ownK, 0, 1), dot.position); if (dot.position.y < THREAD_Y) dot.position.y = THREAD_Y;
       dot.quaternion.copy(camera.quaternion);
@@ -3356,7 +3380,9 @@ export function seite(renderer, SEQ, opt = {}) {
     rail: () => ({ n: RAIL.n, v1: RAIL.v1, ms: RAIL.ms, w: RAIL_W }),
     eingabe: () => ({ fling, inPos, inBudget, target, p, pVel, IN }),
     // Haltepunkte (Prüfhilfe): Zustand der Uhr, Auflösung der Zeitfenster
-    magnet: () => ({ aktiv: MAG.active, c: MAG.c, rate: MAG.rate, ziel: MAG.goal, dir: MAG.dir, st: MAG.st, an: MAG.H && MAG.H.an, ru: MAG.H && MAG.H.ru, C: MAG.H && MAG.H.C, D: MAG.H && MAG.H.D, cam: camera.position.toArray(), tgt: _t.toArray(), p, target, moving: MAG.moving }),
+    // name (optional): Szene mit Haltepunkten; ohne Angabe die führende bzw. zuletzt führende Szene, sonst die erste mit Haltepunkten
+    magnet: name => { const X = name ? INST.find(q => q.name === name) : (MAG.H && MAG.H.I) || INST.find(q => q.cfg.halt && q.built), H = X ? haltSetup(X) : null, mine = !!X && MAG.I === X;
+      return { szene: X ? X.name : null, aktiv: MAG.active && mine, c: MAG.c, rate: MAG.rate, ziel: MAG.goal, dir: MAG.dir, st: MAG.st, an: H && H.an, ru: H && H.ru, C: H && H.C, D: H && H.D, cam: camera.position.toArray(), tgt: _t.toArray(), p, target, moving: MAG.moving }; },
     free(sceneName, camLocal, tgtLocal) { wake(); if (!sceneName) { FREE = null; return; } const I = INST.find(q => q.name === sceneName); FREE = { cam: V(...camLocal).applyMatrix4(I.M4), tgt: V(...tgtLocal).applyMatrix4(I.M4) }; },
     dot: v => { const D = V(), d = dotAt(clamp(v, 0, TOTAL), D); return d ? { p: D.toArray(), vis: d.vis, kind: d.kind } : null; },
     // Bezugspunkt der Kamera-Stützstellen (wie dot, in der Eröffnung vor dem Statuspunkt der Anfang des Laufs am Statuspunkt)
