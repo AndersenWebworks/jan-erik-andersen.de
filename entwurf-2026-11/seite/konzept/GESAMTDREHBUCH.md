@@ -1,0 +1,65 @@
+# Gesamtdrehbuch: die Geschichte der ganzen Seite
+
+Stand 04.11.2026, Entwurf von Clautz zur Entscheidung durch Erik. Gebaut wird erst, wenn Bogen, Reihenfolge und je Szene das Drehbuch abgenommen sind. Grundlage: `docs/FASSUNG-2026-11.md` (Akquise-Grundlagen, Geschäftskonzept, Maßstab), `konzept/netz/DREHBUCH-NETZ.md`, `TEXTE-LEISTUNGEN.md`, Bestand und Faktenblatt vom 04.11.2026.
+
+## 1. Für wen und woran Erfolg gemessen wird
+
+- **Wer kommt:** Jemand öffnet Eriks Link aus einer Bewerbung, einer Anfrage oder einem Plattformprofil (freelancermap, freelance.de), oft am Handy und mit wenig Zeit. Drei Gruppen: Agenturen und Projektgeber, die einen Entwickler suchen; Mittelstand als Direktkunde; Arbeitgeber mit einer befristeten Remote-Teilzeitstelle.
+- **Fünf Sekunden:** Name, „Webentwicklung“ und Kernsatz stehen, bevor irgendetwas anderes passiert.
+- **Dreißig Sekunden:** Der Besucher hat sich in einer der drei Mails wiedergefunden und auf der Karte gesehen, was es alles gibt.
+- **Erfolg:** eine Mail oder ein Anruf. Kontakt ist von überall in einem Schritt erreichbar (Kopfzeile), jede Szene endet so, dass der Schritt nahe liegt.
+- **Was die Seite nebenbei beweist:** Gestaltung auf hohem Niveau (Gegensatz zum technischen Profil) und zeitgemäße Arbeitsweise, ohne Tech-Demo und ohne Spiel.
+
+## 2. Der Bogen
+
+Die Seite erzählt das Leben einer Website: Eine Anfrage kommt herein, etwas wird gebaut oder umgezogen, es verkauft, es wird angebunden, es sieht gut aus, und danach läuft es, weil sich jemand kümmert. Am Ende steht, wer das macht und wie man mit ihm arbeitet. Danach führt der Punkt zurück zum Namen.
+
+Jede Leistungsszene folgt demselben Takt:
+1. **Leistungssatz** (aus `TEXTE-LEISTUNGEN.md`, nur hier, nirgends sonst),
+2. **Beleg:** ein echtes Projekt, was dort gemacht wurde,
+3. **Detail, das man sieht:** das Modell zeigt, was der Satz sagt,
+4. **Ausgang:** ein Satz oder Bild, das zum Kontakt führt, ohne zu drängeln.
+
+Richtwert: drei bis vier Halte je Leistungsszene, Fahrten 1,5 bis 3 s, die ganze Seite in 40 bis 50 Bildschirmhöhen.
+
+## 3. Reihenfolge (Vorschlag A, empfohlen: Leben einer Website)
+
+| Nr. | Szene | Aufgabe in der Geschichte | Beleg | Vorhandenes Modell |
+|---|---|---|---|---|
+| 0 | Eröffnung | Wer, was, für wen; Karte als Inhaltsverzeichnis | drei Mails | Podest, Tisch, Tablett, Monitor, Rechner (fertig) |
+| 1 | Neue Website | Von null bis live, aus einer Hand | Runden Group (11 zweisprachige Websites, aus Figma gebaut, zwei Jahre betreut; ohne Link), dazu Live-Projekte | Wand aus Geräten (`platzhalter.js`), zeigt Bildschirmfotos echter Live-Projekte |
+| 2 | Migration | Alte Seite zieht um, nichts geht verloren | **offen** (kein belegtes Projekt) | Röhrenmonitor zu Flachbildschirm, Blöcke wandern (`modernisierung.js`) + Karton zu Regal mit Paketen Produkt, Kunde, Bestellung (`shop.js`, zweite Hälfte) |
+| 3 | Shops | Shops für Produkte, die in kein Standardformular passen | Gerwing (seit 2023, Neubau und Betreuung) | Pflaster, Palette, Händlerhallen, Lieferschein, Haus (`gerwing.js`) |
+| 4 | Schnittstellen | Systeme reden miteinander, eigenes Werkzeug, wo nichts passt | WBG Pooling für die Runden Group (Salesforce, Concludis, Sales Center) | Geräte, Adapter, Leporello, Portal, Drehteller (`schnittstellen.js`) |
+| 5 | Gestaltung | Entwurf und Umsetzung aus einer Hand | Take the Gloves Off (ehrenamtlich), NOVUM-Cover, Ausstellungsmotiv „100 Jahre Audi“ | Staffelei mit vier Tafeln, Fenster (`staffelei.js`) |
+| 6 | Betreuung | Danach läuft es, weil jemand monatlich nachsieht | Gerwing seit 2023; Langzeitkunden seit 2018 (Woodshed Studio, Dark Fortress, laut April-Übersicht) | Bildschirm mit Update-Schild, Uhr, Kalender (`betreuung.js`) |
+| 7 | Werdegang | Wer das macht: Erfahrung über Referenzen, nicht über Jahreszahlen | Stationen 2000 bis heute | Treppe mit acht Stufen, „Womit ich arbeite“ (`werdegang.js`) |
+| 8 | Zusammenarbeit | Wie man mit ihm arbeitet: Einstieg ins Projekt, Verstärkung im Team, Arbeitsweise | Tangram, Runden Group | Fließband mit Prüfrahmen + Projekttafel (`abschluss.js`, beide Teile zu einer Szene) |
+| 9 | Kontakt | Endstation, dann zurück zum Namen | Mail, Telefon, LinkedIn | Kontaktkarte (`abschluss.js`), Punkt läuft zum Podest |
+
+Die Mails auf dem Tablett zeigen schon in diese Richtung: Agentur (Shoplogik, Warenwirtschaft) → Shops und Schnittstellen; Unternehmen (alte Website, Google) → Migration und Betreuung; Team (remote auf Zeit) → Zusammenarbeit. Damit lassen sich später Einstiegslinks je Zielgruppe bauen.
+
+### Vorschlag B: stärkste Belege zuerst
+
+Shops (Gerwing) → Schnittstellen (WBG) → Neue Website (Runden) → Migration → Betreuung → Gestaltung → Werdegang → Zusammenarbeit → Kontakt. Vorteil: Wer nach zwei Szenen abspringt, hat die beiden stärksten Projekte gesehen. Nachteil: keine erzählte Reihenfolge, die Karte am Monitor müsste umsortiert werden.
+
+## 4. Was nicht doppelt kommt
+
+- Leistungssätze stehen nur am Anfang ihrer Szene. Die Karte zeigt nur Namen und eine kurze zweite Zeile, das Tablett nur die Mails.
+- Gerwing erscheint als Beleg für Shops und als Betreuungsbeispiel in einem Satz, nicht als zweite Szene.
+- Die Runden Group erscheint bei Neue Website (Aufbau), bei Schnittstellen (WBG) und im Werdegang (Station). Jedes Mal ein anderer Aspekt, nie derselbe Satz.
+- „Außerdem“ entfällt als eigene Szene; die Wand aus Geräten wird die Szene Neue Website.
+- „Wie ich arbeite“ und „Zusammenarbeit“ werden eine Szene.
+- Stimmen (Kundenzitate) bleiben gestrichen (Erik, 22.10.2026). Offen, ob eines der beiden Google-Zitate als einzelner Satz an einer Stelle stehen soll.
+
+## 5. Offene Fakten (je eine Frage an Erik, nacheinander)
+
+1. Migration: Gibt es ein echtes Projekt (Umzug auf neues System, neuen Server oder von Shopify)? Ohne Beleg erzählt die Szene nur das Verfahren.
+2. Neue Website: Runden Group als Hauptbeleg (Website heute ersetzt, ohne Link) und welche Live-Projekte auf die Gerätewand (Kandidaten laut Quellen: Bäckerei Behrens, Onkologie Laatzen, Soundhealing Hamburg, Mindblossom, SiS-Wirkungsbericht, Streunerhilfe Plau)?
+3. Betreuung: Die Uhr sagt „Zwischen dem Bekanntwerden einer Lücke … vergehen oft nur Stunden.“ Das stammt aus einer ungeprüften Recherche vom 20.10.2026; vor dem Bau Quelle prüfen oder Satz ändern.
+4. Schnittstellen: ERP ist auf der Seite genannt, aber durch kein Projekt belegt. Bleibt es als Angebot stehen?
+5. Gestaltung: Reichen die drei Arbeiten, oder kommt eine neuere dazu?
+
+## 6. Danach
+
+Je Szene schreibt ein Helfer das Drehbuch nach der Vorlage in `konzept/netz/DREHBUCH-NETZ.md` Abschnitt 5 (Aussage, Text je Halt, Modelle und Anordnung, Weg des Punktes, Tempo, Anschluss), parallel und ohne Browser. Clautz prüft den roten Faden, Erik liest einmal alles, dann Korrekturrunde, dann Bau Szene für Szene. Am Handy wird jede Szene zuerst gedacht.
