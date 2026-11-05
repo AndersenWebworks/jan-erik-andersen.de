@@ -28,7 +28,7 @@ Richtwert: drei bis vier Halte je Leistungsszene, Fahrten 1,5 bis 3 s, die ganze
 |---|---|---|---|---|
 | 0 | Eröffnung | Wer, was, für wen; Karte als Inhaltsverzeichnis | drei Mails | Podest, Tisch, Tablett, Monitor, Rechner (fertig) |
 | 1 | Neue Website | Von null bis live, aus einer Hand | Runden Group (11 zweisprachige Websites, aus Figma gebaut, zwei Jahre betreut; ohne Link), dazu Live-Projekte | Wand aus Geräten (`platzhalter.js`), zeigt Bildschirmfotos echter Live-Projekte |
-| 2 | Migration | Alte Seite zieht um, nichts geht verloren | **offen** (kein belegtes Projekt) | Röhrenmonitor zu Flachbildschirm, Blöcke wandern (`modernisierung.js`) + Karton zu Regal mit Paketen Produkt, Kunde, Bestellung (`shop.js`, zweite Hälfte) |
+| 2 | Migration | Alte Seite zieht um, nichts geht verloren | CASARO Textil (Sansibar-Heimtextilien): handgesetzter PDF-Katalog wird Onlinekatalog auf WooCommerce, ersetzt casarotex.de; Livegang Anfang Dezember 2026, bis dahin ohne Link (Erik, 05.11.2026) | Röhrenmonitor zu Flachbildschirm, Blöcke wandern (`modernisierung.js`) + Karton zu Regal mit Paketen Produkt, Kunde, Bestellung (`shop.js`, zweite Hälfte) |
 | 3 | Shops | Shops für Produkte, die in kein Standardformular passen | Gerwing (seit 2023, Neubau und Betreuung) | Pflaster, Palette, Händlerhallen, Lieferschein, Haus (`gerwing.js`) |
 | 4 | Schnittstellen | Systeme reden miteinander, eigenes Werkzeug, wo nichts passt | WBG Pooling für die Runden Group (Salesforce, Concludis, Sales Center) | Geräte, Adapter, Leporello, Portal, Drehteller (`schnittstellen.js`) |
 | 5 | Gestaltung | Entwurf und Umsetzung aus einer Hand | Take the Gloves Off (ehrenamtlich), NOVUM-Cover, Ausstellungsmotiv „100 Jahre Audi“ | Staffelei mit vier Tafeln, Fenster (`staffelei.js`) |
@@ -52,7 +52,7 @@ Verworfen: „Stärkste Belege zuerst“ (Gerwing und WBG vorn), weil es keine e
 
 ## 5. Offene Fakten (je eine Frage an Erik, nacheinander)
 
-1. Migration: Gibt es ein echtes Projekt (Umzug auf neues System, neuen Server oder von Shopify)? Ohne Beleg erzählt die Szene nur das Verfahren.
+1. Migration: **geklärt** (Erik, 05.11.2026): CASARO. Belegte Fakten aus dem Projektwiki `casarotex-produktkatalog/docs/wiki/`: Quelle war ein von Hand in einer alten InDesign-Datei gesetzter Katalog, 80 Seiten A5 (vorher Blätterkatalog, seit Januar 2026 nur PDF). Daraus rund 400 Artikel in rund 50 Produktfamilien mit Varianten, per Skript ausgelesen und in WooCommerce importiert. Unterwegs: falsche Artikelnummern im Druck (vom Nachbarprodukt übernommen, mit CASARO-Stammdaten berichtigt), unsichtbare weiße Ziffern als Abstandhalter, die Größen verfälschten, fehlende Artikel aus älteren Katalogen ergänzt. Neu: Filter nach Farbe, Größe, Design, Suche nach Artikelnummer, Händlerzugang mit Händlerpreisen, kein Warenkorb. Domain, Logo, Kontakt und PDF-Download bleiben. Genaue Zahlen schwanken je Stand, deshalb in der Szene nur gerundet.
 2. Neue Website: Runden Group als Hauptbeleg (Website heute ersetzt, ohne Link) und welche Live-Projekte auf die Gerätewand (Kandidaten laut Quellen: Bäckerei Behrens, Onkologie Laatzen, Soundhealing Hamburg, Mindblossom, SiS-Wirkungsbericht, Streunerhilfe Plau)?
 3. Betreuung: Die Uhr sagt „Zwischen dem Bekanntwerden einer Lücke … vergehen oft nur Stunden.“ Das stammt aus einer ungeprüften Recherche vom 20.10.2026; vor dem Bau Quelle prüfen oder Satz ändern.
 4. Schnittstellen: ERP ist auf der Seite genannt, aber durch kein Projekt belegt. Bleibt es als Angebot stehen?
