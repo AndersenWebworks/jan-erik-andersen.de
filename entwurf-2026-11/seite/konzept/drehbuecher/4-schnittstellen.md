@@ -74,7 +74,7 @@ Lage auf dem Ring: zwischen 3 Shops und 5 Gestaltung, Eintritt aus der Richtung 
 ## Offene Punkte
 
 - [offen] Gilt „habe ich umgesetzt“ für 360-Grad-Ansichten und Sales Center als Eriks Anteil am Teilprojekt? Die Tatsachen sind belegt (Projektseite), die Grenze des Anteils im Verbund nicht; Erik prüft Wortlaut von Halt 3.
-- [offen] Halt 4: „beruhte auf meiner eigenen WebDeck-Lösung“ stützt sich auf die Projektseite (Custom-Plugin, Basis des Sales Centers). Ob WebDeck in der Szene genannt werden soll oder nur „eigenes Werkzeug“, entscheidet Erik.
+- [entschieden] Halt 4: WebDeck ist ganz Eriks eigene Lösung; „beruhte auf meiner eigenen WebDeck-Lösung“ bleibt so (Erik, 05.11.2026).
 - [offen] Halt 2 ist ein Sinnbild (Zwischenstück), keine Tatsachenbehauptung zu einem Projekt. Erik entscheidet, ob der Satz bleibt oder die Szene dort ohne Text auskommt.
 - [offen] Schild „Warenwirtschaft“ am ERP-Gerät: reicht das, um keinen ERP-Beleg nahezulegen?
 - [offen] „2023 bis 2025“ im Seitenkopf: Der Fallback nennt es, die Zahl muss mit dem Werdegang übereinstimmen (Runden Group 2023 bis 2025).

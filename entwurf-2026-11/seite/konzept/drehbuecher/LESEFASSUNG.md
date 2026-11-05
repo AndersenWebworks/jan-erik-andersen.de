@@ -62,7 +62,8 @@ Name, drei Mails, Karte, wie gebaut (unverändert, hier nicht wiederholt).
 
 ## Was nur Erik entscheiden kann
 - ~~CASARO Textil namentlich und mit nachgebauter Katalogseite nennen? (Szene 2)~~ Entschieden: mit Namen (Erik, 05.11.2026).
-- WebDeck als „meine eigene“ Lösung bezeichnen, und wie groß ist dein Anteil bei WBG Pooling? (Szene 4)
+- ~~WebDeck als „meine eigene“ Lösung bezeichnen? (Szene 4)~~ Entschieden: ganz Eriks eigene Lösung, der Satz bleibt (Erik, 05.11.2026).
+- Wie groß ist dein Anteil bei WBG Pooling: gilt „habe ich umgesetzt“ für 360-Grad-Ansichten und Sales Center? (Szene 4)
 - Woodshed Studio und Dark Fortress namentlich als „betreut seit 2018“ nennen? (Szene 6)
 - Goodgame Studios und Deep Silver FISHLABS als QA-Stationen nennen? (Szene 7)
 - Englischniveau: nur „Englisch“, oder welches Niveau darf stehen? (Szene 7)
