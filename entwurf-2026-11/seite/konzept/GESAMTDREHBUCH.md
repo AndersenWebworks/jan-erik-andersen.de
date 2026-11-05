@@ -1,6 +1,6 @@
 # Gesamtdrehbuch: die Geschichte der ganzen Seite
 
-Stand 04.11.2026, Entwurf von Clautz zur Entscheidung durch Erik. Gebaut wird erst, wenn Bogen, Reihenfolge und je Szene das Drehbuch abgenommen sind. Grundlage: `docs/FASSUNG-2026-11.md` (Akquise-Grundlagen, Geschäftskonzept, Maßstab), `konzept/netz/DREHBUCH-NETZ.md`, `TEXTE-LEISTUNGEN.md`, Bestand und Faktenblatt vom 04.11.2026.
+Stand 05.11.2026. Bogen und Reihenfolge „Leben einer Website“ hat Erik am 05.11.2026 gewählt. Gebaut wird erst, wenn je Szene das Drehbuch abgenommen ist. Grundlage: `docs/FASSUNG-2026-11.md` (Akquise-Grundlagen, Geschäftskonzept, Maßstab), `konzept/netz/DREHBUCH-NETZ.md`, `TEXTE-LEISTUNGEN.md`, Bestand und Faktenblatt vom 04.11.2026.
 
 ## 1. Für wen und woran Erfolg gemessen wird
 
@@ -22,7 +22,7 @@ Jede Leistungsszene folgt demselben Takt:
 
 Richtwert: drei bis vier Halte je Leistungsszene, Fahrten 1,5 bis 3 s, die ganze Seite in 40 bis 50 Bildschirmhöhen.
 
-## 3. Reihenfolge (Vorschlag A, empfohlen: Leben einer Website)
+## 3. Reihenfolge (entschieden: Leben einer Website)
 
 | Nr. | Szene | Aufgabe in der Geschichte | Beleg | Vorhandenes Modell |
 |---|---|---|---|---|
@@ -39,9 +39,7 @@ Richtwert: drei bis vier Halte je Leistungsszene, Fahrten 1,5 bis 3 s, die ganze
 
 Die Mails auf dem Tablett zeigen schon in diese Richtung: Agentur (Shoplogik, Warenwirtschaft) → Shops und Schnittstellen; Unternehmen (alte Website, Google) → Migration und Betreuung; Team (remote auf Zeit) → Zusammenarbeit. Damit lassen sich später Einstiegslinks je Zielgruppe bauen.
 
-### Vorschlag B: stärkste Belege zuerst
-
-Shops (Gerwing) → Schnittstellen (WBG) → Neue Website (Runden) → Migration → Betreuung → Gestaltung → Werdegang → Zusammenarbeit → Kontakt. Vorteil: Wer nach zwei Szenen abspringt, hat die beiden stärksten Projekte gesehen. Nachteil: keine erzählte Reihenfolge, die Karte am Monitor müsste umsortiert werden.
+Verworfen: „Stärkste Belege zuerst“ (Gerwing und WBG vorn), weil es keine erzählte Reihenfolge ergibt und die Karte umsortiert werden müsste.
 
 ## 4. Was nicht doppelt kommt
 
