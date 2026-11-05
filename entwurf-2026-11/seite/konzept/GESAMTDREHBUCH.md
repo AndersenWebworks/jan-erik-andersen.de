@@ -27,7 +27,7 @@ Richtwert: drei bis vier Halte je Leistungsszene, Fahrten 1,5 bis 3 s, die ganze
 | Nr. | Szene | Aufgabe in der Geschichte | Beleg | Vorhandenes Modell |
 |---|---|---|---|---|
 | 0 | Eröffnung | Wer, was, für wen; Karte als Inhaltsverzeichnis | drei Mails | Podest, Tisch, Tablett, Monitor, Rechner (fertig) |
-| 1 | Neue Website | Von null bis live, aus einer Hand | Runden Group (11 zweisprachige Websites, aus Figma gebaut, zwei Jahre betreut; ohne Link), dazu Live-Projekte | Wand aus Geräten (`platzhalter.js`), zeigt Bildschirmfotos echter Live-Projekte |
+| 1 | Neue Website | Von null bis live, aus einer Hand | Nur Live-Projekte mit Link, die Erik allein gebaut hat (Erik, 05.11.2026); Auswahl offen. Runden erscheint nur bei Schnittstellen (WBG) und im Werdegang | Wand aus Geräten (`platzhalter.js`), zeigt Bildschirmfotos echter Live-Projekte |
 | 2 | Migration | Alte Seite zieht um, nichts geht verloren | CASARO Textil (Sansibar-Heimtextilien): handgesetzter PDF-Katalog wird Onlinekatalog auf WooCommerce, ersetzt casarotex.de; Livegang Anfang Dezember 2026, bis dahin ohne Link (Erik, 05.11.2026) | Röhrenmonitor zu Flachbildschirm, Blöcke wandern (`modernisierung.js`) + Karton zu Regal mit Paketen Produkt, Kunde, Bestellung (`shop.js`, zweite Hälfte) |
 | 3 | Shops | Shops für Produkte, die in kein Standardformular passen | Gerwing (seit 2023, Neubau und Betreuung) | Pflaster, Palette, Händlerhallen, Lieferschein, Haus (`gerwing.js`) |
 | 4 | Schnittstellen | Systeme reden miteinander, eigenes Werkzeug, wo nichts passt | WBG Pooling für die Runden Group (Salesforce, Concludis, Sales Center) | Geräte, Adapter, Leporello, Portal, Drehteller (`schnittstellen.js`) |
@@ -45,7 +45,7 @@ Verworfen: „Stärkste Belege zuerst“ (Gerwing und WBG vorn), weil es keine e
 
 - Leistungssätze stehen nur am Anfang ihrer Szene. Die Karte zeigt nur Namen und eine kurze zweite Zeile, das Tablett nur die Mails.
 - Gerwing erscheint als Beleg für Shops und als Betreuungsbeispiel in einem Satz, nicht als zweite Szene.
-- Die Runden Group erscheint bei Neue Website (Aufbau), bei Schnittstellen (WBG) und im Werdegang (Station). Jedes Mal ein anderer Aspekt, nie derselbe Satz.
+- Die Runden Group erscheint bei Schnittstellen (WBG) und im Werdegang (Station), jedes Mal mit einem anderen Aspekt, nie mit demselben Satz.
 - „Außerdem“ entfällt als eigene Szene; die Wand aus Geräten wird die Szene Neue Website.
 - „Wie ich arbeite“ und „Zusammenarbeit“ werden eine Szene.
 - Stimmen (Kundenzitate) bleiben gestrichen (Erik, 22.10.2026). Offen, ob eines der beiden Google-Zitate als einzelner Satz an einer Stelle stehen soll.
@@ -53,7 +53,7 @@ Verworfen: „Stärkste Belege zuerst“ (Gerwing und WBG vorn), weil es keine e
 ## 5. Offene Fakten (je eine Frage an Erik, nacheinander)
 
 1. Migration: **geklärt** (Erik, 05.11.2026): CASARO. Belegte Fakten aus dem Projektwiki `casarotex-produktkatalog/docs/wiki/`: Quelle war ein von Hand in einer alten InDesign-Datei gesetzter Katalog, 80 Seiten A5 (vorher Blätterkatalog, seit Januar 2026 nur PDF). Daraus rund 400 Artikel in rund 50 Produktfamilien mit Varianten, per Skript ausgelesen und in WooCommerce importiert. Unterwegs: falsche Artikelnummern im Druck (vom Nachbarprodukt übernommen, mit CASARO-Stammdaten berichtigt), unsichtbare weiße Ziffern als Abstandhalter, die Größen verfälschten, fehlende Artikel aus älteren Katalogen ergänzt. Neu: Filter nach Farbe, Größe, Design, Suche nach Artikelnummer, Händlerzugang mit Händlerpreisen, kein Warenkorb. Domain, Logo, Kontakt und PDF-Download bleiben. Genaue Zahlen schwanken je Stand, deshalb in der Szene nur gerundet.
-2. Neue Website: Runden Group als Hauptbeleg (Website heute ersetzt, ohne Link) und welche Live-Projekte auf die Gerätewand (Kandidaten laut Quellen: Bäckerei Behrens, Onkologie Laatzen, Soundhealing Hamburg, Mindblossom, SiS-Wirkungsbericht, Streunerhilfe Plau)?
+2. Neue Website: **entschieden** (Erik, 05.11.2026): keine Runden Group, nur Live-Projekte. Offen: welche Live-Projekte auf die Gerätewand (Kandidaten laut Quellen: Bäckerei Behrens, Onkologie Laatzen, Soundhealing Hamburg, Mindblossom, SiS-Wirkungsbericht, Streunerhilfe Plau)?
 3. Betreuung: Die Uhr sagt „Zwischen dem Bekanntwerden einer Lücke … vergehen oft nur Stunden.“ Das stammt aus einer ungeprüften Recherche vom 20.10.2026; vor dem Bau Quelle prüfen oder Satz ändern.
 4. Schnittstellen: ERP ist auf der Seite genannt, aber durch kein Projekt belegt. Bleibt es als Angebot stehen?
 5. Gestaltung: Reichen die drei Arbeiten, oder kommt eine neuere dazu?
