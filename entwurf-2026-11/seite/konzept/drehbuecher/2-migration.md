@@ -68,7 +68,7 @@ Eigene Gestaltung, nicht das verkleinerte Breitbild. Die Geräte stehen hinterei
 ## Offene Punkte
 
 1. **Livegang:** Erik nennt Anfang Dezember 2026, das Wiki (Stand 03.11.2026) nennt Montag, 23.11.2026. Im Text steht kein Datum und keine Aussage, dass der Katalog live ist; „ist als Nachfolger gebaut“ stimmt für beide Fälle. [offen] Nach dem Livegang Link und Wortlaut anpassen.
-2. **Freigabe CASARO:** Darf CASARO Textil namentlich und mit nachgebauter Katalogseite genannt werden? [offen]
+2. **Freigabe CASARO:** Entschieden (Erik, 05.11.2026): CASARO Textil steht mit Namen und nachgebauter Katalogseite in der Szene.
 3. **Vier Halte:** Der frühere Halt 4 „neu“ und Halt 5 „bleibt“ sind zu einem Halt zusammengelegt (Erik, 05.11.2026); er trägt vier Sätze mit rund 70 Wörtern. Am Handy beim Bau prüfen, ob der Text in sechs Zeilen passt, sonst Text auf Flachbildschirm und liegende Frontwand verteilen, ohne einen weiteren Halt. [offen]
 4. **Lage des Textes in Halt 1:** Druck auf dem Bogen oder auf der noch flachen Frontwand des Röhrenmonitors; beim Bau prüfen, welche Seite der Frontwand beim Flachlegen sichtbar ist.
 5. **Rundung:** „rund 400 Artikel in rund 50 Produktfamilien“; die genauen Zahlen schwanken je Stand und stehen deshalb nicht in der Szene.

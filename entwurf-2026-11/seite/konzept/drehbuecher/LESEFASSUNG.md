@@ -61,7 +61,7 @@ Name, drei Mails, Karte, wie gebaut (unverändert, hier nicht wiederholt).
 3. **Rückfahrt zum Namen, der Punkt schließt den Kreis:** (ohne Text)
 
 ## Was nur Erik entscheiden kann
-- CASARO Textil namentlich und mit nachgebauter Katalogseite nennen? (Szene 2)
+- ~~CASARO Textil namentlich und mit nachgebauter Katalogseite nennen? (Szene 2)~~ Entschieden: mit Namen (Erik, 05.11.2026).
 - WebDeck als „meine eigene“ Lösung bezeichnen, und wie groß ist dein Anteil bei WBG Pooling? (Szene 4)
 - Woodshed Studio und Dark Fortress namentlich als „betreut seit 2018“ nennen? (Szene 6)
 - Goodgame Studios und Deep Silver FISHLABS als QA-Stationen nennen? (Szene 7)
