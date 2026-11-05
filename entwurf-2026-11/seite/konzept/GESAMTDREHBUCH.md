@@ -39,6 +39,8 @@ Richtwert: drei bis vier Halte je Leistungsszene, Fahrten 1,5 bis 3 s, die ganze
 
 Die Mails auf dem Tablett zeigen schon in diese Richtung: Agentur (Shoplogik, Warenwirtschaft) → Shops und Schnittstellen; Unternehmen (alte Website, Google) → Migration und Betreuung; Team (remote auf Zeit) → Zusammenarbeit. Damit lassen sich später Einstiegslinks je Zielgruppe bauen.
 
+Hinweis: Die Karte am Monitor (Commit 6d02380) und `TEXTE-LEISTUNGEN.md` führen noch 5 Betreuung, 6 Gestaltung. Es gilt die Reihenfolge oben (Gestaltung vor Betreuung, damit die Betreuung das Leben der Website abschließt); die Karte wird beim nächsten Bau der Eröffnung umgestellt.
+
 Verworfen: „Stärkste Belege zuerst“ (Gerwing und WBG vorn), weil es keine erzählte Reihenfolge ergibt und die Karte umsortiert werden müsste.
 
 ## 4. Was nicht doppelt kommt
