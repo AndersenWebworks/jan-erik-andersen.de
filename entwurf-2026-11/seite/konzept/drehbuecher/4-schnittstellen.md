@@ -73,7 +73,7 @@ Lage auf dem Ring: zwischen 3 Shops und 5 Gestaltung, Eintritt aus der Richtung 
 
 ## Offene Punkte
 
-- [offen] Gilt „habe ich umgesetzt“ für 360-Grad-Ansichten und Sales Center als Eriks Anteil am Teilprojekt? Die Tatsachen sind belegt (Projektseite), die Grenze des Anteils im Verbund nicht; Erik prüft Wortlaut von Halt 3.
+- [entschieden] Halt 3: 360-Grad-Ansichten und Sales Center hat Erik beide selbst umgesetzt; „habe ich … umgesetzt“ bleibt so (Erik, 06.11.2026).
 - [entschieden] Halt 4: WebDeck ist ganz Eriks eigene Lösung; „beruhte auf meiner eigenen WebDeck-Lösung“ bleibt so (Erik, 05.11.2026).
 - [offen] Halt 2 ist ein Sinnbild (Zwischenstück), keine Tatsachenbehauptung zu einem Projekt. Erik entscheidet, ob der Satz bleibt oder die Szene dort ohne Text auskommt.
 - [offen] Schild „Warenwirtschaft“ am ERP-Gerät: reicht das, um keinen ERP-Beleg nahezulegen?
