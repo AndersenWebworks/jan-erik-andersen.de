@@ -63,3 +63,4 @@ Lage auf dem Ring: zwischen Szene 6 (Betreuung) und Szene 8 (Zusammenarbeit). Ob
 6. Entfall der Gerwing-Stufe und der drei Zeichen (Abschnitt 3) bitte bestätigen.
 7. Kundenstimmen bleiben gestrichen. Offen, ob ein Google-Zitat einmal als einzelner Satz an einer Stelle stehen soll (nicht in dieser Szene vorgesehen).
 8. **Englischniveau:** Der Text sagt nur „Englisch“ (vorher „verhandlungssicher“). An Erik: Welches Niveau darf stehen?
+9. ~~Goodgame Studios und Deep Silver FISHLABS als QA-Stationen in 7.2?~~ Entschieden: beide als QA, der Satz bleibt (Erik, 09.11.2026).
