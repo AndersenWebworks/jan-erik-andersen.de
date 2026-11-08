@@ -32,7 +32,7 @@ Richtwert: drei bis vier Halte je Leistungsszene, Fahrten 1,5 bis 3 s, die ganze
 | 3 | Shops | Shops für Produkte, die in kein Standardformular passen | Gerwing (seit 2023, Neubau und Betreuung) | Pflaster, Palette, Händlerhallen, Lieferschein, Haus (`gerwing.js`) |
 | 4 | Schnittstellen | Systeme reden miteinander, eigenes Werkzeug, wo nichts passt | WBG Pooling für die Runden Group (Salesforce, Concludis, Sales Center) | Geräte, Adapter, Leporello, Portal, Drehteller (`schnittstellen.js`) |
 | 5 | Gestaltung | Entwurf und Umsetzung aus einer Hand | Take the Gloves Off (ehrenamtlich), NOVUM-Cover, Ausstellungsmotiv „100 Jahre Audi“ | Staffelei mit vier Tafeln, Fenster (`staffelei.js`) |
-| 6 | Betreuung | Danach läuft es, weil jemand monatlich nachsieht | Gerwing seit 2023; Langzeitkunden seit 2018 (Woodshed Studio, Dark Fortress, laut April-Übersicht) | Bildschirm mit Update-Schild, Uhr, Kalender (`betreuung.js`) |
+| 6 | Betreuung | Danach läuft es, weil jemand monatlich nachsieht | Gerwing seit 2023; Langzeitkunden seit 2018 (Woodshed Studio, Dark Fortress; namentlich freigegeben, Erik, 08.11.2026) | Bildschirm mit Update-Schild, Uhr, Kalender (`betreuung.js`) |
 | 7 | Werdegang | Wer das macht: Erfahrung über Referenzen, nicht über Jahreszahlen | Stationen 2000 bis heute | Treppe mit acht Stufen, „Womit ich arbeite“ (`werdegang.js`) |
 | 8 | Zusammenarbeit | Wie man mit ihm arbeitet: Einstieg ins Projekt, Verstärkung im Team, Arbeitsweise | Tangram, Runden Group | Fließband mit Prüfrahmen + Projekttafel (`abschluss.js`, beide Teile zu einer Szene) |
 | 9 | Kontakt | Endstation, dann zurück zum Namen | Mail, Telefon, LinkedIn | Kontaktkarte (`abschluss.js`), Punkt läuft zum Podest |

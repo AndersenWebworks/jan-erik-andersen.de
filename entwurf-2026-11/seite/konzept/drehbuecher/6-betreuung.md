@@ -65,7 +65,7 @@ Lage: Station 6 in der Seitenreihenfolge (`GESAMTDREHBUCH.md` Abschnitt 3), Kame
 
 ## 8. Offene Punkte
 
-- [offen] Soll Woodshed Studio und Dark Fortress öffentlich genannt werden? Die Quellen bestätigen „Betreuung seit 2018“, beide Logos stehen schon auf `projekte/index.html`; Eriks Freigabe für die Szene steht aus.
+- [entschieden] Woodshed Studio und Dark Fortress werden namentlich mit „seit 2018“ genannt (Erik, 08.11.2026).
 - [offen] „regelmäßig“ oder „monatlich“ im Kalendersatz? Der Kalender blättert Monat für Monat, der Text sagt nur „regelmäßig“ (Reaktionszeiten und Intervall sind nicht belegt).
 - [offen] Ausgangssatz („Wenn Ihre Seite jemanden braucht, der sich kümmert, schreiben Sie mir.“) ist Vorschlag, Erik bestätigt Ton und Inhalt.
 - [offen] Doppelung: „laufen regelmäßig“ (Halt 1) und „laufend aktuell“ (Halt 3) liegen nah beieinander, Wortlaut des Leistungssatzes ist aber vorgegeben.
