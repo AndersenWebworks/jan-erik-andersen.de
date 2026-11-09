@@ -8,7 +8,7 @@ export const HALT_LADER = {
   // szene:neuewebsite Ende
 
   // szene:migration Anfang
-  // noch kein Rezept (werkzeug/haltepunkte/migration.mjs)
+  migration: () => import("./migration.js").then(m => m.default),
   // szene:migration Ende
 
   // szene:shops Anfang

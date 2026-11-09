@@ -33,8 +33,8 @@ const RAW = [
   // szene:neuewebsite Ende
 
   // szene:migration Anfang
-  // Platzhalter: die frühere Szene „Modernisierung“ (die zweite Hälfte von shop.js kommt beim Bau dieser Szene dazu). alias: alte Anker #s=modernisierung und #s=shop
-  { name: "migration", label: "Migration", short: "Migration", lade: "migration", alias: ["modernisierung", "shop"] },
+  // Modernisierung und Migration (migration.js, Haltepunkte haltepunkte/migration.js über register.js). alias: alte Anker #s=modernisierung und #s=shop
+  { name: "migration", label: "Modernisierung und Migration", short: "Migration", lade: "migration", alias: ["modernisierung", "shop"] },
   // szene:migration Ende
 
   // szene:shops Anfang

@@ -102,7 +102,10 @@ const SZENEN = {
   // szene:neuewebsite Ende
 
   // szene:migration Anfang
-  migration: alt("modernisierung"),
+  // Haltepunkte (haltepunkte/migration.js): len ist die Szenenlänge (letzter Halt t 485, danach rund 95 vh auf der Schiene zum Ausgang). R und door so, dass der Eingang dicht vor dem
+  // Leistungssatz liegt (der Punkt steht beim Halt „satz“ dort) und die Gassen des Tron-Weges (migration.js, WEG) links bzw. rechts an allen Teilen vorbeiführen; kein Faden, keine Stationen.
+  // R gilt für beide Formate (Lage der Inseln); im Breitbild ist der Inhalt kleiner, die Insel sitzt dort um ctr nach hinten verschoben.
+  migration: { len: { d: 580, n: 580 }, R: 15, ctr: { d: [0, -4.2], n: [0, -.9] }, door: { d: [-5.4, 9.2], n: [0, 4.4] } },
   // szene:migration Ende
 
   // szene:shops Anfang
