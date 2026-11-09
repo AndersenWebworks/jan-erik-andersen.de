@@ -124,7 +124,7 @@ export default function (K) {
   ] : [
     { x0: -4.6, x1: -.6, z: 4.2, h: .72, lean: .2, auf: bAlt(.3), d: (BZ.alt - BZ.satz) * .12, ab: b3(.02), texte: [{ zeilen: T.alt.zeilen.d, e: .09 }] },
     // trägt nacheinander die Texte der Halte mit und neu (Schlusstext mit dem Link)
-    { x0: 2.3, x1: 7.1, z: 4.2, h: 1.5, lean: .75, auf: b3(.25), d: (BZ.mit - BZ.alt) * .08, ab: null, texte: [{ zeilen: T.mit.zeilen.d, e: .14, aus: bNeu(.02) }, { zeilen: T.neu.zeilen.d, e: .14, an: bNeu(.88), link: true }] }
+    { x0: 2.3, x1: 7.1, z: 4.2, h: 1.5, lean: .75, auf: b3(.25), d: (BZ.mit - BZ.alt) * .08, ab: null, texte: [{ zeilen: T.mit.zeilen.d, e: .14, aus: bNeu(.02) }, { zeilen: T.neu.zeilen.d, e: .13, an: bNeu(.88), link: true }] }
   ];
   F.part("pulte", .02, .04);
   // Link „schreiben Sie mir“: roter Unterstrich und unsichtbare Trefferfläche über genau diesen Worten (Lage aus der gemessenen Zeile; der Druck ist linksbündig).
