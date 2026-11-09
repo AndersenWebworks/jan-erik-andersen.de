@@ -96,8 +96,6 @@ export default function (K) {
     aufsetzen: pr => auf(bd, pr.mesh, G.X(S.x + S.W / 2), G.Y(S.y + S.H / 2), .006) });
   const wege = bildschirm(K, { name: "kontakt-wege", W: W.W, H: W.H, w: W.W * k, h: W.H * k, layout: z => layout("wege", z, f), zustand: wegeZ, sicht, aktiv: wegeAktiv, klippen: false,
     aufsetzen: pr => auf(leaf, pr.mesh, G.X(W.x + W.W / 2), G.Y(W.y + W.H / 2), .006) });
-  // LinkedIn öffnet wie im Kontaktblatt in einem neuen Fenster (bildschirm.js kennt kein target): an den eigenen Links der Fläche nachtragen
-  K.post(() => { for (const a of wege.el.querySelectorAll("a[href^='http']")) if (a.target !== "_blank") { a.target = "_blank"; a.rel = "noopener"; } });
   if (typeof window !== "undefined") window.__kontakt = { satz, wege, KE, xPc, yP };            // Prüfhilfe
 
   // ---------- Konstruktionsphase: Gerüst der Tafel vor dem Aufstehen, Bleistiftspur (Flächen mit Text nur Eckmarken) ----------

@@ -39,9 +39,11 @@ for (const m of ["d", "n"]) {
   out[m] = { rand: R.rand[m], stops: [], fahrten: F };
   if (R[m].erscheint) out[m].erscheint = R[m].erscheint;              // ohne Angabe ist der Punkt schon da (Übernahme von der Vorgängerszene)
   R[m].stops.forEach((s, j) => {
-    const prev = j ? R[m].stops[j - 1].t : 0, fa = j ? F[j - 1].sek : 0, an = j ? prev + (s.t - prev) * fa / Math.max(1e-6, fa + s.ereignis) : s.t;
+    const prev = j ? R[m].stops[j - 1].t : 0, fa = j ? F[j - 1].sek : 0, an = j ? prev + (s.t - prev) * fa / Math.max(1e-6, fa + s.ereignis) : (s.ereignis > 0 && s.anT !== undefined ? s.anT : s.t);       // erster Halt mit Ereignis: anT = Szenenweg (vh), an dem es beginnt
     const o = { name: s.name, an: { t: +an.toFixed(2) }, ruhe: { t: s.t }, ereignis: s.ereignis, punkt: s.punkt, b: s.b, mit: 0, motiv: s.motiv };
     if (s.rand !== undefined) o.rand = s.rand;
+    if (j === 0 && s.bVor !== undefined) o.bVor = s.bVor;                 // erster Halt mit Ereignis: Bauzustand zu Beginn des Ereignisses (kern.js, haltTimeline)
+    if (j === 0 && s.ereignis > 0 && !(an < s.t)) fehler(m + ": erster Haltepunkt " + s.name + " hat ein Ereignis (" + s.ereignis + " s), aber anT liegt nicht vor t (" + s.t + ")");
     if (s.E.legacy !== undefined) o.E = { legacy: s.E.legacy };
     else if (s.E.schiene) o.E = { schiene: s.E.schiene };
     else {

@@ -410,7 +410,7 @@ export function seite(renderer, SEQ, opt = {}) {
       F, R, THREE, V, COL, PI, Q, EPS, sm, mech, win, clamp, narrow,
       anim: fn => anims.push(fn), add, paperMaterial, edgeMaterial, camera,
       // nach jedem gezeichneten Zustand (Matrizen aktuell): HTML über Bildschirmen (bildschirm.js); Leinwand des Renderers für deren Lage
-      post: fn => (I.posts || (I.posts = [])).push(fn), canvas: renderer.domElement, renderer,
+      post: fn => (I.posts || (I.posts = [])).push(fn), canvas: renderer.domElement, renderer, ruhe: () => !MAG.moving,       // ruhe: Kamera steht (Haltepunkt, keine Fahrt); Hochladen und Nachzeichnen gehören dorthin (Grundsatz 10)
       print: mkPrint, decal: mkDecal,
       // Klickbarer Druck (Raycast auf die Fläche des Drucks): Kontaktwege bleiben echte Links, zusätzlich als HTML-Links im Dokument
       link(pr, href) { links3.push({ pr, href, I }); return pr; },
@@ -486,7 +486,13 @@ export function seite(renderer, SEQ, opt = {}) {
       }
     });
     buildScale = I.idx === 0 && START_FULL ? 1 : SMALL; I.lodSmall = buildScale < 1;
-    const def = cfg.mod(K, cfg.modOpt);
+    // Das Modul darf ein Generator sein (function*): an jedem yield gibt der Aufbau ab und baut in einem späteren Häppchen weiter (Grundsatz 3, SZENENBAU 8). I.modMs = Rechenzeit des Moduls, I.modMax = längster Schritt
+    let def; I.modMs = 0; I.modMax = 0;
+    { const t0 = performance.now(); def = cfg.mod(K, cfg.modOpt); const d = performance.now() - t0; I.modMs = d; I.modMax = d; }
+    if (def && typeof def.next === "function" && typeof def[Symbol.iterator] === "function") {
+      const g = def; def = undefined;
+      for (;;) { const t0 = performance.now(), r = g.next(), d = performance.now() - t0; I.modMs += d; if (d > I.modMax) I.modMax = d; if (r.done) { def = r.value; break; } yield r.value || "modul"; }
+    }
     buildScale = 1;
     yield "fertig";
     const M = F.finish();
@@ -1277,11 +1283,11 @@ export function seite(renderer, SEQ, opt = {}) {
   // (b läuft, s steht). Die Uhr der Haltepunkte (MAG) liest t daraus; #magnet=aus liest t direkt aus dem Scrollweg. Felder wie timeline(), damit Schiene und Prüfhilfen weiter laufen.
   function haltTimeline(I) {
     const D = I.cfg.halt[narrow ? "n" : "d"], R = I.route, T = I.cfg.len[narrow ? "n" : "d"], mk = R.marken;
-    const S = D.stops.map(o => ({ name: o.name, an: o.an.t, ru: o.ruhe.t, s: typeof o.punkt === "number" ? o.punkt : (mk[o.punkt] !== undefined ? mk[o.punkt] : 0), b: o.b !== undefined ? o.b : 0, ev: o.ereignis }));
+    const S = D.stops.map(o => ({ name: o.name, an: o.an.t, ru: o.ruhe.t, s: typeof o.punkt === "number" ? o.punkt : (mk[o.punkt] !== undefined ? mk[o.punkt] : 0), b: o.b !== undefined ? o.b : 0, bv: o.bVor, ev: o.ereignis }));
     if (D.stops.some(o => typeof o.punkt === "string" && mk[o.punkt] === undefined)) console.error("Haltepunkte: unbekannte Marke", D.stops.filter(o => mk[o.punkt] === undefined).map(o => o.punkt));
     const last = S.length - 1, sEnd = R.len;
     // Fahrt mit Aufbau (04.11.2026, Erik: kein Halt nach dem Tischaufbau): fahrten[j - 1].aufbau = [x0, x1] legt den Bauzustand von b(j - 1) nach b(j) in die Fahrt (Uhr x der Fahrt, wie `kamera`), das
-    // Ereignis des Haltepunkts j baut dann nichts mehr; fahrten[j - 1].lauf = x läuft der Punkt erst ab Uhr x los (er wartet, bis der Tisch steht). x ist die Uhr, t = ru + (an − ru) · haltEase(x): die Umkehrung aus einer Tabelle.
+    // Ereignis des Haltepunkts j baut dann nichts mehr (mit drittem Wert [x0, x1, bZiel]: die Fahrt baut nur bis bZiel, das Ereignis von bZiel bis b(j)); fahrten[j - 1].lauf = x läuft der Punkt erst ab Uhr x los (er wartet, bis der Tisch steht). x ist die Uhr, t = ru + (an − ru) · haltEase(x): die Umkehrung aus einer Tabelle.
     const FAH = D.fahrten || [], WT = new Float64Array(257); for (let i = 0; i <= 256; i++) WT[i] = haltEase(i / 256);
     const xOfW = w => { if (w <= 0) return 0; if (w >= 1) return 1; let a = 0, b = 256; while (b - a > 1) { const m = (a + b) >> 1; if (WT[m] <= w) a = m; else b = m; } return (a + (w - WT[a]) / Math.max(1e-12, WT[b] - WT[a])) / 256; };
     const sAt = t => {
@@ -1297,22 +1303,22 @@ export function seite(renderer, SEQ, opt = {}) {
       return S[last].s + (sEnd - S[last].s) * clamp((t - S[last].ru) / Math.max(1e-6, T - S[last].ru), 0, 1);
     };
     const bAt = t => {
-      if (t <= S[0].an) return S[0].b;
-      if (t <= S[0].ru) return S[0].b;
+      if (t <= S[0].an) return S[0].bv !== undefined ? S[0].bv : S[0].b;
+      if (t <= S[0].ru) return S[0].bv !== undefined ? S[0].bv + (S[0].b - S[0].bv) * clamp((t - S[0].an) / Math.max(1e-6, S[0].ru - S[0].an), 0, 1) : S[0].b;       // erster Halt mit Ereignis (bVor: Bauzustand zu Beginn)
       for (let j = 1; j <= last; j++) {
         const au = FAH[j - 1] && FAH[j - 1].aufbau;
         if (t <= S[j].an) {
           if (!au) return S[j - 1].b;
           const x = xOfW(clamp((t - S[j - 1].ru) / Math.max(1e-6, S[j].an - S[j - 1].ru), 0, 1));
-          return S[j - 1].b + (S[j].b - S[j - 1].b) * clamp((x - au[0]) / Math.max(1e-6, au[1] - au[0]), 0, 1);
+          return S[j - 1].b + ((au[2] !== undefined ? au[2] : S[j].b) - S[j - 1].b) * clamp((x - au[0]) / Math.max(1e-6, au[1] - au[0]), 0, 1);       // au[2]: Zwischenziel, den Rest baut das Ereignis des Haltepunkts
         }
-        if (t <= S[j].ru) return au ? S[j].b : S[j - 1].b + (S[j].b - S[j - 1].b) * clamp((t - S[j].an) / Math.max(1e-6, S[j].ru - S[j].an), 0, 1);
+        if (t <= S[j].ru) return au ? (au[2] !== undefined ? au[2] + (S[j].b - au[2]) * clamp((t - S[j].an) / Math.max(1e-6, S[j].ru - S[j].an), 0, 1) : S[j].b) : S[j - 1].b + (S[j].b - S[j - 1].b) * clamp((t - S[j].an) / Math.max(1e-6, S[j].ru - S[j].an), 0, 1);
       }
       return S[last].b;
     };
     // Haltepunkt und Fortschritt zu t: { j, name, e (Ereignis 0 … 1, null in der Fahrt), x (Fahrt 0 … 1 von j - 1 nach j, null im Ereignis) }
     const evAt = t => {
-      if (t <= S[0].ru) return { j: 0, name: S[0].name, e: 1, x: null };
+      if (t <= S[0].ru) return { j: 0, name: S[0].name, e: S[0].ru > S[0].an ? clamp((t - S[0].an) / (S[0].ru - S[0].an), 0, 1) : 1, x: null };       // erster Halt mit Ereignis: von an bis ru
       for (let j = 1; j <= last; j++) {
         if (t <= S[j].an) return { j, name: S[j].name, e: null, x: clamp((t - S[j - 1].ru) / Math.max(1e-6, S[j].an - S[j - 1].ru), 0, 1) };
         if (t <= S[j].ru) return { j, name: S[j].name, e: clamp((t - S[j].an) / Math.max(1e-6, S[j].ru - S[j].an), 0, 1), x: null };
@@ -1332,7 +1338,7 @@ export function seite(renderer, SEQ, opt = {}) {
     const hz = { stops: S, evAt, T };
     const an = [{ kind: "text", ki: 1, stop: (I.def.stops || [])[1], s: 0, h0: S[last].ru, h1: S[last].ru, hold: 0, b: S[last].b }];
     return { lenNeed: T, T, Tpre: 0, preAn: null, tDot0: tA0, tVis: tA0, tBase0: 0, sRef: 0, V0: DOT_V, an, zones: [], halt: true, hz, sAt, bAt, dotK, puls, evAt,
-      tOfS: s => { for (let t = 0; t <= T; t += .5) if (sAt(t) >= s - 1e-6) return t; return T; }, bIn: S[0].b, bEnd: S[last].b };
+      tOfS: s => { for (let t = 0; t <= T; t += .5) if (sAt(t) >= s - 1e-6) return t; return T; }, bIn: S[0].bv !== undefined ? S[0].bv : S[0].b, bEnd: S[last].b };
   }
   // Zeitplan der Szene (vh ab Szenenanfang): Lage des Punktes (sAt), Bauzustand (bAt), Lesestellen und Ansichten mit Haltefenster (an)
   function timeline(I) {
@@ -2269,7 +2275,7 @@ export function seite(renderer, SEQ, opt = {}) {
     };
     const N = D.stops.length, an = [], ru = [];
     for (let j = 0; j < N; j++) { let a = res(D.stops[j].an), r = res(D.stops[j].ruhe); if (j) a = Math.max(a, ru[j - 1]); r = Math.max(r, a); an.push(a); ru.push(r); }
-    const C = [0]; for (let j = 0; j < N - 1; j++) C.push(C[j] + D.fahrten[j].sek + D.stops[j + 1].ereignis);
+    const C = [D.stops[0].ereignis > 0 ? D.stops[0].ereignis : 0]; for (let j = 0; j < N - 1; j++) C.push(C[j] + D.fahrten[j].sek + D.stops[j + 1].ereignis);
     // Szenenlänge: das Rezept kennt sie nicht, sie steht in stationen.js (cfg.len); der letzte Haltepunkt muss darin liegen (werkzeug/haltepunkte-bauen.mjs und haltepunkte-pruefen.mjs melden es ebenfalls)
     if (N && ru[N - 1] > tl.T + 1e-6) console.error("Haltepunkte " + I.name + ": letzter Haltepunkt (t " + ru[N - 1] + ") liegt hinter der Szenenlänge " + tl.T + " (stationen.js, len)");
     return I.mh = { I, key, D, N, an, ru, C, v0: I.body.v0, cache: [] };
@@ -2278,6 +2284,8 @@ export function seite(renderer, SEQ, opt = {}) {
   function haltSzene(st) { const I = INST[st.i]; return I && st.kind === "b" && I.cfg.halt ? haltSetup(I) : null; }
   // Zustand der Uhr: Szenenweg t, Abschnitt j (von Haltepunkt j zu j + 1), Mischung w der Stellungen (0 = j, 1 = j + 1), in der Fahrt?
   function haltAt(H, c) {
+    // erster Halt mit Ereignis (stops[0].ereignis > 0): die Uhr beginnt bei 0 im Ereignis des ersten Haltepunkts (an … ru), Ruhe ab C[0]
+    if (c < H.C[0] - 1e-9) { const y = clamp(c / H.C[0], 0, 1), ye = y + .35 * (sm(y) - y); return { j: 0, t: H.an[0] + (H.ru[0] - H.an[0]) * ye, w: 0, x: 0, fahrt: false }; }
     let j = 0; while (j < H.N - 2 && c > H.C[j + 1]) j++;
     const TA = H.D.fahrten[j].sek, TB = H.D.stops[j + 1].ereignis, u = c - H.C[j];
     if (u <= TA || TB <= 0) { const x = clamp(u / Math.max(1e-6, TA), 0, 1), e = haltEase(x); return { j, t: H.ru[j] + (H.an[j + 1] - H.ru[j]) * e, w: e, x, fahrt: true }; }

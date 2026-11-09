@@ -14,7 +14,11 @@ const args = process.argv.slice(2), flag = n => args.includes(n), opt = (n, d) =
 const pos = args.filter((a, i) => !a.startsWith("--") && args[i - 1] !== "--tag" && args[i - 1] !== "--modus");
 const MODI = opt("--modus", "dn").split("");
 const BEATDIR = path.join(SEITE, "werkzeug/beats"), tag = opt("--tag", "nachher");
-const namen = (pos[0] && pos[0] !== "alle") ? pos[0].split(",") : fs.readdirSync(BEATDIR).filter(f => f.endsWith(".mjs")).map(f => f.replace(/\.mjs$/, ""));
+// Szenen mit von Hand gepflegter kamera/<szene>.js (Haltepunkte, Rezept unter werkzeug/haltepunkte/): hier nie erzeugen, sonst würde die Handarbeit überschrieben (kamera/<szene>.js und ihr Eintrag in kamera/routen.js)
+const VON_HAND = new Set(["gestaltung", "betreuung", "schnittstellen", "werdegang", "neuewebsite", "shops", "zusammenarbeit", "kontakt"]);
+const alleNamen = (pos[0] && pos[0] !== "alle") ? pos[0].split(",") : fs.readdirSync(BEATDIR).filter(f => f.endsWith(".mjs")).map(f => f.replace(/\.mjs$/, ""));
+const namen = alleNamen.filter(n => !VON_HAND.has(n));
+for (const n of alleNamen) if (VON_HAND.has(n)) console.log(`Szene ${n} ausgelassen: Kamera von Hand gepflegt (Haltepunkte, werkzeug/haltepunkte/${n}.mjs)`);
 const beatsVon = {};
 for (const n of namen) beatsVon[n] = (await import(pathToFileURL(path.join(BEATDIR, n + ".mjs")).href + "?t=" + Date.now())).default;
 

@@ -73,6 +73,6 @@ export function schirmLayout(z, p, f, label) {
   return [
     { t: "r", x: 0, y: 0, w: W, h: H, f: PAPIER },
     { t: "i", x: 0, y: 0, w: W, h: H, src: p.bild, o: +z.foto.toFixed(3) },          // immer in der Liste (feste Reihenfolge der Knoten in bildschirm.js), unsichtbar bis zur Ankunft
-    { t: "a", x: 0, y: 0, w: W, h: H, href: p.url, label }
+    { t: "a", x: 0, y: 0, w: W, h: H, href: p.url, target: "_blank", rel: "noopener", label }
   ];
 }

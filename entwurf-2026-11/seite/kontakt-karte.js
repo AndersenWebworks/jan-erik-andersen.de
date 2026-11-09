@@ -37,7 +37,7 @@ export function layout(name, z = {}, f = "d") {
     const p = Math.max(0, Math.min(1, lnk[r.i] || 0));
     if (p > 0) els.push({ t: "r", x: Z.wertX, y: yW + 5, w: ww * p, h: 1.6, f: ROT });
     // Link: die ganze Zeile (Art und Wert), Höhe der Zeile; nur im HTML (unsichtbare Trefferfläche, Fokusrahmen per CSS aus bildschirm.js)
-    links.push({ t: "a", x: Z.x0 - 8, y: r.top + 2, w: Z.x1 - Z.x0 + 16, h: Z.h - 3, href: r.href, label: `${r.art}: ${r.wert}` });
+    links.push({ t: "a", x: Z.x0 - 8, y: r.top + 2, w: Z.x1 - Z.x0 + 16, h: Z.h - 3, href: r.href, ...(/^https?:/.test(r.href) ? { target: "_blank", rel: "noopener" } : {}), label: `${r.art}: ${r.wert}` });
   }
   return [...els, ...links];
 }
