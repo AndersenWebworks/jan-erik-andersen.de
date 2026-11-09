@@ -1,70 +1,27 @@
-// Kamera-Stützstellen Szene „gestaltung“ (Szenenzeit u: 0 = Szenenanfang, 1 = Szenenende, negativ = Anlauf im Flug davor).
-// Die Kamera fährt eine vorab festgelegte, stetige Bahn: Ort (c) und Blickziel (t) laufen als glatte Kurve durch diese Stützstellen,
-// beide RELATIV ZUM PUNKT (rote Spitze des Fadens) in der Blickrichtung der Szene: [rechts, hoch, zurück] bzw. [rechts, hoch, voraus] in Welteinheiten.
-// Der Punkt führt immer: bleibt eine Stellung stehen (mehrere gleiche Werte), schwimmt die Kamera mit dem Punkt mit, sie hält nie an.
-// l = 1 markiert eine Lesestelle (Text steht ganz im Bild). Eine Zahl ändern = Kamera an dieser Stelle anders stellen, kein Codeumbau.
-// d = Breitbild (1440 x 900), n = hochkant (390 x 844).
-// ERZEUGT von werkzeug/kamera-bauen.mjs aus werkzeug/beats/gestaltung.mjs: die Lesestellen-Stützstellen (l = 1) entstehen aus den Beats, Handänderungen dort gehen beim nächsten Lauf verloren.
+// Kamera-Stützstellen Szene „gestaltung“ (Szenenzeit u: 0 = Szenenanfang, 1 = Szenenende, negativ = Anlauf im Flug davor), beide RELATIV ZUM PUNKT in der Blickrichtung der Szene:
+// c = [rechts, hoch, zurück], t = [rechts, hoch, voraus] in Welteinheiten. d = Breitbild (1440 x 900), n = hochkant (390 x 844).
+// Seit dem Umbau auf Haltepunkte (09.11.2026, werkzeug/haltepunkte/gestaltung.mjs) setzen die Haltepunkte die Kamera in der Szene. Die Schiene zählt nur noch an den Rändern:
+// beim Eintritt (Halt „eingang“, t 0: hinter dem Punkt, Breitbild mit dem Blick nach rechts auf Überschrift, Plan und Gerüst der Staffelei) und am Ausgang (Halt „ausgang“, u .923 = t 600 von 650: erhöht hinter dem Punkt, wie am Ausgang der Eröffnung),
+// (Paare gleicher Stützstellen mit l = 1 bei u 0/.02 und .923/.96: gebundene Fenster der Schiene, sonst glättet die Ausgleichskurve die Stellung weg), danach wieder die Verfolgung in den Flug zur nächsten Szene. Von Hand gepflegt (nicht mehr aus werkzeug/beats/gestaltung.mjs erzeugt).
 export default {
   d: [
     { u: -0.0967, c: [1.83, 0.83, 4.22], t: [-3.52, 0.23, 8.28] },
     { u: -0.0522, c: [1.35, 0.88, 4.44], t: [-2.53, 0.26, 8.48] },
-    { u: 0.0301, c: [6.25, 3.88, 5.61], t: [6.25, 2.26, 5.91], l: 1, h: 1, o: 1 },
-    { u: 0.0385, c: [6.15, 3.88, 6.68], t: [6.15, 2.26, 4.84], l: 1, h: 1, o: 1 },
-    { u: 0.0468, c: [5.92, 3.88, 7.69], t: [5.92, 2.26, 3.83], l: 1, h: 1, o: 1 },
-    { u: 0.0552, c: [5.53, 3.88, 8.6], t: [5.53, 2.26, 2.92], l: 1, h: 1, o: 1 },
-    { u: 0.0635, c: [4.98, 3.88, 9.37], t: [4.98, 2.26, 2.15], l: 1, h: 1, o: 1 },
-    { u: 0.0718, c: [4.33, 3.88, 9.98], t: [4.33, 2.26, 1.54], l: 1, h: 1, o: 1 },
-    { u: 0.0802, c: [3.65, 3.76, 10.43], t: [3.65, 2.14, 1.09], l: 1, h: 1, o: 1 },
-    { u: 0.0885, c: [3.1, 3.27, 10.67], t: [3.1, 1.65, 0.85], l: 1, h: 1, o: 1 },
-    { u: 0.0969, c: [2.65, 2.74, 10.82], t: [2.65, 1.12, 0.7], l: 1, h: 1, o: 1 },
-    { u: 0.1052, c: [2.22, 2.27, 10.92], t: [2.22, 0.65, 0.6], l: 1, h: 1, o: 1 },
-    { u: 0.1136, c: [1.74, 1.98, 10.99], t: [1.74, 0.36, 0.53], l: 1, h: 1, o: 1 },
-    { u: 0.1219, c: [1.25, 1.94, 11.01], t: [1.25, 0.32, 0.51], l: 1, h: 1, o: 1 },
-    { u: 0.1303, c: [0.83, 1.94, 11], t: [0.83, 0.32, 0.52], l: 1, h: 1, o: 1 },
-    { u: 0.1386, c: [0.5, 1.94, 10.97], t: [0.5, 0.32, 0.55], l: 1, h: 1, o: 1 },
-    { u: 0.1469, c: [0.26, 1.94, 10.94], t: [0.26, 0.32, 0.58], l: 1, h: 1, o: 1 },
-    { u: 0.1553, c: [0.11, 1.94, 10.93], t: [0.11, 0.32, 0.59], l: 1, h: 1, o: 1 },
-    { u: 0.1636, c: [0.06, 1.94, 10.92], t: [0.06, 0.32, 0.6], l: 1, h: 1 },
-    { u: 0.3091, c: [0.06, 1.94, 10.92], t: [0.06, 0.32, 0.6], l: 1, h: 1 },
-    { u: 0.3231, c: [0.06, 1.94, 10.92], t: [0.06, 0.32, 0.6], l: 1 },
-    { u: 0.4727, c: [0.06, 1.94, 10.92], t: [0.06, 0.32, 0.6], l: 1 },
-    { u: 0.4867, c: [0.06, 1.94, 10.92], t: [0.06, 0.32, 0.6], l: 1 },
-    { u: 0.6364, c: [0.06, 1.94, 10.92], t: [0.06, 0.32, 0.6], l: 1 },
-    { u: 0.6504, c: [0.06, 1.94, 10.92], t: [0.06, 0.32, 0.6], l: 1 },
-    { u: 0.8, c: [0.06, 1.94, 10.92], t: [0.06, 0.32, 0.6], l: 1 },
-    { u: 0.8786, c: [-0.6, 1.94, 10.82], t: [-0.6, 0.33, 0.65], l: 1, h: 4 },
-    { u: 0.9222, c: [-0.6, 1.94, 10.82], t: [-0.6, 0.33, 0.65], l: 1, h: 4 },
-    { u: 1, c: [0.56, 0.83, 4.55], t: [-1.1, 0.23, 8.95] }
+    { u: 0, c: [0.5, 2.2, 5.6], t: [3.5, 0.1, 9.5], l: 1 },
+    { u: 0.02, c: [0.5, 2.2, 5.6], t: [3.5, 0.1, 9.5], l: 1 },
+    { u: 0.5, c: [0.4, 2.2, 5.6], t: [-1.4, 0.5, 5.2] },
+    { u: 0.9231, c: [-1.43, 3.49, 6.64], t: [-1.44, 0.7, 2.61], l: 1 },
+    { u: 0.96, c: [-1.43, 3.49, 6.64], t: [-1.44, 0.7, 2.61], l: 1 },
+    { u: 1, c: [0.37, 0.94, 4.68], t: [-1.27, 0.26, 8.65] }
   ],
   n: [
     { u: -0.1039, c: [2.11, 0.98, 5.19], t: [-4.1, 0.23, 10.2] },
     { u: -0.0571, c: [1.6, 1.03, 5.4], t: [-3.03, 0.27, 10.39] },
-    { u: 0.0301, c: [6.28, 3.64, 3.4], t: [6.28, 2.28, 6.26], l: 1, h: 1, o: 1 },
-    { u: 0.0385, c: [6.2, 3.64, 4.47], t: [6.2, 2.28, 5.19], l: 1, h: 1, o: 1 },
-    { u: 0.0468, c: [6.03, 3.64, 5.49], t: [6.03, 2.28, 4.17], l: 1, h: 1, o: 1 },
-    { u: 0.0552, c: [5.68, 3.64, 6.43], t: [5.68, 2.28, 3.23], l: 1, h: 1, o: 1 },
-    { u: 0.0635, c: [5.16, 3.64, 7.24], t: [5.16, 2.28, 2.42], l: 1, h: 1, o: 1 },
-    { u: 0.0718, c: [4.52, 3.64, 7.9], t: [4.52, 2.28, 1.76], l: 1, h: 1, o: 1 },
-    { u: 0.0802, c: [3.82, 3.61, 8.4], t: [3.82, 2.25, 1.26], l: 1, h: 1, o: 1 },
-    { u: 0.0885, c: [3.23, 3.16, 8.7], t: [3.23, 1.8, 0.96], l: 1, h: 1, o: 1 },
-    { u: 0.0969, c: [2.75, 2.61, 8.88], t: [2.75, 1.25, 0.78], l: 1, h: 1, o: 1 },
-    { u: 0.1052, c: [2.3, 2.11, 9], t: [2.3, 0.75, 0.66], l: 1, h: 1, o: 1 },
-    { u: 0.1136, c: [1.82, 1.77, 9.07], t: [1.82, 0.41, 0.59], l: 1, h: 1, o: 1 },
-    { u: 0.1219, c: [1.3, 1.7, 9.1], t: [1.3, 0.34, 0.56], l: 1, h: 1, o: 1 },
-    { u: 0.1303, c: [0.85, 1.7, 9.09], t: [0.85, 0.34, 0.57], l: 1, h: 1, o: 1 },
-    { u: 0.1386, c: [0.5, 1.7, 9.06], t: [0.5, 0.34, 0.6], l: 1, h: 1, o: 1 },
-    { u: 0.1469, c: [0.24, 1.7, 9.04], t: [0.24, 0.34, 0.62], l: 1, h: 1, o: 1 },
-    { u: 0.1553, c: [0.07, 1.7, 9.02], t: [0.07, 0.34, 0.64], l: 1, h: 1, o: 1 },
-    { u: 0.1636, c: [0.02, 1.7, 9.01], t: [0.02, 0.34, 0.65], l: 1, h: 1 },
-    { u: 0.3091, c: [0.02, 1.7, 9.01], t: [0.02, 0.34, 0.65], l: 1, h: 1 },
-    { u: 0.3231, c: [0.02, 1.7, 9.01], t: [0.02, 0.34, 0.65], l: 1 },
-    { u: 0.4727, c: [0.02, 1.7, 9.01], t: [0.02, 0.34, 0.65], l: 1 },
-    { u: 0.4867, c: [0.02, 1.7, 9.01], t: [0.02, 0.34, 0.65], l: 1 },
-    { u: 0.6364, c: [0.02, 1.7, 9.01], t: [0.02, 0.34, 0.65], l: 1 },
-    { u: 0.6504, c: [0.02, 1.7, 9.01], t: [0.02, 0.34, 0.65], l: 1 },
-    { u: 0.8, c: [0.02, 1.7, 9.01], t: [0.02, 0.34, 0.65], l: 1 },
-    { u: 0.9292, c: [-0.43, 1.7, 8.94], t: [-0.43, 0.35, 0.68], l: 1, h: 4 },
-    { u: 0.9754, c: [-0.43, 1.7, 8.94], t: [-0.43, 0.35, 0.68], l: 1, h: 4 }
+    { u: 0, c: [0.6, 1.4, 5.5], t: [0.6, 0.5, 10.4], l: 1 },
+    { u: 0.02, c: [0.6, 1.4, 5.5], t: [0.6, 0.5, 10.4], l: 1 },
+    { u: 0.5, c: [0.4, 2.4, 7.0], t: [-1.4, 0.6, 6.0] },
+    { u: 0.9231, c: [-1.57, 3.55, 8.34], t: [-1.37, 0.88, 2.47], l: 1 },
+    { u: 0.96, c: [-1.57, 3.55, 8.34], t: [-1.37, 0.88, 2.47], l: 1 },
+    { u: 1, c: [0.43, 1.07, 5.67], t: [-1.56, 0.27, 10.5] }
   ]
 };

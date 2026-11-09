@@ -20,7 +20,7 @@ export const HALT_LADER = {
   // szene:schnittstellen Ende
 
   // szene:gestaltung Anfang
-  // noch kein Rezept (werkzeug/haltepunkte/gestaltung.mjs)
+  gestaltung: () => import("./gestaltung.js").then(m => m.default),
   // szene:gestaltung Ende
 
   // szene:betreuung Anfang
