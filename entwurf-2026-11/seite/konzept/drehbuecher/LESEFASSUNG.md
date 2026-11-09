@@ -67,6 +67,6 @@ Name, drei Mails, Karte, wie gebaut (unverändert, hier nicht wiederholt).
 - ~~Woodshed Studio und Dark Fortress namentlich als „betreut seit 2018“ nennen? (Szene 6)~~ Entschieden: beide mit Namen, seit 2018 (Erik, 08.11.2026).
 - ~~Goodgame Studios und Deep Silver FISHLABS als QA-Stationen nennen? (Szene 7)~~ Entschieden: beide als QA, der Satz bleibt (Erik, 09.11.2026).
 - ~~Welches Englischniveau darf stehen? (Szene 7)~~ Entschieden: verhandlungssicher (Erik, 09.11.2026).
-- Leistungssatz mit oder ohne „ganz gleich, was für eine Website es wird“? Jetzt ohne. (Szene 1)
+- ~~Leistungssatz mit oder ohne „ganz gleich, was für eine Website es wird“? (Szene 1)~~ Entschieden: ohne Zusatz (Erik, 09.11.2026).
 - „Statt eines Angebots ein Konzept und einen klickbaren Entwurf“: zusagen? (Szene 8)
 - Kapazitätssatz „Derzeit habe ich Kapazität frei“: Pflegesatz, vor Livegang prüfen. (Szene 9)

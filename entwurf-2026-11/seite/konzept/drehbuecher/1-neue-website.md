@@ -12,7 +12,7 @@ Vier Halte, Wand und Geräte (Bestand: „Wand aus Geräten“). Alle Texte sind
 
 | Halt | Motiv im Bild | Text wörtlich | Ereignis bei Ankunft |
 |---|---|---|---|
-| 1 `wand` | Rückwand mit Ablage und Front, die drei Geräte als leere Papiergeräte; Satz auf der Rückwand | „Vom ersten Gespräch bis zum Livegang aus einer Hand: Konzept, Gestaltung, Technik und Texte. Danach bleibe ich Ihr Ansprechpartner.“ (Leistungssatz aus `TEXTE-LEISTUNGEN.md`, ohne „ganz gleich, was für eine Website es wird“, siehe Offene Punkte 1) | Wand, Ablage und Front klappen auf, die drei Geräte stehen als Umriss da, der Satz erscheint |
+| 1 `wand` | Rückwand mit Ablage und Front, die drei Geräte als leere Papiergeräte; Satz auf der Rückwand | „Vom ersten Gespräch bis zum Livegang aus einer Hand: Konzept, Gestaltung, Technik und Texte. Danach bleibe ich Ihr Ansprechpartner.“ (Leistungssatz aus `TEXTE-LEISTUNGEN.md`, ohne „ganz gleich, was für eine Website es wird“, entschieden von Erik 09.11.2026) | Wand, Ablage und Front klappen auf, die drei Geräte stehen als Umriss da, der Satz erscheint |
 | 2 `onkologie` | Monitor mit Front darunter | Titel „Onkologie Laatzen“. „Für die hämatologisch-onkologische Praxis in Laatzen habe ich die Website gebaut und betreue sie.“ Adresse onkolaatzen.de (rot, anklickbar) | Gerät klappt auf, Bildschirmfoto der Startseite blendet ein, Text und Adresse erscheinen |
 | 3 `soundhealing` | Laptop mit Front darunter | Titel „Soundhealing Hamburg“. „Für Mindblossom und Soundhealing Hamburg habe ich Website und WooCommerce-Shop gebaut und betreue beides.“ Adresse soundhealing-hamburg.de | wie Halt 2 |
 | 4 `baeckerei` | Handy (hochkant stehend) mit Front darunter | Titel „Bäckerei Behrens“. „Für die Bäckerei Behrens in Plau am See habe ich die neue Website gebaut und betreue sie.“ Adresse baeckerei-behrens-plau.de. Klein am Rand der Front der Link „Kontakt“, ohne Satz | wie Halt 2, Foto der mobilen Ansicht; danach wird der kleine Link „Kontakt“ am rechten Rand der Front aktiv (ohne eigenen Satz) |
@@ -58,7 +58,7 @@ Lage auf dem Ring: Platz 1, links vom Tisch (Bild in `netz/DREHBUCH-NETZ.md` §1
 
 ## Offene Punkte
 
-1. **Nebensatz im Leistungssatz:** Fassung ohne „ganz gleich, was für eine Website es wird“ verwendet (Clautz-Empfehlung, das obere Ende soll führen). Erik hat nicht entschieden.
+1. **Nebensatz im Leistungssatz:** Fassung ohne „ganz gleich, was für eine Website es wird“ verwendet (das obere Ende soll führen). Entschieden: ohne Zusatz (Erik, 09.11.2026).
 2. **Fotos:** Bildschirmfotos der drei Seiten vor dem Bau neu aufnehmen (Erik, 05.11.2026). Die Prüfung „kleinste Schrift ≥ 15 px“ kann an Fotos mit Seitentext anschlagen: entscheiden, ob Fotos ausgenommen werden oder nur Titel und Satz geprüft werden.
 3. **SiS-Wirkungsbericht:** steht noch in `PROJEKTE` und im Fallback in `index.html`; laut Entscheidung nicht Beleg dieser Szene. Wohin der Beleg gehört (Gestaltung, Werdegang, entfällt), ist offen.
 4. **Titel Soundhealing:** Vorschlag „Soundhealing Hamburg“ als Titel, Mindblossom im Satz; Erik bestätigt oder wünscht „Mindblossom“ im Titel.
