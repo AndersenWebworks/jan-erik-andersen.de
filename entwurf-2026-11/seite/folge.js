@@ -67,13 +67,9 @@ const RAW = [
   // szene:zusammenarbeit Ende
 
   // szene:kontakt Anfang
-  // Platzhalter: der zweite Teil des Abschlussmoduls (abschluss.js: Tafel, Kontaktkarte am Ende der Seite). Der Lauf endet als Schlusspunkt auf der Kontaktkarte (abschluss.js, dotEnd).
-  // #s=kontakt springt jetzt an den Anfang der Szene (früher ans Ende der Seite)
-  { name: "kontakt", label: "Kontakt", short: "Kontakt", lade: "kontakt",
-    keys: d => [{ w: 0, b: .37 }, ...d.keys.slice(8)],
-    clip: [8.5, 26, -1e5, 1e5],
-    // kein Raster: die Lesestellen beginnen bei b .43, kurz nach dem Szenenanfang (b .37); Gerüst und Spur bleiben
-    grid: false, ende: true },
+  // Endstation (kontakt.js, Drehbuch konzept/drehbuecher/9-kontakt.md): Tafel mit Klappkarte, Haltepunkte und Tron-Weg (werkzeug/haltepunkte/kontakt.mjs). ende: letzte Szene der Seite; danach führt der Punkt
+  // zurück zum Namen (vorläufig bis zum Ausgang der Insel, der Rest ist Kernbedarf). #s=kontakt springt an den Anfang der Szene (erster Haltepunkt), kein Raster (Gerüst und Spur bleiben)
+  { name: "kontakt", label: "Kontakt", short: "Kontakt", lade: "kontakt", grid: false, ende: true },
   // szene:kontakt Ende
 ];
 
