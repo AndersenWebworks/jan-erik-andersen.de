@@ -323,3 +323,12 @@ Alle Befehle im Seitenordner, mit dem Szenennamen. Browser immer unter der gemei
 | Haltepunkte | `node werkzeug/haltepunkte-pruefen.mjs alle <szene>` |
 | Texte der Bildschirme | `node werkzeug/inhalt-pruefen.mjs <szene>` (lädt `inhalt/<szene>.js`; ohne Angabe die Eröffnung) |
 | Laden | `#s=<szene>` ohne Konsolenfehler, Breitbild und hochkant (Beispiel `tmp/phase0/laden.mjs`) |
+
+### 9.7 Kernbedarf der Szenen, erledigt (09.11.2026, Zweig kern-technik)
+
+- `bildschirm.js`: Links (Typ `a`) haben `target` und `rel` (bei `_blank` ohne `rel` gilt `noopener`); Schrift `ff: "grotesk"` (Schibsted Grotesk). Nach dem Laden eines Bildes werden nur die Bildschirme nachgezeichnet, deren Layout es enthält, und zwar in der Ruhe (`K.ruhe()`, Kamera steht) samt Hochladen (Grundsatz 10).
+- `kern.js` `haltTimeline`: `fahrten[j].aufbau = [x0, x1, bZiel]` baut in der Fahrt nur bis `bZiel`, das Ereignis von `bZiel` bis `b` des Halts. Erster Halt mit Ereignis: `stops[0].ereignis > 0` (Uhr beginnt im Ereignis), im Rezept `anT` (Szenenweg, an dem es beginnt, vor `t`) und optional `bVor` (Bauzustand zu Beginn). Ohne diese Angaben bleibt alles wie bisher.
+- `kern.js` `buildG`: Ein Szenenmodul darf ein Generator sein (`export default function* (K)`); `yield` gibt den Aufbau ab. `I.modMs` und `I.modMax` messen Gesamtzeit und längsten Schritt (Beispiel `schnittstellen.js`: 24 auf 11 ms).
+- `kern.js` `lodStep`: Texturstufen anderer Szenen wechseln nur in der Ruhe (`MAG.moving` falsch), nie mitten in einer Fahrt.
+- `kern.js` `magnetCamera`: In späteren Szenen gilt die Federkamera als ruhig, wenn der Rest unter einem halben Bildpunkt liegt (vorher hielt das Nachschwingen am Ausgang die Schleife rund 0,75 s länger wach).
+- `werkzeug/kamera-bauen.mjs` lässt von Hand gepflegte Szenen aus (Liste `VON_HAND`).
