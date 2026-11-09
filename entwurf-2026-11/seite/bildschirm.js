@@ -73,7 +73,7 @@ function bild(src) {
   return im;
 }
 // Newsreader (Überschrift der Karte) lädt erst bei Gebrauch: nach dem Laden alle Bildschirme neu zeichnen
-try { document.fonts.load('400 40px "Newsreader N4"', "Übersicht").then(() => { bildStand++; for (const f of NACHLADEN) f(); });          // Schrift: ohne Bild, alle Bildschirme } catch (e) { /* ohne Schriftenschnittstelle */ }
+try { document.fonts.load('400 40px "Newsreader N4"', "Übersicht").then(() => { bildStand++; for (const f of NACHLADEN) f(); }); } catch (e) { /* ohne Schriftenschnittstelle */ }          // Schrift: ohne Bild, alle Bildschirme neu zeichnen
 const vorladen = (l, set) => { for (const e of l) { if (e.t === "i") { bild(e.src); if (set) set.add(e.src); } else if (e.t === "g") vorladen(e.kids, set); } };
 
 // ---------- Canvas ----------
