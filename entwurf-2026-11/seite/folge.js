@@ -43,9 +43,10 @@ const RAW = [
   // szene:shops Ende
 
   // szene:schnittstellen Anfang
-  // Schnittstellen und WBG Pooling: eine durchgehende Szene (b 0 … 1), WBG Pooling als Beleg; #s=wbg zeigt auf die Lesestelle c (WBG-Satz)
+  // Schnittstellen und WBG Pooling (Haltepunkte, haltepunkte/schnittstellen.js). #s=wbg soll auf den Halt „wbg“ (WBG-Satz) zeigen: { halt: "wbg" } braucht dafür anchorsOf in kern.js
+  // (Wunsch an den Hauptlauf); bis dahin führt der Anker an den Anfang der Szene.
   { name: "schnittstellen", label: "Schnittstellen und eigene Werkzeuge", short: "Schnittstellen", lade: "schnittstellen",
-    anchors: { wbg: d => d.keys.findIndex(k => k.stop && k.stop === d.names.c) } },
+    anchors: { wbg: { halt: "wbg" } } },
   // szene:schnittstellen Ende
 
   // szene:gestaltung Anfang

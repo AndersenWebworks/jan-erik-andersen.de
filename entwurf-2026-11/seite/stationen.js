@@ -108,7 +108,9 @@ const SZENEN = {
   // szene:shops Ende
 
   // szene:schnittstellen Anfang
-  schnittstellen: alt("schnittstellen"),
+  // Haltepunkte (haltepunkte/schnittstellen.js): len ist die einzige Quelle der Szenenlänge; Insel und Türen wie im Bestand (R 19, Eingang links vorn, Ausgang hinten), damit die Lage der Folgeinseln gleich bleibt
+  // (der Punkt läuft von der rechten Brettkante hinter dem Brett zum Ausgang, schnittstellen.js WEG). Kein Faden und keine Stationen (der Tron-Weg überspringt sie).
+  schnittstellen: { len: { d: 530, n: 530 }, R: 19, door: { d: [-12.6, 6.3], n: [-12.6, 6.3] } },
   // szene:schnittstellen Ende
 
   // szene:gestaltung Anfang
