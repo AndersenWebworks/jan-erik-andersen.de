@@ -4,7 +4,7 @@ import eroeffnung from "./eroeffnung.js";
 export const HALT = { eroeffnung };
 export const HALT_LADER = {
   // szene:neuewebsite Anfang
-  // noch kein Rezept (werkzeug/haltepunkte/neuewebsite.mjs)
+  neuewebsite: () => import("./neuewebsite.js").then(m => m.default),
   // szene:neuewebsite Ende
 
   // szene:migration Anfang

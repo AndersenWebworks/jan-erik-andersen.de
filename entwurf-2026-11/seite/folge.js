@@ -28,7 +28,7 @@ const RAW = [
     keys: d => d.keys.slice(0, d.keys.findIndex(k => k.stop && k.stop === d.stops[2]) + 1) },
 
   // szene:neuewebsite Anfang
-  // Platzhalter: die frühere Szene „Außerdem“ (platzhalter.js). alias: alte Anker (#s=ausserdem) führen hierher
+  // Neue Website: Wand aus Geräten mit drei Live-Projekten (neuewebsite.js, Haltepunkte über haltepunkte/register.js). alias: alte Anker (#s=ausserdem) führen hierher
   { name: "neuewebsite", label: "Neue Website", short: "Neue Website", lade: "neuewebsite", alias: ["ausserdem"] },
   // szene:neuewebsite Ende
 
