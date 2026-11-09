@@ -16,7 +16,7 @@ export const HALT_LADER = {
   // szene:shops Ende
 
   // szene:schnittstellen Anfang
-  // noch kein Rezept (werkzeug/haltepunkte/schnittstellen.mjs)
+  schnittstellen: () => import("./schnittstellen.js").then(m => m.default),
   // szene:schnittstellen Ende
 
   // szene:gestaltung Anfang
