@@ -7,6 +7,7 @@
 import { createRequire } from "node:module";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path";
 import { SEITE, ROOT, FORMATE, SEITE_HTML, schonen } from "./seite-anbindung.mjs";
+import { sperreHolen, sperreFrei } from "./sperre.mjs";
 const { chromium } = createRequire(import.meta.url)(path.join(ROOT, "node_modules/playwright"));
 const args = process.argv.slice(2), opt = n => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : undefined; };
 const pos = args.filter((a, i) => !a.startsWith("--") && !(i > 0 && args[i - 1].startsWith("--")));
@@ -57,6 +58,7 @@ const srv = http.createServer((q, s) => {
   fs.readFile(f, (e, b) => { if (e) { s.writeHead(404); return s.end(); } s.writeHead(200, { "content-type": MIME[path.extname(f)] || "application/octet-stream", "cache-control": "no-store" }); s.end(b); });
 });
 schonen();
+await sperreHolen("bewegung-messen");             // ein Browser auf dem ganzen Rechner (sperre.mjs)
 await new Promise(res => srv.listen(PORT, "127.0.0.1", res));
 const browser = await chromium.launch({ args: GPU ? ["--use-angle=d3d11", "--enable-gpu-rasterization", "--ignore-gpu-blocklist"] : ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 const ergebnis = { tag: TAG, modus: MODUS, hash: HASH, root: SERVROOT, datum: new Date().toISOString() };
@@ -119,5 +121,5 @@ try {
   for (const k of fahrten) console.log(pad(k.fahrt, 5), pad(k.fps, 6), pad(k.dt_median, 7), pad(k.dt_p95, 7), pad(k.dt_max, 7), pad(k.ueber33, 4), pad(k.ueber20, 4), pad(k.ruckPos_median, 8), pad(k.ruckPos_max, 8), pad(k.ruckWinkel_median, 10), pad(k.ruckWinkel_max, 9), pad(k.reaktion_ms, 9), pad(k.fahrtzeit_ms, 9), pad(k.bilder, 7), k.ruheErreicht ? "" : " (Ruhe nicht erreicht)");
   console.log("Ruhe (2 s ohne Eingabe) Rückrufe/gezeichnet:  Start", ergebnis.ruheStart.rueck + "/" + ergebnis.ruheStart.bilder, " ", ruhen.map(x => `H${x.haltepunkt} ${x.rueck}/${x.bilder}`).join("  "));
   console.log("JSON:", datei);
-} finally { await browser.close(); srv.close(); }
+} finally { await browser.close(); srv.close(); sperreFrei(); }
 process.exit(0);

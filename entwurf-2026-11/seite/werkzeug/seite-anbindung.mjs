@@ -1,6 +1,7 @@
 // Dünne Anbindung an die 3D-Seite: Server + ein Headless-Chromium (Playwright), Messen (Szenenlage, Lesestellen, Punktbahn, Bauteilboxen), Schreiben von kamera/<szene>.js und kamera/routen.js.
 // Alles Seitenspezifische steht hier; kern-kamera.mjs kennt nur Zahlen.
 import { createRequire } from "node:module";
+import { sperreHolen, sperreFrei } from "./sperre.mjs";
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
@@ -23,6 +24,7 @@ export function schonen() { cp.spawnSync("powershell", ["-NoProfile", "-Command"
 // root (optional): anderes Arbeitsverzeichnis ausliefern (Vergleich mit einem früheren Stand, z. B. git worktree)
 export async function oeffnen(port = 8953, root = ROOT) {
   schonen();
+  await sperreHolen("oeffnen");                      // ein Browser auf dem ganzen Rechner (sperre.mjs, gemeinsame Datei im Hauptrepo)
   const srv = http.createServer((q, r) => {
     const f = path.join(root, decodeURIComponent(q.url.split("?")[0].split("#")[0]));
     if (!f.startsWith(root)) { r.writeHead(403); return r.end(); }
@@ -48,7 +50,7 @@ export async function oeffnen(port = 8953, root = ROOT) {
     },
     // leere Seite im selben Browser (Kontaktbogen u. Ä.)
     leer: viewport => b.newPage({ viewport }),
-    async zu() { await b.close(); srv.close(); }
+    async zu() { try { await b.close(); srv.close(); } finally { sperreFrei(); } }
   };
 }
 
