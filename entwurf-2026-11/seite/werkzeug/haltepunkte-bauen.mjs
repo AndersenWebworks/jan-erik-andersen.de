@@ -46,6 +46,7 @@ for (const m of ["d", "n"]) {
     if (j === 0 && s.ereignis > 0 && !(an < s.t)) fehler(m + ": erster Haltepunkt " + s.name + " hat ein Ereignis (" + s.ereignis + " s), aber anT liegt nicht vor t (" + s.t + ")");
     if (s.E.legacy !== undefined) o.E = { legacy: s.E.legacy };
     else if (s.E.schiene) o.E = { schiene: s.E.schiene };
+    else if (s.E.szene) o.E = { szene: s.E.szene, halt: s.E.halt };        // Stellung eines Halts einer anderen Szene (Rückfahrt zum Namen, Szene kontakt); das Motiv steht dann in deren Koordinaten
     else {
       const k = rahmen({ ...s.E.rahmen, box: { min: s.E.rahmen.box[0], max: s.E.rahmen.box[1] }, fov: FOV[m], aspekt: ASPEKT[m] });
       o.E = { c: r2(k.pos), t: r2(k.ziel) };
