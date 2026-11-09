@@ -112,7 +112,9 @@ const SZENEN = {
   // szene:schnittstellen Ende
 
   // szene:gestaltung Anfang
-  gestaltung: alt("gestaltung"),
+  // Gestaltung (Haltepunkte, 09.11.2026): Länge für die Haltepunkte (werkzeug/haltepunkte/gestaltung.mjs, letzter Halt t 600), Insel und Türen wie im Bestand (Lage aller Inseln bleibt);
+  // Stationen und Faden entfallen (der Tron-Weg in staffelei.js überspringt sie)
+  gestaltung: { len: { d: 650, n: 650 }, R: 15.5, door: [-6.9, 7.75] },
   // szene:gestaltung Ende
 
   // szene:betreuung Anfang
