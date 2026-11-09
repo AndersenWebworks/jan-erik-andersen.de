@@ -120,7 +120,10 @@ const SZENEN = {
   // szene:betreuung Ende
 
   // szene:werdegang Anfang
-  werdegang: alt("werdegang"),
+  // Werdegang (Szene 7, Haltepunkte und Tron-Weg, 09.11.2026): len bis über den Ausgang (Rezept werkzeug/haltepunkte/werdegang.mjs, letzter Haltepunkt t 720), Insel knapp um die Treppe.
+  // door: Eingang vorn (Breitbild rechts neben den Lettern, der Punkt läuft vor ihnen nach links zur Treppe; hochkant links, die Linie bleibt aus dem Streifen der Pfeile rechts unten),
+  // Ausgang hinten links (der Punkt kommt an der linken Seitenwand herunter).
+  werdegang: { len: { d: 790, n: 790 }, R: 10.4, door: { d: [2.6, -5.8], n: [-2.7, -3.4] } },
   // szene:werdegang Ende
 
   // szene:zusammenarbeit Anfang
