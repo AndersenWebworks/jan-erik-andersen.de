@@ -52,7 +52,7 @@ Name, drei Mails, Karte, wie gebaut (unverändert, hier nicht wiederholt).
 ## 8 Zusammenarbeit · ohne Beleg
 1. **Fließband mit Prüfrahmen:** „Ich arbeite vollständig remote und nutze aktuelle KI-Werkzeuge, wo sie helfen. Entscheidungen und Verantwortung bleiben bei mir, und ausgeliefert wird nur, was ich geprüft habe.“
 2. **Tafel, Spalte Agentur:** „Ich arbeite mich in Ihr bestehendes Projekt mit seinen Themes und Plugins ein und halte mich an Ihre Abläufe und Werkzeuge.“
-3. **Tafel, Spalte Unternehmen:** „Als Unternehmen sprechen Sie direkt mit mir. Wo es passt, bekommen Sie [offen, Erik bestätigen: statt eines Angebots ein Konzept und einen klickbaren Entwurf], an dem Sie sehen, wie Ihre Seite wird.“
+3. **Tafel, Spalte Unternehmen:** „Als Unternehmen sprechen Sie direkt mit mir. Für einfache Vorhaben bekommen Sie ein Angebot, für größere zuerst ein Konzept und, wo es hilft, einen Prototyp, an dem Sie sehen, wie Ihre Seite wird.“
 4. **Tafel, Spalte Team:** „In Ihrem Webteam arbeite ich auch angestellt in Teilzeit mit, remote und gern auf Zeit.“
 
 ## 9 Kontakt · ohne Beleg
@@ -68,5 +68,5 @@ Name, drei Mails, Karte, wie gebaut (unverändert, hier nicht wiederholt).
 - ~~Goodgame Studios und Deep Silver FISHLABS als QA-Stationen nennen? (Szene 7)~~ Entschieden: beide als QA, der Satz bleibt (Erik, 09.11.2026).
 - ~~Welches Englischniveau darf stehen? (Szene 7)~~ Entschieden: verhandlungssicher (Erik, 09.11.2026).
 - ~~Leistungssatz mit oder ohne „ganz gleich, was für eine Website es wird“? (Szene 1)~~ Entschieden: ohne Zusatz (Erik, 09.11.2026).
-- „Statt eines Angebots ein Konzept und einen klickbaren Entwurf“: zusagen? (Szene 8)
+- ~~„Statt eines Angebots ein Konzept und einen klickbaren Entwurf“: zusagen? (Szene 8)~~ Entschieden: Angebot bei einfachen Vorhaben, sonst zuerst Konzept, wo es hilft mit Prototyp (Erik, 09.11.2026).
 - Kapazitätssatz „Derzeit habe ich Kapazität frei“: Pflegesatz, vor Livegang prüfen. (Szene 9)

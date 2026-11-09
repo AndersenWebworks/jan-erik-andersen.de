@@ -14,7 +14,7 @@ Vier Halte. Die Sätze der Mails und ihrer Antworten werden nicht wiederholt. Ta
 |---|---|---|---|
 | 8.1 | Fließband mit einer Karte, Prüfrahmen mit Balken | Karte: Ich arbeite vollständig remote und nutze aktuelle KI-Werkzeuge, wo sie helfen. Balken: Entscheidungen und Verantwortung bleiben bei mir, und ausgeliefert wird nur, was ich geprüft habe. | Arm legt die Karte aufs Band, sie fährt durch den Prüfrahmen und bekommt den roten Haken |
 | 8.2 | Tafel, Spalte „Agentur“, Karte | Ich arbeite mich in Ihr bestehendes Projekt mit seinen Themes und Plugins ein und halte mich an Ihre Abläufe und Werkzeuge. | Spaltenkopf und Karte heften sich an die Tafel |
-| 8.3 | Tafel, Spalte „Unternehmen“, Karte | Als Unternehmen sprechen Sie direkt mit mir. Wo es passt, bekommen Sie [offen, Erik bestätigen: statt eines Angebots ein Konzept und einen klickbaren Entwurf], an dem Sie sehen, wie Ihre Seite wird. | Spaltenkopf und Karte heften sich an |
+| 8.3 | Tafel, Spalte „Unternehmen“, Karte | Als Unternehmen sprechen Sie direkt mit mir. Für einfache Vorhaben bekommen Sie ein Angebot, für größere zuerst ein Konzept und, wo es hilft, einen Prototyp, an dem Sie sehen, wie Ihre Seite wird. | Spaltenkopf und Karte heften sich an |
 | 8.4 | Tafel, Spalte „Team“, Karte | In Ihrem Webteam arbeite ich auch angestellt in Teilzeit mit, remote und gern auf Zeit. | Spaltenkopf und Karte heften sich an; danach schwenkt die Kamera nach rechts zur Kontaktkarte (Szene 9) |
 
 Der Team-Satz wiederholt nicht den Mail-Satz der Eröffnung („Auf Wunsch arbeite ich auch befristet im Team mit.“), sondern nennt die Anstellung in Teilzeit. Der Satz „Derzeit habe ich Kapazität frei, Konditionen nenne ich Ihnen auf Anfrage“ steht in Szene 9 (Kontakt), weil er zum Schritt führt, und nicht hier.
@@ -57,4 +57,4 @@ Lage auf dem Ring: zwischen Szene 7 (Werdegang) und Szene 9 (Kontakt). Der Weg s
 3. „Als Unternehmen sprechen Sie direkt mit mir“ ist ein Satz ohne Beleg im Bestand; er folgt aus der Aufgabenbeschreibung der Zusammenarbeit. Bitte bestätigen.
 4. Der bisherige Fallback `#arbeitsweise` und `#agenturen` in `index.html` ist im Bau auf eine Überschrift „Zusammenarbeit“ mit den vier Texten zusammenzuführen.
 5. Der Kapazitätssatz ist ein Pflegesatz und muss geändert werden, sobald Erik ausgebucht ist.
-6. **Konzept und klickbarer Entwurf statt Angebot** (Halt 8.3) ist als [offen] markiert: Erik bestätigt, ob das so zugesagt werden darf.
+6. **Angebot, Konzept und Prototyp** (Halt 8.3): Entschieden (Erik, 09.11.2026). Einfache Vorhaben bekommen ein Angebot, größere zuerst ein Konzept, je nach Kunde mit Prototyp. Nicht versprochen wird, dass Konzept oder Prototyp kostenlos sind oder ein Angebot ersetzen.
