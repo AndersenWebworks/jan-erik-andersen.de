@@ -132,7 +132,10 @@ const SZENEN = {
   // szene:werdegang Ende
 
   // szene:zusammenarbeit Anfang
-  zusammenarbeit: alt("arbeitsweise"),
+  // Szene mit Haltepunkten (werkzeug/haltepunkte/zusammenarbeit.mjs): len ist die Szenenlänge, kein Faden und keine Stationen (der Tron-Weg steht in zusammenarbeit.js).
+  // Insel: Inhalt rund 19,7 × 5,4 (Band links, Tafel rechts), R 15 (Platz rechts der Tafel für den letzten Halt). Türen: Eingang vorn links, wo der Weg links am Band vorbei nach hinten läuft
+  // (zusammenarbeit-mass.js, weg.xKreuz); Ausgang hinten rechts, gut 4 Einheiten rechts der Tafel (der Punkt läuft am Boden nach rechts und dort nach hinten zum Fluss Richtung Kontakt).
+  zusammenarbeit: { len: { d: 560, n: 560 }, R: 15, door: { d: [-10.15, 14.0], n: [-9.6, 13.1] } },
   // szene:zusammenarbeit Ende
 
   // szene:kontakt Anfang
