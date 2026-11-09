@@ -12,7 +12,7 @@ export const HALT_LADER = {
   // szene:migration Ende
 
   // szene:shops Anfang
-  // noch kein Rezept (werkzeug/haltepunkte/shops.mjs)
+  shops: () => import("./shops.js").then(m => m.default),
   // szene:shops Ende
 
   // szene:schnittstellen Anfang

@@ -106,7 +106,10 @@ const SZENEN = {
   // szene:migration Ende
 
   // szene:shops Anfang
-  shops: alt("gerwing"),
+  // Shops (Gerwing): Haltepunkte und Tron-Weg (werkzeug/haltepunkte/shops.mjs, gerwing.js); len ist die Szenenlänge (der letzte Haltepunkt „ausgang“ liegt bei t 600), Insel und Türen wie im Bestand,
+  // view: Versatz der Schiene am Eingang und hinter dem Ausgang (Bestand). Kein Faden und keine Lesestellen: der Tron-Weg überspringt sie.
+  shops: { len: { d: 650, n: 650 }, R: 21.5, door: { d: [-12, 15], n: [-12, 13] },
+    view: { d: { back: 5.2, h: 2.2, ahead: 2.6, ty: .55, side: -.8, tx: .4 }, n: { back: 6.8, h: 2.8, ahead: 2.6, ty: .6, side: -.4, tx: 0 } } },
   // szene:shops Ende
 
   // szene:schnittstellen Anfang
