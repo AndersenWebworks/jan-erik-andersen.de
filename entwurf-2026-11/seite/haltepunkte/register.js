@@ -36,6 +36,6 @@ export const HALT_LADER = {
   // szene:zusammenarbeit Ende
 
   // szene:kontakt Anfang
-  // noch kein Rezept (werkzeug/haltepunkte/kontakt.mjs)
+  kontakt: () => import("./kontakt.js").then(m => m.default),
   // szene:kontakt Ende
 };

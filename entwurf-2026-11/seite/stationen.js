@@ -128,7 +128,9 @@ const SZENEN = {
   // szene:zusammenarbeit Ende
 
   // szene:kontakt Anfang
-  kontakt: alt("agenturen"),
+  // Endstation mit Haltepunkten und Tron-Weg (kontakt.js): len = letzter Haltepunkt (9.3 liegt am Seitenende, kein Rest auf der Schiene); Insel um Tafel und Klappkarte, Eingang in der Flucht
+  // des linken Pfostens, Ausgang hinten rechts (Richtung Eröffnung: Szene +x zeigt in der zweiten Reihe zur ersten)
+  kontakt: { len: { d: 360, n: 360 }, R: 9.5, door: { d: [-3.6, 4.4], n: [-2.0, 2.8] } },
   // szene:kontakt Ende
 };
 
