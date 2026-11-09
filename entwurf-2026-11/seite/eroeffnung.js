@@ -236,7 +236,8 @@ export default function (K) {
   // Bildschirmseite (Unterseite, nach dem Aufstehen vorn): Rahmen und fertige Website, im Kinn Satzteil 1
   const PXU = 500;
   K.onPanel(scr, K.decal(SW * PXU, SL * PXU, (x, W, H) => {
-    const bz = .055 * PXU, dx = (SW - DX) / 2 * PXU, dy = (SL - CH - DY) * PXU;
+    // Rand des Monitors .04 (vorher .055): dünner, passend zum feinen Rand des Tabletts (schreibtisch.js, RX .04), 09.11.2026
+    const bz = .04 * PXU, dx = (SW - DX) / 2 * PXU, dy = (SL - CH - DY) * PXU;
     x.fillStyle = ink(.84); rr(x, dx - bz, dy - bz, DX * PXU + 2 * bz, DY * PXU + 2 * bz, bz * .5); x.fill();
     // Breitbild: das Mockup der Website (Kopfzeile, Menü, Ortszeile, Kernsatz, Button, drei Karten); hochkant trägt das Smartphone den Text, der Monitor zeigt dort keine Schrift
     // die Anzeige selbst trägt der Bildschirm „website“ (schirme.js: Textur und scharfes HTML), hier nur die helle Fläche darunter

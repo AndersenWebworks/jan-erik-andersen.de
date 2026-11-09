@@ -86,4 +86,50 @@ function mischen(a = {}, b = {}) {
   if (b.faden && typeof a.faden !== "function") r.faden = { ...(a.faden || {}), ...b.faden };
   return r;
 }
-export const STATIONEN = Object.fromEntries([...new Set([...Object.keys(STATIONEN_BASIS), ...Object.keys(ROUTEN)])].map(k => [k, mischen(STATIONEN_BASIS[k], ROUTEN[k])]));
+// Bestand: alle Szenen des alten Aufbaus (Grundwerte plus Route aus den Beats) unter ihren alten Namen; die Eröffnung gehört dazu
+const BESTAND = Object.fromEntries([...new Set([...Object.keys(STATIONEN_BASIS), ...Object.keys(ROUTEN)])].map(k => [k, mischen(STATIONEN_BASIS[k], ROUTEN[k])]));
+const alt = n => BESTAND[n];
+
+// ---------- Szenen des Bogens „Leben einer Website“ (Phase 0 des Parallelbaus, 09.11.2026) ----------
+// Jede der neun Szenen hat hier ihren eigenen Block zwischen „// szene:<name> Anfang“ und „// szene:<name> Ende“ (Zahlen von len, R, door, view, faden, stops wie oben beschrieben). Wer eine Szene baut,
+// ändert nur seinen Block. Heute übernimmt jeder Block die Werte der Szene des Bestands, aus der der Platzhalter besteht (alt("<alter Name>")); der Szenenbauer ersetzt sie durch eigene Werte
+// (Szenen mit Haltepunkten: len bleibt die einzige Quelle der Szenenlänge, kein Faden und keine Stationen nötig, da der Tron-Weg Stationen überspringt). Jeder Block endet mit einem Komma.
+const SZENEN = {
+  // szene:neuewebsite Anfang
+  neuewebsite: alt("ausserdem"),
+  // szene:neuewebsite Ende
+
+  // szene:migration Anfang
+  migration: alt("modernisierung"),
+  // szene:migration Ende
+
+  // szene:shops Anfang
+  shops: alt("gerwing"),
+  // szene:shops Ende
+
+  // szene:schnittstellen Anfang
+  schnittstellen: alt("schnittstellen"),
+  // szene:schnittstellen Ende
+
+  // szene:gestaltung Anfang
+  gestaltung: alt("gestaltung"),
+  // szene:gestaltung Ende
+
+  // szene:betreuung Anfang
+  betreuung: alt("betreuung"),
+  // szene:betreuung Ende
+
+  // szene:werdegang Anfang
+  werdegang: alt("werdegang"),
+  // szene:werdegang Ende
+
+  // szene:zusammenarbeit Anfang
+  zusammenarbeit: alt("arbeitsweise"),
+  // szene:zusammenarbeit Ende
+
+  // szene:kontakt Anfang
+  kontakt: alt("agenturen"),
+  // szene:kontakt Ende
+};
+
+export const STATIONEN = { ...BESTAND, ...SZENEN };

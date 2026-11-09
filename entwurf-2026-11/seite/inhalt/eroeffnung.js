@@ -48,19 +48,37 @@ export const KARTE = {
   adresse: "jan-erik-andersen.de",                 // Adresszeile der Browserleiste
   wortmarke: { vor: "JAN-ERIK", name: "Andersen" },
   titel: "Übersicht",                              // Überschrift der Seite und aktiver Punkt der Kopfzeile
-  kopfLinks: ["Übersicht", "Kontakt"],             // rechts in der Kopfzeile (nur Anzeige, die Stationen sind die Links)
+  kopfLinks: ["Übersicht", "Kontakt"],             // rechts in der Kopfzeile (Links, Ziele in kopfZiele)
   start: { name: "Eröffnung", hier: "Sie sind hier" },
   stationen: [
-    // „Neue Website“ hat noch keine Szene: Ziel vorläufig die erste Szene nach der Eröffnung auf dem linearen Weg (gerwing); tauschen, sobald es die Szene gibt
-    { name: "Neue Website", zeile: "Von Konzept bis Livegang", ziel: "gerwing" },
-    { name: "Migration", zeile: "Inhalte und Adressen ziehen mit", ziel: "modernisierung" },
-    { name: "Shops", zeile: "Gerwing", ziel: "gerwing" },
+    // Reihenfolge des Bogens „Leben einer Website“ (konzept/GESAMTDREHBUCH.md, Abschnitt 3); ziel = Name der Szene in folge.js
+    { name: "Neue Website", zeile: "Von Konzept bis Livegang", ziel: "neuewebsite" },
+    { name: "Migration", zeile: "Inhalte und Adressen ziehen mit", ziel: "migration" },
+    { name: "Shops", zeile: "Gerwing", ziel: "shops" },
     { name: "Schnittstellen", zeile: "WBG", ziel: "schnittstellen" },
-    { name: "Betreuung", zeile: "Laufend aktuell", ziel: "betreuung" },
     { name: "Gestaltung", zeile: "Erscheinungsbild und Oberflächen", ziel: "gestaltung" },
+    { name: "Betreuung", zeile: "Laufend aktuell", ziel: "betreuung" },
     { name: "Werdegang", zeile: "Stationen und Referenzen", ziel: "werdegang" },
-    { name: "Zusammenarbeit", zeile: "So läuft ein Projekt", ziel: "agenturen" },
+    { name: "Zusammenarbeit", zeile: "So läuft ein Projekt", ziel: "zusammenarbeit" },
     { name: "Kontakt", zeile: "Mail, Telefon, LinkedIn", ziel: "kontakt" }
   ],
+  // Die beiden Seiten in der Kopfzeile des Monitors sind echte Links (karte.js): Ziel ist der Halt „karte“ dieser Szene (Übersicht) bzw. die Szene Kontakt
+  kopfZiele: [{ href: "#s=uebersicht", scene: "karte" }, { href: "#s=kontakt", scene: "kontakt" }],
   hinweis: "Station wählen oder weiterscrollen"      // nur Breitbild (hochkant ist die Karte kürzer: weniger gleichzeitig im Bild)
 };
+
+// Prüfung dieser Szene (werkzeug/inhalt-pruefen.mjs eroeffnung, auch ohne Angabe): Posteingang und Karte, Breitbild und hochkant, jeder Zustand (alle drei Nachrichten mit Antwort, Karte ohne, halb und
+// ganz gezeichnete Linie): Textlängen, Berührungen, Trefferflächen (karte.js, posteingang.js) und Überlauf der Bildschirmfläche. Dynamische Importe, damit karte.js und posteingang.js diese Datei weiter
+// statisch laden können (kein Zyklus).
+export async function pruefen({ basis, pruefe, formate }) {
+  const pe = await import(basis + "posteingang.js"), ka = await import(basis + "karte.js");
+  for (const f of formate) { pe.posteingangPruefen(f); ka.kartePruefen(f); }
+  for (const f of formate) {
+    const P = pe.POST[f], wo = `Überlauf Posteingang ${f === "d" ? "quer" : "hochkant"}`;
+    for (const sel of [-1, 0, 1, 2]) for (const sc of [0, 1]) for (const hover of [-1, 0, 1, 2]) {
+      pruefe(pe.posteingangLayout({ sel, auf: 1, ant: 1, scroll: sc, leiste: sel >= 0 ? 1 : 0, gelesen: [false, true, false], hover, cur: { x: 0, y: 0, o: 0, klick: 0 } }, f), P.W, P.H, `${wo}, Nachricht ${sel + 1}, scroll ${sc}`);
+    }
+    const Wb = ka.KART[f];
+    for (const lauf of [0, .5, 1]) pruefe(ka.karteLayout({ lauf }, f), Wb.W, Wb.H, `Überlauf Karte ${f === "d" ? "quer" : "hochkant"}, Linie ${lauf}`);
+  }
+}

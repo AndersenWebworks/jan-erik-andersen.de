@@ -55,9 +55,9 @@ export default {
     stops: [
       { name: "start", t: 0, punkt: "name", b: 0, ereignis: 0, rand: .05, E: { legacy: 0 }, motiv: [[-2.15, 1.6, 11.4], [2.18, 4.14, 12.55]] },
       { name: "kern", t: 40, punkt: "name", b: .004, ereignis: 1.3, E: { rahmen: { box: [[-2.22, .2, 11.4], [2.22, 4.14, 12.55]], anteil: .62, az: 0, el: 3, maxBreite: .88 } }, motiv: [[-2.22, .2, 11.4], [2.22, 4.14, 12.55]] },
-      { name: "tablett1", t: 175, punkt: "tablett_in", b: .665, ereignis: 2, E: { rahmen: { box: TAB.n, anteil: .6, az: 0, el: 86, maxBreite: .9, versatz: [0, .16] } }, motiv: TAB.n },
-      { name: "tablett2", t: 229, punkt: "tablett_in", b: .665, ereignis: 1.7, E: { rahmen: { box: TAB.n, anteil: .6, az: 0, el: 86, maxBreite: .9, versatz: [0, .16] } }, motiv: TAB.n },
-      { name: "tablett3", t: 283, punkt: "tablett_in", b: .665, ereignis: 1.7, E: { rahmen: { box: TAB.n, anteil: .6, az: 0, el: 86, maxBreite: .9, versatz: [0, .16] } }, motiv: TAB.n },
+      { name: "tablett1", t: 175, punkt: "tablett_in", b: .665, ereignis: 2, E: { rahmen: { box: TAB.n, anteil: .6, az: 0, el: 86, maxBreite: .9, versatz: [0, .27] } }, motiv: TAB.n },
+      { name: "tablett2", t: 229, punkt: "tablett_in", b: .665, ereignis: 1.7, E: { rahmen: { box: TAB.n, anteil: .6, az: 0, el: 86, maxBreite: .9, versatz: [0, .27] } }, motiv: TAB.n },
+      { name: "tablett3", t: 283, punkt: "tablett_in", b: .665, ereignis: 1.7, E: { rahmen: { box: TAB.n, anteil: .6, az: 0, el: 86, maxBreite: .9, versatz: [0, .27] } }, motiv: TAB.n },
       { name: "karte", t: 361, punkt: "monitor_in", b: .665, ereignis: 1.2, E: { rahmen: { box: MON.n, anteil: .9, az: 0, el: 14, maxBreite: .9, versatz: [0, .24] } }, motiv: MON.n },
       { name: "rechner", t: 538, punkt: "rechner_in", b: .665, ereignis: 1.15, E: { rahmen: { box: TOWER.n, anteil: .55, az: 25, el: 22, maxBreite: .85 } }, motiv: TOWER.n },
       { name: "ausgang", t: 640, punkt: "ende", b: .7, ereignis: 0, E: { schiene: {} }, motiv: null }

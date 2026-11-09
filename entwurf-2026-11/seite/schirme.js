@@ -89,7 +89,8 @@ export function schirme(K, o) {
   const kEv = () => lage().ev("karte");
   const kartZ = () => { const e = kEv(); return { lauf: e === null || e < 0 ? 0 : e >= 2 ? 1 : teil(e, 0, .83) }; };
   // Bedienbar (Links) nur am Haltepunkt, Ereignis und Ruhe; unterwegs nicht
-  const kartAktiv = () => { const e = kEv(); return e !== null && e >= 0 && e <= 1 + 1e-6; };
+  // (t gegen die Ruhe mit Toleranz 1e-4 vh: nach einem Sprung auf den Halt (Wortmarke, Übersicht) liegt szT durch Rundung um 1e-13 hinter der Ruhe, ev() lieferte dann 2 und die Links blieben gesperrt)
+  const kartAktiv = () => { const q = hp("karte"), t = K.szT; return !!q && t >= q.an && t <= q.ru + 1e-4; };
   const monSicht = () => {
     const L = lage(), fm = L.fahrt("karte"), fr = L.fahrt("rechner");
     if (fm === -1 || fm === null) return 0;

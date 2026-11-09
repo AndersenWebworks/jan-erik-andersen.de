@@ -91,6 +91,8 @@ function geo(fmt) {
     // Trefferfläche: Beschriftung und Punkt zusammen, mindestens mt × mt (hochkant: rechts nur wenig Rand, damit die Spalten sich nicht berühren)
     const mr = d ? 8 : 3, ml = d ? 8 : 5;
     let bx0 = Math.min(lb.x0, dot.x0) - ml, bx1 = Math.max(lb.x1, dot.x1) + mr, by0 = Math.min(lb.y0, dot.y0) - (d ? 8 : 2), by1 = Math.max(lb.y1, dot.y1) + (d ? 8 : 2);
+    // hochkant: die Trefferfläche der rechten Spalte beginnt knapp links vom Kreis (1 px statt ml), damit sie die langen Namen der linken Spalte nicht überlappt; nur die unsichtbare Fläche, nicht das Bild
+    if (!d && x === g.xB) bx0 = Math.max(bx0, dot.x0 - 1);
     if (bx1 - bx0 < g.mt) { const m = (bx0 + bx1) / 2; bx0 = m - g.mt / 2; bx1 = m + g.mt / 2; }
     if (by1 - by0 < g.mt) { const m = (by0 + by1) / 2; by0 = m - g.mt / 2; by1 = m + g.mt / 2; }
     const hit = { x: Math.max(0, bx0), y: Math.max(g.kopf, by0), w: 0, h: 0 }; hit.w = Math.min(W, bx1) - hit.x; hit.h = Math.min(H, by1) - hit.y;
@@ -118,6 +120,9 @@ function chrome(g, els) {
   els.push(tx(x1, lb, lz, 500, TEXT, l1));
   els.push({ t: "r", x: x1, y: g.kopf - 3, w: w1, h: d ? 3 : 2.5, f: ROT });
   els.push(tx(x2, lb, lz, 400, GRAU, l2));
+  // Beide Seiten der Kopfzeile sind Links (Trefferfläche: Wortbreite plus Rand, Höhe der Kopfzeile ohne die rote Unterstreichung); Übersicht führt zum Halt „karte“, Kontakt zur Szene Kontakt
+  const px = d ? 14 : 8, hy = g.bar + 2, hh = g.kopf - g.bar - 4, Z = C.kopfZiele || [];
+  const links = [[x1, w1, l1, Z[0]], [x2, w2, l2, Z[1]]].filter(q => q[3]).map(([x, w, s, z]) => ({ t: "a", x: x - px, y: hy, w: w + 2 * px, h: hh, href: z.href, scene: z.scene, label: `${s}, Seite in der Kopfzeile` }));
   if (d) {
     const vb = g.bar + 46, vw = breite(C.wortmarke.vor, 19, 600, "inter", .1), nx = mx + vw + 14;
     els.push(tx(mx, vb, 19, 600, TEXT, C.wortmarke.vor, { tr: .1 }));
@@ -131,12 +136,13 @@ function chrome(g, els) {
   // Überschrift der Seite (Newsreader), breit mit dem Hinweis rechts auf derselben Grundlinie
   els.push(tx(mx, g.titelY, d ? 40 : 30, 400, TEXT, C.titel, { ff: "serif", tr: -.01 }));
   if (d) els.push(tx(W - mx, g.fuss, g.zf, 400, GRAU, C.hinweis, { al: "r" }));
+  return links;
 }
 
 export function karteLayout(z, fmt = "d") {
   const g = geo(fmt), { W, H } = KART[fmt], els = [], lauf = cl(z.lauf || 0);
   els.push({ t: "r", x: 0, y: 0, w: W, h: H, f: WEISS });
-  chrome(g, els);
+  const kopfLinks = chrome(g, els);
   // Linie: läuft vom Start bis Kontakt
   els.push({ t: "p", d: g.pfad, len: g.len, p: lauf, s: ROT, sw: g.sw });
   // Stationen: erscheinen, wenn die Linie sie erreicht (der Start steht von Anfang an)
@@ -158,7 +164,8 @@ export function karteLayout(z, fmt = "d") {
     if (s.num) els.push(tx(s.num.x, s.num.y, s.num.z, s.num.wt, !g.d && s.i === ende ? WEISS : g.d ? GRAU : TEXT, s.num.s, { al: "c", ...o }));
     for (const t of s.T) els.push(tx(t.x, t.y, t.z, t.wt, t.art === "zeile" ? GRAU : TEXT, t.s, { al: t.al, tr: t.tr || 0, ...o }));
   }
-  // Links zuletzt: liegen oben, nur im HTML (unsichtbare Trefferflächen)
+  // Links zuletzt: liegen oben, nur im HTML (unsichtbare Trefferflächen); erst die Kopfzeile, dann die Stationen (Tabulatorfolge)
+  els.push(...kopfLinks);
   for (const s of g.st.slice(1)) els.push({ t: "a", x: s.hit.x, y: s.hit.y, w: s.hit.w, h: s.hit.h, href: "#s=" + s.ziel, scene: s.ziel, label: `${s.name}${s.zeile ? ", " + s.zeile : ""}, Station ${s.i} von ${C.stationen.length}` });
   return els;
 }
@@ -196,6 +203,14 @@ export function kartePruefen(fmt) {
     // Beschriftung innerhalb der eigenen Trefferfläche
     if (i > 0 && (l.x0 < s.hit.x - .5 || l.x1 > s.hit.x + s.hit.w + .5 || l.y0 < s.hit.y - .5 || l.y1 > s.hit.y + s.hit.h + .5)) befund(wo, `Beschriftung „${nm}“ ragt aus ihrer Trefferfläche`);
   });
+  // alle Links (Kopfzeile und Stationen): Tippfläche groß genug (Handy mindestens 44 px im Bild), innerhalb der Fläche, ohne Überlappung untereinander (Toleranz 3 Entwurfs-px: die Stationen der hochkanten Karte berühren sich im Abstand von 43,5 px)
+  const al = els.filter(e => e.t === "a"), ak = al.map(e => ({ x0: e.x, x1: e.x + e.w, y0: e.y, y1: e.y + e.h }));
+  al.forEach((e, i) => {
+    if (e.w < g.mt - .5 || e.h < g.mt - .5) befund(wo, `Link „${e.label}“ ist zu klein (${e.w.toFixed(0)} × ${e.h.toFixed(0)}, nötig ${g.mt.toFixed(0)})`);
+    if (e.x < -.5 || e.y < -.5 || e.x + e.w > W + .5 || e.y + e.h > H + .5) befund(wo, `Link „${e.label}“ ragt über die Fläche`);
+    for (let j = i + 1; j < al.length; j++) if (schnitt(ak[i], ak[j], -3)) befund(wo, `Links „${e.label}“ und „${al[j].label}“ überlappen`);
+  });
+  if (al.length !== C.stationen.length + (C.kopfZiele || []).length) befund(wo, `${al.length} Links, erwartet ${C.stationen.length + (C.kopfZiele || []).length}`);
   karteLayout({ lauf: 0 }, fmt); karteLayout({ lauf: .5 }, fmt); karteLayout({ lauf: 1 }, fmt);
 }
 

@@ -1,5 +1,41 @@
 // Register der Haltepunkte aller Szenen (haltepunkte/<szene>.js). ERZEUGT von werkzeug/haltepunkte-bauen.mjs, nicht von Hand ändern; folge.js liest es.
-// HALT: fest eingebunden (nur die Eröffnung, sie macht das erste Bild). HALT_LADER: alle übrigen Szenen, geholt beim Laden der Szene (ladeSzene in folge.js).
+// HALT: fest eingebunden (nur die Eröffnung, sie macht das erste Bild). HALT_LADER: alle übrigen Szenen, geholt beim Laden der Szene (ladeSzene in folge.js); je Szene ein eigener Block (Parallelbau).
 import eroeffnung from "./eroeffnung.js";
 export const HALT = { eroeffnung };
-export const HALT_LADER = {};
+export const HALT_LADER = {
+  // szene:neuewebsite Anfang
+  // noch kein Rezept (werkzeug/haltepunkte/neuewebsite.mjs)
+  // szene:neuewebsite Ende
+
+  // szene:migration Anfang
+  // noch kein Rezept (werkzeug/haltepunkte/migration.mjs)
+  // szene:migration Ende
+
+  // szene:shops Anfang
+  // noch kein Rezept (werkzeug/haltepunkte/shops.mjs)
+  // szene:shops Ende
+
+  // szene:schnittstellen Anfang
+  // noch kein Rezept (werkzeug/haltepunkte/schnittstellen.mjs)
+  // szene:schnittstellen Ende
+
+  // szene:gestaltung Anfang
+  // noch kein Rezept (werkzeug/haltepunkte/gestaltung.mjs)
+  // szene:gestaltung Ende
+
+  // szene:betreuung Anfang
+  // noch kein Rezept (werkzeug/haltepunkte/betreuung.mjs)
+  // szene:betreuung Ende
+
+  // szene:werdegang Anfang
+  // noch kein Rezept (werkzeug/haltepunkte/werdegang.mjs)
+  // szene:werdegang Ende
+
+  // szene:zusammenarbeit Anfang
+  // noch kein Rezept (werkzeug/haltepunkte/zusammenarbeit.mjs)
+  // szene:zusammenarbeit Ende
+
+  // szene:kontakt Anfang
+  // noch kein Rezept (werkzeug/haltepunkte/kontakt.mjs)
+  // szene:kontakt Ende
+};

@@ -56,7 +56,10 @@
 <link rel="modulepreload" href="./haltepunkte/eroeffnung.js">
 <link rel="modulepreload" href="./haltepunkte/register.js">
 <link rel="modulepreload" href="./kamera/eroeffnung.js">
-<link rel="modulepreload" href="./kamera/gerwing.js">
+<!-- szene:neuewebsite -->
+<link rel="modulepreload" href="./kamera/neuewebsite.js">
+<link rel="modulepreload" href="./kamera/ausserdem.js">
+<!-- /szene:neuewebsite -->
 <link rel="modulepreload" href="./fonts/schibsted.js">
 <style>
 @font-face { font-family: "Newsreader N4"; src: url("fonts/NewsreaderN4.woff2") format("woff2"); font-weight: 200 800; font-style: normal; font-display: swap; }
@@ -149,6 +152,13 @@ main.sr:focus { outline: none; }
 .halte i.on { background: var(--red); }
 .halte i.puls { animation: haltepuls .6s ease-out; }
 @keyframes haltepuls { 0% { transform: scale(1); } 35% { transform: scale(2); } 100% { transform: scale(1); } }
+
+/* Hochkant (Handy): Pfeile und Halteleiste rechts unten statt mittig (09.11.2026, Phase 0). Die rote Linie läuft in Haltepunkten und Fahrten durch die Bildmitte nach unten (Kamera hinter dem Punkt, z. B. Halt „ausgang“);
+   mittig lag sie unter Pfeilen und Halteleiste. Rechts bleibt sie frei; die Halteleiste steht über den Pfeilen, gleich breit (zwei Knöpfe und ein Zwischenraum) und zentriert darüber. */
+@media (max-aspect-ratio: 1/1) {
+  .controls { left: auto; right: 14px; bottom: 26px; transform: none; }
+  .halte { left: auto; right: 14px; bottom: 86px; transform: none; width: 116px; justify-content: center; }
+}
 
 .bar { position: fixed; z-index: 2; left: var(--pad); right: var(--pad); bottom: 0; height: 1px; background: rgba(48,48,51,.15); }
 .bar i { display: block; height: 100%; width: 0; background: var(--ink); }
@@ -415,30 +425,9 @@ main.sr:focus { outline: none; }
     <p class="meta">Webentwicklung · Raum Plau am See · remote</p>
     <p>Ich entwickle Websites und Onlineshops, binde sie an Ihre übrigen Systeme an und betreue sie, solange sie laufen. Agenturen holen mich als Entwickler ins Projekt. Unternehmen arbeiten direkt mit mir. Auf Wunsch arbeite ich auch befristet im Team mit.</p>
   </section>
-  <section id="arbeit">
-    <h2>Gerwing</h2>
-    <p class="meta">WooCommerce · seit 2023</p>
-    <h3>Pflaster nach Fläche bestellen</h3>
-    <p>Für Gerwing habe ich 2023 einen WooCommerce-Shop gebaut, der Pflastersteine, Terrassenplatten und Stufen so verkauft, wie man sie bestellt: nach Fläche.</p>
-    <p>Kunden geben ihre Quadratmeter ein, der Shop rechnet sie in ganze Steine um, ermittelt Gewicht und Fracht nach Postleitzahl und leitet die Bestellung an den zuständigen Händler weiter. Seitdem betreue ich den Shop und entwickle ihn laufend weiter.</p>
-  </section>
-  <section id="leistungen">
-    <h2>Was ich <i>mache</i></h2>
-    <h3>Shops und Shop-Wechsel</h3>
-    <p>Ich baue WooCommerce-Shops für Produkte, die in kein Standardformular passen, etwa mit Mengen nach Fläche oder Fracht nach Gewicht und Entfernung. Wer bei Shopify mit wachsendem Umsatz immer höhere Gebühren zahlt, kann zu WooCommerce wechseln. Ich rechne vorher durch, ob sich das lohnt, und ziehe Produkte, Kunden und Bestellungen um.</p>
-    <h3>Schnittstellen und eigene Werkzeuge</h3>
-    <p>Ich verbinde Websites und Shops mit CRM-, ERP- und Bewerbermanagementsystemen, bei WBG etwa mit Salesforce und Concludis. Wo ein gekauftes Werkzeug nicht zu Ihren Abläufen passt, entwickle ich eines, das passt.</p>
-    <h3>WBG Pooling</h3>
-    <p class="meta">2023 bis 2025 · für die Runden Group</p>
-    <p>Ein Industrie- und Vertriebsportal mit 360-Grad-Produktansichten, einem geschützten Bereich für den Vertrieb und Anbindungen an Salesforce und Concludis.</p>
-    <h3>Modernisierung</h3>
-    <p>Viele WordPress-Seiten laufen seit Jahren auf veralteten Themes, Plugins und PHP-Versionen. Ich bringe sie technisch und gestalterisch auf den heutigen Stand und achte darauf, dass Inhalte und Adressen erhalten bleiben.</p>
-    <h3>Betreuung und Absicherung</h3>
-    <p>Zwischen dem Bekanntwerden einer Lücke in einem WordPress-Plugin und dem ersten Angriff vergehen oft nur Stunden. Ich halte Ihre Seite deshalb laufend aktuell und sehe regelmäßig nach, ob sie sauber läuft.</p>
-    <h3>Gestaltung</h3>
-    <p>Für mich gehört Gestaltung zur Entwicklung. Ich entwerfe Erscheinungsbilder und Oberflächen selbst oder setze vorhandene Entwürfe sorgfältig um. Beispiele: Logo und Styleguide für das Musiktheaterstück „<span lang="en">Take the Gloves Off</span>“, ehrenamtlich, dazu das NOVUM-Cover und das Ausstellungsmotiv „100 Jahre Audi“.</p>
-  </section>
-  <section id="weitere">
+
+  <!-- szene:neuewebsite -->
+  <section id="neuewebsite">
     <h2>Weitere <i>Arbeit</i></h2>
     <h3>Außerdem</h3>
     <ul>
@@ -448,6 +437,52 @@ main.sr:focus { outline: none; }
       <li><strong>Bäckerei Behrens</strong>: Für die Bäckerei Behrens in Plau am See habe ich die neue Website gebaut und betreue sie. <a href="https://baeckerei-behrens-plau.de/" target="_blank" rel="noopener">baeckerei-behrens-plau.de</a></li>
     </ul>
   </section>
+  <!-- /szene:neuewebsite -->
+
+  <!-- szene:migration -->
+  <section id="migration">
+    <h2>Modernisierung</h2>
+    <p>Viele WordPress-Seiten laufen seit Jahren auf veralteten Themes, Plugins und PHP-Versionen. Ich bringe sie technisch und gestalterisch auf den heutigen Stand und achte darauf, dass Inhalte und Adressen erhalten bleiben.</p>
+  </section>
+  <!-- /szene:migration -->
+
+  <!-- szene:shops -->
+  <section id="shops">
+    <h2>Shops und Shop-Wechsel</h2>
+    <p>Ich baue WooCommerce-Shops für Produkte, die in kein Standardformular passen, etwa mit Mengen nach Fläche oder Fracht nach Gewicht und Entfernung. Wer bei Shopify mit wachsendem Umsatz immer höhere Gebühren zahlt, kann zu WooCommerce wechseln. Ich rechne vorher durch, ob sich das lohnt, und ziehe Produkte, Kunden und Bestellungen um.</p>
+    <h3>Gerwing</h3>
+    <p class="meta">WooCommerce · seit 2023</p>
+    <h4>Pflaster nach Fläche bestellen</h4>
+    <p>Für Gerwing habe ich 2023 einen WooCommerce-Shop gebaut, der Pflastersteine, Terrassenplatten und Stufen so verkauft, wie man sie bestellt: nach Fläche.</p>
+    <p>Kunden geben ihre Quadratmeter ein, der Shop rechnet sie in ganze Steine um, ermittelt Gewicht und Fracht nach Postleitzahl und leitet die Bestellung an den zuständigen Händler weiter. Seitdem betreue ich den Shop und entwickle ihn laufend weiter.</p>
+  </section>
+  <!-- /szene:shops -->
+
+  <!-- szene:schnittstellen -->
+  <section id="schnittstellen">
+    <h2>Schnittstellen und eigene Werkzeuge</h2>
+    <p>Ich verbinde Websites und Shops mit CRM-, ERP- und Bewerbermanagementsystemen, bei WBG etwa mit Salesforce und Concludis. Wo ein gekauftes Werkzeug nicht zu Ihren Abläufen passt, entwickle ich eines, das passt.</p>
+    <h3>WBG Pooling</h3>
+    <p class="meta">2023 bis 2025 · für die Runden Group</p>
+    <p>Ein Industrie- und Vertriebsportal mit 360-Grad-Produktansichten, einem geschützten Bereich für den Vertrieb und Anbindungen an Salesforce und Concludis.</p>
+  </section>
+  <!-- /szene:schnittstellen -->
+
+  <!-- szene:gestaltung -->
+  <section id="gestaltung">
+    <h2>Gestaltung</h2>
+    <p>Für mich gehört Gestaltung zur Entwicklung. Ich entwerfe Erscheinungsbilder und Oberflächen selbst oder setze vorhandene Entwürfe sorgfältig um. Beispiele: Logo und Styleguide für das Musiktheaterstück „<span lang="en">Take the Gloves Off</span>“, ehrenamtlich, dazu das NOVUM-Cover und das Ausstellungsmotiv „100 Jahre Audi“.</p>
+  </section>
+  <!-- /szene:gestaltung -->
+
+  <!-- szene:betreuung -->
+  <section id="betreuung">
+    <h2>Betreuung und Absicherung</h2>
+    <p>Zwischen dem Bekanntwerden einer Lücke in einem WordPress-Plugin und dem ersten Angriff vergehen oft nur Stunden. Ich halte Ihre Seite deshalb laufend aktuell und sehe regelmäßig nach, ob sie sauber läuft.</p>
+  </section>
+  <!-- /szene:betreuung -->
+
+  <!-- szene:werdegang -->
   <section id="werdegang">
     <h2>Werdegang</h2>
     <ol>
@@ -469,23 +504,32 @@ main.sr:focus { outline: none; }
       <dt>Sprachen</dt><dd>Deutsch (Muttersprache), Englisch (verhandlungssicher)</dd>
     </dl>
   </section>
-  <section id="arbeitsweise">
-    <h2>Wie ich <i>arbeite</i></h2>
-    <p>Ich arbeite mit aktuellen KI-Werkzeugen und habe dafür eigene Abläufe entwickelt. Damit schaffe ich allein Projekte, für die früher ein kleines Team nötig war, etwa Schnittstellen oder Datenumzüge. Auf diese Weise arbeite ich mich auch schnell in fremden oder älteren Code ein. Wo es passt, bekommen Sie statt eines Angebots ein Konzept und einen klickbaren Entwurf, an dem Sie sehen, wie Ihre Seite wird. Entscheidungen und Verantwortung bleiben bei mir, und ausgeliefert wird nur, was ich geprüft habe.</p>
+  <!-- /szene:werdegang -->
+
+  <!-- szene:zusammenarbeit -->
+  <section id="zusammenarbeit">
+    <section id="arbeitsweise">
+      <h2>Wie ich <i>arbeite</i></h2>
+      <p>Ich arbeite mit aktuellen KI-Werkzeugen und habe dafür eigene Abläufe entwickelt. Damit schaffe ich allein Projekte, für die früher ein kleines Team nötig war, etwa Schnittstellen oder Datenumzüge. Auf diese Weise arbeite ich mich auch schnell in fremden oder älteren Code ein. Wo es passt, bekommen Sie statt eines Angebots ein Konzept und einen klickbaren Entwurf, an dem Sie sehen, wie Ihre Seite wird. Entscheidungen und Verantwortung bleiben bei mir, und ausgeliefert wird nur, was ich geprüft habe.</p>
+    </section>
+    <section id="agenturen">
+      <h2>Zusammenarbeit</h2>
+      <p>Agenturarbeit kenne ich von innen: sechs Jahre bei Tangram, danach als freier Partner der Runden Group.</p>
+      <p>Ich steige in laufende Projekte ein, arbeite mich in bestehende Themes und Plugins ein und halte mich an Ihre Abläufe und Werkzeuge.</p>
+      <p>Sie haben ein eigenes Webteam und brauchen für eine Weile Verstärkung? Dann arbeite ich auch angestellt in Teilzeit mit, vollständig remote und gern befristet.</p>
+      <p>Ob Projekt, Betreuung oder Mitarbeit auf Zeit: Derzeit habe ich Kapazität frei. Konditionen nenne ich Ihnen auf Anfrage.</p>
+    </section>
   </section>
-  <section id="agenturen">
-    <h2>Zusammenarbeit</h2>
-    <p>Agenturarbeit kenne ich von innen: sechs Jahre bei Tangram, danach als freier Partner der Runden Group.</p>
-    <p>Ich steige in laufende Projekte ein, arbeite mich in bestehende Themes und Plugins ein und halte mich an Ihre Abläufe und Werkzeuge.</p>
-    <p>Sie haben ein eigenes Webteam und brauchen für eine Weile Verstärkung? Dann arbeite ich auch angestellt in Teilzeit mit, vollständig remote und gern befristet.</p>
-    <p>Ob Projekt, Betreuung oder Mitarbeit auf Zeit: Derzeit habe ich Kapazität frei. Konditionen nenne ich Ihnen auf Anfrage.</p>
-  </section>
+  <!-- /szene:zusammenarbeit -->
+
+  <!-- szene:kontakt -->
   <section id="kontakt">
     <h2>Schreiben Sie mir, <i>worum es geht.</i></h2>
     <p><a href="mailto:mail@andersen-webworks.de">Mail: mail@andersen-webworks.de</a></p>
     <p><a href="tel:+4938733270015">Telefon: +49 38733 270015</a></p>
     <p><a href="https://www.linkedin.com/in/andersen-erik/">LinkedIn: andersen-erik</a></p>
   </section>
+  <!-- /szene:kontakt -->
 </main>
 <div class="track"></div>
 <div class="hint" id="hint" aria-hidden="true">Scrollen</div>

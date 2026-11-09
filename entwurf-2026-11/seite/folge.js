@@ -1,12 +1,19 @@
 // Szenenfolge der durchgehenden Seite (entwurf-2026-11/seite/): Reihenfolge, Ausschnitte, Längen, Inseln und Faden je Szene.
-// Reihenfolge nach dem Regiebuch (werkzeug/storyboard/REGIEBUCH.md, Entscheidungen von Erik 27.10.2026): Eröffnung, dann Akt II dem Kernsatz folgend
-// (entwickeln: Gerwing, Shop; anbinden: Schnittstellen mit WBG Pooling; erhalten: Modernisierung, Betreuung), Gestaltung, Außerdem, Werdegang, Wie ich arbeite,
-// Zusammenarbeit mit der Kontaktkarte als Endbild. Eigenes Modul, damit die Prüfskripte dieselbe Folge rechnen wie die Seite.
+// Reihenfolge nach dem Gesamtdrehbuch (konzept/GESAMTDREHBUCH.md, Abschnitt 3, „Leben einer Website“, Erik 05.11.2026): Eröffnung, dann neun Szenen: 1 Neue Website, 2 Migration, 3 Shops, 4 Schnittstellen,
+// 5 Gestaltung, 6 Betreuung, 7 Werdegang, 8 Zusammenarbeit, 9 Kontakt (Endstation, danach zurück zum Namen). Eigenes Modul, damit die Prüfskripte dieselbe Folge rechnen wie die Seite.
+//
+// PARALLELBAU (Phase 0, 09.11.2026): Jede der neun Szenen hat in dieser Datei ihre eigenen, abgegrenzten Blöcke zwischen „// szene:<name> Anfang“ und „// szene:<name> Ende“ (je Abschnitt: Import der Kamera,
+// RAW, KAM, LADER, KAMLADER, Hilfsfunktionen). Wer eine Szene baut, ändert nur seine Blöcke (SZENENBAU.md, Abschnitt „Parallelbau: Dateiaufteilung je Szene“). Zwischen den Blöcken steht eine Leerzeile,
+// jeder Eintrag endet mit einem Komma. Die Eröffnung gehört zu keinem Block und bleibt unverändert.
 import eroeffnung from "./eroeffnung.js";
 import { STATIONEN } from "./stationen.js";
 import { HALT, HALT_LADER } from "./haltepunkte/register.js";
 import KAM_EROEFFNUNG from "./kamera/eroeffnung.js";
-import KAM_GERWING from "./kamera/gerwing.js";
+
+// szene:neuewebsite Anfang
+// Kamera der ersten Szene nach der Eröffnung: steht sofort da (der Aufbau der Eröffnung liest auch die Kamera der Nachbarszene)
+import KAM_NEUEWEBSITE from "./kamera/neuewebsite.js";
+// szene:neuewebsite Ende
 
 // Kamera-Umbau 23.10.2026 (kern.js: Lage der Inseln, Szenenlauf, Zeitplan, Kameraspur). Je Szene:
 // - len: Scrollweg der Szene in vh (d: Breitbild, n: hochkant), fest, damit #p schon vor dem Bau aller Szenen gilt. So gewählt, dass der Punkt in der Szene fast genau
@@ -19,58 +26,154 @@ const RAW = [
   { name: "eroeffnung", label: "Eröffnung", short: "Eröffnung", mod: eroeffnung, keyed: true,
     // Schlüssel bis zum Tablett (Lesestelle „faden“); danach Verfolgung
     keys: d => d.keys.slice(0, d.keys.findIndex(k => k.stop && k.stop === d.stops[2]) + 1) },
-  { name: "gerwing", label: "Gerwing", short: "Gerwing", lade: "gerwing" },
-  { name: "shop", label: "Shops und Shop-Wechsel", short: "Shops", lade: "shop" },
+
+  // szene:neuewebsite Anfang
+  // Platzhalter: die frühere Szene „Außerdem“ (platzhalter.js). alias: alte Anker (#s=ausserdem) führen hierher
+  { name: "neuewebsite", label: "Neue Website", short: "Neue Website", lade: "neuewebsite", alias: ["ausserdem"] },
+  // szene:neuewebsite Ende
+
+  // szene:migration Anfang
+  // Platzhalter: die frühere Szene „Modernisierung“ (die zweite Hälfte von shop.js kommt beim Bau dieser Szene dazu). alias: alte Anker #s=modernisierung und #s=shop
+  { name: "migration", label: "Migration", short: "Migration", lade: "migration", alias: ["modernisierung", "shop"] },
+  // szene:migration Ende
+
+  // szene:shops Anfang
+  // Gerwing bleibt die Datei der Szene (gerwing.js). alias: alter Anker #s=gerwing
+  { name: "shops", label: "Shops", short: "Shops", lade: "shops", alias: ["gerwing"] },
+  // szene:shops Ende
+
+  // szene:schnittstellen Anfang
   // Schnittstellen und WBG Pooling: eine durchgehende Szene (b 0 … 1), WBG Pooling als Beleg; #s=wbg zeigt auf die Lesestelle c (WBG-Satz)
   { name: "schnittstellen", label: "Schnittstellen und eigene Werkzeuge", short: "Schnittstellen", lade: "schnittstellen",
     anchors: { wbg: d => d.keys.findIndex(k => k.stop && k.stop === d.names.c) } },
-  { name: "modernisierung", label: "Modernisierung", short: "Modernisierung", lade: "modernisierung" },
-  // Betreuung schließt Akt II (Scheitelinsel)
-  { name: "betreuung", label: "Betreuung und Absicherung", short: "Betreuung", lade: "betreuung" },
+  // szene:schnittstellen Ende
+
+  // szene:gestaltung Anfang
   { name: "gestaltung", label: "Gestaltung", short: "Gestaltung", lade: "gestaltung" },
-  { name: "ausserdem", label: "Außerdem", short: "Außerdem", lade: "ausserdem" },
+  // szene:gestaltung Ende
+
+  // szene:betreuung Anfang
+  // Betreuung schließt das Leben der Website ab (Scheitelinsel)
+  { name: "betreuung", label: "Betreuung und Absicherung", short: "Betreuung", lade: "betreuung" },
+  // szene:betreuung Ende
+
+  // szene:werdegang Anfang
   { name: "werdegang", label: "Werdegang", short: "Werdegang", lade: "werdegang" },
-  // Abschluss ist ein Modul mit zwei Szenen auf einem langen Bogen: „Wie ich arbeite“ hier, „Zusammenarbeit“ mit der Kontaktkarte am Schluss
-  { name: "arbeitsweise", label: "Wie ich arbeite", short: "Wie ich arbeite", lade: "abschluss",
+  // szene:werdegang Ende
+
+  // szene:zusammenarbeit Anfang
+  // Platzhalter: der erste Teil des Abschlussmoduls (abschluss.js, früher „Wie ich arbeite“, Fließband und Prüfrahmen). alias: alte Anker #s=arbeitsweise und #s=agenturen
+  { name: "zusammenarbeit", label: "Zusammenarbeit", short: "Zusammenarbeit", lade: "zusammenarbeit", alias: ["arbeitsweise", "agenturen"],
     keys: d => d.keys.slice(0, 7), bMax: .36, clip: [-1e5, 8.5, -1e5, 1e5] },
-  { name: "agenturen", label: "Zusammenarbeit", short: "Zusammenarbeit", lade: "abschluss",
+  // szene:zusammenarbeit Ende
+
+  // szene:kontakt Anfang
+  // Platzhalter: der zweite Teil des Abschlussmoduls (abschluss.js: Tafel, Kontaktkarte am Ende der Seite). Der Lauf endet als Schlusspunkt auf der Kontaktkarte (abschluss.js, dotEnd).
+  // #s=kontakt springt jetzt an den Anfang der Szene (früher ans Ende der Seite)
+  { name: "kontakt", label: "Kontakt", short: "Kontakt", lade: "kontakt",
     keys: d => [{ w: 0, b: .37 }, ...d.keys.slice(8)],
     clip: [8.5, 26, -1e5, 1e5],
     // kein Raster: die Lesestellen beginnen bei b .43, kurz nach dem Szenenanfang (b .37); Gerüst und Spur bleiben
-    grid: false,
-    // Ende der Seite: der Lauf endet als Schlusspunkt auf der Kontaktkarte (abschluss.js, dotEnd); #s=kontakt springt ans Ende
-    ende: true, anchors: { kontakt: "ende" } }
+    grid: false, ende: true },
+  // szene:kontakt Ende
 ];
 
 // Zahlen (Länge, Insel, Türen, Rig-Werte, Lesestellen) aus der Stationstabelle (stationen.js)
 // halt: Haltepunkte (kern.js, Abschnitt Haltepunkte; #magnet=aus schaltet sie ab). HALT (die Eröffnung, macht das erste Bild) und HALT_LADER (alle übrigen Szenen, per import() beim Laden der Szene)
 // kommen aus haltepunkte/register.js, das werkzeug/haltepunkte-bauen.mjs aus den vorhandenen haltepunkte/<szene>.js erzeugt: nichts von Hand eintragen.
-// Kamera-Stützstellen: Eröffnung und Gerwing stehen sofort da (der Aufbau der Eröffnung liest auch die Kamera der Nachbarszene), die übrigen kommen mit dem Laden der Szene
-const KAM = { eroeffnung: KAM_EROEFFNUNG, gerwing: KAM_GERWING };
+// Kamera-Stützstellen: Eröffnung und die erste Szene danach stehen sofort da (der Aufbau der Eröffnung liest auch die Kamera der Nachbarszene), die übrigen kommen mit dem Laden der Szene
+const KAM = {
+  eroeffnung: KAM_EROEFFNUNG,
+
+  // szene:neuewebsite Anfang
+  neuewebsite: KAM_NEUEWEBSITE,
+  // szene:neuewebsite Ende
+};
 export const SEQ = RAW.map(c => ({ ...c, ...(STATIONEN[c.name] || {}), mod: c.mod, kamera: KAM[c.name], halt: HALT[c.name] }));
 
 // ---------- Nachladen ----------
 // Nur die Eröffnung ist fest eingebunden (sie macht das erste Bild). Alle übrigen Szenenmodule (mit ihren Bildern und der Kamera ihrer Nachbarszene) werden erst geladen, wenn der Kern sie
 // anfordert (ladeSzene): im Hintergrund nach dem ersten Bild, in der Reihenfolge der Seite, oder auf einmal beim Einstieg mitten in der Seite (#s=, #p=, gemerkte Scrollposition).
+// LADER: Schlüssel = cfg.lade der Szene (RAW), Wert = Funktion, die das Szenenmodul (die Funktion der Szene) liefert. KAMLADER: Kamera-Stützstellen je Szenenname (kamera/<szene>.js).
 const LADER = {
-  gerwing: async () => {
+  // szene:neuewebsite Anfang
+  neuewebsite: () => import("./neuewebsite.js").then(m => m.default),
+  // szene:neuewebsite Ende
+
+  // szene:migration Anfang
+  migration: () => import("./migration.js").then(m => m.default),
+  // szene:migration Ende
+
+  // szene:shops Anfang
+  shops: async () => {
     const [m, B] = await Promise.all([import("./gerwing.js"), bilderGerwing()]); m.setBilder(B); return m.default;
   },
-  shop: () => import("./shop.js").then(m => m.default),
+  // szene:shops Ende
+
+  // szene:schnittstellen Anfang
   schnittstellen: () => import("./schnittstellen.js").then(m => m.default),
-  modernisierung: () => import("./modernisierung.js").then(m => m.default),
-  betreuung: () => import("./betreuung.js").then(m => m.default),
+  // szene:schnittstellen Ende
+
+  // szene:gestaltung Anfang
   gestaltung: () => import("./staffelei.js").then(m => m.default),
-  ausserdem: () => import("./platzhalter.js").then(m => m.ausserdem),
+  // szene:gestaltung Ende
+
+  // szene:betreuung Anfang
+  betreuung: () => import("./betreuung.js").then(m => m.default),
+  // szene:betreuung Ende
+
+  // szene:werdegang Anfang
   werdegang: () => import("./werdegang.js").then(m => m.default),
-  abschluss: () => import("./abschluss.js").then(m => m.default)
+  // szene:werdegang Ende
+
+  // szene:zusammenarbeit Anfang
+  zusammenarbeit: () => import("./zusammenarbeit.js").then(m => m.default),
+  // szene:zusammenarbeit Ende
+
+  // szene:kontakt Anfang
+  kontakt: () => import("./kontakt.js").then(m => m.default),
+  // szene:kontakt Ende
 };
 const KAMLADER = {
-  shop: () => import("./kamera/shop.js"), schnittstellen: () => import("./kamera/schnittstellen.js"), modernisierung: () => import("./kamera/modernisierung.js"),
-  betreuung: () => import("./kamera/betreuung.js"), gestaltung: () => import("./kamera/gestaltung.js"), ausserdem: () => import("./kamera/ausserdem.js"),
-  werdegang: () => import("./kamera/werdegang.js"), arbeitsweise: () => import("./kamera/arbeitsweise.js"), agenturen: () => import("./kamera/agenturen.js")
+  // szene:neuewebsite Anfang
+  neuewebsite: () => import("./kamera/neuewebsite.js"),
+  // szene:neuewebsite Ende
+
+  // szene:migration Anfang
+  migration: () => import("./kamera/migration.js"),
+  // szene:migration Ende
+
+  // szene:shops Anfang
+  shops: () => import("./kamera/shops.js"),
+  // szene:shops Ende
+
+  // szene:schnittstellen Anfang
+  schnittstellen: () => import("./kamera/schnittstellen.js"),
+  // szene:schnittstellen Ende
+
+  // szene:gestaltung Anfang
+  gestaltung: () => import("./kamera/gestaltung.js"),
+  // szene:gestaltung Ende
+
+  // szene:betreuung Anfang
+  betreuung: () => import("./kamera/betreuung.js"),
+  // szene:betreuung Ende
+
+  // szene:werdegang Anfang
+  werdegang: () => import("./kamera/werdegang.js"),
+  // szene:werdegang Ende
+
+  // szene:zusammenarbeit Anfang
+  zusammenarbeit: () => import("./kamera/zusammenarbeit.js"),
+  // szene:zusammenarbeit Ende
+
+  // szene:kontakt Anfang
+  kontakt: () => import("./kamera/kontakt.js"),
+  // szene:kontakt Ende
 };
-// Bilder der Szene Gerwing (Base64-JPEG in bilder/bilder.js) als ImageBitmap
+
+// szene:shops Anfang
+// Bilder der Szene Shops (Gerwing; Base64-JPEG in bilder/bilder.js) als ImageBitmap
 async function bilderGerwing() {
   const { BILDER } = await import("./bilder/bilder.js");
   const out = {};
@@ -81,6 +184,8 @@ async function bilderGerwing() {
   }));
   return out;
 }
+// szene:shops Ende
+
 const geladen = new Map();
 // Kamera-Stützstellen der übrigen Szenen (zusammen rund 100 KB Quelltext): der Kern liest beim Planen einer Szene auch die Kurven der Nachbarn, darum kommen alle auf einmal
 let kameraP = null;

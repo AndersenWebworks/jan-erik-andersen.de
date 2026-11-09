@@ -2,7 +2,7 @@
 
 Bauanleitung für die übrigen Szenen der 3D-Seite (`entwurf-2026-11/seite/`). Muster ist die Szene `eroeffnung`, abgenommen von Erik am 03.11.2026, nachgebessert am 04.11.2026. Die Datei beschreibt Logik, Ablauf und Werkzeuge so, dass ein Bau-Lauf ohne das Gespräch damit arbeiten kann. Jede Angabe stammt aus dem Bestand (Quelle in Klammern); was nicht belegt ist, steht unter „Offen“ (Abschnitt 4.4 und 6).
 
-Stand: 03.11.2026 (Eröffnung fertig), mit Nachtrag vom 04.11.2026; der Kern und die Werkzeuge sind seit 04.11.2026 für jede Szene verallgemeinert (Abschnitt 4.4). Alle Befehle laufen im Seitenordner `entwurf-2026-11/seite/`.
+Stand: 03.11.2026 (Eröffnung fertig), mit Nachtrag vom 04.11.2026 und der Dateiaufteilung für den Parallelbau vom 09.11.2026 (Abschnitt 9); der Kern und die Werkzeuge sind seit 04.11.2026 für jede Szene verallgemeinert (Abschnitt 4.4). Alle Befehle laufen im Seitenordner `entwurf-2026-11/seite/`.
 
 Weiterführend: `werkzeug/README.md` (Abschnitte Haltepunkte, Bildschirme, Linie), `DREHBUCH.md` (Abschnitte „Eröffnung fertig nach Eriks Drehbuch“ und „Nachtrag 04.11.2026“), `werkzeug/haltepunkte/eroeffnung.mjs` (das Rezept).
 
@@ -108,6 +108,7 @@ Alle im Seitenordner. Voraussetzung für alles mit Browser: Playwright mit Chrom
 | Haltepunkte prüfen | `node werkzeug/haltepunkte-pruefen.mjs alle [szene]` (auch `d` oder `n`; `--alle-szenen`, `--port n`) | 1440 × 900, 1280 × 900, 1920 × 1080, 1366 × 768 (alle `d`) und 390 × 844 (`n`); Rückgabecode 0 = ohne Befund; dazu die Szenenlänge gegen den letzten Haltepunkt; Ergebnis `_pruefung/haltepunkte-<szene>/geometrie.txt` |
 | Bewegung messen | `node werkzeug/bewegung-messen.mjs d [szene] --tag nachher` und `… n …` | echter Browser mit Grafikkarte; Optionen `--root <Ordner>` (anderen Stand ausliefern, z. B. für „vorher“), `--hash x=y`, `--gpu aus`, `--port n` (Standard 8957); JSON in `_pruefung/bewegung/bewegung-<tag>-<d|n>.json` (andere Szene: `bewegung-<tag>-<szene>-<d|n>.json`) |
 | Filmen | `PORT=8966 node werkzeug/haltepunkte-film.mjs <d|n> [weiter|schnell|umkehr|ausgang|alt] [fps] [--szene name]` | `PORT` immer setzen (in der Clautz-Umgebung steht `PORT` auf dem Port des Webchats); `OHNEBILD=1` nur Messwerte; Ergebnis `_pruefung/haltepunkte-<szene>/` |
+| Texte der Bildschirme prüfen | `node werkzeug/inhalt-pruefen.mjs [szene]` | lädt `inhalt/<szene>.js` und führt dessen optionale `pruefen(ctx)` bzw. `ELEMENTLISTEN` aus (Abschnitt 9); ohne Angabe die Eröffnung; Rückgabecode 0 = ohne Befund |
 
 Für `<szene>` gilt: alle fünf Werkzeuge nehmen den Szenennamen als Argument, ohne Angabe gilt `eroeffnung` (alte Aufrufe laufen unverändert). `linie-pruefen.mjs` hat zusätzlich `--ab <haltepunkt>` (ab dessen Bauzustand die Linie gezeigt wird; Standard „bau“, sonst der erste Haltepunkt) und `--port n`. Mit der Umgebungsvariablen `SEITE_HTML` (Pfad ab der Wurzel des Repos) laden die Werkzeuge eine andere Seite, z. B. eine Probeseite unter `tmp/` für eine Szene, die noch nicht im Seitenstand steht.
 
@@ -242,3 +243,83 @@ Nach der Verallgemeinerung des Kerns (04.11.2026, Abschnitt 4.4), Handy nachher,
 - **Hänger beim Nachbauen am Handy:** Beim Scrollen während des Hintergrundaufbaus bleiben auf dem emulierten Handy Bilder bis 167 ms (vorher 983 ms), am Desktop bis 117 ms (vorher 633 ms). Die Ursache sind Szenenmodule, die am Stück rechnen. Das wird beim Umbau jeder Szene mit erledigt (Grundsatz 3).
 - **Erstes 3D-Bild am Handy rund 5,9 s:** Es hängt am Netz, rund 800 KB vor dem ersten Bild. Weiter ginge es nur, wenn Inter, JetBrains Mono und das Portrait erst danach kommen; dafür müssten die Bildschirmtexturen nachgezeichnet werden.
 - **Direkteinstieg in alte Szenen:** Ohne gebaute Nachbarn sieht etwa Gerwing blass aus. Das war schon vor der Änderung so und verschwindet mit dem Umbau auf Haltepunkte.
+
+## 9. Parallelbau: Dateiaufteilung je Szene
+
+Stand 09.11.2026 (Phase 0). Der Umbau der Seite zum Bogen „Leben einer Website“ (`konzept/GESAMTDREHBUCH.md`, Abschnitt 3) läuft als neun parallele Szenenbauten, je in einem eigenen git worktree. Damit sich die Zweige beim Zusammenführen nicht überlappen, gehört jeder Szene ein fester Satz Dateien und, wo eine Datei mehrere Szenen trägt, ein eigener Block. **Wer eine Szene baut, ändert nur, was in seiner Zeile steht.** Alles andere (Kern, Eröffnung, Karte, Werkzeuge, Blöcke anderer Szenen) bleibt unberührt; braucht eine Szene dort etwas, wird es als Wunsch gemeldet, nicht selbst geändert.
+
+### 9.1 Reihenfolge und Namen
+
+Reihenfolge in `SEQ` (`folge.js`): `eroeffnung`, dann die neun Szenen. Die Karte am Monitor der Eröffnung (`inhalt/eroeffnung.js`, `KARTE.stationen`) führt dieselben neun Namen als Ziel, Nummern 1 bis 9 in dieser Reihenfolge.
+
+| Nr. | Szene (Name) | Modul | Bestand, aus dem sie entsteht | Platzhalter heute | Alte Anker (Alias) |
+|---|---|---|---|---|---|
+| 1 | `neuewebsite` | `neuewebsite.js` (neu) | `platzhalter.js` (Funktion `ausserdem`) | dünne Hülle: `export { ausserdem as default } from "./platzhalter.js"` | `ausserdem` |
+| 2 | `migration` | `migration.js` (neu) | `modernisierung.js` und die zweite Hälfte von `shop.js` | dünne Hülle um `modernisierung.js` (die zweite Hälfte von `shop.js` kommt beim Bau dazu) | `modernisierung`, `shop` |
+| 3 | `shops` | `gerwing.js` | `gerwing.js` bleibt die Datei der Szene | kein Platzhalter nötig: der Bestand läuft unter dem neuen Namen (Loader in `folge.js` mit den Bildern aus `bilder/bilder.js`) | `gerwing` |
+| 4 | `schnittstellen` | `schnittstellen.js` | wie bisher | unverändert (der Bestand ist die Szene) | `wbg` (Lesestelle, bleibt als `anchors`) |
+| 5 | `gestaltung` | `staffelei.js` | wie bisher | unverändert | – |
+| 6 | `betreuung` | `betreuung.js` | wie bisher | unverändert | – |
+| 7 | `werdegang` | `werdegang.js` | wie bisher | unverändert | – |
+| 8 | `zusammenarbeit` | `zusammenarbeit.js` (neu) | `abschluss.js`: Arbeitsweise und Agenturen | dünne Hülle: `export { default } from "./abschluss.js"`; der Eintrag in `folge.js` wählt den ersten Teil (`keys`, `bMax`, `clip`: früher „Wie ich arbeite“) | `arbeitsweise`, `agenturen` |
+| 9 | `kontakt` | `kontakt.js` (neu) | `abschluss.js`: Kontaktkarte, Ende der Seite | dünne Hülle um `abschluss.js`; der Eintrag in `folge.js` wählt den zweiten Teil (`keys`, `clip`, `ende: true`: früher „Zusammenarbeit“ mit der Kontaktkarte) | – (`#s=kontakt` springt jetzt an den Anfang der Szene, früher ans Ende der Seite) |
+
+Die alten Dateien `shop.js`, `modernisierung.js`, `platzhalter.js`, `abschluss.js` bleiben unverändert als Bestand liegen (nichts gelöscht, nichts umbenannt). Szene 8 und 9 übernehmen ihre Teile von `abschluss.js` durch Kopieren in die eigenen Dateien; `abschluss.js` selbst wird nicht angefasst (sonst überlappen sich die Zweige von 8 und 9). Ebenso Szene 2 mit `shop.js` und Szene 1 mit `platzhalter.js`. Die Szene `shop` des alten Aufbaus (Kamera `kamera/shop.js`, Beats) ist nicht mehr in `SEQ`; ihr Alias führt zur Migration.
+
+Alte Anker: `cfg.alias` (in `folge.js`, `RAW`) macht aus einem alten Namen einen Anker auf den Szenenanfang (`kern.js`, `anchorsOf`); `#s=<alias>` wirkt auch beim Einstieg (`start.js`, `einstiegBis`). `#s=uebersicht` und `#s=karte` führen an den Halt „karte“ der Eröffnung. Eine Szene, die ihren Alias nicht mehr braucht, lässt ihn trotzdem stehen.
+
+### 9.2 Eigene Dateien je Szene (gehören nur dieser Szene)
+
+Für `<szene>` jeweils der Name aus der Tabelle (bei Szene 3 ist das Modul `gerwing.js`, bei 5 `staffelei.js`, sonst `<szene>.js`):
+
+| Datei | Zweck | Stand heute |
+|---|---|---|
+| Szenenmodul (Spalte „Modul“) | Objekte, Weg, Ereignisse der Szene | Platzhalter bzw. Bestand (Tabelle oben) |
+| `inhalt/<szene>.js` | alle sichtbaren Texte der Bildschirme und Geräte als einfache Daten; optional `pruefen(ctx)` und `ELEMENTLISTEN` für `werkzeug/inhalt-pruefen.mjs <szene>` | Platzhalter mit Kopfkommentar (exportiert `TEXTE = {}`) |
+| `kamera/<szene>.js` | Kamera-Stützstellen, bei Szenen mit Haltepunkten die Schiene hinter dem letzten Haltepunkt | `neuewebsite`, `migration`, `shops`, `zusammenarbeit`, `kontakt`: dünne Hüllen (`export { default } from "./<alte Szene>.js"`); `schnittstellen`, `gestaltung`, `betreuung`, `werdegang`: Bestand unverändert |
+| `werkzeug/haltepunkte/<szene>.mjs` | Rezept der Haltepunkte (Abschnitt 4.1) | noch nicht vorhanden (wird beim Bau angelegt) |
+| `haltepunkte/<szene>.js` | ERZEUGT von `node werkzeug/haltepunkte-bauen.mjs <szene>`, nicht von Hand | noch nicht vorhanden |
+| weitere Dateien der Szene (Bilder, Hilfsmodule) | nur mit dem Namen der Szene im Dateinamen, damit nichts kollidiert (z. B. `bilder/neuewebsite-*.jpg`, `neuewebsite-geraete.js`) | – |
+
+`werkzeug/beats/<alt>.mjs` und `kamera/routen.js` (ERZEUGT von `kamera-bauen.mjs`) bleiben Bestand der alten Szenen: nicht neu erzeugen, nicht ändern. Szenen mit Haltepunkten und Tron-Weg brauchen weder Beats noch Lesestellen (Abschnitt 4.4).
+
+### 9.3 Blöcke in gemeinsamen Dateien
+
+In jeder gemeinsamen Datei hat jede Szene einen abgegrenzten Block mit Markierungskommentar, Leerzeile zwischen den Blöcken und Komma am Ende jedes Eintrags. Jeder Zweig ändert nur seine Blöcke; die Blöcke der anderen Szenen bleiben Zeichen für Zeichen stehen (auch kein Umformatieren).
+
+| Datei | Block je Szene (Markierung `// szene:<name> Anfang` … `// szene:<name> Ende`) |
+|---|---|
+| `folge.js`, Import (nur `neuewebsite`) | Import der Kamera, die sofort da sein muss (`KAM_NEUEWEBSITE`: die erste Szene nach der Eröffnung; der Aufbau der Eröffnung liest die Kamera der Nachbarszene) |
+| `folge.js`, `RAW` | Eintrag der Szene: `name`, `label`, `short`, `lade`, `alias`, `anchors`, `keys`, `clip`, `ende` usw. |
+| `folge.js`, `KAM` | Kamera, die sofort da sein muss (nur `neuewebsite`) |
+| `folge.js`, `LADER` | Funktion, die das Szenenmodul lädt (Schlüssel = `lade` aus `RAW`) |
+| `folge.js`, `KAMLADER` | Funktion, die `kamera/<szene>.js` lädt |
+| `folge.js`, Hilfsfunktionen | nur `shops`: `bilderGerwing` (zweiter Block „szene:shops“) |
+| `stationen.js`, `SZENEN` | Zahlen der Szene (`len`, `R`, `door`, `view`, `faden`, `stops`); heute `alt("<alter Name>")` (Werte des Bestands), der Szenenbauer ersetzt sie durch eigene. `len` bleibt die einzige Quelle der Szenenlänge |
+| `index.html`, Text für Screenreader und Fallback ohne 3D | `<!-- szene:<name> -->` … `<!-- /szene:<name> -->` um den `<section id="<name>">` der Szene (Text wörtlich aus dem Bestand; der Szenenbauer bringt ihn auf den Stand des Drehbuchs, inklusive Fallback-Links wie `#kontakt`) |
+| `index.html`, `<head>` | `<!-- szene:neuewebsite -->` um die `modulepreload`-Zeilen der sofort geladenen Kamera (nur `neuewebsite`) |
+| `haltepunkte/register.js` | ERZEUGT; je Szene ein Block, auch ohne Rezept (dann steht dort ein Kommentar „noch kein Rezept“). `haltepunkte-bauen.mjs <szene>` ändert nur den Block der gebauten Szene |
+
+Neue Szenen (über die neun hinaus) trägt der Hauptlauf in `SZENEN` in `werkzeug/haltepunkte-bauen.mjs`, in `folge.js`, `stationen.js` und `index.html` ein; das ist nicht Sache der Szenenbauer.
+
+### 9.4 Was keiner Szene gehört (nicht ändern)
+
+`kern.js`, `main.js`, `start.js`, `falt.js`, `tron.js`, `bildschirm.js`, `schirme.js`, `karte.js`, `posteingang.js`, `eroeffnung.js`, `haltepunkte/eroeffnung.js`, `werkzeug/haltepunkte/eroeffnung.mjs`, `inhalt/eroeffnung.js`, `inhalt/befund.js`, alle Werkzeuge außer dem eigenen Rezept, `vendor/`, `fonts/`, `SZENENBAU.md`, `werkzeug/README.md`. Auch die Stationsnamen der Karte (`KARTE.stationen`) und die CSS der Seite (`index.html`, `<style>`) bleiben. Fehlt in `vendor/three.min.js` ein Name, den die Szene braucht, ist das ein Wunsch an den Hauptlauf (Abschnitt 8, Grundsatz 6).
+
+### 9.5 Rückweg, Karte, Handy: schon erledigt (nicht in den Szenen nachbauen)
+
+- **Rückweg:** Wortmarke und „Übersicht“ in der Kopfzeile (`index.html`, `data-scene="karte"`) führen aus jeder Szene an den Halt „karte“ der Eröffnung (`kern.js`, Anker `karte`, Alias `uebersicht`; Sprung mit kurzer Abblende, `blendSprung`). Die Stationen der Karte springen mit `data-scene="<szene>"` an den Szenenanfang (bei Szenen mit Haltepunkten: erster Haltepunkt). Dafür muss jede Szene unter ihrem Namen als Anker existieren (`RAW`-Eintrag).
+- **Karte am Monitor:** neun Stationen in der Reihenfolge des Bogens; „Übersicht“ und „Kontakt“ in der Kopfzeile des Monitors sind echte Links (`a href`, Tastatur und Klick; Tabulatorfolge: Übersicht, Kontakt, dann Station 1 bis 9). Texte in `inhalt/eroeffnung.js` (`KARTE`).
+- **Handy (hochkant):** Pfeile und Halteleiste stehen rechts unten (`index.html`, `@media (max-aspect-ratio: 1/1)`), nicht mittig, weil die rote Linie dort bei Kamera hinter dem Punkt (z. B. `ausgang`, jede Fahrt) durch die Bildmitte nach unten läuft. **Pflicht für jeden Haltepunkt hochkant (390 × 844):** Die rote Linie darf nicht in den Streifen rechts unten laufen (Halteleiste bei etwa y 752 bis 758 px, Pfeile ab y 766 px) und nicht über die ganze Breite knapp darüber (Sicherheitsrand unten für Punkt und Linie: Abstand mindestens rund 20 px zu y 752). Bei Bedarf die Rahmung des Haltepunkts verschieben (`versatz` im Rezept; Beispiel: die Tablett-Halte der Eröffnung hochkant, `versatz [0, .22]` statt `.16`). Messung: Screenshot ohne Oberfläche (Kopfzeile, Pfeile, Halteleiste ausgeblendet), rote Pixel in den Rechtecken von `#halte`, `#prev`, `#next` zählen (Beispiel `tmp/phase0/halte-mess.mjs`, nicht im Repo).
+
+### 9.6 Prüfen je Szene (Schnellprüfung an den eigenen Halten)
+
+Alle Befehle im Seitenordner, mit dem Szenennamen. Browser immer unter der gemeinsamen Sperre (`werkzeug/sperre.mjs`; die Werkzeuge nehmen sie selbst, eigene Playwright-Skripte unter `tmp/<eigener-Ordner>/` mit `mitSperre()`).
+
+| Zweck | Befehl |
+|---|---|
+| Stellungen rechnen | `node werkzeug/haltepunkte-bauen.mjs <szene>` (schreibt `haltepunkte/<szene>.js` und den eigenen Block in `haltepunkte/register.js`) |
+| Linie | `node werkzeug/linie-pruefen.mjs <szene>` und `… --n` |
+| Haltepunkte | `node werkzeug/haltepunkte-pruefen.mjs alle <szene>` |
+| Texte der Bildschirme | `node werkzeug/inhalt-pruefen.mjs <szene>` (lädt `inhalt/<szene>.js`; ohne Angabe die Eröffnung) |
+| Laden | `#s=<szene>` ohne Konsolenfehler, Breitbild und hochkant (Beispiel `tmp/phase0/laden.mjs`) |

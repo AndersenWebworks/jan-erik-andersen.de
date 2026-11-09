@@ -28,7 +28,8 @@ else {
   // #p=<Zahl> (nicht am Anfang), gemerkte Scrollposition und unbekannte Anker: alle.
   const einstiegBis = () => {
     const h = new URLSearchParams(location.hash.slice(1)), alle = SEQ.length - 1;
-    if (h.has("s")) { const n = h.get("s"), k = SEQ.findIndex(c => c.name === n || (c.anchors && n in c.anchors)); return k < 0 ? alle : k; }
+    // #s=<Name, Alias oder Anker>; „karte“ und „uebersicht“ sind der Halt „karte“ der Eröffnung (Szene 0)
+    if (h.has("s")) { const n = h.get("s"), k = SEQ.findIndex(c => c.name === n || (c.alias && c.alias.includes(n)) || (c.anchors && n in c.anchors)); return n === "karte" || n === "uebersicht" ? 0 : k < 0 ? alle : k; }
     if ((h.has("p") && +h.get("p") > .004) || scrollY > innerHeight * .1) return alle;
     return 0;
   };

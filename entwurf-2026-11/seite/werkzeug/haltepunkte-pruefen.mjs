@@ -90,7 +90,8 @@ try {
       const rd = Math.min(...[s.links, s.rechts].map(v => v / s.w), ...[s.oben, s.unten].map(v => v / s.h)), soll = s.rand;
       const probs = [];
       if (s.hinter) probs.push("Motiv hinter der Kamera");
-      if (rd < soll) probs.push(`Rand ${(rd * 100).toFixed(1)} % < ${(soll * 100).toFixed(0)} %`);
+      // Toleranz 0,1 % (rund 0,4 px hochkant): bei maxBreite .9 liegt der Rand rechnerisch genau auf .05, die Rundung der Projektion schlug dort an (Karte hochkant, 09.11.2026)
+      if (rd < soll - 1e-3) probs.push(`Rand ${(rd * 100).toFixed(1)} % < ${(soll * 100).toFixed(0)} %`);
       const [pb, pn] = punktTest(); if (pb) probs.push(pb);
       if (s.verdeckt > 1) probs.push(`${s.verdeckt}/${s.von} Sehstrahlen verdeckt (${s.wer.slice(0, 2).join(" | ")})`);
       if (probs.length) befund++;

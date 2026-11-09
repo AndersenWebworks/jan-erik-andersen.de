@@ -1676,7 +1676,12 @@ export function seite(renderer, SEQ, opt = {}) {
     for (const I of INST) {
       out.push({ name: I.name, label: I.cfg.label, p: I.body.p0, main: true });
       // Haltepunkt als Sprungziel (Rezept: cfg.halt, Name des Halts = Name des Ankers, z. B. „karte“ der Eröffnung für „Übersicht“ und die Wortmarke); main: false, damit Vor/Zurück ihn nicht doppelt zählen
-      if (I.cfg.halt && I.cfg.halt.d) for (const sp of I.cfg.halt.d.stops) if (sp.name === "karte") out.push({ name: sp.name, label: "Karte", p: null, inst: I, halt: sp.name, main: false });
+      if (I.cfg.halt && I.cfg.halt.d) for (const sp of I.cfg.halt.d.stops) if (sp.name === "karte") {
+        out.push({ name: sp.name, label: "Karte", p: null, inst: I, halt: sp.name, main: false });
+        out.push({ name: "uebersicht", label: "Übersicht", p: null, inst: I, halt: sp.name, main: false });                // #s=uebersicht: derselbe Halt (Link „Übersicht“ auf dem Monitor)
+      }
+      // alte Szenennamen (cfg.alias, folge.js) bleiben als Anker erhalten und führen an den Anfang der Szene, die ihren Bestand übernommen hat
+      if (I.cfg.alias) for (const nm of I.cfg.alias) out.push({ name: nm, label: nm, p: I.body.p0, main: false });
       if (I.cfg.anchors) for (const [nm, ki] of Object.entries(I.cfg.anchors)) out.push(ki === "ende" ? { name: nm, label: nm, p: I.body.p1 - 1e-6, main: true } : { name: nm, label: nm, p: null, inst: I, ki, main: true });
     }
     return out;
