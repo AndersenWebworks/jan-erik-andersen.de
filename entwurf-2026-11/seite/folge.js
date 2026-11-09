@@ -62,9 +62,8 @@ const RAW = [
   // szene:werdegang Ende
 
   // szene:zusammenarbeit Anfang
-  // Platzhalter: der erste Teil des Abschlussmoduls (abschluss.js, früher „Wie ich arbeite“, Fließband und Prüfrahmen). alias: alte Anker #s=arbeitsweise und #s=agenturen
-  { name: "zusammenarbeit", label: "Zusammenarbeit", short: "Zusammenarbeit", lade: "zusammenarbeit", alias: ["arbeitsweise", "agenturen"],
-    keys: d => d.keys.slice(0, 7), bMax: .36, clip: [-1e5, 8.5, -1e5, 1e5] },
+  // Eigene Szene mit Haltepunkten (zusammenarbeit.js: Fließband mit Prüfrahmen, Teamtisch und Tafel; Rezept werkzeug/haltepunkte/zusammenarbeit.mjs). alias: alte Anker #s=arbeitsweise und #s=agenturen
+  { name: "zusammenarbeit", label: "Zusammenarbeit", short: "Zusammenarbeit", lade: "zusammenarbeit", alias: ["arbeitsweise", "agenturen"] },
   // szene:zusammenarbeit Ende
 
   // szene:kontakt Anfang

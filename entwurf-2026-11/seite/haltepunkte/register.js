@@ -32,7 +32,7 @@ export const HALT_LADER = {
   // szene:werdegang Ende
 
   // szene:zusammenarbeit Anfang
-  // noch kein Rezept (werkzeug/haltepunkte/zusammenarbeit.mjs)
+  zusammenarbeit: () => import("./zusammenarbeit.js").then(m => m.default),
   // szene:zusammenarbeit Ende
 
   // szene:kontakt Anfang
