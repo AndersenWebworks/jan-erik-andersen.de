@@ -42,6 +42,12 @@ try {
         const blX = IX === I ? bl : IX.boxes.map(b => ({ min: b.min.toArray(), max: b.max.toArray() }));
         A.setP((I.body.v0 + ruT) / A.total());
         await wait(2200);                                              // zwei Bilder: Kamera ohne Gleiten (Sprung)
+        // Sehstrahlen nur gegen Teile, die am Halt gebaut sind: Boxen aus dem aktuellen Bauzustand (M.dbg, wie partBoxes in kern.js), nicht aus b0/bMax; nicht aufgebaute oder eingeklappte Teile (in einer Achse ohne Ausdehnung) zählen nicht
+        const jetzt = X => { const g = X.M && X.M.dbg; if (!g || !g.posT) return X.boxes.map(b => ({ min: b.min.toArray(), max: b.max.toArray() })); const per = new Map(), v = new T.Vector3();
+          for (let k = 0; k < g.nT.length; k++) { const nd = g.nodes[g.nT[k]]; if (nd === g.nodes[0]) continue; v.set(g.posT[k * 3], g.posT[k * 3 + 1], g.posT[k * 3 + 2]);
+            if (X.clip && (v.x < X.clip[0] || v.x > X.clip[1] || v.z < X.clip[2] || v.z > X.clip[3])) continue; let bx = per.get(nd); if (!bx) { bx = new T.Box3(); per.set(nd, bx); } bx.expandByPoint(v.clone().applyMatrix4(X.M4)); }
+          return [...per.values()].filter(b => { const d = b.max.clone().sub(b.min); return Math.min(d.x, d.y, d.z) > 1e-4; }).map(b => ({ min: b.min.toArray(), max: b.max.toArray() })); };
+        const blJ = jetzt(IX);
         const m = A.magnet(sz), cam = A.camera; cam.updateMatrixWorld(); cam.updateProjectionMatrix();
         const P = new T.Vector3(), proj = v => { P.copy(v).applyMatrix4(IX.M4); const q = P.clone(); q.project(cam); return { x: q.x, y: q.y, z: P.clone().applyMatrix4(cam.matrixWorldInverse).z }; };
         // Bildschirm mit Zeiger (bildschirm.js): steckt der Punkt im Tablett oder Monitor, ist er dort der Mauszeiger; das scharfe HTML darüber muss im Bild stehen
@@ -85,7 +91,7 @@ try {
           for (const [f1, f2] of [[.5, .5], [.15, .15], [.85, .15], [.15, .85], [.85, .85]]) { const q = [0, 0, 0]; q[a] = v; q[o1] = mn[o1] + (mx[o1] - mn[o1]) * f1; q[o2] = mn[o2] + (mx[o2] - mn[o2]) * f2; pts.push(q); }
         }
         let verdeckt = 0; const wer = new Set();
-        for (const q of pts) { const Q = new T.Vector3(...q).applyMatrix4(IX.M4); let hit = null; for (const b of blX) { if (inBox(Q, b, .08)) continue; const t = schnitt(cw, Q, b); if (t !== null && t < .999) { hit = b; break; } } if (hit) { verdeckt++; wer.add(hit.min.map(v => +v.toFixed(1)).join(",") + ".." + hit.max.map(v => +v.toFixed(1)).join(",")); } }
+        for (const q of pts) { const Q = new T.Vector3(...q).applyMatrix4(IX.M4); let hit = null; for (const b of blJ) { if (inBox(Q, b, .08)) continue; const t = schnitt(cw, Q, b); if (t !== null && t < .999) { hit = b; break; } } if (hit) { verdeckt++; wer.add(hit.min.map(v => +v.toFixed(1)).join(",") + ".." + hit.max.map(v => +v.toFixed(1)).join(",")); } }
         out.push({ j, name: S.name, rand: S.rand !== undefined ? S.rand : D.rand, links: l, oben: o2, rechts: w - r, unten: h - u, breite: r - l, hoehe: u - o2, hinter, dotx: dq && dq.x, doty: dq && dq.y, punkt: d && d.vis, dK, imGeraet, nochNicht, stecker, schirm, druck, verdeckt, von: pts.length, wer: [...wer], cam: m.cam.map(v => +v.toFixed(2)), w, h });
       }
       const T0 = I.tl.T, last = m0.ru[m0.ru.length - 1]; out.push({ laenge: true, T: T0, last });
