@@ -12,15 +12,16 @@
 //         klippen (Vorgabe true; false = overflow visible: Chrome trifft Links in einem 3D-transformierten Element mit overflow hidden nicht, belegt 04.11.2026; dann darf nichts über die Fläche ragen, inhalt-pruefen.mjs prüft das) }
 // Elemente (Entwurfs-px, y nach unten):
 //   {t:"r", x,y,w,h, f, s, sw, r, o}        Rechteck (Strich liegt innen, wie CSS-Rahmen)
-//   {t:"x", x,y (Grundlinie), z, wt, c, s, ff:"inter"|"mono"|"serif", tr (em), al:"l"|"r"|"c", o}   eine Zeile Text
+//   {t:"x", x,y (Grundlinie), z, wt, c, s, ff:"inter"|"mono"|"serif"|"grotesk", tr (em), al:"l"|"r"|"c", o}   eine Zeile Text
 //   {t:"k", x,y,r,f,o}                      Kreis
 //   {t:"i", x,y,w,h,r, src, o}              Bild (cover, Fokus 20 % von oben), src relativ zum Seitenordner
 //   {t:"g", x,y,w,h, dy, kids}              Ausschnitt; kids in Entwurfskoordinaten, Inhalt um dy nach oben geschoben (Scrollen)
 //   {t:"cur", x,y,o, klick}                 roter Mauszeiger, Spitze bei x,y; klick 0…1 = Ring beim Klicken
 //   {t:"p", d, len, p, s, sw, o}            Linienzug (SVG-Pfad d in Entwurfskoordinaten, Länge len), bis zum Anteil p 0…1 gezeichnet, Enden rund
-//   {t:"a", x,y,w,h, href, scene, label}    Link (nur im HTML, unsichtbare Trefferfläche; scene = data-scene für den Sprungweg des Kerns), Hover und Fokusrahmen per CSS
+//   {t:"a", x,y,w,h, href, scene, label, target, rel}    Link (nur im HTML, unsichtbare Trefferfläche; scene = data-scene für den Sprungweg des Kerns), Hover und Fokusrahmen per CSS;
+//                                           target (z. B. "_blank") und rel sind optional; bei target "_blank" ohne rel gilt "noopener"
 
-const FAM = { inter: '"Inter", system-ui, sans-serif', mono: '"JetBrains Mono", ui-monospace, monospace', serif: '"Newsreader N4", "Newsreader", Georgia, serif' };
+const FAM = { grotesk: '"Schibsted Grotesk", sans-serif', inter: '"Inter", system-ui, sans-serif', mono: '"JetBrains Mono", ui-monospace, monospace', serif: '"Newsreader N4", "Newsreader", Georgia, serif' };
 const font = (z, wt, ff) => `${wt} ${z}px ${FAM[ff] || FAM.inter}`;
 const BASE = import.meta.url;
 const CUR = "M0 0 L0 20.6 L5.1 16.2 L8.5 24 L11.8 22.6 L8.4 14.9 L15 14.9 Z", ROT = "#d40235";
@@ -67,13 +68,13 @@ function tonen(c) {
 }
 function bild(src) {
   let im = bilder.get(src);
-  // geladen: alle Bildschirme sofort neu zeichnen und hochladen (sonst geschähe das erst im ersten Bild nach dem nächsten Scrollen, ein Bild mit 33 ms)
-  if (!im) { im = new Image(); im.onload = () => { bildStand++; for (const f of NACHLADEN) f(); }; im.src = new URL(src, BASE).href; bilder.set(src, im); }
+  // geladen: nur die Bildschirme benachrichtigen, deren Layout dieses Bild enthält (NACHLADEN); sie zeichnen und laden in der Ruhe hoch (Grundsatz 10), nicht im Ladeereignis
+  if (!im) { im = new Image(); im.onload = () => { for (const f of NACHLADEN) f(src); }; im.src = new URL(src, BASE).href; bilder.set(src, im); }
   return im;
 }
 // Newsreader (Überschrift der Karte) lädt erst bei Gebrauch: nach dem Laden alle Bildschirme neu zeichnen
-try { document.fonts.load('400 40px "Newsreader N4"', "Übersicht").then(() => { bildStand++; for (const f of NACHLADEN) f(); }); } catch (e) { /* ohne Schriftenschnittstelle */ }
-const vorladen = l => { for (const e of l) { if (e.t === "i") bild(e.src); else if (e.t === "g") vorladen(e.kids); } };
+try { document.fonts.load('400 40px "Newsreader N4"', "Übersicht").then(() => { bildStand++; for (const f of NACHLADEN) f(); }); } catch (e) { /* ohne Schriftenschnittstelle */ }          // Schrift: ohne Bild, alle Bildschirme neu zeichnen
+const vorladen = (l, set) => { for (const e of l) { if (e.t === "i") { bild(e.src); if (set) set.add(e.src); } else if (e.t === "g") vorladen(e.kids, set); } };
 
 // ---------- Canvas ----------
 function pfad(x, X, Y, w, h, r) { x.beginPath(); if (r > 0) x.roundRect(X, Y, w, h, r); else x.rect(X, Y, w, h); }
@@ -137,6 +138,9 @@ function fuellen(n, e) {
     if (n._c.href !== e.href) { n._c.href = e.href; n.setAttribute("href", e.href); }
     if (n._c.scene !== e.scene) { n._c.scene = e.scene; if (e.scene) n.dataset.scene = e.scene; else delete n.dataset.scene; }
     if (n._c.label !== e.label) { n._c.label = e.label; n.setAttribute("aria-label", e.label); }
+    if (n._c.target !== e.target) { n._c.target = e.target; if (e.target) n.setAttribute("target", e.target); else n.removeAttribute("target"); }
+    const rel = e.rel !== undefined ? e.rel : e.target === "_blank" ? "noopener" : undefined;
+    if (n._c.rel !== rel) { n._c.rel = rel; if (rel) n.setAttribute("rel", rel); else n.removeAttribute("rel"); }
     return;
   }
   if (t === "p") {
@@ -212,11 +216,13 @@ export function bildschirm(K, cfg) {
   const tex = cfg.textur || faktor(.6, 1.5);
   let KF = faktor(.7, 2);
   // Textur ohne Mauszeiger: er lebt nur im HTML (sonst bliebe beim Ausblenden ein alter Zeiger in der Textur stehen)
-  const draw = (x, wpx, hpx) => { x.save(); x.scale(wpx / W, hpx / H); malen(x, cfg.layout(cfg.zustand()).filter(e => e.t !== "cur")); x.restore(); };
+  // srcs: Bilder im zuletzt gezeichneten Layout (nur deren Laden zeichnet diesen Bildschirm neu), schmutz: ein Bild oder eine Schrift ist seit dem letzten Zeichnen angekommen
+  let srcs = new Set(), schmutz = false, eigen = 0;
+  const draw = (x, wpx, hpx) => { const l = cfg.layout(cfg.zustand()).filter(e => e.t !== "cur"); schmutz = false; srcs = new Set(); vorladen(l, srcs); x.save(); x.scale(wpx / W, hpx / H); malen(x, l); x.restore(); };
   const schluessel = () => { const z = { ...cfg.zustand() }; delete z.cur; return JSON.stringify(z); };
-  vorladen(cfg.layout(cfg.zustand()));
-  let texKey = "", bStand = bildStand;
-  const pr = K.decal(W * tex, H * tex, (x, a, b) => { texKey = schluessel(); bStand = bildStand; draw(x, a, b); }, w, h, 0);
+  vorladen(cfg.layout(cfg.zustand()), srcs);
+  let texKey = "";
+  const pr = K.decal(W * tex, H * tex, (x, a, b) => { texKey = schluessel(); draw(x, a, b); }, w, h, 0);
   cfg.aufsetzen(pr);
   // vor dem Druck des Geräts (Rahmen, helle Fläche) zeichnen: beide sind durchsichtig ohne Tiefe, sonst entscheidet die Sortierung nach Abstand, und die leere Fläche deckt den Inhalt
   pr.mesh.renderOrder = 3;
@@ -246,11 +252,12 @@ export function bildschirm(K, cfg) {
     const cv = pr.map.image, x = cv.getContext("2d");
     x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, cv.width, cv.height);
     x.setTransform(cv.width / (W * tex), 0, 0, cv.height / (H * tex), 0, 0);
-    texKey = schluessel(); bStand = bildStand; draw(x, W * tex, H * tex);
+    texKey = schluessel(); draw(x, W * tex, H * tex);
     pr.map.needsUpdate = true;
   }
 
-  NACHLADEN.add(() => { zeichne(); if (K.renderer && K.renderer.initTexture) K.renderer.initTexture(pr.map); });
+  NACHLADEN.add(src => { if (src === undefined || srcs.has(src)) { schmutz = true; eigen++; } });
+  const ruhe = () => !K.ruhe || K.ruhe();                                           // Kamera steht (Haltepunkt): Nachzeichnen und Hochladen fallen in keine Fahrt
   K.post(sichtbar => {
     if (matKF !== KF || bsKey !== Math.round(bs())) { bsKey = Math.round(bs()); KF = faktor(.7, 2); kfSetzen(); }
     const jetzt = performance.now(), dt = Math.min(.25, (jetzt - t0) / 1000); t0 = jetzt;
@@ -262,7 +269,8 @@ export function bildschirm(K, cfg) {
     // Textur nachziehen: sichtbar (Deckkraft < 1) sofort; unter dem HTML erst, wenn der Zustand 50 ms steht (Ende des Ereignisses am Haltepunkt), und dann gleich hochladen (initTexture):
     // so liegt die passende Textur schon bereit, wenn das HTML bei der Abfahrt ausblendet, und das Hochladen fällt nicht in die Fahrt (sonst ein Bild mit 33 ms)
     const sk = schluessel(); if (sk !== letzterKey) { letzterKey = sk; keySeit = jetzt; }
-    if (bStand !== bildStand || (op < 1 && sk !== texKey)) zeichne();
+    if (schmutz && (ruhe() || (op > 0 && op < 1))) { zeichne(); if (op >= 1 && K.renderer && K.renderer.initTexture) K.renderer.initTexture(pr.map); }       // Bild/Schrift angekommen: in der Ruhe nachzeichnen und gleich hochladen (sichtbare Textur sofort)
+    else if (op < 1 && sk !== texKey) zeichne();
     else if (sk !== texKey && jetzt - keySeit > 50) { zeichne(); if (K.renderer && K.renderer.initTexture) K.renderer.initTexture(pr.map); }
     if (op <= 0) { st(el, "display", "none"); return; }
     // Wurzel an das WebGL-Canvas legen
@@ -281,7 +289,7 @@ export function bildschirm(K, cfg) {
     M.copy(pr.mesh.matrixWorld).multiply(S).multiply(T);
     st(el, "transform", `matrix3d(${M.elements.map(EPS).join(",")})`); st(el, "opacity", op); st(el, "display", "block");
     // Inhalt: nur neu abgleichen, wenn sich Zustand (mit Cursor), Schriften oder Bilder geändert haben
-    const z = cfg.zustand(), ik = JSON.stringify(z) + "|" + (geladen('400 12px "Inter"') ? 1 : 0) + (geladen('400 12px "JetBrains Mono"') ? 1 : 0) + (geladen('400 12px "Newsreader N4"') ? 1 : 0) + "|" + bildStand;
+    const z = cfg.zustand(), ik = JSON.stringify(z) + "|" + (geladen('400 12px "Inter"') ? 1 : 0) + (geladen('400 12px "JetBrains Mono"') ? 1 : 0) + (geladen('400 12px "Newsreader N4"') ? 1 : 0) + (geladen('500 12px "Schibsted Grotesk"') ? 1 : 0) + "|" + bildStand + "." + eigen;
     if (ik !== inhaltKey) { inhaltKey = ik; abgleich(inhalt, cfg.layout(z)); }
   });
   return { pr, el, zeichne, get deckkraft() { return op; } };

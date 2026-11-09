@@ -201,8 +201,6 @@ export default function (K) {
     verlinken(K, B.pr, p.url);
     schirme.push({ B, nx });
   });
-  // Links der Bildschirme öffnen das Projekt in einem neuen Tab (bildschirm.js kennt kein target; hier nachgetragen, Kernwunsch in der Meldung)
-  K.post(() => { for (const { B } of schirme) { if (B.el.style.display === "none") continue; for (const a of B.el.querySelectorAll("a")) if (a.target !== "_blank") { a.target = "_blank"; a.rel = "noopener"; } } });
   if (typeof window !== "undefined") window.__neuewebsite = { schirme: schirme.map(q => q.B), M };          // Prüfhilfe
 
   // ---------- Konstruktionsphase wie in der Eröffnung: Raster, Gerüst der Wand, Umrisse der Geräte (bleiben stehen, bis das Gerät aufklappt), Bleistiftspur ----------

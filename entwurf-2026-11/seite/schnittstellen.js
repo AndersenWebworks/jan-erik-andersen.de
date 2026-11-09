@@ -45,7 +45,7 @@ function adapterFront(x, W, H, dw, dh) {
   x.strokeStyle = "rgba(255,255,255,.55)"; x.lineWidth = 2.5; x.strokeRect(.1 * s, .1 * s, W - .2 * s, H - .2 * s);
 }
 
-export default function (K) {
+export default function* (K) {          // Generator: an den schweren Teilen (bildschirm()-Flächen) gibt der Aufbau ab (kern.js buildG, SZENENBAU 8 Grundsatz 3)
   const T0 = performance.now();
   const { F, R, V, COL, Q, sm, mech, win, clamp, THREE, narrow: N } = K;
   const c3 = s => { const c = new THREE.Color(s); return [c.r, c.g, c.b]; };
@@ -304,6 +304,7 @@ export default function (K) {
   // Kleiner als die Vorgabe von bildschirm.js (bis 2), weil das Zeichnen von sieben Flächen beim Aufbau sonst am Stück über 12 ms kostete (SZENENBAU.md Abschnitt 8)
   const TEX = 1.25;
   for (let k = 0; k < 4; k++) {
+    yield "seite" + (k + 1);
     const side = k % 2 ? -1 : 1, steht = seiteSteht[k];
     schirme["seite" + (k + 1)] = bildschirm(K, {
       name: "schnittstellen-seite" + (k + 1), W: S.W, H: S.H, w: LW, h: LH, textur: TEX,
@@ -318,9 +319,12 @@ export default function (K) {
     schirme["seite" + (k + 1)].pr.sched = b => ssf((b - steht + .02) / .02) * seiteText(k);
   }
   const DA = m => ({ w: m.DX, h: m.DY, aufsetzen: flaeche(m.scr, m.NW / 2, m.CH + m.DY / 2, 1, null) });
+  yield "website";
   schirme.website = bildschirm(K, { name: "schnittstellen-website", W: WEBSITE[fmt].W, H: WEBSITE[fmt].H, textur: TEX, ...DA(m1), layout: z => websiteLayout(z, fmt), zustand: () => ({}), sicht: () => amHalt("geraete") });
+  yield "portal";
   schirme.portal = bildschirm(K, { name: "schnittstellen-portal", W: PORTALF[fmt].W, H: PORTALF[fmt].H, textur: N ? 2 : TEX, ...DA(m2), layout: z => portalLayout(z, fmt),
     zustand: () => ({ an: curB >= TT.lg2.haken[0] ? 1 : 0 }), sicht: () => amHalt("wbg") * clamp((curB - TT.m2.scr[0] - TT.m2.scr[1]) / .01, 0, 1) });
+  yield "login";
   schirme.login = bildschirm(K, { name: "schnittstellen-login", W: LOGIN[fmt].W, H: LOGIN[fmt].H, textur: 2, w: LBW, h: LBH, layout: z => loginLayout(z, fmt),
     zustand: () => ({ buegel: +mech(win(curB, TT.lg2.buegel[0], TT.lg2.buegel[1]), .12).toFixed(3) }), sicht: () => amHalt("login") * clamp((curB - TT.lg.rise[0] - TT.lg.rise[1]) / .01, 0, 1), aufsetzen: flaeche(tafel, LBW / 2, LBH / 2, 1, null) });
   // Texturen der Bildschirme erst, wenn sie stehen (liegend zeigte die Fläche sonst ihren Inhalt flach auf dem Brett)
