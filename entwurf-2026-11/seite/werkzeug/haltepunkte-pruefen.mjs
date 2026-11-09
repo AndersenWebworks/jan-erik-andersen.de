@@ -9,6 +9,8 @@ import { mitSperre } from "./sperre.mjs";
 import fs from "node:fs"; import path from "node:path";
 const argv = process.argv.slice(2), opt = n => { const i = argv.indexOf(n); return i < 0 ? null : argv.splice(i, 2)[1]; }, flag = n => { const i = argv.indexOf(n); return i < 0 ? false : !!argv.splice(i, 1); };
 const PORT = +(opt("--port") || 8953), SZ_OPT = opt("--szene"), ALLE_SZ = flag("--alle-szenen");
+// Schrift der Drucke im Raum (Stand 09.11.2026): Standard nur Bericht (kleinste Schrifthöhe im Bild je Haltepunkt); mit --druck-min <px> wird eine kleinere Schrift zum Befund
+const DRUCK_MIN = +(opt("--druck-min") || 0);
 const wahl = argv.find(a => ["d", "n", "alle"].includes(a)) || "alle", SZENEN = ALLE_SZ ? null : (SZ_OPT ? SZ_OPT.split(",") : [argv.find(a => !["d", "n", "alle"].includes(a)) || "eroeffnung"]);
 // Fenstergrößen (03.11.2026): vier Breitbild (Format d) und hochkant 390 x 844 (Format n); d bzw. n wählt alle Größen des Formats
 const GROESSEN = [["d", 1440, 900], ["d", 1280, 900], ["d", 1920, 1080], ["d", 1366, 768], ["n", 390, 844]].filter(g => wahl === "alle" || wahl === g[0]);
@@ -46,11 +48,27 @@ try {
           const b = e.getBoundingClientRect(); let px = 1e9;
           for (const n of e.querySelectorAll("div")) { if (n._t !== "x" || !n.textContent.trim() || +getComputedStyle(n).opacity < .5) continue; const r = n.getBoundingClientRect(), lh = parseFloat(n.style.lineHeight), f = parseFloat(n.style.fontSize); if (r.width < 1 || r.bottom < Math.max(0, b.top) || r.top > Math.min(innerHeight, b.bottom) || r.right < 0 || r.left > innerWidth) continue; px = Math.min(px, f * r.height / lh); }
           return { name: e.dataset.name, im: b.width > 20 && b.right > 0 && b.bottom > 0 && b.left < innerWidth && b.top < innerHeight, px: px < 1e9 ? +px.toFixed(1) : null }; });
+        // Drucke im Raum (mkPrint, kern.js): em in Bildpunkten = e (Welteinheiten je em) × Bildpunkte je Welteinheit entlang der Zeile bzw. der Spalte des Drucks (kleinerer Wert = mit Verkürzung); nur sichtbare Drucke mit Text,
+        // deren Mitte im Bild steht (ohne Abdrücke der Lettern: Deckkraft über 0,5 und mindestens eine Zeile)
+        const druck = (() => {
+          const W2 = innerWidth, H2 = innerHeight, mp = new T.Vector3(), q0 = new T.Vector3(), q1 = new T.Vector3(); let kl = 1e9, wer = null, n = 0;
+          const pxAt = (v, o) => { const q = v.clone().project(cam); return [(q.x + 1) / 2 * W2, (1 - q.y) / 2 * H2, q.z]; };
+          for (const pr of I.prints) {
+            if (!pr.t || !pr.mesh || !pr.mesh.parent || !pr.mesh.parent.visible || pr.mat.opacity < .5 || pr.t.tw < 1e-6) continue;
+            pr.mesh.updateWorldMatrix(true, false); const M = pr.mesh.matrixWorld;
+            mp.setFromMatrixPosition(M); const c = pxAt(mp); if (c[2] > 1 || c[0] < 0 || c[0] > W2 || c[1] < 0 || c[1] > H2) continue;
+            const ex = new T.Vector3(1, 0, 0).transformDirection(M), ey = new T.Vector3(0, 1, 0).transformDirection(M), sc = new T.Vector3().setFromMatrixScale(M).x;
+            q0.copy(mp).addScaledVector(ex, pr.e * sc); q1.copy(mp).addScaledVector(ey, pr.e * sc);
+            const a = pxAt(q0), b = pxAt(q1), sx = Math.hypot(a[0] - c[0], a[1] - c[1]), sy = Math.hypot(b[0] - c[0], b[1] - c[1]), px = Math.min(sx, sy);
+            n++; if (px < kl) { kl = px; wer = (pr.t.lines && pr.t.lines[0] ? String(pr.t.lines[0]).slice(0, 24) : "?"); }
+          }
+          return { n, px: n ? +kl.toFixed(1) : null, wer };
+        })();
         const dK = I.tl.dotK(ruT), sRu = I.tl.sAt(ruT), hid = (I.route.hidden || []).find(h => sRu >= h[0] - 1e-6 && sRu <= h[1] + 1e-6), imGeraet = !!hid && dK < .02, nochNicht = !hid && dK < .02;
         // Punkt im Gerät: Stecker (Enden des versteckten Bereichs) bzw. Rand des Geräts statt Punkt prüfen
         const stecker = hid ? hid.map(sv => { const q = I.route.at(sv, new T.Vector3()).applyMatrix4(I.M4).project(cam); return { s: sv, x: q.x, y: q.y, im: Math.abs(q.x) < .94 && Math.abs(q.y) < .94 }; }) : null;
         const d = A.dot(A.p() * A.total()), dq = d ? (() => { const q = new T.Vector3(...d.p).project(cam); return { x: q.x, y: q.y }; })() : null;
-        if (!S.motiv) { out.push({ j, name: S.name, motiv: false, dotx: dq && dq.x, doty: dq && dq.y, punkt: d && d.vis, dK, imGeraet, nochNicht, stecker, schirm, cam: m.cam.map(v => +v.toFixed(2)), w: innerWidth, h: innerHeight }); continue; }
+        if (!S.motiv) { out.push({ j, name: S.name, motiv: false, dotx: dq && dq.x, doty: dq && dq.y, punkt: d && d.vis, dK, imGeraet, nochNicht, stecker, schirm, druck, cam: m.cam.map(v => +v.toFixed(2)), w: innerWidth, h: innerHeight }); continue; }
         const mn = S.motiv[0], mx = S.motiv[1], ecken = []; for (const x of [mn[0], mx[0]]) for (const y of [mn[1], mx[1]]) for (const z of [mn[2], mx[2]]) ecken.push(new T.Vector3(x, y, z));
         let x0 = 9, x1 = -9, y0 = 9, y1 = -9, hinter = 0; for (const e of ecken) { const q = proj(e); if (q.z > -.05) hinter++; x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); }
         const w = innerWidth, h = innerHeight, px = (a, b) => [(a + 1) / 2 * w, (1 - b) / 2 * h];
@@ -66,7 +84,7 @@ try {
         }
         let verdeckt = 0; const wer = new Set();
         for (const q of pts) { const Q = new T.Vector3(...q).applyMatrix4(I.M4); let hit = null; for (const b of bl) { if (inBox(Q, b, .08)) continue; const t = schnitt(cw, Q, b); if (t !== null && t < .999) { hit = b; break; } } if (hit) { verdeckt++; wer.add(hit.min.map(v => +v.toFixed(1)).join(",") + ".." + hit.max.map(v => +v.toFixed(1)).join(",")); } }
-        out.push({ j, name: S.name, rand: S.rand !== undefined ? S.rand : D.rand, links: l, oben: o2, rechts: w - r, unten: h - u, breite: r - l, hoehe: u - o2, hinter, dotx: dq && dq.x, doty: dq && dq.y, punkt: d && d.vis, dK, imGeraet, nochNicht, stecker, schirm, verdeckt, von: pts.length, wer: [...wer], cam: m.cam.map(v => +v.toFixed(2)), w, h });
+        out.push({ j, name: S.name, rand: S.rand !== undefined ? S.rand : D.rand, links: l, oben: o2, rechts: w - r, unten: h - u, breite: r - l, hoehe: u - o2, hinter, dotx: dq && dq.x, doty: dq && dq.y, punkt: d && d.vis, dK, imGeraet, nochNicht, stecker, schirm, druck, verdeckt, von: pts.length, wer: [...wer], cam: m.cam.map(v => +v.toFixed(2)), w, h });
       }
       const T0 = I.tl.T, last = m0.ru[m0.ru.length - 1]; out.push({ laenge: true, T: T0, last });
       return out;
@@ -81,10 +99,12 @@ try {
         if (s.punkt && s.dotx !== null && (Math.abs(s.dotx) > .94 || Math.abs(s.doty) > .94)) return ["Punkt aus dem Bild", ""];
         return [null, ""];
       };
+      const dr = s.druck && s.druck.px !== null ? ` Druckschrift min ${s.druck.px} px ("${s.druck.wer}", ${s.druck.n} Drucke im Bild)` : "";
+      const drBad = DRUCK_MIN && s.druck && s.druck.px !== null && s.druck.px < DRUCK_MIN ? `Druckschrift ${s.druck.px} px < ${DRUCK_MIN}` : null;
       if (s.motiv === false) {
-        const [pb, pn] = punktTest(), probs = pb ? [pb] : [];
+        const [pb, pn] = punktTest(), probs = pb ? [pb] : []; if (drBad) probs.push(drBad);
         if (probs.length) befund++;
-        const zeile = `${modus} ${W}x${H}  ${String(s.j).padEnd(2)}${s.name.padEnd(8)} ohne Motiv (Stellung aus der Schiene), Punkt ${s.dotx === null || s.dotx === undefined ? "-" : `(${s.dotx.toFixed(2)}, ${s.doty.toFixed(2)})`}  ${pn}  ${probs.length ? "BEFUND: " + probs.join("; ") : "ok"}`;
+        const zeile = `${modus} ${W}x${H}  ${String(s.j).padEnd(2)}${s.name.padEnd(8)} ohne Motiv (Stellung aus der Schiene), Punkt ${s.dotx === null || s.dotx === undefined ? "-" : `(${s.dotx.toFixed(2)}, ${s.doty.toFixed(2)})`}  ${pn}${dr}  ${probs.length ? "BEFUND: " + probs.join("; ") : "ok"}`;
         console.log(zeile); bericht.push(zeile); continue;
       }
       const rd = Math.min(...[s.links, s.rechts].map(v => v / s.w), ...[s.oben, s.unten].map(v => v / s.h)), soll = s.rand;
@@ -92,10 +112,10 @@ try {
       if (s.hinter) probs.push("Motiv hinter der Kamera");
       // Toleranz 0,1 % (rund 0,4 px hochkant): bei maxBreite .9 liegt der Rand rechnerisch genau auf .05, die Rundung der Projektion schlug dort an (Karte hochkant, 09.11.2026)
       if (rd < soll - 1e-3) probs.push(`Rand ${(rd * 100).toFixed(1)} % < ${(soll * 100).toFixed(0)} %`);
-      const [pb, pn] = punktTest(); if (pb) probs.push(pb);
+      const [pb, pn] = punktTest(); if (pb) probs.push(pb); if (drBad) probs.push(drBad);
       if (s.verdeckt > 1) probs.push(`${s.verdeckt}/${s.von} Sehstrahlen verdeckt (${s.wer.slice(0, 2).join(" | ")})`);
       if (probs.length) befund++;
-      const zeile = `${modus} ${W}x${H}  ${String(s.j).padEnd(2)}${s.name.padEnd(8)} Motiv ${Math.round(s.breite)}x${Math.round(s.hoehe)} px, Rand l${Math.round(s.links)} r${Math.round(s.rechts)} o${Math.round(s.oben)} u${Math.round(s.unten)} px (min ${(rd * 100).toFixed(1)} %)  Punkt ${s.dotx === null ? "-" : `(${s.dotx.toFixed(2)}, ${s.doty.toFixed(2)})`}${pn ? " [" + pn + "]" : ""}  verdeckt ${s.verdeckt}/${s.von}  ${probs.length ? "BEFUND: " + probs.join("; ") : "ok"}`;
+      const zeile = `${modus} ${W}x${H}  ${String(s.j).padEnd(2)}${s.name.padEnd(8)} Motiv ${Math.round(s.breite)}x${Math.round(s.hoehe)} px, Rand l${Math.round(s.links)} r${Math.round(s.rechts)} o${Math.round(s.oben)} u${Math.round(s.unten)} px (min ${(rd * 100).toFixed(1)} %)  Punkt ${s.dotx === null ? "-" : `(${s.dotx.toFixed(2)}, ${s.doty.toFixed(2)})`}${pn ? " [" + pn + "]" : ""}  verdeckt ${s.verdeckt}/${s.von}${dr}  ${probs.length ? "BEFUND: " + probs.join("; ") : "ok"}`;
       console.log(zeile); bericht.push(zeile);
     }
     }
