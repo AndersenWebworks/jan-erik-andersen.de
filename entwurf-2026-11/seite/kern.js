@@ -1123,6 +1123,15 @@ export function seite(renderer, SEQ, opt = {}) {
   let R_USED = 0;
   // Tron-Weg einer Szene: def.weg = { tron: ({ out, inn }) => tronWeg(…), bHead, start: "eingang" } für jede Szene; def.dotStart.tron (Eröffnung) gilt weiter
   const tronOf = def => def && (def.weg && def.weg.tron ? def.weg : def.dotStart && def.dotStart.tron ? def.dotStart : null);
+  // Rückweg der letzten Szene zum Namen (cfg.ende und def.weg.heim, Szene kontakt): Abbildung der Szenenkoordinaten der Eröffnung in die der Szene I und der Schlusspunkt hinter „Andersen.“
+  // (Marke „name“ des Wegs der Eröffnung) darin. Die Inseln sind um Vielfache von 90° gedreht, achsparallel bleibt achsparallel. Die Eröffnung ist zu dieser Zeit gebaut (ensure baut in Reihenfolge).
+  function heimFuer(I) {
+    const E = INST[0]; if (!E || E === I || !E.route || !E.route.marken || E.route.marken.name === undefined) return null;
+    const M = new THREE.Matrix4().copy(I.M4).invert().multiply(E.M4), p = E.route.at(E.route.marken.name, V()).applyMatrix4(M);
+    return { M: Array.from(M.elements), name: p.toArray() };
+  }
+  // Am Seitenende mit Rückweg ist die Eröffnung zu sehen (sonst nur die Nachbarn der aktuellen Szene)
+  const heimSicht = st => { const X = INST[st.i]; return !!(X && st.kind === "b" && X.cfg.ende && X.heim); };
   function* routeFor(I) {
     // Tron-Weg (03.11.2026, Eröffnung: def.dotStart.tron; allgemein für jede Szene: def.weg.tron): der ganze Lauf der Szene ist ein fester Weg aus achsparallelen Geraden und Viertelkreisen
     // (tron.js), keine Ausgleichskurve, keine Rundung danach. Gerechnet im fertigen Bauzustand (bHead), Ausgang (out) und Eingang (inn) der Insel als Vorgabe.
@@ -1130,7 +1139,8 @@ export function seite(renderer, SEQ, opt = {}) {
     const ds = tronOf(I.def);
     if (ds) {
       I.M.update(ds.bHead !== undefined ? ds.bHead : I.bMax, 1e9);
-      const W = ds.tron({ out: I.outL, inn: I.inL }); I.M.update(I.b0, 0);
+      const hm = ds.heim && I.cfg.ende ? heimFuer(I) : null; I.heim = !!hm;
+      const W = ds.tron({ out: I.outL, inn: I.inL, heim: hm }); I.M.update(I.b0, 0);
       if (ds.start === "eingang" && W.pts.length && Math.hypot(W.pts[0][0] - I.inL[0], W.pts[0][2] - I.inL[1]) > 2e-2) console.error("Tron-Weg " + I.name + ": beginnt nicht im Eingang der Insel (" + W.pts[0].map(v => +v.toFixed(3)) + " statt " + I.inL.map(v => +v.toFixed(3)) + "), der Punkt der Vorgängerszene käme mit Sprung an");
       if (W.fehler.length) console.error("Tron-Weg " + I.name + ":\n" + W.fehler.join("\n"));
       const R = mkPoly(W.pts.map(q => V(q[0], q[1], q[2])));
@@ -1674,19 +1684,26 @@ export function seite(renderer, SEQ, opt = {}) {
   function anchorsOf() {
     const out = [];
     for (const I of INST) {
-      out.push({ name: I.name, label: I.cfg.label, p: I.body.p0, main: true });
+      out.push({ name: I.name, label: I.cfg.label, p: I.body.p0, main: true, einstieg: I });       // einstieg: Sprungziel = erster Halt mit Inhalt (haltEinstieg), nicht der leere Übernahme-Halt „eingang“
       // Haltepunkt als Sprungziel (Rezept: cfg.halt, Name des Halts = Name des Ankers, z. B. „karte“ der Eröffnung für „Übersicht“ und die Wortmarke); main: false, damit Vor/Zurück ihn nicht doppelt zählen
       if (I.cfg.halt && I.cfg.halt.d) for (const sp of I.cfg.halt.d.stops) if (sp.name === "karte") {
         out.push({ name: sp.name, label: "Karte", p: null, inst: I, halt: sp.name, main: false });
         out.push({ name: "uebersicht", label: "Übersicht", p: null, inst: I, halt: sp.name, main: false });                // #s=uebersicht: derselbe Halt (Link „Übersicht“ auf dem Monitor)
       }
       // alte Szenennamen (cfg.alias, folge.js) bleiben als Anker erhalten und führen an den Anfang der Szene, die ihren Bestand übernommen hat
-      if (I.cfg.alias) for (const nm of I.cfg.alias) out.push({ name: nm, label: nm, p: I.body.p0, main: false });
-      if (I.cfg.anchors) for (const [nm, ki] of Object.entries(I.cfg.anchors)) out.push(ki === "ende" ? { name: nm, label: nm, p: I.body.p1 - 1e-6, main: true } : { name: nm, label: nm, p: null, inst: I, ki, main: true });
+      if (I.cfg.alias) for (const nm of I.cfg.alias) out.push({ name: nm, label: nm, p: I.body.p0, main: false, einstieg: I });
+      if (I.cfg.anchors) for (const [nm, ki] of Object.entries(I.cfg.anchors)) out.push(ki === "ende" ? { name: nm, label: nm, p: I.body.p1 - 1e-6, main: true } : ki && ki.halt ? { name: nm, label: nm, p: null, inst: I, halt: ki.halt, main: false } : { name: nm, label: nm, p: null, inst: I, ki, main: true });      // { halt: "<name>" }: Anker auf einen Halt (z. B. #s=wbg)
     }
     return out;
   }
+  // Sprungziel einer Szene mit Haltepunkten: der erste Halt nach dem Übernahme-Halt „eingang“ (t 0, Stellung der Schiene, ohne Inhalt; dort hält nur der lineare Weg von der Vorgängerszene).
+  // Szenen ohne solchen Halt (Eröffnung, alte Szenen) behalten den Szenenanfang.
+  const haltEinstieg = H => H && H.N > 1 && H.D.stops[0].name === "eingang" && H.D.stops[0].E && H.D.stops[0].E.schiene ? 1 : 0;
   const anchorP = a => {
+    if (a.einstieg) {                                                       // Szenenanker: erster Halt mit Inhalt, solange die Szene gebaut ist (sonst Szenenanfang; jumpAny baut und löst dann auf)
+      const H = haltSetup(a.einstieg), j = haltEinstieg(H);
+      return j ? (H.v0 + H.ru[j]) / TOTAL : a.p;
+    }
     if (a.halt && a.inst) {                                                 // Ruhe des Haltepunkts (hängt vom Format ab, darum nicht merken)
       const H = haltSetup(a.inst), j = H ? H.D.stops.findIndex(q => q.name === a.halt) : -1;
       return j < 0 ? a.inst.body.p0 : (H.v0 + H.ru[j]) / TOTAL;
@@ -2307,6 +2324,8 @@ export function seite(renderer, SEQ, opt = {}) {
     if (!q || S.E.legacy !== undefined) {
       let c, t;
       if (S.E.legacy !== undefined) { const ps = I.def.keys[S.E.legacy].stop.pose; c = ps.cam.clone().applyMatrix4(I.M4); t = ps.tgt.clone().applyMatrix4(I.M4); }
+      else if (S.E.szene) { const X = INST.find(q => q.name === S.E.szene), HX = X && haltSetup(X), jx = HX ? HX.D.stops.findIndex(q => q.name === S.E.halt) : -1;
+        if (jx < 0) { console.error("Haltepunkte " + I.name + ": Halt " + S.E.halt + " der Szene " + S.E.szene + " fehlt"); c = V(); t = V(); trackAt(H.v0 + H.ru[j], c, t); } else { const qx = haltPose(HX, jx); c = qx.c.clone(); t = qx.t.clone(); } }
       else if (S.E.schiene) { c = V(); t = V(); trackAt(H.v0 + H.ru[j] + (S.E.schiene.plus || 0), c, t); }     // Ausgang: Stellung der Schiene am Übergang, dort übernimmt sie ohne Sprung
       else { c = V(...S.E.c).applyMatrix4(I.M4); t = V(...S.E.t).applyMatrix4(I.M4); }
       const d = V(), dd = dotAt(H.v0 + H.ru[j], d);
@@ -2858,6 +2877,7 @@ export function seite(renderer, SEQ, opt = {}) {
   function applyState(st, now, opts = {}) {
     // sichtbar: aktuelle Szene und ihre Nachbarn (im Übergang beide Szenen und die davor)
     const want = new Set(st.kind === "b" ? [st.i - 1, st.i, st.i + 1] : [st.i - 2, st.i - 1, st.i, st.i + 1]);
+    if (heimSicht(st)) want.add(0);
     // nötig ist nur die aktuelle Szene (im Übergang: beide); Nachbarn erscheinen, sobald der Hintergrundbau sie fertig hat
     ensure(st.i);
     visible.clear();
@@ -2870,6 +2890,7 @@ export function seite(renderer, SEQ, opt = {}) {
       // volle Auflösung nur für die Szene der Kamera (im Übergang beide Enden, kurz vor dem Übergang schon die nächste)
       const full = new Set();
       if (st.kind === "t") { full.add(st.i - 1); full.add(st.i); } else { full.add(st.i); if (st.kind === "b" && st.q > .6) full.add(st.i + 1); }
+      if (heimSicht(st)) full.add(0);
       { const nx = INST[st.i + 1]; if (nx && nx.warmFull && st.kind === "b") full.add(nx.idx); }        // im Hintergrund schon voll vorbereitet (warmVollG): bleibt voll, statt sofort wieder verkleinert zu werden
       try { lodStep(full, st.i); } catch (e) { console.error("Texturstufe:", e); }
     }
@@ -3024,14 +3045,14 @@ export function seite(renderer, SEQ, opt = {}) {
   // Sprung beim Laden weit nach hinten: erst vorn malen, dann Szene für Szene bauen (zwischen den Schritten wird gemalt), dann springen; liegt das Ziel in der
   // Karte (ab Zoom-Beginn), erst bei Kontakt landen und die Kamera von dort zur Karte fahren lassen, nicht im ersten Bild alles auf einmal zeigen
   let initPhase = true, pendingJump = null;
-  function jumpAny(pp) {
-    const st = stateAt(clamp(pp, 0, 1));
-    if (!initPhase || st.i <= 1 || INST[st.i].built) { jumpTo(pp); return; }
+  function jumpAny(pp, an) {
+    const st = stateAt(clamp(pp, 0, 1)), neu = () => an && an.einstieg ? anchorP(an) + 1e-6 : an && an.halt ? anchorP(an) + 1e-6 : null;       // an: Anker, dessen Ziel erst nach dem Bauen der Szene feststeht (Einstieg, Halt)
+    if (!initPhase || st.i <= 1 || INST[st.i].built) { if (an && ensure(st.i)) { const q = neu(); if (q !== null) pp = q; } jumpTo(pp); return; }
     pendingJump = pp; target = p = 0; pVel = 0; dbg("Sprung zu p=" + pp.toFixed(4) + " gestaffelt (Szene " + (st.i + 1) + ")");
     const step = () => {
       if (pendingJump === null) return;
       if (!INST[st.i].built) { build(INST.find(I => !I.built)); setTimeout(step, 30); return; }
-      const pj = pendingJump; pendingJump = null; dbg("Szenen gebaut, springe");
+      let pj = pendingJump; pendingJump = null; dbg("Szenen gebaut, springe"); const q = neu(); if (q !== null) pj = q;
       jumpTo(pj);
     };
     setTimeout(step, 400);
@@ -3040,7 +3061,7 @@ export function seite(renderer, SEQ, opt = {}) {
     const q = hashQ();
     const hp = q.get("p"), hs = q.get("s");
     if (hp !== null && hp !== "" && isFinite(+hp)) { jumpAny(+hp); return true; }
-    if (hs) { const a = ANCH.find(a => a.name === hs); if (a) { jumpAny(anchorP(a) + 1e-6); return true; } }
+    if (hs) { const a = ANCH.find(a => a.name === hs); if (a) { jumpAny(anchorP(a) + 1e-6, a); return true; } }
     return false;
   }
   addEventListener("hashchange", () => { applyHash(); wake(); });
@@ -3181,16 +3202,16 @@ export function seite(renderer, SEQ, opt = {}) {
     const l = ev.target.closest && ev.target.closest("[data-scene]"); if (!l) return;
     const a = ANCH.find(a => a.name === l.dataset.scene); if (!a) return;
     ev.preventDefault();
-    blendSprung(anchorP(a) + 1e-6);
+    blendSprung(anchorP(a) + 1e-6, a);
   });
   // Sprung über Karte, Menü und Wortmarke (Erik, 04.11.2026: weiches Scrollen über die ganze Seite dauerte rund 8 s): kurz abblenden, sofort springen, aufblenden.
   // Bis der Sprungflug über die Speichen gebaut ist (konzept/netz/DREHBUCH-NETZ.md), ist das der schnelle Weg.
-  function blendSprung(pp) {
+  function blendSprung(pp, an) {
     const c = canvas; c.style.transition = "opacity .16s ease-out"; c.style.opacity = "0";
-    setTimeout(() => { jumpAny(pp); wake(); requestAnimationFrame(() => requestAnimationFrame(() => { c.style.opacity = ""; })); }, 170);
+    setTimeout(() => { jumpAny(pp, an); wake(); requestAnimationFrame(() => requestAnimationFrame(() => { c.style.opacity = ""; })); }, 170);
   }
   // Sprung zu einer Szene von außen (Klick auf den Menüpunkt, bevor die Ansicht bereit war)
-  const zuSzene = name => { const a = ANCH.find(a => a.name === name); if (a) blendSprung(anchorP(a) + 1e-6); };
+  const zuSzene = name => { const a = ANCH.find(a => a.name === name); if (a) blendSprung(anchorP(a) + 1e-6, a); };
 
   // ---------- Klickbare Drucke (Kontaktwege) ----------
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
