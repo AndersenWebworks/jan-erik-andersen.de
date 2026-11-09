@@ -2450,7 +2450,9 @@ export function seite(renderer, SEQ, opt = {}) {
     if (!MAG.f || MAG.snap) { MAG.f = { c: dC.clone(), t: dT.clone(), cv: V(), tv: V() }; MAG.snap = false; }
     else { haltFeder(MAG.f.c, MAG.f.cv, dC, dt, MAG_SMOOTH); haltFeder(MAG.f.t, MAG.f.tv, dT, dt, MAG_SMOOTH); }
     MAG.cam.copy(MAG.f.c); MAG.tgt.copy(MAG.f.t); MAG.use = true;
-    const bew = MAG.f.cv.length() + MAG.f.tv.length() > 2e-4 || MAG.f.c.distanceTo(dC) > 2e-3 || MAG.f.t.distanceTo(dT) > 2e-3;
+    let bew = MAG.f.cv.length() + MAG.f.tv.length() > 2e-4 || MAG.f.c.distanceTo(dC) > 2e-3 || MAG.f.t.distanceTo(dT) > 2e-3;
+    // Spätere Szenen: Ruhe, sobald der Rest der Feder unter einem halben Bildpunkt liegt (Ausgang: das Nachschwingen von rund 0,75 s war kleiner als 0,2 Pixel und hielt die Schleife 0,75 s länger wach als an jedem anderen Halt)
+    if (bew && MAG.I && MAG.I.idx > 0) { const pxU = Math.max(1e-6, MAG.f.c.distanceTo(MAG.f.t) * 2 * Math.tan(camera.fov * PI / 360) / Math.max(1, VH())); bew = MAG.f.cv.length() + MAG.f.tv.length() > 2 * pxU || MAG.f.c.distanceTo(dC) > .5 * pxU || MAG.f.t.distanceTo(dT) > .5 * pxU; }
     if (bew) MAG.moving = true;
     if (!active && !bew) { MAG.f = null; MAG.use = false; }                                  // Schiene eingeholt: der Filter gibt die Kamera frei
   }
@@ -2828,6 +2830,7 @@ export function seite(renderer, SEQ, opt = {}) {
       if (!I.built) continue;
       const small = !full.has(I.idx);
       if (I.lodSmall === small && I.lodPos === undefined) continue;
+      if (I.idx !== cur && MAG.moving) continue;                    // Drucke anderer Szenen tauschen nur in der Ruhe (Haltepunkt), nie mitten in einer Fahrt: sonst kostet das Neuzeichnen und Hochladen ein Bild über 33 ms (Grundsatz 10)
       if (I.lodPos === undefined || I.lodTarget !== small) { I.lodPos = 0; I.lodTarget = small; }
       const free = I.idx === cur;                                   // die Szene, in der die Kamera ist, wird sofort voll (sonst Unschärfe)
       while (I.lodPos < I.prints.length && (budget > 0 || free)) { const pr = I.prints[I.lodPos++]; if (pr.mk) { setScale(pr, small ? SMALL : 1, true); if (!free) budget--; } }
