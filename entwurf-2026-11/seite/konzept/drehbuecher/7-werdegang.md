@@ -17,9 +17,9 @@ Sechs Halte: fünf Stufen und die Trittfläche oben. Ton locker, sachlich, Ich-F
 | 7.3 | Stufe 3, Setzstufe „MediaPunk · Commodule · YOOtheme“, Laptop mit Website | Danach habe ich Websites für Künstler und Entertainer gebaut (MediaPunk) und Onlineshops (Commodule). Kurz war ich außerdem im Produktsupport bei YOOtheme, dessen Pro-Framework ich bis heute einsetze. | Stufe 3 hebt sich, Bildschirm schaltet die Website ein |
 | 7.4 | Stufe 4, Setzstufe „Tangram · 2017 bis 2023 · Andersen Webworks · seit 2018“, Tangram-Zeichen | Bei der Werbeagentur Tangram war ich von 2017 bis 2023 Frontend-Entwickler, unter anderem für Nissen, EMPORE und das Shop-Frontend von BIG Arbeitsschutz. Seit 2018 arbeite ich daneben selbstständig als Andersen Webworks. | Stufe 4 hebt sich, sieben Tangram-Teile legen sich zusammen |
 | 7.5 | Stufe 5, Setzstufe „Runden Group · 2023 bis 2025“, Browserfenster | Für die Runden Group habe ich als freier Partner viele Websites und Anwendungen der Firmengruppe umgesetzt. | Stufe 5 hebt sich, Fenster öffnet sich |
-| 7.6 | Trittfläche der obersten Stufe, Druck „Womit ich arbeite“ | Womit ich arbeite. Plattformen: WordPress, WooCommerce, YOOtheme Pro. Anbindungen: Salesforce, Concludis. Frontend: HTML, CSS, JavaScript. Arbeitsweise: Kundenabstimmung, Projektorganisation, QA und Fehleranalyse. Sprachen: Deutsch (Muttersprache), Englisch. | Übersicht druckt sich von hinten nach vorn, Zeile für Zeile |
+| 7.6 | Trittfläche der obersten Stufe, Druck „Womit ich arbeite“ | Womit ich arbeite. Plattformen: WordPress, WooCommerce, YOOtheme Pro. Anbindungen: Salesforce, Concludis. Frontend: HTML, CSS, JavaScript. Arbeitsweise: Kundenabstimmung, Projektorganisation, QA und Fehleranalyse. Sprachen: Deutsch (Muttersprache), Englisch (verhandlungssicher). | Übersicht druckt sich von hinten nach vorn, Zeile für Zeile |
 
-Gestrichen in 7.6 (Erik, 05.11.2026): „CRM- und ERP-Systeme, Umzug von Shopify“, denn ERP und Shopify-Umzug sind nur Angebot, kein Beleg. „Englisch (verhandlungssicher)“ ist zu „Englisch“ verkürzt, das Niveau ist offen (Offene Punkte 8).
+Gestrichen in 7.6 (Erik, 05.11.2026): „CRM- und ERP-Systeme, Umzug von Shopify“, denn ERP und Shopify-Umzug sind nur Angebot, kein Beleg. „Englisch (verhandlungssicher)“ bleibt (Erik, 09.11.2026).
 
 Absichtlich nicht in der Szene: Gerwing (Szenen 3 und 6), WBG-Portal und seine Anbindungen (Szene 4), Kundenstimmen, die Tochter RPLC, Lebenslauf als PDF. Halt 7.6 ist eine Aufzählung wörtlich aus dem Bestand und nennt dieselben Namen wie Szene 4 nur als Stichwort, nicht als Satz.
 
@@ -62,5 +62,5 @@ Lage auf dem Ring: zwischen Szene 6 (Betreuung) und Szene 8 (Zusammenarbeit). Ob
 5. Runden Group: Beispiele wie Mitarbeitershop oder CSR-Report stehen in `PROJEKT-HISTORY.md`; ob sie genannt werden dürfen, ist nicht geklärt, darum nicht im Text.
 6. Entfall der Gerwing-Stufe und der drei Zeichen (Abschnitt 3) bitte bestätigen.
 7. Kundenstimmen bleiben gestrichen. Offen, ob ein Google-Zitat einmal als einzelner Satz an einer Stelle stehen soll (nicht in dieser Szene vorgesehen).
-8. **Englischniveau:** Der Text sagt nur „Englisch“ (vorher „verhandlungssicher“). An Erik: Welches Niveau darf stehen?
+8. **Englischniveau:** Entschieden (Erik, 09.11.2026): „Englisch (verhandlungssicher)“.
 9. ~~Goodgame Studios und Deep Silver FISHLABS als QA-Stationen in 7.2?~~ Entschieden: beide als QA, der Satz bleibt (Erik, 09.11.2026).

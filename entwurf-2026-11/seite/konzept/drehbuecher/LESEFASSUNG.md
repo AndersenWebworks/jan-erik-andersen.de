@@ -47,7 +47,7 @@ Name, drei Mails, Karte, wie gebaut (unverändert, hier nicht wiederholt).
 3. **MediaPunk, Commodule, YOOtheme:** „Danach habe ich Websites für Künstler und Entertainer gebaut (MediaPunk) und Onlineshops (Commodule). Kurz war ich außerdem im Produktsupport bei YOOtheme, dessen Pro-Framework ich bis heute einsetze.“
 4. **Tangram 2017 bis 2023, Andersen Webworks seit 2018:** „Bei der Werbeagentur Tangram war ich von 2017 bis 2023 Frontend-Entwickler, unter anderem für Nissen, EMPORE und das Shop-Frontend von BIG Arbeitsschutz. Seit 2018 arbeite ich daneben selbstständig als Andersen Webworks.“
 5. **Runden Group, 2023 bis 2025:** „Für die Runden Group habe ich als freier Partner viele Websites und Anwendungen der Firmengruppe umgesetzt.“
-6. **Womit ich arbeite (Übersicht oben auf der Treppe):** „Plattformen: WordPress, WooCommerce, YOOtheme Pro. Anbindungen: Salesforce, Concludis. Frontend: HTML, CSS, JavaScript. Arbeitsweise: Kundenabstimmung, Projektorganisation, QA und Fehleranalyse. Sprachen: Deutsch (Muttersprache), Englisch.“
+6. **Womit ich arbeite (Übersicht oben auf der Treppe):** „Plattformen: WordPress, WooCommerce, YOOtheme Pro. Anbindungen: Salesforce, Concludis. Frontend: HTML, CSS, JavaScript. Arbeitsweise: Kundenabstimmung, Projektorganisation, QA und Fehleranalyse. Sprachen: Deutsch (Muttersprache), Englisch (verhandlungssicher).“
 
 ## 8 Zusammenarbeit · ohne Beleg
 1. **Fließband mit Prüfrahmen:** „Ich arbeite vollständig remote und nutze aktuelle KI-Werkzeuge, wo sie helfen. Entscheidungen und Verantwortung bleiben bei mir, und ausgeliefert wird nur, was ich geprüft habe.“
@@ -66,7 +66,7 @@ Name, drei Mails, Karte, wie gebaut (unverändert, hier nicht wiederholt).
 - ~~Wie groß ist dein Anteil bei WBG Pooling: gilt „habe ich umgesetzt“ für 360-Grad-Ansichten und Sales Center? (Szene 4)~~ Entschieden: beides von Erik, der Satz bleibt (Erik, 06.11.2026).
 - ~~Woodshed Studio und Dark Fortress namentlich als „betreut seit 2018“ nennen? (Szene 6)~~ Entschieden: beide mit Namen, seit 2018 (Erik, 08.11.2026).
 - ~~Goodgame Studios und Deep Silver FISHLABS als QA-Stationen nennen? (Szene 7)~~ Entschieden: beide als QA, der Satz bleibt (Erik, 09.11.2026).
-- Englischniveau: nur „Englisch“, oder welches Niveau darf stehen? (Szene 7)
+- ~~Welches Englischniveau darf stehen? (Szene 7)~~ Entschieden: verhandlungssicher (Erik, 09.11.2026).
 - Leistungssatz mit oder ohne „ganz gleich, was für eine Website es wird“? Jetzt ohne. (Szene 1)
 - „Statt eines Angebots ein Konzept und einen klickbaren Entwurf“: zusagen? (Szene 8)
 - Kapazitätssatz „Derzeit habe ich Kapazität frei“: Pflegesatz, vor Livegang prüfen. (Szene 9)
