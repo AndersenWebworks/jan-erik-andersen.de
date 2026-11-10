@@ -220,6 +220,9 @@ export default function* (K) {
   const druck = (par, draw, w, h, u, v, z = .006) => { const pr = K.decal(Math.round(w * PX), Math.round(h * PX), draw, w, h, 2, .02); par.add(pr.mesh); pr.mesh.position.set(u, v, z); return pr; };
   const auf = (g, e, a, d, ziel = -.08) => { g.rotation.x = -PI / 2 + (ziel + PI / 2) * es(e, a, d); };
   const EX = N ? 0 : X1 - 1.1, SC = N ? .85 : 1, zh = k => Zf(k) - .3;
+  // Uhr eines Zeichens: steht im Ereignis seiner Stufe auf und legt sich in der Fahrt wieder flach, in der auch der Text seiner Stufe ausblendet (haltNach: Breitbild zwei Stufen weiter,
+  // hochkant die nächste); sonst stünde es zwei Halte später unten angeschnitten im Bild. Das Zeichen der Stufe 5 bleibt (es legt sich für den Halt oben selbst flach, unten).
+  const evZ = (name, k) => evOf(name) * (k < NS ? 1 - es(fahrtOf(haltNach(k)), 0, .4) : 1);
   const zeichen = [
     // 7.1 Pixel Arrays: Kachel steht auf, Raster und Pixel-Mauszeiger drucken sich
     (L, k, name) => {
@@ -227,7 +230,7 @@ export default function* (K) {
       hg.add(rechteck(.8, .8, CARD));
       const r = druck(hg, drawRaster, .8, .8, 0, .4), c = druck(hg, drawCursor, .8, .8, 0, .4, .008);
       r.sched = () => es(evOf(name), .3, .3); c.sched = () => es(evOf(name), .5, .4);
-      K.anim(() => { const e = evOf(name); h.G.visible = e > 0; auf(hg, e, 0, .4); });
+      K.anim(() => { const e = evZ(name, k); h.G.visible = e > 0; auf(hg, e, 0, .4); });
     },
     // 7.2 Games: Steuerkreuz (Gamepad als Silhouette) faltet auf, Kreuz und Knöpfe drucken sich
     (L, k, name) => {
@@ -235,7 +238,7 @@ export default function* (K) {
       for (const sh of [[[.15, .62], [1.1, .62], [1.23, .45], [1.15, .22], [.89, .22], [.36, .22], [.1, .22], [.02, .45]], [[.1, .22], [.06, 0], [.24, 0], [.36, .22]], [[.89, .22], [1.01, 0], [1.19, 0], [1.15, .22]]]) hg.add(flaeche(u(sh), GREY));
       const p = druck(hg, drawPad, 1.25, .62, 0, .31);
       p.sched = () => es(evOf(name), .45, .4);
-      K.anim(() => { const e = evOf(name); h.G.visible = e > 0; auf(hg, e, 0, .5); });
+      K.anim(() => { const e = evZ(name, k); h.G.visible = e > 0; auf(hg, e, 0, .5); });
     },
     // 7.3 Webprojekte: Laptop, Deckel klappt auf, der Bildschirm schaltet die Website ein
     (L, k, name) => {
@@ -246,7 +249,7 @@ export default function* (K) {
       lid.add(rechteck(1.2, .76, GREY));
       const aus = druck(lid, drawScreenAus, 1.2, .76, 0, .38), ein = druck(lid, drawScreenEin, 1.2, .76, 0, .38, .008);
       keys.sched = () => es(evOf(name), .05, .2); aus.sched = () => es(evOf(name), .15, .15); ein.sched = () => es(evOf(name), .62, .3);
-      K.anim(() => { const e = evOf(name); h.G.visible = e > 0; base.scale.y = Math.max(.02, es(e, 0, .15)); lid.rotation.x = PI / 2 - (PI / 2 + .3) * es(e, .1, .45); });
+      K.anim(() => { const e = evZ(name, k); h.G.visible = e > 0; base.scale.y = Math.max(.02, es(e, 0, .15)); lid.rotation.x = PI / 2 - (PI / 2 + .3) * es(e, .1, .45); });
     },
     // 7.4 Tangram: Tafel steht auf, sieben Teile legen sich zu einem Quadrat zusammen
     (L, k, name) => {
@@ -262,7 +265,7 @@ export default function* (K) {
         return { g, cx, cy, sx: cx + Math.cos(ang) * r0, sy: cy + Math.sin(ang) * r0 * .6 + .1, rz: (i % 2 ? 1 : -1) * (.6 + .2 * i) };
       });
       K.anim(() => {
-        const e = evOf(name); h.G.visible = e > 0; auf(hg, e, 0, .3);
+        const e = evZ(name, k); h.G.visible = e > 0; auf(hg, e, 0, .3);
         teile.forEach((T, i) => { const q = es(e, .25 + i * .06, .34); T.g.visible = q > 0; T.g.position.set(T.sx + (T.cx - T.sx) * q, T.sy + (T.cy - T.sy) * q, .004 + .12 * (1 - q)); T.g.rotation.z = T.rz * (1 - q); });
       });
     },

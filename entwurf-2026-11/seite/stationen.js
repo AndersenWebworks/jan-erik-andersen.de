@@ -137,9 +137,9 @@ const SZENEN = {
   // szene:werdegang Anfang
   // Werdegang (Szene 7, Haltepunkte und Tron-Weg, Umbau 10.11.2026): len bis über den Ausgang (Rezept werkzeug/haltepunkte/werdegang.mjs, letzter Haltepunkt t 740 bzw. hochkant 870:
   // dort liegen auf der obersten Trittfläche drei Seiten hintereinander). R um die Treppe mit der langen Trittfläche hochkant (werdegang-mass.js, Inhalt bis rund 11,1 von der Mitte).
-  // door: Eingang vorn (Breitbild rechts neben den Lettern, der Punkt läuft vor ihnen nach links zur Treppe; hochkant links, die Linie bleibt aus dem Streifen der Pfeile rechts unten),
+  // door: Eingang vorn (Breitbild rechts neben den Lettern bei x 2,2, damit die Linie am Halt stufe1 zwischen Fußzeile und Szenenname unten durchläuft; der Punkt läuft vor den Lettern nach links zur Treppe; hochkant links, die Linie bleibt aus dem Streifen der Pfeile rechts unten),
   // Ausgang hinten links (der Punkt kommt an der linken Seitenwand herunter).
-  werdegang: { len: { d: 810, n: 940 }, R: 11.8, door: { d: [2.6, -5.8], n: [-2.7, -3.4] } },
+  werdegang: { len: { d: 810, n: 940 }, R: 11.8, door: { d: [2.2, -5.8], n: [-2.7, -3.4] } },
   // szene:werdegang Ende
 
   // szene:zusammenarbeit Anfang
