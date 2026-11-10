@@ -1,30 +1,58 @@
 // Szene „betreuung“ (Szene 6, Betreuung und Absicherung) nach dem Muster der Eröffnung: Haltepunkte, Tron-Weg, Ereignisse bei Ankunft.
-// Drehbuch: konzept/drehbuecher/6-betreuung.md; Rezept der Haltepunkte: werkzeug/haltepunkte/betreuung.mjs; Texte: inhalt/betreuung.js; Zeitplan in b: betreuung-zeit.js;
-// Bildschirm (Plugin-Liste mit Update-Schild): betreuung-schirm.js über bildschirm.js (scharfes HTML am Halt, unterwegs Textur).
-// Bestand übersetzt (betreuung.js bis 09.11.2026): Bogen, liegende Überschrift, Bildschirm im Stil der Eröffnung, Tischuhr (Faltschachtel), Aufstellkalender (Zelt), Lage unverändert
-// (Bildschirm Mitte x -1,8, Uhr x 2,6 bis 4,7, Kalender x 6,4 bis 8,6). Neu: Leistungssatz unter der Überschrift, drei Schildchen (Zeltaufsteller wie der Kalender) mit Zeile
-// „laufend betreut“, Ausgangssatz mit Link zum Kontakt, der Tron-Weg des Punktes und die Haltepunkte.
-// Halte (Breitbild): eingang (Übernahme vom Fluss), titel (Aufbau, Überschrift, Leistungssatz, Update-Schild am Bildschirm), uhr, kalender, beleg, ausgang (Übergabe an die Schiene).
-// Hochkant ist Halt 1 geteilt: titel (Aufbau, Überschrift, Leistungssatz) und update (Kamera nah an der Zeile, der Punkt steckt im Fuß des Bildschirms), Drehbuch Abschnitt 7.
-// Rot nur für den Weg, das Update-Schild, den Link und sparsam für die Sonntage im Kalenderraster.
+// Drehbuch: konzept/drehbuecher/6-betreuung.md; Texte wörtlich: TEXTE-ABNAHME-2026-11.md (inhalt/betreuung.js); Rezept der Haltepunkte: werkzeug/haltepunkte/betreuung.mjs;
+// Zeitplan in b: betreuung-zeit.js; Bildschirm (Plugin-Liste, Update, Fehlerbild, Wiederhergestellt): betreuung-schirm.js über bildschirm.js (scharfes HTML am Halt, unterwegs Textur).
+// Umbau 10.11.2026 (Erik, Review): Der Bildschirm zeigt, was Betreuung praktisch heißt: ein Update läuft, die Seite bricht mit dem WordPress-Fehlerbild, und sie wird wiederhergestellt.
+// Die Lesetexte stehen im Typosystem (raumtext.js: Inter für Text, JetBrains Mono als Eyebrow, Georgia für Titel) und liegen am Halt als scharfes HTML über dem Druck.
+// Der Aufbau der Gegenstände (Bogen, Raster, Gerüst, Bildschirm, Uhr, Kalender, vier Schildchen) läuft in der Fahrt zum ersten Halt (Rezept: aufbau), nicht mehr im Ereignis.
+// Die Schildchen stehen von Anfang an (keine liegenden Teile mehr im Bild des Kalender-Halts, Erik: „liegt komisch auf dem Boden“); am Halt „beleg“ drucken sich die Belege darauf:
+// Bildschirmfotos der Live-Seiten (bilder/betreuung-bilder.js) mit Beschriftung, dazu die Eyebrow-Zeile „laufend betreut“ und der Satz davor. Kein Link mehr (Kontakt nur in der Szene Kontakt).
+// Halte (Breitbild): eingang (Durchflug), titel (Lettern, Leistungssatz, Bildschirm), uhr, kalender, beleg, ausgang (Durchflug). Hochkant dazu „update“ (der Bildschirm im eigenen Halt).
+// Rot nur für den Weg, das Update-Schild und sparsam für die Sonntage im Kalenderraster; Akzent des Typosystems (#A83A3A) nur als Punkt der Eyebrow.
 import { tronWeg } from "./tron.js";
 import { bildschirm } from "./bildschirm.js";
+import { raumtext, typo, typoZeilen } from "./raumtext.js";
 import { TEXTE } from "./inhalt/betreuung.js";
 import { SCHIRM, listeLayout } from "./betreuung-schirm.js";
-import { B } from "./betreuung-zeit.js";
+import { B, RATE, SEK } from "./betreuung-zeit.js";
+
+// Bildschirmfotos der Belege (ImageBitmap), eingebettet (die Vorschau-Sandbox sperrt Nachladungen). Fehlt ein Bild, bleibt eine neutrale Fläche, kein fremder Inhalt.
+const BMP = {};
+try {
+  const { BILDER } = await import("./bilder/betreuung-bilder.js");
+  await Promise.all(Object.entries(BILDER).map(async ([k, b64]) => {
+    const bin = atob(b64), buf = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+    BMP[k] = await createImageBitmap(new Blob([buf], { type: "image/jpeg" }));
+  }));
+} catch (e) { console.warn("betreuung: Bilder der Belege fehlen (bilder/betreuung-bilder.js), neutrale Flächen", e && e.message); }
 
 const ink = a => `rgba(48,48,51,${a})`;
 const RED = "#d40235";
 function rr(x, X, Y, w, h, r) { x.beginPath(); x.roundRect(X, Y, w, h, r); }
 const cl01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
-// Aufbau: die Fenster des Bestands (b 0 bis .38) auf den Aufbau zu Beginn von Halt 1 gestaucht (b 0 bis B.bau1)
+// Aufbau: die Fenster des Bestands (b 0 bis .38) auf den Aufbau in der Fahrt zum Halt „titel“ gestaucht (b 0 bis B.bau1)
 const KB = B.bau1 / .38, kb = v => +(v * KB).toFixed(4);
+
+// ---------- Umbruch: Zeilen eines Satzes, so breit wie die Fläche erlaubt (Welteinheiten bei Schriftgröße e), zum Schluss ausgeglichen (keine kurze letzte Zeile) ----------
+const mc = document.createElement("canvas").getContext("2d");
+function emBreite(s, o) {
+  mc.font = `${o.wt || 400} 100px ${o.fam}`; mc.letterSpacing = ((o.track || 0) * 100) + "px";
+  return mc.measureText(s).width / 100;
+}
+function umbruch(text, e, maxW, o) {
+  const words = text.split(" "), bei = W => { const L = []; let cur = ""; for (const w of words) { const t = cur ? cur + " " + w : w; if (cur && emBreite(t, o) * e > W) { L.push(cur); cur = w; } else cur = t; } if (cur) L.push(cur); return L; };
+  const L0 = bei(maxW); if (L0.length < 2) return L0;
+  // ausgleichen: schmalste Breite, die dieselbe Zeilenzahl ergibt
+  let lo = maxW * .55, hi = maxW;
+  for (let i = 0; i < 14; i++) { const m = (lo + hi) / 2; if (bei(m).length === L0.length) hi = m; else lo = m; }
+  return bei(hi);
+}
 
 // ---------- Bildschirm: Rahmen (Druck), die Anzeige selbst trägt der Bildschirm „plugins“ (bildschirm.js) ----------
 const DX = SCHIRM.DX, DY = SCHIRM.DY;
 
 // ---------- Uhr: Front als Druck (Rahmen, Zifferblatt mit zwölf Strichen, keine Ziffern) ----------
-const CLK = { W: 2.1, D: .7, H: 2.3, cv: 1.64, r: .52 };
+const CLK = { W: 2.1, D: .7, H: 2.6, cv: 1.94, r: .52 };
 function clockFront(x, W, H) {
   const s = W / CLK.W, cx = W / 2, cy = (CLK.H - CLK.cv) * s, r = CLK.r * s;
   x.strokeStyle = ink(.3); x.lineWidth = .014 * s; rr(x, .05 * s, .05 * s, W - .1 * s, H - .1 * s, .04 * s); x.stroke();
@@ -42,10 +70,10 @@ function clockFront(x, W, H) {
 export default function (K) {
   const { F, R, V, COL, Q, PI, sm, THREE, narrow: N } = K;
   const c3 = s => { const c = new THREE.Color(s); return [c.r, c.g, c.b]; };
-  const FACE = c3("#f3f6fb"), METAL = c3("#d4d7dc"), CASE = c3("#e6e9ee"), FRONTC = c3("#e0e3e8"), CALC = c3("#e0e3e8"), PAGE = c3("#f6f8fe"), CARD = c3("#e6e9ee");
+  const FACE = c3("#f3f6fb"), METAL = c3("#d4d7dc"), CASE = c3("#e6e9ee"), FRONTC = c3("#e0e3e8"), CALC = c3("#e0e3e8"), PAGE = c3("#f6f8fe"), CARD = c3("#eef0f4");
   // Bauzustand des letzten gezeichneten Bildes (für die Bildschirme, die nach den Animationen gelesen werden)
   let curB = 0; K.anim(b => { curB = b; });
-  // Haltepunkt nach Name und Fortschritt (Ereignis e 0 … 1 bzw. Fahrt dorthin x 0 … 1) aus Szenenweg und Haltepunkten (K.szT, K.hz): rückwärts spult rückwärts
+  // Haltepunkt nach Name und Fortschritt aus Szenenweg und Haltepunkten (K.szT, K.hz): rückwärts spult rückwärts
   const hp = name => K.hz && K.hz.stops.find(q => q.name === name);
   const teil = (e, a, b) => { const x = cl01((e - a) / (b - a)); return x * x * (3 - 2 * x); };
   // Sichtbarkeit eines Bildschirms am Halt `name`: blendet am Ende der Fahrt dorthin ein, bleibt im Ereignis und in der Ruhe, blendet zu Beginn der nächsten Fahrt aus
@@ -58,12 +86,17 @@ export default function (K) {
     if (t <= q.ru + 1e-4 || !nx) return 1;
     return 1 - teil((t - q.ru) / Math.max(1e-6, nx.an - q.ru), .1, .25);
   };
+  // raumtext erst im ersten Animationsschritt anmelden: beim Direkteinstieg (#s=betreuung) baut die Szene, bevor der Kern die Nachbearbeitung angelegt hat (K.fx)
+  const rtWarte = []; let rtAn = false;
+  const rt = (pr, cfg) => { if (rtAn) raumtext(K, pr, cfg); else rtWarte.push([pr, cfg]); };
+  K.anim(() => { if (rtAn) return; rtAn = true; for (const [pr, cfg] of rtWarte) raumtext(K, pr, cfg); rtWarte.length = 0; });
+  const TXT = o => typo("text", { align: "center", fade: .03, ...o });
 
   // ---------- Bogen ----------
-  // Breitbild: rechts bis hinter die Schildchen und den Ausgang, vorn bis unter den Ausgangssatz; hochkant tiefer (Schildchen untereinander, Ausgangssatz davor)
-  K.sheet(-5.9, N ? 10.3 : 12.4, -3.6, N ? 7.95 : 5.6);
+  // Breitbild: rechts bis hinter die Schildchen, vorn bis unter den Satz der Belege; hochkant tiefer (Schildchen zwei mal zwei, Satz davor)
+  K.sheet(-5.9, N ? 10.3 : 12.6, -3.6, N ? 8.6 : 8.2);
 
-  // ---------- Halt 1: Überschrift, Lettern stehen aus dem Bogen auf (Breitbild eine Zeile, hochkant zwei) ----------
+  // ---------- Halt „titel“: Überschrift, Lettern stehen aus dem Bogen auf (Breitbild eine Zeile, hochkant zwei) ----------
   F.part("titel", 0, .004);
   const MX = -1.8, he = N ? .5 : .42, ho = { font: "marke", clock: "b", foot: 1, imprint: { fill: "#edeff5", col: "#c9cbd1", line: 2.2, closeB: .004 } };
   const HL = TEXTE.titel[N ? "n" : "d"].map(l => [l]);
@@ -72,11 +105,24 @@ export default function (K) {
     const w = K.measure(l, { font: "marke" }).tw * he;
     return K.word(l, he, MX - w / 2, ZT + i * ZT2, B.lettern + i * .012, B.lettern1 - B.lettern - .012 * (HL.length - 1), ho);
   });
-  // Leistungssatz (TEXTE-LEISTUNGEN.md, nur hier): Druck liegend auf dem Bogen vor der stehenden Überschrift, erscheint nach den Lettern
-  const LS_E = N ? .25 : .255, LSL = TEXTE.leistung[N ? "n" : "d"];
-  const LS = K.print(LSL, LS_E, B.satz, { align: "center", lh: 1.24, fade: .03 });
-  const zLS = ZT + (HL.length - 1) * ZT2 + .14 + LS.h / 2;
-  K.onFlat(R, LS, MX, zLS);
+  for (const pr of heads) rt(pr, { halte: ["titel"] });
+  // Stehende Zeilen (10.11.2026): Lesetext liegt in dieser Szene nirgends flach. Liegende Schrift läuft perspektivisch zum Fluchtpunkt (bei Kamera 30° und ±1,8 Einheiten seitlich
+  // rund ±11°: links „kursiv“, rechts rückwärts geneigt; gemessen am Leistungssatz, Erik: „Texte schräg“). Stehende Zeilen neigen sich nur noch rund 3°. Jede Zeile steht wie die
+  // Überschrift aus dem Bogen auf (K.word, ohne Abdruck), Zeile für Zeile; Abstand dz so, dass die vordere Zeile den Fuß der hinteren aus Kamerasicht nicht verdeckt.
+  // ang: Neigung der Zeilenebene zum Bogen; (90° − Kamerahöhe) stellt sie senkrecht zur Blickrichtung (wie ein Schild zur Kamera), dann laufen die Striche zu keinem Fluchtpunkt mehr
+  const stehend = (lines, e, cx, z0, dz, t0, dt, d, o, halte, ang = Q) => lines.map((l, i) => {
+    const w = K.measure([l], o).tw * e;
+    const pr = K.word([l], e, cx - w / 2, z0 + i * dz, t0 + i * dt, d, { ...o, noImprint: true, clock: "b", ang });
+    rt(pr, { halte }); return pr;
+  });
+  const GRAD = PI / 180;
+  // Leistungssatz (inhalt/betreuung.js, leistung; OFFEN, dort tauschbar): Zeilen stehen hinter der Überschrift auf (im Bild darunter), nach den Lettern; am Halt scharf als HTML
+  // hochkant höchstens 3,3 breit: links davon läuft der Weg des Punktes am Bogenrand (x −3,95) nach hinten, die Linie darf nicht durch den Lesetext laufen
+  const LS_E = N ? .25 : .24, LSO = TXT();
+  // Breitbild höchstens 5,2 breit und 0,4 nach rechts gerückt (Mitte −1,4, linker Rand −4,0): links bei x −4,65 läuft der Weg am Bogenrand nach hinten, der Punkt steht neben dem Text
+  const LSL = umbruch(TEXTE.leistung, LS_E, N ? 3.3 : 5.2, LSO);
+  const LS_DT = (B.titelN - B.satz) / (LSL.length + 1), LS_Z0 = ZT + (HL.length - 1) * ZT2 + (N ? .5 : .8), LS_DZ = N ? .5 : .6;
+  const LS = stehend(LSL, LS_E, N ? MX : MX + .4, LS_Z0, LS_DZ, B.satz, LS_DT, LS_DT * 1.5, LSO, ["titel"], (N ? 30 : 60) * GRAD);     // Kamera titel: el 60 hochkant, 30 Breitbild
 
   // ---------- Bildschirm: Fuß, Hals, Bildschirm (wie in der Eröffnung), steht direkt auf dem Bogen ----------
   F.part("monitor", kb(.03), kb(.08));
@@ -94,26 +140,34 @@ export default function (K) {
     x.fillStyle = ink(.84); rr(x, ox - bz * PXU, oy - bz * PXU, (DX + 2 * bz) * PXU, (DY + 2 * bz) * PXU, bz * PXU * .5); x.fill();
     x.fillStyle = "#ffffff"; x.fillRect(ox, oy, DX * PXU, DY * PXU);
   }, SW, SL, SCR_ON, kb(.04)), U(0), SL / 2, -1);
-  // Zustand der Plugin-Liste aus b: Schild springt auf (B.schild … schild1), Balken (schild1 … balken1), Haken (balken1 … update)
+  // Zustand des Bildschirms aus b: Schild springt auf (B.schild … schild1), Balken (schild1 … balken1), Fehlerbild kippt in .3 s ein (balken1 …), bleibt bis fehler1,
+  // Wiederherstellung (fehler1 … heil): Fehlerbild weicht, Schild wird dunkel mit Haken
   const q3 = v => Math.round(v * 400) / 400;
   const listeZ = () => {
     const b = curB;
-    return { p: q3(sm((b - B.schild) / (B.schild1 - B.schild))), g: q3(sm((b - B.schild1) / (B.balken1 - B.schild1 - .006))), m: q3(sm((b - B.balken1) / (B.update - B.balken1))) };
+    return {
+      p: q3(sm((b - B.schild) / (B.schild1 - B.schild))),
+      g: q3(sm((b - B.schild1) / (B.balken1 - B.schild1 - .006))),
+      f: q3(sm((b - B.balken1) / (.3 * RATE))),
+      m: q3(sm((b - B.fehler1) / (B.heil - B.fehler1)))
+    };
   };
   const PLUG_HALT = N ? "update" : "titel";
-  const MS = bildschirm(K, { name: "plugins", W: SCHIRM.W, H: SCHIRM.H, w: DX, h: DY, layout: z => listeLayout(z, !N), zustand: listeZ,
+  const MS = bildschirm(K, { name: "plugins", W: SCHIRM.W, H: SCHIRM.H, w: DX, h: DY, layout: z => listeLayout(z), zustand: listeZ,
     // erst, wenn der Bildschirm steht (Ende des Aufbaus), sonst läge das HTML auf der noch liegenden Fläche
     sicht: () => amHalt(PLUG_HALT) * sm((curB - B.bau1 + .004) / .006),
     aufsetzen: pr => { pr.on = SCR_ON; pr.fade = kb(.04); K.onPanel(scr, pr, U(0), CH + DY / 2, -1, null, .02); } });
 
-  // ---------- Halt 2: Tischuhr (Faltschachtel) rechts neben dem Bildschirm, Zeiger rasen ----------
+  // ---------- Halt „uhr“: Tischuhr (Faltschachtel) rechts neben dem Bildschirm, Zeiger rasen ----------
   F.part("uhr", kb(.07), kb(.08));
   const CX0 = 2.6, CZ0 = .3, { W: TW, D: TD, H: TH } = CLK;
   const ck = K.box(R, CX0, CX0 + TW, CZ0, CZ0 - TD, TH, kb(.24), kb(.1), { col: CASE, fcol: FRONTC });
   K.onPanel(ck.fr, K.decal(Math.round(TW * 600), Math.round(TH * 600), clockFront, TW, TH, kb(.31), kb(.04)), TW / 2, TH / 2, -1);
-  // Satz der Uhr (Patchstack 2026, Gesamtdrehbuch Abschnitt 5 Punkt 3) in fünf Zeilen unter dem Zifferblatt
-  const T1 = K.print(TEXTE.uhr, .125, B.uhrSatz, { align: "center", lh: 1.18, fade: .03 });
-  K.onPanel(ck.fr, T1, TW / 2, .6, -1);
+  // Satz der Uhr (inhalt/betreuung.js, uhr) unter dem Zifferblatt, Typosystem, am Halt scharf
+  const UE = .125, UO = TXT();
+  const T1 = K.print(umbruch(TEXTE.uhr, UE, TW - .34, UO), UE, B.uhrSatz, UO);
+  K.onPanel(ck.fr, T1, TW / 2, .64, -1);
+  rt(T1, { halte: ["uhr"] });
   const hands = new THREE.Group(); K.add(hands);
   F.attach(ck.fr, hands, ck.fr.uv(TW / 2, CLK.cv), [0, 1], -1, .006);
   const hm = () => new THREE.MeshBasicMaterial({ color: "#303033", transparent: true, opacity: 0, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
@@ -123,7 +177,7 @@ export default function (K) {
   // Schliere: rast der Minutenzeiger (mehr als rund 20° je Bild), zeigt eine zarte Scheibe seinen Weg statt springender Einzelbilder
   const fan = new THREE.Mesh(new THREE.CircleGeometry(.42, 48).translate(0, 0, .0003), hm()); fan.renderOrder = 5; hands.add(fan);
   // Zeit: ruhiger Grundlauf über die ganze Szene; im Ereignis von Halt „uhr“ rasen die Zeiger, solange der Satz einblendet (24 Runden des Minutenzeigers = ein Tag,
-  // der Stundenzeiger läuft zweimal herum; Drehbuch Abschnitt 3, Vorschlag), Anlauf und Auslauf weich
+  // der Stundenzeiger läuft zweimal herum), Anlauf und Auslauf weich
   const G0 = B.uhrSatz, G1 = B.rasen1, TURNS = 24;
   const sm5 = v => v <= 0 ? 0 : v >= 1 ? 1 : v * v * v * (v * (v * 6 - 15) + 10);
   const sm5d = v => v <= 0 || v >= 1 ? 0 : 30 * v * v * (v - 1) * (v - 1);
@@ -132,7 +186,7 @@ export default function (K) {
   K.anim(b => {
     const o = sm((b - H_ON) / H_D), m = minutes(b);
     // Drehung je Bild bei laufender Uhr der Haltepunkte (1 s Ereignis je s): Runden je b mal b je Bild
-    const perFrame = TURNS * sm5d((b - G0) / (G1 - G0)) / (G1 - G0) * (B.uhr - B.update) / (2.4 * 60), f = cl01((perFrame - .05) / .12);
+    const perFrame = TURNS * sm5d((b - G0) / (G1 - G0)) / (G1 - G0) * (B.uhr - B.update) / (SEK.uhr * 60), f = cl01((perFrame - .05) / .12);
     for (const h of [hH, cap]) { h.material.opacity = o; h.visible = o > .001; }
     hMin.material.opacity = o * (1 - .75 * f); hMin.visible = hMin.material.opacity > .001;
     fan.material.opacity = o * .14 * f; fan.visible = fan.material.opacity > .001;
@@ -140,21 +194,23 @@ export default function (K) {
     hH.rotation.z = -(10 + m) / 12 * 2 * PI; // Beginn 10 Uhr
   });
 
-  // ---------- Halt 3: Aufstellkalender (Zelt), Blätter schlagen Monat für Monat über den Rücken um ----------
+  // ---------- Halt „kalender“: Aufstellkalender (Zelt), Blätter schlagen Monat für Monat über den Rücken um ----------
   F.part("kalender", kb(.1), kb(.08));
   const KX0 = 6.4, CW = 2.2, KZ = 1.7, L = 2.3, AL = 68 * PI / 180, ko = { over: .03 };
   const cf = K.panel(R, [KX0, KZ], [KX0 + CW, KZ], [0, -1], kb(.28), kb(.07), AL, ko);
   K.rect(cf, 0, 0, CW, L, CALC, .5);
   const cb = K.panel(cf, cf.uv(0, L), cf.uv(CW, L), [0, -1], kb(.28), kb(.07), -2 * AL, ko);
   K.rect(cb, 0, 0, CW, L, CALC, .5);
-  const T2 = K.print(TEXTE.kalender, .14, B.kalSatz, { align: "center", lh: 1.18, fade: .03 });
+  const KE = .14, KO = TXT();
+  const T2 = K.print(umbruch(TEXTE.kalender, KE, CW - .34, KO), KE, B.kalSatz, KO);
   K.onPanel(cf, T2, CW / 2, .5, 1, [0, -1]);
+  rt(T2, { halte: ["kalender"] });
   F.part("blaetter", kb(.36), .004);
   const MON = TEXTE.monate, NP = MON.length, PU0 = .1, PWc = CW - .2, PL = 1.3, PA = PI + 2 * AL - .06, PFD0 = 1.4, PFS = (B.blatt1 - B.blatt0) / (NP - 2 + PFD0), PFD = PFS * PFD0;   // fünf Blätter schlagen um (Jan bis Mai), Jun bleibt oben
   // Kalenderblatt (Hochformat PWc × PL, Ursprung oben links): Kopf mit zwei Ringen, Monatsname, Raster der Monatstage (Wochentag des Ersten und Länge des Monats aus Date, 2026), Sonntage in Rot
   const GRID = { x0: .17, x1: PWc - .17, yH: .565, y1: .64, dy: .1 };
   const pageBase = k => (x, W, H) => {
-    const s = W / PWc, fam = '"Schibsted Grotesk", sans-serif';
+    const s = W / PWc, fam = '"Inter", system-ui, sans-serif';
     x.fillStyle = ink(.8); x.fillRect(0, 0, W, .17 * s);
     x.fillStyle = "#ffffff"; for (const u of [.42, PWc - .42]) { x.beginPath(); x.arc(u * s, .085 * s, .035 * s, 0, 2 * Math.PI); x.fill(); }
     x.fillStyle = ink(.96); x.font = `700 ${.22 * s}px ${fam}`; x.textAlign = "left"; x.textBaseline = "alphabetic";
@@ -190,62 +246,55 @@ export default function (K) {
     pages.push(pg);
   }
 
-  // ---------- Halt 4: drei Schildchen (Zeltaufsteller wie der Kalender) vor dem Kalender, Zeile „laufend betreut“, Ausgangssatz mit Link ----------
-  // Breitbild nebeneinander rechts vor dem Kalender; hochkant untereinander (hintereinander gestaffelt, von oben gesehen untereinander), Reihenfolge von oben nach unten
-  F.part("schildchen", kb(.12), kb(.06));         // Schnittlinien mit dem Aufbau, damit die liegenden Schildchen von Anfang an als Teile im Bogen stehen
-  const CWK = N ? 1.3 : 1.25, CLK2 = .62, CAK = 68 * PI / 180, KX = 7.1;
-  const KPOS = N ? [[KX, 3.0], [KX, 4.3], [KX, 5.6]] : [[KX, 3.4], [KX + 1.35, 3.4], [KX + 2.7, 3.4]];
-  const karten = TEXTE.beleg.schildchen.map((zeilen, k) => {
-    const [x0, zf] = KPOS[k], t0 = B.karten0 + k * .018;
-    const f = K.panel(R, [x0, zf], [x0 + CWK, zf], [0, -1], t0, .026, CAK, ko);
-    K.rect(f, 0, 0, CWK, CLK2, CARD, .5);
-    const bk = K.panel(f, f.uv(0, CLK2), f.uv(CWK, CLK2), [0, -1], t0, .026, -2 * CAK, ko);
-    K.rect(bk, 0, 0, CWK, CLK2, CARD, .5);
-    const pr = K.print(zeilen, N ? .14 : .13, t0 + .016, { align: "center", lh: 1.22, fade: .02 });
-    K.onPanel(f, pr, CWK / 2, CLK2 * .52, 1, [0, -1]);
-    return { f, bk, pr };
-  });
-  const KXM = N ? KX + CWK / 2 : KX + 1.35 + CWK / 2, zK1 = Math.max(...KPOS.map(p => p[1]));
-  const UEB = K.print([TEXTE.beleg.ueberschrift], N ? .15 : .18, B.karten0 + .006, { align: "center", track: .06, col: "#66666a", fade: .03 });
-  K.onFlat(R, UEB, KXM, zK1 + .1 + UEB.h / 2);
-  // Ausgangssatz: Druck (Schibsted wie alle Drucke der Szene), „schreiben Sie mir“ in Rot mit Unterstrich; darüber liegt am Halt ein echter Link (bildschirm.js, Typ a)
-  const ZL = N ? 6.15 : 3.95;                                     // Laufbahn des Punktes vor den Schildchen (Weg, Teil 4)
-  const SZ = TEXTE.schluss[N ? "n" : "d"], SE = N ? .2 : .2, PXE = 220, FAM = '"Schibsted Grotesk", sans-serif', LH = 1.3, PAD = .16;
-  const mc = document.createElement("canvas").getContext("2d"); mc.font = `500 ${PXE}px ${FAM}`;
-  const teile = SZ.map(z => z.map(p => typeof p === "string" ? { s: p, w: mc.measureText(p).width } : { s: p.link, link: true, w: mc.measureText(p.link).width }));
-  const zw = teile.map(z => z.reduce((a, p) => a + p.w, 0)), wMax = Math.max(...zw);
-  const SW2 = (wMax / PXE + 2 * PAD) * SE, SH2 = ((SZ.length - 1) * LH + 1.18 + 2 * .1) * SE;
-  let linkR = null;
-  const schlussDraw = (x, W, H) => {
-    const k = W / SW2 * SE / PXE;                                  // Leinwand-px je Mess-px
-    x.font = `500 ${PXE * k}px ${FAM}`; x.textBaseline = "alphabetic"; x.textAlign = "left";
-    teile.forEach((z, i) => {
-      let X = (PAD * PXE + (wMax - zw[i]) / 2) * k; const Y = (.1 + .94 + i * LH) * PXE * k;
-      for (const p of z) {
-        x.fillStyle = p.link ? RED : ink(.92); x.fillText(p.s, X, Y);
-        if (p.link) { x.fillStyle = RED; x.fillRect(X, Y + .1 * PXE * k, p.w * k, .045 * PXE * k); }
-        X += p.w * k;
-      }
-    });
+  // ---------- Halt „beleg“: vier Schildchen (Zeltaufsteller wie der Kalender), Eyebrow „laufend betreut“ dahinter, Satz davor ----------
+  // Die Schildchen stehen mit dem Aufbau (keine liegenden Teile im Bild der früheren Halte); die Belege drucken sich erst am Halt „beleg“ darauf, eines nach dem anderen.
+  // Breitbild: eigener ruhiger Ort vorn rechts (Erik, 10.11.2026): vier Schildchen in einer Reihe bei z 5,5 (x 7,1 bis 11,6; links läuft der Weg bei x 6,85 am Kalender vorbei, rechts bei
+  // x 12,15 zum Ausgang, Tür 9,3), so weit vorn, dass Kalender und Uhr aus dem Rahmen des Halts fallen; darüber die Kennzeile, darunter der Satz;
+  // hochkant: vier breite Schildchen hintereinander (von oben gesehen untereinander) in einer Spalte um x 8,15 (Weg links bei 6,85, Ausgang rechts bei 9,4), Beschriftung dort 0,18
+  F.part("schildchen", kb(.12), kb(.06));
+  const CWK = N ? 1.7 : 1.1, CLK2 = N ? 1.28 : .85, CAK = 68 * PI / 180, GAP = .07;
+  const KX = N ? 8.15 - CWK / 2 : 7.1, TIEF = 2 * CLK2 * Math.cos(CAK);
+  const KPOS = N ? [0, 1, 2, 3].map(k => [KX, 2.8 + k * (TIEF + .14)]) : [0, 1, 2, 3].map(k => [KX + k * (CWK + GAP), 5.5]);
+  const IW = CWK - .14, IH = IW / 2.5, BPX = 900;
+  // Bild auf dem Schildchen: Bildschirmfoto der Live-Seite (Ausschnitt 2,5 : 1), feine Haarlinie; ohne Bild eine neutrale Fläche
+  const bildDraw = key => (x, W, H) => {
+    const im = key && BMP[key];
+    if (im) { x.imageSmoothingQuality = "high"; x.drawImage(im, 0, 0, W, H); } else { x.fillStyle = "#e4e7ec"; x.fillRect(0, 0, W, H); }
+    x.strokeStyle = "rgba(48,48,51,.3)"; x.lineWidth = Math.max(1, H * .004); x.strokeRect(.5, .5, W - 1, H - 1);
   };
-  // Lage des Links auf dem Druck (Welteinheiten, Ursprung oben links): Zeile mit dem Link
-  teile.forEach((z, i) => { let X = PAD * PXE + (wMax - zw[i]) / 2; for (const p of z) { if (p.link) linkR = { x: X / PXE * SE, w: p.w / PXE * SE, y: (.1 + .94 + i * LH) / 1 * SE, i }; X += p.w; } });
-  const SCHL = K.decal(Math.round(SW2 * 600), Math.round(SH2 * 600), schlussDraw, SW2, SH2, B.belegSatz, .03);
-  SCHL.textual = true;
-  const zS = ZL + .32 + SH2 / 2;
-  K.onFlat(R, SCHL, KXM, zS, .002);
-  // Link: unsichtbare Trefferfläche über „schreiben Sie mir“, bedienbar nur am Halt „beleg“ (Maus, Touch, Tastatur), Ziel Szene Kontakt. Fläche großzügig (Tippfläche hochkant mindestens 44 px)
-  const LW = 600, LHpx = Math.round(LW * SH2 / SW2), lk = LW / SW2, ZIEL = TEXTE.schluss.ziel;
-  const linkZ = () => ({ an: amHalt("beleg") > .5 ? 1 : 0 });
-  const padX = .25 * SE * lk, padY = (N ? .55 : .45) * SE * lk;
-  const linkL = () => [{ t: "a", x: Math.max(0, linkR.x * lk - padX), y: Math.max(0, (linkR.y - .82 * SE) * lk - padY), w: Math.min(LW, linkR.w * lk + 2 * padX), h: Math.min(LHpx, (1.04 * SE) * lk + 2 * padY), href: ZIEL.href, scene: ZIEL.scene, label: ZIEL.label }];
-  const LINK = bildschirm(K, { name: "kontaktlink", W: LW, H: LHpx, w: SW2, h: SH2, layout: linkL, zustand: linkZ, klippen: false,
-    sicht: () => amHalt("beleg") * sm((curB - B.belegSatz) / .02),
-    aktiv: () => { const q = hp("beleg"); return !!q && K.szT >= q.an && K.szT <= q.ru + 1e-4 && curB >= B.belegSatz + .01; },
-    aufsetzen: pr => { pr.on = B.belegSatz; K.onFlat(R, pr, KXM, zS, .004); } });
+  const LE = N ? .18 : .1, LO = TXT({ wt: 500, col: "#1A1A18", lh: 1.3 });
+  const karten = TEXTE.beleg.schildchen.map((s, k) => {
+    const [x0, zf] = KPOS[k], t0 = kb(.3) + k * kb(.006), on = B.karten0 + k * SEK.karte * RATE;
+    const f = K.panel(R, [x0, zf], [x0 + CWK, zf], [0, -1], t0, kb(.05), CAK, ko);
+    K.rect(f, 0, 0, CWK, CLK2, CARD, .5);
+    const bk = K.panel(f, f.uv(0, CLK2), f.uv(CWK, CLK2), [0, -1], t0, kb(.05), -2 * CAK, ko);
+    K.rect(bk, 0, 0, CWK, CLK2, CARD, .5);
+    const zeilen = umbruch(s.text, LE, CWK - .16, LO);
+    const pr = K.print(zeilen, LE, on, LO);
+    let bild = null;
+    if (s.bild) {
+      bild = K.decal(Math.round(IW * BPX), Math.round(IH * BPX), bildDraw(s.bild), IW, IH, on, .03);
+      K.onPanel(f, bild, CWK / 2, CLK2 - .07 - IH / 2, 1, [0, -1]);
+      K.onPanel(f, pr, CWK / 2, (CLK2 - .14 - IH) / 2 + .01, 1, [0, -1]);
+    } else K.onPanel(f, pr, CWK / 2, CLK2 / 2, 1, [0, -1]);
+    rt(pr, { halte: ["beleg"] });
+    return { f, bk, pr, bild };
+  });
+  const KXM = N ? KX + CWK / 2 : KX + (4 * CWK + 3 * GAP) / 2;
+  const zHinten = Math.min(...KPOS.map(p => p[1])) - TIEF, zVorn = Math.max(...KPOS.map(p => p[1]));
+  // Eyebrow „laufend betreut“, Typosystem: Mono-Versalien mit rotem Punkt, als Zeile VOR den Schildchen (zwischen Schildchen und Satz): hinter den Schildchen läge sie im Bild
+  // teils hinter den Zelten, und das scharfe HTML am Halt kann nicht verdeckt werden (es stünde über den Bildern); hochkant wäre sie am fernen Ende zudem zu klein (7,7 px bei 0,15)
+  const EO = typo("eyebrow", { align: "center", fade: .03 }), EE = N ? .22 : .17;
+  const ANG_B = (N ? 32 : 35) * GRAD;                            // Kamera beleg: el 58 hochkant, 55 Breitbild
+  const UEB = stehend(typoZeilen("eyebrow", [TEXTE.beleg.ueberschrift]), EE, KXM, zVorn + .3, 0, B.karten0, 0, .02, EO, ["beleg"], ANG_B)[0];
+  // Satz vor den Schildchen, hinter der Laufbahn des Punktes; Zeilen stehen auf
+  const ZL = zVorn + .3 + (N ? .4 : .9);                         // Laufbahn des Punktes zwischen Eyebrow und Satz (Weg, Teil 4), Breitbild mit Abstand zur Kennzeile
+  const SE = N ? .18 : .2, SO = TXT();
+  const SZL = umbruch(TEXTE.beleg.satz, SE, N ? 2.9 : 4.6, SO), S_DT = (B.beleg - B.belegSatz) / (SZL.length + 1);
+  const SATZ = stehend(SZL, SE, KXM, ZL + .45, N ? .4 : .45, B.belegSatz, S_DT, S_DT * 1.5, SO, ["beleg"], ANG_B);
 
   // ---------- Konstruktionsphase wie in der Eröffnung: Raster auf dem Bogen, Gerüst der festen Teile im Raum ----------
-  F.geruest({ tags: ["monitor", "uhr", "kalender"], t0: kb(.1), t1: kb(.24), du: kb(.03), a: .5 });
+  F.geruest({ tags: ["monitor", "uhr", "kalender", "schildchen"], t0: kb(.1), t1: kb(.24), du: kb(.03), a: .5 });
   F.spur({ tags: ["monitor", "uhr", "kalender", "schildchen"], quiet: [ck.fr, cf, ...karten.map(k => k.f)], filter: nd => nd !== scr, a: .3 });
 
   // ---------- Tron-Weg des Punktes (Wegpunkte, je zwei aufeinanderfolgende unterscheiden sich in genau einer Achse) ----------
@@ -253,7 +302,8 @@ export default function (K) {
   // 1. Eingang vorn links (Übernahme vom Fluss), am linken Bogenrand nach hinten; Halt „titel“ (Breitbild und hochkant) neben der Überschrift (Marke vortitel).
   // 2. Treppe (Zierfigur) nach rechts hinten vor den Bildschirm, Stecker vorn in den Fuß (z -0,8), im Fuß nach hinten, rechts seitlich hinaus (hochkant: Halt „update“).
   // 3. Rechts am Fuß vorbei nach vorn, vor der Uhr nach rechts, Stecker unten in die Front der Uhr (Halt „uhr“), im Gehäuse nach hinten, rechts hinaus.
-  // 4. Zacke am Boden (Zierfigur), links vor dem Kalender in seinen Fuß (Halt „kalender“), im Kalender ein kurzes U, vorn wieder hinaus und nach vorn vor die Schildchen (Halt „beleg“).
+  // 4. Zacke am Boden (Zierfigur), links vor dem Kalender in seinen Fuß (Halt „kalender“), im Kalender ein kurzes U, vorn wieder hinaus (links an den Schildchen vorbei) und nach vorn
+  //    vor die Schildchen, zwischen Schildchen und Satz nach rechts bis zur Mitte (Halt „beleg“).
   // 5. Rechts über die Bogenkante, an der rechten Seite nach hinten zum Ausgang der Insel (Übergabe an den Fluss zur Werdegang-Treppe).
   const c0 = .035, ZFN = ZFB + NH, zE = ZFB + NH / 2, xA = MX + FW / 2 + .03, zV = N ? 4.75 : 4.5;
   const WEG = (out, inn) => {
@@ -284,7 +334,7 @@ export default function (K) {
     grid: { step: .5, every: 5, a: .12, aM: .22, t0: kb(.004), wave: kb(.0025), d: kb(.04), out: kb(.4) },
     weg: { tron: ({ out, inn }) => tronWeg(WEG(out, inn), { r: .3 }), bHead: .95, start: "eingang" },
     stops: Object.values(S),
-    dbg: { schlussE: SE, heads, LS, scr, MS, ck, cf, cb, pages, hands, T1, T2, minutes, karten, UEB, SCHL, LINK, WEG },
+    dbg: { heads, LS, scr, MS, ck, cf, cb, pages, hands, T1, T2, minutes, karten, UEB, SATZ, WEG },
     keys: [{ w: 0, b: 0 }, { w: 1, b: B.beleg }]
   };
 }

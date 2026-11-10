@@ -131,7 +131,7 @@ const SZENEN = {
   // Betreuung (Haltepunkte, Tron-Weg; werkzeug/haltepunkte/betreuung.mjs): len ist die einzige Quelle der Szenenlänge, der letzte Halt (ausgang) liegt davor.
   // Insel: Radius über dem Inhalt (Bogen bis zu den Schildchen und dem Ausgangssatz), Eingang vorn am linken Bogenrand (der Punkt läuft dort nach hinten, neben der Überschrift),
   // Ausgang hinten rechts außerhalb der Schildchen (der Punkt läuft rechts über die Bogenkante nach hinten). Keine Stationen und kein Faden: der Tron-Weg ersetzt sie.
-  betreuung: { len: { d: 530, n: 570 }, R: 11, door: { d: [-7.9, 8.35], n: [-6.15, 7.2] } },
+  betreuung: { len: { d: 530, n: 570 }, R: 12, door: { d: [-7.9, 9.3], n: [-6.15, 7.2] } },
   // szene:betreuung Ende
 
   // szene:werdegang Anfang
