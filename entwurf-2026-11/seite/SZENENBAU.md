@@ -238,6 +238,20 @@ Erik, 03.11.2026: „wir reden hier immernoch über ne website, kein spiel. die 
 
 Nach der Verallgemeinerung des Kerns (04.11.2026, Abschnitt 4.4), Handy nachher, drei Läufe, Median: LCP 300 ms, erstes 3D-Bild 5965 ms, alle Szenen gebaut 19,9 s, 54 Anfragen / 1970 KB; gegen den Stand davor unter denselben Bedingungen (300 ms, 5976 ms, 20,0 s, 53 Anfragen / 1969 KB) keine Verschlechterung.
 
+Nach dem Parallelbau (10.11.2026, alle neun Szenen, Messskript `tmp/perf/messe.mjs`), drei Läufe, Median, gegen den Stand 2c4647a vom 04.11. in derselben Nacht unter denselben Bedingungen (in Klammern):
+
+| Kennzahl | Desktop | Handy |
+|---|---|---|
+| LCP (ms) | 296 (140) | 388 (352) |
+| Erstes 3D-Bild (ms) | 1581 (1548) | 6759 (6426) |
+| Gesamtblockzeit, erste 20 s (ms) | 186 (224) | 2866 (3673) |
+| Längste Aufgabe (ms) | 135 (122) | 521 (563) |
+| Bytes bis zum ersten Bild (KB) | 774 (765) | 774 (765) |
+| Anfragen / KB gesamt | 87 / 2220 (55 / 1932) | dito |
+| Alle Szenen gebaut (s) | 9,0 (9,3) | 18,5 (22,1) |
+
+Die LCP-Werte am Desktop streuen stark (Einzelläufe 492/296/124 gegen 436/140/128); der Unterschied ist Messrauschen. Am Handy kommt das erste 3D-Bild rund 0,3 s später (+5 %), bei 9 KB mehr vor dem ersten Bild; Blockzeit, längste Aufgabe und Aufbau aller Szenen sind besser. Eingabeverzögerung mit Klickproben nur nachher gemessen (Desktop 27 ms, Handy 286 ms; Referenz 03.11.: 24 und 163 ms), ein Vergleich in derselben Nacht steht aus.
+
 ### Offen
 
 - **Hänger beim Nachbauen am Handy:** Beim Scrollen während des Hintergrundaufbaus bleiben auf dem emulierten Handy Bilder bis 167 ms (vorher 983 ms), am Desktop bis 117 ms (vorher 633 ms). Die Ursache sind Szenenmodule, die am Stück rechnen. Das wird beim Umbau jeder Szene mit erledigt (Grundsatz 3).
