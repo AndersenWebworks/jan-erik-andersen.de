@@ -32,23 +32,30 @@ function frontal(f, k, box, o) {
   return +az.toFixed(2);
 }
 const box = (x0, x1, y1, z0, f) => [[x0, 0, z0], [x1, Math.max(y1, LH[f] + .02), 7.12]];
+// Breitbild: Motivbox je Halt mit dem, was hinter der Seite steht (Geräte, Portal, Tafel). Hochkant: nur die eigene Seite (flach, z ab 5.5): eine tiefe Box schob die Kamera so weit zurück,
+// dass der Satz bei 12 bis 13 px lag; was hinter der Seite steht, liegt bei der höheren Kamera (el) ohnehin über der Seite im Bild (10.11.2026, Belegbilder).
 const M = {
   d: {
-    geraete: box(-5.85, 6.45, 3.45, -1.6, "d"),
+    geraete: box(-5.85, 8.9, 3.45, -1.6, "d"),
     erp: box(5.6, SEITE(1)[1] + .1, 2.1, -1.6, "d"),
     wbg: box(10.0, 16.2, 3.45, -2.5, "d"),
     login: box(SEITE(3)[0] - 1.2, 18.95, 3.45, -2.7, "d")
   },
   n: {
-    geraete: box(SEITE(0)[0], SEITE(0)[1], 3.3, -1.6, "n"),
-    erp: box(SEITE(1)[0], SEITE(1)[1], 2.1, -1.6, "n"),
-    wbg: box(SEITE(2)[0], 15.4, 4.55, -2.5, "n"),
-    login: box(SEITE(3)[0], 18.95, 3.05, -2.2, "n")
+    geraete: box(SEITE(0)[0], SEITE(0)[1], 3.32, 5.5, "n"),
+    erp: box(SEITE(1)[0], SEITE(1)[1], 3.32, 5.5, "n"),
+    wbg: box(SEITE(2)[0], SEITE(2)[1], 3.32, 5.5, "n"),
+    login: box(SEITE(3)[0], SEITE(3)[1], 3.32, 5.5, "n")
   }
 };
-const halt = (f, k, name, t, punkt, b, ereignis, mo, r) => ({ name, t, punkt, b, ereignis, E: { rahmen: { box: mo, ...r, az: frontal(f, k, mo, r) } }, motiv: mo });
-const RD = { geraete: { anteil: .8, el: 17, maxBreite: .9 }, erp: { anteil: .8, el: 20, maxBreite: .88 }, wbg: { anteil: .84, el: 18, maxBreite: .88 }, login: { anteil: .78, el: 17, maxBreite: .9 } };
-const RN = { geraete: { anteil: .9, el: 20, maxBreite: .9 }, erp: { anteil: .9, el: 20, maxBreite: .9 }, wbg: { anteil: .86, el: 18, maxBreite: .9 }, login: { anteil: .82, el: 18, maxBreite: .9 } };
+// azOff: Drehung der Kamera aus der Frontalen (Grad, positiv nach rechts vorn); hochkant am Halt 1 so, dass der Website-Bildschirm mit dem steckenden Punkt links über der Seite im Bild steht
+const halt = (f, k, name, t, punkt, b, ereignis, mo, r) => ({ name, t, punkt, b, ereignis, E: { rahmen: { box: mo, ...r, az: +(frontal(f, k, mo, r) + (r.azOff || 0)).toFixed(2) } }, motiv: mo });
+// maxBreite höchstens .86: bei 1280 × 900 wird das Breitbild-Motiv anteilig breiter als bei 1440 × 900, mit .9 blieb dort nur 4 % Rand (Soll 6 %, haltepunkte-pruefen.mjs)
+// el: hoch genug, dass die Platte hinter der Seite im Bild steht (Zwischenstück am Halt 2, wartender Punkt, Drehteller); bei 17 bis 20° verdeckte die Seite alles hinter sich (Belegbilder 10.11.2026).
+const RD = { geraete: { anteil: .8, el: 26, maxBreite: .86 }, erp: { anteil: .8, el: 31, maxBreite: .86 }, wbg: { anteil: .84, el: 29, maxBreite: .86 }, login: { anteil: .78, el: 25, maxBreite: .86 } };
+// Hochkant: azOff je Halt so, dass die Bildkante hinter der Seite in die Lücke zwischen den Geräten fällt (kein angeschnittenes Schild) und Monitor (Halt 1), Zwischenstück (2), Drehteller (3),
+// Tafel (4) ganz im Bild stehen; Halt 1 mit kleinerem Bildanteil, damit der Website-Bildschirm mit dem Punkt links über der Seite Platz hat (Satz dort e .27, 16 px).
+const RN = { geraete: { anteil: .9, el: 32, maxBreite: .72, azOff: 12 }, erp: { anteil: .9, el: 33, maxBreite: .9, azOff: 5 }, wbg: { anteil: .9, el: 33, maxBreite: .9, azOff: -14 }, login: { anteil: .9, el: 30, maxBreite: .9, azOff: 10 } };
 const stops = f => {
   const R = f === "d" ? RD : RN;
   return [

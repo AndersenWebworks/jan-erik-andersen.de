@@ -17,8 +17,8 @@ const tx = (x, y, z, wt, c, s, o = {}) => ({ t: "x", x, y, z, wt, c, s, ff: "int
 // Seite 1 und 2 (Leistungssätze) in Georgia (typo „titel“), Seite 3 und 4 (Beleg WBG) in Inter (typo „text“) mit grauer Kopf- bzw. Belegzeile (typo „eyebrow“).
 export const SEITE = { d: { W: 440, H: 272 }, n: { W: 440, H: 330 } };                 // Weltmaß der Seiten mal 100 (schnittstellen.js: LW 4,4, LH 2,72 bzw. 3,3)
 export const SATZ = {
-  d: { mx: .36, my: .34, e: [.215, .215, .178, .178], ek: .132, gap: .07, lh: 1.5 },
-  n: { mx: .28, my: .26, e: [.25, .25, .205, .205], ek: .19, gap: .07, lh: 1.45 }
+  d: { mx: .36, my: .34, e: [.215, .215, .178, .178], ek: .14, gap: .07, lh: 1.5 },
+  n: { mx: .28, my: .26, e: [.27, .27, .205, .205], ek: .21, gap: .07, lh: 1.45 }
 };
 const ART = ["titel", "titel", "text", "text"];
 const mess = typeof document !== "undefined" ? document.createElement("canvas").getContext("2d") : null;

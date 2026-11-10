@@ -60,12 +60,12 @@ export default function* (K) {          // Generator: an den schweren Teilen (bi
   const DEG = PI / 180, LW = 4.4, hh = 16 * DEG, gam = PI - 2 * hh, A0 = [2.0, 7.1];
   const LH = SEITE[fmt].H / 100;                                // Höhe der Falzseiten (Entwurf 100 px je Einheit, schnittstellen-schirme.js)
   const STEP = LW * Math.cos(hh);                                // Fußabstand zweier Seiten in x
-  const M1X = -4.0, DW = 2.4, DH = 1.5, DD = 1.5, DEVX = [-.8, 2.6, 6.0];
+  const M1X = -4.0, DW = 2.7, DH = 1.5, DD = 1.5, DEVX = [-.8, 2.6, 6.0];           // Geräte 2,7 breit (vorher 2,4): das Schild „Warenwirtschaft“ braucht die Breite für 15 px am Halt (10.11.2026)
   const SOCK = [.26, .74];                                       // erste Buchse (Kabel vom Bildschirm), zweite Buchse (WBG) als Anteil der Breite
-  const SWM = N ? 2.8 : 3.6, TR = 2.3, LBW = 2.4, LBH = 2.5;
+  const SWM = N ? 2.8 : 3.6, TR = N ? 2.0 : 2.3, LBW = 2.4, LBH = 2.5;             // Drehteller hochkant kleiner und Tafel näher (unten): beides muss hochkant neben der eigenen Falzseite ins Bild
   const BZF = 3.3, BZB = -3.0, BH = .5;
   const XC0 = A0[0] + 2 * STEP + .1;
-  const ZR = -2.2, ZL = -2.0, TZ = .8, M2X = XC0 + SWM / 2 + .1, TX = XC0 + (N ? 2.5 : 3.3), LGX = TX + 3.0;
+  const ZR = -2.2, ZL = -2.0, TZ = .8, M2X = XC0 + SWM / 2 + .1, TX = XC0 + (N ? 2.5 : 3.3), LGX = TX + (N ? 2.6 : 3.0);
   const BX0 = DEVX[0] - .5, BX1 = Math.max(DEVX[2] + DW + .5, LGX + LBW / 2 + .5);
   const sockX = (i, k) => DEVX[i] + DW * SOCK[k];
   const FW = 1.5, FD = .6;                                       // Fuß der Bildschirme (wie in der Eröffnung: flache Platte vor dem Hals, der Punkt steckt seitlich ein)
@@ -94,6 +94,11 @@ export default function* (K) {          // Generator: an den schweren Teilen (bi
   };
   let curB = B.ein;
   K.anim(b => { curB = b; });
+  // raumtext erst im ersten Animationsschritt anmelden: Beim Direkteinstieg (#s=schnittstellen) baut die Szene, bevor kern.js fxMode angelegt hat; raumtext() ruft beim Anlegen K.fx()
+  // (Farbangleich), und das warf dort „Cannot access 'fxMode' before initialization“ (10.11.2026). Wunsch an den Kern: K.fx vor dem Szenenbau gültig machen. Bis dahin sammelt rt() die Drucke.
+  const rtWarte = []; let rtAn = false;
+  const rt = (pr, cfg) => { if (rtAn) raumtext(K, pr, cfg); else rtWarte.push([pr, cfg]); };
+  K.anim(() => { if (rtAn) return; rtAn = true; for (const [pr, cfg] of rtWarte) raumtext(K, pr, cfg); rtWarte.length = 0; });
 
   // ---------- Haltepunkte (K.hz, K.szT): Sichtbarkeit der scharfen Flächen ----------
   const ssf = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
@@ -150,7 +155,8 @@ export default function* (K) {          // Generator: an den schweren Teilen (bi
   // ---------- Geräte: Front steht auf, Deckel klappt nach hinten; Namensschild auf der Front ----------
   F.part("geraete", TT.dev.line[0], TT.dev.line[1]);
   // Namensschild im Typosystem (Eyebrow: Mono-Versalien mit rotem Punkt), alle drei in derselben Größe, so groß, wie das längste auf die Front passt; am Halt scharf als HTML (raumtext.js)
-  const SCH = typo("eyebrow", { col: "#5E5D57" }), schildE = Math.min(N ? .2 : .17, ...Object.values(GERAETE).map(t => (DW - .3) / K.measure(typoZeilen("eyebrow", [t]), SCH).w));
+  // Ohne roten Punkt (Rot nur für den Weg und echte Akzente; art „schild“, damit das HTML keinen Eyebrow-Punkt bekommt), Größe so, dass das längste Schild in die Front passt (Breitbild rund 16 px)
+  const SCH = typo("eyebrow", { col: "#5E5D57", punkt: null, art: "schild" }), schildE = Math.min(N ? .26 : .26, ...Object.values(GERAETE).map(t => (DW - .3) / K.measure(typoZeilen("eyebrow", [t]), SCH).w));
   function device(i, label, socks) {
     const x0 = DEVX[i], tFr = TT.dev.fr[i], tDk = TT.dev.dk[i], tFront = tFr + TT.dev.dur;
     const dk = tDk + TT.dev.durD - tFr, bx = K.box(BOARD_T, x0, x0 + DW, 0, -DD, DH, tFr, dk, { col: DEV, roof: DECK, over: .05, walls: i === 0 ? "fbr" : "fblr" });
@@ -159,7 +165,7 @@ export default function* (K) {          // Generator: an den schweren Teilen (bi
     K.onPanel(bx.fr, K.decal(Math.round(DW * 300), Math.round(DH * 300), (x, W, H) => deviceFront(socks)(x, W, H, DW, DH), DW, DH, tFront), DW / 2, DH / 2, -1);
     const pr = K.print(typoZeilen("eyebrow", [label]), schildE, tFront + .01, SCH);
     K.onPanel(bx.fr, pr, DW / 2, DH * .64, -1);
-    raumtext(K, pr, { halte: ["geraete", "erp"] });
+    rt(pr, { halte: ["geraete", "erp"], sicht: () => !N });                   // hochkant stehen die Geräte zu weit hinten für 15 px: dort bleibt das Schild Textur
     return { fr: bx.fr, dk: bx.top, x0 };
   }
   // Reihenfolge links nach rechts: Kundendaten, Bewerbungen, Warenwirtschaft (seit 10.11.2026; vorher stand die Warenwirtschaft in der Mitte). So steht die Warenwirtschaft mit ihrem Zwischenstück
@@ -284,8 +290,9 @@ export default function* (K) {          // Generator: an den schweren Teilen (bi
   const YK = BH + .045;
   const tronKabel = wp => { const W = tronWeg(wp.map(([x, y, z, r]) => ({ p: [x, y, z], r })), { r: .3 }); if (W.fehler.length) console.error("Kabel schnittstellen:", W.fehler); return W.pts.map(q => V(q[0], q[1], q[2])); };
   const zuBuchse = (xs, xc, zv) => [[xc, YK, zv, .3], [xs, YK, zv, .15], [xs, YK, 1.0, .15], [xs, SYB, 1.0, .15], [xs, SYB, PLUGL]];
-  const CO = tronKabel([[LGX - .5, YK, ZL - .1], [LGX - .5, YK, -2.4, .2], [DEVX[IB] + DW + .5, YK, -2.4, .3], ...zuBuchse(sockX(IB, 1), DEVX[IB] + DW + .5, 1.4)]);
-  const SF = tronKabel([[LGX - .9, YK, ZL - .1], [LGX - .9, YK, -2.65, .2], [DEVX[0] + DW + .5, YK, -2.65, .3], ...zuBuchse(sockX(0, 1), DEVX[0] + DW + .5, 1.4)]);
+  const gapX = i => DEVX[i] + DW + (DEVX[i + 1] - DEVX[i] - DW) / 2;            // Mitte der Lücke zwischen Gerät i und i+1
+  const CO = tronKabel([[LGX - .5, YK, ZL - .1], [LGX - .5, YK, -2.4, .2], [gapX(IB), YK, -2.4, .3], ...zuBuchse(sockX(IB, 1), gapX(IB), 1.4)]);
+  const SF = tronKabel([[LGX - .9, YK, ZL - .1], [LGX - .9, YK, -2.65, .2], [gapX(0), YK, -2.65, .3], ...zuBuchse(sockX(0, 1), gapX(0), 1.4)]);
   cable(SF, [{ b0: TT.lg2.sf[0], b1: TT.lg2.sf[1], k0: 0, k1: 1, over: .03, lin: false }], { ts: 280 });
   cable(CO, [{ b0: TT.lg2.co[0], b1: TT.lg2.co[1], k0: 0, k1: 1, over: .03, lin: false }], { ts: 240 });
 
@@ -324,7 +331,7 @@ export default function* (K) {          // Generator: an den schweren Teilen (bi
       K.onPanel(pg[k], pr, side > 0 ? sz.mx + pr.w / 2 : LWp - sz.mx - pr.w / 2, v - pr.h / 2, side, eb, .008);
       v -= pr.h + sz.gap;
       pr.sched = b => ssf((b - steht + .02) / .02) * seiteText(k);
-      raumtext(K, pr, { halte: [HALTE[k]] });
+      rt(pr, { halte: [HALTE[k]] });
     }
   }
 

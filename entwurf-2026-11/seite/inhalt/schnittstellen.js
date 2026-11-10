@@ -44,7 +44,8 @@ export async function pruefen(ctx) {
   for (const f of ctx.formate) {
     for (let k = 0; k < SEITEN.length; k++) {
       const sz = L.seiteSatz(k, f, RT.typo, RT.typoZeilen);
-      const t = sz.bloecke.map(q => q.zeilen.join(" ")).join(" ").replace(/\s+/g, " "), soll = [SEITEN[k].kopf, SEITEN[k].text, SEITEN[k].beleg].filter(Boolean).join(" ");
+      // Eyebrow-Zeilen (Kopf, Beleg) brechen nur an „ · “ (seiteSatz umbruch); beim Vergleich wieder damit zusammensetzen
+      const t = sz.bloecke.map(q => q.zeilen.join(q.art === "eyebrow" ? " · " : " ")).join(" ").replace(/\s+/g, " "), soll = [SEITEN[k].kopf, SEITEN[k].text, SEITEN[k].beleg].filter(Boolean).join(" ");
       if (t.toLocaleUpperCase("de-DE") !== soll.toLocaleUpperCase("de-DE")) ctx.befund(`Seite ${k + 1} (${f})`, "Satz weicht vom Text ab");
       const z = sz.bloecke.find(q => q.art !== "eyebrow"); if (z && z.zeilen.length < 2) ctx.befund(`Seite ${k + 1} (${f})`, "Satz in einer Zeile: Schrift zu klein für die Seite?");
     }
