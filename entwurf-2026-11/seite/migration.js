@@ -154,8 +154,8 @@ export default function (K) {
     // Leistungssatz: Pult vor den Lettern, der Kamera des Halts (el 42°) zugewandt (lean .73); stellt sich auf dem Anflug auf und legt sich, wenn der Röhrenmonitor aufklappt
     // Überschrift (Georgia) oben, Akzentstrich, Leistungssatz darunter; der Kamera des Halts (el 42°) zugewandt (lean .73) verdeckt das Pult die flach liegenden Teile dahinter (z 3,3 … 5,8)
     { x0: -4.4, x1: 3.4, z: 7.8, h: 3.0, lean: .73, auf: .055, d: .03, ab: BZ.satz, texte: [
-      { halt: "satz", text: T.ueberschrift.d[0], e: .4, b: 30, mitte: true, titel: true, v: 2.6 },
-      { halt: "satz", text: T.satz.text, e: .26, b: 22, mitte: true, v: 1.05 }] },
+      { halt: "satz", text: T.ueberschrift.d[0], e: .4, b: 30, mitte: true, titel: true },
+      { halt: "satz", text: T.satz.text, e: .24, b: 25, mitte: true }], stapel: .22 },
     { x0: -4.7, x1: -.5, z: 4.2, h: .95, lean: .2, auf: bAlt(.3), d: (BZ.alt - BZ.satz) * .12, ab: b3(.02), texte: [{ halt: "alt", text: T.alt.text, e: .1, b: 40 }] },
     // trägt nacheinander die Texte der Halte mit und neu
     // Schrift größer als auf dem Pult links: der Halt „mit“ rahmt beide Geräte (11,9 Einheiten breit), der Halt „neu“ den hohen Flachbildschirm; Soll ≥ 15 px auch bei 1366 × 768
@@ -166,11 +166,18 @@ export default function (K) {
     const L = P.x1 - P.x0, nd = K.panel(R, [P.x0, P.z], [P.x1, P.z], [0, 1], P.auf, P.d, Q + P.lean, { over: .03 });
     if (P.ab !== null) nd.dn = { t0: P.ab, d: P.d };
     K.P(nd, [[0, 0], [L, 0], [L, P.h], [0, P.h]], PULT, .5);
-    for (const X of P.texte) {
+    // Drucke zuerst setzen (ihre Höhe steht erst dann fest); P.stapel: die Texte stehen untereinander mit diesem Abstand, oben und unten derselbe Rand (nichts läuft über die Tafel)
+    const drucke = P.texte.map(X => {
       const on = X.an !== undefined ? X.an : P.auf + P.d * .9, off = X.aus !== undefined ? X.aus : P.ab !== null ? P.ab : undefined;
-      const TY = X.titel ? TITEL : TEXT, zeilen = umbruch(X.text, X.b, TY), vC = X.v !== undefined ? X.v : P.h / 2;
-      const pr = K.print(zeilen, X.e, on, { ...TY, align: X.mitte ? "center" : "left", fade: .02, ...(off !== undefined ? { off } : {}) });
-      // Text mittig auf dem Pult (oder bei v); der Akzentstrich sitzt über der ersten Zeile am linken Textrand (bei mittigem Satz über der Mitte), die Überschrift hat keinen
+      const TY = X.titel ? TITEL : TEXT, zeilen = umbruch(X.text, X.b, TY);
+      return { X, on, off, pr: K.print(zeilen, X.e, on, { ...TY, align: X.mitte ? "center" : "left", fade: .02, ...(off !== undefined ? { off } : {}) }) };
+    });
+    let vOben = null;
+    if (P.stapel !== undefined) { const ges = drucke.reduce((a, q) => a + q.pr.h, 0) + P.stapel * (drucke.length - 1); vOben = P.h - (P.h - ges) / 2; if (ges > P.h - .2) console.warn("migration: Texte höher als das Pult", ges.toFixed(2), P.h); }
+    for (const { X, on, off, pr } of drucke) {
+      let vC = P.h / 2;
+      if (vOben !== null) { vC = vOben - pr.h / 2; vOben -= pr.h + P.stapel; }
+      // Text mittig auf dem Pult (oder gestapelt); der Akzentstrich sitzt über der ersten Zeile am linken Textrand (bei mittigem Satz über der Mitte), die Überschrift hat keinen
       K.onPanel(nd, pr, L / 2, vC, -1);
       if (!X.titel) {
         const strich = K.decal(240, 12, (x, W, H) => { x.fillStyle = AKZENT; x.fillRect(0, 0, W, H); }, X.e * 1.6, X.e * .07, on, .02);
