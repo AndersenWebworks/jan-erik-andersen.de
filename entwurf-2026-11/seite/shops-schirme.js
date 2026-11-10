@@ -1,27 +1,43 @@
-// Szene „shops“ (Gerwing): Layout ohne Text, getrennt vom Wortlaut (inhalt/shops.js). Drei Teile:
+// Szene „shops“ (Gerwing): Layout ohne Text, getrennt vom Wortlaut (inhalt/shops.js). Vier Teile:
 //  - SCHILD: Maße der Textträger je Format (Breite der Zeile in Welteinheiten, Schriftgröße e = Geviert in Welteinheiten, Platz in Zeilen); gerwing.js baut Wand, Schilder und Hauswand danach,
 //    inhalt/shops.js prüft damit die Textlängen (werkzeug/inhalt-pruefen.mjs shops).
-//  - umbrechenDruck: Zeilenumbruch mit der Schrift der Drucke (kern.js printTex: Schibsted Grotesk 500), Breite in Geviert.
-//  - Bildschirme von Laptop und Handy (bildschirm.js: Textur unterwegs, scharfes HTML am Haltepunkt): Elementlisten in Entwurfs-px, zeigen die echten Bildschirmfotos des Shops (bilder/bilder.js).
-import { BILDER } from "./bilder/bilder.js";
+//  - umbrechenDruck, umbrechenKennzeile: Zeilenumbruch mit der Schrift des Typosystems (raumtext.js: typo), Breite in Geviert.
+//  - Bildschirme von Laptop und Handy (bildschirm.js: Textur unterwegs, scharfes HTML am Haltepunkt): Elementlisten in Entwurfs-px, zeigen echte Bildschirmfotos des Shops
+//    (bilder/shops-laptop.jpg: Produktseite am Desktop, bilder/shops-handy.jpg: dieselbe Seite am Handy).
+//  - Lieferschein (seit 10.11.2026 ebenfalls ein Bildschirm: scharfes HTML am Halt, Stempel als Elemente): lieferscheinLayout.
+import { typo, AKZENT } from "./raumtext.js";
+import { breite } from "./bildschirm.js";
 
-// Textträger. wand: Giebelwand (Halt 1), laptop: Schild hinter der Pflasterfläche (Halt 2), palette: Schild auf dem Steinstapel (Halt 3), hallen: Schriftzug an der Hauswand (Halt 4),
-// kontakt: Kontaktzeile unter dem Schriftzug. Gemessen am Haltepunkt (haltepunkte-pruefen.mjs, eigenes Messskript): Schrift im Bild mindestens 16 px (Drehbuch: Schilder ab 16 px, Wand 18,5 px hochkant).
+// Textträger. wand: Giebelwand (Halt 1), laptop: Schild hinter der Pflasterfläche (Halt 2), palette: Schild auf dem Steinstapel (Halt 3), hallen: Schriftzug an der Hauswand (Halt 4).
+// e ist so gewählt, dass die Schrift am Halt mindestens 15 px groß ist (raumtext.js misst und meldet; haltepunkte-pruefen.mjs berichtet je Halt). kennzeile: Schriftgröße der Kennzeile über dem Titel.
+// Gemessen (haltepunkte-pruefen, 10.11.2026): Breitbild laptop e .1 gab 14,3 px, darum .12; hochkant laptop e .19 gab 10,6 px (Fläche jetzt schmaler, Schild e .24), hochkant hallen e .33 gab 11,2 px
+// (Haus jetzt 7,0 breit, nur Haus und Terrasse im Bild, e .42).
 export const SCHILD = {
-  d: { wand: { breite: 4.3, e: .15, zeilen: 6 }, laptop: { breite: 5.0, e: .22, zeilen: 4 }, palette: { breite: 2.08, e: .125, zeilen: 4 }, hallen: { breite: 7.2, e: .34, zeilen: 6 }, kontakt: { breite: 7.2, e: .26 } },
-  n: { wand: { breite: 3.5, e: .24, zeilen: 13 }, laptop: { breite: 3.4, e: .31, zeilen: 8 }, palette: { breite: 2.12, e: .195, zeilen: 8 }, hallen: { breite: 5.1, e: .35, zeilen: 9 }, kontakt: { breite: 5.1, e: .26 } }
+  d: { wand: { breite: 4.3, e: .15, zeilen: 6 }, kennzeile: { e: .1 }, titel: { e: .3 }, laptop: { breite: 3.5, e: .12, zeilen: 4 }, palette: { breite: 2.0, e: .09, zeilen: 4 }, hallen: { breite: 5.8, e: .19, zeilen: 5 } },
+  n: { wand: { breite: 3.6, e: .23, zeilen: 13 }, kennzeile: { e: .2 }, titel: { e: .36 }, laptop: { breite: 2.7, e: .24, zeilen: 9 }, palette: { breite: 1.95, e: .19, zeilen: 8 }, hallen: { breite: 6.2, e: .42, zeilen: 9 } }
 };
 
-// Breite einer Zeile in Geviert (wie printTex: 500 120px "Schibsted Grotesk" bzw. für font "serif" 300 120px "Newsreader", ohne Laufweite)
+// Breite einer Zeile in Geviert mit der Schrift einer Art des Typosystems (wie printTex: Schrift, Gewicht, Laufweite; Versalien für die Kennzeile)
 const PXEM = 120;
 let mc = null;
-const breiteEm = (s, font) => { if (!mc) mc = document.createElement("canvas").getContext("2d"); mc.font = font === "serif" ? `300 ${PXEM}px "Newsreader"` : `500 ${PXEM}px "Schibsted Grotesk"`; return mc.measureText(s).width / PXEM; };
-// Umbruch an Leerzeichen; Ergebnis { zeilen, breit (breiteste Zeile in Geviert) }
-export function umbrechenDruck(text, maxEm, font) {
+const breiteEm = (s, art) => {
+  const t = typo(art); if (!mc) mc = document.createElement("canvas").getContext("2d");
+  mc.font = `${t.wt} ${PXEM}px ${t.fam}`; mc.letterSpacing = (t.track * PXEM) + "px";
+  return mc.measureText(t.caps ? s.toLocaleUpperCase("de-DE") : s).width / PXEM;
+};
+// Umbruch an Leerzeichen; Ergebnis { zeilen, breit (breiteste Zeile in Geviert) }; art: Art des Typosystems (Vorgabe "text")
+export function umbrechenDruck(text, maxEm, art = "text") {
   const zeilen = []; let cur = "";
-  for (const w of text.split(" ")) { const t = cur ? cur + " " + w : w; if (cur && breiteEm(t, font) > maxEm) { zeilen.push(cur); cur = w; } else cur = t; }
+  for (const w of text.split(" ")) { const t = cur ? cur + " " + w : w; if (cur && breiteEm(t, art) > maxEm) { zeilen.push(cur); cur = w; } else cur = t; }
   if (cur) zeilen.push(cur);
-  return { zeilen, breit: Math.max(...zeilen.map(z => breiteEm(z, font))) };
+  return { zeilen, breit: Math.max(...zeilen.map(z => breiteEm(z, art))) };
+}
+// Kennzeile (Eyebrow, Teile mit „ · “ getrennt): bricht nur zwischen den Teilen um, der Trenner steht nie am Zeilenende. Der Einzug des roten Punkts (1,17 em) zählt zur ersten Zeile.
+export function umbrechenKennzeile(text, maxEm) {
+  const teile = text.split(" · "), zeilen = []; let cur = "";
+  for (const w of teile) { const t = cur ? cur + " · " + w : w; if (cur && breiteEm(t, "eyebrow") + (zeilen.length ? 0 : 1.17) > maxEm) { zeilen.push(cur); cur = w; } else cur = t; }
+  if (cur) zeilen.push(cur);
+  return { zeilen, breit: Math.max(...zeilen.map((z, i) => breiteEm(z, "eyebrow") + (i ? 0 : 1.17))) };
 }
 
 // ---------- Bildschirme ----------
@@ -32,24 +48,57 @@ export const SCHIRM = {
   d: { laptop: fl(1.7 - .12, 1.05 - .12), handy: fl(.5 - .06, .94 - .066 - .045) },
   n: { laptop: fl(1.5 - .12, .93 - .12), handy: fl(.5 - .06, .94 - .066 - .045) }
 };
-const src = k => BILDER[k] ? "data:image/jpeg;base64," + BILDER[k] : "";
-// Bildschirmfotos: prod 1185 × 496 (Produktseite Pflastersteine), order 805 × 575 (Abmessungen, Warenkorb, Muster)
-const FOTO = { prod: [1185, 496], order: [805, 575] };
-// Laptop: Browserleiste (ohne Adresse), darunter die Produktseite in voller Breite, darunter weiß
+const BILD = { laptop: "bilder/shops-laptop.jpg", handy: "bilder/shops-handy.jpg" };
+// Laptop: Browserleiste (ohne Adresse), darunter die Produktseite randvoll (Bild füllt die Fläche, Ausschnitt oben)
 export function laptopLayout(f) {
-  const { W, H } = SCHIRM[f].laptop, bar = 32, ih = Math.min(H - bar - 12, W * FOTO.prod[1] / FOTO.prod[0]);
+  const { W, H } = SCHIRM[f].laptop, bar = 28;
   return [
     { t: "r", x: 0, y: 0, w: W, h: H, f: "#ffffff" },
     { t: "r", x: 0, y: 0, w: W, h: bar, f: "#efefef" },
-    { t: "r", x: W * .25, y: bar * .22, w: W * .5, h: bar * .56, r: bar * .28, f: "#d8d8d8" },
-    { t: "i", x: 0, y: bar + 12, w: W, h: ih, src: src("prod") }
+    { t: "r", x: W * .25, y: bar * .22, w: W * .5, h: bar * .56, r: bar * .28, f: "#dadada" },
+    { t: "i", x: 0, y: bar, w: W, h: H - bar, src: BILD.laptop }
   ];
 }
-// Handy: das ganze Bild der Bestellung (Abmessungen, Warenkorb, Muster) in voller Breite, mittig
+// Handy: die mobile Ansicht der Produktseite randvoll
 export function handyLayout(f) {
-  const { W, H } = SCHIRM[f].handy, ih = Math.min(H, W * FOTO.order[1] / FOTO.order[0]);
+  const { W, H } = SCHIRM[f].handy;
   return [
     { t: "r", x: 0, y: 0, w: W, h: H, f: "#ffffff" },
-    { t: "i", x: 0, y: (H - ih) / 2, w: W, h: ih, src: src("order") }
+    { t: "i", x: 0, y: 0, w: W, h: H, src: BILD.handy }
   ];
+}
+
+// ---------- Lieferschein ----------
+// Entwurfsfläche in px (1 Entwurfs-px ≈ 1 Bildpunkt am Halt, Grundschrift 16 px); Weltbreite je Format (gerwing.js), Höhe aus dem Seitenverhältnis.
+// Zeile: Bezeichnung links, Stempel rechts; Anmerkung (n) klein unter der Bezeichnung, erscheint mit dem Stempel. ps[i] 0…1: Fortschritt des Stempels der Zeile i.
+// Schriften: kleinste 16 Entwurfs-px (Anmerkung, Hinweis), Bezeichnung 17, Wert 18, Titel 30. Am Halt „laptop“ ist 1 Entwurfs-px in 1366 × 768 rund 0,95 Bildpunkte (Weltbreite d 1,66; mit 1,36 waren es 0,8:
+// Schrift 12 px, Befund). Stempel in der Akzentfarbe des Typosystems (raumtext.js AKZENT), wie Strich und Kennzeilenpunkt der Szene.
+const INK = a => `rgba(48,48,51,${a})`, ROT = AKZENT;
+export const SCHEIN = { W: 344, pad: 18, kopf: 72, zeile: 42, notiz: 20, unten: 12, welt: { d: 1.66, n: 1.62 } };
+const zeileH = r => SCHEIN.zeile + (r.n ? SCHEIN.notiz : 0);
+export const scheinH = L => SCHEIN.kopf + L.zeilen.reduce((a, r) => a + zeileH(r), 0) + SCHEIN.unten;
+export function lieferscheinLayout(L, ps) {
+  const { W, pad } = SCHEIN, H = scheinH(L), out = [];
+  out.push({ t: "x", x: pad, y: 40, z: 30, wt: 400, ff: "serif", c: INK(.92), s: L.titel });
+  out.push({ t: "x", x: W - pad, y: 38, z: 16, wt: 500, ff: "mono", tr: .04, c: "#66666a", s: L.hinweis, al: "r" });
+  out.push({ t: "r", x: pad, y: 54, w: W - 2 * pad, h: 2, f: INK(.4) });
+  let y = SCHEIN.kopf;
+  L.zeilen.forEach((r, i) => {
+    const p = ps[i] || 0, bh = 32, by = y + 5, q = 1 - Math.pow(1 - Math.min(1, p / .5), 3), sc = 1 + .5 * (1 - q), al = Math.min(1, p * 3.2);
+    out.push({ t: "x", x: pad, y: y + 27, z: 17, wt: 500, ff: "inter", c: INK(p > 0 ? .78 : .6), s: r.l });
+    // Platzhalter rechts (gepunktete Linie als feine Linie), verschwindet beim Stempeln
+    out.push({ t: "r", x: W - pad - 104, y: y + 31, w: 104, h: 1.5, f: INK(.28), o: 1 - Math.min(1, p * 2.5) });
+    const tw = r.chk ? 30 : Math.max(44, breite(r.v, 18, 600, "inter")), bw = tw + 24, cx = W - pad - bw / 2, cy = by + bh / 2, w = bw * sc, h = bh * sc;
+    const col = r.chk ? ROT : "rgb(48,48,51)";
+    out.push({ t: "r", x: cx - w / 2, y: cy - h / 2, w, h, r: 7 * sc, s: col, sw: 2.4, o: p > 0 ? al : 0 });
+    if (r.chk) {
+      const d = `M${cx - 9 * sc} ${cy + 1 * sc} L${cx - 2.5 * sc} ${cy + 7.5 * sc} L${cx + 10 * sc} ${cy - 8 * sc}`;
+      out.push({ t: "p", d, len: 34 * sc, p: p > 0 ? 1 : 0, s: col, sw: 4, o: al });
+    } else out.push({ t: "x", x: cx, y: cy + 6.5 * sc, z: 18 * sc, wt: 600, ff: "inter", c: col, s: r.v, al: "c", o: p > 0 ? al : 0 });
+    if (p > .5) { const k = (p - .5) / .5, g = 3 + k * 9; out.push({ t: "r", x: cx - w / 2 - g, y: cy - h / 2 - g, w: w + 2 * g, h: h + 2 * g, r: 10 + k * 5, s: col, sw: 1.6, o: .3 * (1 - k) }); }
+    else out.push({ t: "r", x: cx, y: cy, w: 0, h: 0, o: 0 });                    // gleiche Elementfolge in jedem Zustand (stabile Knoten im HTML)
+    if (r.n) out.push({ t: "x", x: pad, y: y + SCHEIN.zeile + 13, z: 16, wt: 400, ff: "inter", c: INK(.62), s: r.n, o: Math.min(1, Math.max(0, (p - .5) * 3)) });
+    y += zeileH(r);
+  });
+  return { W, H, el: out };
 }

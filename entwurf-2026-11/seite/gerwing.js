@@ -1,97 +1,118 @@
 // Szene „shops“ (Szene 3 des Bogens „Leben einer Website“, Beleg Gerwing; Drehbuch konzept/drehbuecher/3-shops.md). Datei der Szene bleibt gerwing.js (SZENENBAU.md, Abschnitt 9).
-// Umbau auf Haltepunkte (09.11.2026, Muster Eröffnung): sechs Haltepunkte (Rezept werkzeug/haltepunkte/shops.mjs), Tron-Weg (def.weg), Texte aus inhalt/shops.js, Bildschirme von Laptop und Handy
-// als scharfes HTML am Halt (bildschirm.js, Layout shops-schirme.js). Ablauf:
-//   eingang  Ankunft aus dem Fluss der Migration (Stellung der Schiene), der Bogen liegt flach, Kennzeile und Überschrift der Wand sind schon lesbar
-//   wand     Halt 1: die Giebelwand steht auf, Leistungssatz und Beleg erscheinen; der Punkt steht vor der Wand
-//   laptop   Halt 2: der Punkt steckt vorn in den Laptop (Bestellung), Laptop und Handy mit dem echten Shop stehen auf, das Schild hinter der Fläche mit dem Satz, der Lieferschein
-//            steht auf, Stempel Fläche, die Steine legen sich Reihe für Reihe im Läuferverband, Stempel ganze Steine
+// Haltepunkte (Rezept werkzeug/haltepunkte/shops.mjs), Tron-Weg (def.weg), Texte aus inhalt/shops.js, Layout aus shops-schirme.js. Ablauf:
+//   eingang  Durchflug: Ankunft aus dem Flug von der Migration; in der Fahrt zur Wand steht die Giebelwand auf und der Satz erscheint (Aufbau in der Fahrt, Rezept: aufbau)
+//   wand     Halt 1: Giebelwand frontal mit Kennzeile, Überschrift, rotem Strich und Satz; der Punkt steht vor der Wand
+//   laptop   Halt 2: der Punkt steckt vorn in den Laptop (Bestellung), Laptop und Handy mit dem echten Shop stehen auf, dahinter die Pflasterfläche, das Schild mit dem Satz,
+//            der Lieferschein steht auf, Stempel Fläche, die Steine legen sich Reihe für Reihe im Läuferverband, Stempel ganze Steine
 //   palette  Halt 3: Palette mit Steinstapel, Lage für Lage, Schild auf dem Stapel, Stempel Gewicht und Fracht
 //   hallen   Halt 4: in der Fahrt dorthin bauen sich Hallen und Haus auf, das Rolltor der mittleren Halle fährt hoch, dann läuft der Punkt über die Weiche durch die Halle zum Haus
 //            (der Lieferschein nimmt den Weg durch die Lücke zwischen zweiter und dritter Halle); am Halt: Haken „an Händler“, Schriftzug an der Hauswand, der letzte Stein legt sich in
-//            die Terrasse, Haken „geliefert“, Kontaktzeile (Link)
-//   ausgang  vom Haus rechts hinaus zum Ausgang der Insel, dort übernimmt die Schiene (Anschluss Schnittstellen)
-// Hochkant eigene Anordnung (Handy zuerst): Laptop und Handy stehen vor der Pflasterfläche (Motiv gestapelt: Gerät vorn, Steine, Schild dahinter), das Haus ist schmaler und trägt den
-// Schriftzug in größerer Schrift; die Fahrt zum Halt 4 gleitet durch eine Ansicht der Hallen (Rezept: via).
-// Bestand übernommen: Wand, Pflasterfläche mit Kontur und Läuferverband, Laptop und Handy mit den Bildschirmfotos, Palette mit Lattung und Lagen, drei Händlerhallen mit Rolltor, Weiche,
-// Haus mit Glastüren, Terrasse mit Treppe, Pflanzkübeln, Tisch und Stühlen, Lieferschein mit Stempeln. Neu: Schilder für die Sätze der Halte 2 bis 4, Haken „geliefert“, Kontaktzeile.
+//            die Terrasse, Haken „geliefert“. Die Kamera steht frontal vor dem Haus, die Hallen liegen dabei unter dem Bildrand (man sieht sie in der Fahrt).
+//   ausgang  Durchflug: vom Haus rechts hinaus zum Ausgang der Insel, dort übernimmt die Schiene (Anschluss Schnittstellen)
+// Schrift (10.11.2026): alle Drucke im Typosystem (raumtext.js: Kennzeile JetBrains Mono mit rotem Punkt, Überschrift Georgia, Sätze Inter), je mit einem kurzen roten Strich darüber;
+// am Halt liegt echtes HTML deckungsgleich darüber (raumtext). Der Lieferschein ist ein Bildschirm (bildschirm.js): scharfes HTML am Halt, unterwegs die Textur.
+// Lesetext mindestens 15 px am Bildschirm in 1440 × 900 und 390 × 844 (Größen in shops-schirme.js, SCHILD und SCHEIN). Keine Kontaktzeile in dieser Szene.
+// Anordnung je Format (Breitbild d, hochkant n): Laptop, Handy und Lieferschein stehen vor der Pflasterfläche, das Schild dahinter; Wand, Gruppe, Palette und Haus liegen so weit
+// auseinander, dass an keinem Halt ein Nachbar halb im Bild steht.
 import { keyboard } from "./zeichnungen.js";
 import { dtPflanze } from "./schreibtisch.js";
 import { tronWeg } from "./tron.js";
 import { bildschirm } from "./bildschirm.js";
+import { raumtext, typo, typoZeilen, AKZENT } from "./raumtext.js";
 import { TEXTE } from "./inhalt/shops.js";
-import { SCHILD, SCHIRM, umbrechenDruck, laptopLayout, handyLayout } from "./shops-schirme.js";
-
-// Shopbilder (ImageBitmap), beim Laden der Szene aus bilder/bilder.js dekodiert (folge.js, Block szene:shops); die Bildschirme selbst nehmen die Bilder als Adresse (shops-schirme.js)
-let BMP = {};
-export function setBilder(b) { BMP = b || {}; }
+import { SCHILD, SCHIRM, SCHEIN, scheinH, umbrechenDruck, umbrechenKennzeile, laptopLayout, handyLayout, lieferscheinLayout } from "./shops-schirme.js";
 
 const ink = a => `rgba(48,48,51,${a})`;
 function rr(x, X, Y, w, h, r) { x.beginPath(); x.roundRect(X, Y, w, h, r); }
 
+// Lage je Format. NC × NR Steine (CW × RH), PX0 linke Kante der Fläche; ZFR Vorderkante von Laptop, Palette und Hallen, die Lauflinie des Punktes liegt 0,75 davor;
+// die Fläche beginnt ZPAV hinter ZFR (Laptop, Handy und Lieferschein stehen davor). P2X, P3X: Mitte des Lieferscheins an Halt 2 und 3. HL: Hallen [x0, z0, Breite, Tiefe, Höhe].
+const LAGE = {
+  // Breitbild: Palette und ihr Lieferschein-Platz (P3X) stehen 3,5 rechts der Fläche, damit am Halt „palette“ das Schild des Laptop-Halts nicht mehr am linken Bildrand steht
+  // (Laptop-Gruppe samt Fläche und Schild 2 bei x −2,3 bis 1,9; Schild 2 endet bei 1,7 und bleibt so am Palette-Halt auch bei 16:9 links außerhalb des Bilds)
+  d: { NC: 7, NR: 8, PX0: -2.3, ZFR: -1.4, ZPAV: 1.25, WX0: -9.8, WW: 5.2, LW: 1.7, SHT: 1.05, LX0: -2.3, PHX0: -.35, P2X: 1.05, AX0: 6.1, P3X: 5.15,
+    HL: [[9.4, 2.2, 1.2, .8], [12.3, 2.4, 1.2, .95], [15.7, 2.2, 1.2, .8]], ZH: -10.4, HX0: 12.1, HX1: 20 },
+  // hochkant: Fläche fünf Steine breit, der Punkt steht an der Palette unter deren Mitte (P3X), das Haus ist 7,0 breit (Schriftzug in größerer Schrift, 8 Zeilen)
+  n: { NC: 5, NR: 10, PX0: 1.925, ZFR: -.6, ZPAV: 1.2, WX0: -9.4, WW: 4.2, LW: 1.5, SHT: .93, LX0: 2.0, PHX0: 3.75, P2X: 5.05, AX0: 7.65, P3X: 8.85,
+    HL: [[10.95, 2.2, 1.2, .8], [13.85, 2.4, 1.2, .95], [17.25, 2.2, 1.2, .8]], ZH: -10.4, HX0: 13.3, HX1: 20.3 }
+};
+
 export default function (K) {
-  const { F, R, V, COL, Q, PI, THREE, narrow: N } = K;
-  void BMP;
+  const { F, R, COL, Q, PI, THREE, narrow: N } = K;
   const c3 = s => { const c = new THREE.Color(s); return [c.r, c.g, c.b]; };
-  const fmt = N ? "n" : "d", SL = SCHILD[fmt], SC = SCHIRM[fmt];
+  const fmt = N ? "n" : "d", SL = SCHILD[fmt], SC = SCHIRM[fmt], LG = LAGE[fmt];
   const WALLC = c3("#eceff4"), HOUSEC = c3("#eaedf2"), STONE = COL.STONE, STONE2 = COL.STONE2, OLD = COL.OLD;
-  const TERR = c3("#dcdfe4"), TERRTOP = c3("#e7eaef"), PALC = c3("#dfe2e7"), HALLC = c3("#e9ecf1"), ROOFC = c3("#d5d8dd"), SIGNC = c3("#eef1f6");
+  const TERR = c3("#dcdfe4"), TERRTOP = c3("#e7eaef"), PALC = c3("#dfe2e7"), HALLC = c3("#e9ecf1"), ROOFC = c3("#d5d8dd"), SIGNC = c3("#f1f3f7");
   const LAPC = c3("#dee1e6"), SCRC = c3("#3a3a3e");
-  const MUTED = "#66666a", REDC = "#d40235";
 
   // ---------- Haltepunkte (Szenenweg t, K.szT; Rezept werkzeug/haltepunkte/shops.mjs) ----------
   // Fortschritt des Ereignisses am Haltepunkt name: 0 vor der Ankunft, 0 … 1 im Ereignis, 1 danach (rückwärts scrollen spult rückwärts)
   const evN = name => { const q = K.hz && K.hz.stops.find(s => s.name === name); if (!q) return 0; const t = K.szT || 0; return t <= q.an ? 0 : t >= q.ru ? 1 : (t - q.an) / Math.max(1e-6, q.ru - q.an); };
-  // Bauzustand je Halt in Ruhe (Rezept, b): eingang 0, wand .1, laptop .45, palette .62, hallen 1 (Hallen und Haus bauen sich in der Fahrt dorthin auf, Rezept: aufbau)
+  // Bauzustand je Halt in Ruhe (Rezept, b): eingang 0, wand .1 (in der Fahrt gebaut), laptop .45, palette .62, hallen 1 (Hallen und Haus bauen sich in der Fahrt dorthin auf)
 
   // ---------- Lage (Bogen: x nach rechts, z zum Betrachter) ----------
-  // Flucht der Vorderkanten ZFR (Laptop, Palette, Hallen), Lauflinie des Punktes ZL 0,75 davor. Breitbild: Wand, Laptop und Handy, Fläche, Palette, Hallen auf einer Flucht von links
-  // nach rechts, hinten rechts das Haus. Hochkant: Laptop und Handy vor der Fläche (die Fläche rückt um 1,2 nach hinten).
-  const CW = .6, RH = .3, NC = N ? 6 : 9, NR = N ? 14 : 10, PX0 = N ? 1.925 : 1.025, PX1 = PX0 + NC * CW, SH = .12, G = .012;
-  const ZFR = N ? -.6 : -1.4, ZL = ZFR + .75, ZFF = N ? ZFR - 1.2 : ZFR, PZB = ZFF - NR * RH, PZF = PZB + (NR - .5) * RH;
-  const WX0 = N ? -9.4 : -9.8, WW = N ? 4.2 : 5.2, ZW = -5.2;
-  const LW = N ? 1.5 : 1.7, LD = 1.0, LH = .07, SHT = N ? .93 : 1.05, LX0 = N ? 2.0 : -2.6, LZF = ZFR;
-  const PWD = .5, PHG = .94, PHX0 = N ? 3.75 : -.7, PHZ = ZFR + (N ? .1 : 0);
-  const AX0 = 7.65, AX1 = 10.05, AZ0 = ZFR, AZ1 = ZFR - 1.4, AH = 1.42, AP = .3, NL = 8;
-  const HL = [[10.95, ZFR, 2.2, 1.2, .8], [13.85, ZFR, 2.4, 1.2, .95], [17.25, ZFR, 2.2, 1.2, .8]];
+  const CW = .6, RH = .3, NC = LG.NC, NR = LG.NR, PX0 = LG.PX0, PX1 = PX0 + NC * CW, SH = .12, G = .012;
+  const ZFR = LG.ZFR, ZL = ZFR + .75, ZFF = ZFR - LG.ZPAV, PZB = ZFF - NR * RH, PZF = PZB + (NR - .5) * RH;
+  const WX0 = LG.WX0, WW = LG.WW, ZW = -5.2;
+  const LW = LG.LW, LD = 1.0, LH = .07, SHT = LG.SHT, LX0 = LG.LX0, LZF = ZFR;
+  const PWD = .5, PHG = .94, PHX0 = LG.PHX0, PHZ = ZFR + (N ? .1 : 0);
+  const AX0 = LG.AX0, AX1 = AX0 + 2.4, AZ0 = ZFR, AZ1 = ZFR - 1.4, AH = 1.42, AP = .3, NL = 8;
+  const HL = LG.HL.map(([x0, w, d, h]) => [x0, ZFR, w, d, h]);
   const gate = i => HL[i][0] + HL[i][2] / 2;
-  const GX = (HL[1][0] + HL[1][2] + HL[2][0]) / 2;               // Lücke zwischen zweiter und dritter Halle (1,0 breit): Weg des Lieferscheins
-  const ZH = -10.4, TX0 = 14.3, TX1 = 19.5, TZB = ZH, TZF = ZH + 3.2, TH = .24, SX0 = TX0 + 2.9, SX1 = TX0 + 4.5, NS = 2, RS = TH / NS, TS = .36;
-  const HX0 = N ? 14.0 : 12.1, HX1 = N ? 19.8 : 20, HD = 1.8, HWL = HX1 - HX0;
-  const ZHS = -6.3, XHS = (SX0 + SX1) / 2;                          // Reihe vor der Treppe: dort steht der Punkt am Halt 4
-  // Stationen des Lieferscheins: Halt 2 (rechts neben dem Handy bzw. hochkant rechts neben ihm vor der Fläche), Halt 3 links vor der Palette; Halt 4 in der Reihe vor der Treppe (über die Lücke)
-  const P2X = N ? 4.85 : .45, P3X = 7.0;
+  const GX = (HL[1][0] + HL[1][2] + HL[2][0]) / 2;               // Lücke zwischen zweiter und dritter Halle: Weg des Lieferscheins
+  const ZH = LG.ZH, TX0 = 14.3, TX1 = 19.5, TZB = ZH, TZF = ZH + 3.2, TH = .24, SX0 = TX0 + 2.9, SX1 = TX0 + 4.5, NS = 2, RS = TH / NS, TS = .36;
+  const HX0 = LG.HX0, HX1 = LG.HX1, HD = 1.8, HWL = HX1 - HX0;
+  const ZHS = ZH + 4.1, XHS = (SX0 + SX1) / 2;                       // Reihe vor der Treppe: dort steht der Punkt am Halt 4
+  const P2X = LG.P2X, P3X = LG.P3X;
 
-  // ---------- Texte der Wand und der Schilder (inhalt/shops.js), Umbruch nach der Breite des Trägers (shops-schirme.js) ----------
-  const lines = (text, S, font) => umbrechenDruck(text, S.breite / S.e, font).zeilen;
+  // ---------- Typosystem: Drucke, roter Strich, Overlay am Halt ----------
+  const lines = (text, S) => umbrechenDruck(text, S.breite / S.e).zeilen;
   const uL = (pr, u0) => u0 + pr.w / 2 - pr.t.padX * pr.e;        // Druck links bündig an u0: Mitte des Drucks
-  const ZEILE = 1.3;                                               // Zeilenabstand der Schilder (Geviert)
-  const W1 = SL.wand, eM = N ? .21 : .13, eT = N ? .36 : .3;
-  const mt = K.print([TEXTE.wand.kennzeile], eM, -1, { track: .03, col: MUTED, grp: "wand" });
-  const hd = K.print(umbrechenDruck(TEXTE.wand.titel, W1.breite / eT, "serif").zeilen, eT, -1, { font: "serif", lh: 1.08, grp: "wand" });
-  const t1 = K.print(lines(TEXTE.wand.text, W1), W1.e, .07, { lh: ZEILE, fade: .025, grp: "wand" });
-  const stack = [[mt, 0], [hd, N ? .06 : .04], [t1, N ? .2 : .16]];
-  const MT = .36, MB = .44, M0 = (WW - W1.breite) / 2;
+  // roter Strich (Akzent der Webworks-Typografie): Fläche in Akzentfarbe, Breite w, Stärke h
+  const strich = (w, h, on) => K.decal(64, 8, (x, W, H) => { x.fillStyle = AKZENT; x.fillRect(0, 0, W, H); }, w, h, on);
+  const SB = N ? .55 : .42, SD = N ? .035 : .025;                   // Länge und Stärke des Strichs
+  const W1 = SL.wand, eM = SL.kennzeile.e, eT = SL.titel.e;
+  const mt = K.print(typoZeilen("eyebrow", umbrechenKennzeile(TEXTE.wand.kennzeile, W1.breite / eM).zeilen), eM, -1, { ...typo("eyebrow"), grp: "wand" });
+  const hd = K.print(umbrechenDruck(TEXTE.wand.titel, W1.breite / eT, "titel").zeilen, eT, -1, { ...typo("titel"), grp: "wand" });
+  const t1 = K.print(lines(TEXTE.wand.text, W1), W1.e, .07, { ...typo("text"), fade: .025, grp: "wand" });
+  const s1 = strich(SB, SD, -1);
+  // Stapel auf der Wand von oben: Kennzeile, Überschrift, Strich, Satz (Abstände in Welteinheiten)
+  const stack = [[mt, 0], [hd, N ? .1 : .06], [s1, N ? .14 : .1], [t1, N ? .14 : .1]];
+  const MT = N ? .36 : .34, MB = N ? .4 : .34, M0 = (WW - W1.breite) / 2;
   let ys = 0; const yc = stack.map(([pr, g]) => { ys += g; const c = ys + pr.h / 2; ys += pr.h; return c; });
   const HW = Math.round((MT + ys + MB) * 20) / 20;
-  // Schild 2 (hinter der Fläche), Schild 3 (auf dem Steinstapel), Schriftzug und Kontaktzeile an der Hauswand
-  const S2 = SL.laptop, S3 = SL.palette, S4 = SL.hallen, S5 = SL.kontakt;
-  const p2 = K.print(lines(TEXTE.laptop, S2), S2.e, .18, { lh: ZEILE, fade: .03 });
-  const p3 = K.print(lines(TEXTE.palette, S3), S3.e, .515, { lh: ZEILE, fade: .025 });
-  const p4 = K.print(lines(TEXTE.hallen, S4), S4.e, 2, { lh: ZEILE });
-  const PADS = .16;
-  const H2 = Math.round((p2.h + 2 * PADS) * 100) / 100, H3 = Math.round((p3.h + 2 * PADS * .7) * 100) / 100;
-  // Hauswand: Türen bis TH + 2,1; darüber der Schriftzug, darunter die Kontaktzeile (Trefferfläche mindestens rund 44 px, Drehbuch: Handy)
-  const KH = N ? .9 : .8, V4 = TH + 2.1 + .2, HHS = Math.round((V4 + KH + .05 + p4.h + .3) * 100) / 100;
+  // Schilder 2 und 3 und der Schriftzug am Haus: Strich über dem Satz, Satz links bündig
+  const S2 = SL.laptop, S3 = SL.palette, S4 = SL.hallen;
+  const p2 = K.print(lines(TEXTE.laptop, S2), S2.e, .18, { ...typo("text"), fade: .03 });
+  const p3 = K.print(lines(TEXTE.palette, S3), S3.e, .515, { ...typo("text"), fade: .025 });
+  const p4 = K.print(lines(TEXTE.hallen, S4), S4.e, 2, { ...typo("text") });
+  const PADS = N ? .2 : .15, GS = N ? .12 : .09;
+  const schildH = pr => Math.round((PADS + SD + GS + pr.h + PADS * .8) * 100) / 100;
+  // Schild 2 hat im Breitbild einen Sockel: der aufrechte Lieferschein (1,8 hoch) vor der Fläche verdeckte sonst die unterste Zeile; der Text sitzt oben auf dem Schild
+  const SOCK2 = N ? 0 : .75;
+  const H2 = schildH(p2) + SOCK2, H3 = schildH(p3);
+  // Text links bündig auf einer Fläche ab u0, Oberkante bei vTop (v vom Scharnier weg): Strich, darunter der Druck
+  const setzeSchild = (nd, pr, u0, vTop, sOn, lift = .006) => {
+    const st = strich(SB, SD, sOn);
+    K.onPanel(nd, st, u0 + SB / 2, vTop - SD / 2, 1, null, lift);
+    K.onPanel(nd, pr, uL(pr, u0), vTop - SD - GS - pr.h / 2, 1, null, lift);
+    return st;
+  };
+  // Hauswand: Türen bis TH + 2,1, darüber Strich und Schriftzug
+  const V4 = TH + 2.1 + .3, HHS = Math.round((V4 + SD + GS + p4.h + .35) * 100) / 100;
   const ZBACK = Math.min(ZW - HW, ZH - HHS - HD, PZB - .25 - H2) - .4;
+  // HTML am Halt: Kennzeile, Überschrift und Satz an der Wand, Schildsätze an ihrem Halt
+  for (const pr of [mt, hd, t1]) raumtext(K, pr, { halte: ["wand"] });
+  raumtext(K, p2, { halte: ["laptop"] }); raumtext(K, p3, { halte: ["palette"] }); raumtext(K, p4, { halte: ["hallen"] });
 
   // ---------- Bogen ----------
   K.sheet(-11.6, 24, ZBACK, 3.4);
 
-  // ---------- 1 Wand: liegt flach (Kennzeile und Überschrift lesbar), steht auf, der Satz erscheint ----------
+  // ---------- 1 Wand: liegt flach (Kennzeile und Überschrift lesbar), steht in der Fahrt auf, der Satz erscheint ----------
   F.part("wand", 0, .03);
   const wall = K.panel(R, [WX0, ZW], [WX0 + WW, ZW], [0, -1], .01, .055, Q, { over: .04 });
   K.rect(wall, 0, 0, WW, HW, WALLC);
-  stack.forEach(([pr], i) => K.onPanel(wall, pr, uL(pr, M0 + (pr === hd ? -.03 : 0)), HW - MT - yc[i], 1, null, .006));
+  stack.forEach(([pr], i) => K.onPanel(wall, pr, pr === s1 ? M0 + SB / 2 : uL(pr, M0 + (pr === hd ? -.02 : 0)), HW - MT - yc[i], 1, null, .006));
 
   // ---------- 2 Fläche: Kontur mit Eckmarken (Quadratmeter) ----------
   const tick = .32, cm = [];
@@ -146,11 +167,11 @@ export default function (K) {
       slab(R, xa + G / 2, xb - G / 2, zf - G / 2, za + G / 2, SH, .245 + r * DR + (xa - PX0) * .0008, .028, { walls, col, over: .06 });
     }
   }
-  // Schild 2 hinter der Fläche (Halt 2): Papierstreifen steht aus dem Bogen auf, trägt den Satz
+  // Schild 2 hinter der Fläche (Halt 2): Papierstreifen steht aus dem Bogen auf, trägt Strich und Satz
   F.part("schild2", .14, .04);
-  const s2x0 = N ? PX0 - .1 : PX0, s2x1 = N ? PX1 + .1 : PX1, s2z = PZB - .25, sign2 = K.panel(R, [s2x0, s2z], [s2x1, s2z], [0, -1], .145, .04, Q, { over: .04 });
-  K.rect(sign2, 0, 0, s2x1 - s2x0, H2, SIGNC);
-  K.onPanel(sign2, p2, uL(p2, (s2x1 - s2x0 - S2.breite) / 2), H2 / 2, 1, null, .006);
+  const s2w = S2.breite + 2 * PADS, s2x0 = (PX0 + PX1) / 2 - s2w / 2, s2x1 = s2x0 + s2w, s2z = PZB - .25, sign2 = K.panel(R, [s2x0, s2z], [s2x1, s2z], [0, -1], .145, .04, Q, { over: .04 });
+  K.rect(sign2, 0, 0, s2w, H2, SIGNC);
+  setzeSchild(sign2, p2, PADS, H2 - PADS, .18);
 
   // ---------- Hauswand mit Glastüren (Rückwand der Terrasse), darüber der Schriftzug ----------
   F.part("haus", .74, .05);
@@ -191,21 +212,11 @@ export default function (K) {
     K.rect(K.panel(house, [HX0, ZH - HHS], [HX1, ZH - HHS], [0, -1], .83, .05, -Q, sd), 0, 0, HWL, HD, ROOFC);
   }
   K.onPanel(house, K.decal(Math.min(2400, Math.round(HWL * 280)), Math.min(2400, Math.round(HHS * 280)), houseFace, HWL, HHS, .765), HWL / 2, HHS / 2, 1, null, .005);
-  // Schriftzug (Halt 4): erscheint im Ereignis des Haltepunkts „hallen“ (nicht über b: der Bauzustand steht dort schon bei 1)
-  const KON = TEXTE.kontakt, uM = (HWL - S4.breite) / 2;
-  K.onPanel(house, p4, uL(p4, uM), V4 + KH + .05 + p4.h / 2, 1, null, .007);
-  p4.sched = () => K.sm((evN("hallen") - .05) / .12);
-  // Kontaktzeile: Druck mit großer Trefferfläche (Link, kern.js K.link), Text links bündig wie der Schriftzug
+  // Strich und Schriftzug (Halt 4): erscheinen im Ereignis des Haltepunkts „hallen“ (nicht über b: der Bauzustand steht dort schon bei 1)
   {
-    const ek = S5.e, pxe = 160, tw = K.measure([KON.text], {}).tw, kw = Math.min(S5.breite, tw * ek + .1), wpx = Math.round(kw / ek * pxe), hpx = Math.round(KH / ek * pxe);
-    const kd = K.decal(wpx, hpx, (x, W, H) => {
-      x.clearRect(0, 0, W, H); x.font = `500 ${pxe}px "Schibsted Grotesk"`; x.textBaseline = "alphabetic"; x.fillStyle = ink(.92);
-      const y = H / 2 + pxe * .34; x.fillText(KON.text, 0, y);
-      x.fillStyle = REDC; x.fillRect(0, y + pxe * .14, Math.min(W, x.measureText(KON.text).width), Math.max(2, pxe * .045));
-    }, kw, KH, 2);
-    kd.textual = true; kd.sched = () => K.sm((evN("hallen") - .55) / .1);
-    K.onPanel(house, kd, uM + kw / 2, V4 + KH / 2, 1, null, .007);
-    K.link(kd, KON.href);
+    const s4 = setzeSchild(house, p4, (HWL - S4.breite) / 2, V4 + SD + GS + p4.h, 2, .007);
+    p4.sched = () => K.sm((evN("hallen") - .05) / .12);
+    s4.sched = () => K.sm((evN("hallen") - .02) / .1);
   }
 
   // ---------- 5 Terrasse mit Platten und Treppe (vor der Hauswand) ----------
@@ -328,10 +339,10 @@ export default function (K) {
     for (let r = 0; r * rh < H; r++) for (let X = (r % 2 ? cw / 2 : cw); X < W - 2; X += cw) { x.beginPath(); x.moveTo(X, r * rh); x.lineTo(X, Math.min(H, (r + 1) * rh)); x.stroke(); }
   }, faceW, faceD, .59), (AX0 + AX1) / 2, (AZ0 + AZ1) / 2, .004);
   // Schild 3: Karte an der Vorderkante des Stapels, steht auf dem Stapel auf (liegt vorher flach auf ihm)
-  const c3x0 = AX0 + .08, c3x1 = AX1 - .08, c3z = AZ0 - .08;
+  const c3w = Math.min(faceW - .1, S3.breite + 2 * PADS), c3x0 = (AX0 + AX1) / 2 - c3w / 2, c3x1 = c3x0 + c3w, c3z = AZ0 - .08;
   const card = K.panel(pal.top, [c3x0, c3z], [c3x1, c3z], [0, -1], .49, .03, Q, { over: .04 });
-  K.rect(card, 0, 0, c3x1 - c3x0, H3, SIGNC);
-  K.onPanel(card, p3, uL(p3, (c3x1 - c3x0 - S3.breite) / 2), H3 / 2, 1, null, .006);
+  K.rect(card, 0, 0, c3w, H3, SIGNC);
+  setzeSchild(card, p3, (c3w - S3.breite) / 2, H3 - PADS, .515);
 
   // ---------- 8 Lager: drei Händlerhallen hinter der Zufahrt, Weiche, zuständige Halle (Aufbau in der Fahrt zu Halt 4) ----------
   F.part("haendler", .62, .05);
@@ -371,56 +382,37 @@ export default function (K) {
   F.spur({ tags: ["haus", "terrasse", "laptop", "palette", "haendler"], quiet: [house, scr, ph, pal.fr, pal.lf, pal.rt, base.top, sign2, card, ...halls.map(h => h.fr)], a: .3 });
 
   // ---------- Der Lieferschein: Papierblatt auf Stützstreifen, steht am Halt 2 auf und reist mit dem Punkt ----------
+  // Inhalt ist ein Bildschirm (bildschirm.js, Layout shops-schirme.js lieferscheinLayout): am Halt scharfes HTML, unterwegs und während des Stempelns die Textur
   const L = TEXTE.lieferschein, ROWS = L.zeilen;
-  const SW = .9, SCW = 512, SCH = 720, SHT2 = SW * SCH / SCW;
-  const SANS = '"Schibsted Grotesk"', SERIF = '"Newsreader"';
-  const ease = q => 1 - Math.pow(1 - Math.min(1, Math.max(0, q)), 3);
-  function slipDraw(x, W, H, ps) {
-    x.clearRect(0, 0, W, H);
-    x.textBaseline = "alphabetic"; x.textAlign = "left";
-    x.fillStyle = ink(.92); x.font = `300 52px ${SERIF}`; x.fillText(L.titel, 34, 66);
-    x.textAlign = "right"; x.fillStyle = MUTED; x.font = `500 19px ${SANS}`; x.fillText(L.hinweis, W - 34, 62); x.textAlign = "left";
-    x.strokeStyle = ink(.4); x.lineWidth = 2; x.setLineDash([]); x.beginPath(); x.moveTo(34, 90); x.lineTo(W - 34, 90); x.stroke();
-    ROWS.forEach((r, i) => {
-      const y0 = 118 + i * 100, p = ps[i];
-      x.font = `500 24px ${SANS}`; x.fillStyle = ink(p > 0 ? .7 : .5); x.textAlign = "left"; x.fillText(r.l, 36, y0 + 23);
-      x.strokeStyle = ink(.3 * (1 - Math.min(1, p * 2.5))); x.lineWidth = 2; x.setLineDash([2, 7]);
-      x.beginPath(); x.moveTo(36, y0 + 72); x.lineTo(W - 36, y0 + 72); x.stroke(); x.setLineDash([]);
-      if (p <= 0) return;
-      const q = ease(p / .5), sc = 1 + .5 * (1 - q), al = Math.min(1, p * 3.2), rot = (i % 2 ? 1 : -1) * (.02 + (1 - q) * .05);
-      x.font = `500 38px ${SANS}`;
-      const tw = r.chk ? 50 : x.measureText(r.v).width, bw = tw + 34, bh = 56, bx = 40, by = y0 + 28, cx = bx + bw / 2, cy = by + bh / 2;
-      x.save(); x.translate(cx, cy); x.rotate(rot); x.scale(sc, sc); x.globalAlpha = al;
-      const col = r.chk ? REDC : "rgb(48,48,51)";
-      x.strokeStyle = col; x.fillStyle = col; x.lineWidth = 3.2;
-      x.beginPath(); x.roundRect(-bw / 2, -bh / 2, bw, bh, 9); x.stroke();
-      if (r.chk) { x.lineWidth = 7; x.lineCap = "round"; x.lineJoin = "round"; x.beginPath(); x.moveTo(-15, 1); x.lineTo(-4, 13); x.lineTo(17, -14); x.stroke(); }
-      else { x.textAlign = "center"; x.fillText(r.v, 0, 13); }
-      if (p > .5) { const k = (p - .5) / .5; x.globalAlpha = .3 * (1 - k); x.lineWidth = 2; x.beginPath(); x.roundRect(-bw / 2 - 3 - k * 12, -bh / 2 - 3 - k * 12, bw + 6 + k * 24, bh + 6 + k * 24, 12 + k * 6); x.stroke(); }
-      x.restore(); x.globalAlpha = 1;
-      if (r.n) { x.font = `500 21px ${SANS}`; x.textAlign = "left"; x.fillStyle = ink(.56 * Math.min(1, Math.max(0, (p - .5) * 3))); x.fillText(r.n, bx + bw + 16, by + 36); }
-    });
-  }
-  const slipCv = document.createElement("canvas"); slipCv.width = SCW; slipCv.height = SCH;
-  const slipTex = new THREE.CanvasTexture(slipCv); slipTex.colorSpace = THREE.SRGBColorSpace; slipTex.anisotropy = 8; slipTex.minFilter = THREE.LinearMipmapLinearFilter;
-  const slipMat = new THREE.MeshBasicMaterial({ map: slipTex, transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const SCW = SCHEIN.W, SCH = scheinH(L), SW = SCHEIN.welt[fmt], SHT2 = SW * SCH / SCW, KIPP = .1;
   const edgeOf = geo => new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: 0x303033, transparent: true, opacity: .4, depthWrite: false }));
   const slip = new THREE.Group(), blatt = new THREE.Group();
   {
     const bg = new THREE.BoxGeometry(SW, SHT2, .018), bm = new THREE.Mesh(bg, K.paperMaterial("#f6f8fe")); bm.position.y = SHT2 / 2; bm.add(edgeOf(bg));
-    const face = new THREE.Mesh(new THREE.PlaneGeometry(SW, SHT2), slipMat); face.position.set(0, SHT2 / 2, .0105); face.renderOrder = 4; face.frustumCulled = false;
-    blatt.add(bm, face); blatt.position.set(0, 0, -.16); blatt.rotation.x = -.1; slip.add(blatt);
-    const tp = new THREE.Vector3(0, (SHT2 - .12) * Math.cos(.1), -.16 - (SHT2 - .12) * Math.sin(.1) - .03), foot = new THREE.Vector3(0, 0, -.62);
+    blatt.add(bm); blatt.position.set(0, 0, -.16); blatt.rotation.x = -KIPP; slip.add(blatt);
+    const tp = new THREE.Vector3(0, (SHT2 - .12) * Math.cos(KIPP), -.16 - (SHT2 - .12) * Math.sin(KIPP) - .03), foot = new THREE.Vector3(0, 0, -.16 - SHT2 * .36);
     const len = tp.distanceTo(foot), sg = new THREE.BoxGeometry(SW * .8, len, .014), st = new THREE.Mesh(sg, K.paperMaterial("#e2e5ea"));
     st.position.copy(tp).add(foot).multiplyScalar(.5); st.rotation.x = Math.atan2(tp.z - foot.z, tp.y - foot.y); st.add(edgeOf(sg)); slip.add(st);
     // beim Bau weit unter dem Bogen geparkt (kern.js partBoxes nimmt sonst eine feste Box am Ursprung der Szene als Hindernis); die Animation setzt die Lage
     slip.position.y = -50; slip.visible = false; K.add(slip);
   }
+  // Stempel: Fläche und ganze Steine im Ereignis von Halt 2, Gewicht und Fracht im Ereignis von Halt 3 (über den Bauzustand b), an Händler und geliefert im Ereignis von Halt 4 (über die Zeit des Halts)
+  const STAMP_B = [.225, .405, .565, .6], STAMP_D = .02, B_BORN = .19;
+  let PS = ROWS.map(() => 0);
+  const halteSchein = ["laptop", "palette", "hallen"];
+  bildschirm(K, { name: "shops-lieferschein", W: SCW, H: SCH, w: SW, h: SHT2, layout: z => lieferscheinLayout(L, z.ps).el, zustand: () => ({ ps: PS.map(q => Math.round(q * 40) / 40) }),
+    // HTML nur, wenn die Kamera an einem der drei Halte steht (während des Stempelns die Textur)
+    sicht: () => { const h = K.halt ? K.halt() : null; return h && h.I === mt.I && !h.bewegt && halteSchein.includes(h.name) && slip.visible ? 1 : 0; },
+    aufsetzen: pr => { pr.on = -1; pr.mat.opacity = 1; pr.mesh.position.set(0, SHT2 / 2, .0105); blatt.add(pr.mesh); } });
   // Weg des Lieferscheins (Marken des Tron-Weges, siehe WEG): bis ls_a steht er an seiner Station am Halt 2, von ls_a bis ls_t läuft er mit dem Punkt auf der Lauflinie, von ls_t bis ls_b nimmt er
   // den Weg durch die Lücke zwischen zweiter und dritter Halle (gleich lang wie der Weg des Punktes durch die Halle), danach steht er vor der Terrasse
   let MK = null;
   const TRK = [[gate(1) - .6, ZL], [GX, ZL], [GX, ZHS]], TRL = [0, GX - TRK[0][0], GX - TRK[0][0] + (ZL - ZHS)];
+  // Hochkant steht der Lieferschein erst am Halt 4 im Bild: er erscheint in der Fahrt dorthin und steht am Halt links vor der Terrasse (Dokument der Lieferung, die Stempel von
+  // Halt 2 und 3 sind dann schon gesetzt); lesbar ist er dort nicht, am Handy trägt der Schriftzug am Haus den Text. An Laptop und Palette stünde er hochkant nur im Weg.
+  const SN = { x: SX0 - 1.5, z: ZHS + .25, born: .7 };
   const slipXZ = (s, out) => {
+    if (N) return out.set(SN.x, 0, SN.z);
     if (!MK) return out.set(P2X, 0, ZL);
     if (s <= MK.ls_a) return out.set(P2X, 0, ZL);
     if (s <= MK.ls_t) return out.set(P2X + (s - MK.ls_a), 0, ZL);
@@ -428,35 +420,34 @@ export default function (K) {
     if (d <= TRL[1]) return out.set(TRK[0][0] + d, 0, ZL);
     return out.set(GX, 0, ZL - (d - TRL[1]));
   };
-  // Stempel: Fläche und ganze Steine im Ereignis von Halt 2, Gewicht und Fracht im Ereignis von Halt 3 (über den Bauzustand b), an Händler und geliefert im Ereignis von Halt 4 (über die Zeit des Halts)
-  const STAMP_B = [.225, .405, .565, .6], STAMP_D = .02, B_BORN = .19;
-  let slipKey = "";
   const tmpP = new THREE.Vector3();
   K.anim(b => {
-    const born = K.sm((b - B_BORN) / .025);
+    const born = N ? K.sm((b - SN.born) / .03) : K.sm((b - B_BORN) / .025);
     slip.visible = born > .001; if (!slip.visible) { slip.position.y = -50; return; }
     slipXZ(K.dotS || 0, tmpP);
     slip.position.set(tmpP.x, 0, tmpP.z); slip.scale.setScalar(Math.max(.001, born));
-    const e4 = evN("hallen"), ps = [...STAMP_B.map(t0 => K.win(b, t0, STAMP_D)), K.win(e4, .02, .1), K.win(e4, .42, .1)];
-    const bump = Math.max(...ps.map(q => Math.sin(PI * K.win(q, .38, .3))));
-    blatt.rotation.x = -.1 - .035 * bump;
-    const key2 = ps.map(q => Math.round(q * 40)).join();
-    if (key2 === slipKey) return; slipKey = key2;
-    slipDraw(slipCv.getContext("2d"), SCW, SCH, ps); slipTex.needsUpdate = true;
+    const e4 = evN("hallen");
+    PS = [...STAMP_B.map(t0 => K.win(b, t0, STAMP_D)), K.win(e4, .02, .1), K.win(e4, .42, .1)];
+    const bump = Math.max(...PS.map(q => Math.sin(PI * K.win(q, .38, .3))));
+    blatt.rotation.x = -KIPP - .035 * bump;
   });
 
   // ---------- Tron-Weg des Punktes (tron.js): nur achsparallele Geraden und Viertelkreise ----------
   // Vom Eingang der Insel (Übernahme vom Fluss der Migration) nach hinten bis vor die Wand (Halt 1), vor ihr nach rechts, nach vorn auf die Lauflinie, vorn in den Laptop (Stecker, Halt 2),
-  // daneben wieder hinaus, auf der Lauflinie an Handy, Fläche und Palette (Halt 3) entlang über die Weiche zum Tor der mittleren Halle (Stecker), durch die Halle, hinten hinaus nach hinten,
+  // daneben wieder hinaus, auf der Lauflinie an Handy, Lieferschein und Palette (Halt 3) entlang über die Weiche zum Tor der mittleren Halle (Stecker), durch die Halle, hinten hinaus nach hinten,
   // vor der Treppe des Hauses entlang (Halt 4) und rechts am Haus vorbei zum Ausgang der Insel (Anschluss Schnittstellen). Wege liegen auf der Kameraseite.
   const c0 = .035;
   const WEG = (out, inn) => {
     const w = (x, z, o = {}) => ({ p: [x, c0, z], ...o });
     const RB = .5, R2 = .3, R1 = .15;
     const xi = inn[0], zW = ZW + .6, xA = N ? 1.2 : -3.3, xL = LX0 + .4, xL2 = xL + .7, zI = LZF - .3, xT = gate(1), XR = Math.abs(out[0] - 21) < .6 ? out[0] : 21, zJ = ZH - HD - 1.6;
+    // Hochkant steht der Punkt links der Kameraachse vor der Wand (xW): die Linie zum Eingang läuft dann nach unten links aus dem Bild, nicht durch die Knöpfe rechts unten
+    // (SZENENBAU.md 9.5); der Schwenk nach links liegt auf der Höhe des Eingangs, hinter der Kamera. Breitbild: der Punkt steht am Eingang-x, die Linie läuft unten mittig-rechts hinaus.
+    const xW = N ? WX0 + .8 : xi;
     return [
       w(xi, inn[1], { name: "anfang" }),
-      w(xi, zW, { r: RB, name: "wand" }),
+      ...(N ? [w(xW, inn[1], { r: RB })] : []),
+      w(xW, zW, { r: RB, name: "wand" }),
       w(xA, zW, { r: RB }),
       w(xA, ZL, { r: R2 }),
       w(xL, ZL, { r: R2 }),

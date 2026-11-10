@@ -101,9 +101,7 @@ const LADER = {
   // szene:migration Ende
 
   // szene:shops Anfang
-  shops: async () => {
-    const [m, B] = await Promise.all([import("./gerwing.js"), bilderGerwing()]); m.setBilder(B); return m.default;
-  },
+  shops: () => import("./gerwing.js").then(m => m.default),
   // szene:shops Ende
 
   // szene:schnittstellen Anfang
@@ -169,17 +167,7 @@ const KAMLADER = {
 };
 
 // szene:shops Anfang
-// Bilder der Szene Shops (Gerwing; Base64-JPEG in bilder/bilder.js) als ImageBitmap
-async function bilderGerwing() {
-  const { BILDER } = await import("./bilder/bilder.js");
-  const out = {};
-  await Promise.all(Object.entries(BILDER).map(async ([k, b64]) => {
-    const bin = atob(b64), buf = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
-    out[k] = await createImageBitmap(new Blob([buf], { type: "image/jpeg" }));
-  }));
-  return out;
-}
+// Die Szene Shops lädt keine Bilder mehr vorab: Laptop und Handy zeigen bilder/shops-laptop.jpg und bilder/shops-handy.jpg über bildschirm.js (bilder/bilder.js bleibt als Bestand liegen)
 // szene:shops Ende
 
 const geladen = new Map();
