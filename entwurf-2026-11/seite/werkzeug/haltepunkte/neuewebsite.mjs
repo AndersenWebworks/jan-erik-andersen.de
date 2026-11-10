@@ -8,16 +8,16 @@
 // Maße (Motivboxen) und Bauzustände kommen aus neuewebsite-schirme.js, derselben Datei, aus der die Szene baut: eine Änderung der Maße wirkt auf Szene und Kamera zugleich.
 // Kamera je Halt frontal vor Gerät und Front (az 0). Hochkant steiler (el 18 statt 8), damit Gerät und Front übereinander das Hochformat füllen, und nach oben gerückt (versatz): die rote Spur
 // vor der Front bleibt über dem Fortschrittsbalken und den Pfeilen unten rechts (SZENENBAU.md 9.5 und 10.1).
-// Zeiten: Fahrten 3,2 / 2,4 / 2,4 / 2,4 s (die Geräte stehen weit auseinander), Ereignisse 1,0 s; zum Ausgang 2 s ohne Ereignis.
+// Zeiten: Fahrten 3,2 / 3,0 / 2,4 / 2,4 s (die Geräte stehen weit auseinander, die Kehre liegt weit vor der Wand), Ereignisse 1,2 / 1,0 s; zum Ausgang 2 s ohne Ereignis.
 import { masse, BAU, EREIGNIS, WAND_AUFBAU } from "../../neuewebsite-schirme.js";
 
 const r3 = v => +v.toFixed(3);
 const box = (a, b) => [a.map(r3), b.map(r3)];
 function fmt(f) {
   const M = masse(f), N = f === "n", F = M.F;
-  // Halt wand: Breitbild die ganze Wand mit Front und dem Punkt davor; hochkant die Mitte der Wand mit dem Leistungssatz, darunter der Laptop und die Front (die Box endet an der Front:
-  // reicht sie bis zum Punkt vor der Front, ziehen ihre vorderen Ecken die Kamera zurück und die Schrift wird kleiner; der Punkt steht trotzdem im Bild, haltepunkte-pruefen.mjs)
-  const wand = N ? box([-M.wx - .15, 0, M.ZW], [M.wx + .15, M.HW, M.ZF + .05]) : box([M.X0, 0, M.ZW], [-M.X0, M.HW, M.z1 + .1]);
+  // Halt wand: Breitbild die ganze Wand mit Front; hochkant die Mitte der Wand mit dem Leistungssatz, darunter der Laptop und die Front. Die Box endet in beiden Formaten an der Front:
+  // reicht sie bis zum Punkt davor, ziehen ihre vorderen Ecken die Kamera zurück und die Schrift wird kleiner; der Punkt (gut vier Einheiten vor der Front) steht trotzdem im Bild (haltepunkte-pruefen.mjs)
+  const wand = N ? box([-M.wx - .15, 0, M.ZW], [M.wx + .15, M.HW, M.ZF + .05]) : box([M.X0, 0, M.ZW], [-M.X0, M.HW, M.ZF + .05]);
   // Halt je Gerät: Gerät samt Front (Textblock), der Punkt auf der Spur davor
   const geraet = i => {
     const g = M.geraete[i], b = Math.max(g.W, F.breite) / 2 + .05;
@@ -39,7 +39,7 @@ function fmt(f) {
     ],
     fahrten: [
       { sek: 3.2, blick: .3, bogen: .6, aufbau: [.04, .9, WAND_AUFBAU] },   // Eintritt: vom Fluss auf die Mitte der Wand zu; Wand und Geräte bauen sich dabei auf
-      { sek: 2.4, blick: .35, folgen: .15, bogen: .3 },   // Kehre nach links und zurück in die Spur vor der Front, zum Monitor
+      { sek: 3.0, blick: .35, folgen: .15, bogen: .3 },   // Kehre nach links (weit vor der Wand) und zurück in die Spur vor der Front, zum Monitor
       { sek: 2.4, blick: .2 },
       { sek: 2.4, blick: .2 },
       { sek: 2.0, blick: .3 }                             // hinter dem rechten Ende der Wand nach hinten zum Ausgang

@@ -10,8 +10,9 @@
 // Alles folgt aus dem Bauzustand b (kern.js, haltTimeline: in der Fahrt mit aufbau und im Ereignis läuft b) bzw. aus K.szT und K.hz: Zurückscrollen spult zurück, nichts hängt an einer eigenen Uhr.
 // Aufbau in kleinen Schritten (Generator, yield je Teil; kern.js buildG).
 //
-// Weg des Punktes (Tron, tron.js): vom Eingang der Insel in −z bis vor die Mitte der Front (Halt wand), dann als Kehre nach links und zurück in die Spur vor der Front, in +x an den drei Geräten
-// entlang (der Punkt steht unter der Front wie ein Lesezeichen, nie im Gerät), hinter dem rechten Ende der Wand nach hinten und zum Ausgang der Insel.
+// Weg des Punktes (Tron, tron.js): vom Eingang der Insel in −z bis vor die Mitte der Wand (Halt wand, gut vier Einheiten vor der Front), dann als Kehre nach links und zurück in die Spur vor
+// der Front, in +x an den drei Geräten entlang (der Punkt steht unter der Front wie ein Lesezeichen, nie im Gerät), hinter dem rechten Ende der Wand nach hinten und zum Ausgang der Insel.
+// Die Kehre liegt so weit vorn, dass Anfahrt und Kehre an den Geräte-Halten unter dem Bildrand bleiben (sonst liefe die Linie dort durch Bildmitte, Knöpfe und Fußzeile).
 //
 // Texte: inhalt/neuewebsite.js. Maße und Zeiten: neuewebsite-schirme.js (gemeinsam mit dem Rezept). Gehört der Szene neuewebsite (SZENENBAU.md, Parallelbau).
 import { keyboard } from "./zeichnungen.js";

@@ -17,7 +17,7 @@ const GROESSE = { d: { monitor: 1, laptop: 1, handy: 1 }, n: { monitor: 1, lapto
 // höchstens, Zeilenabstand des Satzes (lh, wie typo("text")), Abstände (gapN Titel zum Satz mit der kurzen Akzentlinie strich darin, gap Satz zur Adresse, mT Rand oben und unten).
 // Rückwand: Eyebrow „Neue Website“ (Szenentitel, „eyebrow“: eE) über dem Leistungssatz („titel“: eW, Breite, Zeilen, Zeilenabstand lhW), Abstand gapE. Mindestens 15 px am Bildschirm in 1440 × 900 und 390 × 844.
 export const FRONT = {
-  d: { eN: .2, eS: .13, eA: .13, breite: 3.4, zeilenMax: 4, lh: 1.55, gapN: .3, gap: .14, mT: .18, strich: { w: .5, h: .02 }, eW: .58, wandBreite: 19, wandZeilen: 3, lhW: 1.25, eE: .34, gapE: .36 },
+  d: { eN: .2, eS: .13, eA: .13, breite: 3.4, zeilenMax: 4, lh: 1.55, gapN: .3, gap: .14, mT: .18, strich: { w: .5, h: .02 }, eW: .6, wandBreite: 20.5, wandZeilen: 3, lhW: 1.25, eE: .38, gapE: .36 },
   n: { eN: .23, eS: .17, eA: .17, breite: 2.75, zeilenMax: 6, lh: 1.55, gapN: .3, gap: .14, mT: .18, strich: { w: .5, h: .024 }, eW: .44, wandBreite: 6.0, wandZeilen: 7, lhW: 1.25, eE: .31, gapE: .3 }
 };
 // Höhe eines Drucks mit z Zeilen (kern.js, printTex: Rand .1 em oben und unten, Zeilenabstand lh, letzte Zeile 1,18 em)
@@ -38,7 +38,7 @@ export const EREIGNIS = {
 // ---------- Maße je Format ----------
 export function masse(f) {
   const N = f === "n", SC = N ? .82 : 1, F = FRONT[f];
-  const PITCH = N ? 5.4 : 6.8, cxs = [-PITCH, 0, PITCH], WL = 3 * PITCH + .9, X0 = -WL / 2;
+  const PITCH = N ? 5.4 : 7.4, cxs = [-PITCH, 0, PITCH], WL = 3 * PITCH + .9, X0 = -WL / 2;      // Breitbild 7,4: auch in 16:9 (1920 × 1080, 1366 × 768) ragt am Halt eines Geräts kein Nachbar ins Bild
   const ZW = -2.0, DS = N ? 1.2 : 1.3, ZF = ZW + DS, HF = N ? 3.0 : 2.1;
   const geraete = ["monitor", "laptop", "handy"].map((g, i) => {
     const sp = SPEC[g], k = SC * GROESSE[f][g], s = {};
@@ -54,8 +54,9 @@ export function masse(f) {
   const hW = druckH(F.eW, F.wandZeilen, F.lhW), hE = druckH(F.eE, 1, 1.3), wx = F.wandBreite / 2;
   const unter = Math.max(HF, ...geraete.filter(g => g.x1 > -wx && g.x0 < wx).map(g => g.top));
   const wandY0 = unter + .3, wandY1 = wandY0 + hW, kopfY0 = wandY1 + F.gapE, kopfY1 = kopfY0 + hE, HW = kopfY1 + .42;
-  // Weg des Punktes am Boden (y c0): Spur vor der Front (zL), Kehre (zA), Halt 1 vor der Mitte (z1); links und rechts der Wand (xL, xR)
-  const c0 = .035, zL = ZF + .35, zA = zL + 1.0, z1 = zA + .75, xL = X0 + .5, xR = -X0 + .6;
+  // Weg des Punktes am Boden (y c0): Spur vor der Front (zL), Kehre (zA) weit vor der Wand, damit Anfahrt und Kehre an den Geräte-Halten unter dem Bildrand liegen (die Linie läuft dort sonst
+  // durch Bildmitte, Knöpfe und Fußzeile); Halt „wand“ kurz vor der Kehre (z1); links und rechts der Wand (xL, xR)
+  const c0 = .035, zL = ZF + .35, zA = zL + 4.2, z1 = zA + .6, xL = X0 + .5, xR = -X0 + .6;
   return { N, SC, PITCH, cxs, WL, X0, ZW, DS, ZF, HF, HW, geraete, hW, hE, wandY0, wandY1, kopfY0, kopfY1, wx, c0, zL, zA, z1, xL, xR, F };
 }
 
