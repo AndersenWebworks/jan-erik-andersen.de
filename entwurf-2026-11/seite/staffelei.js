@@ -285,14 +285,14 @@ export default function* (K, o = {}) {
     const pr = K.print(B.lines, B.e, on, { ...typo(B.art, { lh: B.lh, track: B.track }), grp, fade: D(.02) });
     const uL = B.align === "r" ? B.u - pr.t.tw * B.e : B.u;
     K.onPanel(nd, pr, uL + pr.w / 2 - pr.t.padX * B.e, B.b1 - (pr.t.padY + .94) * B.e + pr.h / 2, 1, [0, -1], LIFT);
-    pr.B = B; raumtext(K, pr, { halte: [halt] }); return pr;
+    pr.B = B; rtListe.push([pr, halt]); return pr;
   };
   const bild = (nd, b, on) => {
     const PXU = 520, fr2 = K.decal(Math.round(b.w * PXU), Math.round(b.h * PXU), (x, W, H) => drawWork(x, W, H, BMP[b.id], b.zeichen), b.w, b.h, on, D(.02));
     K.onPanel(nd, fr2, b.u + b.w / 2, b.v + b.h / 2, 1, [0, -1], LIFT * .5);
     return fr2;
   };
-  const sheets = {}, prints = {};
+  const sheets = {}, prints = {}, rtListe = [];
   const centerOf = prs => { const cs = prs.filter(p => p.B).map(p => [p.B.u, p.B.b1]); return cs.reduce((a, c) => [a[0] + c[0] / cs.length, a[1] + c[1] / cs.length], [0, 0]); };
   for (const k of ORDER) {
     const t = TF[k], C = sheetOf(ORDER.indexOf(k), t.x0, t.w, t.h), on = T(AUF[k]);
@@ -343,6 +343,11 @@ export default function* (K, o = {}) {
     F.sketch(C, hatch.map(seg), T(.383), D(.01), { a: .32, dy: .0009, fade: skFade });
     yield "skizze";
   }
+  // raumtext erst aus dem ersten gezeichneten Bild heraus anmelden (K.post läuft nach dem Zeichnen): beim Direkteinstieg (#s=gestaltung) wird die Szene gebaut und animiert, bevor kern.js
+  // fxMode initialisiert hat, und raumtext liest K.fx() schon beim Anlegen (sonst ReferenceError „Cannot access 'fxMode' before initialization“, die Seite wird nie bereit).
+  // Schlägt das Anlegen noch fehl, kommt der Rest im nächsten Bild dran. Kernwunsch: raumtext die Farbe erst beim ersten Bild rechnen lassen.
+  let rtI = 0;
+  K.post(() => { while (rtI < rtListe.length) { const [pr, h] = rtListe[rtI]; try { raumtext(K, pr, { halte: [h] }); } catch (e) { return; } rtI++; } });
   // Drucke einer Tafel gehen, wenn sie wegklappt (die Rückseite zeigt nach vorn; die Textur bliebe sonst beim Zurückblättern einen Moment stehen)
   for (const k of ["deck", "novum", "audi"]) for (const pr of prints[k]) pr.off = T(FL[k] + FD * .35);
 
