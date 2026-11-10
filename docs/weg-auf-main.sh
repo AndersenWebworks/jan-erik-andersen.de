@@ -8,7 +8,7 @@ set -euo pipefail
 HAUPT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 WT="${WT:-C:/Andersen/Webworks/GitHub/Webworks/jea-veroeffentlichung}"
 SEITE="$HAUPT/entwurf-2026-11/seite"
-STAND="2026-10-24"
+STAND="2026-11-10"
 SITE="https://jan-erik-andersen.de"
 MANIFEST_DIR="$HAUPT/tmp/weg-auf-main"
 MANIFEST="$MANIFEST_DIR/kopiert.txt"
@@ -30,9 +30,9 @@ WTW="$(cd "$WT" && pwd -W)"; HAUPTW="$(cd "$HAUPT" && pwd -W)"; SEITEW="$(cd "$S
 # bilder/vorschau.jpg: Vorschaubild 1200 × 630 für Open Graph / Twitter-Card (aus dem Startbild).
 # Nicht ausgeliefert: _pruefung/, *.md (DREHBUCH, Notizen), übrige bilder/*.jpg (nur Quellbilder der eingebetteten Daten), OFL-Lizenztexte werden mitgegeben.
 ( cd "$SEITE"
-  ls index.html *.js kamera/*.js apple-touch-icon.png favicon.svg favicon-16.png favicon-32.png
-  ls bilder/*.js bilder/vorschau.jpg bilder/portrait.webp
-  ls fonts/*.woff2 fonts/*.ttf fonts/schriften.js fonts/OFL-*.txt
+  ls index.html *.js kamera/*.js haltepunkte/*.js inhalt/*.js apple-touch-icon.png favicon.svg favicon-16.png favicon-32.png
+  ls bilder/*.js bilder/vorschau.jpg bilder/portrait.webp bilder/neuewebsite-*.jpg
+  ls fonts/*.woff2 fonts/*.woff fonts/*.ttf fonts/*.js fonts/OFL-*.txt
   find vendor -type f
 ) > "$MANIFEST.neu"
 sort -u "$MANIFEST.neu" -o "$MANIFEST.neu"
@@ -201,7 +201,7 @@ class P(HTMLParser):
 
 p = P(); p.feed(haupt)
 # Kontaktwege: a-Texte einzeln
-kw = re.findall(r'<a href="([^"]*)">([^<]*)</a>', km.group(0))
+kw = re.findall(r'<a href="([^"]*)"[^>]*>([^<]*)</a>', km.group(0))
 if len(kw) < 3: sys.exit("FEHLER: Kontaktwege unvollständig")
 
 def md_li(t):
