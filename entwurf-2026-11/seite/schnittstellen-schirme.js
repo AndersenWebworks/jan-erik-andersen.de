@@ -1,11 +1,9 @@
-// Flächen der Szene „schnittstellen“ für bildschirm.js (Elementlisten in Entwurfs-px, y nach unten): die vier Falzseiten des Leporellos, der Website-Bildschirm, das Portal „Sales Center“
-// und die Login-Tafel. Texte stehen in inhalt/schnittstellen.js, hier nur Layout. Am Halt liegt jede Fläche als scharfes HTML über dem Modell, unterwegs als Textur (bildschirm.js).
+// Flächen der Szene „schnittstellen“: der Satz der vier Falzseiten des Leporellos (Drucke im Typosystem, seit 10.11.2026), dazu für bildschirm.js (Elementlisten in Entwurfs-px, y nach unten)
+// der Website-Bildschirm, das Portal „Sales Center“ und die Login-Tafel. Texte stehen in inhalt/schnittstellen.js, hier nur Layout. Am Halt liegt jede Fläche als scharfes HTML über dem Modell, unterwegs als Textur (bildschirm.js).
 //
-// Maßstab: 100 Entwurfs-px je Welteinheit auf den Falzseiten (Seite LW 4,4 breit). `sk` = gemessene Bild-px je Entwurfs-px am eigenen Halt (werkzeug/haltepunkte-pruefen.mjs bzw.
-// tmp/schnittstellen/halte-mess.mjs), daraus die Schriftgrößen (Soll im Bild mindestens 15 px, hochkant 15,5 px) und die Trefferfläche des Links (mindestens 44 px im Bild).
 // Website, Portal und Login-Tafel zeigen eine Desktopseite als Bild ohne Kleinschrift (Balken, Flächen, Symbole): neben der Falzseite stehen sie im Bild zu klein für lesbare Schrift
 // (Portal am Halt 3 rund 0,4 Bild-px je Entwurfs-px). Lesbar ist nur, was mindestens 15 px groß ankommt: der Titel „Sales Center“ im Breitbild.
-import { umbrechen, breite } from "./bildschirm.js";
+import { breite } from "./bildschirm.js";
 import { SEITEN, PORTAL as PT } from "./inhalt/schnittstellen.js";
 import { befund } from "./inhalt/befund.js";
 
@@ -13,35 +11,38 @@ const TEXT = "#303033", GRAU = "#66666a", ROT = "#d40235", WEISS = "#ffffff";
 const ink = a => `rgba(48,48,51,${a})`;
 const tx = (x, y, z, wt, c, s, o = {}) => ({ t: "x", x, y, z, wt, c, s, ff: "inter", tr: 0, al: "l", ...o });
 
-// ---------- Falzseiten ----------
-// W × H: Entwurfsfläche einer Seite (Weltmaß LW × LH der Seite in schnittstellen.js mal 100). fs: Schriftgröße des Satzes je Seite, fk: Kopfzeile, lh: Zeilenabstand, mx/my: Ränder.
-// Gemessene Schrift im Bild (09.11.2026, tmp/schnittstellen/halte-mess.mjs): siehe sk je Seite unten.
-export const SEITE = {
-  d: { W: 440, H: 272, mx: 30, my: 28, lh: 1.3, fs: [20, 24, 20, 22], fk: 17, linkZ: 22, linkH: 100, sk: .48 },
-  n: { W: 440, H: 330, mx: 28, my: 30, lh: 1.3, fs: [27, 30, 25, 27], fk: 22, linkZ: 27, linkH: 80, sk: .6 }
+// ---------- Falzseiten: Drucke im Typosystem (raumtext.js), nicht mehr Bildschirme ----------
+// Die Seiten tragen echten Druck (K.print mit typo()), am eigenen Halt liegt das scharfe HTML von raumtext.js darüber. Hier steht nur der Satz: Umbruch nach der Breite der Seite,
+// Schriftgröße e in Welteinheiten je Seite und Format (1 em am Halt mindestens 15 px am Bildschirm, gemessen mit haltepunkte-pruefen.mjs bzw. raumtext px), Ränder mx/my.
+// Seite 1 und 2 (Leistungssätze) in Georgia (typo „titel“), Seite 3 und 4 (Beleg WBG) in Inter (typo „text“) mit grauer Kopf- bzw. Belegzeile (typo „eyebrow“).
+export const SEITE = { d: { W: 440, H: 272 }, n: { W: 440, H: 330 } };                 // Weltmaß der Seiten mal 100 (schnittstellen.js: LW 4,4, LH 2,72 bzw. 3,3)
+export const SATZ = {
+  d: { mx: .36, my: .34, e: [.215, .215, .178, .178], ek: .14, gap: .07, lh: 1.5 },
+  n: { mx: .2, my: .24, e: [.29, .29, .22, .22], ek: .21, gap: .07, lh: 1.4 }
 };
-export function seiteLayout(k, z, fmt) {
-  const S = SEITE[fmt], P = SEITEN[k], out = [], b = S.W - 2 * S.mx, fs = S.fs[k];
-  let y = S.my;
-  if (P.kopf) {
-    y += Math.round(S.fk * .76);
-    out.push(tx(S.mx, y, S.fk, 600, GRAU, P.kopf, { tr: .06 }));
-    if (breite(P.kopf, S.fk, 600, "inter", .06) > b + .5) befund(`Seite ${k + 1} (${fmt})`, `Kopfzeile „${P.kopf}“ breiter als die Seite`);
-    y += Math.round(S.fk * .9);
-  }
-  const zeilen = umbrechen(P.text, fs, 450, "inter", b);
-  zeilen.forEach((s, i) => out.push(tx(S.mx, y + Math.round(fs * .76) + Math.round(i * fs * S.lh), fs, 450, TEXT, s)));
-  y += Math.round(fs * .76) + Math.round((zeilen.length - 1) * fs * S.lh) + Math.round(fs * .3);
-  if (P.link) {
-    const o = Math.max(0, Math.min(1, z.link || 0)), tw = breite(P.link.text, S.linkZ, 600, "inter"), y0 = y + Math.round(fs * .5), h = S.linkH;
-    // Link: rote Schrift mit Unterstrich, Trefferfläche über die ganze Zeile (Soll mindestens 44 px im Bild)
-    out.push(tx(S.mx, y0 + Math.round(h / 2 + S.linkZ * .36), S.linkZ, 600, ROT, P.link.text, { o }));
-    out.push({ t: "r", x: S.mx, y: y0 + Math.round(h / 2 + S.linkZ * .36) + 5, w: tw, h: 2, f: ROT, o });
-    out.push({ t: "a", x: S.mx - 10, y: y0, w: tw + 20, h, href: P.link.href, scene: P.link.ziel, label: P.link.text, o });
-    y = y0 + h;
-  }
-  if (y > S.H - S.my * .5 + .5) befund(`Seite ${k + 1} (${fmt})`, `Satz und Link ${y.toFixed(0)} px hoch, die Seite ${S.H} px (bei ${zeilen.length} Zeilen zu ${fs} px)`);
-  return out;
+const ART = ["titel", "titel", "text", "text"];
+const mess = typeof document !== "undefined" ? document.createElement("canvas").getContext("2d") : null;
+// Breite einer Zeile in em wie printTex im Kern (Laufweite je Zeichen, erste Zeile mit Eyebrow-Punkt 1,17 em Einzug)
+function emBreite(s, o) { mess.font = `${o.wt} 100px ${o.fam}`; mess.letterSpacing = ((o.track || 0) * 100) + "px"; return mess.measureText(o.caps ? s.toLocaleUpperCase("de-DE") : s).width / 100; }
+// Eyebrow-Zeilen brechen nur an „ · “ (Kopf „WBG Pooling · 2023 bis 2025“ hochkant: Name und Zeitraum je eine Zeile), Fließtext an Leerzeichen
+function umbruch(text, o, maxEm) {
+  const sep = o.punkt ? " · " : " ", w = text.split(o.punkt ? " · " : /\s+/), out = []; let z = "";
+  for (const x of w) { const t = z ? z + sep + x : x; if (!z || emBreite(t, o) + (o.punkt && !out.length ? 1.17 : 0) <= maxEm) z = t; else { out.push(z); z = x; } }
+  if (z) out.push(z); return out;
+}
+// Höhe eines Drucks in em wie printTex: padY .1 oben und unten, 1,18 em für die letzte Zeile, dazwischen lh je Zeile
+export const druckHoehe = (n, lh) => .2 + (n - 1) * lh + 1.18;
+// Satz der Seite k: Blöcke von oben nach unten { art, zeilen, e }; befund, wenn er nicht in die Seite passt
+export function seiteSatz(k, fmt, typo, typoZeilen) {
+  const P = SEITEN[k], S = SATZ[fmt], LW = SEITE[fmt].W / 100, LH = SEITE[fmt].H / 100, b = LW - 2 * S.mx, bl = [];
+  const block = (art, text, e) => { const o = typo(art, art === "text" ? { lh: S.lh } : {}), zeilen = typoZeilen(art, umbruch(text, o, b / e - .32)); bl.push({ art, o, zeilen, e, h: druckHoehe(zeilen.length, o.lh) * e }); };
+  if (P.kopf) block("eyebrow", P.kopf, S.ek);
+  block(ART[k], P.text, S.e[k]);
+  if (P.beleg) block("eyebrow", P.beleg, S.ek);
+  const hoch = bl.reduce((a, q) => a + q.h, 0) + S.gap * (bl.length - 1);
+  if (hoch > LH - 2 * S.my + 1e-6) befund(`Seite ${k + 1} (${fmt})`, `Satz ${hoch.toFixed(2)} hoch, Platz ${(LH - 2 * S.my).toFixed(2)} (${bl.map(q => q.zeilen.length + " Zeilen").join(", ")})`);
+  for (const q of bl) for (const [i, z] of q.zeilen.entries()) { const o = q.o; if ((emBreite(z, o) + .32 + (o.punkt && !i ? 1.17 : 0)) * q.e > b + 1e-6) befund(`Seite ${k + 1} (${fmt})`, `Zeile „${z}“ breiter als die Seite`); }
+  return { bloecke: bl, hoch, mx: S.mx, my: S.my, gap: S.gap };
 }
 
 // ---------- Website-Bildschirm (Halt 1): Kopfzeile, Überschrift, Text, Knopf, Bild, drei Karten; keine Schrift ----------
