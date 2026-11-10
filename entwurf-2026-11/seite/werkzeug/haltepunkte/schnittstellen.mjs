@@ -37,15 +37,16 @@ const box = (x0, x1, y1, z0, f) => [[x0, 0, z0], [x1, Math.max(y1, LH[f] + .02),
 const M = {
   d: {
     geraete: box(-5.85, 8.9, 3.45, -1.6, "d"),
-    erp: box(5.6, SEITE(1)[1] + .1, 2.1, -1.6, "d"),
+    erp: box(5.3, SEITE(1)[1] + .1, 2.1, -1.6, "d"),
     wbg: box(10.0, 16.2, 3.45, -2.5, "d"),
     login: box(SEITE(3)[0] - 1.2, 18.95, 3.45, -2.7, "d")
   },
   n: {
-    geraete: box(SEITE(0)[0], SEITE(0)[1], 3.32, 5.5, "n"),
-    erp: box(SEITE(1)[0], SEITE(1)[1], 3.32, 5.5, "n"),
-    wbg: box(SEITE(2)[0], SEITE(2)[1], 3.32, 5.5, "n"),
-    login: box(SEITE(3)[0], SEITE(3)[1], 3.32, 5.5, "n")
+    // hochkant vorläufig (Handy bekommt eine eigene Runde, Erik 10.11.2026): nur die eigene Seite, lauffähig und ohne Befund gehalten, keine Feinarbeit
+    geraete: box(SEITE(0)[0], SEITE(0)[1], 3.2, 4.5, "n"),
+    erp: box(SEITE(1)[0], SEITE(1)[1], 3.2, 4.5, "n"),
+    wbg: box(SEITE(2)[0], SEITE(2)[1], 3.2, 4.5, "n"),
+    login: box(SEITE(3)[0], SEITE(3)[1], 3.2, 4.5, "n")
   }
 };
 // azOff: Drehung der Kamera aus der Frontalen (Grad, positiv nach rechts vorn); hochkant am Halt 1 so, dass der Website-Bildschirm mit dem steckenden Punkt links über der Seite im Bild steht
@@ -55,7 +56,7 @@ const halt = (f, k, name, t, punkt, b, ereignis, mo, r) => ({ name, t, punkt, b,
 const RD = { geraete: { anteil: .8, el: 26, maxBreite: .86 }, erp: { anteil: .8, el: 31, maxBreite: .86 }, wbg: { anteil: .84, el: 29, maxBreite: .86 }, login: { anteil: .78, el: 25, maxBreite: .86 } };
 // Hochkant: azOff je Halt so, dass die Bildkante hinter der Seite in die Lücke zwischen den Geräten fällt (kein angeschnittenes Schild) und Monitor (Halt 1), Zwischenstück (2), Drehteller (3),
 // Tafel (4) ganz im Bild stehen; Halt 1 mit kleinerem Bildanteil, damit der Website-Bildschirm mit dem Punkt links über der Seite Platz hat (Satz dort e .27, 16 px).
-const RN = { geraete: { anteil: .9, el: 32, maxBreite: .72, azOff: 12 }, erp: { anteil: .9, el: 33, maxBreite: .9, azOff: 5 }, wbg: { anteil: .9, el: 33, maxBreite: .9, azOff: -14 }, login: { anteil: .9, el: 30, maxBreite: .9, azOff: 10 } };
+const RN = { geraete: { anteil: .9, el: 34, maxBreite: .72, azOff: 12 }, erp: { anteil: .9, el: 36, maxBreite: .9, azOff: 8 }, wbg: { anteil: .9, el: 36, maxBreite: .9, azOff: -12 }, login: { anteil: .9, el: 34, maxBreite: .9, azOff: 4 } };
 const stops = f => {
   const R = f === "d" ? RD : RN;
   return [

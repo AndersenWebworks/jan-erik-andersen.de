@@ -60,7 +60,9 @@ export default function* (K) {          // Generator: an den schweren Teilen (bi
   const DEG = PI / 180, LW = 4.4, hh = 16 * DEG, gam = PI - 2 * hh, A0 = [2.0, 7.1];
   const LH = SEITE[fmt].H / 100;                                // Höhe der Falzseiten (Entwurf 100 px je Einheit, schnittstellen-schirme.js)
   const STEP = LW * Math.cos(hh);                                // Fußabstand zweier Seiten in x
-  const M1X = -4.0, DW = 2.7, DH = 1.5, DD = 1.5, DEVX = [-.8, 2.6, 6.0];           // Geräte 2,7 breit (vorher 2,4): das Schild „Warenwirtschaft“ braucht die Breite für 15 px am Halt (10.11.2026)
+  // Geräte 2,8 breit (vorher 2,4): das Schild „Warenwirtschaft“ braucht die Breite für 15 px am Halt; enger gesetzt, damit die Warenwirtschaft hochkant hinter Seite 2 und 3 ganz bzw. gar nicht im Bild steht.
+  // Website-Bildschirm hochkant näher an der Platte, damit er am Halt 1 links über Seite 1 ins Bild passt (10.11.2026)
+  const M1X = N ? -2.8 : -4.0, DW = 2.8, DH = 1.5, DD = 1.5, DEVX = [-.9, 2.3, 5.6];
   const SOCK = [.26, .74];                                       // erste Buchse (Kabel vom Bildschirm), zweite Buchse (WBG) als Anteil der Breite
   const SWM = N ? 2.8 : 3.6, TR = N ? 2.0 : 2.3, LBW = 2.4, LBH = 2.5;             // Drehteller hochkant kleiner und Tafel näher (unten): beides muss hochkant neben der eigenen Falzseite ins Bild
   const BZF = 3.3, BZB = -3.0, BH = .5;
@@ -156,7 +158,7 @@ export default function* (K) {          // Generator: an den schweren Teilen (bi
   F.part("geraete", TT.dev.line[0], TT.dev.line[1]);
   // Namensschild im Typosystem (Eyebrow: Mono-Versalien mit rotem Punkt), alle drei in derselben Größe, so groß, wie das längste auf die Front passt; am Halt scharf als HTML (raumtext.js)
   // Ohne roten Punkt (Rot nur für den Weg und echte Akzente; art „schild“, damit das HTML keinen Eyebrow-Punkt bekommt), Größe so, dass das längste Schild in die Front passt (Breitbild rund 16 px)
-  const SCH = typo("eyebrow", { col: "#5E5D57", punkt: null, art: "schild" }), schildE = Math.min(N ? .26 : .26, ...Object.values(GERAETE).map(t => (DW - .3) / K.measure(typoZeilen("eyebrow", [t]), SCH).w));
+  const SCH = typo("eyebrow", { col: "#5E5D57", punkt: null, art: "schild", track: .03 }), schildE = Math.min(.28, ...Object.values(GERAETE).map(t => (DW - .3) / K.measure(typoZeilen("eyebrow", [t]), SCH).w));
   function device(i, label, socks) {
     const x0 = DEVX[i], tFr = TT.dev.fr[i], tDk = TT.dev.dk[i], tFront = tFr + TT.dev.dur;
     const dk = tDk + TT.dev.durD - tFr, bx = K.box(BOARD_T, x0, x0 + DW, 0, -DD, DH, tFr, dk, { col: DEV, roof: DECK, over: .05, walls: i === 0 ? "fbr" : "fblr" });
@@ -302,7 +304,10 @@ export default function* (K) {          // Generator: an den schweren Teilen (bi
   const lp = (u, v) => [A0[0] + d0[0] * u + eb[0] * v, A0[1] + d0[1] * u + eb[1] * v];
   const PG = ["#f6f8fe", "#ebedf3", "#f6f8fe", "#ebedf3"].map(c3);
   F.part("leporello", TT.lp.line[0], TT.lp.line[1], { lift: .014 });
-  const p0 = K.panel(R, lp(0, 0), lp(LW, 0), eb, TT.lp.p0[0], TT.lp.p0[1], Q, { over: .05, lv: 1 });
+  // LEAN: Neigung des Leporellos nach hinten (0 = senkrecht). Hochkant war 18° angedacht (hohe Kamera, Seite sonst als Trapez und Oberkante verdeckt die Platte), ist aber nicht geprüft;
+  // die Handy-Fassung bekommt eine eigene Runde (Erik, 10.11.2026), darum vorerst beide Formate senkrecht.
+  const LEAN = 0;
+  const p0 = K.panel(R, lp(0, 0), lp(LW, 0), eb, TT.lp.p0[0], TT.lp.p0[1], Q + LEAN, { over: .05, lv: 1 });
   K.rect(p0, 0, 0, LW, LH, PG[0], .5);
   const pg = [p0], rect = [[0, 0], [LW, 0], [LW, LH], [0, LH]].map(q => p0.uv(q[0], q[1]));
   for (let k = 1; k < 4; k++) {
@@ -362,8 +367,9 @@ export default function* (K) {          // Generator: an den schweren Teilen (bi
     const A = [w(inn[0], c0, inn[1], { name: "eingang" }), w(inn[0], c0, ZF1, { r: .5 }), w(M1X - FW / 2, c0, ZF1, { name: "m1_in", aus: true }), w(M1X + FW / 2, c0, ZF1, { name: "m1_aus", an: true })];
     // 2. zu Halt 2: rechts aus dem Fuß, am Boden vor den Kabeln nach rechts, vor dem Brett nach vorn, an der linken Brettseite hinauf und auf dem Brett vor den Geräten entlang (unter den Kabeln hindurch)
     //    bis vor die runde Buchse der Warenwirtschaft: dort endet die Linie wie ein Stecker; danach kehrt sie in einem Bogen um (Zierfigur, nur in der Fahrt)
-    const xg = BX0 - .45;
-    const Bw = [w(xg, c0, ZF1, { r: .5 }), w(xg, c0, LZ0, { r: .2 }), w(BX0 - c0, c0, LZ0, { r: RH }), w(BX0 - c0, yB, LZ0, { r: RK }),
+    // hochkant steht der Website-Bildschirm näher an der Platte (M1X −2,8): zwischen Fuß und Plattenkante bleibt nur ein kurzes Stück, darum dort ein kleiner Bogen
+    const xg = BX0 - .45, rg = N ? .2 : .5;
+    const Bw = [w(xg, c0, ZF1, { r: rg }), w(xg, c0, LZ0, { r: .2 }), w(BX0 - c0, c0, LZ0, { r: RH }), w(BX0 - c0, yB, LZ0, { r: RK }),
       w(XE, yB, LZ0, { r: .3 }), w(XE, yB, 1.0, { name: "erp" }), w(XE, yB, .45, { r: .2 }), w(XU, yB, .45, { r: .2 }), w(XU, yB, LZ0, { r: .3 })];
     // 3. zu Halt 3: weiter vor den Geräten entlang, links am Drehteller vorbei nach hinten, hinter ihm nach rechts in den Fuß des Portal-Bildschirms
     const C = [w(XP, yB, LZ0, { r: .3 }), w(XP, yB, ZB2, { r: .3 }), w(M2X - FW / 2, yB, ZB2, { name: "m2_in", aus: true }), w(M2X + FW / 2, yB, ZB2, { name: "m2_aus", an: true })];
