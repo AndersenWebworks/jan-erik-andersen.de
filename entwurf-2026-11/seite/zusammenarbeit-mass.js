@@ -15,7 +15,7 @@ function format(m) {
   const CW = n ? 2.5 : 2.35, CH = hoehe(NK, LH_TEXT, E) + .26;
   const PO = .28, HP = Math.max(1.3, CH + .16), LI = hoehe(TEXTE.band.balken[m].length, LH_TITEL, EB) + .26;
   const FO = n ? CW / 2 + PO + .2 : 1.75, XG = 0;
-  const AX = XG - FO - CW / 2 - .15, XE = n ? XG : XG + FO + .3 + CW / 2;
+  const AX = XG - FO - CW / 2 - (n ? .75 : .15), XE = n ? XG : XG + FO + .3 + CW / 2;   // hochkant Arm .6 weiter links: sein Sockel ragte am Halt band angeschnitten in den linken Bildrand
   const BX0 = AX - CW / 2 - .2, BX1 = n ? XG + FO + .6 : XE + CW / 2 + .3;
   // Arm: Sockel hinter dem Band, zwei Glieder, Gabel hält die Karte über dem Band (wie abschluss.js)
   const BWd = .9, BHt = .45, GW = .3, L1 = 1.5, L2 = 2.4, TH1 = 1.1, TH2 = -.15, YK = .15, FNL = .45;
