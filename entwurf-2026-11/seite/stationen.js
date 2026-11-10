@@ -98,7 +98,7 @@ const SZENEN = {
   // szene:neuewebsite Anfang
   // Neue Website (Haltepunkte, werkzeug/haltepunkte/neuewebsite.mjs): len ist die einzige Quelle der Szenenlänge, kein Faden und keine Stationen (der Tron-Weg überspringt sie).
   // Eingang vorn in der Mitte (door[0] 0: der Punkt kommt in −z auf die Mitte der Wand zu, Halt „wand“), Ausgang hinten rechts neben dem rechten Ende der Wand
-  neuewebsite: { len: { d: 600, n: 600 }, R: 12.5, door: [0, 9] },
+  neuewebsite: { len: { d: 640, n: 640 }, R: 12.5, door: [0, 9] },
   // szene:neuewebsite Ende
 
   // szene:migration Anfang
