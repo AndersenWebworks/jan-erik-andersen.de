@@ -318,6 +318,11 @@ export function seite(renderer, SEQ, opt = {}) {
   const FORCE = fq.get("w") && fq.get("h") ? { w: +fq.get("w"), h: +fq.get("h") } : null;
   const VW = () => FORCE ? FORCE.w : innerWidth, VH = () => FORCE ? Math.min(FORCE.h, innerHeight) : innerHeight;
   let aspect = VW() / VH(), narrow = aspect < 1;
+  // Stufe der Nachbearbeitung und Gerätegüte stehen vor dem Szenenbau: schon die Eröffnung (raumtext.js) fragt über api.fx() danach (Direkteinstieg #s=…)
+  const weakGpu = (() => { try { const gl = renderer.getContext(), e = gl.getExtension("WEBGL_debug_renderer_info"); return !!e && /swiftshader|llvmpipe|software|microsoft basic/i.test(String(gl.getParameter(e.UNMASKED_RENDERER_WEBGL))); } catch (e) { return false; } })();
+  // Kantenglättung (MSAA) je Gerät: Desktop 4, hochkant/Handy 2, schwache Grafik 0; Hash msaa=0|2|4 erzwingt (Prüfung, Vorher/Nachher)
+  const msaa = () => { const q = fq.get("msaa"); if (q !== null && q !== "" && isFinite(+q)) return +q; return weakGpu ? 0 : narrow || aspect < 1 ? 2 : 4; };
+  const fxMode = () => { const q = fq.get("fx"); if (q === "aus" || q === "leicht" || q === "voll") return q; return narrow || aspect < 1 || weakGpu ? "leicht" : "voll"; };
   const fovOf = () => narrow ? 44 : 32;                              // Sichtfeld überall gleich (kein Zoom über die Brennweite)
 
   // ---------- Szenen ----------
@@ -3625,11 +3630,21 @@ export function seite(renderer, SEQ, opt = {}) {
 
   // Zeichnen mit Nachbearbeitung (FX): Stufe voll am Desktop, leicht (nur Tonemapping + SMAA) hochkant/Handy und bei Software-Rendering, aus per Hash fx=aus.
   // Gelingt der Aufbau nicht, wird ohne Nachbearbeitung gezeichnet (wie bisher).
-  const weakGpu = (() => { try { const gl = renderer.getContext(), e = gl.getExtension("WEBGL_debug_renderer_info"); return !!e && /swiftshader|llvmpipe|software|microsoft basic/i.test(String(gl.getParameter(e.UNMASKED_RENDERER_WEBGL))); } catch (e) { return false; } })();
-  // Kantenglättung (MSAA) je Gerät: Desktop 4, hochkant/Handy 2, schwache Grafik 0; Hash msaa=0|2|4 erzwingt (Prüfung, Vorher/Nachher)
-  const msaa = () => { const q = fq.get("msaa"); if (q !== null && q !== "" && isFinite(+q)) return +q; return weakGpu ? 0 : narrow || aspect < 1 ? 2 : 4; };
-  const fxMode = () => { const q = fq.get("fx"); if (q === "aus" || q === "leicht" || q === "voll") return q; return narrow || aspect < 1 || weakGpu ? "leicht" : "voll"; };
-  function drawScene() {
+  // Randfarbe: misst alle 250 ms am fertigen Bild fünf Pixel knapp über dem unteren Rand (Median je Kanal; die rote Linie fällt als Ausreißer heraus) und setzt --rand für den
+  // ruhigen Verlauf (.rand in index.html). readPixels direkt nach dem Zeichnen, solange das Standardbild noch gültig ist; schlägt es fehl, bleibt die letzte Farbe stehen.
+  const randEl = document.getElementById("rand"), randPx = new Uint8Array(4); let randT = 0, randC = "";
+  function randMessen() {
+    const t = performance.now(); if (!randEl || t - randT < 250) return; randT = t;
+    try {
+      const gl = renderer.getContext(), w = gl.drawingBufferWidth, y = Math.max(1, Math.round(56 * renderer.getPixelRatio())), ch = [[], [], []];
+      for (const f of [.07, .25, .5, .75, .93]) { gl.readPixels(Math.round(w * f), y, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, randPx); for (let k = 0; k < 3; k++) ch[k].push(randPx[k]); }
+      const c = ch.map(a => a.sort((p, q) => p - q)[2]), v = `rgb(${c[0]}, ${c[1]}, ${c[2]})`;
+      if (v !== randC) { randC = v; randEl.style.setProperty("--rand", v); }
+      randEl.classList.add("an");
+    } catch (e) { /* ohne Lesezugriff bleibt die voreingestellte Farbe */ }
+  }
+  function drawScene() { drawScene0(); randMessen(); }
+  function drawScene0() {
     const m = fxMode();
     if (m !== "aus" && !fxFailed) {
       try { if (!post) post = makePost(renderer, scene, camera, VW(), VH(), renderer.getPixelRatio(), msaa()); post.draw(m); return; }
