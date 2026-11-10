@@ -1,7 +1,7 @@
 // Szene 5 „Gestaltung“ (Umbau 10.11.2026 auf vier Halte nach TEXTE-ABNAHME-2026-11.md; Rezept werkzeug/haltepunkte/gestaltung.mjs; Umbau auf Haltepunkte 09.11.2026).
 // Eine Atelier-Staffelei steht vor einer Wand mit Fenster, draußen steht ein Baum aus Papier. Beim Eintreten liegt alles noch als Bleistiftplan auf dem Bogen, das Gerüst der Staffelei
 // steht in Haarlinien im Raum (Entwurf); in der Fahrt zum ersten Halt steht alles auf (Umsetzung, Rezept: aufbau in der Fahrt), am Halt „staffelei“ erscheinen der Leistungssatz und
-// die Bleistiftskizze des Baums auf dem Deckblatt.
+// die Bleistiftskizze des Baums auf dem Deckblatt. Der Punkt steht dort schon auf der Ablage (links), nicht am Boden: der untere Bildrand liegt im Verlauf des Fundaments.
 // Die Staffelei trägt einen Block aus vier gleich großen Tafeln, an der Kopfklemme gehalten wie ein Flipchart: Deckblatt, NOVUM, Audi, Take the Gloves Off (Reihenfolge = Werdegang:
 // Heft 2008, Ausstellung 2009, ganzes Erscheinungsbild heute). An jedem weiteren Halt klappt die oberste Tafel über die Klemme nach hinten (kurzer Rückprall, legt sich auf das Stützbein)
 // und gibt die nächste frei; zurückscrollen klappt sie wieder nach vorn (der Kern spult die Uhr rückwärts). Die Tafeln hängen 12 cm über der Ablage, damit die Unterkante beim Klappen
@@ -12,7 +12,7 @@
 // Texte: inhalt/gestaltung.js (nur dort ändern). Satz der Tafeln (Lage von Bildfläche, Tafelschrift, Satz): gestaltung-tafeln.js.
 //
 // Punkt (Tron-Weg, tron.js; def.weg): übernimmt den Punkt im Eingang der Insel (links vorn), läuft als Treppe (Zierfigur) vor die Staffelei, steht am ersten Halt links vor ihr auf dem Bogen,
-// steigt links neben der Ablage senkrecht hinauf, läuft auf der Ablage vor den Tafeln von Halt zu Halt nach rechts, steigt rechts hinunter, läuft mit einer Zacke (Zierfigur) nach rechts,
+// steigt links neben der Ablage senkrecht hinauf, steht am ersten Halt am linken Ende der Ablage (sichtbar über dem Bildrand-Verlauf des Fundaments), läuft auf der Ablage vor den Tafeln von Halt zu Halt nach rechts, steigt rechts hinunter, läuft mit einer Zacke (Zierfigur) nach rechts,
 // rechts an der Wand vorbei nach hinten zum Ausgang (Anschluss an die nächste Szene). Marken: eingang, staffelei, novum, audi, plakat, ende.
 //
 // Aufbau (aus dem Bogen geklappt, Faltplan flach in x/z; Bestand von 2026-11 übersetzt):
@@ -377,7 +377,7 @@ export default function* (K, o = {}) {
     const w = (x, y, z, q = {}) => ({ p: [x, y + 0, z], ...q });
     const zA = N ? 4.4 : 4.2, s1 = N ? -3.2 : -3.6, s2 = N ? -2.5 : -2.8, zS = zA - .9;
     const A = [w(inn[0], c0, inn[1], { name: "eingang" }), w(inn[0], c0, zA, { r: RB0 }), w(s1, c0, zA, { r: RS }), w(s1, c0, zS, { r: RS }), w(s2, c0, zS, { r: RS }), w(s2, c0, zL, { r: RS }),
-      w(xL - (N ? .18 : .42), c0, zL, { name: "staffelei" }), w(xL, c0, zL, { r: RH }), w(xL, yL, zL, { r: RK }),
+      w(xL, c0, zL, { r: RH }), w(xL, yL, zL, { r: RK }), w(xL + .3, yL, zL, { name: "staffelei" }),
       w(xSt[0], yL, zL, { name: "novum" }), w(xSt[1], yL, zL, { name: "audi" }), w(xSt[2], yL, zL, { name: "plakat" }), w(xR, yL, zL, { r: RK }), w(xR, c0, zL, { r: RH })];
     // Ausgang: Zacke (Zierfigur), dann rechts an der Wand vorbei nach hinten zum Ausgang der Insel
     const z1 = N ? 2.7 : 2.6, x1 = N ? 2.0 : 2.5, x2 = N ? 2.8 : 3.4, xW = Math.max(out[0], WX1 + .8), zJ = ZW - WT - 1.3;

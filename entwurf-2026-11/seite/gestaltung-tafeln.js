@@ -8,10 +8,11 @@
 // Aufbau einer Werktafel (novum, audi, plakat): oben links der Kicker (angabe, Versalien), darunter der Titel; Breitbild darunter links die Bildfläche (Spalte PW) und rechts der Satz,
 // hochkant darunter der Satz über die ganze Breite und unten die Bildfläche. Die Bildfläche trägt das Bild der Arbeit oder, solange es fehlt, eine typografische Tafel (staffelei.js, drawWork).
 export const MASSE = {
-  // Tafel (Breitbild quer, hochkant hoch), Rand M, Schriftgrößen je Art (so gewählt, dass im Bild jede Schrift mindestens 15 px groß ist: Breitbild rund 165 px je Einheit, hochkant rund 140),
+  // Tafel (Breitbild quer, hochkant hoch), Rand M, Schriftgrößen je Art (so gewählt, dass im Bild jede Schrift mindestens 15 px groß ist; raumtext misst am Bildschirm: Breitbild 1440 × 900 Werktafeln
+  // rund 200 px je Einheit, Deckblatt 165, hochkant rund 125; gemessen 10.11.2026),
   // Bildspalte PW (Breitbild), Mindestgrößen je Art (inhalt-pruefen), Zeilenabstände wie raumtext.js (titel 1.2, text etwas enger als 1.55: Absatz auf einer Tafel)
-  d: { SW: 3.44, SH: 2.78, M: .24, PW: 1.0, e: { titel: .24, text: .125, eyebrow: .1, satz1: .23, satz2: .135 }, min: { titel: .2, text: .115, eyebrow: .095 } },
-  n: { SW: 2.3, SH: 3.7, M: .17, PW: 0, e: { titel: .22, text: .13, eyebrow: .115, satz1: .21, satz2: .14 }, min: { titel: .19, text: .125, eyebrow: .11 } }
+  d: { SW: 3.44, SH: 2.78, M: .24, PW: 1.0, e: { titel: .24, text: .125, eyebrow: .115, satz1: .23, satz2: .135 }, min: { titel: .2, text: .115, eyebrow: .11 } },
+  n: { SW: 2.3, SH: 3.7, M: .17, PW: 0, e: { titel: .22, text: .13, eyebrow: .13, satz1: .21, satz2: .15 }, min: { titel: .19, text: .125, eyebrow: .125 } }
 };
 export const LH = { titel: 1.2, text: 1.5, eyebrow: 1.3 };
 // Laufweite je Art wie raumtext.js (TYPO): titel −.01, text 0, eyebrow .06 em

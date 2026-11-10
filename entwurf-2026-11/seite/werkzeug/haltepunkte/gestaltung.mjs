@@ -7,10 +7,12 @@
 // einem Bleistiftplan steht; das Ereignis (2,4 s) zeichnet dann Skizze und Leistungssatz. Jeder weitere Halt: die oberste Tafel klappt im Ereignis (1,4 s) nach hinten und gibt die nächste frei.
 // Motivboxen in Szenenkoordinaten (vorn = +z): Staffelei samt Tafelblock (12 cm über der Ablage), Beinen und Punkt; am ersten Halt zusätzlich Wand mit Fenster (Breitbild; hochkant zeigt die
 // Schräge von links das Fenster hinter der Staffelei). Kein Rückzug der Staffelei nach dem letzten Halt (die Linie liegt auf der Ablage; staffelei.js, Kopf).
-const STAF = { d: [[-1.82, 0, -1.0], [1.78, 4.84, 2.1]], n: [[-1.25, 0, -1.1], [1.25, 5.58, 2.1]] };
+// Werkhalte Breitbild: Box vom Fußquerholm (y 1,0) bis zur Klemme, nicht die ganze Staffelei: die Beine darunter liegen ohnehin im Verlauf am unteren Bildrand (Fundament), und die Tafel trägt den Inhalt
+// (so rund 200 px je Einheit statt 165: Satz 25 px, Kicker 19 px, Titel 48 px in 1440 × 900). Hochkant unverändert ganze Staffelei (Handy bekommt eine eigene Runde, Erik 10.11.2026).
+const STAF = { d: [[-1.82, 1.0, -1.0], [1.78, 4.84, 2.1]], n: [[-1.25, 0, -1.1], [1.25, 5.58, 2.1]] };
 const ERST = { d: [[-2.3, 0, -2.4], [5.35, 5.0, 2.1]], n: [[-1.6, 0, -1.1], [1.25, 5.58, 2.1]] };
 const fmt = m => {
-  const halt = (name, t, punkt, b, ereignis, az) => ({ name, t, punkt, b, ereignis, E: { rahmen: { box: STAF[m], anteil: m === "d" ? .87 : .9, az, el: 5, maxBreite: .89 } }, motiv: STAF[m] });
+  const halt = (name, t, punkt, b, ereignis, az) => ({ name, t, punkt, b, ereignis, E: { rahmen: { box: STAF[m], anteil: m === "d" ? .85 : .9, az, el: 5, maxBreite: .89 } }, motiv: STAF[m] });
   return {
     stops: [
       { name: "eingang", t: 0, punkt: "eingang", b: .055, ereignis: 0, E: { schiene: {} }, motiv: null },
