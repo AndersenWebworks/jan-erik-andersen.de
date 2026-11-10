@@ -5,7 +5,9 @@
 // Haltepunkte (werkzeug/haltepunkte/zusammenarbeit.mjs): eingang (Übernahme des Punktes aus dem Werdegang), band (8.1), agentur (8.2), unternehmen (8.3), team (8.4), ausgang (Übergabe an Kontakt).
 //  8.1 Fließband: Ein Arm legt die Karte aufs Band, sie fährt durch den Prüfrahmen (Satz auf dem Balken) und bekommt den roten Haken. Breitbild fährt sie ganz hindurch, hochkant hält sie im Rahmen.
 //      Das Band trägt nur noch eine Karte, ein Arm bleibt (Drehbuch, Abschnitt 3). Der Punkt steckt am Sockel des Arms ein (Stecker).
-//  8.2 bis 8.4 Tafel: Spalten Agentur, Unternehmen, Team (Namen der drei Absender der Eröffnung); bei Ankunft heften sich Spaltenkopf und Karte an. Der Punkt steht am linken Rand der Karte.
+//  8.2 bis 8.4 Tafel: Spalten Agentur, Unternehmen, Team (Namen der drei Absender der Eröffnung); die Spaltenköpfe stehen von Anfang an, bei Ankunft heftet sich die Karte an. Der Punkt steht am linken Rand der Karte.
+//      Vor jeder Spalte steht ihr Arbeitsplatz (Monitor, Platzset) genau darunter; die Kamera zeigt an der Tafel Tisch und Plätze mit (Erik, 10.11.2026).
+// Text im Typosystem (raumtext.js): Spaltenköpfe und Balken „titel“, Karten „text“; am Halt liegt echtes HTML deckungsgleich über den Drucken (scharf), unterwegs die Textur.
 // Alle Texte: inhalt/zusammenarbeit.js. Alle Maße (auch für das Rezept): zusammenarbeit-mass.js.
 // Bauzustand b: alle Bauteile stehen ab b .45 (der Punkt kommt aus dem Fluss an eine fertig aufgebaute Insel); die Ereignisse laufen in festen Fenstern von b, die Uhr der Haltepunkte treibt b nur
 // im Ereignis (kern.js, haltTimeline): eingang .5, band .6, agentur .65, unternehmen .7, team .75, ausgang .75. Rückwärts scrollen spult rückwärts (alles hängt an b).
@@ -13,6 +15,7 @@ import { dtTastatur, dtMaus, dtTasse, dtBecher, dtPflanze, dtLampe } from "./sch
 import { tronWeg } from "./tron.js";
 import { TEXTE } from "./inhalt/zusammenarbeit.js";
 import { MASS } from "./zusammenarbeit-mass.js";
+import { raumtext, typo } from "./raumtext.js";
 
 const ink = a => `rgba(48,48,51,${a})`;
 const RED = "#d40235";
@@ -68,7 +71,7 @@ function monDraw(scrFrac) {
 const ruleDraw = (x, W, H) => { x.fillStyle = "rgba(196,199,204,1)"; x.fillRect(0, 0, W, H); };
 const pinDraw = (x, W, H) => { x.fillStyle = ink(.55); x.beginPath(); x.arc(W / 2, H / 2, W * .42, 0, Math.PI * 2); x.fill(); x.fillStyle = "rgba(255,255,255,.55)"; x.beginPath(); x.arc(W * .42, H * .4, W * .12, 0, Math.PI * 2); x.fill(); };
 
-export default function (K) {
+export default function* (K) {          // Generator: zwischen Band, Tisch, Platzsets und Tafel gibt der Aufbau ab (kern.js buildG, SZENENBAU 8 Grundsatz 3: kein Schritt über rund 18 ms)
   const { F, R, V, Q, sm, mech, clamp, THREE, narrow: N } = K;
   const PI = Math.PI;
   const M = MASS[N ? "n" : "d"], A = M.band, T = M.tafel, W = M.weg, fm = N ? "n" : "d";
@@ -77,6 +80,11 @@ export default function (K) {
     ARM = c3("#d4d7dc"), ARM2 = c3("#ced1d6"), LIGHT = c3("#f3f6fb"), BOARD = c3("#e9ecf1");
   const carriers = [];
   const win = (b, b0, b1) => clamp((b - b0) / Math.max(1e-6, b1 - b0), 0, 1);
+  // HTML-Overlays (raumtext) erst beim ersten Bild anlegen, nicht beim Bau: raumtext liest beim Anlegen K.fx() für die Farbangleichung, und beim Direkteinstieg (#s=…) baut der Kern die
+  // Szenen, bevor fxMode in kern.js initialisiert ist („Cannot access 'fxMode' before initialization“, Konsole). Beim ersten Bild steht die Kamera, alles ist initialisiert. (Wunsch an den Kern)
+  const spaeter = []; let spaeterOk = false;
+  const raumtextSpaeter = (pr, cfg) => spaeter.push(() => raumtext(K, pr, cfg));
+  K.anim(() => { if (spaeterOk) return; spaeterOk = true; for (const f of spaeter) f(); spaeter.length = 0; });
 
   // Bogen: ein Streifen unter Band und Tisch (fitSheets schneidet ihn auf die Parzelle zu)
   K.sheet(A.BX0 - 4, T.OX + T.BWh + 4, A.AZ - 3, 4);
@@ -90,7 +98,7 @@ export default function (K) {
   const B0 = B_HALT.eingang, B1 = B_HALT.band;
   {
     const { ZH, BZ, ZC, FZ, BK, ZG, E, EB, CW, CH, PO, HP, LI, FO, XG, AX, XE, BX0, BX1, BWd, BHt, GW, L1, L2, TH1, TH2, YK, FNL, AZ, Y0, YHOLD } = A;
-    const TOPT = { lh: 1.22, align: "center" };
+    const TOPT = { ...typo("text"), align: "center" };
     // Papierband: flacher Streifen auf dem Bogen
     F.poly(R, [[BX0, ZH - BZ], [BX1, ZH - BZ], [BX1, ZH + BZ], [BX0, ZH + BZ]], c3("#e4e7ec"), .5, .0004);
     K.onFlat(R, K.decal(Math.round(240 * (BX1 - BX0)), Math.round(240 * 2 * BZ), bandDraw, BX1 - BX0, 2 * BZ, -1, .02), (BX0 + BX1) / 2, ZH, .001);
@@ -121,7 +129,7 @@ export default function (K) {
     K.P(fr, [[0, 0], [PO, 0], [PO, HP], [0, HP]], FRAMEC, [.5, .5, 0, .5]);
     K.P(fr, [[2 * FO - PO, 0], [2 * FO, 0], [2 * FO, HP], [2 * FO - PO, HP]], FRAMEC, [.5, .5, 0, .5]);
     K.P(fr, [[0, HP], [2 * FO, HP], [2 * FO, FHt], [0, FHt]], FRAMEC);
-    const TB = K.print(TEXTE.band.balken[fm], EB, .11, TOPT);
+    const TB = K.print(TEXTE.band.balken[fm], EB, .11, typo("titel", { align: "center" }));
     K.onPanel(fr, TB, FO, HP + LI / 2, 1);
 
     // Karte: bewegtes Papierkärtchen (Vorderseite mit dem Satz, Stütze dahinter, wie eine Tischkarte), Text und Haken laufen mit
@@ -150,15 +158,17 @@ export default function (K) {
       place(s.x, s.y);
       ck.mesh.scale.setScalar(Math.max(.001, s.kc * (1 + .3 * Math.sin(clamp(s.kc, 0, 1) * PI))));
     });
+    for (const p of [TB, pr]) raumtextSpaeter(p, { halte: ["band"] });
     carriers.push({ n: "balken", nodes: [fr], prints: [TB] }, { n: "karte", nodes: [], prints: [pr] });
   }
+  yield "band";
 
   // =====================================================================================================
   // Teamtisch und Tafel (Halte 8.2 bis 8.4)
   // =====================================================================================================
   {
-    const OX = T.OX, HT = 1.25, ZF = 1.3, ZB = -1.3, LW = .18, AP = .5, X0 = OX - T.TW, X1 = OX + T.TW;
-    const MW = 1.5, NK = .42, CHN = .26, SHT = .8, MZ = .2, MH = NK + CHN + SHT;
+    const { OX, HT, ZF, ZB, MW, MZ } = T, LW = .18, AP = .5, X0 = OX - T.TW, X1 = OX + T.TW;
+    const NK = .42, CHN = .26, SHT = .8, MH = NK + CHN + SHT;
     const down = { own: R, over: .035 };
     // Teamtisch: drei Plätze, Zarge leer (Bauzeiten aus abschluss.js, um .3 vorgezogen: alles steht, bevor der Punkt ankommt)
     F.part("tisch", .06, .05);
@@ -185,9 +195,10 @@ export default function (K) {
     }
     const monDecal = (m, on) => K.onPanel(m, K.decal(Math.round(MW * 400), Math.round((CHN + SHT) * 400), monDraw(SHT / (CHN + SHT)), MW, CHN + SHT, on, .02), MW / 2, NK + (CHN + SHT) / 2, 1);
     const matDecal = (xk, on, kb) => K.onFlat(top, K.decal(Math.round(1.9 * 400), Math.round(.9 * 400), matDraw(kb), 1.9, .9, on, .02), xk, .78);
-    const PL = [-2.5, 0, 2.5].map(v => OX + v);
+    const PL = T.colX;                          // je Spalte ein Platz genau darunter
     F.part("monitore", .07, .05);
     PL.forEach((xk, i) => { const m = monitor(xk, .17 + .008 * i); monDecal(m, .20 + .01 * i); matDecal(xk, .20 + .01 * i, i !== 1); });
+    yield "tisch";
 
     // Schreibtischdinge (Bauteile aus schreibtisch.js, helle Papiertöne, kein Text): je Platz eine andere Mischung
     const HELL = {
@@ -195,15 +206,16 @@ export default function (K) {
       becher: { side: "#cdcfd5", top: "#9fa1a6", pens: ["#f1f3f9", "#bfc1c7", "#dadde2", "#dfe2e7"] }
     };
     const [P1, P2, P3] = PL, ZM = .78;
-    dtPflanze(K, { top, cx: X0 + .45, cz: 0, t: [.20, .05], tl: [.245, .04], tag: "d1pflanze", tagL: "d1blaetter" });
+    dtPflanze(K, { top, cx: X0 + .4, cz: -.75, t: [.20, .05], tl: [.245, .04], tag: "d1pflanze", tagL: "d1blaetter" });
     dtTasse(K, { top, cx: P1 - .82, cz: ZM, t: [.235, .045], th: [.275, .02], tag: "d1tasse", tagH: "d1henkel" });
     dtMaus(K, { top, cx: P1 + .8, cz: ZM + .02, t: [.25, .025], tag: "d1maus" });
-    dtLampe(K, { top, cx: OX - 1.3, cz: -.1, tb: [.24, .025], ts: [.255, .045], ta: [.30, .03], tsh: [.328, .03], tag: "d2lampe", col: HELL.lampe });
+    dtLampe(K, { top, cx: (P1 + P2) / 2 + .05, cz: -.2, tb: [.24, .025], ts: [.255, .045], ta: [.30, .03], tsh: [.328, .03], tag: "d2lampe", col: HELL.lampe });
     dtTastatur(K, { top, x0: P2 - .62, x1: P2 + .5, z0: ZM - .22, z1: ZM + .22, t: [.245, .035], tag: "d2tastatur" });
     dtMaus(K, { top, cx: P2 + .82, cz: ZM + .02, t: [.265, .025], tag: "d2maus" });
-    dtTasse(K, { top, cx: OX + 1.35, cz: .12, t: [.28, .045], th: [.32, .02], tag: "d3tasse", tagH: "d3henkel" });
+    dtTasse(K, { top, cx: (P2 + P3) / 2, cz: .15, t: [.28, .045], th: [.32, .02], tag: "d3tasse", tagH: "d3henkel" });
     dtBecher(K, { top, cx: P3 - .78, cz: ZM + .05, t: [.30, .045], tp: [.34, .025], tag: "d3becher", tagP: "d3stifte", col: HELL.becher });
-    dtPflanze(K, { top, cx: X1 - .45, cz: 0, t: [.285, .05], tl: [.325, .04], tag: "d3pflanze", tagL: "d3blaetter" });
+    dtPflanze(K, { top, cx: X1 - .4, cz: -.75, t: [.285, .05], tl: [.325, .04], tag: "d3pflanze", tagL: "d3blaetter" });
+    yield "platzsets";
 
     // Projekttafel aus Papier hinter den Plätzen: zwei Pfosten (an ihnen klettert der Punkt), Fläche mit drei Spalten
     F.part("tafel", .14, .06);
@@ -212,19 +224,20 @@ export default function (K) {
     K.P(bd, [[0, 0], [PO2, 0], [PO2, FB0], [0, FB0]], FRAMEC, [.5, .5, 0, .5]);
     K.P(bd, [[BW - PO2, 0], [BW, 0], [BW, FB0], [BW - PO2, FB0]], FRAMEC, [.5, .5, 0, .5]);
     K.P(bd, [[0, FB0], [BW, FB0], [BW, FB1], [0, FB1]], BOARD);
-    // Spalten: Kopf (Marke), Regel, Karte mit Heftpunkt; alles bewegt (heftet sich im Ereignis des Haltepunkts an)
+    // Spalten: Kopf und Regel stehen von Anfang an (die Tafel zeigt ihre drei Wege, bevor der Punkt ankommt; vorher hefteten sie sich mit der Karte an, und am ersten Halt stand
+    // zwei Drittel der Tafel leer); im Ereignis des Haltepunkts heftet sich die Karte an (fällt mit leichter Drehung auf die Tafel), danach der Heftpunkt
     const edge = geo => new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: 0x303033, transparent: true, opacity: .3, depthWrite: false }));
     const ZF0 = ZBd + .004;                     // Vorderseite der Tafel (die Fläche steht senkrecht bei ZBd, Vorderseite nach +z)
     const halt = ["agentur", "unternehmen", "team"], bPrev = { agentur: B_HALT.band, unternehmen: B_HALT.agentur, team: B_HALT.unternehmen };
     TEXTE.tafel.forEach((sp, i) => {
       const x = T.colX[i], h = T.cardH[i], yTop = T.kartenOben, b0 = bPrev[halt[i]], b1 = B_HALT[halt[i]];
-      const hp = K.print([sp.kopf], T.EK, 0, { font: "marke" });
+      const hp = K.print([sp.kopf], T.EK, 0, typo("titel"));
       const rule = K.decal(512, 8, ruleDraw, T.CW, .02, 0, .01);
       const geo = new THREE.BoxGeometry(T.CW, h, .012), tile = new THREE.Mesh(geo, K.paperMaterial("#f6f8fe")); tile.add(edge(geo)); K.add(tile);
-      const pr = K.print(sp[fm], T.E, 0, { lh: 1.22 });
+      const pr = K.print(sp[fm], T.E, 0, typo("text"));
       const pin = K.decal(96, 96, pinDraw, .07, .07, 0, .01);
       const at = k => {
-        const e = win(k, b0, b1), kh = sm(e / .35), kc = clamp((e - .15) / .6, 0, 1), m = mech(kc, .08), kp = sm((e - .8) / .15);
+        const e = win(k, b0, b1), kh = 1, kc = clamp((e - .15) / .6, 0, 1), m = mech(kc, .08), kp = sm((e - .8) / .15);
         return { e, kh, kc, m, kp };
       };
       hp.sched = b => at(b).kh; rule.sched = b => at(b).kh;
@@ -240,9 +253,13 @@ export default function (K) {
       // Ausgangslage für die Rechnungen beim Bau (Boxen der Bauteile, Inhalt der Insel): angeheftet; im Bild setzt K.anim die Lage nach b
       set(1); for (const m of [hp.mesh, rule.mesh, tile, pr.mesh, pin.mesh]) m.updateMatrix();
       K.anim(b => set(b));
+      // HTML am Halt: Breitbild an der eigenen und den späteren Spalten (die Tafel bleibt ganz im Bild), hochkant nur an der eigenen
+      const halte = N ? [halt[i]] : halt.slice(i);
+      for (const p of [hp, pr]) raumtextSpaeter(p, { halte });
       carriers.push({ n: "spalte" + (i + 1), nodes: [bd], prints: [hp, pr] });
     });
   }
+  yield "tafel";
 
   // ---------- Tron-Weg des Punktes (Wegpunkte, je zwei aufeinanderfolgende unterscheiden sich in genau einer Achse) ----------
   // Eingang vorn links (Übernahme aus dem Werdegang), links am Band vorbei nach hinten, zum Sockel des Arms (Stecker, Halt 8.1 Breitbild), hinten wieder heraus, zwischen Band und Prüfrahmen
@@ -251,19 +268,24 @@ export default function (K) {
   const WEG = (out, inn) => {
     const w = (x, y, z, o = {}) => ({ p: [x, y, z], ...o }), c0 = W.c0, P = [];
     P.push(w(inn[0], c0, inn[1], { name: "eingang" }));
+    // Einlauf: links am Band vorbei (xKreuz liegt .35 links vom Bandanfang). Liegt die Tür weiter links, läuft der Weg dort gerade hinein; liegt sie rechts davon, ein Versatz nach links
+    // (Radien nach der Länge des Versatzes, sonst „Gerade zu kurz“). Vorher lief der Weg bei einer Tür bis .9 rechts von xKreuz gerade durch das Band (hochkant, linie-pruefen).
     let xc = W.xKreuz;
-    if (Math.abs(inn[0] - xc) < .9) xc = inn[0];
-    else { const zJ = Math.min(inn[1] - 1, A.ZH + A.BZ + 1.4); P.push(w(inn[0], c0, zJ, { r: .4 }), w(xc, c0, zJ, { r: .4 })); }
+    if (inn[0] <= xc + .1) xc = inn[0];
+    else { const zJ = Math.min(inn[1] - 1, A.ZH + A.BZ + 1.4), rj = Math.min(.4, Math.max(.06, (inn[0] - xc) / 2.1)); P.push(w(inn[0], c0, zJ, { r: rj }), w(xc, c0, zJ, { r: rj })); }
     P.push(w(xc, c0, W.zHinten, { r: .3 }), w(W.xIn, c0, W.zHinten, { r: .25 }),
       w(W.xIn, c0, A.AZ + c0, { name: "arm_in", aus: true }), w(W.xIn, c0, A.AZ - .25, { r: .06 }), w(W.xAus, c0, A.AZ - .25, { r: .06 }), w(W.xAus, c0, A.AZ + c0, { name: "arm_aus", an: true }),
       w(W.xAus, c0, W.zRahmen, { r: .2 }), w(W.xRahmen, c0, W.zRahmen, { name: "rahmen" }),
       w(W.xLinks, c0, W.zRahmen, { r: .4 }), w(W.xLinks, c0, W.zTafel, { r: .15 }), w(W.xLinks, T.linieY, W.zTafel, { r: .2 }),
       w(W.marke[0], T.linieY, W.zTafel, { name: "agentur" }), w(W.marke[1], T.linieY, W.zTafel, { name: "unternehmen" }), w(W.marke[2], T.linieY, W.zTafel, { name: "team" }),
       w(W.xRechts, T.linieY, W.zTafel, { r: .2 }), w(W.xRechts, c0, W.zTafel, { r: .15 }));
-    // Ausgang (letzter Halt, Stellung der Schiene) gut 3 Einheiten rechts der Tafel: von dort sieht die Kamera den Punkt, aber keinen angeschnittenen Text der Tafel
-    const xo = Math.max(out[0], W.xRechts + 4.0);
+    // Ausgang (letzter Halt, Stellung der Schiene) gut 3 Einheiten rechts der Tafel: von dort sieht die Kamera den Punkt, aber keinen angeschnittenen Text der Tafel.
+    // Zur Tür: liegt sie weit genug rechts, läuft der Weg gerade bis unter sie und dann nach hinten; sonst erst bis xo (mindestens eine Einheit rechts der Tür, damit der Versatz
+    // zurück zwei Viertelkreise r .5 trägt), nach hinten bis zJ (mindestens eine Einheit hinter der Tafel) und dort zur Tür (vorher: Versatz .175 → tronWeg „Gerade zu kurz“, Knick 178°)
+    let xo = out[0];
+    if (xo < W.xRechts + 3.7) xo = Math.max(out[0] + 1.05, W.xRechts + 4.0);
     P.push(w(W.xRechts + 3.2, c0, W.zTafel, { name: "ausgang" }), w(xo, c0, W.zTafel, { r: .5 }));
-    if (xo !== out[0]) P.push(w(xo, c0, out[1] + 1.2, { r: .5 }), w(out[0], c0, out[1] + 1.2, { r: .5 }));
+    if (xo !== out[0]) { const zJ = Math.max(Math.min(out[1] + 1.2, W.zTafel - 1.05), out[1] + .55); P.push(w(xo, c0, zJ, { r: .5 }), w(out[0], c0, zJ, { r: .5 })); }
     P.push(w(out[0], c0, out[1], { name: "ende" }));
     return P;
   };

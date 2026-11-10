@@ -14,15 +14,17 @@ function format(m) {
   // 8.1 Breitbild: Arm, Band mit Start- und Endlage der Karte, Rahmen mit Balken; hochkant: Rahmen mit der Karte darin und dem Punkt am rechten Pfosten
   const BAND = n ? box([A.XG - A.FO, 0, A.ZG - .05], [A.XG + A.FO, A.HP + A.LI, A.ZH + A.BZ])
     : box([A.AX - A.CW / 2 - .05, 0, A.AZ - .05], [A.XE + A.CW / 2 + .05, A.HP + A.LI, A.ZH + A.BZ]);
-  // Box vorn auf der Tafel (z ab ZBd + .01: Punkte hinter der Fläche zählten in haltepunkte-pruefen.mjs als verdeckt)
-  // Hochkant Spalte i (Kopf, Regel, Karte, links davon der Punkt); Breitbild an allen drei Halten die ganze Tafel mit allen Karten (kein Text angeschnitten, die Kamera schwenkt leicht zur Spalte)
-  const SP = i => n ? box([T.cardL[i] - .27, T.FB1 - T.HDR - T.cardH[i] - .1, T.ZBd + .01], [T.cardL[i] + T.CW + .08, T.FB1 - .26, T.ZBd + .1])
-    : box([T.cardL[0] - .3, T.FB1 - T.HDR - T.maxH - .1, T.ZBd + .01], [T.cardL[2] + T.CW + .1, T.FB1 - .26, T.ZBd + .1]);
-  const sp = i => ({ rahmen: { box: SP(i), anteil: n ? .7 : .62, az: n ? 0 : [-5, 0, 5][i], el: n ? 9 : 10, maxBreite: n ? .9 : .86 } });
+  // Tafel (Erik, 10.11.2026: „viel zu wenig von dem Tisch und den Arbeitsplätzen“): Motivbox ist die Tafelfläche vorn (z ab ZBd + .01: Punkte hinter der Fläche zählten in haltepunkte-pruefen.mjs
+  // als verdeckt), nicht der Tisch: mit dem Tisch in der Box stünde die Kamera so weit weg, dass die Schrift unter 15 px fiele (gerechnet 14 px Breitbild, 13 px hochkant). Stattdessen blickt
+  // die Kamera von schräg oben (el) und der Versatz hebt die Tafel ins obere Bilddrittel, darunter stehen Tisch, Monitore und Platzsets im Bild; die Tischvorderkante darf unten aus dem Bild laufen.
+  // Breitbild an allen drei Halten die ganze Tafel (kein Text angeschnitten, die Kamera schwenkt leicht zur Spalte); hochkant je Halt eine Spalte mit ihrem Platz darunter.
+  const SP = i => n ? box([T.cardL[i] - .2, T.FB0, T.ZBd + .01], [T.cardL[i] + T.CW + .2, T.FB1 - .26, T.ZBd + .1])
+    : box([T.OX - T.BWh, T.FB0, T.ZBd + .01], [T.OX + T.BWh, T.FB1 - .26, T.ZBd + .1]);
+  const sp = i => ({ rahmen: { box: SP(i), anteil: .8, az: n ? 0 : [-4, 0, 4][i], el: n ? 15 : 16, maxBreite: n ? .9 : .86, versatz: n ? [0, .14] : [0, .19] } });   // Versatz: Tafel oben, darunter Tisch und Monitore frei von Knöpfen und Fortschrittsbalken
   return {
     stops: [
       { name: "eingang", t: 0, punkt: "eingang", b: .5, ereignis: 0, E: { schiene: {} }, motiv: null },
-      { name: "band", t: 110, punkt: n ? "rahmen" : "arm_in", b: .6, ereignis: 3, E: { rahmen: { box: BAND, anteil: n ? .8 : .72, az: 0, el: n ? 12 : 20, maxBreite: n ? .9 : .88 } }, motiv: BAND },
+      { name: "band", t: 110, punkt: n ? "rahmen" : "arm_in", b: .6, ereignis: 3, E: { rahmen: { box: BAND, anteil: n ? .8 : .72, az: n ? 0 : 9, el: n ? 12 : 16, maxBreite: n ? .9 : .86 } }, motiv: BAND },   // Breitbild leicht von rechts vorn (az 9, el 16): Arm, Rahmen und Karte staffeln sich in die Tiefe, weniger leere Fläche darüber; maxBreite .86 (bei .88 Rand 5,7 % in 1280 × 900)
       { name: "agentur", t: 210, punkt: "agentur", b: .65, ereignis: 1, E: sp(0), motiv: SP(0) },
       { name: "unternehmen", t: 300, punkt: "unternehmen", b: .7, ereignis: 1, E: sp(1), motiv: SP(1) },
       { name: "team", t: 390, punkt: "team", b: .75, ereignis: 1, E: sp(2), motiv: SP(2) },
