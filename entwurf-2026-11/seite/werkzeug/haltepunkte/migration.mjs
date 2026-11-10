@@ -10,7 +10,7 @@
 // Motivboxen (Szenenkoordinaten, vorn = +z) aus den Maßen in migration.js.
 // Flachbildschirm seit dem Umbau höher (Anzeige 520 × 464 Entwurfs-px, DY 3,57): Boxen mit und neu bis y 4,7, hinten bis z −1,7 (der Schirm neigt sich zurück)
 const D = {
-  satz: [[-6.3, 0, .4], [6.3, 3.3, 11.85]],              // enger als die ganze Insel: der Leistungssatz soll ≥ 15 px stehen (vorher −6,75 … 7 × 3,9 × −1,3 … 11,85)
+  satz: [[-6.3, 0, .4], [6.3, 3.3, 12.5]],              // enger als die ganze Insel: der Leistungssatz soll ≥ 15 px stehen (vorher −6,75 … 7 × 3,9 × −1,3 … 11,85)
   alt: [[-4.75, 0, -.65], [-.45, 2.95, 5.05]],
   mit: [[-4.75, 0, -1.7], [7.15, 4.7, 4.3]],
   neu: [[2.25, 0, -1.7], [7.15, 4.7, 4.3]]

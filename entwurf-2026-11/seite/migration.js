@@ -58,11 +58,11 @@ export default function (K) {
   const CX = N ? 0 : -2.6, X0 = CX - CW / 2, X1 = CX + CW / 2, ZF = N ? -2.6 : 1.2;
   // Flachbildschirm: Fuß, Hals, Schirm mit Kinn; der Schirm neigt sich zurück (LEAN), damit er am Halt „neu“ der Kamera von schräg oben zugewandt ist (Schrift im Bild ≥ 15 px)
   const XN = N ? 0 : 4.7, ZFB = N ? 3.2 : .25, NH = .8, NW = .34, FW = 1.5, DX = N ? 2.3 : 4.0, DY = DX * NEU[fmt].H / NEU[fmt].W, CH = N ? .45 : .5, BZB = .05, SW = DX + .2, SL = CH + DY + .08;
-  const LEAN = N ? .5 : .45;
+  const LEAN = N ? .5 : .35;                                                        // Breitbild flacher geneigt als vorher (.45): die Adresszeile oben am Schirm bleibt ≥ 15 px
   const U = x => x + NW / 2;
   // Überschrift, Leistungssatz: Lage auf dem Bogen
-  const HZ = N ? 11.3 : 6.6, HCX = N ? 0 : -.6, HW = N ? 3.0 : 8.4;
-  const SATZ = N ? { x: 0, z: 12.1, e: .2, b: 15 } : { x: -.6, z: 8.0, e: .34, b: 23 };
+  const HZ = N ? 11.3 : 3.8, HCX = N ? 0 : -.6, HW = N ? 3.0 : 8.4;                      // Breitbild: Lettern weiter hinten (z 3,8), damit sie über dem Pult des Leistungssatzes frei stehen
+  const SATZ = N ? { x: 0, z: 12.1, e: .2, b: 15 } : { x: -.6, z: 9.1, e: .33, b: 23 };   // Breitbild: Mitte z 9,1, damit der Satz (2,8 hoch) frei vor den stehenden Lettern (HZ 6,6) liegt und der Inhalt im Inselradius 15 bleibt (Unterkante z 10,5 + ctr 4,2)
 
   // ---------- Bogen ----------
   K.sheet(...(N ? [-5.5, 5.5, -11, 16] : [-8.4, 10.8, -6.6, 9.4]));
@@ -75,10 +75,14 @@ export default function (K) {
   head.sched = b => sm((b - .004) / .01) * (1 - sm((b - .14) / .02));
   raumtextSpaet(head, { halte: ["satz"] });
 
-  // ---------- Leistungssatz: Druck vorn auf dem Bogen (Halt 1, Typosystem, scharf als HTML am Halt), verblasst beim Aufklappen des Röhrenmonitors ----------
-  const satz = K.print(umbruch(T.satz.text, SATZ.b, TEXT), SATZ.e, .055, { ...TEXT, align: "center", fade: .03, off: .14 });
-  K.onFlat(R, satz, SATZ.x, SATZ.z);
-  raumtextSpaet(satz, { halte: ["satz"] });
+  // ---------- Leistungssatz (Halt 1): Breitbild auf einem Pult vor den Lettern (PULTE, unten), hochkant als Druck flach auf dem Bogen; verblasst beim Aufklappen des Röhrenmonitors ----------
+  // Flach liegender Text zeigt aus der Kamerahöhe des Halts (el 42°) die Fluchtung der senkrechten Striche: links der Mitte lehnen sie nach rechts, man liest es als Kursive (Belegbild
+  // _pruefung/umbau-migration/kursiv-html.png, gleich in Textur und HTML). Ein der Kamera zugewandtes Pult hat das nicht.
+  if (N) {
+    const satz = K.print(umbruch(T.satz.text, SATZ.b, TEXT), SATZ.e, .055, { ...TEXT, align: "center", fade: .03, off: .14 });
+    K.onFlat(R, satz, SATZ.x, SATZ.z);
+    raumtextSpaet(satz, { halte: ["satz"] });
+  }
 
   // ---------- Röhrenmonitor ----------
   F.part("crt", .016, .05);
@@ -142,6 +146,8 @@ export default function (K) {
     { x0: -1.3, x1: 1.3, z: 7.8, h: 2.1, lean: .9, auf: b3(.25), d: (BZ.mit - BZ.alt) * .08, ab: bNeu(.02), texte: [{ halt: "mit", text: T.mit.text, e: .14, b: 17.2 }] },
     { x0: -1.3, x1: 1.3, z: 5.6, h: 2.5, lean: .42, auf: bNeu(.62), d: (BZ.neu - BZ.mit) * .08, ab: null, texte: [{ halt: "neu", text: T.neu.text, e: .14, b: 17.2, an: bNeu(.9) }] }
   ] : [
+    // Leistungssatz: Pult vor den Lettern, der Kamera des Halts (el 42°) zugewandt (lean .73); stellt sich auf dem Anflug auf und legt sich, wenn der Röhrenmonitor aufklappt
+    { x0: -3.8, x1: 2.6, z: 7.8, h: 2.4, lean: .73, auf: .055, d: .03, ab: BZ.satz, texte: [{ halt: "satz", text: T.satz.text, e: .28, b: 21, mitte: true }] },   // liegend bis z 10,2: Ecke bleibt im Inselradius 15 (ctr z −4,2)
     { x0: -4.7, x1: -.5, z: 4.2, h: .95, lean: .2, auf: bAlt(.3), d: (BZ.alt - BZ.satz) * .12, ab: b3(.02), texte: [{ halt: "alt", text: T.alt.text, e: .1, b: 40 }] },
     // trägt nacheinander die Texte der Halte mit und neu
     // Schrift größer als auf dem Pult links: der Halt „mit“ rahmt beide Geräte (11,9 Einheiten breit), der Halt „neu“ den hohen Flachbildschirm; Soll ≥ 15 px auch bei 1366 × 768
@@ -155,12 +161,12 @@ export default function (K) {
     for (const X of P.texte) {
       const on = X.an !== undefined ? X.an : P.auf + P.d * .9, off = X.aus !== undefined ? X.aus : P.ab !== null ? P.ab : undefined;
       const zeilen = umbruch(X.text, X.b, TEXT);
-      const pr = K.print(zeilen, X.e, on, { ...TEXT, align: "left", fade: .02, ...(off !== undefined ? { off } : {}) });
-      // Text mittig auf dem Pult; der Akzentstrich sitzt über der ersten Zeile am linken Textrand
+      const pr = K.print(zeilen, X.e, on, { ...TEXT, align: X.mitte ? "center" : "left", fade: .02, ...(off !== undefined ? { off } : {}) });
+      // Text mittig auf dem Pult; der Akzentstrich sitzt über der ersten Zeile am linken Textrand (bei mittigem Satz über der Mitte)
       K.onPanel(nd, pr, L / 2, P.h / 2, -1);
       const strich = K.decal(240, 12, (x, W, H) => { x.fillStyle = AKZENT; x.fillRect(0, 0, W, H); }, X.e * 1.6, X.e * .07, on, .02);
       if (off !== undefined) strich.off = off;
-      K.onPanel(nd, strich, L / 2 - pr.w / 2 + pr.t.padX * X.e + X.e * .8, P.h / 2 + pr.h / 2 - pr.t.padY * X.e + X.e * .22, -1, null, PRINT_L + .001);
+      K.onPanel(nd, strich, X.mitte ? L / 2 : L / 2 - pr.w / 2 + pr.t.padX * X.e + X.e * .8, P.h / 2 + pr.h / 2 - pr.t.padY * X.e + X.e * (X.mitte ? .4 : .22), -1, null, PRINT_L + .001);
       raumtextSpaet(pr, { halte: [X.halt] });
     }
   }
@@ -181,8 +187,8 @@ export default function (K) {
   const poseOf = (nd, u, v) => { const o = new THREE.Object3D(); F.attach(nd, o, nd.uv(u, v), nd.n, -1, LIFT); return o; };
   const uvAlt = (px, py) => [ISX + px * kA, CHIN + DH - py * kA], uvNeu = (px, py) => [U(-DX / 2 + px * kN), CH + DY - py * kN];
   const seiteRect = n => (fmt === "d" && n % 2 === 0) ? AL.l : AL.r;                      // Lage der Seite n im Betrachter (ohne Zoom): links gerade, rechts ungerade; hochkant immer rechts
-  const SCHRITT = N ? { anthrazit: .3, blau: .5, bar: .7 } : { band: .22, kopf: .32, bild: .42, karten: .52, text: .62, blau: .72, bar: .82 }, FD = N ? .17 : .14;
-  const BEW = N ? { hover: .5, rise: 1.0 } : { hover: .75, rise: 1.4 };
+  const SCHRITT = N ? { anthrazit: .3, blau: .5, bar: .7 } : { band: .22, kopf: .31, bild: .4, karten: .49, text: .58, blau: .67, bar: .78 }, FD = N ? .17 : .17;
+  const BEW = N ? { hover: .5, rise: 1.0 } : { hover: 1.1, rise: 1.7 };          // Breitbild: höher und weiter zur Kamera, damit die Stücke im weiten Bild des Halts „mit“ zu sehen sind
   const SEITE = N ? -1.6 : 0;               // hochkant schwenken die Stücke zur Seite aus (links; der Weg des Punktes liegt rechts)
   const tmp = { pa: new THREE.Vector3(), pb: new THREE.Vector3(), qa: new THREE.Quaternion(), qb: new THREE.Quaternion(), s: new THREE.Vector3(), q: new THREE.Quaternion(), p: new THREE.Vector3(), n: new THREE.Vector3() };
   const flipY = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);

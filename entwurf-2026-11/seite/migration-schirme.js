@@ -18,7 +18,7 @@ import { befund } from "./inhalt/befund.js";
 // auch bei 1366 × 768). Hochkant 390 × 844: rund 1 : 1.
 // ALT: Betrachter (bar = Leiste oben, m = Rand um die Seiten). NEU: Browserleiste (bar) plus das Bildschirmfoto (img: Bildmaße der Datei; die Fläche darunter hat dasselbe Verhältnis).
 export const ALT = { d: { W: 470, H: 325, z: 21, bar: 36, m: 8 }, n: { W: 250, H: 268, z: 18, bar: 28, m: 6 } };
-export const NEU = { d: { W: 520, H: 464, z: 19.5, bar: 34, img: [1500, 1239] }, n: { W: 240, H: 521, z: 16.5, bar: 26, img: [780, 1610] } };
+export const NEU = { d: { W: 520, H: 470, z: 23, bar: 40, img: [1500, 1239] }, n: { W: 240, H: 521, z: 16.5, bar: 26, img: [780, 1610] } };
 const PA = 419.5 / 595.3;                                            // Seitenverhältnis A5 (Breite / Höhe), wie die gerenderten Seiten
 const SPREADS = { d: [[null, 1], [6, 7], [46, 47]], n: [[null, 1], [null, 7], [null, 47]] };     // je Schritt [links, rechts]; Umschlag nur rechts
 // Block „Blau“ auf Seite 47 (Anteile der Seite: x0, y0, x1, y1) und die Ellipse um seine drei Artikelnummern (Mitte, Radien, Anteile)
