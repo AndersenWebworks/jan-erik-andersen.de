@@ -68,12 +68,17 @@ export default function (K) {
   K.sheet(...(N ? [-5.5, 5.5, -11, 16] : [-8.4, 10.8, -6.6, 9.4]));
 
   // ---------- Überschrift: Lettern stehen aus dem Bogen auf (am Anflug), legen sich beim Aufklappen des Röhrenmonitors (Halt 2) zurück, ihr Abdruck bleibt ----------
-  const HEAD = T.ueberschrift[fmt], HE = HW / K.measure(HEAD, { font: "serif" }).tw;
-  const head = K.word(HEAD, HE, HCX - HW / 2, HZ, .004, .01, { font: "serif", foot: 1, clock: "b", on: .004, over: .05, align: "center",
-    imprint: { fill: "#edeff5", col: "#c9cbd1", line: 2.2, closeB: .01 } });
-  head.node.dn = { t0: .125, d: .03 };
-  head.sched = b => sm((b - .004) / .01) * (1 - sm((b - .14) / .02));
-  raumtextSpaet(head, { halte: ["satz"] });
+  // Breitbild (Umbau 10.11.2026, Abnahme Erik): Überschrift und Leistungssatz stehen zusammen auf dem Pult des ersten Halts (ruhiges, geschlossenes Bild wie an den anderen Halten);
+  // die Lettern aus dem Bogen gibt es nur noch hochkant.
+  if (N) {
+    const HEAD = T.ueberschrift[fmt], HE = HW / K.measure(HEAD, { font: "serif" }).tw;
+    const head = K.word(HEAD, HE, HCX - HW / 2, HZ, .004, .01, { font: "serif", foot: 1, clock: "b", on: .004, over: .05, align: "center",
+      imprint: { fill: "#edeff5", col: "#c9cbd1", line: 2.2, closeB: .01 } });
+    head.node.dn = { t0: .125, d: .03 };
+    head.sched = b => sm((b - .004) / .01) * (1 - sm((b - .14) / .02));
+    raumtextSpaet(head, { halte: ["satz"] });
+  }
+  const TITEL = { ...typo("titel") };
 
   // ---------- Leistungssatz (Halt 1): Breitbild auf einem Pult vor den Lettern (PULTE, unten), hochkant als Druck flach auf dem Bogen; verblasst beim Aufklappen des Röhrenmonitors ----------
   // Flach liegender Text zeigt aus der Kamerahöhe des Halts (el 42°) die Fluchtung der senkrechten Striche: links der Mitte lehnen sie nach rechts, man liest es als Kursive (Belegbild
@@ -147,7 +152,10 @@ export default function (K) {
     { x0: -1.3, x1: 1.3, z: 5.6, h: 2.5, lean: .42, auf: bNeu(.62), d: (BZ.neu - BZ.mit) * .08, ab: null, texte: [{ halt: "neu", text: T.neu.text, e: .14, b: 17.2, an: bNeu(.9) }] }
   ] : [
     // Leistungssatz: Pult vor den Lettern, der Kamera des Halts (el 42°) zugewandt (lean .73); stellt sich auf dem Anflug auf und legt sich, wenn der Röhrenmonitor aufklappt
-    { x0: -3.8, x1: 2.6, z: 7.8, h: 2.4, lean: .73, auf: .055, d: .03, ab: BZ.satz, texte: [{ halt: "satz", text: T.satz.text, e: .28, b: 21, mitte: true }] },   // liegend bis z 10,2: Ecke bleibt im Inselradius 15 (ctr z −4,2)
+    // Überschrift (Georgia) oben, Akzentstrich, Leistungssatz darunter; der Kamera des Halts (el 42°) zugewandt (lean .73) verdeckt das Pult die flach liegenden Teile dahinter (z 3,3 … 5,8)
+    { x0: -4.4, x1: 3.4, z: 7.8, h: 3.0, lean: .73, auf: .055, d: .03, ab: BZ.satz, texte: [
+      { halt: "satz", text: T.ueberschrift.d[0], e: .4, b: 30, mitte: true, titel: true, v: 2.6 },
+      { halt: "satz", text: T.satz.text, e: .26, b: 22, mitte: true, v: 1.05 }] },
     { x0: -4.7, x1: -.5, z: 4.2, h: .95, lean: .2, auf: bAlt(.3), d: (BZ.alt - BZ.satz) * .12, ab: b3(.02), texte: [{ halt: "alt", text: T.alt.text, e: .1, b: 40 }] },
     // trägt nacheinander die Texte der Halte mit und neu
     // Schrift größer als auf dem Pult links: der Halt „mit“ rahmt beide Geräte (11,9 Einheiten breit), der Halt „neu“ den hohen Flachbildschirm; Soll ≥ 15 px auch bei 1366 × 768
@@ -160,13 +168,15 @@ export default function (K) {
     K.P(nd, [[0, 0], [L, 0], [L, P.h], [0, P.h]], PULT, .5);
     for (const X of P.texte) {
       const on = X.an !== undefined ? X.an : P.auf + P.d * .9, off = X.aus !== undefined ? X.aus : P.ab !== null ? P.ab : undefined;
-      const zeilen = umbruch(X.text, X.b, TEXT);
-      const pr = K.print(zeilen, X.e, on, { ...TEXT, align: X.mitte ? "center" : "left", fade: .02, ...(off !== undefined ? { off } : {}) });
-      // Text mittig auf dem Pult; der Akzentstrich sitzt über der ersten Zeile am linken Textrand (bei mittigem Satz über der Mitte)
-      K.onPanel(nd, pr, L / 2, P.h / 2, -1);
-      const strich = K.decal(240, 12, (x, W, H) => { x.fillStyle = AKZENT; x.fillRect(0, 0, W, H); }, X.e * 1.6, X.e * .07, on, .02);
-      if (off !== undefined) strich.off = off;
-      K.onPanel(nd, strich, X.mitte ? L / 2 : L / 2 - pr.w / 2 + pr.t.padX * X.e + X.e * .8, P.h / 2 + pr.h / 2 - pr.t.padY * X.e + X.e * (X.mitte ? .4 : .22), -1, null, PRINT_L + .001);
+      const TY = X.titel ? TITEL : TEXT, zeilen = umbruch(X.text, X.b, TY), vC = X.v !== undefined ? X.v : P.h / 2;
+      const pr = K.print(zeilen, X.e, on, { ...TY, align: X.mitte ? "center" : "left", fade: .02, ...(off !== undefined ? { off } : {}) });
+      // Text mittig auf dem Pult (oder bei v); der Akzentstrich sitzt über der ersten Zeile am linken Textrand (bei mittigem Satz über der Mitte), die Überschrift hat keinen
+      K.onPanel(nd, pr, L / 2, vC, -1);
+      if (!X.titel) {
+        const strich = K.decal(240, 12, (x, W, H) => { x.fillStyle = AKZENT; x.fillRect(0, 0, W, H); }, X.e * 1.6, X.e * .07, on, .02);
+        if (off !== undefined) strich.off = off;
+        K.onPanel(nd, strich, X.mitte ? L / 2 : L / 2 - pr.w / 2 + pr.t.padX * X.e + X.e * .8, vC + pr.h / 2 - pr.t.padY * X.e + X.e * (X.mitte ? .4 : .22), -1, null, PRINT_L + .001);
+      }
       raumtextSpaet(pr, { halte: [X.halt] });
     }
   }
@@ -267,7 +277,7 @@ export default function (K) {
     });
   }
   // ---------- Konstruktionsphase: Gerüst beider Geräte im Raum (Halt 1, auf dem Anflug), Bleistiftspur auf den Flächen ----------
-  F.geruest({ tags: ["crt", "neu"], t0: .04, t1: .115, du: .025, a: .5, bAt: BZ.mit });
+  // Kein Gerüst mehr (Abnahme Erik 10.11.2026: die Drahtgitterrahmen um das Pult des ersten Halts wirkten wie nicht gebaute Teile); die Bleistiftspur auf den Flächen bleibt
   F.spur({ tags: ["crt", "neu"], quiet: [crt.fr, scr], a: .3 });
 
   // ---------- Weg des Punktes (Tron: achsparallele Geraden und Viertelkreise, Radius ≥ TRON.R_MIN), auf der Kameraseite ----------

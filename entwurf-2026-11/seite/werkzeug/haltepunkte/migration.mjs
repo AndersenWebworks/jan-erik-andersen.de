@@ -10,7 +10,7 @@
 // Motivboxen (Szenenkoordinaten, vorn = +z) aus den Maßen in migration.js.
 // Flachbildschirm seit dem Umbau höher (Anzeige 520 × 464 Entwurfs-px, DY 3,57): Boxen mit und neu bis y 4,7, hinten bis z −1,7 (der Schirm neigt sich zurück)
 const D = {
-  satz: [[-6.3, 0, .4], [6.3, 3.3, 12.5]],              // enger als die ganze Insel: der Leistungssatz soll ≥ 15 px stehen (vorher −6,75 … 7 × 3,9 × −1,3 … 11,85)
+  satz: [[-4.6, 0, 5.4], [3.6, 2.4, 10.6]],             // nur das Pult mit Überschrift und Leistungssatz (x −4,4 … 3,4, z 5,8 … 7,8, bis y 2,25); flacher Blick (el 30), damit das Pult die flach liegenden Teile dahinter verdeckt
   alt: [[-4.75, 0, -.65], [-.45, 2.95, 5.05]],
   mit: [[-4.75, 0, -1.7], [7.15, 4.7, 4.3]],
   neu: [[2.25, 0, -1.7], [7.15, 4.7, 4.3]]
@@ -29,7 +29,7 @@ export default {
   rand: { d: .06, n: .05 },
   d: {
     stops: [
-      { name: "satz", t: 0, punkt: "eingang", b: .12, ereignis: 0, E: { rahmen: { box: D.satz, anteil: .8, az: 0, el: 42, maxBreite: .88, versatz: [0, .04] } }, motiv: D.satz },
+      { name: "satz", t: 0, punkt: "eingang", b: .12, ereignis: 0, E: { rahmen: { box: D.satz, anteil: .78, az: 0, el: 30, maxBreite: .8, versatz: [0, .03] } }, motiv: D.satz },
       { name: "alt", t: 150, punkt: "alt_in", b: .30, ereignis: 6.5, E: { rahmen: { box: D.alt, anteil: .85, az: 0, el: 12, maxBreite: .86 } }, motiv: D.alt },
       { name: "mit", t: 315, punkt: "mit_in", b: .62, ereignis: 6, E: { rahmen: { box: D.mit, anteil: .84, az: 0, el: 18, maxBreite: .88 } }, motiv: D.mit },
       { name: "neu", t: 485, punkt: "mit_in", b: 1, ereignis: 6, E: { rahmen: { box: D.neu, anteil: .84, az: 0, el: 28, maxBreite: .86, versatz: [0, .035] } }, motiv: D.neu }
