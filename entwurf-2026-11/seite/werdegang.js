@@ -83,10 +83,10 @@ export default function (K) {
   // W Breite, H Stufenhöhe, D Auftritt. Breitbild: Text links auf der Setzstufe (bis vier Zeilen), Zeichen rechts auf der Trittstufe. Hochkant schmal und hoch (bis acht Zeilen
   // über die ganze Breite), das Zeichen steht mittig dahinter. Die Kamera sieht von schräg oben (Breitbild 24°, hochkant 30°): das Zeichen der Stufe darunter steht dann im Bild unter
   // der nächsten Setzstufe statt vor ihrem Text (Stufentiefe D, Zeichen höchstens 0,85 hoch). EXT: die oberste Trittfläche ist tiefer, dort liegt die Übersicht „Womit ich arbeite“.
-  const NS = STUFEN.length, W = N ? 3.0 : 7.2, H = N ? 1.95 : 1.2, D = N ? 2.2 : 1.9, EXT = N ? 3.4 : 2.6, Z1 = 4;
+  const NS = STUFEN.length, W = N ? 3.0 : 7.2, H = N ? 3.4 : 1.2, D = N ? 2.2 : 1.9, EXT = N ? 3.4 : 2.6, Z1 = 4;
   const X0 = -W / 2, X1 = W / 2, Zf = k => Z1 - (k - 1) * D, ZB = Zf(NS) - D - EXT;
   // Linie: Mittellinie c0 über bzw. vor der Fläche (der Schlauch .03 liegt auf). xt: Kletterspur an der linken Textkante, XL: linke Kante der Schrift, TR: rechte Grenze der Schrift (Breitbild: vor dem Zeichen)
-  const c0 = .035, xt = X0 + (N ? .13 : .18), XL = xt + (N ? .11 : .16), TR = N ? X1 - .05 : X1 - 1.9;
+  const c0 = N ? .04 : .035, xt = X0 + (N ? .13 : .18), XL = xt + (N ? .11 : .16), TR = N ? X1 - .05 : X1 - 1.9;
   // Bauzustand: Raster und Bastellinien bis b .06 (Halt eingang), Lettern .05 bis .09, Stufe k im Fenster [p0(k), p0(k) + S] (Ruhe nach Stufe k: p0(k) + S, Rezept b)
   const B0 = .1, S = .17, p0 = k => B0 + (k - 1) * S;
 
@@ -133,7 +133,7 @@ export default function (K) {
   F.spur({ tags: steps.map(st => "stufe" + st.k), quiet: steps.map(st => st.riser), a: .3 });
 
   // ---------- Text auf den Setzstufen: Stationsname (Marke), darunter der Satz des Halts (Grotesk); druckt sich im Ereignis des Halts ----------
-  const ET = N ? .14 : .13, ES = N ? .17 : .19, GAP = N ? .06 : .06;
+  const ET = N ? .19 : .13, ES = N ? .17 : .19, GAP = N ? .06 : .06;
   steps.forEach(st => {
     const T = STUFEN[st.k - 1], name = "stufe" + st.k;
     const lab = K.print(N && T.stufeN ? T.stufeN : [T.stufe], ES, 2, { font: "marke", lh: 1.18 });

@@ -16,31 +16,31 @@ export const STUFEN = [
     halt: "7.1", stufe: "Pixel Arrays · HTK Hamburg",
     satz: "Angefangen habe ich mit Gestaltung: Mit Pixel Arrays war ich zum ersten Mal selbstständig, mit Webdesign und Fansites für Spiele. Dazu kam das Zertifikat in Multimedia Design bei der HTK Hamburg.",
     d: ["Angefangen habe ich mit Gestaltung: Mit Pixel Arrays war ich zum ersten", "Mal selbstständig, mit Webdesign und Fansites für Spiele. Dazu kam das", "Zertifikat in Multimedia Design bei der HTK Hamburg."],
-    n: ["Angefangen habe ich mit Gestaltung:", "Mit Pixel Arrays war ich zum ersten", "Mal selbstständig, mit Webdesign und", "Fansites für Spiele. Dazu kam das", "Zertifikat in Multimedia Design bei", "der HTK Hamburg."]
+    n: ["Angefangen habe ich mit", "Gestaltung: Mit Pixel", "Arrays war ich zum ersten", "Mal selbstständig, mit", "Webdesign und Fansites für", "Spiele. Dazu kam das", "Zertifikat in Multimedia", "Design bei der HTK", "Hamburg."]
   },
   {
     halt: "7.2", stufe: "Gamersunity · PahuPahu · Games",
     satz: "Bei Gamersunity habe ich Portale für Spielefansites gestaltet, Redaktion gemacht und Verantwortung für ein Team getragen. Eigene Spielprototypen entstanden als PahuPahu in Flash und Haxe, später kam Qualitätssicherung bei Goodgame Studios und Deep Silver FISHLABS dazu.",
     d: ["Bei Gamersunity habe ich Portale für Spielefansites gestaltet, Redaktion", "gemacht und Verantwortung für ein Team getragen. Eigene Spielprototypen", "entstanden als PahuPahu in Flash und Haxe, später kam Qualitätssicherung", "bei Goodgame Studios und Deep Silver FISHLABS dazu."],
-    n: ["Bei Gamersunity habe ich Portale für", "Spielefansites gestaltet, Redaktion", "gemacht und Verantwortung für ein", "Team getragen. Eigene Spielprototypen", "entstanden als PahuPahu in Flash und", "Haxe, später kam Qualitätssicherung", "bei Goodgame Studios und Deep Silver", "FISHLABS dazu."]
+    n: ["Bei Gamersunity habe ich", "Portale für Spielefansites", "gestaltet, Redaktion", "gemacht und Verantwortung", "für ein Team getragen.", "Eigene Spielprototypen", "entstanden als PahuPahu in", "Flash und Haxe, später kam", "Qualitätssicherung bei", "Goodgame Studios und Deep", "Silver FISHLABS dazu."]
   },
   {
     halt: "7.3", stufe: "MediaPunk · Commodule · YOOtheme", stufeN: ["MediaPunk · Commodule", "YOOtheme"],
     satz: "Danach habe ich Websites für Künstler und Entertainer gebaut (MediaPunk) und Onlineshops (Commodule). Kurz war ich außerdem im Produktsupport bei YOOtheme, dessen Pro-Framework ich bis heute einsetze.",
     d: ["Danach habe ich Websites für Künstler und Entertainer gebaut (MediaPunk)", "und Onlineshops (Commodule). Kurz war ich außerdem im Produktsupport bei", "YOOtheme, dessen Pro-Framework ich bis heute einsetze."],
-    n: ["Danach habe ich Websites für Künstler", "und Entertainer gebaut (MediaPunk)", "und Onlineshops (Commodule). Kurz war", "ich außerdem im Produktsupport bei", "YOOtheme, dessen Pro-Framework ich", "bis heute einsetze."]
+    n: ["Danach habe ich Websites", "für Künstler und", "Entertainer gebaut", "(MediaPunk) und", "Onlineshops (Commodule).", "Kurz war ich außerdem im", "Produktsupport bei", "YOOtheme, dessen", "Pro-Framework ich bis", "heute einsetze."]
   },
   {
     halt: "7.4", stufe: "Tangram · 2017 bis 2023 · Andersen Webworks · seit 2018", stufeN: ["Tangram · 2017 bis 2023", "Andersen Webworks · seit 2018"],
     satz: "Bei der Werbeagentur Tangram war ich von 2017 bis 2023 Frontend-Entwickler, unter anderem für Nissen, EMPORE und das Shop-Frontend von BIG Arbeitsschutz. Seit 2018 arbeite ich daneben selbstständig als Andersen Webworks.",
     d: ["Bei der Werbeagentur Tangram war ich von 2017 bis 2023 Frontend-", "Entwickler, unter anderem für Nissen, EMPORE und das Shop-Frontend von", "BIG Arbeitsschutz. Seit 2018 arbeite ich daneben selbstständig als", "Andersen Webworks."],
-    n: ["Bei der Werbeagentur Tangram war ich", "von 2017 bis 2023 Frontend-", "Entwickler, unter anderem für Nissen,", "EMPORE und das Shop-Frontend von BIG", "Arbeitsschutz. Seit 2018 arbeite ich", "daneben selbstständig als Andersen", "Webworks."]
+    n: ["Bei der Werbeagentur", "Tangram war ich von 2017", "bis 2023", "Frontend-Entwickler, unter", "anderem für Nissen, EMPORE", "und das Shop-Frontend von", "BIG Arbeitsschutz. Seit", "2018 arbeite ich daneben", "selbstständig als Andersen", "Webworks."]
   },
   {
     halt: "7.5", stufe: "Runden Group · 2023 bis 2025",
     satz: "Für die Runden Group habe ich als freier Partner viele Websites und Anwendungen der Firmengruppe umgesetzt.",
     d: ["Für die Runden Group habe ich als freier Partner viele Websites und", "Anwendungen der Firmengruppe umgesetzt."],
-    n: ["Für die Runden Group habe ich als", "freier Partner viele Websites und", "Anwendungen der Firmengruppe", "umgesetzt."]
+    n: ["Für die Runden Group habe", "ich als freier Partner", "viele Websites und", "Anwendungen der", "Firmengruppe umgesetzt."]
   }
 ];
 
@@ -59,9 +59,9 @@ export const UEBERSICHT = {
 // Zeilen zu einem Text verbinden (Regel oben)
 export const verbinde = zs => zs.reduce((a, z) => a ? (a.endsWith("-") ? a + z : a + " " + z) : z, "");
 
-// Prüfung für werkzeug/inhalt-pruefen.mjs: Umbrüche ergeben den Satz, keine verbotenen Zeichen, Zeilenzahl je Format im Rahmen der Setzstufe (werdegang.js: höchstens 4 Zeilen breit, 8 hochkant)
+// Prüfung für werkzeug/inhalt-pruefen.mjs: Umbrüche ergeben den Satz, keine verbotenen Zeichen, Zeilenzahl je Format im Rahmen der Setzstufe (werdegang.js: höchstens 4 Zeilen breit, 12 hochkant)
 export function pruefen(ctx) {
-  const f = ctx.befund, MAX = { d: 4, n: 8 };
+  const f = ctx.befund, MAX = { d: 4, n: 12 };
   const zeichen = (wo, s) => { if (/[—]/.test(s)) f(wo, "Geviertstrich in „" + s + "“"); if (/[\u{1F300}-\u{1FAFF}]/u.test(s)) f(wo, "Emoji in „" + s + "“"); if (/ {2}|^ | $/.test(s)) f(wo, "doppeltes oder randständiges Leerzeichen in „" + s + "“"); };
   STUFEN.forEach((S, i) => {
     const wo = "werdegang Stufe " + (i + 1) + " (Halt " + S.halt + ")";

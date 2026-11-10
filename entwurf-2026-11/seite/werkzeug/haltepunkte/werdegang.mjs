@@ -10,13 +10,13 @@
 // Blick von links vorn schräg oben (Breitbild az −6°, el 32°, Motiv etwas tiefer im Bild; hochkant frontal, el 30°): das Zeichen der Stufe darunter steht unter der Setzstufe, nicht vor ihrem Text.
 const M = {
   d: { W: 7.2, H: 1.2, D: 1.9, Z1: 4, ZB: -8.1, HZ: 5.3, SH: .85, SD: 1.05 },
-  n: { W: 3.0, H: 1.95, D: 2.2, Z1: 4, ZB: -10.4, HZ: 5.0, SH: .75, SD: .95 }
+  n: { W: 3.0, H: 3.4, D: 2.2, Z1: 4, ZB: -10.4, HZ: 5.0, SH: .75, SD: .95 }
 };
 const zf = (m, k) => M[m].Z1 - (k - 1) * M[m].D;
 // Stufe k: Setzstufe mit Text, Trittfläche mit Zeichen (Höhe SH über der Trittfläche, Tiefe SD hinter der Kante); Stufe 1 mit den Lettern davor
 const STUFE = (m, k) => { const { W, H, SH, SD, HZ } = M[m]; return [[-W / 2, (k - 1) * H, zf(m, k) - SD], [W / 2, k * H + SH, k === 1 ? HZ + .05 : zf(m, k)]]; };
 // oberste Trittfläche (Breitbild ganz, mit den Browserfenstern vorn; hochkant nur die Übersicht, damit die Schrift groß genug bleibt) und der Punkt hinten links neben der Überschrift
-const OBEN = { d: [[-3.6, 6.0, -8.1], [3.6, 6.8, -3.6]], n: [[-1.5, 9.75, -10.4], [1.5, 9.77, -6.7]] };
+const OBEN = { d: [[-3.6, 6.0, -8.1], [3.6, 6.8, -3.6]], n: [[-1.5, 17, -10.4], [1.5, 17.02, -6.7]] };
 const B = k => +(.1 + k * .17).toFixed(2);                      // Ruhe nach Stufe k (werdegang.js: B0 .1, S .17)
 const T = [0, 110, 210, 310, 410, 510, 615, 720];
 const stops = m => {
