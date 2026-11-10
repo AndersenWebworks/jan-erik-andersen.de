@@ -195,7 +195,7 @@ Alle im Bestand belegt, Quelle in Klammern.
 
 ## 7. Rechner schonen beim Prüfen
 
-- Höchstens ein Headless-Browser gleichzeitig. `werkzeug/sperre.mjs` legt dazu `tmp/browser.lock` an (`mitSperre`), für alle Worktrees dieselbe Datei im Hauptrepo; `oeffnen` in `seite-anbindung.mjs` holt die Sperre selbst, alle Prüfwerkzeuge laufen darüber. Mehrere Prüfungen nacheinander in ein Skript schreiben, nie parallel starten; zwei Helfer, die gleichzeitig prüfen, warten über die Sperre aufeinander.
+- Höchstens drei Headless-Browser gleichzeitig (Erik, 10.11.2026; vorher einer). `werkzeug/sperre.mjs` legt dazu je Platz eine Datei `tmp/browser.lock`, `.2`, `.3` an (`mitSperre`, Zahl über `BROWSER_PLAETZE`), für alle Worktrees dieselbe Datei im Hauptrepo; `oeffnen` in `seite-anbindung.mjs` holt die Sperre selbst, alle Prüfwerkzeuge laufen darüber. Mehrere Prüfungen nacheinander in ein Skript schreiben, nie parallel starten; zwei Helfer, die gleichzeitig prüfen, warten über die Sperre aufeinander.
 - Die Werkzeuge begrenzen sich selbst auf 12 von 16 Kernen und niedrige Priorität (`seite-anbindung.mjs`, `schonen()`).
 - Vorschau-Server nur für die Prüfung starten und danach beenden (die Werkzeuge öffnen und schließen ihren eigenen Server).
 - Keine Pakete ins System-Python installieren; eigenes venv unter `tmp/<eigener-Unterordner>/`.
