@@ -31,7 +31,7 @@ export default {
       { name: "satz", t: 0, punkt: "eingang", b: .12, ereignis: 0, E: { rahmen: { box: D.satz, anteil: .8, az: 0, el: 42, maxBreite: .88, versatz: [0, .04] } }, motiv: D.satz },
       { name: "alt", t: 150, punkt: "alt_in", b: .30, ereignis: 4.5, E: { rahmen: { box: D.alt, anteil: .85, az: 0, el: 12, maxBreite: .86 } }, motiv: D.alt },
       { name: "mit", t: 315, punkt: "mit_in", b: .62, ereignis: 5.5, E: { rahmen: { box: D.mit, anteil: .84, az: 0, el: 18, maxBreite: .88 } }, motiv: D.mit },
-      { name: "neu", t: 485, punkt: "mit_in", b: 1, ereignis: 6, E: { rahmen: { box: D.neu, anteil: .86, az: 0, el: 30, maxBreite: .86, versatz: [0, .015] } }, motiv: D.neu }
+      { name: "neu", t: 485, punkt: "mit_in", b: 1, ereignis: 6, E: { rahmen: { box: D.neu, anteil: .84, az: 0, el: 28, maxBreite: .86, versatz: [0, .035] } }, motiv: D.neu }
     ],
     fahrten: [
       { sek: 2.4, blick: .3 },

@@ -19,7 +19,7 @@ const M = {
   uhr: [[2.55, 0, -.45], [4.75, 2.35, .35]],
   kalender: [[6.35, 0, -.1], [8.65, 2.2, 1.75]],
   belegD: [[6.3, 0, -.1], [11.15, 2.25, 5.0]],
-  belegN: [[6.75, 0, 1.75], [8.5, .7, 7.6]]
+  belegN: [[6.3, 0, -.1], [8.65, 2.25, 7.6]]
 };
 export default {
   szene: "betreuung",
@@ -30,8 +30,8 @@ export default {
       { name: "eingang", t: 0, punkt: "eingang", b: B.bau0, ereignis: 0, E: { schiene: {} }, motiv: null },
       { name: "titel", t: 120, punkt: "vortitel", b: B.update, ereignis: E.d.titel, E: { rahmen: { box: M.titelD, anteil: .78, az: 0, el: 30, maxBreite: .9, versatz: [0, .08] } }, motiv: M.titelD },
       { name: "uhr", t: 220, punkt: "uhr_in", b: B.uhr, ereignis: E.d.uhr, E: { rahmen: { box: M.uhr, anteil: .62, az: -8, el: 12, maxBreite: .8, versatz: [0, .07] } }, motiv: M.uhr },
-      { name: "kalender", t: 320, punkt: "kalender_in", b: B.kalender, ereignis: E.d.kalender, E: { rahmen: { box: M.kalender, anteil: .62, az: -6, el: 18, maxBreite: .8, versatz: [0, .07] } }, motiv: M.kalender },
-      { name: "beleg", t: 420, punkt: "beleg", b: B.beleg, ereignis: E.d.beleg, E: { rahmen: { box: M.belegD, anteil: .76, az: 0, el: 36, maxBreite: .8, versatz: [0, .07] } }, motiv: M.belegD },
+      { name: "kalender", t: 320, punkt: "kalender_in", b: B.kalender, ereignis: E.d.kalender, E: { rahmen: { box: M.kalender, anteil: .74, az: -20, el: 18, maxBreite: .9, versatz: [-.25, .07] } }, motiv: M.kalender },
+      { name: "beleg", t: 420, punkt: "beleg", b: B.beleg, ereignis: E.d.beleg, E: { rahmen: { box: M.belegD, anteil: .8, az: -30, el: 20, maxBreite: .88, versatz: [0, .07] } }, motiv: M.belegD },
       { name: "ausgang", t: 500, punkt: "ende", b: B.beleg, ereignis: 0, E: { schiene: {} }, motiv: null }
     ],
     fahrten: [
@@ -49,7 +49,7 @@ export default {
       { name: "update", t: 190, punkt: "monitor_in", b: B.update, ereignis: E.n.update, E: { rahmen: { box: M.update, anteil: .8, az: 0, el: 34, maxBreite: .88 } }, motiv: M.update },
       { name: "uhr", t: 280, punkt: "uhr_in", b: B.uhr, ereignis: E.n.uhr, E: { rahmen: { box: M.uhr, anteil: .8, az: -6, el: 12, maxBreite: .86, versatz: [0, .1] } }, motiv: M.uhr },
       { name: "kalender", t: 370, punkt: "kalender_in", b: B.kalender, ereignis: E.n.kalender, E: { rahmen: { box: M.kalender, anteil: .8, az: -4, el: 18, maxBreite: .86, versatz: [0, .1] } }, motiv: M.kalender },
-      { name: "beleg", t: 460, punkt: "beleg", b: B.beleg, ereignis: E.n.beleg, E: { rahmen: { box: M.belegN, anteil: .76, az: 0, el: 50, maxBreite: .88, versatz: [0, .12] } }, motiv: M.belegN },
+      { name: "beleg", t: 460, punkt: "beleg", b: B.beleg, ereignis: E.n.beleg, E: { rahmen: { box: M.belegN, anteil: .76, az: 0, el: 50, maxBreite: .88, versatz: [0, .05] } }, motiv: M.belegN },
       { name: "ausgang", t: 540, punkt: "ende", b: B.beleg, ereignis: 0, E: { schiene: {} }, motiv: null }
     ],
     fahrten: [

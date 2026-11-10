@@ -99,6 +99,14 @@ Erledigt aus dem letzten Lauf: Hochkant schneidet keine Haarkante der Podestflä
 
 Vorbereitung für den Umbau der übrigen Szenen auf Haltepunkte; an der Eröffnung ändert sich nichts (Fingerabdruck byte-gleich, Filme der Magnetuhr bis 8,5e-14 gleich, Ruck nicht höher). Jede Szene kann jetzt Haltepunkte, Folgekamera, Szenenuhr, weichen Magnet und Tron-Weg haben (`def.weg.tron`, Rezept, `haltepunkte/register.js`); Eintritt von der Vorgängerszene und von hinten, Austritt nach vorn, Punkt wird vom Fluss übernommen, Werkzeuge mit Szene als Argument. Eine echte Szene ist noch nicht umgebaut; ein Probelauf mit Gerwing (zwei Haltepunkte) trägt. Alles Weitere in `SZENENBAU.md`, Abschnitt 4.4.
 
+### Nachtrag 10.11.2026: alle neun Szenen auf Haltepunkten, zusammengeführt
+
+Alle neun Szenen nach den Drehbüchern `konzept/drehbuecher/1-neue-website.md` bis `9-kontakt.md` stehen auf Haltepunkten und sind in `haltepunkte-eroeffnung` zusammengeführt (Ablauf, Abnahme und Lehren: SZENENBAU.md, Abschnitt 9.8). Reihenfolge nach dem Bogen: Eröffnung, Neue Website, Migration, Shops, Schnittstellen, Gestaltung, Betreuung, Werdegang, Zusammenarbeit, Kontakt; die Karte am Monitor springt in jede Szene auf ihren ersten Halt mit Inhalt, Wortmarke und „Übersicht“ führen zurück.
+
+- **Kreis zum Namen (Drehbuch 9.3):** Der letzte Halt „kreis“ der Szene Kontakt steht auf der Kamera des Halts „start“ der Eröffnung. Auf der letzten Fahrt bleibt die Eröffnung zunächst gebaut (der Punkt läuft am Tisch vorbei) und baut sich ab 60 % der Fahrt bis aufs Podest zurück, im Ereignis bis zum Startbild; der Punkt setzt sich als Schlusspunkt hinter „Andersen.“. Zurückscrollen baut sie wieder auf (`kern.js`, `bRueck`, `BZ_VOR` .02). Offen für Erik: Am Desktop läuft die Linie als feiner Strich unter dem Namen aus; hochkant steht das Podest als helles Band hinter dem Namen (der Dunst des Startbilds fehlt).
+- **Rahmungen nach der Sichtprüfung:** Schnittstellen (Halte „geraete“, „login“ Breitbild; „geraete“, „erp“ hochkant), Shops („palette“, „hallen“), Betreuung („kalender“, „beleg“) und Migration („neu“) neu gerahmt: Tafeltext näher und frontaler, keine halb abgeschnittenen Nachbartexte am Bildrand, Abstand zur Halteleiste. Rest: Schnittstellen „erp“ hochkant zeigt das Etikett „Warenwirtschaft“ angeschnitten und die Tafel leicht schräg, weil Punkt und Tafel zugleich ins Hochformat müssen; Shops „palette“ Breitbild zeigt die Nachbartafel ganz statt gar nicht.
+- **Druckschrift im Raum:** Hochkant liegen mehrere Bildunterschriften im Raum unter 15 px (10 bis 13,7 px, Bericht in `_pruefung/haltepunkte-<szene>/geometrie.txt`). Ob die 15-px-Regel auch für sie gilt, entscheidet Erik.
+
 ## Aufbau
 
 - `index.html`: Marke N4 im Header, Navigation (Projekte, Leistungen, Kontakt), Vor/Zurück zu den Szenenanfängen, HTML-Vorbild mit Name und Unterzeile (steht sofort, bis die Lettern im 3D stehen). Ohne WebGL der ganze Seitentext mit Kontaktlinks.

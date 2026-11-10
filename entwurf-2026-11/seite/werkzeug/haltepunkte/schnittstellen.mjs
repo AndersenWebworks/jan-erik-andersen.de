@@ -15,14 +15,14 @@ const LH = { d: 2.72, n: 3.3 };
 const box = (x0, x1, y1, z0, f) => [[x0, 0, z0], [x1, Math.max(y1, LH[f] + .02), 7.12]];
 const M = {
   d: {
-    geraete: box(-5.85, 8.95, 3.45, -1.6, "d"),
+    geraete: box(-5.85, 6.45, 3.45, -1.6, "d"),
     erp: box(2.2, SEITE(1)[1], 2.1, -1.6, "d"),
     wbg: box(SEITE(1)[0], 16.2, 3.45, -2.5, "d"),
-    login: box(-5.85, 18.95, 3.45, -2.7, "d")
+    login: box(SEITE(3)[0], 18.95, 3.45, -2.7, "d")
   },
   n: {
-    geraete: box(-5.45, SEITE(0)[1], 2.95, -1.6, "n"),
-    erp: box(2.4, SEITE(1)[1], 2.1, -1.6, "n"),
+    geraete: box(SEITE(0)[0], SEITE(0)[1], 3.3, 5.9, "n"),
+    erp: box(SEITE(1)[0] + 1.17, SEITE(1)[1], 3.3, 5.9, "n"),
     wbg: box(SEITE(2)[0], 15.4, 4.55, -2.5, "n"),
     login: box(SEITE(3)[0], 18.95, 3.05, -2.2, "n")
   }
@@ -35,10 +35,10 @@ export default {
   d: {
     stops: [
       { name: "eingang", t: 0, punkt: "eingang", b: .15, ereignis: 0, E: { schiene: {} }, motiv: null },
-      halt("geraete", 100, "m1_in", .30, 2.0, M.d.geraete, { anteil: .8, az: 0, el: 24, maxBreite: .88 }),
+      halt("geraete", 100, "m1_in", .30, 2.0, M.d.geraete, { anteil: .8, az: 0, el: 19, maxBreite: .88 }),
       halt("erp", 190, "erp", .50, 2.5, M.d.erp, { anteil: .8, az: 0, el: 30, maxBreite: .86 }),
       halt("wbg", 285, "m2_in", .70, 2.0, M.d.wbg, { anteil: .84, az: 0, el: 24, maxBreite: .86 }),
-      halt("login", 375, "login", .90, 2.0, M.d.login, { anteil: .8, az: 0, el: 28, maxBreite: .88 }),
+      halt("login", 375, "login", .90, 2.0, M.d.login, { anteil: .7, az: 15, el: 21, maxBreite: .94, versatz: [.0, .1] }),
       { name: "ausgang", t: 465, punkt: "ende", b: .90, ereignis: 0, E: { schiene: {} }, motiv: null }
     ],
     fahrten: [
@@ -52,8 +52,8 @@ export default {
   n: {
     stops: [
       { name: "eingang", t: 0, punkt: "eingang", b: .15, ereignis: 0, E: { schiene: {} }, motiv: null },
-      halt("geraete", 100, "m1_in", .30, 2.0, M.n.geraete, { anteil: .8, az: 40, el: 30, maxBreite: .9 }),
-      halt("erp", 190, "erp", .50, 2.5, M.n.erp, { anteil: .8, az: 22, el: 40, maxBreite: .9 }),
+      halt("geraete", 100, "m1_in", .30, 2.0, M.n.geraete, { anteil: .9, az: 20, el: 45, maxBreite: .9, versatz: [0, -.25] }),
+      halt("erp", 190, "erp", .50, 2.5, M.n.erp, { anteil: .7, az: 20, el: 60, maxBreite: .76, versatz: [-.1, -.1] }),
       halt("wbg", 285, "m2_in", .70, 2.0, M.n.wbg, { anteil: .84, az: 6, el: 26, maxBreite: .9 }),
       halt("login", 375, "login", .90, 2.0, M.n.login, { anteil: .8, az: -8, el: 26, maxBreite: .9 }),
       { name: "ausgang", t: 465, punkt: "ende", b: .90, ereignis: 0, E: { schiene: {} }, motiv: null }

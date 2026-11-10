@@ -13,13 +13,13 @@ const MOT = {
   d: {
     wand: [[-9.8, 0, -5.3], [-4.6, 2.6, -4.45]],
     laptop: [[-2.65, 0, -4.75], [6.45, 1.55, -.45]],
-    palette: [[6.5, 0, -2.85], [10.1, 2.3, -.45]],
+    palette: [[1.5, 0, -4.8], [10.1, 3.4, -.45]],
     hallen: [[10.4, 0, -12.2], [20.1, 6.0, -.4]]
   },
   n: {
     wand: [[-9.4, 0, -5.3], [-5.2, 6.1, -4.45]],
     laptop: [[1.8, 0, -6.3], [5.65, 3.25, .35]],
-    palette: [[6.5, 0, -2.05], [10.1, 3.05, .35]],
+    palette: [[6.3, 0, -2.05], [10.1, 3.05, .35]],
     haus: [[14.0, 0, -12.2], [19.9, 7.5, -6.05]]
   }
 };
@@ -34,8 +34,8 @@ export default {
       { name: "eingang", t: 0, punkt: "anfang", b: 0, ereignis: 0, E: { schiene: {} }, motiv: null },
       { name: "wand", t: 100, punkt: "wand", b: .1, ereignis: 1.5, E: { rahmen: { box: MOT.d.wand, anteil: .8, az: -4, el: 6, maxBreite: .7 } }, motiv: MOT.d.wand },
       { name: "laptop", t: 220, punkt: "laptop", b: .45, ereignis: 3, E: { rahmen: { box: MOT.d.laptop, anteil: .8, az: 0, el: 32, maxBreite: .88 } }, motiv: MOT.d.laptop },
-      { name: "palette", t: 340, punkt: "palette", b: .62, ereignis: 2.5, E: { rahmen: { box: MOT.d.palette, anteil: .75, az: 10, el: 18, maxBreite: .7 } }, motiv: MOT.d.palette },
-      { name: "hallen", t: 500, punkt: "haus", b: 1, ereignis: 4.5, E: { rahmen: { box: MOT.d.hallen, anteil: .8, az: 0, el: 30, maxBreite: .86, versatz: [0, .07] } }, motiv: MOT.d.hallen },
+      { name: "palette", t: 340, punkt: "palette", b: .62, ereignis: 2.5, E: { rahmen: { box: MOT.d.palette, anteil: .8, az: -6, el: 20, maxBreite: .88 } }, motiv: MOT.d.palette },
+      { name: "hallen", t: 500, punkt: "haus", b: 1, ereignis: 4.5, E: { rahmen: { box: MOT.d.hallen, anteil: .8, az: -20, el: 22, maxBreite: .94, versatz: [-.1, .07] } }, motiv: MOT.d.hallen },
       { name: "ausgang", t: 600, punkt: "ende", b: 1, ereignis: 0, E: { schiene: {} }, motiv: null }
     ],
     fahrten: [
@@ -51,7 +51,7 @@ export default {
       { name: "eingang", t: 0, punkt: "anfang", b: 0, ereignis: 0, E: { schiene: {} }, motiv: null },
       { name: "wand", t: 100, punkt: "wand", b: .1, ereignis: 1.5, E: { rahmen: { box: MOT.n.wand, anteil: .9, az: 26, el: 8, maxBreite: .9 } }, motiv: MOT.n.wand },
       { name: "laptop", t: 220, punkt: "laptop", b: .45, ereignis: 3, E: { rahmen: { box: MOT.n.laptop, anteil: .9, az: 0, el: 38, maxBreite: .9 } }, motiv: MOT.n.laptop },
-      { name: "palette", t: 340, punkt: "palette", b: .62, ereignis: 2.5, E: { rahmen: { box: MOT.n.palette, anteil: .9, az: 10, el: 18, maxBreite: .9 } }, motiv: MOT.n.palette },
+      { name: "palette", t: 340, punkt: "palette", b: .62, ereignis: 2.5, E: { rahmen: { box: MOT.n.palette, anteil: .8, az: -10, el: 24, maxBreite: .9 } }, motiv: MOT.n.palette },
       { name: "hallen", t: 500, punkt: "haus", b: 1, ereignis: 4.5, E: { rahmen: { box: MOT.n.haus, anteil: .9, az: 0, el: 12, maxBreite: .9 } }, motiv: MOT.n.haus },
       { name: "ausgang", t: 600, punkt: "ende", b: 1, ereignis: 0, E: { schiene: {} }, motiv: null }
     ],

@@ -389,7 +389,7 @@ export function seite(renderer, SEQ, opt = {}) {
       const w = t.w * e, h = t.h * e;
       const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
       mesh.renderOrder = 3; mesh.frustumCulled = false; group.add(mesh);
-      const pr = { mesh, mat, on, e, w, h, t, map: t.tex, sc, mk: sx => printTex(lines, { ...o, scale: sx }).tex.image, fade: o.fade || .02, off: o.off, grp: o.grp, fnt: o.font || "grotesk", I };
+      const pr = { mesh, mat, on, e, w, h, t, map: t.tex, sc, mk: sx => printTex(lines, { ...o, scale: sx }).tex.image, fade: o.fade || .02, off: o.off, grp: o.grp, fnt: o.font || "grotesk", disc: !!o.disc, I };
       prints.push(pr); return pr;
     }
     function mkDecal(wpx, hpx, draw, w, h, on, fade = .025) {
@@ -1134,8 +1134,15 @@ export function seite(renderer, SEQ, opt = {}) {
   function heimFuer(I) {
     const E = INST[0]; if (!E || E === I || !E.route || !E.route.marken || E.route.marken.name === undefined) return null;
     const M = new THREE.Matrix4().copy(I.M4).invert().multiply(E.M4), p = E.route.at(E.route.marken.name, V()).applyMatrix4(M);
+    // Lage des gedruckten Schlusspunkts im Bauzustand der Rückfahrt (bHead): Bezug für heimDelta (der Punkt folgt dem Podest, wenn es sich im Rückbau senkt)
+    const dp = E.prints.find(q => q.disc);
+    if (dp) { E.M.update(E.def.dotStart && E.def.dotStart.bHead !== undefined ? E.def.dotStart.bHead : E.bMax, 1e9); E.group.updateMatrixWorld(true); HEIM_REF = dp.mesh.getWorldPosition(V()); E.M.update(E.b0, 0); E.group.updateMatrixWorld(true); }
     return { M: Array.from(M.elements), name: p.toArray() };
   }
+  let HEIM_REF = null;
+  // Verschiebung des gedruckten Schlusspunkts der Eröffnung gegen seine Lage bei fertigem Podest (null, solange sie 0 ist)
+  const _hd = V();
+  function heimDelta(out) { const E = INST[0], dp = HEIM_REF && E && E.prints.find(q => q.disc); if (!dp) return null; dp.mesh.getWorldPosition(_hd).sub(HEIM_REF); return _hd.lengthSq() < 1e-10 ? null : out.copy(_hd); }
   // Am Seitenende mit Rückweg ist die Eröffnung zu sehen (sonst nur die Nachbarn der aktuellen Szene)
   const heimSicht = st => { const X = INST[st.i]; return !!(X && st.kind === "b" && X.cfg.ende && X.heim); };
   function* routeFor(I) {
@@ -1738,9 +1745,31 @@ export function seite(renderer, SEQ, opt = {}) {
     const k = segAt(clamp(p, 0, 1)), sg = SEGS[k], q = clamp((p - sg.p0) / Math.max(1e-9, sg.p1 - sg.p0), 0, 1);
     return { k, sg, q, kind: sg.kind, i: sg.i };
   }
+  // Halt einer späteren Szene, dessen Stellung aus dieser Szene kommt (Rezept E: { szene, halt }; Szene kontakt Halt „kreis“ = Startbild der Eröffnung): die Szene I baut sich auf der Fahrt
+  // zu diesem Halt zurück bis BZ_VOR (alles bis auf das Podest, es steht noch), im Ereignis des Halts auf den Bauzustand des Ziel-Halts (Eröffnung: Halt „start“, b 0, Podest flach, nur die
+  // Wortmarke). Der Faden der Szene läuft während der Fahrt zum Namen zurück (u1), der Punkt der Rückfahrt folgt dem gedruckten Schlusspunkt (heimDelta), am Ende gibt er ihn wieder frei (sz:
+  // Uhr der Szene auf dem Ziel-Halt, der gedruckte Punkt erscheint). Vorher bleibt die Szene fertig gebaut (der Punkt läuft an ihrem Tisch vorbei), beim Zurückscrollen umgekehrt.
+  // null: gilt nicht (anderer Halt, andere Szene, Zustand vor dem Rückbau).
+  const BZ_VON = .6;                                   // Anteil der Fahrt, ab dem der Rückbau beginnt
+  const BZ_VOR = .02;                                  // b, bis zu dem die Fahrt zurückbaut: alles bis auf das Podest der Eröffnung (steht ab b .012), das Ereignis senkt es
+  // (Rezeptfeld E.bVor wäre sauberer, haltepunkte-bauen.mjs reicht aber nur szene und halt durch)
+  function bRueck(I, st) {
+    const K = INST[st.i]; if (!K || K === I || st.kind !== "b" || !K.cfg.halt || !I.tl || !I.tl.bAt) return null;
+    const H = haltSetup(K), HX = haltSetup(I); if (!H || !HX) return null;
+    let j = -1; for (let q = H.N - 1; q > 0; q--) { const e = H.D.stops[q].E; if (e && e.szene === I.name) { j = q; break; } }
+    if (j < 0) return null;
+    const E = H.D.stops[j].E, jx = HX.D.stops.findIndex(q => q.name === E.halt); if (jx < 0) return null;
+    const t = st.q * (K.body.v1 - K.body.v0), tA = H.ru[j - 1] + BZ_VON * (H.an[j] - H.ru[j - 1]);
+    if (t <= tA) return null;
+    const bZ = I.tl.bAt(HX.ru[jx]), bV = Math.max(bZ, Math.min(I.bMax, BZ_VOR));
+    const u1 = smoother((t - tA) / Math.max(1e-6, H.an[j] - tA)), u2 = smoother((t - H.an[j]) / Math.max(1e-6, H.ru[j] - H.an[j]));
+    return { b: u2 > 0 ? bV + (bZ - bV) * u2 : I.bMax + (bV - I.bMax) * u1, u1, u2, sz: u2 >= 1 - 1e-6 ? HX.ru[jx] : null };
+  }
+  const rueckSz = (I, st) => { const rq = st.kind === "b" ? bRueck(I, st) : null; return rq ? rq.sz : null; };
   function bOf(I, st) {
     if (!lebt(I)) return 0;
     const tl = I.tl, bEnd = tl ? tl.bEnd : I.bMax;
+    if (st.kind === "b" && I.idx < st.i) { const rq = bRueck(I, st); if (rq) return rq.b; }
     if (I.idx < st.i - 1 || (st.kind === "b" && I.idx < st.i)) return I.bMax;
     if (st.kind === "t" && I.idx === st.i - 1) return bEnd + (I.bMax - bEnd) * sm(st.q);
     if (st.kind === "b" && I.idx === st.i) return tl ? tl.bAt(st.q * (I.body.v1 - I.body.v0)) : I.b0;
@@ -2692,12 +2721,17 @@ export function seite(renderer, SEQ, opt = {}) {
     const i = pc.i;
     if (pc.kind === "br") return st.i > i ? 1 : st.i === i ? (st.kind === "t" ? st.q : 1) : 0;
     if (pc.kind === "route") {
-      if (st.i > i) return 1;
+      if (st.i > i) { const rq = bRueck(pc.I, st); return rq ? 1 - rq.u1 : 1; }          // Rückbau (Rückfahrt): der Faden der Eröffnung läuft zum Namen zurück
       if (st.i < i || st.kind !== "b" || !pc.I.tl) return 0;
-      const t = st.q * (pc.I.body.v1 - pc.I.body.v0); return t < pc.I.tl.tBase0 ? 0 : pc.I.tl.sAt(t) / pc.I.route.len;
+      const t = st.q * (pc.I.body.v1 - pc.I.body.v0); if (t < pc.I.tl.tBase0) return 0;
+      const kk = pc.I.tl.sAt(t) / pc.I.route.len;
+      // Rückfahrt, Podest im Rückbau (Startbild): die Linie endet am Punkt, wo der gedruckte Schlusspunkt jetzt sitzt (nächster Punkt auf dem Lauf), statt in der Luft am alten Podest
+      if (kk > .999 && pc.I.heim) { const dl = heimDelta(_hk); if (dl) { pc.curve.getPointAt(1, _hp).add(dl); let bk = 1, bd = 1e9; for (let u = 1; u >= .75; u -= .0025) { const d = pc.curve.getPointAt(u, _hq).distanceToSquared(_hp); if (d < bd) { bd = d; bk = u; } } return bk; } }
+      return kk;
     }
     return 0;
   }
+  const _hdo = V(), _hk = V(), _hp = V(), _hq = V();
   function updateThread(st) {
     let own = null, ownK = 0;
     for (const pc of pieces) {
@@ -2719,6 +2753,8 @@ export function seite(renderer, SEQ, opt = {}) {
     for (const X of INST) { const hp = X.def && X.def.dotStart && X.def.dotStart.hand; if (hp && (st.i > X.idx || (vis && own && own.I === X))) hp.mat.opacity = 0; }
     if (vis) {
       own.curve.getPointAt(clamp(ownK, 0, 1), dot.position); if (dot.position.y < THREAD_Y) dot.position.y = THREAD_Y;
+      // Rückfahrt: am Namen folgt der Punkt dem Schlusspunkt, wenn das Podest im Rückbau sinkt; ist der gedruckte Punkt wieder da (Startbild), gibt der Punkt ihn frei
+      if (own.kind === "route" && own.I.heim) { const dl = heimDelta(_hdo); if (dl) own.curve.getPointAt(1, dot.position).add(dl); if (rueckSz(INST[0], st) !== null) dot.visible = false; }
       dot.quaternion.copy(camera.quaternion);
       const dd = camera.position.distanceTo(dot.position);
       let rN = Math.max(.05, dd * .0065);
@@ -2953,7 +2989,7 @@ export function seite(renderer, SEQ, opt = {}) {
       // Lage des Punktes auf dem Lauf der Szene (Szenenkoordinaten) für Bauteile, die mit ihm reisen (Gerwing: Lieferschein)
       if (I.route && I.tl) { const sI = st.kind === "b" && st.i === I.idx ? I.tl.sAt(st.q * (I.body.v1 - I.body.v0)) : (st.i > I.idx) ? I.route.len : 0; I.K.dotS = sI; I.K.dotL = I.route.at(sI, I.K.dotL || V()); }
       // Szenenweg t (vh) und Haltepunkte für Ereignisse der Szene (Eröffnung: Cursor, Posteingang, Statuspunkt); vor der Szene 0, danach ihre Länge
-      if (I.tl && I.tl.hz) { I.K.szT = st.kind === "b" && st.i === I.idx ? st.q * (I.body.v1 - I.body.v0) : st.i > I.idx ? I.tl.T : 0; I.K.hz = I.tl.hz; }
+      if (I.tl && I.tl.hz) { I.K.szT = st.kind === "b" && st.i === I.idx ? st.q * (I.body.v1 - I.body.v0) : st.i > I.idx ? (rueckSz(I, st) ?? I.tl.T) : 0; I.K.hz = I.tl.hz; }
       for (const a of I.anims) a(b, time);
       I.group.updateMatrixWorld(true);
       const gfr = groupFrac(I, cw, ch);

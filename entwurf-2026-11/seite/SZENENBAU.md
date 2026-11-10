@@ -195,7 +195,7 @@ Alle im Bestand belegt, Quelle in Klammern.
 
 ## 7. Rechner schonen beim Prüfen
 
-- Höchstens ein Headless-Browser gleichzeitig. `werkzeug/sperre.mjs` legt dazu `tmp/browser.lock` an (`mitSperre`); `haltepunkte-pruefen.mjs` nutzt sie.
+- Höchstens ein Headless-Browser gleichzeitig. `werkzeug/sperre.mjs` legt dazu `tmp/browser.lock` an (`mitSperre`), für alle Worktrees dieselbe Datei im Hauptrepo; `oeffnen` in `seite-anbindung.mjs` holt die Sperre selbst, alle Prüfwerkzeuge laufen darüber. Mehrere Prüfungen nacheinander in ein Skript schreiben, nie parallel starten; zwei Helfer, die gleichzeitig prüfen, warten über die Sperre aufeinander.
 - Die Werkzeuge begrenzen sich selbst auf 12 von 16 Kernen und niedrige Priorität (`seite-anbindung.mjs`, `schonen()`).
 - Vorschau-Server nur für die Prüfung starten und danach beenden (die Werkzeuge öffnen und schließen ihren eigenen Server).
 - Keine Pakete ins System-Python installieren; eigenes venv unter `tmp/<eigener-Unterordner>/`.
@@ -332,3 +332,24 @@ Alle Befehle im Seitenordner, mit dem Szenennamen. Browser immer unter der gemei
 - `kern.js` `lodStep`: Texturstufen anderer Szenen wechseln nur in der Ruhe (`MAG.moving` falsch), nie mitten in einer Fahrt.
 - `kern.js` `magnetCamera`: In späteren Szenen gilt die Federkamera als ruhig, wenn der Rest unter einem halben Bildpunkt liegt (vorher hielt das Nachschwingen am Ausgang die Schleife rund 0,75 s länger wach).
 - `werkzeug/kamera-bauen.mjs` lässt von Hand gepflegte Szenen aus (Liste `VON_HAND`).
+
+### 9.8 Parallelbau zusammengeführt (09./10.11.2026): Ablauf, Abnahme, Lehren
+
+**Ablauf.** Phase 0 (Kern, Karte nach dem Bogen, Szenenliste mit Blöcken je Szene, Commit 594202c) vor allen Szenen; die gemeinsame Browsersperre liegt für alle Worktrees im Hauptrepo (`tmp/browser.lock`, Commit 424e01d). Danach je Szene ein Agent in einem eigenen Worktree `.claude/worktrees/szene-<name>` auf dem Zweig `szene-<name>`, alle vom Commit nach Phase 0. Kernbedarf der Szenen gesammelt und auf zwei eigenen Zweigen gebaut (`kern-technik`, Abschnitt 9.7; `kern-kreis`: Rückfahrt zum Namen, Anker auf Halte, Stationen auf den ersten Halt mit Inhalt). Zusammengeführt nacheinander in `haltepunkte-eroeffnung`, je Zweig ein Merge ohne Vorspulen; `haltepunkte/register.js` entsteht dabei aus den Blöcken je Szene ohne Konflikt. Einziger Konflikt: `werkzeug/haltepunkte-pruefen.mjs` (Druckschrift aus `kern-technik` und Sehstrahlen gegen eine fremde Szene aus `kern-kreis`), von Hand vereinigt.
+
+**Abnahme des zusammengeführten Stands (10.11.2026, Lab, echter Browser mit Grafikkarte):**
+- `haltepunkte-pruefen.mjs alle --alle-szenen`: zehn Szenen in 1440 × 900, 1280 × 900, 1920 × 1080, 1366 × 768 und 390 × 844, ohne Befund (Rückgabecode 0).
+- `linie-pruefen.mjs <szene>` und `… --n` für alle zehn Szenen, `inhalt-pruefen.mjs <szene>` für alle zehn: ohne Befund.
+- Einstieg per `#s=<szene>` in Breitbild und hochkant: keine Konsolenfehler, Seitenfehler oder fehlgeschlagenen Anfragen; die Szene steht am ersten Halt.
+- Stationen der Karte (Mausklick auf die Trefferfläche am Monitor) springen in ihre Szene auf den ersten Halt mit Inhalt; Wortmarke und „Übersicht“ führen aus Szenen zurück zur Karte.
+- `bewegung-messen.mjs d|n <szene>` für alle zehn Szenen: überall 60 fps, größtes Bild 16,8 ms, kein Bild über 20 ms. Ruhe (2 s ohne Eingabe): in Ruhe gezeichnet wird nur an Ausgängen und Halten mit laufender Ankunft (z. B. kontakt „kreis“ 121 Rückrufe / 26 Bilder, Eröffnung „rechner“ 121 / 24 wie vor dem Parallelbau).
+- Kontaktbilder je Halt beider Formate (`_pruefung/kontakt/`, Bögen unter `_pruefung/kontakt/bogen/`) selbst angesehen.
+
+**Lehren aus dem Parallelbau.**
+- **Worktrees vom richtigen Stand anlegen.** Der Agent-Schalter `isolation: worktree` legte die Worktrees von `main` an statt vom Commit nach Phase 0; der erste Start lief deshalb auf altem Stand. Die Worktrees werden vorher selbst angelegt (`git worktree add .claude/worktrees/szene-<name> -b szene-<name> <commit>`), die Agenten arbeiten darin.
+- **Lange Agenten nicht über Wecker begleiten.** Jeder Wecker (Rückfall-Erinnerung) startete eine neue Sitzung und beendete die laufenden Helfer; ihr Stand blieb nur erhalten, weil sie zwischendurch committeten. Regel: Helfer sichern jeden geprüften Zwischenstand per Commit in ihrem Zweig; während Helfer laufen, kein Wecker. Wer nach dem Abbruch weitermacht, liest zuerst `git log` des Zweigs.
+- **Blöcke je Szene tragen.** Gemeinsame Dateien mit einem Block je Szene (`// szene:<name> Anfang … Ende` in `folge.js`, `stationen.js`, `index.html`, `haltepunkte/register.js`) ließen neun Zweige ohne Konflikt zusammenlaufen. Konflikte gab es nur in Dateien, die zwei Kernzweige zugleich änderten.
+- **Prüfwerkzeug am Bauzustand messen.** `haltepunkte-pruefen.mjs` rechnete Sehstrahlen gegen die Bauteilboxen aus `b0`/`bMax` und meldete am Halt „alt“ der Migration hochkant einen Flachbildschirm als Verdeckung, der dort noch nicht steht. Jetzt gelten die Boxen des Bauzustands am Halt (`M.dbg`); Teile ohne Ausdehnung in einer Achse (nicht aufgebaut oder eingeklappt) zählen nicht (Commit b2df752).
+- **Druckschrift im Raum wird gemessen, aber nicht gesperrt.** Die Bildunterschriften im Raum liegen hochkant in mehreren Szenen bei 10 bis 13,7 px (Bericht je Halt in `geometrie.txt`, Befund nur mit `--druck-min`). Die 15-px-Regel gilt bisher für Text auf Bildschirmen; ob sie auch für die Drucke im Raum gilt, entscheidet Erik.
+- **Schlussbild braucht den Bauzustand der Zielszene.** Ein Halt mit `E: { szene, halt }` übernimmt nur die Kamera der anderen Szene. Die Eröffnung war dann voll aufgebaut, hinter dem Namen standen Tisch, Monitor, Unterzeile und Kernsatz; das war nicht das Startbild aus dem Drehbuch (9.3). Gelöst im Kern: Ein Halt mit `E.szene` baut die Zielszene auf der Fahrt (ab 60 %) und im Ereignis auf den Bauzustand des Zielhalts zurück, zurückscrollen baut sie wieder auf (`bRueck`, `BZ_VOR`). Das Feld könnte später ins Rezept wandern (`E.bVor`, `haltepunkte-bauen.mjs` reicht bisher nur `szene` und `halt` durch).
+- **Erst ansehen, dann melden.** Alle Prüfwerkzeuge waren grün, trotzdem zeigten die Kontaktbilder drei Arten Fehler, die kein Werkzeug misst: falsches Schlussbild, unlesbar kleine Tafeltexte aus großer Entfernung, halb abgeschnittene Texte von Nachbarhalten am Bildrand. Kontaktbögen je Szene (alle Halte eines Formats auf einem Bild) machen die Sichtprüfung von rund 120 Bildern in 20 Blicken möglich.
