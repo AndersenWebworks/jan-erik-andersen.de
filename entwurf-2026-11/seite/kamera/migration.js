@@ -5,18 +5,19 @@
 //    Magnetbereich gleitet nichts; auf dem Anflug baut sich die Szene auf (Überschrift, Bastellinien, Leistungssatz).
 //  - hinter dem letzten Halt (u 0,836 … 0,856): Stellung des Halts „neu“ (bezogen auf die Marke mit_in im Fuß des Flachbildschirms); danach folgt die Kamera dem Punkt zum Ausgang.
 // Die Einstellungen der Schiene werden im Kern um FOLGE.luft (Breitbild .06, hochkant .1) zurückgezogen; das ist hier vorab ausgeglichen.
-// Von Hand aus den Stellungen der Halte gerechnet (tmp/migration/kamera.mjs, nicht im Repo), nicht von werkzeug/kamera-bauen.mjs erzeugt. Gehört der Szene migration (SZENENBAU.md, Parallelbau).
+// Von Hand aus den Stellungen der Halte gerechnet (haltepunkte/migration.js, E.c und E.t): Bezug ist der Punkt D (eingang bzw. mit_in), c' = t + (c − t) / (1 + luft);
+// c = [c'.x − D.x, c'.y − D.y, c'.z − D.z], t = [t.x − D.x, t.y − D.y, D.z − t.z]. Nicht von werkzeug/kamera-bauen.mjs erzeugt. Gehört der Szene migration (SZENENBAU.md, Parallelbau).
 export default {
   d: [
-    { u: -0.14, c: [5.601, 17.181, 11.873], t: [5.601, 1.087, 6.002], l: 1 },
-    { u: 0, c: [5.601, 17.181, 11.873], t: [5.601, 1.087, 6.002], l: 1 },
-    { u: 0.8362, c: [0.8, 7.271, 11.262], t: [0.8, 1.429, -1.141], l: 1 },
-    { u: 0.8562, c: [0.8, 7.271, 11.262], t: [0.8, 1.429, -1.141], l: 1 }
+    { u: -0.14, c: [5.476, 14.806, 10.211], t: [5.476, 0.89, 5.244], l: 1 },
+    { u: 0, c: [5.476, 14.806, 10.211], t: [5.476, 0.89, 5.244], l: 1 },
+    { u: 0.8362, c: [0.8, 8.242, 12.971], t: [0.8, 1.836, -0.925], l: 1 },
+    { u: 0.8562, c: [0.8, 8.242, 12.971], t: [0.8, 1.836, -0.925], l: 1 }
   ],
   n: [
     { u: -0.14, c: [0, 7.414, 2.597], t: [0, 0.118, 1.961], l: 1 },
     { u: 0, c: [0, 7.414, 2.597], t: [0, 0.118, 1.961], l: 1 },
-    { u: 0.8362, c: [-0.78, 6.186, 8.428], t: [-0.78, 2.023, 0.107], l: 1 },
-    { u: 0.8562, c: [-0.78, 6.186, 8.428], t: [-0.78, 2.023, 0.107], l: 1 }
+    { u: 0.8362, c: [-0.78, 7.149, 9.059], t: [-0.78, 2.54, 0.391], l: 1 },
+    { u: 0.8562, c: [-0.78, 7.149, 9.059], t: [-0.78, 2.54, 0.391], l: 1 }
   ]
 };
