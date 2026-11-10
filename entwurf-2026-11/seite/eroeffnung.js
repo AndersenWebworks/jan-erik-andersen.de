@@ -3,8 +3,8 @@
 // das Blatt steht auf Fuß und Hals auf und wird zum Bildschirm (zeigt die fertige Website, das Kinn bleibt leer).
 // Ein Kabel läuft hinten über die Platte, am Tischbein hinunter und über den Bogen zum Rechner (anbinden; es ist Objekt, die rote Linie läuft vorn sichtbar daneben),
 // einem Mini-Tower mit Laufwerk, Einschalter und tickendem Statuspunkt (betreuen).
-// Der Kernsatz („Ich entwickle Websites und Onlineshops, binde sie an Ihre übrigen Systeme an und betreue sie, solange sie laufen.“) steht
-// als ein Druck, dreizeilig, auf der Vorderseite des Podests unter der Unterzeile; Lesestelle 1 (kern) zeigt Name und Kernsatz zusammen.
+// Der Kernsatz („Ich baue Websites und Onlineshops, verbinde sie mit dem, was bei Ihnen schon läuft, und bleibe dran, solange sie laufen.“, TEXTE-ABNAHME-2026-11.md) steht
+// als ein Druck, dreizeilig (hochkant vierzeilig), auf der Vorderseite des Podests unter der Unterzeile; Lesestelle 1 (kern) zeigt Name und Kernsatz zusammen.
 // Satz zwei steht in drei Sätzen auf dem Grafiktablett auf dem Tisch und wird beim Scrollen von einem Stift geschrieben (Lesestelle „faden“, schreibtisch.js; dort auch
 // Tastatur, Maus, Tasse, Pflanze, Lampe, Stiftebecher). Zarge, Monitor, Rechnerseite und Deckel tragen keinen Text.
 // Pop-up-Logik: Die Tischplatte hebt sich parallel, Beine (L-Profil) und Zarge schwenken von ihren Kanten nach unten;
@@ -15,7 +15,6 @@
 // Hinterkante des Bogens (von dort führt der gemeinsame Faden der Seite weiter).
 import { wortmarke, faltkante } from "./wortmarke.js";
 import { schreibtisch } from "./schreibtisch.js";
-import { MOCK_D, MOCK_H, zeichneMock } from "./mockup.js";
 import { tronWeg } from "./tron.js";
 import { schirme } from "./schirme.js";
 import { POST } from "./posteingang.js";
@@ -180,15 +179,21 @@ export default function (K) {
   const mark = N ? wortmarke(K, { cx: 0, narrow: true, par: deck2, zb: PZ - D1 - H2 + LF, par2: deck1, zb2: PZ - H1 + LF, k1: K1, falz: false, steht: true })
     : wortmarke(K, { cx: 0, zb: PZ - H1, narrow: false, par: deck1, falz: false, steht: true });
   // keine gestrichelte Falz unter dem Namen: das Podest steht beim Laden fertig da (falz: false)
-  const KT = N ? ["Webentwicklung", "Raum Plau am See · remote"] : ["Webentwicklung · Raum Plau am See · remote"];
+  // Unterzeile (TEXTE-ABNAHME-2026-11.md, Halt start): breit eine Zeile, hochkant zwei
+  const KT = N ? ["Websites, Shops und alles dazwischen", "Raum Plau am See · remote"] : ["Websites, Shops und alles dazwischen · Raum Plau am See · remote"];
   const ko = { track: .05, col: "#66666a", align: "center", lh: 1.45, grp: "kern" };
   // gedruckt, mittig auf der Vorderseite (Mitte des Drucks = Mitte des Versalblocks)
   // Die Unterzeile sitzt wie bisher (gleicher Abstand unter der Stufenkante wie vorher: Handy deckt das HTML-Vorbild, Desktop bleibt der J-Haken über der Fläche frei von der Zeile), der Kernsatz steht
   // als ein Druck darunter: drei Zeilen je ein Satzglied, eine Stufe größer als die Unterzeile (Faktor 1,18) und mit deutlichem Absatz davon (Lesestellung: Desktop 19 bis 21 px, Handy 16 px).
   // Hinweis: Handy ist die Unterzeile bei fertigem Hochfahren schon sichtbar, der Kernsatz blendet erst mit dem ersten Scrollen ein (b .0005).
   const ke = N ? .2 : .15, kickP = K.print(KT, ke, N ? .0005 : -1, N ? { ...ko, fade: .0015 } : ko), kv = N ? H1 - .425 : H1 - .25, kick = K.onPanel(face1, kickP, PW, kv, 1);
-  const ke2 = N ? .19 : .15, ks = ke2 * 1.18, ksGap = .8 * 1.22 * ke2, KS = K.print(["Ich entwickle Websites und Onlineshops,", "binde sie an Ihre übrigen Systeme an", "und betreue sie, solange sie laufen."], ks, N ? .0005 : -1,
-    { lh: 1.22, align: "center", track: .005, fade: N ? .0015 : undefined, grp: "kern" });
+  // Kernsatz (TEXTE-ABNAHME-2026-11.md, Halt kern): breit drei Zeilen je ein Satzglied, hochkant vier (die zweite Zeile wäre dort breiter als das Bild)
+  const KSZ = N ? ["Ich baue Websites und Onlineshops,", "verbinde sie mit dem,", "was bei Ihnen schon läuft,", "und bleibe dran, solange sie laufen."]
+    : ["Ich baue Websites und Onlineshops,", "verbinde sie mit dem, was bei Ihnen schon läuft,", "und bleibe dran, solange sie laufen."];
+  // Höhe eines Drucks: (0,2 + (Zeilen − 1) · lh + 1,18) · e (kern.js, printTex). Hochkant vier Zeilen bei e .205 und lh 1,16: Druck 1,0 hoch, Unterkante bei rund 0,11 über der Podestkante
+  // (bei e .224 und lh 1,22 liefe er bis −0,09 unter die Kante); Schrift im Bild rund 15,8 px (Halt kern, 390 × 844). Breitbild drei Zeilen wie bisher (Unterkante 0,17).
+  const ke2 = N ? .19 : .15, ks = N ? .205 : ke2 * 1.18, lhK = N ? 1.16 : 1.22, ksGap = N ? .12 : .8 * 1.22 * ke2, KS = K.print(KSZ, ks, N ? .0005 : -1,
+    { lh: lhK, align: "center", track: .005, fade: N ? .0015 : undefined, grp: "kern" });
   K.onPanel(face1, KS, PW, kv - kickP.h / 2 + .07 * ke - ksGap - KS.h / 2, 1);
   // Am Halt „kern“ liegen Name, Unterzeile und Kernsatz als echtes HTML über den Drucken (raumtext.js, 10.11.2026, Fundament): scharf wie Seitentext, unterwegs die Textur
   for (const pr of [...mark.prints, kickP, KS]) raumtext(K, pr, { halte: ["kern"] });

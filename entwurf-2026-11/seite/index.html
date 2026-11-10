@@ -86,25 +86,59 @@ main.sr:focus { outline: none; }
 #stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 .track { height: 6000vh; }
 
-.top { position: fixed; z-index: 2; inset: 0 0 auto 0; display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 20px var(--pad); font: 500 13px/1.3 var(--sans); letter-spacing: .02em; }
-.top .mark { color: var(--ink); text-decoration: none; opacity: 0; transition: opacity .6s; }
-/* Lichthof um Marke und Navigation: Bauteile und Linien der Szenen laufen nie durch die Schrift */
-.top .mark, .top nav a, .top nav .kontaktknopf { text-shadow: 0 0 3px var(--bg), 0 0 6px var(--bg), 0 0 10px var(--bg), 0 0 14px var(--bg); }
-/* Marke N4: Newsreader 380, Andersen kursiv 340, roter Schlusspunkt, gestrichelte Falz */
+/* Kopfzeile (10.11.2026, Umbau Eröffnung; Erik: „Menü im Stil der alten Website“): Menüsprache der bisherigen jan-erik-andersen.de (css/header.css): Inter in Versalien mit Laufweite, weiche Pille beim
+   Überfahren, Aufklappmenü als Karte mit Titel und Unterzeile je Eintrag, „Kontakt“ als Akzentknopf, am Handy Menüknopf mit Blatt. Ohne Band und Rahmen, damit die Szene oben frei bleibt. Rot ist das Rot
+   dieser Seite (--red): Punkt der Marke, Linie und Balken sind schon darin. Trefferhöhe 44 px (Review B13). */
+.top { position: fixed; z-index: 2; inset: 0 0 auto 0; display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 14px var(--pad); font-family: "Inter", var(--sans); }
+/* Lichthof um Marke und Menü: Bauteile und Linien der Szenen laufen nie durch die Schrift (zwei weiche Lagen statt vier, Review B12: die Marke wirkte pixelig) */
+.top .mark, .top .mp { text-shadow: 0 0 2px var(--bg), 0 0 8px var(--bg), 0 0 14px var(--bg); }
+/* Marke N4: Newsreader 380, Andersen kursiv 340, roter Schlusspunkt, gestrichelte Falz (im Raum; in der Kopfzeile ohne Falz) */
 .n4 { position: relative; display: inline-block; font-family: "Newsreader N4", Georgia, serif; font-weight: 380; font-style: normal; letter-spacing: -.018em; line-height: 1; white-space: nowrap; padding-bottom: .14em; }
 .n4 i { font-weight: 340; }
 .n4 .dot { display: inline-block; width: .17em; height: .17em; margin-left: .01em; border-radius: 50%; background: var(--red); }
 .n4 .fold { position: absolute; left: -.06em; right: -.06em; top: .775em; border-bottom: .014em dashed #8f99a6; }
-.top .n4 { font-size: 20px; }
-.top .n4 .dot { width: .2em; height: .2em; }
-.top .n4 .fold { border-bottom-width: 1px; }
-.scrolled .top .mark { opacity: 1; }
-.top nav { display: flex; gap: 22px; }
-.top nav a { color: var(--ink); text-decoration: none; }
-.top nav a:hover, .top nav .kontaktknopf:hover, .top nav .kontaktknopf[aria-expanded="true"] { color: var(--red); }
-.top nav .kontaktknopf { appearance: none; background: none; border: 0; padding: 0; font: inherit; letter-spacing: inherit; color: var(--ink); cursor: pointer; }
+/* Marke in der Kopfzeile: im Startbild steht der Name groß im Raum, die kleine Marke blendet erst mit dem Scrollen ein; unsichtbar ist sie kein Tab-Halt (visibility, Review B43) */
+.top .mark { color: var(--ink); text-decoration: none; opacity: 0; visibility: hidden; transition: opacity .6s, visibility 0s .6s; }
+.scrolled .top .mark { opacity: 1; visibility: visible; transition: opacity .6s; }
+.top .mark:hover, .top .mark:focus-visible { color: var(--red); }
+.top .n4 { font-size: 22px; padding-bottom: 0; }
+.top .n4 .dot { width: .19em; height: .19em; }
+.top .n4 .fold { display: none; }
+.top nav { display: flex; align-items: center; gap: 2px; }
+.top .mp { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 6px; background: none; color: var(--ink); font: 500 13.5px/1 "Inter", var(--sans); letter-spacing: .06em; text-transform: uppercase; text-decoration: none; cursor: pointer; transition: background-color .2s, color .2s; }
+.top .mp:hover, .top .mp:focus-visible, .top .mp[aria-expanded="true"] { background: rgba(48,48,51,.06); color: var(--red); }
+.top .kontaktknopf { color: var(--red); font-weight: 600; background: rgba(212,2,53,.07); }
+.top .kontaktknopf:hover, .top .kontaktknopf:focus-visible, .top .kontaktknopf[aria-expanded="true"] { background: rgba(212,2,53,.13); color: var(--red); }
+/* Aufklappmenü „Übersicht“: die neun Kapitel wie das Leistungen-Menü der bisherigen Website (Karte mit Schatten, je Eintrag Titel in Versalien und Unterzeile); offen beim Überfahren und bei Tastaturfokus.
+   Der Klick auf „Übersicht“ selbst führt zur Karte am Monitor; die Einträge springen mit data-scene (Flug des Kerns) auf den ersten Halt der Szene. */
+.top .menue { position: relative; }
+.top .kapitel { position: absolute; top: 100%; left: 0; display: none; flex-direction: column; gap: 1px; min-width: 312px; margin-top: 4px; padding: 6px; background: #fff; border: 1px solid rgba(48,48,51,.14); border-radius: 10px; box-shadow: 0 12px 32px rgba(48,48,51,.10), 0 2px 6px rgba(48,48,51,.04); }
+.top .kapitel::before { content: ""; position: absolute; left: 0; right: 0; top: -10px; height: 10px; }
+.top .menue:hover .kapitel, .top .menue:focus-within .kapitel { display: flex; }
+.top .kapitel a { display: flex; flex-direction: column; gap: 3px; padding: 8px 12px; border-radius: 6px; color: var(--ink); text-decoration: none; white-space: nowrap; transition: background-color .15s, color .15s; }
+.top .kapitel a span { font: 500 12.5px/1.2 "Inter", var(--sans); letter-spacing: .05em; text-transform: uppercase; }
+.top .kapitel a span b, .top .menueblatt a.sub b { display: inline-block; width: 1.8em; font: 500 11px/1 "JetBrains Mono", ui-monospace, monospace; color: var(--muted); letter-spacing: 0; }
+.top .kapitel a small { font: 400 12px/1.3 "Inter", var(--sans); color: var(--muted); }
+.top .kapitel a:hover, .top .kapitel a:focus-visible { background: rgba(48,48,51,.05); color: var(--red); outline: none; }
+.top .kapitel a:hover small, .top .kapitel a:focus-visible small { color: var(--ink); }
+/* Menüknopf und Blatt am Handy (wie die bisherige Website unter 480 px): Knopf mit feinem Rahmen, darunter ein weißes Blatt über die ganze Breite mit Übersicht, Kapiteln (eingerückt) und bisheriger Website */
+.top .hamburger { display: none; width: 44px; padding: 0; justify-content: center; border: 1px solid rgba(48,48,51,.25); border-radius: 8px; background: rgba(255,255,255,.7); }
+.top .hamburger svg { width: 22px; height: 22px; stroke: currentColor; }
+.top .hamburger[aria-expanded="true"] .auf, .top .hamburger[aria-expanded="false"] .zu { display: none; }
+.top .menueblatt { position: absolute; left: 0; right: 0; top: 100%; display: flex; flex-direction: column; padding: 6px var(--pad) 10px; background: #fff; border-top: 1px solid rgba(48,48,51,.14); border-bottom: 1px solid rgba(48,48,51,.14); box-shadow: 0 10px 28px rgba(48,48,51,.10); }
+.top .menueblatt[hidden] { display: none; }
+.top .menueblatt a { display: block; padding: 13px 6px; border-bottom: 1px solid rgba(48,48,51,.1); font: 500 13px/1.2 "Inter", var(--sans); letter-spacing: .05em; text-transform: uppercase; color: var(--ink); text-decoration: none; }
+.top .menueblatt a:last-child { border-bottom: 0; }
+.top .menueblatt a.sub { padding-left: 24px; font-size: 12px; color: var(--muted); }
+.top .menueblatt a:hover, .top .menueblatt a:focus-visible { color: var(--red); }
+@media (max-width: 760px) {
+  .top .menue, .top .alt { display: none; }
+  .top .hamburger { display: inline-flex; }
+  .top .mp { padding: 0 10px; font-size: 12.5px; }
+}
+@media (min-width: 761px) { .top .menueblatt { display: none !important; } }
 /* Kontaktblatt: kleines Papierblatt unter dem Menüpunkt, Mail, Telefon und LinkedIn */
-.kontaktblatt { position: fixed; z-index: 6; top: 54px; right: var(--pad); width: min(340px, calc(100vw - 2 * var(--pad))); padding: 18px 22px 16px; background: #f8fafd; border: 1px solid rgba(48,48,51,.5); border-radius: 2px; box-shadow: 0 10px 28px rgba(48,48,51,.14); }
+.kontaktblatt { position: fixed; z-index: 6; top: 70px; right: var(--pad); width: min(340px, calc(100vw - 2 * var(--pad))); padding: 18px 22px 16px; background: #f8fafd; border: 1px solid rgba(48,48,51,.5); border-radius: 2px; box-shadow: 0 10px 28px rgba(48,48,51,.14); }
 .kontaktblatt[hidden] { display: none; }
 .kontaktblatt h2 { font: 380 21px/1.15 "Newsreader N4", Georgia, serif; letter-spacing: -.012em; margin-bottom: 12px; }
 .kontaktblatt h2 i { font-weight: 340; }
@@ -112,6 +146,20 @@ main.sr:focus { outline: none; }
 .kontaktblatt p span { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .kontaktblatt a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--red); text-underline-offset: 3px; overflow-wrap: anywhere; }
 .kontaktblatt a:hover { color: var(--red); }
+/* Blatt „Bisherige Website“ (10.11.2026, Erik: „dass man die alte Webseite, wenn man will, halt sich auch komplett hier angucken kann“): die bisherige jan-erik-andersen.de in einem Rahmen über der
+   3D-Seite, mit schmaler Leiste (Titel, Link in neuem Tab, Schließen). Öffnet aus der Kopfzeile („Bisherige Website“), dem Menüblatt am Handy und den Menüpunkten auf dem Monitor der Eröffnung (karte.js);
+   die 3D-Seite bleibt dahinter stehen, Rad und Tasten im Blatt erreichen sie nicht. */
+.altseite { position: fixed; inset: 0; z-index: 8; display: flex; flex-direction: column; background: var(--bg); }
+.altseite[hidden] { display: none; }
+.altseite-kopf { display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 var(--pad); border-bottom: 1px solid rgba(48,48,51,.14); background: #fff; font: 500 12.5px/1 "Inter", var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--ink); }
+.altseite-kopf .altseite-titel { display: flex; align-items: center; gap: 10px; margin-right: auto; white-space: nowrap; }
+.altseite-kopf .altseite-titel::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--red); }
+.altseite-kopf .altseite-titel small { font-size: 11px; letter-spacing: .04em; text-transform: none; color: var(--muted); }
+.altseite-kopf a, .altseite-kopf button { display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px; border: 0; border-radius: 6px; background: none; color: var(--ink); font: inherit; letter-spacing: inherit; text-transform: inherit; text-decoration: none; cursor: pointer; }
+.altseite-kopf a:hover, .altseite-kopf button:hover, .altseite-kopf a:focus-visible, .altseite-kopf button:focus-visible { background: rgba(48,48,51,.06); color: var(--red); }
+.altseite-kopf .altseite-zu { color: var(--red); font-weight: 600; background: rgba(212,2,53,.07); }
+.altseite iframe { flex: 1 1 auto; width: 100%; border: 0; background: #fff; }
+@media (max-width: 560px) { .altseite-kopf .altseite-titel small, .altseite-kopf .altseite-tab { display: none; } }
 
 /* Vorbild: der Name steht sofort, bis die Lettern im Bild aufgestanden sind. Lage und Größe wie im Startbild (Stufenkante = Bildmitte = Grundlinie):
    Schriftgröße am Desktop aus vorbild.js (--vf, gerechnet wie startD() in eroeffnung.js, Name höchstens 1000 px), am Handy 17vw (gerechnet:
@@ -133,9 +181,13 @@ main.sr:focus { outline: none; }
   .vorbild p .sep { display: none; }
 }
 
-.hint { position: fixed; z-index: 2; left: 50%; bottom: 108px; transform: translateX(-50%); font: 500 12px/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); transition: opacity .5s; pointer-events: none; white-space: nowrap; }
-.hint::after { content: ""; display: block; width: 1px; height: 26px; margin: 10px auto 0; background: var(--ink); opacity: .5; }
+/* Hinweis am Start (Review B4: nur ein Hinweis, der nach der ersten Bewegung verschwindet): „Scrollen“ mit feinem Strich dort, wo danach die Pfeile stehen; der Kern setzt .off, sobald gescrollt wurde.
+   Solange er steht, sind Pfeile und Fortschrittsbalken ausgeblendet, sie kommen mit der ersten Bewegung. Am Schluss der Seite steht er wieder (Schleife): das Schlussbild gleicht dem Startbild. */
+.hint { position: fixed; z-index: 2; left: 50%; bottom: 60px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; font: 500 12px/1 "Inter", var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); transition: opacity .5s; pointer-events: none; white-space: nowrap; }
+.hint::after { content: ""; width: 1px; height: 26px; margin-top: 10px; background: var(--ink); opacity: .5; }
 .hint.off { opacity: 0; }
+.controls { transition: opacity .4s; }
+body:has(#hint:not(.off)) .controls, body:has(#hint:not(.off)) .fortschritt.an { opacity: 0; visibility: hidden; transition: opacity .35s, visibility 0s .35s; }
 
 /* Zurück und Weiter unten mittig (Erik, 04.11.2026): halbtransparent wie bei einer Slideshow, mit dem Daumen gut erreichbar; über der Zeile der Rechtslinks */
 .controls { position: fixed; z-index: 3; left: 50%; bottom: 46px; transform: translateX(-50%); display: flex; gap: 12px; }
@@ -219,11 +271,9 @@ main.sr:focus { outline: none; }
 .nogl .rechtlich a { padding: .35em 0; text-decoration: underline; text-underline-offset: 3px; }
 
 @media (max-width: 560px) {
-  .top { font-size: 12px; padding-top: 16px; }
-  .top nav { gap: 14px; }
+  .top { padding-top: 10px; padding-bottom: 10px; }
   .draft b { display: none; }
   .draft { gap: 10px; bottom: 100px; }
-  .hint { bottom: 108px; }
 }
 </style>
 <script type="application/ld+json">
@@ -380,9 +430,45 @@ main.sr:focus { outline: none; }
 <a class="skip" href="#inhalt">Zum Inhalt springen</a>
 <canvas id="stage" aria-hidden="true"></canvas>
 <div class="rand" id="rand" aria-hidden="true"></div>
+<!-- Kopfzeile: Menüsprache der bisherigen Website (CSS oben). Die neun Kapitel stehen hier noch einmal (Name und zweite Zeile wie die Karte am Monitor, inhalt/eroeffnung.js KARTE.stationen): kein Bausystem, die
+     Kopfzeile steht vor jedem Skript. „Bisherige Website“ (data-alt, Pfad = ALT.basis in inhalt/eroeffnung.js) öffnet das Blatt unten. -->
 <header class="top">
-  <a class="mark n4" href="#start" data-scene="karte" aria-label="Jan-Erik Andersen, zur Übersicht"><span aria-hidden="true">Jan-Erik <i>Andersen</i><span class="dot"></span><span class="fold"></span></span></a>
-  <nav aria-label="Hauptnavigation"><a href="#start" data-scene="karte">Übersicht</a><button type="button" class="kontaktknopf" id="kontaktknopf" aria-expanded="false" aria-controls="kontaktblatt">Kontakt</button></nav>
+  <a class="mark n4" href="#start" data-scene="karte" aria-label="Jan-Erik Andersen, zur Übersicht"><span aria-hidden="true">Jan-Erik <i>Andersen</i><span class="dot"></span></span></a>
+  <nav aria-label="Hauptnavigation">
+    <div class="menue" id="menue">
+      <a class="mp" href="#start" data-scene="karte" aria-haspopup="true" aria-expanded="false" aria-controls="kapitel">Übersicht</a>
+      <div class="kapitel" id="kapitel">
+        <a href="#neuewebsite" data-scene="neuewebsite"><span><b>1</b>Neue Website</span><small>Von der ersten Idee bis zum Livegang</small></a>
+        <a href="#migration" data-scene="migration"><span><b>2</b>Migration</span><small>Alles zieht mit um</small></a>
+        <a href="#shops" data-scene="shops"><span><b>3</b>Shops</span><small>Wenn Standard nicht reicht</small></a>
+        <a href="#schnittstellen" data-scene="schnittstellen"><span><b>4</b>Schnittstellen</span><small>Systeme, die miteinander reden</small></a>
+        <a href="#gestaltung" data-scene="gestaltung"><span><b>5</b>Gestaltung</span><small>Entwurf und Bau aus einer Hand</small></a>
+        <a href="#betreuung" data-scene="betreuung"><span><b>6</b>Betreuung</span><small>Damit alles weiterläuft</small></a>
+        <a href="#werdegang" data-scene="werdegang"><span><b>7</b>Werdegang</span><small>Wer hier baut</small></a>
+        <a href="#zusammenarbeit" data-scene="zusammenarbeit"><span><b>8</b>Zusammenarbeit</span><small>So arbeiten wir zusammen</small></a>
+        <a href="#kontakt" data-scene="kontakt"><span><b>9</b>Kontakt</span><small>Hier erreichen Sie mich</small></a>
+      </div>
+    </div>
+    <a class="mp alt" href="../../" data-alt>Bisherige Website</a>
+    <button type="button" class="mp kontaktknopf" id="kontaktknopf" aria-expanded="false" aria-controls="kontaktblatt">Kontakt</button>
+    <button type="button" class="mp hamburger" id="hamburger" aria-expanded="false" aria-controls="menueblatt" aria-label="Menü öffnen">
+      <svg class="auf" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+      <svg class="zu" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+  </nav>
+  <div class="menueblatt" id="menueblatt" hidden>
+    <a href="#start" data-scene="karte">Übersicht</a>
+    <a class="sub" href="#neuewebsite" data-scene="neuewebsite"><b>1</b>Neue Website</a>
+    <a class="sub" href="#migration" data-scene="migration"><b>2</b>Migration</a>
+    <a class="sub" href="#shops" data-scene="shops"><b>3</b>Shops</a>
+    <a class="sub" href="#schnittstellen" data-scene="schnittstellen"><b>4</b>Schnittstellen</a>
+    <a class="sub" href="#gestaltung" data-scene="gestaltung"><b>5</b>Gestaltung</a>
+    <a class="sub" href="#betreuung" data-scene="betreuung"><b>6</b>Betreuung</a>
+    <a class="sub" href="#werdegang" data-scene="werdegang"><b>7</b>Werdegang</a>
+    <a class="sub" href="#zusammenarbeit" data-scene="zusammenarbeit"><b>8</b>Zusammenarbeit</a>
+    <a class="sub" href="#kontakt" data-scene="kontakt"><b>9</b>Kontakt</a>
+    <a href="../../" data-alt>Bisherige Website</a>
+  </div>
 </header>
 <div class="kontaktblatt" id="kontaktblatt" role="dialog" aria-modal="true" aria-labelledby="kontaktblatt-titel" hidden>
   <h2 id="kontaktblatt-titel">Schreiben Sie mir, <i>worum es geht.</i></h2>
@@ -390,7 +476,16 @@ main.sr:focus { outline: none; }
   <p><span>Telefon</span><a href="tel:+4938733270015">+49 38733 270015</a></p>
   <p><span>LinkedIn</span><a href="https://www.linkedin.com/in/andersen-erik/" target="_blank" rel="noopener">andersen-erik</a></p>
 </div>
-<div class="vorbild" aria-hidden="true"><span class="n4"><span class="zl">Jan-Erik </span><span class="zl"><i>Andersen</i><span class="dot"></span></span></span><p><span>Webentwicklung</span><span class="sep"> · </span><span>Raum Plau am See · remote</span></p></div>
+<!-- Blatt „Bisherige Website“: die bisherige jan-erik-andersen.de (Bestand im Wurzelordner, Pfad ../../) in einem Rahmen über der 3D-Seite; src wird erst beim Öffnen gesetzt -->
+<div class="altseite" id="altseite" role="dialog" aria-modal="true" aria-labelledby="altseite-titel" hidden>
+  <div class="altseite-kopf">
+    <span class="altseite-titel" id="altseite-titel">Bisherige Website <small>jan-erik-andersen.de</small></span>
+    <a class="altseite-tab" href="../../" target="_blank" rel="noopener">In neuem Tab öffnen</a>
+    <button type="button" class="altseite-zu">Schließen</button>
+  </div>
+  <iframe title="Bisherige Website jan-erik-andersen.de" src="about:blank"></iframe>
+</div>
+<div class="vorbild" aria-hidden="true"><span class="n4"><span class="zl">Jan-Erik </span><span class="zl"><i>Andersen</i><span class="dot"></span></span></span><p><span>Websites, Shops und alles dazwischen</span><span class="sep"> · </span><span>Raum Plau am See · remote</span></p></div>
 <script>
 // Das HTML-Vorbild (Name und Unterzeile) gehört nur zum Startbild: Bei Einstieg mitten auf der Seite (Anker #p/#s oder
 // wiederhergestellte Scrollposition) sofort weg, noch bevor three.js geladen ist. Klassisches Skript, läuft synchron.
@@ -445,14 +540,83 @@ main.sr:focus { outline: none; }
     var l = ev.target.closest && ev.target.closest("[data-scene]"); if (!l) return;
     ev.preventDefault(); window.__vorab = l.getAttribute("data-scene");
   });
+  // Aufklappmenü „Übersicht“: aria-expanded folgt Zeiger und Tastaturfokus (öffnen tut das CSS, :hover und :focus-within)
+  var menue = document.getElementById("menue"), kapitelKnopf = menue && menue.querySelector("[aria-controls=kapitel]");
+  if (menue && kapitelKnopf) {
+    var kap = function (auf) { kapitelKnopf.setAttribute("aria-expanded", String(auf)); };
+    menue.addEventListener("mouseenter", function () { kap(true); }); menue.addEventListener("mouseleave", function () { kap(false); });
+    menue.addEventListener("focusin", function () { kap(true); }); menue.addEventListener("focusout", function (ev) { if (!menue.contains(ev.relatedTarget)) kap(false); });
+  }
+  // Menüknopf am Handy: Blatt auf und zu; ein Eintrag, Esc oder ein Klick daneben schließt es
+  var ham = document.getElementById("hamburger"), blattM = document.getElementById("menueblatt");
+  if (ham && blattM) {
+    var setzeM = function (auf) { blattM.hidden = !auf; ham.setAttribute("aria-expanded", String(auf)); ham.setAttribute("aria-label", auf ? "Menü schließen" : "Menü öffnen"); };
+    ham.addEventListener("click", function (ev) { ev.stopPropagation(); setzeM(blattM.hidden); });
+    blattM.addEventListener("click", function (ev) { if (ev.target.closest("a")) setzeM(false); });
+    document.addEventListener("click", function (ev) { if (!blattM.hidden && !blattM.contains(ev.target)) setzeM(false); });
+    document.addEventListener("keydown", function (ev) { if (ev.key === "Escape" && !blattM.hidden) { setzeM(false); ham.focus(); } });
+  }
+  // Blatt „Bisherige Website“: öffnet für Links mit data-alt (Kopfzeile, Menüblatt, Seitentext) und für Links der Bildschirme (#bildschirme, Kopfzeile der Karte in karte.js), deren Adresse mit der
+  // der bisherigen Website beginnt (ALT_URL aus dem ersten data-alt-Link; derselbe Pfad wie ALT.basis in inhalt/eroeffnung.js). Beim Öffnen springt der Fokus auf „Schließen“, der Rest der Seite ist inert;
+  // Esc oder „Schließen“ gibt den Fokus zurück. Rad, Tasten und Wischen im Blatt bleiben im Blatt (der Kern hört auf window und scrollte sonst die Seite dahinter).
+  var alt = document.getElementById("altseite"), altRahmen = alt && alt.querySelector("iframe"), altZu = alt && alt.querySelector(".altseite-zu"), altTab = alt && alt.querySelector(".altseite-tab");
+  var altErster = document.querySelector("a[data-alt]"), ALT_URL = altErster ? new URL(altErster.getAttribute("href"), location.href).href : null, altVon = null;
+  var inertRest = function (an) { for (var i = 0; i < document.body.children.length; i++) { var k = document.body.children[i]; if (k !== alt && k.tagName !== "SCRIPT") k.inert = an; } };
+  var altOeffnen = function (url) {
+    if (!alt) { location.href = url; return; }
+    altVon = document.activeElement;
+    if (altRahmen.getAttribute("src") !== url) altRahmen.setAttribute("src", url);
+    if (altTab) altTab.href = url;
+    alt.hidden = false; inertRest(true); altZu.focus();
+  };
+  var altSchliessen = function () { if (!alt || alt.hidden) return; alt.hidden = true; inertRest(false); if (altVon && altVon.focus) altVon.focus(); };
+  document.addEventListener("click", function (ev) {
+    var a = ev.target.closest && ev.target.closest("a[href]"); if (!a || ev.defaultPrevented || ev.button !== 0 || ev.ctrlKey || ev.metaKey || ev.shiftKey || a.closest(".altseite")) return;
+    var istAlt = a.hasAttribute("data-alt") || (ALT_URL && a.closest("#bildschirme") && a.href.indexOf(ALT_URL) === 0);
+    if (!istAlt) return;
+    ev.preventDefault(); altOeffnen(a.href);
+  });
+  if (alt) {
+    altZu.addEventListener("click", altSchliessen);
+    alt.addEventListener("keydown", function (ev) { if (ev.key === "Escape") { ev.preventDefault(); altSchliessen(); } ev.stopPropagation(); });
+    ["wheel", "touchstart", "touchmove"].forEach(function (t) { alt.addEventListener(t, function (ev) { ev.stopPropagation(); }, { passive: true }); });
+  }
 })();
 </script>
 <main class="sr" id="inhalt" tabindex="-1">
+  <!-- szene:eroeffnung (Texte: TEXTE-ABNAHME-2026-11.md, Szene 0; Bildschirmtexte auch in inhalt/eroeffnung.js) -->
   <section id="start">
     <h1>Jan-Erik <i>Andersen</i></h1>
-    <p class="meta">Webentwicklung · Raum Plau am See · remote</p>
-    <p>Ich entwickle Websites und Onlineshops, binde sie an Ihre übrigen Systeme an und betreue sie, solange sie laufen. Agenturen holen mich als Entwickler ins Projekt. Unternehmen arbeiten direkt mit mir. Auf Wunsch arbeite ich auch befristet im Team mit.</p>
+    <p class="meta">Websites, Shops und alles dazwischen · Raum Plau am See · remote</p>
+    <p>Ich baue Websites und Onlineshops, verbinde sie mit dem, was bei Ihnen schon läuft, und bleibe dran, solange sie laufen.</p>
+    <h2>Posteingang</h2>
+    <dl>
+      <dt>Von: Agentur · Shopprojekt: wir brauchen Verstärkung</dt>
+      <dd>Unser Team ist voll ausgelastet, und der Kunde will im Frühjahr live gehen. Der Shop muss sich außerdem mit der Warenwirtschaft verstehen. Können Sie das übernehmen?</dd>
+      <dd>Antwort: Gern. Ich steige bei Ihnen ein.</dd>
+      <dt>Von: Unternehmen · Unsere Website ist in die Jahre gekommen</dt>
+      <dd>Die Texte sollen bleiben, und bei Google darf nichts verloren gehen. Und wer kümmert sich danach?</dd>
+      <dd>Antwort: Ich bringe sie auf den heutigen Stand und kümmere mich auch danach.</dd>
+      <dt>Von: Team · Hilfe im Webteam gesucht</dt>
+      <dd>Wir suchen jemanden, der ein paar Tage die Woche mitzieht, remote, für die nächsten Monate.</dd>
+      <dd>Antwort: Gern. Ab wann soll ich anfangen?</dd>
+    </dl>
+    <h2>Übersicht</h2>
+    <p>Eröffnung: Sie sind hier. Station wählen oder einfach weiterscrollen.</p>
+    <ol>
+      <li><a href="#neuewebsite" data-scene="neuewebsite">Neue Website</a><small>Von der ersten Idee bis zum Livegang</small></li>
+      <li><a href="#migration" data-scene="migration">Migration</a><small>Alles zieht mit um</small></li>
+      <li><a href="#shops" data-scene="shops">Shops</a><small>Wenn Standard nicht reicht</small></li>
+      <li><a href="#schnittstellen" data-scene="schnittstellen">Schnittstellen</a><small>Systeme, die miteinander reden</small></li>
+      <li><a href="#gestaltung" data-scene="gestaltung">Gestaltung</a><small>Entwurf und Bau aus einer Hand</small></li>
+      <li><a href="#betreuung" data-scene="betreuung">Betreuung</a><small>Damit alles weiterläuft</small></li>
+      <li><a href="#werdegang" data-scene="werdegang">Werdegang</a><small>Wer hier baut</small></li>
+      <li><a href="#zusammenarbeit" data-scene="zusammenarbeit">Zusammenarbeit</a><small>So arbeiten wir zusammen</small></li>
+      <li><a href="#kontakt" data-scene="kontakt">Kontakt</a><small>Hier erreichen Sie mich</small></li>
+    </ol>
+    <p><a href="../../" data-alt>Bisherige Website</a></p>
   </section>
+  <!-- /szene:eroeffnung -->
 
   <!-- szene:neuewebsite -->
   <section id="neuewebsite">
