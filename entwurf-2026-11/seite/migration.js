@@ -42,7 +42,7 @@ export default function (K) {
   const U = x => x + NW / 2;
   // Überschrift, Leistungssatz: Lage auf dem Bogen
   const HZ = N ? 11.3 : 6.6, HCX = N ? 0 : -.6, HW = N ? 3.0 : 8.4;
-  const SATZ = N ? { x: 0, z: 12.2, e: .2 } : { x: -.6, z: 7.85, e: .3 };
+  const SATZ = N ? { x: 0, z: 12.12, e: .2 } : { x: -.6, z: 7.85, e: .3 };
 
   // ---------- Bogen ----------
   K.sheet(...(N ? [-5.5, 5.5, -11, 16] : [-8.4, 10.8, -6.6, 9.4]));
@@ -55,7 +55,7 @@ export default function (K) {
   head.sched = b => sm((b - .004) / .01) * (1 - sm((b - .14) / .02));
 
   // ---------- Leistungssatz: Druck vorn auf dem Bogen (Halt 1), verblasst beim Aufklappen des Röhrenmonitors ----------
-  const satz = K.print(T.satz.zeilen[fmt], SATZ.e, .055, { lh: N ? 1.2 : 1.3, align: "center", fade: .03, off: .14 });
+  const satz = K.print(T.satz.zeilen[fmt], SATZ.e, .055, { lh: N ? 1.14 : 1.3, align: "center", fade: .03, off: .14 });
   K.onFlat(R, satz, SATZ.x, SATZ.z);
 
   // ---------- Röhrenmonitor ----------
