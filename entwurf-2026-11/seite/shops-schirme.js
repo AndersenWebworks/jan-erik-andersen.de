@@ -9,7 +9,7 @@ import { BILDER } from "./bilder/bilder.js";
 // kontakt: Kontaktzeile unter dem Schriftzug. Gemessen am Haltepunkt (haltepunkte-pruefen.mjs, eigenes Messskript): Schrift im Bild mindestens 16 px (Drehbuch: Schilder ab 16 px, Wand 18,5 px hochkant).
 export const SCHILD = {
   d: { wand: { breite: 4.3, e: .15, zeilen: 6 }, laptop: { breite: 5.0, e: .22, zeilen: 4 }, palette: { breite: 2.08, e: .125, zeilen: 4 }, hallen: { breite: 7.2, e: .34, zeilen: 6 }, kontakt: { breite: 7.2, e: .26 } },
-  n: { wand: { breite: 3.5, e: .24, zeilen: 13 }, laptop: { breite: 3.4, e: .31, zeilen: 8 }, palette: { breite: 2.08, e: .18, zeilen: 6 }, hallen: { breite: 5.1, e: .35, zeilen: 9 }, kontakt: { breite: 5.1, e: .26 } }
+  n: { wand: { breite: 3.5, e: .24, zeilen: 13 }, laptop: { breite: 3.4, e: .31, zeilen: 8 }, palette: { breite: 2.3, e: .2, zeilen: 7 }, hallen: { breite: 5.1, e: .35, zeilen: 9 }, kontakt: { breite: 5.1, e: .26 } }
 };
 
 // Breite einer Zeile in Geviert (wie printTex: 500 120px "Schibsted Grotesk" bzw. für font "serif" 300 120px "Newsreader", ohne Laufweite)
