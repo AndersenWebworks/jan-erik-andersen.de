@@ -1,78 +1,71 @@
-// Texte der Szene „werdegang“ (Szene 7, Werdegang; Drehbuch konzept/drehbuecher/7-werdegang.md, freigegeben bis 09.11.2026). Hier steht nur Text als einfache Daten; Lage, Größe und Ablauf
-// rechnet werdegang.js. Alle Sätze wörtlich aus dem Drehbuch, Abschnitt 2 (nichts ergänzt, keine weiteren Jahreszahlen: Zeiträume nur, wo sie im Drehbuch stehen).
+// Texte der Szene „werdegang“ (Szene 7, Werdegang). Quelle, wörtlich: TEXTE-ABNAHME-2026-11.md, Abschnitt „Szene 7 · Werdegang“ (Stand 10.11.2026).
+// Hier steht nur Text als einfache Daten; Lage, Größe, Spalten und Zeilenumbrüche rechnet werdegang.js (Umbruch nach Breite der Fläche, keine Umbrüche von Hand).
 //
 // So ändern:
-//  - Satz ändern: `satz` ändern UND die Zeilen `d` (Breitbild) und `n` (hochkant) so umbrechen, dass sie zusammen wieder genau den Satz ergeben (Zeilen werden mit einem Leerzeichen
-//    verbunden; endet eine Zeile mit „-“, ohne Leerzeichen, z. B. „Pro-“ + „Framework“). `node werkzeug/inhalt-pruefen.mjs werdegang` prüft das und meldet jeden Unterschied.
-//  - Setzstufe (`stufe`): trägt nur den Stationsnamen und den belegten Zeitraum, Teile mit „ · “ getrennt; `stufeN` ist der Umbruch hochkant (Zeilen werden mit „ · “ verbunden).
-//  - Zu lange Zeilen schneidet nichts still ab: werdegang.js meldet in der Konsole „[inhalt] werdegang …“, wenn eine Zeile über die Setzstufe (bzw. die Trittfläche) hinausläuft. Dann anders umbrechen.
-//  - Die Reihenfolge der Stufen ist die Reihenfolge der Halte 7.1 bis 7.5 (unten die älteste Station); die Übersicht „Womit ich arbeite“ ist Halt 7.6 auf der obersten Trittfläche.
-//  - Keine Zahlen, Firmennamen, Zeiträume oder Zusagen erfinden (SZENENBAU.md, Abschnitt 6).
+//  - Texte nur aus TEXTE-ABNAHME übernehmen; nichts umformulieren, keine Zahlen, Zeiträume oder Kundenangaben erfinden (SZENENBAU.md, Abschnitt 6).
+//  - `stufe` ist der Stationsname der Setzstufe (Teile mit „ · “ getrennt; werdegang.js bricht hochkant an „ · “ um), `satz` der Lesetext des Halts.
+//  - `OBEN.stack` ist die Stack-Liste als Einträge; gesetzt wird sie mit „ · “ (STACK_TRENNER), Umbrüche nur zwischen Einträgen.
+//  - Derselbe Text steht für Screenreader und Fallback ohne 3D in index.html (Block szene:werdegang); dort mitändern. `node werkzeug/inhalt-pruefen.mjs werdegang` prüft Zeichen und Aufbau.
+//  - Offen laut TEXTE-ABNAHME (Nr. 6 bis 8): Ergänzungen zur Stack-Liste fehlen; Klammerzusätze wie „(Umzug)“ sind so gebaut, wie sie dort stehen; die fünf Feldsätze sind nicht einzeln abgenommen.
 
 export const TITEL = "Werdegang";
 
+// Halte 7.1 bis 7.5, unten die älteste Station. Die Nummer (01 bis 05) ist die Zählung der Liste (index.html: <ol>), kein Text aus der Quelle.
 export const STUFEN = [
   {
-    halt: "7.1", stufe: "Pixel Arrays · HTK Hamburg",
-    satz: "Angefangen habe ich mit Gestaltung: Mit Pixel Arrays war ich zum ersten Mal selbstständig, mit Webdesign und Fansites für Spiele. Dazu kam das Zertifikat in Multimedia Design bei der HTK Hamburg.",
-    d: ["Angefangen habe ich mit Gestaltung: Mit Pixel Arrays war ich zum ersten", "Mal selbstständig, mit Webdesign und Fansites für Spiele. Dazu kam das", "Zertifikat in Multimedia Design bei der HTK Hamburg."],
-    n: ["Angefangen habe ich mit", "Gestaltung: Mit Pixel", "Arrays war ich zum ersten", "Mal selbstständig, mit", "Webdesign und Fansites für", "Spiele. Dazu kam das", "Zertifikat in Multimedia", "Design bei der HTK", "Hamburg."]
+    halt: "stufe1", stufe: "Pixel Arrays · HTK Hamburg",
+    satz: "Angefangen habe ich mit Gestaltung. Mit Pixel Arrays war ich zum ersten Mal selbstständig und habe Websites und Fansites für Spiele gebaut. Dazu kam das Zertifikat in Multimedia Design an der HTK Hamburg."
   },
   {
-    halt: "7.2", stufe: "Gamersunity · PahuPahu · Games",
-    satz: "Bei Gamersunity habe ich Portale für Spielefansites gestaltet, Redaktion gemacht und Verantwortung für ein Team getragen. Eigene Spielprototypen entstanden als PahuPahu in Flash und Haxe, später kam Qualitätssicherung bei Goodgame Studios und Deep Silver FISHLABS dazu.",
-    d: ["Bei Gamersunity habe ich Portale für Spielefansites gestaltet, Redaktion", "gemacht und Verantwortung für ein Team getragen. Eigene Spielprototypen", "entstanden als PahuPahu in Flash und Haxe, später kam Qualitätssicherung", "bei Goodgame Studios und Deep Silver FISHLABS dazu."],
-    n: ["Bei Gamersunity habe ich", "Portale für Spielefansites", "gestaltet, Redaktion", "gemacht und Verantwortung", "für ein Team getragen.", "Eigene Spielprototypen", "entstanden als PahuPahu in", "Flash und Haxe, später kam", "Qualitätssicherung bei", "Goodgame Studios und Deep", "Silver FISHLABS dazu."]
+    halt: "stufe2", stufe: "Gamersunity · PahuPahu · Games",
+    satz: "Dann kamen die Spiele. Bei Gamersunity habe ich Portale für Fansites gestaltet, Redaktion gemacht und ein Team geführt. Als PahuPahu habe ich eigene Spielprototypen gebaut. Später habe ich bei Goodgame Studios und Deep Silver FISHLABS Spiele getestet, bevor Spieler sie in die Finger bekamen."
   },
   {
-    halt: "7.3", stufe: "MediaPunk · Commodule · YOOtheme", stufeN: ["MediaPunk · Commodule", "YOOtheme"],
-    satz: "Danach habe ich Websites für Künstler und Entertainer gebaut (MediaPunk) und Onlineshops (Commodule). Kurz war ich außerdem im Produktsupport bei YOOtheme, dessen Pro-Framework ich bis heute einsetze.",
-    d: ["Danach habe ich Websites für Künstler und Entertainer gebaut (MediaPunk)", "und Onlineshops (Commodule). Kurz war ich außerdem im Produktsupport bei", "YOOtheme, dessen Pro-Framework ich bis heute einsetze."],
-    n: ["Danach habe ich Websites", "für Künstler und", "Entertainer gebaut", "(MediaPunk) und", "Onlineshops (Commodule).", "Kurz war ich außerdem im", "Produktsupport bei", "YOOtheme, dessen", "Pro-Framework ich bis", "heute einsetze."]
+    halt: "stufe3", stufe: "MediaPunk · Commodule · YOOtheme",
+    satz: "Danach kamen Kunden: Websites für Künstler und Entertainer (MediaPunk) und Onlineshops (Commodule). Kurz war ich im Support bei YOOtheme, deren Baukasten ich bis heute einsetze."
   },
   {
-    halt: "7.4", stufe: "Tangram · 2017 bis 2023 · Andersen Webworks · seit 2018", stufeN: ["Tangram · 2017 bis 2023", "Andersen Webworks · seit 2018"],
-    satz: "Bei der Werbeagentur Tangram war ich von 2017 bis 2023 Frontend-Entwickler, unter anderem für Nissen, EMPORE und das Shop-Frontend von BIG Arbeitsschutz. Seit 2018 arbeite ich daneben selbstständig als Andersen Webworks.",
-    d: ["Bei der Werbeagentur Tangram war ich von 2017 bis 2023 Frontend-", "Entwickler, unter anderem für Nissen, EMPORE und das Shop-Frontend von", "BIG Arbeitsschutz. Seit 2018 arbeite ich daneben selbstständig als", "Andersen Webworks."],
-    n: ["Bei der Werbeagentur", "Tangram war ich von 2017", "bis 2023", "Frontend-Entwickler, unter", "anderem für Nissen, EMPORE", "und das Shop-Frontend von", "BIG Arbeitsschutz. Seit", "2018 arbeite ich daneben", "selbstständig als Andersen", "Webworks."]
+    halt: "stufe4", stufe: "Tangram · 2017 bis 2023 · Andersen Webworks · seit 2018",
+    satz: "Von 2017 bis 2023 habe ich bei der Werbeagentur Tangram gebaut, was Besucher auf den Seiten sehen, unter anderem für Nissen, EMPORE und den Shop von BIG Arbeitsschutz. Nebenher habe ich 2018 Andersen Webworks gegründet."
   },
   {
-    halt: "7.5", stufe: "Runden Group · 2023 bis 2025",
-    satz: "Für die Runden Group habe ich als freier Partner viele Websites und Anwendungen der Firmengruppe umgesetzt.",
-    d: ["Für die Runden Group habe ich als freier Partner viele Websites und", "Anwendungen der Firmengruppe umgesetzt."],
-    n: ["Für die Runden Group habe", "ich als freier Partner", "viele Websites und", "Anwendungen der", "Firmengruppe umgesetzt."]
+    halt: "stufe5", stufe: "Runden Group · 2023 bis 2025",
+    satz: "Zwei Jahre lang war ich freier Partner der Runden Group und habe viele Websites und Anwendungen der Firmengruppe umgesetzt."
   }
 ];
 
-// Halt 7.6: Übersicht auf der Trittfläche der obersten Stufe (Drehbuch: „Womit ich arbeite. Plattformen: …“). Überschrift, je Gruppe Name und Einträge; `n`: Umbruch hochkant.
-export const UEBERSICHT = {
+// Halt oben (hochkant: oben, felder, stack): „Womit ich arbeite“, Aufbau „Nach Aufgaben, Stack darunter“ (Entscheidung Erik).
+export const STACK_TRENNER = " · ";
+export const OBEN = {
   titel: "Womit ich arbeite",
-  gruppen: [
-    { name: "Plattformen", eintrag: "WordPress, WooCommerce, YOOtheme Pro", n: ["WordPress, WooCommerce,", "YOOtheme Pro"] },
-    { name: "Anbindungen", eintrag: "Salesforce, Concludis" },
-    { name: "Frontend", eintrag: "HTML, CSS, JavaScript" },
-    { name: "Arbeitsweise", eintrag: "Kundenabstimmung, Projektorganisation, QA und Fehleranalyse", n: ["Kundenabstimmung,", "Projektorganisation, QA und", "Fehleranalyse"] },
-    { name: "Sprachen", eintrag: "Deutsch (Muttersprache), Englisch (verhandlungssicher)", n: ["Deutsch (Muttersprache),", "Englisch (verhandlungssicher)"] }
-  ]
+  text: "Fragen Sie mich ruhig, ob ich Ihr System kann. Die Antwort ist fast immer Ja. Auswendig konnte ich zwar nie alles, aber ich wusste immer, welches Werkzeug die Arbeit macht. Das stärkste davon ist heute KI: Sie schlägt schneller nach, als ich je geblättert habe. Die bessere Frage ist ohnehin, ob am Ende etwas Gutes herauskommt. Das entscheide weiter ich. Dafür übe ich seit 1998.",
+  felder: [
+    { name: "Websites und Shops", satz: "Auf dem System, das zur Aufgabe passt, oder auf dem, das schon da ist." },
+    { name: "Anbindungen", satz: "Ihre Website spricht mit den Systemen, in denen Ihre Daten liegen." },
+    { name: "Gestaltung", satz: "Ich entwerfe Oberflächen und baue sie genau so." },
+    { name: "Spiele und Interaktives", satz: "Baue ich seit den Flash-Zeiten." },
+    { name: "KI-native Arbeit", satz: "Ich arbeite jeden Tag mit KI. Deshalb gibt es kaum ein System, in das ich mich nicht schnell einarbeite." }
+  ],
+  leitzeile: "Damit habe ich zuletzt gebaut:",
+  stack: ["WordPress", "WooCommerce", "YOOtheme Pro", "Germanized", "Shopify (Umzug)", "HTML", "CSS", "JavaScript", "three.js", "SVG", "Schema.org", "JSON-LD", "WCAG", "statisches HTML", "GitHub Pages",
+    "Salesforce (Web-to-Lead)", "Concludis (Job-Board-API)", "WebDeck (eigene Lösung)", "WebRotate 360°", "Figma-Entwürfe umsetzen", "Flash", "ActionScript 3", "Haxe", "HaxeFlixel", "Box2D", "Flashpunk", "Flixel", "Playtomic",
+    "Claude und weitere KI-Werkzeuge", "Deutsch (Muttersprache)", "Englisch (verhandlungssicher)"]
 };
 
-// Zeilen zu einem Text verbinden (Regel oben)
-export const verbinde = zs => zs.reduce((a, z) => a ? (a.endsWith("-") ? a + z : a + " " + z) : z, "");
-
-// Prüfung für werkzeug/inhalt-pruefen.mjs: Umbrüche ergeben den Satz, keine verbotenen Zeichen, Zeilenzahl je Format im Rahmen der Setzstufe (werdegang.js: höchstens 4 Zeilen breit, 12 hochkant)
+// Prüfung für werkzeug/inhalt-pruefen.mjs: keine verbotenen Zeichen, Aufbau vollständig, Stack-Liste wörtlich wie in TEXTE-ABNAHME (dort in einer Zeile mit „ · “)
 export function pruefen(ctx) {
-  const f = ctx.befund, MAX = { d: 4, n: 12 };
-  const zeichen = (wo, s) => { if (/[—]/.test(s)) f(wo, "Geviertstrich in „" + s + "“"); if (/[\u{1F300}-\u{1FAFF}]/u.test(s)) f(wo, "Emoji in „" + s + "“"); if (/ {2}|^ | $/.test(s)) f(wo, "doppeltes oder randständiges Leerzeichen in „" + s + "“"); };
-  STUFEN.forEach((S, i) => {
-    const wo = "werdegang Stufe " + (i + 1) + " (Halt " + S.halt + ")";
-    zeichen(wo, S.satz); zeichen(wo, S.stufe);
-    for (const m of ["d", "n"]) {
-      const z = S[m]; if (!Array.isArray(z) || !z.length) { f(wo, "Zeilen " + m + " fehlen"); continue; }
-      z.forEach(l => zeichen(wo + " " + m, l));
-      if (verbinde(z) !== S.satz) f(wo, "Zeilen " + m + " ergeben nicht den Satz: „" + verbinde(z) + "“");
-      if (z.length > MAX[m]) f(wo, z.length + " Zeilen " + m + " (höchstens " + MAX[m] + ")");
-    }
-    if (S.stufeN && S.stufeN.join(" · ") !== S.stufe) f(wo, "Setzstufe hochkant ergibt nicht „" + S.stufe + "“");
-  });
-  for (const g of UEBERSICHT.gruppen) { zeichen("werdegang Übersicht", g.eintrag); if (g.n && verbinde(g.n) !== g.eintrag) f("werdegang Übersicht " + g.name, "Zeilen hochkant ergeben nicht „" + g.eintrag + "“"); }
+  const f = ctx.befund;
+  const zeichen = (wo, s) => {
+    if (typeof s !== "string" || !s.trim()) { f(wo, "Text fehlt"); return; }
+    if (/[—]/.test(s)) f(wo, "Geviertstrich in „" + s + "“"); if (/[\u{1F300}-\u{1FAFF}]/u.test(s)) f(wo, "Emoji in „" + s + "“"); if (/ {2}|^ | $/.test(s)) f(wo, "doppeltes oder randständiges Leerzeichen in „" + s + "“");
+    if (/im Web seit|Web-Betreuer/i.test(s)) f(wo, "verbotene Formulierung in „" + s + "“");
+  };
+  if (STUFEN.length !== 5) f("werdegang", STUFEN.length + " Stufen (erwartet 5)");
+  STUFEN.forEach((S, i) => { const wo = "werdegang Stufe " + (i + 1) + " (" + S.halt + ")"; zeichen(wo, S.satz); zeichen(wo, S.stufe); if (S.halt !== "stufe" + (i + 1)) f(wo, "Haltname " + S.halt); });
+  zeichen("werdegang oben Titel", OBEN.titel); zeichen("werdegang oben Text", OBEN.text); zeichen("werdegang oben Leitzeile", OBEN.leitzeile);
+  if (OBEN.felder.length !== 5) f("werdegang oben", OBEN.felder.length + " Felder (erwartet 5)");
+  OBEN.felder.forEach((F, i) => { zeichen("werdegang Feld " + (i + 1), F.name); zeichen("werdegang Feld " + (i + 1), F.satz); });
+  OBEN.stack.forEach(s => { zeichen("werdegang Stack", s); if (s.includes(STACK_TRENNER.trim())) f("werdegang Stack", "Trennzeichen im Eintrag „" + s + "“"); });
+  const soll = "WordPress · WooCommerce · YOOtheme Pro · Germanized · Shopify (Umzug) · HTML · CSS · JavaScript · three.js · SVG · Schema.org · JSON-LD · WCAG · statisches HTML · GitHub Pages · Salesforce (Web-to-Lead) · Concludis (Job-Board-API) · WebDeck (eigene Lösung) · WebRotate 360° · Figma-Entwürfe umsetzen · Flash · ActionScript 3 · Haxe · HaxeFlixel · Box2D · Flashpunk · Flixel · Playtomic · Claude und weitere KI-Werkzeuge · Deutsch (Muttersprache) · Englisch (verhandlungssicher)";
+  if (OBEN.stack.join(STACK_TRENNER) !== soll) f("werdegang Stack", "Liste weicht von TEXTE-ABNAHME ab");
 }

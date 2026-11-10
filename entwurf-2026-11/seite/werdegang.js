@@ -1,14 +1,17 @@
-// Szene 7 „werdegang“ (Werdegang), gebaut nach konzept/drehbuecher/7-werdegang.md und dem Muster der Eröffnung (SZENENBAU.md): Haltepunkte zuerst, Tron-Weg, Ereignisse bei Ankunft.
-// Treppe aus dem Bogen, fünf Stufen (älteste unten), dazu die Trittfläche der obersten Stufe als sechster Halt. Halte (werkzeug/haltepunkte/werdegang.mjs):
-//   eingang (Übernahme des Punktes aus Szene 6, Stellung der Schiene), stufe1 … stufe5 (7.1 bis 7.5), oben (7.6, „Womit ich arbeite“), ausgang (Übergabe an Szene 8, Schiene).
-// Ablauf je Stufe k (Fahrt zu Halt k): die Platte hebt sich um eine Stufenhöhe, Setzstufe und Seitenwände klappen hoch (Bauzustand b, im ersten Teil der Fahrt: Rezept `aufbau`),
-// danach klettert der Punkt an der linken Textkante die Setzstufe hinauf (`lauf`) und steht bei Ankunft oben links neben dem Text. Ereignis bei Ankunft (feste Sekunden, Uhr der Haltepunkte):
-// Stationsname und Satz drucken sich auf die Setzstufe, das Zeichen der Station steht auf der Trittfläche auf (Pixelkachel, Steuerkreuz, Laptop, Tangram, Browserfenster).
-// Die Zeichen sind eigene Papierteile (three.js-Gruppen an der Hubplatte), weil ihr Ereignis nach dem Heben der Stufe läuft und der Bauzustand im Ereignis steht (siehe Meldung, Kernbedarf).
-// Texte: inhalt/werdegang.js (wörtlich aus dem Drehbuch). Bestand übernommen: Pop-up-Treppe (Teleskop aus Hubplatten, Setzstufen und Seitenwände als innere Lagen), Zeichen und ihre Drucke,
-// Lettern „Werdegang“, Raster, Gerüst und Bleistiftspur. Entfallen (Drehbuch, Abschnitt 3): Stufe Gerwing, Urkunde (HTK), Sprechblasen (YOOtheme), Pflaster und Shop (Gerwing), alter Faden (def.lift).
+// Szene 7 „werdegang“ (Werdegang), Umbau 10.11.2026 (Fundament 85885cf): Treppe aus dem Bogen, fünf Stufen (älteste unten), oben die Trittfläche mit „Womit ich arbeite“.
+// Halte (werkzeug/haltepunkte/werdegang.mjs): eingang (Durchflug, Schiene), stufe1 … stufe5, oben (Breitbild eine Seite; hochkant drei Halte oben, felder, stack), ausgang (Durchflug).
+// Dramaturgie: Der Punkt klettert die Treppe hinauf, die Kamera steht an jeder Setzstufe frontal (Erik, 10.11.2026: angenehmer zu lesen, andere Winkel), im Breitbild bleibt die vorige Stufe
+// mit ihrem Text unten im Bild (der Weg bis hierher), die nächste Setzstufe darüber ist noch leer. Auf der Fahrt zur obersten Stufe steigt die Kamera über die ganze Treppe (Zwischenstellung `via`:
+// ein Blick zurück auf alle fünf Stationen) und kippt dann senkrecht auf die Trittfläche: die Seite „Womit ich arbeite“ liest sich wie ein Blatt auf dem Tisch.
+// Typografie: Typosystem der bisherigen jan-erik-andersen.de (raumtext.js: Eyebrow JetBrains Mono mit rotem Punkt, Titel Georgia, Text Inter); am Halt liegt scharfes HTML über jedem Druck
+// (raumtext). Zeilen werden nach der Breite der Fläche umbrochen (werdegang.js, `umbruch`), nicht von Hand. Texte: inhalt/werdegang.js (wörtlich aus TEXTE-ABNAHME-2026-11.md), Maße: werdegang-mass.js.
+// Bestand übernommen: Pop-up-Treppe (Teleskop aus Hubplatten, Setzstufen und Seitenwände als innere Lagen), Zeichen je Stufe (Pixelkachel, Steuerkreuz, Laptop, Tangram, Browserfenster),
+// Lettern „Werdegang“, Raster, Gerüst und Bleistiftspur. Kein Zeichen für das HTK-Zertifikat (es ist kein akademischer Abschluss und soll nicht so wirken).
+// Aufbau als Generator (SZENENBAU 8, Grundsatz 3): nach jeder Stufe und jeder Seite gibt der Aufbau ab, kein Schritt über rund 18 ms.
 import { tronWeg } from "./tron.js";
-import { TITEL, STUFEN, UEBERSICHT } from "./inhalt/werdegang.js";
+import { raumtext, typo, typoZeilen } from "./raumtext.js";
+import { TITEL, STUFEN, OBEN, STACK_TRENNER } from "./inhalt/werdegang.js";
+import { MASS, NS, zf as zfVon, zb as zbVon, SEITEN } from "./werdegang-mass.js";
 
 const ink = a => `rgba(48,48,51,${a})`;
 function rr(x, X, Y, w, h, r) { x.beginPath(); x.roundRect(X, Y, w, h, r); }
@@ -72,23 +75,54 @@ function drawWindow(x, W, H) {
 
 const IMPRINT = { fill: "#edeff5", col: "#c9cbd1", line: 2.2 };
 
-export default function (K) {
+// ---------- Umbruch nach Breite (Breite der Zeilen wie printTex im Kern gemessen: dieselbe Schrift, dasselbe em) ----------
+const mc = document.createElement("canvas").getContext("2d");
+function breiteEm(s, o) {
+  const mk = o.font === "marke", em = 120;
+  const fam = o.fam || (mk ? '"Newsreader N4", "Newsreader", serif' : '"Schibsted Grotesk"'), wt = o.wt || (mk ? 380 : 500);
+  mc.font = `${wt} ${em}px ${fam}`; mc.letterSpacing = ((o.track || 0) * em) + "px";
+  return mc.measureText(s).width / em;
+}
+// Fließtext auf höchstens maxEm je Zeile (Wortgrenzen; kein einzelnes Wort allein in der letzten Zeile)
+function umbruch(text, maxEm, o) {
+  const lines = []; let cur = "";
+  for (const w of text.split(" ")) { const t = cur ? cur + " " + w : w; if (cur && breiteEm(t, o) > maxEm) { lines.push(cur); cur = w; } else cur = t; }
+  if (cur) lines.push(cur);
+  if (lines.length > 1 && !lines[lines.length - 1].includes(" ")) { const prev = lines[lines.length - 2].split(" "); if (prev.length > 2) { const w = prev.pop(); lines[lines.length - 2] = prev.join(" "); lines[lines.length - 1] = w + " " + lines[lines.length - 1]; } }
+  return lines;
+}
+// Einträge (Stationsname an „ · “, Stack-Liste) umbrechen: nur zwischen Einträgen, der Trenner entfällt am Zeilenende; ein Eintrag, der allein zu breit ist, bricht an Wortgrenzen
+function umbruchListe(items, maxEm, o, sep) {
+  const lines = []; let cur = "";
+  const ab = () => { if (!cur) return; if (breiteEm(cur, o) > maxEm) lines.push(...umbruch(cur, maxEm, o)); else lines.push(cur); cur = ""; };
+  for (const it of items) { const t = cur ? cur + sep + it : it; if (cur && breiteEm(t, o) > maxEm) { ab(); cur = it; } else cur = t; }
+  ab(); return lines;
+}
+
+export default function* (K) {
   const { F, R, V, Q, PI, EPS, THREE, sm, clamp, narrow: N } = K;
   F.edgeOwn(true);
   const c3 = s => { const c = new THREE.Color(s); return [c.r, c.g, c.b]; };
-  const TREAD = c3("#e3e6eb"), RISER = c3("#f6f8fe"), WANGE = c3("#d9dce1");
+  const TREAD = c3("#e3e6eb"), RISER = c3("#f6f8fe"), WANGE = c3("#d9dce1"), BLATT = c3("#eef1f6");
   const CARD = "#f3f6fb", GREY = "#d4d7dc";
+  const m = N ? "n" : "d";
 
-  // ---------- Maße (Szenenkoordinaten, vorn = +z) ----------
-  // W Breite, H Stufenhöhe, D Auftritt. Breitbild: Text links auf der Setzstufe (bis vier Zeilen), Zeichen rechts auf der Trittstufe. Hochkant schmal und hoch (bis acht Zeilen
-  // über die ganze Breite), das Zeichen steht mittig dahinter. Die Kamera sieht von schräg oben (Breitbild 24°, hochkant 30°): das Zeichen der Stufe darunter steht dann im Bild unter
-  // der nächsten Setzstufe statt vor ihrem Text (Stufentiefe D, Zeichen höchstens 0,85 hoch). EXT: die oberste Trittfläche ist tiefer, dort liegt die Übersicht „Womit ich arbeite“.
-  const NS = STUFEN.length, W = N ? 3.0 : 7.2, H = N ? 3.4 : 1.2, D = N ? 2.2 : 1.9, EXT = N ? 3.4 : 2.6, Z1 = 4;
-  const X0 = -W / 2, X1 = W / 2, Zf = k => Z1 - (k - 1) * D, ZB = Zf(NS) - D - EXT;
-  // Linie: Mittellinie c0 über bzw. vor der Fläche (der Schlauch .03 liegt auf). xt: Kletterspur an der linken Textkante, XL: linke Kante der Schrift, TR: rechte Grenze der Schrift (Breitbild: vor dem Zeichen)
-  const c0 = N ? .04 : .035, xt = X0 + (N ? .13 : .18), XL = xt + (N ? .11 : .16), TR = N ? X1 - .05 : X1 - 1.9;
+  // ---------- Maße (werdegang-mass.js; Szenenkoordinaten, vorn = +z) ----------
+  const { W, H, D, Z1, HZ } = MASS[m];
+  const X0 = -W / 2, X1 = W / 2, Zf = k => zfVon(m, k), ZB = zbVon(m);
+  // Linie: Mittellinie c0 über bzw. vor der Fläche (der Schlauch .03 liegt auf). xt: Kletterspur an der linken Textkante, XL: linke Kante der Schrift, TR: rechte Grenze der Schrift auf der Setzstufe
+  // (Breitbild: links vom Zeichen, das auf der Trittstufe rechts steht; hochkant: fast die ganze Breite)
+  const c0 = N ? .04 : .035, xt = X0 + (N ? .13 : .18), XL = xt + (N ? .11 : .16), TR = N ? X1 - .12 : X1 - 1.9;
   // Bauzustand: Raster und Bastellinien bis b .06 (Halt eingang), Lettern .05 bis .09, Stufe k im Fenster [p0(k), p0(k) + S] (Ruhe nach Stufe k: p0(k) + S, Rezept b)
   const B0 = .1, S = .17, p0 = k => B0 + (k - 1) * S;
+  // Schriftgrößen (Welteinheiten je em), so gewählt, dass am Halt in 1440 × 900 bzw. 390 × 844 keine Schrift unter 15 px liegt (raumtext misst und warnt):
+  // Breitbild rund 172 px je Einheit an den Setzstufen, rund 150 auf der Trittfläche; hochkant rund 120 px je Einheit
+  const TY = N
+    ? { eye: .13, titel: .175, text: .135, obenTitel: .21, leit: .13, stack: .13, lhStack: 1.35 }
+    : { eye: .115, titel: .17, text: .125, obenTitel: .26, leit: .1, stack: .1, lhStack: 1.4 };
+  // auf der Trittfläche (rund 146 px je Einheit statt 172) Text und Eyebrow etwas größer als auf den Setzstufen
+  const TYO = N ? TY : { ...TY, eye: .11, text: .108 };
+  const T_EYE = typo("eyebrow"), T_TITEL = typo("titel"), T_TEXT = typo("text"), T_LEIT = typo("text", { col: "#86857D" });
 
   // ---------- Uhr der Ereignisse (Haltepunkte, kern.js K.hz und K.szT): 0 vor der Ankunft, 0 … 1 im Ereignis, 1 danach; rückwärts gespult läuft sie zurück ----------
   const evOf = name => {
@@ -104,13 +138,17 @@ export default function (K) {
   };
   const win = (e, a, d) => clamp((e - a) / d, 0, 1), es = (e, a, d) => sm(win(e, a, d));
   const warn = t => console.warn("[inhalt] werdegang: " + t);
+  // sichtbare Höhe eines Drucks ohne die leeren Ränder (padY oben und unten)
+  const hoch = pr => pr.h - 2 * pr.t.padY * pr.e;
 
   // ---------- Lettern „Werdegang“: liegen im Bogen vor der ersten Stufe und stehen in der Fahrt zu 7.1 auf (Bauzustand b .05 bis .09) ----------
-  // Lage: mittig vor der ersten Setzstufe, so weit davor (G), dass sie bei der Neigung der Kamera unter der Setzstufe ins Bild kommen und ihren Text nicht verdecken
-  const HE = N ? .36 : .5, HZ = Z1 + (N ? 1.0 : 1.3), HW = K.measure([TITEL], { font: "marke" }).tw * HE;
+  const HE = N ? .36 : .5, HW = K.measure([TITEL], { font: "marke" }).tw * HE;
   K.sheet(X0 - 3.4, Math.max(X1, HW / 2) + 2.2, ZB - 2.6, HZ + 2.4);
   F.part("titel", .02, .02);
   const head = K.word([TITEL], HE, -HW / 2, HZ, .05, .04, { font: "marke", foot: 1, clock: "b", imprint: { ...IMPRINT, closeB: .02 } });
+  // Breitbild: ab der Fahrt zu Stufe 2 liegen die Lettern unter dem Bildrand (angeschnitten hinter den Knöpfen), darum blenden sie dort aus und kommen mit dem Blick zurück
+  // (Fahrt zur obersten Stufe, Zwischenstellung über der ganzen Treppe) wieder; der Abdruck im Bogen bleibt. Hochkant unverändert.
+  if (!N) head.sched = () => Math.max(1 - es(fahrtOf("stufe2"), 0, .35), es(fahrtOf("oben"), .15, .3));
 
   // ---------- Stufen (Bestand: Teleskop, Platte hebt sich, Setzstufe und Seitenwände klappen aus der Lage unter der Platte hoch) ----------
   let par = R;
@@ -124,33 +162,41 @@ export default function (K) {
     K.rect(K.panel(par, [X0, ZB], [X0, z], [1, 0], a + .47 * S, .3 * S, Q, sw), 0, 0, z - ZB, H, WANGE);
     K.rect(K.panel(par, [X1, z], [X1, ZB], [-1, 0], a + .47 * S, .3 * S, Q, sw), 0, 0, z - ZB, H, WANGE);
     const L = F.lift(par, H - 2 * EPS, a + .12 * S, .4 * S, { over: .03, lv: par.lvl + 2 });
-    F.poly(L, [[X0, z], [X1, z], [X1, ZB], [X0, ZB]], TREAD, .5);
+    F.poly(L, [[X0, z], [X1, z], [X1, ZB], [X0, ZB]], k === NS ? BLATT : TREAD, .5);      // oberste Trittfläche heller: dort liegt die Seite „Womit ich arbeite“
     steps.push({ k, a, z, riser, L });
     par = L;
   }
   // Konstruktionsphase: Gerüst je Stufe in der Fahrt kurz vor ihrem Heben, Bleistiftspur (auf den Setzstufen nur Eckmarken)
   steps.forEach(st => F.geruest({ tags: ["stufe" + st.k], t0: st.a + .004, t1: st.a + .12 * S, du: .02, a: .5 }));
   F.spur({ tags: steps.map(st => "stufe" + st.k), quiet: steps.map(st => st.riser), a: .3 });
+  yield "treppe";
 
-  // ---------- Text auf den Setzstufen: Stationsname (Marke), darunter der Satz des Halts (Grotesk); druckt sich im Ereignis des Halts ----------
-  const ET = N ? .19 : .13, ES = N ? .17 : .19, GAP = N ? .06 : .06;
-  steps.forEach(st => {
+  // ---------- Text auf den Setzstufen: Eyebrow (Nummer der Station, roter Punkt), Stationsname (Titel), Satz des Halts (Text); druckt sich im Ereignis des Halts ----------
+  // Breitbild: der Text einer Stufe bleibt stehen, solange die Stufe im Bild ist (am nächsten Halt steht sie unten im Bild: der Weg bis hierher), und blendet in der Fahrt zur übernächsten
+  // Stufe aus (die liegt dann unter dem Bildrand, nichts hängt angeschnitten im Bild). Hochkant zeigt jeder Halt nur seine Stufe: der Text blendet in der Fahrt zum nächsten Halt aus.
+  const GAP1 = N ? .1 : .07, GAP2 = N ? .14 : .1, colEm = e => (TR - XL) / e;
+  const haltNach = k => (N ? k + 1 : k + 2) <= NS ? "stufe" + (N ? k + 1 : k + 2) : "oben";
+  for (const st of steps) {
     const T = STUFEN[st.k - 1], name = "stufe" + st.k;
-    const lab = K.print(N && T.stufeN ? T.stufeN : [T.stufe], ES, 2, { font: "marke", lh: 1.18 });
-    const sat = K.print(T[N ? "n" : "d"], ET, 2, { lh: 1.3 });
-    // Höhe des Blocks ohne die leeren Ränder der Drucke (padY oben und unten)
-    const hoch = pr => pr.h - 2 * pr.t.padY * pr.e, hb = hoch(lab) + GAP + hoch(sat);
+    const eye = K.print(typoZeilen("eyebrow", [String(st.k).padStart(2, "0")]), TY.eye, 2, T_EYE);
+    const tit = K.print(umbruchListe(T.stufe.split(STACK_TRENNER), colEm(TY.titel), T_TITEL, STACK_TRENNER), TY.titel, 2, T_TITEL);
+    const sat = K.print(umbruch(T.satz, colEm(TY.text), T_TEXT), TY.text, 2, T_TEXT);
+    const hb = hoch(eye) + GAP1 + hoch(tit) + GAP2 + hoch(sat);
     if (hb > H - .16) warn(`Text der Stufe ${st.k} ist ${hb.toFixed(2)} hoch, die Setzstufe ${H}`);
-    for (const pr of [lab, sat]) { const w = Math.max(...pr.t.rows) * pr.e; if (XL + w > TR + 1e-3) warn(`Zeile auf Stufe ${st.k} zu breit (${w.toFixed(2)} statt höchstens ${(TR - XL).toFixed(2)}): „${pr.t.lines[pr.t.rows.indexOf(Math.max(...pr.t.rows))]}“`); }
-    // Block senkrecht mittig auf der Setzstufe (v von der Unterkante nach oben), Name oben, Satz darunter
+    for (const pr of [eye, tit, sat]) { const w = Math.max(...pr.t.rows) * pr.e; if (XL + w > TR + 1e-3) warn(`Zeile auf Stufe ${st.k} zu breit (${w.toFixed(2)} statt höchstens ${(TR - XL).toFixed(2)}): „${pr.t.lines[pr.t.rows.indexOf(Math.max(...pr.t.rows))]}“`); }
+    // Block senkrecht mittig auf der Setzstufe (v: sichtbare Oberkante von der Unterkante der Setzstufe aus), Eyebrow oben, Titel, Satz darunter
     let v = (H + hb) / 2;
-    const put = pr => { K.onPanel(st.riser, pr, XL - X0 + pr.w / 2 - pr.t.padX * pr.e, v + pr.t.padY * pr.e - pr.h / 2, 1); v -= hoch(pr) + GAP; };
-    put(lab); put(sat);
-    // ein Satz auf einmal (Handy zuerst; im Breitbild läge er sonst angeschnitten am unteren Bildrand): der Text einer Stufe blendet aus, sobald die Fahrt zum nächsten Halt beginnt, rückwärts wieder ein
-    const nach = st.k < NS ? "stufe" + (st.k + 1) : "oben", weg = () => 1 - es(fahrtOf(nach), 0, .25);
-    lab.sched = () => es(evOf(name), .02, .3) * weg();
-    sat.sched = () => es(evOf(name), .2, .4) * weg();
-  });
+    const put = (pr, gap) => { K.onPanel(st.riser, pr, XL - X0 + pr.w / 2 - pr.t.padX * pr.e, v + pr.t.padY * pr.e - pr.h / 2, 1); v -= hoch(pr) + gap; };
+    put(eye, GAP1); put(tit, GAP2); put(sat, 0);
+    const weg = () => 1 - es(fahrtOf(haltNach(st.k)), 0, .3);
+    eye.sched = () => es(evOf(name), 0, .25) * weg();
+    tit.sched = () => es(evOf(name), .08, .3) * weg();
+    sat.sched = () => es(evOf(name), .25, .4) * weg();
+    // scharfes HTML am eigenen Halt und (Breitbild) am nächsten, wo die Stufe unten im Bild steht
+    const halte = N || st.k === NS ? [name] : [name, "stufe" + (st.k + 1)];
+    for (const pr of [eye, tit, sat]) raumtext(K, pr, { halte });
+    yield "text" + st.k;
+  }
 
   // ---------- Zeichen auf den Trittstufen: eigene Papierteile, stehen im Ereignis ihres Halts auf ----------
   const PX = 600;                                                        // Pixel je Einheit der Drucke
@@ -174,6 +220,9 @@ export default function (K) {
   const druck = (par, draw, w, h, u, v, z = .006) => { const pr = K.decal(Math.round(w * PX), Math.round(h * PX), draw, w, h, 2, .02); par.add(pr.mesh); pr.mesh.position.set(u, v, z); return pr; };
   const auf = (g, e, a, d, ziel = -.08) => { g.rotation.x = -PI / 2 + (ziel + PI / 2) * es(e, a, d); };
   const EX = N ? 0 : X1 - 1.1, SC = N ? .85 : 1, zh = k => Zf(k) - .3;
+  // Uhr eines Zeichens: steht im Ereignis seiner Stufe auf und legt sich in der Fahrt wieder flach, in der auch der Text seiner Stufe ausblendet (haltNach: Breitbild zwei Stufen weiter,
+  // hochkant die nächste); sonst stünde es zwei Halte später unten angeschnitten im Bild. Das Zeichen der Stufe 5 bleibt (es legt sich für den Halt oben selbst flach, unten).
+  const evZ = (name, k) => evOf(name) * (k < NS ? 1 - es(fahrtOf(haltNach(k)), 0, .4) : 1);
   const zeichen = [
     // 7.1 Pixel Arrays: Kachel steht auf, Raster und Pixel-Mauszeiger drucken sich
     (L, k, name) => {
@@ -181,7 +230,7 @@ export default function (K) {
       hg.add(rechteck(.8, .8, CARD));
       const r = druck(hg, drawRaster, .8, .8, 0, .4), c = druck(hg, drawCursor, .8, .8, 0, .4, .008);
       r.sched = () => es(evOf(name), .3, .3); c.sched = () => es(evOf(name), .5, .4);
-      K.anim(() => { const e = evOf(name); h.G.visible = e > 0; auf(hg, e, 0, .4); });
+      K.anim(() => { const e = evZ(name, k); h.G.visible = e > 0; auf(hg, e, 0, .4); });
     },
     // 7.2 Games: Steuerkreuz (Gamepad als Silhouette) faltet auf, Kreuz und Knöpfe drucken sich
     (L, k, name) => {
@@ -189,7 +238,7 @@ export default function (K) {
       for (const sh of [[[.15, .62], [1.1, .62], [1.23, .45], [1.15, .22], [.89, .22], [.36, .22], [.1, .22], [.02, .45]], [[.1, .22], [.06, 0], [.24, 0], [.36, .22]], [[.89, .22], [1.01, 0], [1.19, 0], [1.15, .22]]]) hg.add(flaeche(u(sh), GREY));
       const p = druck(hg, drawPad, 1.25, .62, 0, .31);
       p.sched = () => es(evOf(name), .45, .4);
-      K.anim(() => { const e = evOf(name); h.G.visible = e > 0; auf(hg, e, 0, .5); });
+      K.anim(() => { const e = evZ(name, k); h.G.visible = e > 0; auf(hg, e, 0, .5); });
     },
     // 7.3 Webprojekte: Laptop, Deckel klappt auf, der Bildschirm schaltet die Website ein
     (L, k, name) => {
@@ -200,7 +249,7 @@ export default function (K) {
       lid.add(rechteck(1.2, .76, GREY));
       const aus = druck(lid, drawScreenAus, 1.2, .76, 0, .38), ein = druck(lid, drawScreenEin, 1.2, .76, 0, .38, .008);
       keys.sched = () => es(evOf(name), .05, .2); aus.sched = () => es(evOf(name), .15, .15); ein.sched = () => es(evOf(name), .62, .3);
-      K.anim(() => { const e = evOf(name); h.G.visible = e > 0; base.scale.y = Math.max(.02, es(e, 0, .15)); lid.rotation.x = PI / 2 - (PI / 2 + .3) * es(e, .1, .45); });
+      K.anim(() => { const e = evZ(name, k); h.G.visible = e > 0; base.scale.y = Math.max(.02, es(e, 0, .15)); lid.rotation.x = PI / 2 - (PI / 2 + .3) * es(e, .1, .45); });
     },
     // 7.4 Tangram: Tafel steht auf, sieben Teile legen sich zu einem Quadrat zusammen
     (L, k, name) => {
@@ -216,7 +265,7 @@ export default function (K) {
         return { g, cx, cy, sx: cx + Math.cos(ang) * r0, sy: cy + Math.sin(ang) * r0 * .6 + .1, rz: (i % 2 ? 1 : -1) * (.6 + .2 * i) };
       });
       K.anim(() => {
-        const e = evOf(name); h.G.visible = e > 0; auf(hg, e, 0, .3);
+        const e = evZ(name, k); h.G.visible = e > 0; auf(hg, e, 0, .3);
         teile.forEach((T, i) => { const q = es(e, .25 + i * .06, .34); T.g.visible = q > 0; T.g.position.set(T.sx + (T.cx - T.sx) * q, T.sy + (T.cy - T.sy) * q, .004 + .12 * (1 - q)); T.g.rotation.z = T.rz * (1 - q); });
       });
     },
@@ -231,35 +280,74 @@ export default function (K) {
       K.anim(() => {
         const e = evOf(name); h.G.visible = e > 0; auf(hint, e, 0, .4);
         const o = es(e, .35, .45); vorn.rotation.x = -.08; fen.visible = o > 0; fen.scale.set(.15 + .85 * o, .15 + .85 * o, 1);
+        // auf der Fahrt zur obersten Stufe legen sich beide Fenster nach hinten flach auf die Trittfläche: die Kamera steht dann senkrecht darüber (Halt oben), aufrecht wären sie nur zwei Striche
+        const fl = es(fahrtOf("oben"), .45, .45); hint.rotation.x += (-PI / 2 + .03 - hint.rotation.x) * fl; vorn.rotation.x += (-PI / 2 + .03 - vorn.rotation.x) * fl;
       });
     }
   ];
   steps.forEach(st => zeichen[st.k - 1](st.L, st.k, "stufe" + st.k));
+  yield "zeichen";
 
-  // ---------- Übersicht „Womit ich arbeite“ (Halt 7.6): Druck auf der Trittfläche der obersten Stufe, von hinten nach vorn zu lesen, druckt sich Zeile für Zeile ----------
-  // Überschrift in der Marke, je Gruppe der Name klein, gesperrt (wie die Setzstufen des Bestands) direkt über seinen Einträgen; eine gemeinsame linke Kante rechts neben der Linie.
-  const TOP = steps[NS - 1].L, OX = XL + (N ? .04 : .2), OR = N ? X1 - .05 : X1 - .3, T0 = ZB + .16;
-  const EH = N ? .24 : .27, EN = N ? .095 : .1, EE = N ? .14 : .13, HG = N ? .3 : .3, GG = N ? .16 : .16;
-  const onTop = (pr, x, z) => K.onFlat(TOP, pr, x + pr.w / 2 - pr.t.padX * pr.e, z + pr.h / 2);
-  const zeilen = [];
-  const ph = K.print([UEBERSICHT.titel], EH, 2, { font: "marke" }); onTop(ph, OX, T0); zeilen.push(ph);
-  let cur = T0 + ph.h + HG;
-  for (const g of UEBERSICHT.gruppen) {
-    const nm = K.print([g.name.toUpperCase()], EN, 2, { track: .12, col: "#2b2b2e" }), en = K.print((N && g.n) || [g.eintrag], EE, 2, { lh: 1.25 });
-    onTop(nm, OX, cur); onTop(en, OX, cur + nm.h - .01); zeilen.push(nm, en);
-    for (const pr of [nm, en]) { const w = Math.max(...pr.t.rows) * pr.e; if (OX + w > OR + 1e-3) warn(`Übersicht: Zeile zu breit (${w.toFixed(2)} statt höchstens ${(OR - OX).toFixed(2)})`); }
-    cur += nm.h + en.h - .01 + GG;
+  // ---------- „Womit ich arbeite“ auf der obersten Trittfläche (werdegang-mass.js SEITEN): Drucke liegen flach, lesen sich von vorn (+z), die Kamera steht senkrecht darüber ----------
+  // Aufbau „Nach Aufgaben, Stack darunter“: Überschrift und Text, die fünf Felder (Name als Eyebrow, Satz), darunter klein die Leitzeile und die Stack-Liste (Umbruch nur zwischen Einträgen).
+  // Breitbild eine Seite in zwei Spalten (links Überschrift und Text, rechts die Felder), darunter über die Breite der Stack; das Zeichen der Stufe 5 steht vorn rechts daneben.
+  // Hochkant drei Seiten hintereinander, je ein Halt (oben, felder, stack); jede blendet in der Fahrt zur nächsten aus, damit am nächsten Halt nichts angeschnitten im Bild hängt.
+  const TOP = steps[NS - 1].L;
+  // Druck flach auf die Trittfläche: x linke Kante der Schrift, zTop sichtbare Oberkante (hinten), liefert die sichtbare Unterkante (vorn)
+  const onTop = (pr, x, zTop) => { K.onFlat(TOP, pr, x + pr.w / 2 - pr.t.padX * pr.e, zTop - pr.t.padY * pr.e + pr.h / 2); return zTop + hoch(pr); };
+  const zuBreit = (pr, maxW, wo) => { const w = Math.max(...pr.t.rows) * pr.e; if (w > maxW + 1e-3) warn(`${wo}: Zeile zu breit (${w.toFixed(2)} statt höchstens ${maxW.toFixed(2)}): „${pr.t.lines[pr.t.rows.indexOf(Math.max(...pr.t.rows))]}“`); };
+  // Zeile für Zeile im Ereignis des Halts (Überschrift zuerst), Ausblenden in der Fahrt zum Halt `nach` (hochkant)
+  const zeitplan = (prs, halt, nach) => {
+    const weg = nach ? () => 1 - es(fahrtOf(nach), 0, .3) : () => 1;
+    prs.forEach((pr, i) => { const a = i === 0 ? 0 : .1 + (i - 1) / Math.max(1, prs.length - 1) * .72; pr.sched = () => es(evOf(halt), a, .18) * weg(); raumtext(K, pr, { halte: [halt] }); });
+  };
+  const feldDrucke = (breite, x, zTop, prs) => {
+    let z = zTop;
+    OBEN.felder.forEach((fd, i) => {
+      const nm = K.print(typoZeilen("eyebrow", [fd.name]), TYO.eye, 2, T_EYE), sa = K.print(umbruch(fd.satz, breite / TYO.text, T_TEXT), TYO.text, 2, T_TEXT);
+      zuBreit(nm, breite, "Feld " + (i + 1)); zuBreit(sa, breite, "Feld " + (i + 1));
+      z = onTop(nm, x, z) + (N ? .05 : .035); z = onTop(sa, x, z) + (N ? .2 : .14); prs.push(nm, sa);
+    });
+    return z;
+  };
+  const stackDrucke = (breite, x, zTop, prs) => {
+    const le = K.print([OBEN.leitzeile], TY.leit, 2, T_LEIT), li = K.print(umbruchListe(OBEN.stack, breite / TY.stack, T_TEXT, STACK_TRENNER), TY.stack, 2, typo("text", { lh: TY.lhStack }));
+    zuBreit(li, breite, "Stack");
+    let z = onTop(le, x, zTop) + (N ? .1 : .08); z = onTop(li, x, z); prs.push(le, li);
+    return z;
+  };
+  if (!N) {
+    const [zT, zU] = SEITEN.d.oben, OX = XL + .2, OR = X1 - .35, GUT = .5, colW = (OR - OX - GUT) / 2, prs = [];
+    const ph = K.print([OBEN.titel], TY.obenTitel, 2, T_TITEL), pt = K.print(umbruch(OBEN.text, colW / TYO.text, T_TEXT), TYO.text, 2, T_TEXT);
+    zuBreit(ph, colW, "Überschrift"); zuBreit(pt, colW, "Text");
+    const zL = onTop(pt, OX, onTop(ph, OX, zT) + .2); prs.push(ph, pt);
+    const zR = feldDrucke(colW, OX + colW + GUT, zT + .07, prs);
+    // Stack über die Breite links vom Zeichen der Stufe 5 (Browserfenster vorn rechts, x ab X1 − 1,9)
+    const zS = stackDrucke(X1 - 2.05 - OX, OX, Math.max(zL, zR) + .3, prs);
+    if (zS > zU + 1e-3) warn(`Seite oben reicht bis z ${zS.toFixed(2)}, Platz bis ${zU.toFixed(2)}`);
+    zeitplan(prs, "oben", null);
+    yield "oben";
+  } else {
+    const PX0 = XL + .04, PX1 = X1 - .16, br = PX1 - PX0, SN = SEITEN.n;
+    const seite = (halt, nach, fuellen) => { const prs = []; const zEnde = fuellen(prs); if (zEnde > SN[halt][1] + 1e-3) warn(`Seite ${halt} reicht bis z ${zEnde.toFixed(2)}, Platz bis ${SN[halt][1].toFixed(2)}`); zeitplan(prs, halt, nach); };
+    seite("oben", "felder", prs => {
+      const ph = K.print(umbruch(OBEN.titel, br / TY.obenTitel, T_TITEL), TY.obenTitel, 2, T_TITEL), pt = K.print(umbruch(OBEN.text, br / TY.text, T_TEXT), TY.text, 2, T_TEXT);
+      zuBreit(ph, br, "Überschrift"); zuBreit(pt, br, "Text"); prs.push(ph, pt);
+      return onTop(pt, PX0, onTop(ph, PX0, SN.oben[0]) + .2);
+    });
+    yield "oben";
+    seite("felder", "stack", prs => feldDrucke(br, PX0, SN.felder[0], prs));
+    yield "felder";
+    seite("stack", null, prs => stackDrucke(br, PX0, SN.stack[0], prs));
+    yield "stack";
   }
-  if (cur > Zf(NS) - 1.15) warn(`Übersicht reicht bis z ${cur.toFixed(2)}, das Zeichen der obersten Stufe steht ab ${(Zf(NS) - 1.15).toFixed(2)}`);
-  // Zeile für Zeile, Überschrift zuerst (Gruppenname und Einträge kurz nacheinander)
-  zeilen.forEach((pr, i) => { const a = i === 0 ? 0 : .12 + (i - 1) / (zeilen.length - 1) * .72; pr.sched = () => es(evOf("oben"), a, .16); });
 
   // ---------- Tron-Weg (Wegpunkte, je zwei aufeinanderfolgende unterscheiden sich in genau einer Achse) ----------
   // Eingang vorn (Fluss aus Szene 6; Breitbild rechts, am Boden vor den Lettern nach links; hochkant links, damit die Linie am Halt 7.1 nicht durch die Pfeile rechts unten läuft), an der linken Textkante die Setzstufe hinauf, über die Kante, über die Trittstufe zur nächsten
-  // Setzstufe (Treppenfigur aus Geraden und Viertelkreisen), oben auf der Trittfläche an der Übersicht entlang nach hinten (Halt 7.6 neben der Überschrift), über die linke Kante
+  // Setzstufe (Treppenfigur aus Geraden und Viertelkreisen), oben auf der Trittfläche an den Seiten entlang nach hinten (Halt oben neben der Überschrift; hochkant danach felder und stack), über die linke Kante
   // die Seitenwand hinunter und am Boden zum Ausgang hinten links (Fluss zu Szene 8). Radien: Boden .5, Kehle (Boden bzw. Trittstufe zur Wand) .15, über Kanten .05.
-  // Alle Wege auf der Kameraseite: Setzstufen von vorn, Seitenwand links (die Kamera steht links vorn).
-  const RB = .5, RH = .15, RK = .05, RO = N ? .11 : .15;
+  // Alle Wege auf der Kameraseite: Setzstufen von vorn, Seitenwand links (die Kamera steht links vorn bzw. senkrecht darüber).
+  const RB = .5, RH = .15, RK = .05, RO = N ? .11 : .15, ZP = .22;             // ZP: der Punkt steht neben der ersten Zeile der Seite (Oberkante + ZP)
   const zA = HZ + (N ? .6 : .7), zE = ZB + .35;
   const WEG = (out, inn) => {
     const w = (x, y, z, o = {}) => ({ p: [x, y, z], ...o });
@@ -268,8 +356,9 @@ export default function (K) {
       P.push(w(xt, k * H + c0, Zf(k) + c0, { r: RK, name: "stufe" + k }));
       if (k < NS) P.push(w(xt, k * H + c0, Zf(k + 1) + c0, { r: RH }));
     }
-    const xo = out[0];
-    P.push(w(xt, NS * H + c0, zE, { r: RO, name: "oben" }), w(X0 - c0, NS * H + c0, zE, { r: RK }), w(X0 - c0, c0, zE, { r: RH }), w(xo, c0, zE, { r: RB }), w(xo, c0, out[1], { name: "ende" }));
+    const yo = NS * H + c0, xo = out[0];
+    for (const halt of N ? ["oben", "felder", "stack"] : ["oben"]) P.push(w(xt, yo, SEITEN[m][halt][0] + ZP, { name: halt }));
+    P.push(w(xt, yo, zE, { r: RO }), w(X0 - c0, yo, zE, { r: RK }), w(X0 - c0, c0, zE, { r: RH }), w(xo, c0, zE, { r: RB }), w(xo, c0, out[1], { name: "ende" }));
     return P;
   };
   // Lage von Ein- und Ausgang (stationen.js, door) gegen den Weg prüfen: sonst entstünde eine Diagonale oder eine Umkehr
