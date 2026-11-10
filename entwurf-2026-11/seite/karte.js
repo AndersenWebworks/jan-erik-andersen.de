@@ -1,25 +1,31 @@
-// Karte auf dem Monitor: Inhalt für bildschirm.js (Elementliste in Entwurfs-px). Texte stehen in inhalt/eroeffnung.js (KARTE), hier nur Layout.
-// Der Bildschirm zeigt eine Website im Browser (04.11.2026): oben eine schmale, dezente Browserleiste mit der Adresse, darunter die Kopfzeile wie auf der echten Seite (Wortmarke links, rechts „Übersicht“
-// und „Kontakt“), dann die Überschrift „Übersicht“ und der Linienplan (Entwurf A, U-Bahn-Stil) als Seiteninhalt. Rot ist der einzige Akzent: die Linie, der Start, die Endstation, das Unterstrichene der Kopfzeile.
+// Karte auf dem Monitor: Inhalt für bildschirm.js (Elementliste in Entwurfs-px). Texte stehen in inhalt/eroeffnung.js (KARTE, ALT), hier nur Layout.
+// Der Bildschirm zeigt die bisherige jan-erik-andersen.de im Browser (10.11.2026, Erik: „so als gäbe es in meiner alten Webseite das neue Menü“): oben eine schmale Browserleiste mit der Adresse, darunter die
+// Kopfzeile der bisherigen Website in deren Gestalt (css/header.css: Wortmarke „● JAN-ERIK ANDERSEN“ in Serifen-Versalien mit Laufweite, Nachname im Akzentrot; Hauptmenü in Inter-Versalien, Laufweite .05 em),
+// dann die Überschrift „Übersicht“ in der Serife und der Linienplan (U-Bahn-Stil) als Seiteninhalt. Farben sind die der bisherigen Website (css/tokens.css): Tinte #1A1A18, Zweittext #4A4A46, Hellgrau #86857D,
+// Akzent #A83A3A, Rahmen #E2E1DA. Rot ist der einzige Akzent: Punkt der Marke, Linie, Start, Endstation. Die Menüpunkte sind Links auf die Seiten der bisherigen Website (index.html öffnet sie im Blatt
+// „Bisherige Website“). Keine eigene Kopfzeile dieser Seite mehr im Bildschirm (Review B20: „Übersicht/Kontakt“ doppelt, fremde Wortmarke).
 // Stationen: Start (Eröffnung, „Sie sind hier“), neun Stationen, die letzte (Kontakt) ist die Endstation. Nur achsparallele Geraden und Viertelkreise, keine Diagonalen.
 //
-// Format "d" (quer): 1000 × 625, ein Desktop-Fenster. Eine rote Linie in Leserichtung durch drei Reihen mit runden Wenden: Reihe 1 nach rechts (Start, 1, 2, 3), Wende rechts, Reihe 2 nach links (4, 5, 6),
-// Wende links, Reihe 3 nach rechts (7, 8, 9). Station = weißer Kreis mit Tintenrand, darüber die Nummer, darunter Name (kräftig) und die gedämpfte zweite Zeile; Start und Ende sind rote Punkte,
-// der Start trägt den dünnen Ring „Sie sind hier“.
-// Format "n" (Handy, 320 × 370, eigene Gestaltung): der Monitor steht hochkant (Seitenverhältnis wie die Entwurfsfläche), die Seite ist ein schmales Browserfenster. Die Linie läuft als U in zwei Spalten:
-// links abwärts (Start, 1 bis 4), unten rund herum, rechts aufwärts (5 bis 9, Kontakt oben rechts). Die Nummer steht im Kreis der Station, der Name rechts daneben (feine Schrift, keine zweite Zeile, kein Hinweis).
+// Format "d" (quer): 1000 × 625, ein Desktop-Fenster. Die Linie läuft in zwei Reihen mit einer runden Wende rechts: Reihe 1 nach rechts (Start, 1 bis 4), Wende, Reihe 2 nach links (5 bis 8) und endet bei
+// Kontakt (9) genau unter dem Start: die Seite endet in der Schleife am Anfang. Station = weißer Kreis mit Tintenrand, darüber die Nummer, darunter Name (kräftig) und die gedämpfte zweite Zeile, bei Bedarf in
+// zwei, höchstens drei Zeilen umbrochen (die zweiten Zeilen der Abnahme sind bis zu 36 Zeichen lang; drei Reihen zu drei Stationen gaben ihnen keinen Platz). Start und Ende sind rote Punkte, der Start trägt den dünnen Ring
+// „Sie sind hier“.
+// Format "n" (Handy, 320 × 370, eigene Gestaltung): der Monitor steht hochkant (Seitenverhältnis wie die Entwurfsfläche), die Seite ist ein schmales Browserfenster: Kopfzeile wie die bisherige Website am Handy
+// (Marke links, Menüknopf rechts; der Knopf öffnet die bisherige Website im Blatt). Die Linie läuft als U in zwei Spalten: links abwärts (Start, 1 bis 4), unten rund herum, rechts aufwärts (5 bis 9, Kontakt
+// oben rechts). Die Nummer steht im Kreis der Station, der Name rechts daneben (feine Schrift, keine zweite Zeile, kein Hinweis).
 // Die Stationen sind Links (Typ "a" in bildschirm.js): Trefferfläche hochkant 44 px hoch im Bild.
 // Zustand z = { lauf: 0 … 1 }: Fortschritt der roten Linie vom Start bis Kontakt; eine Station erscheint, wenn die Linie sie erreicht.
-import { breite } from "./bildschirm.js";
-import { KARTE as C } from "./inhalt/eroeffnung.js";
+import { breite, umbrechen } from "./bildschirm.js";
+import { KARTE as C, ALT } from "./inhalt/eroeffnung.js";
 import { befund } from "./inhalt/befund.js";
 
 export const KART = { d: { W: 1000, H: 625 }, n: { W: 320, H: 370 } };
 // Skalierung Entwurfs-px → Bildschirmpixel, mit der die Mindestschrift (15 px) gerechnet wird: Breitbild bei 1440 × 900 gemessen, hochkant bei 390 × 844 (Anzeige rund 350 px breit; gemessene kleinste Schrift 0,98 Bild-px je Entwurfs-px, werkzeug/haltepunkte-pruefen.mjs)
 export const KART_SK = { d: .8, n: .98 };
-const TEXT = "#303033", GRAU = "#66666a", ROT = "#d40235", PAPIER = "#f5f6f8", WEISS = "#ffffff", LEISTE = "#eceef2", RAND = "#d9dce1", HAAR = "#e2e1da", PUNKT = "#cfd2d8";
+const TEXT = "#1a1a18", TEXT2 = "#4a4a46", GRAU = "#86857d", ROT = "#a83a3a", WEISS = "#ffffff", LEISTE = "#f5f4ee", RAND = "#e2e1da", HAAR = "#e2e1da", PUNKT = "#cdcbc1";
 const tx = (x, y, z, wt, c, s, o = {}) => ({ t: "x", x, y, z, wt, c, s, ff: "inter", tr: 0, al: "l", ...o });
 const CAP = .73;                                                // Versalhöhe Inter
+const VERS = s => s.toLocaleUpperCase("de-DE");
 
 // Pfad aus Geraden und Viertelkreisen: Zeichenkette für SVG, Länge und Abtastpunkte (Abstand etwa 3 Entwurfs-px, für die Prüfung der Beschriftungen und die Lage der Stationen entlang der Linie)
 function pfadBauen(x0, y0) {
@@ -45,17 +51,19 @@ function geo(fmt) {
   const d = fmt === "d", { W, H } = KART[fmt], n = C.stationen.length;
   const wo = `Karte ${d ? "quer" : "hochkant"}`;
   if (n !== 9) befund(wo, `${n} Stationen, die Linie hat neun Plätze`);
+  // d: bar Browserleiste, kopf Unterkante der Kopfzeile (72 hoch wie die bisherige Website), mx Seitenrand, R1/R2 Reihen, r Radius der Wende, x0 Start und Ende, xs Stationen 1 bis 4,
+  //    z Name, zh zweite Zeile (Zeilenabstand lhh, Umbruch bei lb), zn Nummer, mt kleinste Trefferfläche, fuss Grundlinie des Hinweises (= Überschrift), zf Schrift des Hinweises
   const g = d
-    ? { fmt, W, H, d, bar: 40, kopf: 112, titelY: 172, R1: 250, r: 65, xs: [280, 565, 850], xs0: 76, ext: 110, extR: 40, sw: 4.5, sr: 10, rim: 3.5, z: 26, zh: 19, zn: 20, mt: 56, fuss: 172, zf: 19 }
-    : { fmt, W, H, d, bar: 26, kopf: 78, titelY: 114, xA: 27, xB: 167, y0: 158, pitch: 43.5, q: 14, sw: 4, sr: 12, rim: 2.4, z: 15.5, zn: 15.5, mt: 44 / KART_SK.n, zh: 0, zf: 0 };
+    ? { fmt, W, H, d, bar: 40, kopf: 112, mx: 40, titelY: 186, R1: 282, r: 92, x0: 140, xs: [320, 500, 680, 860], extR: 36, sw: 4.5, sr: 10, rim: 3.5, z: 19, zh: 19, lhh: 23, lb: 168, zn: 19, mt: 56, fuss: 186, zf: 19 }
+    : { fmt, W, H, d, bar: 26, kopf: 78, mx: 18, titelY: 114, xA: 27, xB: 167, y0: 158, pitch: 43.5, q: 14, sw: 4, sr: 12, rim: 2.4, z: 15.5, zn: 15.5, mt: 44 / KART_SK.n, zh: 0, zf: 0 };
   let pf, pos;
   if (d) {
-    const { R1, r, xs, xs0, ext, extR } = g, p = pfadBauen(xs0, R1);
-    g.R2 = R1 + 2 * r; g.R3 = g.R2 + 2 * r; g.xL = xs[0] - ext; g.xR = xs[2] + extR;
-    p.gerade(g.xR, R1); p.bogen(g.xR, R1 + r, r, -90, 90); p.gerade(g.xL, g.R2); p.bogen(g.xL, g.R2 + r, r, -90, -270); p.gerade(xs[2], g.R3);
+    const { R1, r, xs, x0, extR } = g, p = pfadBauen(x0, R1);
+    g.R2 = R1 + 2 * r; g.xR = xs[xs.length - 1] + extR;
+    p.gerade(g.xR, R1); p.bogen(g.xR, R1 + r, r, -90, 90); p.gerade(x0, g.R2);
     pf = p.fertig();
-    // Stationen 0 (Start) bis 9 in Leserichtung
-    pos = [[xs0, R1], ...xs.map(x => [x, R1]), ...[...xs].reverse().map(x => [x, g.R2]), ...xs.map(x => [x, g.R3])];
+    // Stationen 0 (Start) bis 9 in Leserichtung; 9 (Kontakt, Endstation) unter dem Start
+    pos = [[x0, R1], ...xs.map(x => [x, R1]), ...[...xs].reverse().map(x => [x, g.R2]), [x0, g.R2]];
   } else {
     const { xA, xB, y0, pitch, q } = g, ys = [0, 1, 2, 3, 4].map(k => y0 + k * pitch);
     g.ys = ys; g.yb = ys[4] + g.sr + 10;
@@ -72,8 +80,11 @@ function geo(fmt) {
     let num = null;                                                       // Nummer: breit über dem Punkt, hochkant im Kreis
     if (d) {
       if (i > 0) num = { x, y: y - 17, z: g.zn, wt: 600, s: String(i), al: "c", art: "num" };
-      T.push({ x, y: y + 42, z: g.z, wt: 600, s: e.name, al: "c", art: "name", tr: -.005 });
-      T.push({ x, y: y + 72, z: g.zh, wt: 400, s: e.zeile, al: "c", art: "zeile" });
+      T.push({ x, y: y + 40, z: g.z, wt: 600, s: e.name, al: "c", art: "name", tr: -.005 });
+      // zweite Zeile: bei Bedarf zwei, höchstens drei Zeilen (Umbruch an Leerzeichen bei lb Entwurfs-px; die Spalten stehen 180 auseinander, breiter geht nicht ohne Berührung; drei Zeilen enden bei y + 110, die nächste Reihe beginnt 2r = 184 tiefer)
+      const zl = umbrechen(e.zeile, g.zh, 400, "inter", g.lb);
+      if (zl.length > 3) befund(wo, `Zweite Zeile „${e.zeile}“ braucht ${zl.length} Zeilen (erlaubt 3)`);
+      zl.forEach((s, k) => T.push({ x, y: y + 64 + k * g.lhh, z: g.zh, wt: 400, s, al: "c", art: "zeile" }));
     } else if (i === 0) {
       T.push({ x: x + rad + 10, y: y - 1.5, z: g.z, wt: 450, s: e.name, al: "l", art: "name", tr: -.01 });
       T.push({ x: x + rad + 10, y: y + 17, z: g.z, wt: 400, s: e.zeile, al: "l", art: "zeile" });
@@ -89,7 +100,7 @@ function geo(fmt) {
     const dm = i === 0 ? (d ? 12 : 8) : 3;
     const dot = { x0: x - rad - dm, x1: x + rad + dm, y0: y - rad - dm, y1: y + rad + dm };
     // Trefferfläche: Beschriftung und Punkt zusammen, mindestens mt × mt (hochkant: rechts nur wenig Rand, damit die Spalten sich nicht berühren)
-    const mr = d ? 8 : 3, ml = d ? 8 : 5;
+    const mr = d ? 6 : 3, ml = d ? 6 : 5;
     let bx0 = Math.min(lb.x0, dot.x0) - ml, bx1 = Math.max(lb.x1, dot.x1) + mr, by0 = Math.min(lb.y0, dot.y0) - (d ? 8 : 2), by1 = Math.max(lb.y1, dot.y1) + (d ? 8 : 2);
     // hochkant: die Trefferfläche der rechten Spalte beginnt knapp links vom Kreis (1 px statt ml), damit sie die langen Namen der linken Spalte nicht überlappt; nur die unsichtbare Fläche, nicht das Bild
     if (!d && x === g.xB) bx0 = Math.max(bx0, dot.x0 - 1);
@@ -102,39 +113,56 @@ function geo(fmt) {
 }
 const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 
-// Browserleiste und Kopfzeile (die Seite bleibt hier ruhig: feine Linien, viel Luft)
+// Kopfzeile der bisherigen Website: Maße je Format (für Layout und Prüfung). d: Marke links (Punkt, Vorname, Nachname), Hauptmenü rechts; n: Marke und Menüknopf (drei Striche)
+// Schriftgrößen (Entwurfs-px, im Bild mindestens 15 px): Marke 19 (bisherige Website 15 CSS-px bei 12,5 fürs Menü), Menü 18,75 = Mindestmaß; der Abstand der Menüpunkte richtet sich nach dem Platz (16 bis 30)
+function kopfMasse(g) {
+  const { W, d, mx } = g, zm = d ? 19 : 15.5, trm = .1, zn = d ? 18.75 : 0, trn = .05, lh = g.kopf - g.bar, ym = g.bar + lh / 2 + .36 * zm;
+  const vor = VERS(ALT.wortmarke.vor), name = VERS(ALT.wortmarke.name), wv = breite(vor, zm, 700, "serif", trm), wn = breite(name, zm, 700, "serif", trm);
+  const pr = zm * .34, px = mx + pr, tx0 = px + pr + zm * .5, nx = tx0 + wv + zm * .3;
+  const marke = { zm, trm, ym, pr, px, py: ym - zm * .33, vor, name, tx0, nx, x1: nx + wn };
+  if (!d) return { marke, menue: [], knopf: { x: W - mx - 22, y: g.bar + lh / 2, w: 22 } };
+  const items = ALT.menue.map(m => ({ ...m, s0: m.s, s: VERS(m.s), w: breite(VERS(m.s), zn, 500, "inter", trn) })), sum = items.reduce((a, m) => a + m.w, 0);
+  const gap = Math.min(30, Math.max(16, (W - mx - (marke.x1 + 36) - sum) / Math.max(1, items.length - 1)));
+  let x = W - mx; const menue = [];
+  for (const m of [...items].reverse()) { x -= m.w; menue.unshift({ ...m, x, zn, trn, y: g.bar + lh / 2 + .36 * zn }); x -= gap; }
+  return { marke, menue, zn, gap };
+}
+
+// Browserleiste und Kopfzeile (die Seite bleibt hier ruhig: feine Linien, viel Luft); liefert die Links der Kopfzeile
 function chrome(g, els) {
-  const { W, d } = g;
+  const { W, d, mx } = g;
   // Browserleiste: drei kleine Punkte, Adresszeile mit der Adresse
   els.push({ t: "r", x: 0, y: 0, w: W, h: g.bar, f: LEISTE });
   els.push({ t: "r", x: 0, y: g.bar - 1, w: W, h: 1, f: RAND });
   const pz = d ? 19 : 15.5, pb = breite(C.adresse, pz, 400, "inter"), ph = d ? 26 : 20, pw = pb + (d ? 56 : 28), py = (g.bar - ph) / 2 - .5;
   for (let k = 0; k < 3; k++) els.push({ t: "k", x: (d ? 22 : 12) + k * (d ? 17 : 11), y: g.bar / 2 - .5, r: d ? 5 : 3.4, f: PUNKT });
   els.push({ t: "r", x: W / 2 - pw / 2, y: py, w: pw, h: ph, f: WEISS, s: RAND, sw: 1, r: ph / 2 });
-  els.push(tx(W / 2, py + ph / 2 + .36 * pz, pz, 400, GRAU, C.adresse, { al: "c" }));
-  // Kopfzeile: Wortmarke links, rechts die Seiten (Übersicht ist die aktive)
+  els.push(tx(W / 2, py + ph / 2 + .36 * pz, pz, 400, TEXT2, C.adresse, { al: "c" }));
+  // Kopfzeile der bisherigen Website: weiße Zeile mit Haarlinie, Marke links
   els.push({ t: "r", x: 0, y: g.bar, w: W, h: g.kopf - g.bar, f: WEISS });
   els.push({ t: "r", x: 0, y: g.kopf - 1, w: W, h: 1, f: HAAR });
-  const [l1, l2] = C.kopfLinks, lz = d ? 20 : 15.5, mx = d ? 48 : 18, lb = g.bar + (d ? 44 : 32);
-  const w2 = breite(l2, lz, 400, "inter"), w1 = breite(l1, lz, 500, "inter"), x2 = W - mx - w2, x1 = x2 - (d ? 44 : 18) - w1;
-  els.push(tx(x1, lb, lz, 500, TEXT, l1));
-  els.push({ t: "r", x: x1, y: g.kopf - 3, w: w1, h: d ? 3 : 2.5, f: ROT });
-  els.push(tx(x2, lb, lz, 400, GRAU, l2));
-  // Beide Seiten der Kopfzeile sind Links (Trefferfläche: Wortbreite plus Rand, Höhe der Kopfzeile ohne die rote Unterstreichung); Übersicht führt zum Halt „karte“, Kontakt zur Szene Kontakt
-  const px = d ? 14 : 8, hy = g.bar + 2, hh = g.kopf - g.bar - 4, Z = C.kopfZiele || [];
-  const links = [[x1, w1, l1, Z[0]], [x2, w2, l2, Z[1]]].filter(q => q[3]).map(([x, w, s, z]) => ({ t: "a", x: x - px, y: hy, w: w + 2 * px, h: hh, href: z.href, scene: z.scene, label: `${s}, Seite in der Kopfzeile` }));
+  const K = kopfMasse(g), M = K.marke;
+  els.push({ t: "k", x: M.px, y: M.py, r: M.pr, f: ROT });
+  els.push(tx(M.tx0, M.ym, M.zm, 700, TEXT, M.vor, { ff: "serif", tr: M.trm }));
+  els.push(tx(M.nx, M.ym, M.zm, 700, ROT, M.name, { ff: "serif", tr: M.trm }));
+  const links = [];
   if (d) {
-    const vb = g.bar + 46, vw = breite(C.wortmarke.vor, 19, 600, "inter", .1), nx = mx + vw + 14;
-    els.push(tx(mx, vb, 19, 600, TEXT, C.wortmarke.vor, { tr: .1 }));
-    els.push(tx(nx, vb, 28, 600, TEXT, C.wortmarke.name, { tr: -.01 }));
-    els.push({ t: "k", x: nx + breite(C.wortmarke.name, 28, 600, "inter", -.01) + 7, y: vb - 3, r: 4, f: ROT });
+    // Hauptmenü rechts: Inter-Versalien, Laufweite .05 em, Zweittextfarbe; jeder Punkt ein Link auf die Seite der bisherigen Website (Trefferfläche: Wort plus Rand, Höhe der Kopfzeile ohne die Haarlinie)
+    const hy = g.bar + 8, hh = g.kopf - g.bar - 16, px = 12;
+    for (const m of K.menue) {
+      els.push(tx(m.x, m.y, m.zn, 500, TEXT2, m.s, { tr: m.trn }));
+      links.push({ t: "a", x: m.x - px, y: hy, w: m.w + 2 * px, h: hh, href: ALT.basis + m.pfad, label: `${m.s0}, Seite der bisherigen Website` });
+    }
   } else {
-    els.push(tx(mx, g.bar + 20, 15.5, 600, TEXT, C.wortmarke.vor, { tr: .1 }));
-    els.push(tx(mx, g.bar + 44, 24, 600, TEXT, C.wortmarke.name, { tr: -.01 }));
-    els.push({ t: "k", x: mx + breite(C.wortmarke.name, 24, 600, "inter", -.01) + 6, y: g.bar + 41, r: 3.5, f: ROT });
+    // Menüknopf wie am Handy der bisherigen Website: drei Striche in einem feinen Rahmen; der Knopf öffnet die bisherige Website im Blatt
+    const k = K.knopf, b = 36, x0 = k.x - 7, y0 = k.y - b / 2;
+    els.push({ t: "r", x: x0, y: y0, w: b, h: b, f: WEISS, s: PUNKT, sw: 1, r: 7 });
+    for (let i = 0; i < 3; i++) els.push({ t: "r", x: x0 + 8, y: y0 + 11 + i * 6.5, w: b - 16, h: 1.8, f: TEXT, r: 1 });
+    const mt = g.mt, cx = x0 + b / 2, cy = y0 + b / 2;
+    links.push({ t: "a", x: Math.min(W - mt, cx - mt / 2), y: cy - mt / 2, w: mt, h: mt, href: ALT.basis, label: ALT.knopf });
   }
-  // Überschrift der Seite (Newsreader), breit mit dem Hinweis rechts auf derselben Grundlinie
-  els.push(tx(mx, g.titelY, d ? 40 : 30, 400, TEXT, C.titel, { ff: "serif", tr: -.01 }));
+  // Überschrift der Seite (Serife wie die Überschriften der bisherigen Website), breit mit dem Hinweis rechts auf derselben Grundlinie
+  els.push(tx(mx, g.titelY, d ? 46 : 30, 400, TEXT, C.titel, { ff: "serif", tr: -.01 }));
   if (d) els.push(tx(W - mx, g.fuss, g.zf, 400, GRAU, C.hinweis, { al: "r" }));
   return links;
 }
@@ -152,7 +180,7 @@ export function karteLayout(z, fmt = "d") {
     if (op <= 0) continue;
     const o = op < 1 ? { o: op } : {};
     if (s.i === 0) {
-      els.push({ t: "k", x: s.x, y: s.y, r: s.rad + (g.d ? 11 : 8), f: ROT, o: .2 });
+      els.push({ t: "k", x: s.x, y: s.y, r: s.rad + (g.d ? 11 : 8), f: ROT, o: .18 });
       els.push({ t: "k", x: s.x, y: s.y, r: s.rad + (g.d ? 9 : 6), f: WEISS });
       els.push({ t: "k", x: s.x, y: s.y, r: s.rad, f: ROT });
     } else if (s.i === ende) {
@@ -171,18 +199,22 @@ export function karteLayout(z, fmt = "d") {
 }
 
 // Prüfhilfe (werkzeug/inhalt-pruefen.mjs): Beschriftungen innerhalb der Fläche, ohne Berührung untereinander, mit fremden Stationen, mit der Linie und mit dem Hinweis;
-// Trefferflächen groß genug und ohne Überlappung; Textgrößen für das Bild (Handy mindestens 15 px bei KART_SK.n, Breitbild bei KART_SK.d)
+// Trefferflächen groß genug und ohne Überlappung; Textgrößen für das Bild (Handy mindestens 15 px bei KART_SK.n, Breitbild bei KART_SK.d); Kopfzeile: Marke und Menü passen nebeneinander
 export function kartePruefen(fmt) {
   const g = geo(fmt), wo = `Karte ${g.d ? "quer" : "hochkant"}`, { W, H } = KART[fmt];
   const schnitt = (p, q, m = 0) => p.x0 < q.x1 + m && q.x0 < p.x1 + m && p.y0 < q.y1 + m && q.y0 < p.y1 + m;
   const sk = KART_SK[fmt], mind = 15 / sk;
-  // Schriften aller Textelemente (Kopfzeile, Adresse, Überschrift ausgenommen: sie ist größer) gegen die Mindestschrift
+  // Schriften aller Textelemente (Überschrift ausgenommen: sie ist größer) gegen die Mindestschrift
   const kl = [];
   const els = karteLayout({ lauf: 1 }, fmt);
   for (const e of els) if (e.t === "x" && e.z < mind - .5) kl.push(`„${e.s}“ ${e.z} Entwurfs-px = ${(e.z * sk).toFixed(1)} px im Bild`);
   for (const k of [...new Set(kl)]) befund(wo, `Schrift zu klein: ${k} (nötig 15)`);
-  const hinweis = g.d ? (() => { const b = breite(C.hinweis, g.zf, 400, "inter"); return { x0: W - 48 - b, x1: W - 48, y0: g.fuss - CAP * g.zf, y1: g.fuss + .22 * g.zf, b }; })() : null;
-  if (hinweis && hinweis.b > W - 48 - 260) befund(wo, `Hinweiszeile ist zu breit neben der Überschrift (${Math.round(hinweis.b)} px)`);
+  // Kopfzeile: Marke und Menü (bzw. Knopf) dürfen sich nicht berühren
+  const K = kopfMasse(g), rechts = g.d ? (K.menue[0] ? K.menue[0].x : W) : K.knopf.x - 7;
+  if (K.marke.x1 + (g.d ? 36 : 12) > rechts + .5) befund(wo, `Kopfzeile: Marke (bis x ${K.marke.x1.toFixed(0)}) und Menü (ab x ${rechts.toFixed(0)}) stoßen zusammen`);
+  if (g.d && K.gap < 16.5) befund(wo, `Kopfzeile: Menüpunkte zu eng (Abstand ${K.gap.toFixed(1)} px)`);
+  const hinweis = g.d ? (() => { const b = breite(C.hinweis, g.zf, 400, "inter"); return { x0: W - g.mx - b, x1: W - g.mx, y0: g.fuss - CAP * g.zf, y1: g.fuss + .22 * g.zf, b }; })() : null;
+  if (hinweis && hinweis.x0 < g.mx + breite(C.titel, 46, 400, "serif", -.01) + 40) befund(wo, `Hinweiszeile ist zu breit neben der Überschrift (${Math.round(hinweis.b)} px)`);
   const rand = g.sw / 2 + 5, pts = g.P;
   const aufLinie = b => pts.some(([x, y]) => x > b.x0 - rand && x < b.x1 + rand && y > b.y0 - rand && y < b.y1 + rand);
   if (Math.min(...pts.map(p => p[0])) - g.sw / 2 < 4 || Math.max(...pts.map(p => p[0])) + g.sw / 2 > W - 4 || Math.max(...pts.map(p => p[1])) + g.sw / 2 > H - 4) befund(wo, "Die Linie ragt über den Rand");
@@ -210,7 +242,8 @@ export function kartePruefen(fmt) {
     if (e.x < -.5 || e.y < -.5 || e.x + e.w > W + .5 || e.y + e.h > H + .5) befund(wo, `Link „${e.label}“ ragt über die Fläche`);
     for (let j = i + 1; j < al.length; j++) if (schnitt(ak[i], ak[j], -3)) befund(wo, `Links „${e.label}“ und „${al[j].label}“ überlappen`);
   });
-  if (al.length !== C.stationen.length + (C.kopfZiele || []).length) befund(wo, `${al.length} Links, erwartet ${C.stationen.length + (C.kopfZiele || []).length}`);
+  const erwartet = C.stationen.length + (g.d ? ALT.menue.length : 1);
+  if (al.length !== erwartet) befund(wo, `${al.length} Links, erwartet ${erwartet}`);
   karteLayout({ lauf: 0 }, fmt); karteLayout({ lauf: .5 }, fmt); karteLayout({ lauf: 1 }, fmt);
 }
 

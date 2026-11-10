@@ -164,11 +164,13 @@ function reiter(n, z, els, o, sel) {
   });
 }
 
-// Ziele für Mauszeiger und Kamera: zeile = Mitten der Listenzeilen, reiter = Mitten der Reiter (hochkant, sonst gleich der Zeile), Punkte am Rand der Anzeige
+// Ziele für Mauszeiger und Kamera (Spitze des Zeigers): zeile = je Listenzeile die freie Stelle rechts neben dem Absender auf dessen Zeile (Review B19/B47, 10.11.2026: in der Zeilenmitte verdeckte der
+// Zeiger Betreff und Vorschau, etwa das „g“ in „gesucht“; neben dem kurzen Absender steht kein Wort, und der Zeiger reicht nach unten nicht bis an die Versalhöhe des Betreffs), reiter = hochkant rechts
+// neben dem Absender im Reiter (vorher auf dem Wort), quer gleich der Zeile; rand = Punkte am Rand der Anzeige
 export function posteingangZiele(fmt = "d") {
-  const { W, H } = POST[fmt], g = geo[fmt], y0 = (fmt === "d" ? g.kopf : g.bar) + 1;
-  const zeile = C.nachrichten.map((_, i) => ({ x: fmt === "d" ? g.liste / 2 : W / 2, y: y0 + (i + .5) * g.zeile }));
-  const reiterZ = fmt === "d" ? zeile : reiterMasse().r.map(q => ({ x: q.mitte, y: g.bar / 2 + 1 }));
+  const { W, H } = POST[fmt], g = geo[fmt], d = fmt === "d", y0 = (d ? g.kopf : g.bar) + 1;
+  const zeile = C.nachrichten.map((m, i) => ({ x: (d ? 26 : 18) + breite(m.von, d ? 17 : 14.8, 600, "inter") + (d ? 14 : 12), y: y0 + i * g.zeile + (d ? 19 : 16) }));
+  const reiterZ = d ? zeile : reiterMasse().r.map(q => ({ x: q.x + q.w + 4, y: 11 }));
   return {
     zeile, reiter: reiterZ,
     rand: (seite, a) => seite === "unten" ? { x: a * W, y: H } : seite === "links" ? { x: 0, y: a * H } : { x: W, y: a * H }

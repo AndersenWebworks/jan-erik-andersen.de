@@ -1,16 +1,15 @@
-// Alle sichtbaren Texte der beiden Bildschirme der Eröffnung: Posteingang auf dem Tablett, Karte auf dem Monitor.
+// Alle sichtbaren Texte der beiden Bildschirme der Eröffnung: Posteingang auf dem Tablett, Karte (Übersicht) auf dem Monitor. Wortlaut: TEXTE-ABNAHME-2026-11.md, Szene 0 (Stand 10.11.2026).
 // Hier steht nur Text als einfache Daten. Layout, Umbrüche und Größen berechnen posteingang.js und karte.js aus der Breite des Bildschirms; Layoutcode muss für Textänderungen nicht angefasst werden.
 //
 // So ändern:
 //  - Text in den Anführungszeichen ändern (typografische Anführungszeichen „ “ und Umlaute direkt schreiben), speichern, Seite neu laden. Nichts weiter.
 //  - Nachrichten: Reihenfolge = Reihenfolge der Zeilen im Posteingang und der Klicks. Es sind genau drei (so viele Haltepunkte hat die Szene: tablett1 bis tablett3).
-//  - Karte: neun Stationen entlang der Linie (Nummern 1 bis 9), je mit Name, zweiter Zeile und Ziel (Anker einer Szene). Kurze Namen: Jede Beschriftung muss hochkant neben ihre Nachbarn passen.
-//  - Texte dürfen länger oder kürzer werden. Wird ein Text zu lang für seinen Platz (Betreff mehr als zwei Zeilen, Nachricht mit Antwort höher als der Lesebereich, Kernsatz höher als die Seite,
-//    Beschriftungen der Karte, die sich berühren oder über den Rand ragen), schneidet nichts still ab: Es erscheint eine Warnung „[inhalt] …“ in der Konsole, und
-//    `node werkzeug/inhalt-pruefen.mjs` nennt jeden Befund (beide Formate, alle Zustände). Dann kürzen.
+//  - Karte: neun Stationen entlang der Linie (Nummern 1 bis 9), je mit Name, zweiter Zeile und Ziel (Anker einer Szene). Die Namen sind die Kurznamen der Szenen (folge.js, `short`): Karte, Kopfzeile und
+//    Fortschrittsbalken nennen jede Szene gleich. Breitbild bricht die zweite Zeile bei Bedarf in zwei Zeilen um; hochkant entfällt sie.
+//  - Texte dürfen länger oder kürzer werden. Wird ein Text zu lang für seinen Platz (Betreff mehr als zwei Zeilen, Nachricht mit Antwort höher als der Lesebereich, Beschriftungen der Karte, die sich berühren
+//    oder über den Rand ragen), schneidet nichts still ab: Es erscheint eine Warnung „[inhalt] …“ in der Konsole, und `node werkzeug/inhalt-pruefen.mjs` nennt jeden Befund (beide Formate, alle Zustände). Dann kürzen.
 //  - Hochkant (Handy) ist der Bildschirm eigens gestaltet (hochkant stehender Monitor, Linie als U mit zwei Spalten, Namen rechts neben den Stationen, ohne zweite Zeile und Hinweis; Tablett mit feinerer Schrift), jede Schrift im Bild mindestens 15 px.
 //  - Keine Uhrzeiten, Daten, Firmennamen oder Zahlen erfinden (Regel für Mockups, SZENENBAU.md Abschnitt 6).
-import { TEXTE } from "../mockup.js";
 
 export const POSTEINGANG = {
   titel: "Posteingang",
@@ -21,50 +20,67 @@ export const POSTEINGANG = {
   nachrichten: [
     {
       von: "Agentur",
-      betreff: "Entwickler für Shopprojekt gesucht",
-      text: "Unser Team ist ausgelastet, und der Kunde will im Frühjahr live gehen. Können Sie die Shoplogik und die Anbindung an die Warenwirtschaft übernehmen?",
-      antwort: "Gern. Ich steige als Entwickler in Ihr Projekt ein."
+      betreff: "Shopprojekt: wir brauchen Verstärkung",
+      text: "Unser Team ist voll ausgelastet, und der Kunde will im Frühjahr live gehen. Der Shop muss sich außerdem mit der Warenwirtschaft verstehen. Können Sie das übernehmen?",
+      antwort: "Gern. Ich steige bei Ihnen ein."
     },
     {
       von: "Unternehmen",
       betreff: "Unsere Website ist in die Jahre gekommen",
-      text: "Die Inhalte sollen bleiben, und bei Google soll nichts verloren gehen. Wer kümmert sich danach darum?",
-      antwort: "Ich bringe sie auf den heutigen Stand und betreue sie danach weiter."
+      text: "Die Texte sollen bleiben, und bei Google darf nichts verloren gehen. Und wer kümmert sich danach?",
+      antwort: "Ich bringe sie auf den heutigen Stand und kümmere mich auch danach."
     },
     {
       von: "Team",
-      betreff: "Verstärkung für unser Webteam",
-      text: "Wir suchen jemanden remote, ein paar Tage die Woche, für die nächsten Monate.",
-      antwort: "Gern. Ab wann brauchen Sie mich?"
+      betreff: "Hilfe im Webteam gesucht",
+      text: "Wir suchen jemanden, der ein paar Tage die Woche mitzieht, remote, für die nächsten Monate.",
+      antwort: "Gern. Ab wann soll ich anfangen?"
     }
   ]
 };
 
-// Karte auf dem Monitor (04.11.2026): Der Bildschirm zeigt eine Website im Browser: schmale Browserleiste mit der Adresse, Kopfzeile wie auf der echten Seite (Wortmarke links, rechts „Übersicht“ und „Kontakt“),
-// Überschrift und darunter der Linienplan im U-Bahn-Stil als Seiteninhalt. Eine rote Linie läuft in Leserichtung durch die Stationen. Start ist die Eröffnung („Sie sind hier“),
-// danach neun Stationen, die letzte (Kontakt) ist die Endstation. Reihenfolge = Reihenfolge der Nummern 1 bis 9 und der Tabulatorfolge der Links.
-// name = kräftige Zeile, zeile = gedämpfte Zeile darunter (nur im Breitbild; hochkant entfällt sie, die Namen nicht). ziel = Anker der Szene in kern.js (ANCH); der Klick springt über data-scene.
+// Karte auf dem Monitor (04.11.2026, neu gefasst 10.11.2026, Erik: „so als gäbe es in meiner alten Webseite das neue Menü“): Der Monitor zeigt die bisherige jan-erik-andersen.de im Browser, und auf ihr steht
+// als Seite die Übersicht dieser 3D-Seite: schmale Browserleiste mit der Adresse, darunter die Kopfzeile der bisherigen Website (ihre Wortmarke, ihr Hauptmenü; beides in ihrer Schrift und Farbe, karte.js),
+// dann die Überschrift „Übersicht“ und der Linienplan als Seiteninhalt. Eine rote Linie läuft in Leserichtung durch die Stationen. Start ist die Eröffnung („Sie sind hier“), danach neun Stationen, die letzte
+// (Kontakt) ist die Endstation und steht im Breitbild wieder unter dem Start (die Seite endet in der Schleife am Anfang). Reihenfolge = Reihenfolge der Nummern 1 bis 9 und der Tabulatorfolge der Links.
+// name = kräftige Zeile, zeile = gedämpfte Zeile darunter (nur im Breitbild). ziel = Name der Szene (folge.js); der Klick springt über data-scene.
 export const KARTE = {
   adresse: "jan-erik-andersen.de",                 // Adresszeile der Browserleiste
-  wortmarke: { vor: "JAN-ERIK", name: "Andersen" },
-  titel: "Übersicht",                              // Überschrift der Seite und aktiver Punkt der Kopfzeile
-  kopfLinks: ["Übersicht", "Kontakt"],             // rechts in der Kopfzeile (Links, Ziele in kopfZiele)
+  titel: "Übersicht",                              // Überschrift der Seite
   start: { name: "Eröffnung", hier: "Sie sind hier" },
   stationen: [
-    // Reihenfolge des Bogens „Leben einer Website“ (konzept/GESAMTDREHBUCH.md, Abschnitt 3); ziel = Name der Szene in folge.js
-    { name: "Neue Website", zeile: "Von Konzept bis Livegang", ziel: "neuewebsite" },
-    { name: "Migration", zeile: "Inhalte und Adressen ziehen mit", ziel: "migration" },
-    { name: "Shops", zeile: "Gerwing", ziel: "shops" },
-    { name: "Schnittstellen", zeile: "WBG", ziel: "schnittstellen" },
-    { name: "Gestaltung", zeile: "Erscheinungsbild und Oberflächen", ziel: "gestaltung" },
-    { name: "Betreuung", zeile: "Laufend aktuell", ziel: "betreuung" },
-    { name: "Werdegang", zeile: "Stationen und Referenzen", ziel: "werdegang" },
-    { name: "Zusammenarbeit", zeile: "So läuft ein Projekt", ziel: "zusammenarbeit" },
-    { name: "Kontakt", zeile: "Mail, Telefon, LinkedIn", ziel: "kontakt" }
+    // Reihenfolge des Bogens „Leben einer Website“ (konzept/GESAMTDREHBUCH.md, Abschnitt 3); ziel = Name der Szene in folge.js; zweite Zeilen: TEXTE-ABNAHME-2026-11.md, Halt karte
+    { name: "Neue Website", zeile: "Von der ersten Idee bis zum Livegang", ziel: "neuewebsite" },
+    { name: "Migration", zeile: "Alles zieht mit um", ziel: "migration" },
+    { name: "Shops", zeile: "Wenn Standard nicht reicht", ziel: "shops" },
+    { name: "Schnittstellen", zeile: "Systeme, die miteinander reden", ziel: "schnittstellen" },
+    { name: "Gestaltung", zeile: "Entwurf und Bau aus einer Hand", ziel: "gestaltung" },
+    { name: "Betreuung", zeile: "Damit alles weiterläuft", ziel: "betreuung" },
+    { name: "Werdegang", zeile: "Wer hier baut", ziel: "werdegang" },
+    { name: "Zusammenarbeit", zeile: "So arbeiten wir zusammen", ziel: "zusammenarbeit" },
+    { name: "Kontakt", zeile: "Hier erreichen Sie mich", ziel: "kontakt" }
   ],
-  // Die beiden Seiten in der Kopfzeile des Monitors sind echte Links (karte.js): Ziel ist der Halt „karte“ dieser Szene (Übersicht) bzw. die Szene Kontakt
-  kopfZiele: [{ href: "#s=uebersicht", scene: "karte" }, { href: "#s=kontakt", scene: "kontakt" }],
-  hinweis: "Station wählen oder weiterscrollen"      // nur Breitbild (hochkant ist die Karte kürzer: weniger gleichzeitig im Bild)
+  hinweis: "Station wählen oder einfach weiterscrollen"      // nur Breitbild (hochkant ist die Karte kürzer: weniger gleichzeitig im Bild)
+};
+
+// Die bisherige Website (Bestand im Wurzelordner des Repos: index.html, css/, leistungen/ usw.; live jan-erik-andersen.de). Ihre Kopfzeile steht auf dem Monitor über der Übersicht, ihr Hauptmenü sind
+// echte Links auf ihre Seiten: index.html öffnet sie im Blatt „Bisherige Website“ über der 3D-Seite (Erik: „dass man die alte Webseite, wenn man will, halt sich auch komplett hier angucken kann“).
+//  - basis: Pfad von entwurf-2026-11/seite/ zur bisherigen Website. Liegt sie beim Veröffentlichen woanders, hier und in index.html (Kopfzeile, Link mit data-alt) denselben Pfad eintragen; index.html erkennt
+//    Links auf die bisherige Website an genau diesem Anfang.
+//  - wortmarke: die Marke der bisherigen Website („● JAN-ERIK ANDERSEN“ in Georgia-Versalien, Nachname im Akzentrot, css/header.css .header-brand); karte.js setzt sie in Versalien.
+//  - menue: Hauptnavigation der bisherigen Website (index.html dort, .header-nav) ohne ihren Kontakt-Knopf: Kontakt hat diese Seite als Station 9 und in der eigenen Kopfzeile, ein dritter Weg verwirrt nur.
+export const ALT = {
+  basis: "../../",
+  wortmarke: { vor: "Jan-Erik", name: "Andersen" },
+  menue: [
+    { s: "Leistungen", pfad: "leistungen/" },
+    { s: "Projekte", pfad: "projekte/" },
+    { s: "Preise", pfad: "preise/" },
+    { s: "FAQ", pfad: "faq/" },
+    { s: "Über mich", pfad: "ueber/" }
+  ],
+  // hochkant trägt die Kopfzeile wie die bisherige Website am Handy nur die Marke und den Menüknopf; der Knopf öffnet die bisherige Website im Blatt
+  knopf: "Menü der bisherigen Website öffnen"
 };
 
 // Prüfung dieser Szene (werkzeug/inhalt-pruefen.mjs eroeffnung, auch ohne Angabe): Posteingang und Karte, Breitbild und hochkant, jeder Zustand (alle drei Nachrichten mit Antwort, Karte ohne, halb und
