@@ -22,7 +22,7 @@ const M = {
   },
   n: {
     geraete: box(SEITE(0)[0], SEITE(0)[1], 3.3, 5.9, "n"),
-    erp: box(SEITE(1)[0] + 1.17, SEITE(1)[1], 3.3, 5.9, "n"),
+    erp: [[4.2, .5, 1.0], [SEITE(1)[1], LH.n + .02, 7.12]],
     wbg: box(SEITE(2)[0], 15.4, 4.55, -2.5, "n"),
     login: box(SEITE(3)[0], 18.95, 3.05, -2.2, "n")
   }
@@ -53,7 +53,7 @@ export default {
     stops: [
       { name: "eingang", t: 0, punkt: "eingang", b: .15, ereignis: 0, E: { schiene: {} }, motiv: null },
       halt("geraete", 100, "m1_in", .30, 2.0, M.n.geraete, { anteil: .9, az: 20, el: 45, maxBreite: .9, versatz: [0, -.25] }),
-      halt("erp", 190, "erp", .50, 2.5, M.n.erp, { anteil: .7, az: 20, el: 60, maxBreite: .76, versatz: [-.1, -.1] }),
+      halt("erp", 190, "erp", .50, 2.5, M.n.erp, { anteil: .8, az: -22, el: 34, maxBreite: .9 }),
       halt("wbg", 285, "m2_in", .70, 2.0, M.n.wbg, { anteil: .84, az: 6, el: 26, maxBreite: .9 }),
       halt("login", 375, "login", .90, 2.0, M.n.login, { anteil: .8, az: -8, el: 26, maxBreite: .9 }),
       { name: "ausgang", t: 465, punkt: "ende", b: .90, ereignis: 0, E: { schiene: {} }, motiv: null }
