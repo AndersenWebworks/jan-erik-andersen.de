@@ -42,6 +42,10 @@ for (const m of ["d", "n"]) {
     const prev = j ? R[m].stops[j - 1].t : 0, fa = j ? F[j - 1].sek : 0, an = j ? prev + (s.t - prev) * fa / Math.max(1e-6, fa + s.ereignis) : (s.ereignis > 0 && s.anT !== undefined ? s.anT : s.t);       // erster Halt mit Ereignis: anT = Szenenweg (vh), an dem es beginnt
     const o = { name: s.name, an: { t: +an.toFixed(2) }, ruhe: { t: s.t }, ereignis: s.ereignis, punkt: s.punkt, b: s.b, mit: 0, motiv: s.motiv };
     if (s.rand !== undefined) o.rand = s.rand;
+    // Durchflug (10.11.2026, Fundament): Rand-Halte an der Schiene (erster oder letzter Halt mit E.schiene, „eingang“/„ausgang“) sind keine Halte mehr; der Kern fliegt ohne Stopp
+    // vom letzten Inhaltshalt einer Szene zum ersten der nächsten. Im Rezept mit durch: false abschaltbar, mit durch: true auch für andere Halte setzbar.
+    const rand = (j === 0 || j === R[m].stops.length - 1) && s.E.schiene;
+    if (s.durch !== undefined ? s.durch : rand) o.durch = true;
     if (j === 0 && s.bVor !== undefined) o.bVor = s.bVor;                 // erster Halt mit Ereignis: Bauzustand zu Beginn des Ereignisses (kern.js, haltTimeline)
     if (j === 0 && s.ereignis > 0 && !(an < s.t)) fehler(m + ": erster Haltepunkt " + s.name + " hat ein Ereignis (" + s.ereignis + " s), aber anT liegt nicht vor t (" + s.t + ")");
     if (s.E.legacy !== undefined) o.E = { legacy: s.E.legacy };

@@ -19,6 +19,7 @@ import { MOCK_D, MOCK_H, zeichneMock } from "./mockup.js";
 import { tronWeg } from "./tron.js";
 import { schirme } from "./schirme.js";
 import { POST } from "./posteingang.js";
+import { raumtext } from "./raumtext.js";
 
 const ink = a => `rgba(48,48,51,${a})`;
 const RED = "#d40235";
@@ -189,6 +190,8 @@ export default function (K) {
   const ke2 = N ? .19 : .15, ks = ke2 * 1.18, ksGap = .8 * 1.22 * ke2, KS = K.print(["Ich entwickle Websites und Onlineshops,", "binde sie an Ihre übrigen Systeme an", "und betreue sie, solange sie laufen."], ks, N ? .0005 : -1,
     { lh: 1.22, align: "center", track: .005, fade: N ? .0015 : undefined, grp: "kern" });
   K.onPanel(face1, KS, PW, kv - kickP.h / 2 + .07 * ke - ksGap - KS.h / 2, 1);
+  // Am Halt „kern“ liegen Name, Unterzeile und Kernsatz als echtes HTML über den Drucken (raumtext.js, 10.11.2026, Fundament): scharf wie Seitentext, unterwegs die Textur
+  for (const pr of [...mark.prints, kickP, KS]) raumtext(K, pr, { halte: ["kern"] });
 
   // ---------- Schreibtisch: Platte hebt sich, L-Beine und Zarge schwenken nach unten ----------
   F.part("tisch", .015, .08);

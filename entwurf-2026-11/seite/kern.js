@@ -23,6 +23,7 @@ import { SCHIBSTED } from "./fonts/schibsted.js";
 import { BAHN, RIG } from "./stationen.js";
 import { ladeMock } from "./mockup.js";
 import { tronWeg } from "./tron.js";
+import { fortschritt } from "./fortschritt.js";
 import { Model, kit, paperMaterial, edgeMaterial, rissMaterial, geruestMaterial, gridOn, frameOn, FAR, COL, PI, Q, EPS, clamp, sm, mech } from "./falt.js";
 import { EffectComposer, RenderPass, ShaderPass, OutputPass, SMAAPass, Pass, FullScreenQuad } from "three";   // aus dem Bündel vendor/three.min.js (Bau: vendor/three-eintrag.js)
 
@@ -128,10 +129,13 @@ const GradeShader = {
       gl_FragColor = vec4(c.rgb * (1.0 + uLift * smoothstep(0.5, 1.0, l)) * uTint * v, c.a);
     }`
 };
-function makePost(renderer, scene, camera, W, H, pr) {
+// samples: Kantenglättung des Renderziels (MSAA, 10.11.2026, Fundament: ohne sie Treppchen an Linie und Kanten; SMAA allein glättet die feinen Haarkanten nicht).
+// Die Tiefentextur wird aus dem Mehrfachpuffer aufgelöst (three: resolveDepthBuffer), die AO liest sie wie bisher.
+function makePost(renderer, scene, camera, W, H, pr, samples = 0) {
   renderer.toneMapping = FX.tone;
   const dt = new THREE.DepthTexture(W * pr, H * pr); dt.type = THREE.UnsignedIntType;
-  const rt = new THREE.WebGLRenderTarget(W * pr, H * pr, { type: THREE.HalfFloatType, depthTexture: dt, depthBuffer: true });
+  const maxS = renderer.capabilities.maxSamples || 0;
+  const rt = new THREE.WebGLRenderTarget(W * pr, H * pr, { type: THREE.HalfFloatType, depthTexture: dt, depthBuffer: true, samples: Math.min(samples, maxS) });
   const composer = new EffectComposer(renderer, rt);
   composer.setPixelRatio(pr); composer.setSize(W, H);
   const ao = new AOPass(camera), grade = new ShaderPass(GradeShader);
@@ -140,7 +144,7 @@ function makePost(renderer, scene, camera, W, H, pr) {
   const full = [ao, grade];
   let lastMode = "";
   return {
-    composer,
+    composer, samples: rt.samples,
     resize(w, h, ratio) { composer.setPixelRatio(ratio); composer.setSize(w, h); },
     // mode: "voll" | "leicht"
     draw(mode) {
@@ -267,8 +271,10 @@ export function seite(renderer, SEQ, opt = {}) {
     let em = o.hi ? PXEM * 4 : o.font === "marke" ? PXEM * 2 : PXEM, lh = (o.lh || 1.3) * em;
     // o.font "marke": Wortmarke N4 (Newsreader variabel, aufrecht 380, kursiv 340, Laufweite -0,018 em)
     const mk = o.font === "marke";
-    const fam = mk ? '"Newsreader N4", "Newsreader", serif' : o.font === "serif" ? '"Newsreader"' : '"Schibsted Grotesk"';
-    const font = () => `${o.italic ? "italic " : ""}${mk ? (o.italic ? 340 : 380) : o.font === "serif" ? 300 : 500} ${em}px ${fam}`;
+    // o.fam, o.wt: freie Schrift (Typosystem, raumtext.js: typo()); sonst Marke, Newsreader oder Schibsted Grotesk wie bisher
+    const fam = o.fam || (mk ? '"Newsreader N4", "Newsreader", serif' : o.font === "serif" ? '"Newsreader"' : '"Schibsted Grotesk"');
+    const wt = o.wt || (mk ? (o.italic ? 340 : 380) : o.font === "serif" ? 300 : 500);
+    const font = () => `${o.italic ? "italic " : ""}${wt} ${em}px ${fam}`;
     if (mk && o.track === undefined) o = { ...o, track: -.018 };
     const sReq = o.scale !== undefined ? o.scale : buildScale;
     const cv = document.createElement("canvas"), x = cv.getContext("2d");
@@ -276,7 +282,9 @@ export function seite(renderer, SEQ, opt = {}) {
     setF();
     let padX = .16 * em, padY = .1 * em;
     // o.disc: Radius in em; statt Text eine Scheibe, deren Unterkante auf der Grundlinie sitzt (Schlusspunkt der Marke)
-    const meas = () => o.disc ? [2 * o.disc * em] : lines.map(l => x.measureText(l).width);
+    // o.punkt (Eyebrow): roter Punkt .5 em vor der ersten Zeile, Abstand .67 em (Einzug 1,17 em); o.unter: feine Unterstreichung (.06 em, .15 em unter der Grundlinie)
+    const EIN = o.punkt ? 1.17 : 0;
+    const meas = () => o.disc ? [2 * o.disc * em] : lines.map((l, i) => x.measureText(l).width + (i === 0 ? EIN * em : 0));
     let ws = meas(), wMax = Math.max(...ws);
     // Kante der Leinwand begrenzen (Texturgrenze der Grafikkarte, höchstens 4096): Schrift entsprechend kleiner setzen
     if (wMax + padX * 2 > MAXTEX) { em *= MAXTEX / (wMax + padX * 2); lh = (o.lh || 1.3) * em; setF(); padX = .16 * em; padY = .1 * em; ws = meas(); wMax = Math.max(...ws); }
@@ -292,8 +300,11 @@ export function seite(renderer, SEQ, opt = {}) {
       const [ax, ay] = at(0), r = o.disc * em; x.beginPath(); x.arc(ax + r, ay - r, r, 0, 2 * PI);
       if (o.outline) { if (o.fillCol) { x.fillStyle = o.fillCol; x.fill(); } x.stroke(); } else x.fill();
     } else {
-      if (o.outline && o.fillCol) { x.fillStyle = o.fillCol; lines.forEach((l, i) => x.fillText(l, ...at(i))); }
-      lines.forEach((l, i) => x[o.outline ? "strokeText" : "fillText"](l, ...at(i)));
+      const atT = i => { const [ax, ay] = at(i); return [ax + (i === 0 ? EIN * em : 0), ay]; };
+      if (o.outline && o.fillCol) { x.fillStyle = o.fillCol; lines.forEach((l, i) => x.fillText(l, ...atT(i))); }
+      lines.forEach((l, i) => x[o.outline ? "strokeText" : "fillText"](l, ...atT(i)));
+      if (o.punkt) { const [ax, ay] = at(0); x.save(); x.fillStyle = o.punkt; x.beginPath(); x.arc(ax + .25 * em, ay - .37 * em, .25 * em, 0, 2 * PI); x.fill(); x.restore(); }
+      if (o.unter) lines.forEach((l, i) => { const [ax, ay] = atT(i); x.fillRect(ax, ay + .15 * em, ws[i] - (i === 0 ? EIN * em : 0), .06 * em); });
     }
     const h = cvH / em;
     return { tex: texOf(cv), w: cvW / em, h, padX: padX / em, padY: padY / em, tw: wMax / em, bfb: h - (padY / em + .94 + (lines.length - 1) * lh / em), rows: ws.map(v => v / em), lines };
@@ -389,7 +400,7 @@ export function seite(renderer, SEQ, opt = {}) {
       const w = t.w * e, h = t.h * e;
       const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
       mesh.renderOrder = 3; mesh.frustumCulled = false; group.add(mesh);
-      const pr = { mesh, mat, on, e, w, h, t, map: t.tex, sc, mk: sx => printTex(lines, { ...o, scale: sx }).tex.image, fade: o.fade || .02, off: o.off, grp: o.grp, fnt: o.font || "grotesk", disc: !!o.disc, I };
+      const pr = { mesh, mat, on, e, w, h, t, o, map: t.tex, sc, mk: sx => printTex(lines, { ...o, scale: sx }).tex.image, fade: o.fade || .02, off: o.off, grp: o.grp, fnt: o.font || "grotesk", disc: !!o.disc, I };
       prints.push(pr); return pr;
     }
     function mkDecal(wpx, hpx, draw, w, h, on, fade = .025) {
@@ -410,7 +421,10 @@ export function seite(renderer, SEQ, opt = {}) {
       F, R, THREE, V, COL, PI, Q, EPS, sm, mech, win, clamp, narrow,
       anim: fn => anims.push(fn), add, paperMaterial, edgeMaterial, camera,
       // nach jedem gezeichneten Zustand (Matrizen aktuell): HTML über Bildschirmen (bildschirm.js); Leinwand des Renderers für deren Lage
-      post: fn => (I.posts || (I.posts = [])).push(fn), canvas: renderer.domElement, renderer, ruhe: () => !MAG.moving,       // ruhe: Kamera steht (Haltepunkt, keine Fahrt); Hochladen und Nachzeichnen gehören dorthin (Grundsatz 10)
+      post: fn => (I.posts || (I.posts = [])).push(fn), canvas: renderer.domElement, renderer, ruhe: () => !MAG.moving,
+      // Halt, an dem bzw. zu dem die Uhr gerade steht (raumtext.js): Szene, Name, bewegt (Fahrt, Ereignis oder Überflug läuft)
+      fx: () => fxFailed ? "aus" : fxMode(),                                  // Stufe der Nachbearbeitung (raumtext.js gleicht die HTML-Farben daran an)
+      halt: () => { if (!MAG.active || !MAG.H || MAG.goal < 0) return null; const H = MAG.H, g = MAG.goal; return { I: H.I, name: H.D.stops[g].name, bewegt: !!TR || MAG.moving || Math.abs(MAG.c - H.C[g]) > 1e-3 }; },       // ruhe: Kamera steht (Haltepunkt, keine Fahrt); Hochladen und Nachzeichnen gehören dorthin (Grundsatz 10)
       print: mkPrint, decal: mkDecal,
       // Klickbarer Druck (Raycast auf die Fläche des Drucks): Kontaktwege bleiben echte Links, zusätzlich als HTML-Links im Dokument
       link(pr, href) { links3.push({ pr, href, I }); return pr; },
@@ -1711,7 +1725,7 @@ export function seite(renderer, SEQ, opt = {}) {
   }
   // Sprungziel einer Szene mit Haltepunkten: der erste Halt nach dem Übernahme-Halt „eingang“ (t 0, Stellung der Schiene, ohne Inhalt; dort hält nur der lineare Weg von der Vorgängerszene).
   // Szenen ohne solchen Halt (Eröffnung, alte Szenen) behalten den Szenenanfang.
-  const haltEinstieg = H => H && H.N > 1 && H.D.stops[0].name === "eingang" && H.D.stops[0].E && H.D.stops[0].E.schiene ? 1 : 0;
+  const haltEinstieg = H => { if (!H) return 0; for (let j = 0; j < H.N; j++) if (!H.D.stops[j].durch) return j; return 0; };
   const anchorP = a => {
     if (a.einstieg) {                                                       // Szenenanker: erster Halt mit Inhalt, solange die Szene gebaut ist (sonst Szenenanfang; jumpAny baut und löst dann auf)
       const H = haltSetup(a.einstieg), j = haltEinstieg(H);
@@ -2344,15 +2358,21 @@ export function seite(renderer, SEQ, opt = {}) {
     for (let c = 0; c <= H.C[H.N - 1] + 1e-9; c += .02) { const d = Math.abs(haltAt(H, c).t - t); if (d < bd - 1e-9) { bd = d; best = c; } }
     return best;
   }
-  // Ziel des Magneten aus dem Scrollweg sv (t)
+  // Ziel des Magneten aus dem Scrollweg sv (t). Ein Durchflug-Halt am Anfang („eingang“, durch) ist nie Ziel: dort geht es zum ersten Inhaltshalt weiter.
   function haltGoal(H, sv, dir) {
     const R = H.ru, last = H.N - 1;
-    if (sv <= R[0]) return 0;
-    if (sv >= R[last]) return last;
-    let j = 0; while (j < last - 1 && sv >= R[j + 1]) j++;
-    const f = (sv - R[j]) / Math.max(1e-6, R[j + 1] - R[j]);
-    return dir > 0 ? (f >= .2 ? j + 1 : j) : (f <= .8 ? j : j + 1);
+    let g;
+    if (sv <= R[0]) g = 0;
+    else if (sv >= R[last]) g = last;
+    else {
+      let j = 0; while (j < last - 1 && sv >= R[j + 1]) j++;
+      const f = (sv - R[j]) / Math.max(1e-6, R[j + 1] - R[j]);
+      g = dir > 0 ? (f >= .2 ? j + 1 : j) : (f <= .8 ? j : j + 1);
+    }
+    if (g === 0 && H.N > 1 && H.D.stops[0].durch && sv >= -2) g = 1;
+    return g;
   }
+  const istDurch = (H, j) => !!(H && H.D.stops[j] && H.D.stops[j].durch);
   const _hD = V(), _hA = V(), _hB = V(), _hv = V(), _mC = V(), _mT = V();
   // Stellung des Haltepunkts j in der Welt (Ort, Blickpunkt, Bezugspunkt des Punktes), einmal gerechnet; die Startstellung kommt aus dem Schlüssel der alten Fahrt (deckt das HTML-Vorbild)
   function haltPose(H, j) {
@@ -2439,7 +2459,8 @@ export function seite(renderer, SEQ, opt = {}) {
   function magnetStep(dt, now) {
     MAG.moving = false;
     // bereit, sobald irgendeine Szene mit Haltepunkten gebaut ist (die Richtung der letzten Bewegung gilt seitenweit)
-    if (MAG_AUS || !INST.some(X => X.built && X.tl && X.cfg.halt && X.body)) { MAG.active = false; return false; }
+    if (MAG_AUS || !INST.some(X => X.built && X.tl && X.cfg.halt && X.body)) { MAG.active = false; TR = null; return false; }
+    if (TR) return ueberflugStep(now);                                   // Überflug (Szenenwechsel, Sprung): eigene Uhr, Eingaben bis zum letzten Drittel verworfen
     if (MAG.prevTarget >= 0 && Math.abs(target - MAG.prevTarget) > 1e-7) MAG.dir = target > MAG.prevTarget ? 1 : -1;
     MAG.prevTarget = target;
     const st0 = stateAt(p);
@@ -2483,6 +2504,9 @@ export function seite(renderer, SEQ, opt = {}) {
     let nc = MAG.c + MAG.rate * dt;
     if ((Math.abs(cg - nc) < 4e-3 && Math.abs(MAG.rate) < .3) || (dist > 0 && nc >= cg) || (dist < 0 && nc <= cg)) { nc = cg; MAG.rate = 0; MAG.rv = 0; }
     MAG.c = clamp(nc, 0, H.C[last]);
+    // Schluss und Schleife (10.11.2026, Fundament): ist das Ereignis des letzten Halts der Seite (cfg.ende) zu Ende, steht dasselbe Bild wie das Startbild; die Seite springt unsichtbar
+    // auf den Anfang (Halt „start“ der Eröffnung, gleiche Stellung), ein weiterer Schritt beginnt sie von vorn
+    if (H.I.cfg.ende && goal === last && MAG.c >= H.C[last] - 1e-9 && sv <= R[last] + 2) { schleife(); return true; }
     MAG.moving = Math.abs(MAG.rate) > 1e-4 || MAG.c !== cg;
     const stt = haltAt(H, MAG.c); MAG.st = stt;
     p = clamp((T0 + stt.t) / TOTAL, 0, 1); pVel = 0;
@@ -2493,7 +2517,8 @@ export function seite(renderer, SEQ, opt = {}) {
     const H = MAG.H;
     if (!active && !MAG.f) { MAG.use = false; return; }
     const dC = _mC, dT = _mT;
-    if (active && MAG.st) haltDesired(H, MAG.st, dt, dC, dT);
+    if (active && TR) ueberflugKamera(dC, dT);
+    else if (active && MAG.st) haltDesired(H, MAG.st, dt, dC, dT);
     else { const v = st.sg.v0 + clamp(st.q, 0, 1) * (st.sg.v1 - st.sg.v0); trackAt(v, dC, dT); MAG.dPrevOk = false; }
     if (!MAG.f || MAG.snap) { MAG.f = { c: dC.clone(), t: dT.clone(), cv: V(), tv: V() }; MAG.snap = false; }
     else { haltFeder(MAG.f.c, MAG.f.cv, dC, dt, MAG_SMOOTH); haltFeder(MAG.f.t, MAG.f.tv, dT, dt, MAG_SMOOTH); }
@@ -2503,6 +2528,21 @@ export function seite(renderer, SEQ, opt = {}) {
     if (bew && MAG.I && MAG.I.idx > 0) { const pxU = Math.max(1e-6, MAG.f.c.distanceTo(MAG.f.t) * 2 * Math.tan(camera.fov * PI / 360) / Math.max(1, VH())); bew = MAG.f.cv.length() + MAG.f.tv.length() > 2 * pxU || MAG.f.c.distanceTo(dC) > .5 * pxU || MAG.f.t.distanceTo(dT) > .5 * pxU; }
     if (bew) MAG.moving = true;
     if (!active && !bew) { MAG.f = null; MAG.use = false; }                                  // Schiene eingeholt: der Filter gibt die Kamera frei
+  }
+  function schleife() {
+    const q = GST.queue;
+    target = p = 0; pVel = 0; hold = false; inPos = null; fling = 0;
+    magnetJump();
+    if (MAG.active && MAG.H) { MAG.st = haltAt(MAG.H, MAG.c); leiste(true, MAG.H.N, MAG.goal = 0); }
+    scrollTo({ top: 0, behavior: "instant" });
+    GST.queue = q; wake();
+  }
+  // Ausklang des Schlusses: Anteil (0 … 1) des Ereignisses am letzten Halt der Seite (cfg.ende); in ihm läuft die Linie in den Punkt zurück, Dunst und Kopfzeile werden wie im Startbild
+  function ausklang(st) {
+    const I = st && st.kind === "b" ? INST[st.i] : null; if (!I || !I.cfg.ende) return 0;
+    const H = haltSetup(I); if (!H) return 0;
+    const L = H.N - 1, t = st.q * (I.body.v1 - I.body.v0);
+    return H.ru[L] > H.an[L] + 1e-6 ? clamp((t - H.an[L]) / (H.ru[L] - H.an[L]), 0, 1) : t >= H.ru[L] - 1e-6 ? 1 : 0;
   }
   // Sprung (Anker, Hash, Navigation): Uhr auf den Haltepunkt des Ziels, Kamera ohne Gleiten
   function magnetJump() {
@@ -2515,6 +2555,125 @@ export function seite(renderer, SEQ, opt = {}) {
       const g = haltGoal(H, sv, 1); MAG.active = true; MAG.H = H; MAG.I = H.I; MAG.c = H.C[g]; MAG.rate = 0; MAG.rv = 0; MAG.dir = 1; MAG.prevTarget = target;
       p = clamp((H.v0 + H.ru[g]) / TOTAL, 0, 1);
     } else MAG.active = false;
+  }
+
+  // ---------- Überflug (10.11.2026, Fundament) ----------
+  // Zwei Fälle, eine Uhr in fester Zeit, weich an- und abgebremst; p (Punkt, Linie, Bauzustände) läuft mit, die Kamera geht durch die Feder des Magneten (MAG.f):
+  // - "fahrt": vom letzten Inhaltshalt einer Szene zum ersten Inhaltshalt der Nachbarszene, ohne Stopp an den Durchflug-Halten („ausgang“, „eingang“) und am Kreisrand.
+  //   Kamera wie unterwegs ohnehin (Stellungen der Haltepunkte in den Szenen, die Schiene dazwischen), nur ohne die Ruhelagen dazwischen.
+  // - "sprung": Menü, Karte, Wortmarke, Fortschrittsbalken. Die Kamera fliegt auf einem Bogen über das Gelände direkt zur Stellung des Ziel-Halts (TR_SPRUNG s).
+  // Beide enden genau an der Ankunft des Ziel-Halts (an); von dort läuft die Uhr der Szene weiter, das Ereignis spielt wie bei normaler Ankunft.
+  // Tempo der "fahrt": das natürliche Tempo der Abschnitte (Fahrtsekunden der Haltepunkte, auf der Schiene TR_SCHIENE vh/s), zusammen auf TR_K gestaucht und auf [TR_MIN, TR_MAX] begrenzt.
+  const TR_SCHIENE = 90, TR_K = .62, TR_MIN = 2.4, TR_MAX = 4.2, TR_SPRUNG = 2.1;
+  let TR = null;
+  // erster bzw. letzter Inhaltshalt einer Szene (ohne Durchflug-Halte)
+  const ersterInhalt = H => { for (let j = 0; j < H.N; j++) if (!istDurch(H, j)) return j; return 0; };
+  const letzterInhalt = H => { for (let j = H.N - 1; j >= 0; j--) if (!istDurch(H, j)) return j; return H.N - 1; };
+  // nächster Inhaltshalt von Halt j der Szene H in Richtung dir, auch über Szenengrenzen (baut die Nachbarszene notfalls sofort); null = keiner (Anfang/Ende der Seite, Modul fehlt)
+  function naechsterHalt(H, j, dir) {
+    for (let k = j + dir; k >= 0 && k < H.N; k += dir) if (!istDurch(H, k)) return { H, j: k };
+    for (let i = H.I.idx + dir; i >= 0 && i < INST.length; i += dir) {
+      if (!INST[i].built && !ensure(i)) return null;
+      const X = haltSetup(INST[i]); if (!X) continue;
+      return { H: X, j: dir > 0 ? ersterInhalt(X) : letzterInhalt(X) };
+    }
+    return null;
+  }
+  // Uhr der Szene zu einem Szenenweg t (Umkehrung von haltAt, monoton; Halbierung im Abschnitt)
+  function haltCAtT(H, t) {
+    const R = H.ru, N = H.N;
+    if (t <= R[0]) return H.C[0];
+    if (t >= R[N - 1]) return H.C[N - 1];
+    let j = 0; while (j < N - 2 && t >= R[j + 1]) j++;
+    let lo = H.C[j], hi = H.C[j + 1];
+    for (let k = 0; k < 26; k++) { const m = (lo + hi) / 2; if (haltAt(H, m).t < t) lo = m; else hi = m; }
+    return (lo + hi) / 2;
+  }
+  // Uhr bei der Ankunft am Halt j (Ende der Fahrt, Beginn des Ereignisses)
+  const cAnkunft = (H, j) => j > 0 ? H.C[j] - H.D.stops[j].ereignis : 0;
+  // natürliche Kamera bei Scrollweg v (Welt): in einer Szene mit Haltepunkten die Stellung der Uhr, sonst die Schiene
+  function kameraBei(v, outC, outT) {
+    const st = stateAt(clamp(v / TOTAL, 0, 1)), H = st.kind === "b" ? haltSetup(INST[st.i]) : null;
+    if (H) { const t = v - H.v0; if (t >= H.ru[0] - 1e-6 && t <= H.ru[H.N - 1] + 1e-6) { const s = haltAt(H, haltCAtT(H, t)); haltDesired(H, s, 0, outC, outT); return s; } }
+    trackAt(v, outC, outT); return null;
+  }
+  // Gewicht (Sekunden je vh) des Scrollwegs v für das Tempo der Fahrt
+  function trGewicht(v) {
+    const st = stateAt(clamp(v / TOTAL, 0, 1)), H = st.kind === "b" ? haltSetup(INST[st.i]) : null;
+    if (H) {
+      const t = v - H.v0;
+      if (t > H.ru[0] && t < H.ru[H.N - 1]) {
+        let j = 0; while (j < H.N - 2 && t >= H.ru[j + 1]) j++;
+        if (t < H.an[j + 1]) return H.D.fahrten[j].sek / Math.max(1, H.an[j + 1] - H.ru[j]);
+        return .002;                                                       // Ereignis eines Halts unterwegs (nur beim Sprung): wird überflogen
+      }
+    }
+    return 1 / TR_SCHIENE;
+  }
+  // Überflug starten: zum Halt j der Szene H; kind "fahrt" oder "sprung"
+  function ueberflug(kind, H, j, dir) {
+    const v0 = p * TOTAL, v1 = H.v0 + H.an[j];
+    if (Math.abs(v1 - v0) < .5) return false;
+    // Tabelle: natürliche Zeit über den Scrollweg (1 vh Schritt)
+    const n = Math.max(2, Math.ceil(Math.abs(v1 - v0))), cum = new Float64Array(n + 1);
+    // Sprung: der Punkt läuft gleichmäßig über den Weg (die Linie zieht vor der Kamera über das Gelände zum Ziel); Fahrt: natürliches Tempo der Abschnitte
+    for (let k = 1; k <= n; k++) cum[k] = cum[k - 1] + (kind === "sprung" ? 1 / TR_SCHIENE : trGewicht(v0 + (v1 - v0) * (k - .5) / n)) * Math.abs(v1 - v0) / n;
+    const nat = cum[n], dur = kind === "sprung" ? TR_SPRUNG : clamp(nat * TR_K, TR_MIN, TR_MAX);
+    const c0 = MAG.f ? MAG.f.c.clone() : camera.position.clone(), t0 = MAG.f ? MAG.f.t.clone() : _t.clone();
+    if (!MAG.f) MAG.f = { c: c0.clone(), t: t0.clone(), cv: V(), tv: V() };
+    MAG.snap = false;
+    const c1 = V(), t1 = V(); haltDesired(H, { j: j - 1, fahrt: false }, 0, c1, t1);
+    TR = { kind, H, j, dir, v0, v1, n, cum, nat, dur, t0: performance.now(), c0, t0v: t0, c1, t1, lift: clamp(.22 * c0.distanceTo(c1), 1.5, 16), i0: stateAt(p).i, i1: H.I.idx };
+    // Scrollweg und echte Scrollposition gleich aufs Ziel (Ruhe des Ziel-Halts): die Fahrt bleibt bei der Uhr, weitere Eingaben werden bis zum letzten Drittel verworfen
+    const y = clamp((H.v0 + H.ru[j]) / TOTAL, 0, 1);
+    MAG.dir = dir; target = y; MAG.prevTarget = y; hold = false; navFahrt = false; pendingJump = null; inPos = null; GST.queue = 0;
+    scrollTo({ top: y * maxScroll(), behavior: "instant" });
+    MAG.active = true; MAG.H = H; MAG.I = H.I; MAG.goal = j;
+    leiste(true, H.N, j);
+    wake();
+    return true;
+  }
+  const trAnteil = now => TR ? clamp((now - TR.t0) / 1000 / TR.dur, 0, 1) : 0;
+  // je Bild: p aus der Uhr des Überflugs; am Ende übernimmt der Magnet der Zielszene (Uhr an der Ankunft, Ereignis läuft)
+  function ueberflugStep(now) {
+    const u = trAnteil(now), e = smoother(u), tau = e * TR.nat;
+    let lo = 0, hi = TR.n; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (TR.cum[m] <= tau) lo = m; else hi = m; }
+    const f = TR.cum[hi] > TR.cum[lo] ? (tau - TR.cum[lo]) / (TR.cum[hi] - TR.cum[lo]) : 0, v = TR.v0 + (TR.v1 - TR.v0) * (lo + f) / TR.n;
+    TR.v = v; TR.e = e; TR.u = u;
+    p = clamp(v / TOTAL, 0, 1); pVel = 0; MAG.moving = true; MAG.active = true;
+    if (u >= 1) {
+      const H = TR.H, j = TR.j; TR = null;
+      MAG.H = H; MAG.I = H.I; MAG.c = cAnkunft(H, j); MAG.rv = 0; MAG.rate = H.D.stops[j].ereignis > 0 ? 1 : 0;
+      MAG.st = haltAt(H, MAG.c); p = clamp((H.v0 + MAG.st.t) / TOTAL, 0, 1);
+    }
+    return true;
+  }
+  // gewünschte Kamera während des Überflugs
+  const _trC = V(), _trT = V();
+  function ueberflugKamera(outC, outT) {
+    if (TR.kind === "fahrt") { kameraBei(TR.v, outC, outT); return; }
+    // Ort auf einem flachen Bogen, der Blick schwenkt früher aufs Ziel (das Ziel ist den größten Teil des Flugs im Bild, kein leerer Himmel)
+    // Ort: Bézierkurve über einen Stützpunkt hinter und über der Zielstellung (P1 = Ziel + Blickachse zurück + Hub), am Ende fährt die Kamera entlang ihrer Blickachse ein
+    const e = TR.e, h = Math.sin(PI * e), eT = smoother(clamp(TR.u * 1.45, 0, 1));
+    if (!TR.P1) { const back = V().subVectors(TR.c1, TR.t1).normalize(), d = TR.c0.distanceTo(TR.c1); TR.P1 = V().copy(TR.c1).addScaledVector(back, .45 * d); TR.P1.y += TR.lift; }
+    const a0 = (1 - e) * (1 - e), a1 = 2 * e * (1 - e), a2 = e * e;
+    outC.set(TR.c0.x * a0 + TR.P1.x * a1 + TR.c1.x * a2, TR.c0.y * a0 + TR.P1.y * a1 + TR.c1.y * a2, TR.c0.z * a0 + TR.P1.z * a1 + TR.c1.z * a2);
+    outT.lerpVectors(TR.t0v, TR.t1, eT); outT.y += TR.lift * .12 * h;
+  }
+  // Sprung über Menü, Karte, Wortmarke, Fortschrittsbalken: Ziel-Halt des Ankers (Szenenanker: erster Inhaltshalt), dann Überflug; ohne gebaute Szenen der alte Weg (Abblende)
+  function sprungZiel(a) {
+    const I = a.einstieg || a.inst; if (!I) return null;
+    if (!I.built && !ensure(I.idx)) return null;
+    const H = haltSetup(I); if (!H) return null;
+    if (a.einstieg) return { H, j: ersterInhalt(H) };
+    const j = H.D.stops.findIndex(q => q.name === a.halt); return j < 0 ? null : { H, j };
+  }
+  function flugSprung(pp, a) {
+    const z = a && startOffen && !MAG_AUS && INST.every(I => I.built) ? sprungZiel(a) : null;
+    if (!z) { blendSprung(pp, a); return; }
+    if (!TR && MAG.active && MAG.H === z.H && MAG.goal === z.j && !MAG.moving) return;             // schon da
+    const dir = z.H.v0 + z.H.an[z.j] >= p * TOTAL ? 1 : -1;
+    if (!ueberflug("sprung", z.H, z.j, dir)) jumpAny(pp, a);
   }
 
   // ---------- Füllung entlang des Fadens zwischen den Parzellen (Erik 22.10.2026: „Mit Mausperspektive zusammen“) ----------
@@ -2742,6 +2901,21 @@ export function seite(renderer, SEQ, opt = {}) {
       const mine = (st.kind === "t" && pc.kind === "br" && pc.i === st.i) || (st.kind === "b" && pc.kind === "route" && pc.i === st.i);
       if (mine) { own = pc; ownK = k; }
     }
+    // Ausklang des Schlusses: die ganze Linie läuft in den Punkt zurück (das Ende folgt dem Kopf, nahe am Kopf langsam), danach steht das Startbild ohne Rest
+    const ak = ausklang(st);
+    if (ak > 0 && own) {
+      const kette = pieces.filter(pc => pc.i < own.i || pc === own || (pc.i === own.i && pc.kind === "br")).sort((a, b) => a.i - b.i || (a.kind === "br" ? -1 : 1));
+      let off = 0; const offs = new Map(); for (const pc of kette) { offs.set(pc, off); off += pc.len; }
+      const kopf = offs.get(own) + ownK * own.len, rest = Math.pow(kopf + 1, 1 - smoother(ak)) - 1, ende = kopf - rest;
+      for (const pc of pieces) {
+        const o = offs.get(pc); if (o === undefined) continue;
+        const k1 = pc === own ? ownK : threadK(pc, st), k0 = clamp((ende - o) / Math.max(1e-6, pc.len), 0, 1);
+        if (k0 >= k1 - 1e-6 || ak >= 1) { pc.mesh.visible = false; if (pc.sleeves) for (const sl of pc.sleeves) sl.mesh.visible = false; continue; }
+        const a0 = pc.cnt ? pc.cnt(k0) : Math.floor(k0 * pc.N) * pc.ips, a1 = pc.cnt ? pc.cnt(k1) : Math.floor(k1 * pc.N) * pc.ips;
+        pc.g.setDrawRange(a0, Math.max(0, a1 - a0));
+        if (pc.sleeves) for (const sl of pc.sleeves) if (sl.s < k0 * pc.len) sl.mesh.visible = false;
+      }
+    }
     let vis = !!own, hk = 1;
     if (own && own.kind === "route" && own.I.tl) {
       const t = st.q * (own.I.body.v1 - own.I.body.v0), tl = own.I.tl; vis = t >= tl.tVis;
@@ -2765,13 +2939,7 @@ export function seite(renderer, SEQ, opt = {}) {
         if (own.I.cfg.ende && D.dotEnd && D.dotEnd.r) rN += (D.dotEnd.r - rN) * smoother(1 - (Lr - sNow) / 1.4);
       }
       dot.scale.setScalar(rN * hk); if (dot.userData.ring) dot.userData.ring.visible = false;
-      // Datenimpuls (tl.puls: 0 … 1): die Scheibe streckt sich im Bild entlang der Laufrichtung (Kapsel statt Punkt)
-      const pk = own.kind === "route" && own.I.tl && own.I.tl.puls ? own.I.tl.puls(st.q * (own.I.body.v1 - own.I.body.v0)) : 0;
-      if (pk > .001) {
-        const s0 = ownK * own.len, a = own.curve.getPointAt(clamp((s0 - .05) / own.len, 0, 1), _pp), b = own.curve.getPointAt(clamp((s0 + .05) / own.len, 0, 1), _vv);
-        a.project(camera); b.project(camera); const ang = Math.atan2(b.y - a.y, (b.x - a.x) * aspect);
-        dot.rotateZ(ang); dot.scale.x *= 1 + 2.2 * pk; dot.scale.y *= 1 - .25 * pk;
-      }
+      // Der Kopf bleibt in jeder Lage rund (10.11.2026, Fundament): die Streckung zum „Datenimpuls“ (tl.puls) beim Austritt aus dem Rechner entfällt; die Scheibe steht weiter senkrecht zum Blick
       // Tiefentest wie beim Faden (Bauteile verdecken den Punkt); die Scheibe steht senkrecht zum Blick und würde zur Hälfte im Boden stecken:
       // entlang des Sehstrahls um ihren Radius nach vorn (die Lage im Bild ändert sich dabei nicht), nie über die halbe Entfernung
       (dot.userData.base || (dot.userData.base = V())).copy(dot.position);                                // Lage auf dem Faden (Prüfhilfe)
@@ -2925,6 +3093,9 @@ export function seite(renderer, SEQ, opt = {}) {
     // sichtbar: aktuelle Szene und ihre Nachbarn (im Übergang beide Szenen und die davor)
     const want = new Set(st.kind === "b" ? [st.i - 1, st.i, st.i + 1] : [st.i - 2, st.i - 1, st.i, st.i + 1]);
     if (heimSicht(st)) want.add(0);
+    // Sprungflug: alle Szenen zwischen Start und Ziel bleiben sichtbar und klar (kein weißes Zwischenbild)
+    const sprH = TR && TR.kind === "sprung" ? Math.sin(PI * (TR.e || 0)) : 0;
+    if (TR && TR.kind === "sprung") for (let k = Math.min(TR.i0, TR.i1) - 1; k <= Math.max(TR.i0, TR.i1) + 1; k++) want.add(k);
     // nötig ist nur die aktuelle Szene (im Übergang: beide); Nachbarn erscheinen, sobald der Hintergrundbau sie fertig hat
     ensure(st.i);
     visible.clear();
@@ -2942,16 +3113,17 @@ export function seite(renderer, SEQ, opt = {}) {
       try { lodStep(full, st.i); } catch (e) { console.error("Texturstufe:", e); }
     }
     // Dunst: die Szene, in der die Kamera ist, sieht weit (FAR); Nachbarszenen werden ab FOREIGN ausgeblendet und tauchen beim Näherkommen auf
-    const wOf = I => st.kind === "t" ? (I.idx === st.i ? sm(st.q) : I.idx === st.i - 1 ? 1 - sm(st.q) : 0) : I.idx === st.i ? 1 : 0;
+    const wOf = I => sprH > 0 ? Math.max(sprH, wOf0(I)) : wOf0(I);
+    const wOf0 = I => st.kind === "t" ? (I.idx === st.i ? sm(st.q) : I.idx === st.i - 1 ? 1 - sm(st.q) : 0) : I.idx === st.i ? 1 : 0;
     // Zeit der Lettern: läuft ab dem Eintreffen der Szene (Fahrt in die Szene beginnt)
     const time = now / 1000, dtS = Math.min(.05, Math.max(0, (now - lastApply) / 1000)); lastApply = now;
     for (const I of INST) if (I.built && I.tStart === undefined && (I.idx < st.i || (I.idx === st.i))) I.tStart = now;
     pulse.on = false;
     let fov = poseOf(st, camera.position, _t);
-    FAR.set(70, 140);
+    FAR.set(70 + 230 * sprH, 140 + 360 * sprH);
     if (table) table.mat.uniforms.uFar.value.set(160, 1100);                  // der Boden läuft viel weiter aus als die Papiere der Szenen
     // Dunstfarbe: am Startbild weiß (wie das HTML-Vorbild), mit den ersten Scrollschritten zu den Farben der Palette (PAL); die Ferne ist zugleich die Hintergrundfarbe
-    { const hk = st.kind === "b" && st.i === 0 ? smoother(win(st.q, .02, .25)) : 1;
+    { const hk = (st.kind === "b" && st.i === 0 ? smoother(win(st.q, .02, .25)) : 1) * (1 - smoother(ausklang(st)));
       hazeC.copy(WHITE).lerp(hazeN, hk); hazeCF.copy(WHITE).lerp(hazeF, hk);
       U.haze.value.set(hazeC.r, hazeC.g, hazeC.b); U.hazeF.value.set(hazeCF.r, hazeCF.g, hazeCF.b); renderer.setClearColor(hazeCF, 1);
       // Startbild: auch der Boden ist weiß (breite Fenster zeigen sonst den blauen Boden neben dem Boden der Parzelle: im Startbild steht nur der Name)
@@ -3156,8 +3328,23 @@ export function seite(renderer, SEQ, opt = {}) {
     if (neu) { neu.classList.add("on"); if (LEISTE.idx >= 0) { neu.classList.remove("puls"); void neu.offsetWidth; neu.classList.add("puls"); } }
     LEISTE.idx = idx; LEISTE.t = performance.now();
   }
-  const GST = { dir: 0, acc: 0, last: -1e9, used: false, queue: 0, touch: false };
-  const GST_GAP = 260, GST_DEAD = { wheel: 10, touch: 10, fling: 10, key: 0 };
+  // Fortschrittsbalken (fortschritt.js, 10.11.2026): je Szene ein Abschnitt, gefüllt bis zum Halt, zu dem die Uhr unterwegs ist (vorwärts mit dem Anteil der Fahrt)
+  const fsEl = document.getElementById("fortschritt"); let FS = null, fsKey = "", fsWert = "";
+  function fortschrittStep() {
+    if (!fsEl) return;
+    const sz = INST.map(I => { const H = haltSetup(I), D = H ? H.D : I.cfg.halt && I.cfg.halt[narrow ? "n" : "d"]; return { name: I.name, label: I.cfg.short || I.cfg.label, n: D ? Math.max(1, D.stops.filter(q => !q.durch).length) : 1 }; });
+    const key = sz.map(q => q.name + q.n).join("|");
+    if (key !== fsKey) { fsKey = key; fsWert = ""; FS = fortschritt(fsEl, sz); }
+    let H = null, g = -1, f = 1;
+    if (TR) { H = TR.H; g = TR.j; f = TR.dir > 0 ? TR.e || 0 : 1; }
+    else if (MAG.active && MAG.H) { H = MAG.H; g = MAG.goal; const fd = Math.sign(H.C[g] - MAG.c); f = fd > 0 ? fahrtAnteil({ H, g, fd }) : 1; }
+    if (!H) { if (fsWert !== "aus") { fsWert = "aus"; FS.aus(false); } return; }
+    let k = -1; for (let j = 0; j <= g && j < H.N; j++) if (!istDurch(H, j)) k++;
+    const w = H.I.idx + ":" + Math.max(0, k) + ":" + f.toFixed(2);
+    if (w !== fsWert) { if (fsWert === "aus" || fsWert === "") FS.aus(true); fsWert = w; FS.setze(H.I.idx, Math.max(0, k), istDurch(H, g) ? 1 : f); }
+  }
+  const GST = { dir: 0, acc: 0, last: -1e9, lastPx: 0, used: false, queue: 0, touch: false };
+  const GST_NACH = 700, GST_GAP = 260, GST_DEAD = { wheel: 10, touch: 10, fling: 10, key: 0 };
   const gestLebt = now => now - GST.last < GST_GAP || fling !== 0 || GST.touch;
   // Lage der Uhr zum Ziel: g = Halt, zu dem sie unterwegs ist (oder steht), fly = unterwegs, fd = Richtung der Fahrt
   function haltPlan(dir) {
@@ -3165,25 +3352,38 @@ export function seite(renderer, SEQ, opt = {}) {
     const H = MAG.H, g = haltGoal(H, target * TOTAL - H.v0, MAG.dir), fly = Math.abs(MAG.c - H.C[g]) > 1e-3, fd = Math.sign(H.C[g] - MAG.c);
     return { H, g, fly, fd, same: fly && dir === fd, n: g + dir };
   }
-  function haltCan(dir) { const q = haltPlan(dir); return !!q && (q.same || (q.n >= 0 && q.n < q.H.N)); }
-  // einen Halt weiter (dir 1) oder zurück (-1); true = verbraucht (gestartet, vorgemerkt oder verfallen), false = nicht möglich (Austritt aus der Szene)
+  // Anteil der laufenden Fahrt zum Ziel (0 Abfahrt … 1 angekommen; im Ereignis nach der Ankunft 1): Vormerken nur im letzten Drittel
+  function fahrtAnteil(q) {
+    const H = q.H, g = q.g;
+    if (q.fd > 0) { const a = g > 0 ? H.C[g - 1] : 0, b = cAnkunft(H, g); return MAG.c >= b ? 1 : clamp((MAG.c - a) / Math.max(1e-6, b - a), 0, 1); }
+    const a = g < H.N - 1 ? H.C[g + 1] : H.C[g]; return clamp((a - MAG.c) / Math.max(1e-6, a - H.C[g]), 0, 1);
+  }
+  const VORMERKEN_AB = 2 / 3;
+  function haltCan(dir) { if (TR) return true; const q = haltPlan(dir); return !!q && (q.fly || !!naechsterHalt(q.H, q.g, dir) || (dir > 0 && q.H.I.cfg.ende)); }
+  // einen Halt weiter (dir 1) oder zurück (-1), auch über Szenengrenzen (Überflug); true = verbraucht (gestartet, vorgemerkt oder verworfen), false = nicht möglich
+  // Während einer Fahrt wird jede Eingabe verworfen; in Fahrtrichtung wird höchstens ein Schritt vorgemerkt, und nur im letzten Drittel der Fahrt (Erik, 10.11.2026). Gegenrichtung kehrt um.
   function haltStep(dir) {
+    if (TR) { if (dir === TR.dir && trAnteil(performance.now()) >= VORMERKEN_AB) GST.queue = dir; return true; }
     const q = haltPlan(dir); if (!q) return false;
     const { H } = q;
-    if (q.same) { if (q.n >= 0 && q.n < H.N) GST.queue = dir; return true; }      // laufende Fahrt in dieselbe Richtung: einen Schritt vormerken
+    if (q.same) { if (fahrtAnteil(q) >= VORMERKEN_AB) GST.queue = dir; return true; }
     GST.queue = 0;
-    if (q.n < 0 || q.n >= H.N) return false;
-    const y = clamp((H.v0 + H.ru[q.n]) / TOTAL, 0, 1);
+    const nx = naechsterHalt(H, q.g, dir);
+    if (!nx) return dir > 0 && H.I.cfg.ende ? true : false;              // nach dem Schluss: die Schleife beginnt am Startbild (schleife), dort geht es weiter
+    if (nx.H !== H) return ueberflug("fahrt", nx.H, nx.j, dir);
+    const y = clamp((H.v0 + H.ru[nx.j]) / TOTAL, 0, 1);
     MAG.dir = dir; target = y; MAG.prevTarget = y; hold = false; navFahrt = false; pendingJump = null; inPos = null;
     scrollTo({ top: y * maxScroll(), behavior: "instant" });
-    leiste(true, H.N, q.n);
+    leiste(true, H.N, nx.j);
     wake();
     return true;
   }
   // Eingabe der Art kind (Betrag px in Richtung dir); true = von der Magnetlogik verbraucht, false = normal weiter (pushInput)
   function gestIn(dir, px, kind, now, neu) {
-    if (neu || dir !== GST.dir || now - GST.last > GST_GAP) { GST.dir = dir; GST.acc = 0; GST.used = false; }
-    GST.last = now;
+    // Trägheit (Trackpad, Schwung): ein Ereignis nach kurzer Lücke, das kleiner ist als das letzte der Geste, gehört noch zum Nachlauf und löst keinen zweiten Schritt aus
+    const nachlauf = !neu && dir === GST.dir && kind !== "key" && now - GST.last <= GST_NACH && px < GST.lastPx * .9;
+    if (neu || dir !== GST.dir || (now - GST.last > GST_GAP && !nachlauf)) { GST.dir = dir; GST.acc = 0; GST.used = false; }
+    GST.last = now; GST.lastPx = px;
     if (MAG_AUS || !MAG.active) return false;
     if (GST.used) return true;
     GST.acc += px;
@@ -3249,7 +3449,7 @@ export function seite(renderer, SEQ, opt = {}) {
     const l = ev.target.closest && ev.target.closest("[data-scene]"); if (!l) return;
     const a = ANCH.find(a => a.name === l.dataset.scene); if (!a) return;
     ev.preventDefault();
-    blendSprung(anchorP(a) + 1e-6, a);
+    flugSprung(anchorP(a) + 1e-6, a);
   });
   // Sprung über Karte, Menü und Wortmarke (Erik, 04.11.2026: weiches Scrollen über die ganze Seite dauerte rund 8 s): kurz abblenden, sofort springen, aufblenden.
   // Bis der Sprungflug über die Speichen gebaut ist (konzept/netz/DREHBUCH-NETZ.md), ist das der schnelle Weg.
@@ -3258,7 +3458,7 @@ export function seite(renderer, SEQ, opt = {}) {
     setTimeout(() => { jumpAny(pp, an); wake(); requestAnimationFrame(() => requestAnimationFrame(() => { c.style.opacity = ""; })); }, 170);
   }
   // Sprung zu einer Szene von außen (Klick auf den Menüpunkt, bevor die Ansicht bereit war)
-  const zuSzene = name => { const a = ANCH.find(a => a.name === name); if (a) blendSprung(anchorP(a) + 1e-6, a); };
+  const zuSzene = name => { const a = ANCH.find(a => a.name === name); if (a) flugSprung(anchorP(a) + 1e-6, a); };
 
   // ---------- Klickbare Drucke (Kontaktwege) ----------
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
@@ -3426,11 +3626,13 @@ export function seite(renderer, SEQ, opt = {}) {
   // Zeichnen mit Nachbearbeitung (FX): Stufe voll am Desktop, leicht (nur Tonemapping + SMAA) hochkant/Handy und bei Software-Rendering, aus per Hash fx=aus.
   // Gelingt der Aufbau nicht, wird ohne Nachbearbeitung gezeichnet (wie bisher).
   const weakGpu = (() => { try { const gl = renderer.getContext(), e = gl.getExtension("WEBGL_debug_renderer_info"); return !!e && /swiftshader|llvmpipe|software|microsoft basic/i.test(String(gl.getParameter(e.UNMASKED_RENDERER_WEBGL))); } catch (e) { return false; } })();
+  // Kantenglättung (MSAA) je Gerät: Desktop 4, hochkant/Handy 2, schwache Grafik 0; Hash msaa=0|2|4 erzwingt (Prüfung, Vorher/Nachher)
+  const msaa = () => { const q = fq.get("msaa"); if (q !== null && q !== "" && isFinite(+q)) return +q; return weakGpu ? 0 : narrow || aspect < 1 ? 2 : 4; };
   const fxMode = () => { const q = fq.get("fx"); if (q === "aus" || q === "leicht" || q === "voll") return q; return narrow || aspect < 1 || weakGpu ? "leicht" : "voll"; };
   function drawScene() {
     const m = fxMode();
     if (m !== "aus" && !fxFailed) {
-      try { if (!post) post = makePost(renderer, scene, camera, VW(), VH(), renderer.getPixelRatio()); post.draw(m); return; }
+      try { if (!post) post = makePost(renderer, scene, camera, VW(), VH(), renderer.getPixelRatio(), msaa()); post.draw(m); return; }
       catch (e) { console.error("Nachbearbeitung abgeschaltet:", e); fxFailed = true; post = null; renderer.setRenderTarget(null); }
     }
     renderer.toneMapping = THREE.NoToneMapping; renderer.setRenderTarget(null); renderer.render(scene, camera);
@@ -3440,7 +3642,7 @@ export function seite(renderer, SEQ, opt = {}) {
   // (mit Nachbearbeitung zeichnet RenderPass in ein Renderziel), darum wird beim Anstoßen das der Nachbearbeitung gesetzt.
   function ensurePost() {
     if (post || fxFailed || fxMode() === "aus") return;
-    try { post = makePost(renderer, scene, camera, VW(), VH(), renderer.getPixelRatio()); }
+    try { post = makePost(renderer, scene, camera, VW(), VH(), renderer.getPixelRatio(), msaa()); }
     catch (e) { console.error("Nachbearbeitung abgeschaltet:", e); fxFailed = true; post = null; renderer.setRenderTarget(null); }
   }
   function vorkompilieren(I) {
@@ -3468,6 +3670,7 @@ export function seite(renderer, SEQ, opt = {}) {
     // ohne Überschwingen aus der Ruhe): Mausrad-Sprünge und schnelles Wischen werden weich, Beschleunigung und Abbremsen sind stetig
     const magA = magnetStep(dtRoh, now);       // Haltepunkte der Eröffnung führen p mit eigener Uhr, sonst die Feder auf dem Scrollweg
     if (!MAG.active) leiste(false);
+    fortschrittStep();
     if (!magA) {
       const x = p - target, ex = Math.exp(-SMOOTH_W * dt), tm = (pVel + SMOOTH_W * x) * dt;
       pVel = (pVel - SMOOTH_W * tm) * ex; p = clamp(target + (x + tm) * ex, 0, 1);
@@ -3481,7 +3684,7 @@ export function seite(renderer, SEQ, opt = {}) {
     { const need = Math.max(st.i, stateAt(target).i); if (need !== BG.need || st.i !== BG.cur || st.kind !== BG.kind || (BG.q <= .3) !== (st.q <= .3)) { BG.need = need; BG.cur = st.i; BG.kind = st.kind; BG.q = st.q; if (BG.ab) bgKick(); } else BG.q = st.q; }
     magnetCamera(magA, st, dtRoh);
     hint && hint.classList.toggle("off", p > .004);
-    document.body.classList.toggle("scrolled", scrollY > innerHeight * .6 || p > INST[0].body.p1 * .1);
+    document.body.classList.toggle("scrolled", (scrollY > innerHeight * .6 || p > INST[0].body.p1 * .1) && ausklang(st) < .5);
     if (bar) bar.style.width = (p * 100).toFixed(2) + "%";
     applyState(st, now);
     MAG.use = false;
@@ -3577,6 +3780,7 @@ export function seite(renderer, SEQ, opt = {}) {
     chunk: i => CHUNKS[i] ? CHUNKS[i] : null,
     rail: () => ({ n: RAIL.n, v1: RAIL.v1, ms: RAIL.ms, w: RAIL_W }),
     eingabe: () => ({ fling, inPos, inBudget, target, p, pVel, IN }),
+    fx: () => ({ modus: fxMode(), samples: post ? post.samples : null, ueberflug: TR ? { kind: TR.kind, ziel: TR.H.I.name + "/" + TR.H.D.stops[TR.j].name, dur: TR.dur } : null }),
     // Haltepunkte (Prüfhilfe): Zustand der Uhr, Auflösung der Zeitfenster
     // name (optional): Szene mit Haltepunkten; ohne Angabe die führende bzw. zuletzt führende Szene, sonst die erste mit Haltepunkten
     magnet: name => { const X = name ? INST.find(q => q.name === name) : (MAG.H && MAG.H.I) || INST.find(q => q.cfg.halt && q.built), H = X ? haltSetup(X) : null, mine = !!X && MAG.I === X;
