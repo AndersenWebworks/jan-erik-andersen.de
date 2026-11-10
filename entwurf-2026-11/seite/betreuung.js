@@ -94,7 +94,7 @@ export default function (K) {
 
   // ---------- Bogen ----------
   // Breitbild: rechts bis hinter die Schildchen, vorn bis unter den Satz der Belege; hochkant tiefer (Schildchen zwei mal zwei, Satz davor)
-  K.sheet(-5.9, N ? 10.3 : 12.4, -3.6, N ? 8.6 : 5.6);
+  K.sheet(-5.9, N ? 10.3 : 12.6, -3.6, N ? 8.6 : 8.2);
 
   // ---------- Halt „titel“: Überschrift, Lettern stehen aus dem Bogen auf (Breitbild eine Zeile, hochkant zwei) ----------
   F.part("titel", 0, .004);
@@ -118,11 +118,11 @@ export default function (K) {
   const GRAD = PI / 180;
   // Leistungssatz (inhalt/betreuung.js, leistung; OFFEN, dort tauschbar): Zeilen stehen hinter der Überschrift auf (im Bild darunter), nach den Lettern; am Halt scharf als HTML
   // hochkant höchstens 3,3 breit: links davon läuft der Weg des Punktes am Bogenrand (x −3,95) nach hinten, die Linie darf nicht durch den Lesetext laufen
-  const LS_E = N ? .25 : .25, LSO = TXT();
-  // Breitbild höchstens 5,4 breit (drei Zeilen): links bei x −4,65 läuft der Weg am Bogenrand nach hinten
-  const LSL = umbruch(TEXTE.leistung, LS_E, N ? 3.3 : 5.4, LSO);
+  const LS_E = N ? .25 : .24, LSO = TXT();
+  // Breitbild höchstens 5,2 breit und 0,4 nach rechts gerückt (Mitte −1,4, linker Rand −4,0): links bei x −4,65 läuft der Weg am Bogenrand nach hinten, der Punkt steht neben dem Text
+  const LSL = umbruch(TEXTE.leistung, LS_E, N ? 3.3 : 5.2, LSO);
   const LS_DT = (B.titelN - B.satz) / (LSL.length + 1), LS_Z0 = ZT + (HL.length - 1) * ZT2 + (N ? .5 : .8), LS_DZ = N ? .5 : .6;
-  const LS = stehend(LSL, LS_E, MX, LS_Z0, LS_DZ, B.satz, LS_DT, LS_DT * 1.5, LSO, ["titel"], (N ? 30 : 60) * GRAD);     // Kamera titel: el 60 hochkant, 30 Breitbild
+  const LS = stehend(LSL, LS_E, N ? MX : MX + .4, LS_Z0, LS_DZ, B.satz, LS_DT, LS_DT * 1.5, LSO, ["titel"], (N ? 30 : 60) * GRAD);     // Kamera titel: el 60 hochkant, 30 Breitbild
 
   // ---------- Bildschirm: Fuß, Hals, Bildschirm (wie in der Eröffnung), steht direkt auf dem Bogen ----------
   F.part("monitor", kb(.03), kb(.08));
@@ -248,12 +248,13 @@ export default function (K) {
 
   // ---------- Halt „beleg“: vier Schildchen (Zeltaufsteller wie der Kalender), Eyebrow „laufend betreut“ dahinter, Satz davor ----------
   // Die Schildchen stehen mit dem Aufbau (keine liegenden Teile im Bild der früheren Halte); die Belege drucken sich erst am Halt „beleg“ darauf, eines nach dem anderen.
-  // Breitbild: vier nebeneinander in einer Reihe rechts vor dem Kalender (x 7,1 bis 11,3: links läuft der Weg bei x 6,85 am Kalender vorbei, rechts bei x 11,6 zum Ausgang);
+  // Breitbild: eigener ruhiger Ort vorn rechts (Erik, 10.11.2026): vier Schildchen in einer Reihe bei z 5,5 (x 7,1 bis 11,6; links läuft der Weg bei x 6,85 am Kalender vorbei, rechts bei
+  // x 12,15 zum Ausgang, Tür 9,3), so weit vorn, dass Kalender und Uhr aus dem Rahmen des Halts fallen; darüber die Kennzeile, darunter der Satz;
   // hochkant: vier breite Schildchen hintereinander (von oben gesehen untereinander) in einer Spalte um x 8,15 (Weg links bei 6,85, Ausgang rechts bei 9,4), Beschriftung dort 0,18
   F.part("schildchen", kb(.12), kb(.06));
-  const CWK = N ? 1.7 : 1.0, CLK2 = N ? 1.28 : .78, CAK = 68 * PI / 180, GAP = .07;
+  const CWK = N ? 1.7 : 1.1, CLK2 = N ? 1.28 : .85, CAK = 68 * PI / 180, GAP = .07;
   const KX = N ? 8.15 - CWK / 2 : 7.1, TIEF = 2 * CLK2 * Math.cos(CAK);
-  const KPOS = N ? [0, 1, 2, 3].map(k => [KX, 2.8 + k * (TIEF + .14)]) : [0, 1, 2, 3].map(k => [KX + k * (CWK + GAP), 3.4]);
+  const KPOS = N ? [0, 1, 2, 3].map(k => [KX, 2.8 + k * (TIEF + .14)]) : [0, 1, 2, 3].map(k => [KX + k * (CWK + GAP), 5.5]);
   const IW = CWK - .14, IH = IW / 2.5, BPX = 900;
   // Bild auf dem Schildchen: Bildschirmfoto der Live-Seite (Ausschnitt 2,5 : 1), feine Haarlinie; ohne Bild eine neutrale Fläche
   const bildDraw = key => (x, W, H) => {
@@ -261,7 +262,7 @@ export default function (K) {
     if (im) { x.imageSmoothingQuality = "high"; x.drawImage(im, 0, 0, W, H); } else { x.fillStyle = "#e4e7ec"; x.fillRect(0, 0, W, H); }
     x.strokeStyle = "rgba(48,48,51,.3)"; x.lineWidth = Math.max(1, H * .004); x.strokeRect(.5, .5, W - 1, H - 1);
   };
-  const LE = N ? .18 : .095, LO = TXT({ wt: 500, col: "#1A1A18", lh: 1.3 });
+  const LE = N ? .18 : .1, LO = TXT({ wt: 500, col: "#1A1A18", lh: 1.3 });
   const karten = TEXTE.beleg.schildchen.map((s, k) => {
     const [x0, zf] = KPOS[k], t0 = kb(.3) + k * kb(.006), on = B.karten0 + k * SEK.karte * RATE;
     const f = K.panel(R, [x0, zf], [x0 + CWK, zf], [0, -1], t0, kb(.05), CAK, ko);
@@ -284,12 +285,12 @@ export default function (K) {
   // Eyebrow „laufend betreut“, Typosystem: Mono-Versalien mit rotem Punkt, als Zeile VOR den Schildchen (zwischen Schildchen und Satz): hinter den Schildchen läge sie im Bild
   // teils hinter den Zelten, und das scharfe HTML am Halt kann nicht verdeckt werden (es stünde über den Bildern); hochkant wäre sie am fernen Ende zudem zu klein (7,7 px bei 0,15)
   const EO = typo("eyebrow", { align: "center", fade: .03 }), EE = N ? .22 : .17;
-  const ANG_B = (N ? 32 : 54) * GRAD;                            // Kamera beleg: el 58 hochkant, 36 Breitbild
+  const ANG_B = (N ? 32 : 35) * GRAD;                            // Kamera beleg: el 58 hochkant, 55 Breitbild
   const UEB = stehend(typoZeilen("eyebrow", [TEXTE.beleg.ueberschrift]), EE, KXM, zVorn + .3, 0, B.karten0, 0, .02, EO, ["beleg"], ANG_B)[0];
   // Satz vor den Schildchen, hinter der Laufbahn des Punktes; Zeilen stehen auf
-  const ZL = zVorn + .3 + .4;                                    // Laufbahn des Punktes zwischen Eyebrow und Satz (Weg, Teil 4)
+  const ZL = zVorn + .3 + (N ? .4 : .9);                         // Laufbahn des Punktes zwischen Eyebrow und Satz (Weg, Teil 4), Breitbild mit Abstand zur Kennzeile
   const SE = N ? .18 : .2, SO = TXT();
-  const SZL = umbruch(TEXTE.beleg.satz, SE, N ? 2.9 : 5.6, SO), S_DT = (B.beleg - B.belegSatz) / (SZL.length + 1);
+  const SZL = umbruch(TEXTE.beleg.satz, SE, N ? 2.9 : 4.6, SO), S_DT = (B.beleg - B.belegSatz) / (SZL.length + 1);
   const SATZ = stehend(SZL, SE, KXM, ZL + .45, N ? .4 : .45, B.belegSatz, S_DT, S_DT * 1.5, SO, ["beleg"], ANG_B);
 
   // ---------- Konstruktionsphase wie in der Eröffnung: Raster auf dem Bogen, Gerüst der festen Teile im Raum ----------

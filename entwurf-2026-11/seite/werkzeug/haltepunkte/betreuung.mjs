@@ -20,7 +20,7 @@ const M = {
   uhr: [[2.55, 0, -.45], [4.75, 2.65, .35]],
   kalender: [[6.35, 0, -.1], [8.65, 2.2, 1.75]],
   // Beleg: Überschrift hinter den Schildchen, vier Schildchen, Satz davor (Breitbild in einer Reihe x 7,1 bis 11,3; hochkant hintereinander in einer Spalte um x 8,15)
-  belegD: [[6.5, 0, 2.6], [11.9, 1.0, 5.45]],
+  belegD: [[6.6, 0, 4.7], [12.1, 1.0, 8.0]],
   belegN: [[6.6, 0, 1.7], [9.7, 1.3, 8.35]]
 };
 export default {
@@ -33,7 +33,7 @@ export default {
       { name: "titel", t: 120, punkt: "vortitel", b: B.update, ereignis: E.d.titel, E: { rahmen: { box: M.titelD, anteil: .78, az: 0, el: 30, maxBreite: .9, versatz: [0, .08] } }, motiv: M.titelD },
       { name: "uhr", t: 220, punkt: "uhr_in", b: B.uhr, ereignis: E.d.uhr, E: { rahmen: { box: M.uhr, anteil: .64, az: 0, el: 12, maxBreite: .8, versatz: [0, .07] } }, motiv: M.uhr },
       { name: "kalender", t: 320, punkt: "kalender_in", b: B.kalender, ereignis: E.d.kalender, E: { rahmen: { box: M.kalender, anteil: .74, az: 0, el: 18, maxBreite: .9, versatz: [0, .07] } }, motiv: M.kalender },
-      { name: "beleg", t: 420, punkt: "beleg", b: B.beleg, ereignis: E.d.beleg, E: { rahmen: { box: M.belegD, anteil: .8, az: 0, el: 36, maxBreite: .88, versatz: [.05, .06] } }, motiv: M.belegD },
+      { name: "beleg", t: 420, punkt: "beleg", b: B.beleg, ereignis: E.d.beleg, E: { rahmen: { box: M.belegD, anteil: .86, az: 0, el: 55, maxBreite: .86, versatz: [.03, .05] } }, motiv: M.belegD },
       { name: "ausgang", t: 500, punkt: "ende", b: B.beleg, ereignis: 0, E: { schiene: {} }, motiv: null }
     ],
     fahrten: [
