@@ -43,9 +43,5 @@ else {
     // Klick auf einen Menüpunkt, bevor die 3D-Ansicht bereit war (kopf-Skript in index.html merkt ihn): jetzt dorthin fahren
     window.__bereit = true;
     if (window.__vorab) api.zuSzene(window.__vorab);
-    const lbl = document.getElementById("szene");
-    // Szenenname nur nachführen, wenn die Seite sichtbar ist und sich der Fortschritt geändert hat (kein Dauer-Timer-Aufwand im Ruhezustand)
-    let lp = -1;
-    if (lbl) setInterval(() => { if (document.hidden || api.p() === lp) return; lp = api.p(); const st = api.state(); if (st) { lbl.textContent = (st.kind === "t" ? "→ " : "") + api.labelAt(lp); } }, 250);
   }).catch(e => { console.error(e); document.documentElement.classList.add("nogl"); textlinks.forEach(a => a.removeAttribute("tabindex")); });
 }

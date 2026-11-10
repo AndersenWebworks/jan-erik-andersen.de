@@ -3629,7 +3629,21 @@ export function seite(renderer, SEQ, opt = {}) {
   // Kantenglättung (MSAA) je Gerät: Desktop 4, hochkant/Handy 2, schwache Grafik 0; Hash msaa=0|2|4 erzwingt (Prüfung, Vorher/Nachher)
   const msaa = () => { const q = fq.get("msaa"); if (q !== null && q !== "" && isFinite(+q)) return +q; return weakGpu ? 0 : narrow || aspect < 1 ? 2 : 4; };
   const fxMode = () => { const q = fq.get("fx"); if (q === "aus" || q === "leicht" || q === "voll") return q; return narrow || aspect < 1 || weakGpu ? "leicht" : "voll"; };
-  function drawScene() {
+  // Randfarbe: misst alle 250 ms am fertigen Bild fünf Pixel knapp über dem unteren Rand (Median je Kanal; die rote Linie fällt als Ausreißer heraus) und setzt --rand für den
+  // ruhigen Verlauf (.rand in index.html). readPixels direkt nach dem Zeichnen, solange das Standardbild noch gültig ist; schlägt es fehl, bleibt die letzte Farbe stehen.
+  const randEl = document.getElementById("rand"), randPx = new Uint8Array(4); let randT = 0, randC = "";
+  function randMessen() {
+    const t = performance.now(); if (!randEl || t - randT < 250) return; randT = t;
+    try {
+      const gl = renderer.getContext(), w = gl.drawingBufferWidth, y = Math.max(1, Math.round(56 * renderer.getPixelRatio())), ch = [[], [], []];
+      for (const f of [.07, .25, .5, .75, .93]) { gl.readPixels(Math.round(w * f), y, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, randPx); for (let k = 0; k < 3; k++) ch[k].push(randPx[k]); }
+      const c = ch.map(a => a.sort((p, q) => p - q)[2]), v = `rgb(${c[0]}, ${c[1]}, ${c[2]})`;
+      if (v !== randC) { randC = v; randEl.style.setProperty("--rand", v); }
+      randEl.classList.add("an");
+    } catch (e) { /* ohne Lesezugriff bleibt die voreingestellte Farbe */ }
+  }
+  function drawScene() { drawScene0(); randMessen(); }
+  function drawScene0() {
     const m = fxMode();
     if (m !== "aus" && !fxFailed) {
       try { if (!post) post = makePost(renderer, scene, camera, VW(), VH(), renderer.getPixelRatio(), msaa()); post.draw(m); return; }
