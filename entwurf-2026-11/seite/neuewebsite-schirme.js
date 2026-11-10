@@ -13,28 +13,33 @@ export const SPEC = {
 // Größe je Gerät und Format (hochkant steht das Handy größer: es füllt das Hochkantbild am besten, Drehbuch „Handy hochkant“)
 const GROESSE = { d: { monitor: 1, laptop: 1, handy: 1 }, n: { monitor: 1, laptop: 1, handy: 1.45 } };
 
-// Druck auf der Front (Welteinheiten): Schrift (e) von Titel, Satz, Adresse, Kontakt-Link, Breite des Textblocks, Zeilen des Satzes höchstens; Leistungssatz auf der Wand (eW, Breite, Zeilen)
+// Druck auf der Front (Welteinheiten), Typosystem raumtext.js: Schrift (e) von Titel („titel“, Georgia), Satz („text“, Inter), Adresse („link“), Breite des Textblocks, Zeilen des Satzes
+// höchstens, Zeilenabstand des Satzes (lh, wie typo("text")), Abstände (gapN Titel zum Satz mit der kurzen Akzentlinie strich darin, gap Satz zur Adresse, mT Rand oben und unten).
+// Rückwand: Eyebrow „Neue Website“ (Szenentitel, „eyebrow“: eE) über dem Leistungssatz („titel“: eW, Breite, Zeilen, Zeilenabstand lhW), Abstand gapE. Mindestens 15 px am Bildschirm in 1440 × 900 und 390 × 844.
 export const FRONT = {
-  d: { eN: .21, eS: .13, eA: .13, eK: .12, breite: 3.8, zeilenMax: 3, eW: .27, wandBreite: 9.6, wandZeilen: 2, lh: 1.32, gap: .09, mT: .2 },
-  n: { eN: .23, eS: .175, eA: .175, eK: .175, breite: 2.75, zeilenMax: 5, eW: .3, wandBreite: 6.0, wandZeilen: 4, lh: 1.3, gap: .1, mT: .22 }
+  d: { eN: .2, eS: .13, eA: .13, breite: 3.4, zeilenMax: 4, lh: 1.55, gapN: .3, gap: .14, mT: .18, strich: { w: .5, h: .02 }, eW: .6, wandBreite: 20.5, wandZeilen: 3, lhW: 1.25, eE: .38, gapE: .36 },
+  n: { eN: .23, eS: .17, eA: .17, breite: 2.75, zeilenMax: 6, lh: 1.55, gapN: .3, gap: .14, mT: .18, strich: { w: .5, h: .024 }, eW: .44, wandBreite: 6.0, wandZeilen: 7, lhW: 1.25, eE: .31, gapE: .3 }
 };
 // Höhe eines Drucks mit z Zeilen (kern.js, printTex: Rand .1 em oben und unten, Zeilenabstand lh, letzte Zeile 1,18 em)
 export const druckH = (e, z, lh = 1.3) => e * (.2 + lh * (z - 1) + 1.18);
 
 // Bauzustand b in Ruhe je Haltepunkt (gleich im Rezept, werkzeug/haltepunkte/neuewebsite.mjs, das ihn von hier liest): eingang 0, wand .3, onkologie .5, soundhealing .7, baeckerei .9, ausgang .9.
-// Im Ereignis eines Halts läuft b gleichmäßig vom Wert des vorigen auf den eigenen (kern.js, haltTimeline); hier stehen die Sekunden der Ereignisse (Drehbuch, Tempo).
+// Halt „wand“: Wand, Ablage, Front und die drei Geräte mit ihren Bildschirmfotos bauen sich in der Fahrt dorthin auf (Rezept: aufbau bis WAND_AUFBAU), also schon im Überflug aus der
+// Eröffnung; im Ereignis am Halt erscheint nur noch der Leistungssatz (SZENENBAU.md 10.1: kein Halt vor leerer Fläche). WAND_BAU: Anteile des Fensters b 0 … .3 (u 0 … 1).
+// Halte der Geräte: im Ereignis (b vom vorigen Wert auf den eigenen) erscheinen Titel, Satz und Adresse auf der Front; sie bleiben danach stehen wie die Bildschirmfotos (Erik, 10.11.2026).
 export const BAU = { eingang: 0, wand: .3, onkologie: .5, soundhealing: .7, baeckerei: .9, ausgang: .9 };
+export const WAND_BAU = { wand: [.02, .26], shelf: [.22, .36], front: [.32, .48], geraet: i => [.44 + .1 * i, .62 + .1 * i], foto: i => [.6 + .1 * i, .7 + .1 * i], kopf: [.9, .95], satz: [.92, 1] };
+export const WAND_AUFBAU = .3 * WAND_BAU.kopf[0];
 export const EREIGNIS = {
-  wand: { sek: 2.4, wand: 1.4, satz: 1.0 },                         // Wand, Ablage, Front und Umrisse der Geräte, dann der Leistungssatz
-  geraet: { sek: 1.6, auf: 1.0, foto: .3, text: .3 },                // Gerät klappt auf, Bildschirmfoto blendet ein, Titel, Satz und Adresse erscheinen
-  baeckerei: { sek: 1.9, auf: 1.0, foto: .3, text: .3, link: .3 }    // dazu der kleine Link „Kontakt“
+  wand: { sek: 1.2 },                                                // nur Eyebrow und Leistungssatz (der Rest steht schon)
+  geraet: { sek: 1.0, text: [.1, .8] }                               // Titel, Satz und Adresse blenden ein (Anteile des Ereignisses)
 };
 
 // ---------- Maße je Format ----------
 export function masse(f) {
   const N = f === "n", SC = N ? .82 : 1, F = FRONT[f];
-  const PITCH = N ? 3.7 : 4.2, cxs = [-PITCH, 0, PITCH], WL = 3 * PITCH + .9, X0 = -WL / 2;
-  const ZW = -2.0, DS = N ? 1.2 : 1.3, ZF = ZW + DS, HF = N ? 2.4 : 1.6;
+  const PITCH = N ? 5.4 : 7.4, cxs = [-PITCH, 0, PITCH], WL = 3 * PITCH + .9, X0 = -WL / 2;      // Breitbild 7,4: auch in 16:9 (1920 × 1080, 1366 × 768) ragt am Halt eines Geräts kein Nachbar ins Bild
+  const ZW = -2.0, DS = N ? 1.2 : 1.3, ZF = ZW + DS, HF = N ? 3.0 : 2.1;
   const geraete = ["monitor", "laptop", "handy"].map((g, i) => {
     const sp = SPEC[g], k = SC * GROESSE[f][g], s = {};
     for (const key of Object.keys(sp)) s[key] = key === "lean" ? sp[key] : sp[key] * k;
@@ -45,16 +50,14 @@ export function masse(f) {
     else { zP = ZW + vz; top = HF + (s.neck || 0) + Hs; }
     return { art: g, i, s, k, W, Hs, cx, zP, vz, vF, vB, top, x0: cx - W / 2, x1: cx + W / 2 };
   });
-  // Leistungssatz auf der Rückwand: über den Geräten, deren Breite er überdeckt
-  const hW = druckH(F.eW, F.wandZeilen, 1.3), wx = F.wandBreite / 2;
+  // Leistungssatz auf der Rückwand: über den Geräten, deren Breite er überdeckt; darüber das Eyebrow (kopfY0 … kopfY1)
+  const hW = druckH(F.eW, F.wandZeilen, F.lhW), hE = druckH(F.eE, 1, 1.3), wx = F.wandBreite / 2;
   const unter = Math.max(HF, ...geraete.filter(g => g.x1 > -wx && g.x0 < wx).map(g => g.top));
-  const wandY0 = unter + .3, wandY1 = wandY0 + hW, HW = wandY1 + .42;
-  // Weg des Punktes am Boden (y c0): Spur vor der Front (zL), Kehre (zA), Halt 1 vor der Mitte (z1); links und rechts der Wand (xL, xR)
-  const c0 = .035, zL = ZF + .35, zA = zL + 1.0, z1 = zA + .75, xL = X0 + .5, xR = -X0 + .6;
-  // Kontakt-Link (Halt 4): klein am rechten Rand, ohne Satz. Breitbild am rechten Ende der Front auf der Höhe der Adresse; hochkant unter der Adresse am rechten Rand des Textblocks
-  // (am rechten Ende der Front machte er das Motiv breiter und die Schrift im Bild kleiner als 15 px)
-  const kontaktX1 = N ? cxs[2] + F.breite / 2 : -X0 - .2, kontaktUnter = N;
-  return { N, SC, PITCH, cxs, WL, X0, ZW, DS, ZF, HF, HW, geraete, hW, wandY0, wandY1, wx, c0, zL, zA, z1, xL, xR, kontaktX1, kontaktUnter, F };
+  const wandY0 = unter + .3, wandY1 = wandY0 + hW, kopfY0 = wandY1 + F.gapE, kopfY1 = kopfY0 + hE, HW = kopfY1 + .42;
+  // Weg des Punktes am Boden (y c0): Spur vor der Front (zL), Kehre (zA) weit vor der Wand, damit Anfahrt und Kehre an den Geräte-Halten unter dem Bildrand liegen (die Linie läuft dort sonst
+  // durch Bildmitte, Knöpfe und Fußzeile); Halt „wand“ kurz vor der Kehre (z1); links und rechts der Wand (xL, xR)
+  const c0 = .035, zL = ZF + .35, zA = zL + 4.2, z1 = zA + .6, xL = X0 + .5, xR = -X0 + .6;
+  return { N, SC, PITCH, cxs, WL, X0, ZW, DS, ZF, HF, HW, geraete, hW, hE, wandY0, wandY1, kopfY0, kopfY1, wx, c0, zL, zA, z1, xL, xR, F };
 }
 
 // ---------- Bildschirme (bildschirm.js) ----------
