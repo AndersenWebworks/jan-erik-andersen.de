@@ -2,22 +2,25 @@
 // Vier Halte (werkzeug/haltepunkte/schnittstellen.mjs), dazu Eingang und Ausgang: Der Punkt kommt vom Ausgang der Vorgängerszene in den Eingang der Insel (def.weg, start „eingang“),
 //   (1) „geraete“: steckt in den Fuß des Website-Bildschirms; Seite 1 des Leporellos steht auf, die Kabel laufen vom Bildschirm über die linke Brettkante und stecken in CRM und
 //       Bewerbermanagement, das Kabel zur Warenwirtschaft bleibt lose liegen.
-//   (2) „erp“: wartet vor der runden Buchse der Warenwirtschaft (die Linie endet wie ein Stecker); Seite 2 klappt auf, der Stecker stößt an, zieht sich zurück, das rote Zwischenstück faltet sich
-//       auf und rastet ein, dann steckt der Stecker.
+//   (2) „erp“: wartet vor der runden Buchse der Warenwirtschaft (die Linie endet wie ein Stecker); Seite 2 klappt auf, der Stecker stößt an, zieht sich zurück, das rote Zwischenstück klappt
+//       aus dem Brett zum Kasten auf (Front, Seiten, Deckel nach innen), dann steckt der Stecker.
 //   (3) „wbg“: steckt in den Fuß des Portal-Bildschirms „Sales Center“; Seite 3 steht auf, der Drehteller hebt sich, das Produkt faltet sich auf und dreht sich.
 //   (4) „login“: steht vor der Login-Tafel; Seite 4 steht auf, der Bügel des Schlosses rastet ein, zwei Kabel laufen von der Tafel hinter den Geräten entlang und stecken in die zweiten Buchsen von
-//       CRM (Salesforce) und Bewerbermanagement (Concludis); danach erscheint unter dem Satz der Link „Mail schreiben“.
+//       Kundendaten (Salesforce) und Bewerbungen (Concludis). Kein Link: Kontaktaufforderungen stehen nur in der Szene Kontakt (Review B5, B6).
 //   Danach läuft der Punkt über die rechte Brettkante hinunter zum Ausgang der Insel.
-// Alle Texte stehen in inhalt/schnittstellen.js, die Flächen (Falzseiten, Website, Portal, Login-Tafel) in schnittstellen-schirme.js; am Halt liegen sie als scharfes HTML über dem Modell (bildschirm.js),
-//   unterwegs als Textur. Kein Text auf Bildschirmkinn, Gerätedeckeln oder Zarge; die Geräte tragen nur ihr Namensschild.
+// Alle Texte stehen in inhalt/schnittstellen.js (wörtlich aus TEXTE-ABNAHME-2026-11.md). Die Falzseiten tragen Drucke im Typosystem (raumtext.js, Satz in schnittstellen-schirme.js seiteSatz),
+//   die Geräte Namensschilder im selben System; am Halt liegt beides als scharfes HTML über dem Druck (raumtext). Website, Portal und Login-Tafel sind Bildschirme (bildschirm.js), am Halt HTML,
+//   unterwegs Textur. Kein Text auf Bildschirmkinn, Gerätedeckeln oder Zarge; die Geräte tragen nur ihr Namensschild.
 // Ereignisse laufen über den Bauzustand b (in jedem Halt von b des vorigen auf b des eigenen, kern.js haltTimeline); in der Fahrt steht b. Bestand (Modelle, Lage, Kabel, Adapter, Drehteller)
 //   aus der früheren Szene (eine Bahn mit Lesestellen), übersetzt auf Haltepunkte; der Titel in Lettern und der Halt davor sind entfallen (Drehbuch, Änderung 2).
 import { tronWeg } from "./tron.js";
 import { bildschirm } from "./bildschirm.js";
 import { GERAETE } from "./inhalt/schnittstellen.js";
-import { SEITE, seiteLayout, WEBSITE, websiteLayout, PORTALF, portalLayout, LOGIN, loginLayout } from "./schnittstellen-schirme.js";
+import { raumtext, typo, typoZeilen } from "./raumtext.js";
+import { SEITE, seiteSatz, WEBSITE, websiteLayout, PORTALF, portalLayout, LOGIN, loginLayout } from "./schnittstellen-schirme.js";
 
 const ink = a => `rgba(48,48,51,${a})`;
+const ADSEITE = 1;                                                 // Seite der Adapterfront, auf der das Buchsenbild sitzt (Front liegt nach innen, steht nach außen auf)
 const PI = Math.PI;
 function rr(x, X, Y, w, h, r) { x.beginPath(); x.roundRect(X, Y, w, h, r); }
 
@@ -83,11 +86,11 @@ export default function* (K) {          // Generator: an den schweren Teilen (bi
     lp: { line: [.15, .01], p0: [.155, .055], hinge: [.30, .50, .70], dur: .06 },
     cab1: { crm: [.215, .27], bew: [.225, .28], erp1: [.235, .29] },
     // Halt 2: Seite 2 klappt auf, Stecker stößt an, zieht sich zurück, Zwischenstück faltet auf und rastet ein, Stecker steckt
-    erp: { push: [.37, .395], back: [.40, .415], fr: [.415, .04], dk: [.45, .035], erp2: [.465, .495] },
+    erp: { push: [.37, .395], back: [.40, .415], fr: [.415, .035], sw: [.428, .03], dk: [.452, .03], erp2: [.468, .495] },
     // Halt 3: Seite 3 steht auf, Drehteller hebt sich, Produkt faltet sich auf und dreht sich
     tt: { line: [.56, .03], walls: .565, plate: [.59, .04], prodLine: [.62, .02], prod: [.625, .635, .645, .655], spin: [.64, .055] },
-    // Halt 4: Seite 4 steht auf, Bügel rastet ein, Kabel zu Salesforce und Concludis, Haken im Portal, dann der Link
-    lg2: { buegel: [.76, .035], sf: [.775, .84], co: [.785, .845], haken: [.835, .02], link: [.855, .035] }
+    // Halt 4: Seite 4 steht auf, Bügel rastet ein, Kabel zu Salesforce und Concludis, Haken im Portal
+    lg2: { buegel: [.76, .035], sf: [.775, .84], co: [.785, .845], haken: [.835, .02] }
   };
   let curB = B.ein;
   K.anim(b => { curB = b; });
@@ -146,45 +149,57 @@ export default function* (K) {          // Generator: an den schweren Teilen (bi
 
   // ---------- Geräte: Front steht auf, Deckel klappt nach hinten; Namensschild auf der Front ----------
   F.part("geraete", TT.dev.line[0], TT.dev.line[1]);
-  const schild = (t, emax) => Math.min(emax, (DW - .36) / K.measure([t]).tw);
+  // Namensschild im Typosystem (Eyebrow: Mono-Versalien mit rotem Punkt), alle drei in derselben Größe, so groß, wie das längste auf die Front passt; am Halt scharf als HTML (raumtext.js)
+  const SCH = typo("eyebrow", { col: "#5E5D57" }), schildE = Math.min(N ? .2 : .17, ...Object.values(GERAETE).map(t => (DW - .3) / K.measure(typoZeilen("eyebrow", [t]), SCH).w));
   function device(i, label, socks) {
     const x0 = DEVX[i], tFr = TT.dev.fr[i], tDk = TT.dev.dk[i], tFront = tFr + TT.dev.dur;
     const dk = tDk + TT.dev.durD - tFr, bx = K.box(BOARD_T, x0, x0 + DW, 0, -DD, DH, tFr, dk, { col: DEV, roof: DECK, over: .05, walls: i === 0 ? "fbr" : "fblr" });
     // CRM: die linke Wand liegt in Ruhe nach innen (auf der Grundfläche des Geräts) statt über die linke Brettkante hinaus; dort klettert der Punkt aufs Brett (linie-pruefen.mjs: Box des Bretts)
     if (i === 0) K.P(K.panel(BOARD_T, [x0, 0], [x0, -DD], [1, 0], tFr + dk * .12, dk * .55, Q, { over: .05 }), [[0, 0], [DD, 0], [DD, DH], [0, DH]], DEV);
     K.onPanel(bx.fr, K.decal(Math.round(DW * 300), Math.round(DH * 300), (x, W, H) => deviceFront(socks)(x, W, H, DW, DH), DW, DH, tFront), DW / 2, DH / 2, -1);
-    const pr = K.print([label], schild(label, N ? .3 : .22), tFront + .01, { align: "center" });
-    K.onPanel(bx.fr, pr, DW / 2, DH * .6, -1);
+    const pr = K.print(typoZeilen("eyebrow", [label]), schildE, tFront + .01, SCH);
+    K.onPanel(bx.fr, pr, DW / 2, DH * .64, -1);
+    raumtext(K, pr, { halte: ["geraete", "erp"] });
     return { fr: bx.fr, dk: bx.top, x0 };
   }
+  // Reihenfolge links nach rechts: Kundendaten, Bewerbungen, Warenwirtschaft (seit 10.11.2026; vorher stand die Warenwirtschaft in der Mitte). So steht die Warenwirtschaft mit ihrem Zwischenstück
+  // genau hinter Falzseite 2: am Halt „erp“ sieht die Kamera frontal auf die Seite und hat das Zwischenstück dahinter im Bild, auch hochkant.
+  const IE = 2, IB = 1;
   const crm = device(0, GERAETE.crm, [{ u: SOCK[0], kind: "rect" }, { u: SOCK[1], kind: "rect" }]);
-  const erp = device(1, GERAETE.erp, [{ u: SOCK[0], kind: "round" }, { u: SOCK[1], kind: "round" }]);
-  const bew = device(2, GERAETE.bew, [{ u: SOCK[0], kind: "rect" }, { u: SOCK[1], kind: "rect" }]);
+  const bew = device(IB, GERAETE.bew, [{ u: SOCK[0], kind: "rect" }, { u: SOCK[1], kind: "rect" }]);
+  const erp = device(IE, GERAETE.erp, [{ u: SOCK[0], kind: "round" }, { u: SOCK[1], kind: "round" }]);
 
-  // ---------- Rotes Zwischenstück vor der Buchse der Warenwirtschaft (Halt 2) ----------
+  // ---------- Rotes Zwischenstück vor der Buchse der Warenwirtschaft (Halt 2): ein Kasten, der sich aus dem Brett aufklappt ----------
+  // Front und Seitenwände liegen vorher nach innen auf der Grundfläche (rote Fläche vor dem Gerät), stehen nacheinander auf, dann klappt der Deckel von der Innenseite der Front nach hinten.
+  // So schwenkt nichts nach vorn durch Kabel und Stecker (die liegen zurückgezogen davor) und nichts steht über dem Kasten vor dem Schild der Warenwirtschaft (Erik, 10.11.2026: Clipping-Fehler).
   F.part("adapter", TT.erp.fr[0] - .01, .02);
-  const AW = 1.5, AH = .72, AD = .7, ax = sockX(1, 0);
-  const adF = K.panel(BOARD_T, [ax - AW / 2, AD], [ax + AW / 2, AD], [0, 1], TT.erp.fr[0], TT.erp.fr[1], Q, { over: .06 });
+  const AW = 1.5, AH = .68, AD = .68, ax = sockX(IE, 0), ax0 = ax - AW / 2, ax1 = ax + AW / 2;
+  const adF = K.panel(BOARD_T, [ax0, AD], [ax1, AD], [0, -1], TT.erp.fr[0], TT.erp.fr[1], Q, { over: .06, lv: 2 });
   K.rect(adF, 0, 0, AW, AH, REDC);
-  const adD = K.panel(adF, adF.uv(0, AH), adF.uv(AW, AH), [0, 1], TT.erp.dk[0], TT.erp.dk[1], Q, { over: 0 });
-  K.rect(adD, 0, 0, AW, AD, REDC);
-  K.onPanel(adF, K.decal(Math.round(AW * 300), Math.round(AH * 300), (x, W, H) => adapterFront(x, W, H, AW, AH), AW, AH, TT.erp.dk[0]), AW / 2, AH / 2, -1);
+  const adL = K.panel(BOARD_T, [ax0, 0], [ax0, AD], [1, 0], TT.erp.sw[0], TT.erp.sw[1], Q, { over: .06, lv: 1 });
+  K.rect(adL, 0, 0, AD, AH, REDC);
+  const adR = K.panel(BOARD_T, [ax1, AD], [ax1, 0], [-1, 0], TT.erp.sw[0] + .006, TT.erp.sw[1], Q, { over: .06, lv: 1 });
+  K.rect(adR, 0, 0, AD, AH, REDC);
+  const adD = F.hinge(adF, adF.uv(0, AH), adF.uv(AW, AH), adF.uv(AW / 2, AH / 2), PI / 2, TT.erp.dk[0], TT.erp.dk[1], { lv: 3, over: .04 });
+  adD.uv = adF.uv; adD.n = adF.n;
+  F.poly(adD, [[0, 0], [AW, 0], [AW, AH], [0, AH]].map(q => adF.uv(q[0], q[1])), REDC, .5, 0, COL.INK, { nocut: true });
+  K.onPanel(adF, K.decal(Math.round(AW * 300), Math.round(AH * 300), (x, W, H) => adapterFront(x, W, H, AW, AH), AW, AH, TT.erp.fr[0]), AW / 2, AH / 2, ADSEITE);
 
   // ---------- Kabel mit Stecker, der vorn mitläuft ----------
-  const PLUGL = .62, kabel = [];
+  const PLUGL = .465, kabel = [];                               // Stecker drei Viertel der früheren Größe (Kabel filigraner, Erik 10.11.2026)
   // Werkstoffe und Formen der Stecker einmal für alle Kabel (spart beim Aufbau rund die Hälfte der Zeit je Kabel)
   const MK = { tube: K.paperMaterial("#88898d"), body: K.paperMaterial("#4b4a4e"), neck: K.paperMaterial("#66686b"), prong: K.paperMaterial("#c1c4c9"),
-    edge: new THREE.LineBasicMaterial({ color: 0x303033, transparent: true, opacity: .45, depthWrite: false }), gBody: new THREE.BoxGeometry(.46, .3, .4), gNeck: new THREE.BoxGeometry(.26, .2, .1), gProng: new THREE.BoxGeometry(.07, .04, .22) };
+    edge: new THREE.LineBasicMaterial({ color: 0x303033, transparent: true, opacity: .45, depthWrite: false }), gBody: new THREE.BoxGeometry(.345, .225, .3), gNeck: new THREE.BoxGeometry(.195, .15, .075), gProng: new THREE.BoxGeometry(.05, .03, .165) };
   MK.gEdge = new THREE.EdgesGeometry(MK.gBody);
   function cable(pts, stages, opt = {}) {
     const curve = new THREE.CatmullRomCurve3(pts, false, "centripetal", .5), total = curve.getLength(), TS = opt.ts || 200, RS = 8;
-    const geo = new THREE.TubeGeometry(curve, TS, opt.r || .042, RS, false);
+    const geo = new THREE.TubeGeometry(curve, TS, opt.r || .024, RS, false);
     const tube = K.add(new THREE.Mesh(geo, MK.tube));
     const plug = new THREE.Group();
-    const body = new THREE.Mesh(MK.gBody, MK.body); body.position.set(0, 0, -.42);
-    const neckp = new THREE.Mesh(MK.gNeck, MK.neck); neckp.position.set(0, 0, -.67);
+    const body = new THREE.Mesh(MK.gBody, MK.body); body.position.set(0, 0, -.315);
+    const neckp = new THREE.Mesh(MK.gNeck, MK.neck); neckp.position.set(0, 0, -.5);
     plug.add(body, neckp);
-    for (const sx of [-.1, .1]) { const pr = new THREE.Mesh(MK.gProng, MK.prong); pr.position.set(sx, 0, -.11); plug.add(pr); }
+    for (const sx of [-.075, .075]) { const pr = new THREE.Mesh(MK.gProng, MK.prong); pr.position.set(sx, 0, -.08); plug.add(pr); }
     body.add(new THREE.LineSegments(MK.gEdge, MK.edge));
     K.add(plug);
     // Kabel tragen die Linie nicht, sind aber auch kein Hindernis für sie (linie-pruefen.mjs): die Linie läuft unter den frei hängenden Enden hindurch
@@ -210,20 +225,20 @@ export default function* (K) {          // Generator: an den schweren Teilen (bi
     });
     const c = { curve, total, plug, tube }; kabel.push(c); return c;
   }
-  // Kabel vom Website-Bildschirm (Bestand): Anfang am Hals, über den Boden und die linke Brettkante, auf dem Brett in drei Spuren entlang der Zarge (hinten CRM, Mitte Warenwirtschaft,
-  // vorn Bewerbermanagement; die Reihenfolge bleibt bis zu den Buchsen gleich, nichts kreuzt sich), vor dem Gerät im Bogen gerade auf die Buchse
+  // Kabel vom Website-Bildschirm (Bestand): Anfang am Hals, über den Boden und die linke Brettkante, auf dem Brett in drei Spuren entlang der Zarge (hinten Kundendaten, Mitte Bewerbungen,
+  // vorn Warenwirtschaft; die Reihenfolge bleibt bis zu den Buchsen gleich, nichts kreuzt sich), vor dem Gerät im Bogen gerade auf die Buchse
   const xvL = [-3.3, -3.45, -3.6];
   const SY = .36, SYB = BH + SY, LZL = [2.4, 2.8, 3.2], hyL = [.2, .2, .2], gzL = [2.4, 2.8, 3.2];
   function path1(i, zEnd) {
-    const xs = sockX(i, 0), ox = M1X, yL = BH + hyL[i], gz = gzL[i], LZ = LZL[i], bz = i === 1 ? .4 : .5, xv = xvL[i];
+    const xs = sockX(i, 0), ox = M1X, yL = BH + hyL[i], gz = gzL[i], LZ = LZL[i], bz = .5, xv = xvL[i];
     return [V(ox + .2, .36, .05), V(ox + .3, .14, .35), V(xv, .06, .85), V(xv, .045, gz - .7), V(xv + .45, .05, gz), V(-2.4, .08, gz), V(-1.95, BH * .4 + .12, (gz + LZ) / 2), V(BX0 - .1, yL + .05, LZ),
       V(xs - .9, yL, LZ), V(xs - .4, yL, LZ), V(xs - .12, yL + (SYB - yL) * .45, LZ - .22), V(xs, SYB, LZ - bz), V(xs, SYB, zEnd + 1.0), V(xs, SYB, zEnd)];
   }
   cable(path1(0, PLUGL), [{ b0: TT.cab1.crm[0], b1: TT.cab1.crm[1], k0: 0, k1: 1, over: .03 }]);
-  cable(path1(2, PLUGL), [{ b0: TT.cab1.bew[0], b1: TT.cab1.bew[1], k0: 0, k1: 1, over: .03 }]);
+  cable(path1(IB, PLUGL), [{ b0: TT.cab1.bew[0], b1: TT.cab1.bew[1], k0: 0, k1: 1, over: .03 }]);
   // Warenwirtschaft: läuft in Halt 1 bis vor das Gerät und bleibt lose liegen; in Halt 2 stößt der Stecker an der runden Buchse an (k = 1), zieht sich zurück und steckt später in das Zwischenstück
   {
-    const eP = path1(1, PLUGL), c0 = new THREE.CatmullRomCurve3(eP, false, "centripetal", .5), L = c0.getLength(), zr = eP[eP.length - 1].z;
+    const eP = path1(IE, PLUGL), c0 = new THREE.CatmullRomCurve3(eP, false, "centripetal", .5), L = c0.getLength(), zr = eP[eP.length - 1].z;
     const kBack = zb => 1 - (zb - zr) / L, kLos = kBack(zr + 1.7);
     cable(eP, [
       { b0: TT.cab1.erp1[0], b1: TT.cab1.erp1[1], k0: 0, k1: kLos, over: .0 },
@@ -269,7 +284,7 @@ export default function* (K) {          // Generator: an den schweren Teilen (bi
   const YK = BH + .045;
   const tronKabel = wp => { const W = tronWeg(wp.map(([x, y, z, r]) => ({ p: [x, y, z], r })), { r: .3 }); if (W.fehler.length) console.error("Kabel schnittstellen:", W.fehler); return W.pts.map(q => V(q[0], q[1], q[2])); };
   const zuBuchse = (xs, xc, zv) => [[xc, YK, zv, .3], [xs, YK, zv, .15], [xs, YK, 1.0, .15], [xs, SYB, 1.0, .15], [xs, SYB, PLUGL]];
-  const CO = tronKabel([[LGX - .5, YK, ZL - .1], [LGX - .5, YK, -2.4, .2], [DEVX[2] + DW + .5, YK, -2.4, .3], ...zuBuchse(sockX(2, 1), DEVX[2] + DW + .5, 1.4)]);
+  const CO = tronKabel([[LGX - .5, YK, ZL - .1], [LGX - .5, YK, -2.4, .2], [DEVX[IB] + DW + .5, YK, -2.4, .3], ...zuBuchse(sockX(IB, 1), DEVX[IB] + DW + .5, 1.4)]);
   const SF = tronKabel([[LGX - .9, YK, ZL - .1], [LGX - .9, YK, -2.65, .2], [DEVX[0] + DW + .5, YK, -2.65, .3], ...zuBuchse(sockX(0, 1), DEVX[0] + DW + .5, 1.4)]);
   cable(SF, [{ b0: TT.lg2.sf[0], b1: TT.lg2.sf[1], k0: 0, k1: 1, over: .03, lin: false }], { ts: 280 });
   cable(CO, [{ b0: TT.lg2.co[0], b1: TT.lg2.co[1], k0: 0, k1: 1, over: .03, lin: false }], { ts: 240 });
@@ -293,31 +308,30 @@ export default function* (K) {          // Generator: an den schweren Teilen (bi
   // Ende des Aufstehens bzw. Aufschlagens je Seite (b): erst danach liegt das scharfe HTML darüber
   const seiteSteht = [TT.lp.p0[0] + TT.lp.p0[1], ...TT.lp.hinge.map(t => t + TT.lp.dur)];
   const HALTE = ["geraete", "erp", "wbg", "login"];
-  // Text der Seite k (Textur) steht an Halt k und dem nächsten, im Schlussbild (Halt 4, Ausgang) alle: so läuft keine angeschnittene Schrift am Bildrand mit; Wechsel in der Fahrt (10 bis 40 %)
-  const seiteZeigt = (k, j) => j === k + 1 || j === k + 2 || j >= 4 ? 1 : 0;
+  // Text der Seite k steht nur an Halt k (Nachbarseiten bleiben unbedrucktes Papier: kein halber Satz am Bildrand, kein schräger zweiter Text im Bild); Wechsel in der Fahrt (10 bis 40 %)
+  const seiteZeigt = (k, j) => j === k + 1 ? 1 : 0;
   const seiteText = k => { const hz = K.hz; if (!hz) return 1; const q = hz.evAt(K.szT); return q.x === null || q.j < 1 ? seiteZeigt(k, q.j) : seiteZeigt(k, q.j - 1) + (seiteZeigt(k, q.j) - seiteZeigt(k, q.j - 1)) * teil(q.x, .1, .4); };
 
-  // ---------- Bildschirme (bildschirm.js): Falzseiten, Website, Portal, Login-Tafel ----------
-  const schirme = {};
-  const S = SEITE[fmt];
-  // Auflösung der Texturen (Faktor auf die Entwurfsgröße): unterwegs sind die Flächen höchstens rund 500 px breit im Bild, am Halt liegt das scharfe HTML darüber.
-  // Kleiner als die Vorgabe von bildschirm.js (bis 2), weil das Zeichnen von sieben Flächen beim Aufbau sonst am Stück über 12 ms kostete (SZENENBAU.md Abschnitt 8)
-  const TEX = 1.25;
+  // ---------- Satz der Falzseiten: Drucke im Typosystem, am eigenen Halt scharf als HTML (raumtext.js); Umbruch und Größen in schnittstellen-schirme.js (seiteSatz) ----------
+  const LWp = SEITE[fmt].W / 100;
   for (let k = 0; k < 4; k++) {
     yield "seite" + (k + 1);
-    const side = k % 2 ? -1 : 1, steht = seiteSteht[k];
-    schirme["seite" + (k + 1)] = bildschirm(K, {
-      name: "schnittstellen-seite" + (k + 1), W: S.W, H: S.H, w: LW, h: LH, textur: TEX,
-      layout: z => seiteLayout(k, z, fmt),
-      zustand: () => k === 3 ? { link: +win(curB, TT.lg2.link[0], TT.lg2.link[1]).toFixed(3) } : {},
-      sicht: () => amHalt(HALTE[k]) * clamp((curB - steht) / .01, 0, 1),
-      aktiv: k === 3 ? () => ruht("login") && curB >= TT.lg2.link[0] + TT.lg2.link[1] * .5 : undefined,
-      klippen: k === 3 ? false : true,
-      aufsetzen: pr => K.onPanel(pg[k], pr, LW / 2, LH / 2, side, eb, .008)
-    });
-    // Textur erst, wenn die Seite aufgeschlagen ist (gefaltet läge sie deckungsgleich auf Seite 1), und nur in ihren Halten (seiteText)
-    schirme["seite" + (k + 1)].pr.sched = b => ssf((b - steht + .02) / .02) * seiteText(k);
+    const side = k % 2 ? -1 : 1, steht = seiteSteht[k], sz = seiteSatz(k, fmt, typo, typoZeilen);
+    let v = LH - sz.my;
+    for (const q of sz.bloecke) {
+      const pr = K.print(q.zeilen, q.e, steht, q.o);
+      // linksbündig: Seiten mit ungerader Nummer zeigen ihre Unterseite, dort läuft die Lesrichtung gegen u (falt.js attach, X = −Kante)
+      K.onPanel(pg[k], pr, side > 0 ? sz.mx + pr.w / 2 : LWp - sz.mx - pr.w / 2, v - pr.h / 2, side, eb, .008);
+      v -= pr.h + sz.gap;
+      pr.sched = b => ssf((b - steht + .02) / .02) * seiteText(k);
+      raumtext(K, pr, { halte: [HALTE[k]] });
+    }
   }
+
+  // ---------- Bildschirme (bildschirm.js): Website, Portal, Login-Tafel ----------
+  const schirme = {};
+  // Auflösung der Texturen (Faktor auf die Entwurfsgröße): unterwegs sind die Flächen höchstens rund 500 px breit im Bild, am Halt liegt das scharfe HTML darüber (SZENENBAU.md Abschnitt 8)
+  const TEX = 1.25;
   const DA = m => ({ w: m.DX, h: m.DY, aufsetzen: flaeche(m.scr, m.NW / 2, m.CH + m.DY / 2, 1, null) });
   yield "website";
   schirme.website = bildschirm(K, { name: "schnittstellen-website", W: WEBSITE[fmt].W, H: WEBSITE[fmt].H, textur: TEX, ...DA(m1), layout: z => websiteLayout(z, fmt), zustand: () => ({}), sicht: () => amHalt("geraete") });
@@ -333,7 +347,7 @@ export default function* (K) {          // Generator: an den schweren Teilen (bi
 
   // ---------- Tron-Weg des Punktes (Wegpunkte, je zwei aufeinanderfolgende unterscheiden sich in genau einer Achse) ----------
   // c0: Abstand der Mittellinie von der Fläche (der Schlauch .03 liegt auf). Radien wie in der Eröffnung: Boden .5, Brett .3/.2, Kehle (Boden zur Wand) .15, über Kanten .05.
-  const c0 = .035, yB = BH + c0, RH = .15, RK = .05, LZ0 = 2.2, ZF1 = FD / 2, XE = sockX(1, 1), XU = (DEVX[1] + DW + DEVX[2]) / 2;
+  const c0 = .035, yB = BH + c0, RH = .15, RK = .05, LZ0 = 2.2, ZF1 = FD / 2, XE = sockX(IE, 1), XU = DEVX[IE] + DW + .45;
   const XP = N ? TX - TR * Math.cos(22.5 * DEG) - .65 : TX - TR * Math.cos(22.5 * DEG) - .7, ZB2 = -1.9, XG = LGX - 1.56, ZG = -1.45;
   const WEG = (out, inn) => {
     const w = (x, y, z, o = {}) => ({ p: [x, y, z], ...o });
