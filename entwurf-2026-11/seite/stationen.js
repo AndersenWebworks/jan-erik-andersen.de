@@ -18,13 +18,15 @@ export const BAHN = { R_KNICK: .25, R_BODEN: .9, R_LEITER: .6, FL: 17, FA: 7, RT
 //   Je Übergang (Szene i−1 → i, neun Einträge in der Folge neuewebsite … kontakt) ein Bogen: vor gerades Stück am Ausgang der vorigen Insel, dann Bogen mit Radius r um dreh Grad
 //   (positiv = Rechtskurve, negativ = Linkskurve), dann nach gerades Stück bis zum Eingang der nächsten Insel. Summe der Drehungen 360° (im Uhrzeigersinn), die letzte Insel (kontakt) liegt
 //   damit am Ende wieder vor der ersten (Ausgang rund 21 bis 24 Einheiten vor dem Eingang der Eröffnung, Richtung auf rund 13° genau). Alle Inseln auf y = 0.
-//   Getrennt für d (Breitbild) und n (hochkant), weil die Türen der Inseln (neuewebsite mit Raum-Testfassung: ±30 bzw. ±14) die Lage verschieben; ein Array statt { d, n } gilt für beide Formate.
+//   Getrennt für d (Breitbild) und n (hochkant), weil die Türen der Inseln (neuewebsite mit Raum-Testfassung: rund ±28 bzw. ±14) die Lage verschieben; ein Array statt { d, n } gilt für beide Formate.
 //   Die Zahlen sind gerechnet (tmp/schleife/rechnen.mjs, Suche suche.mjs): Rand-zu-Rand-Abstand der Inseln mindestens 11, Fluss mindestens 28 von jeder fremden Inselkante, Flusslängen 19 bis 48.
 //   Gerechnet für NEUEWEBSITE_RAUM an (direkt.html); ohne die Raum-Testfassung (neuewebsite R 15) schließt die Schleife nicht mehr.
+//   Die Tabelle hängt an der Größe der Insel von neuewebsite (neuewebsite-raum-masse.js INSEL): ändert sie sich (z. B. FREI.fMax, Kamera am Halt wand weiter weg → Insel kleiner), verschiebt sich alles
+//   dahinter. Dann die geraden Stücke um neuewebsite nachziehen (tmp/schleife/nachziehen.mjs rechnet sie; zuletzt 11.11.2026 für R 31: d nach 14.2 → 20.6, vor 14.3 → 19.5, nach 5.9 → 9; n vor 10.5 → 19.3).
 export const SCHLEIFE = {
   d: [
-    { dreh: 60.6, r: 21.1, vor: 5.8, nach: 14.2 },    // neuewebsite
-    { dreh: 96.4, r: 11, vor: 14.3, nach: 5.9 },      // migration
+    { dreh: 60.6, r: 21.1, vor: 5.8, nach: 20.6 },    // neuewebsite
+    { dreh: 96.4, r: 11, vor: 19.5, nach: 9 },        // migration
     { dreh: -54.4, r: 15.9, vor: 6.2, nach: 8 },      // shops
     { dreh: 76.6, r: 12.6, vor: 2.3, nach: 6.5 },     // schnittstellen
     { dreh: 87.9, r: 14.1, vor: 7.3, nach: 3.5 },     // gestaltung
@@ -35,7 +37,7 @@ export const SCHLEIFE = {
   ],
   n: [
     { dreh: 93.7, r: 22.5, vor: 8.5, nach: 2.5 },     // neuewebsite
-    { dreh: 79.7, r: 17.1, vor: 10.5, nach: 3.5 },    // migration
+    { dreh: 79.7, r: 17.1, vor: 19.3, nach: 3.5 },    // migration
     { dreh: -38, r: 25.1, vor: 3.8, nach: 7.8 },      // shops
     { dreh: 86.9, r: 12.8, vor: 6.9, nach: 4.9 },     // schnittstellen
     { dreh: 71.2, r: 27.4, vor: 2, nach: 4.8 },       // gestaltung
