@@ -3291,7 +3291,7 @@ export function seite(renderer, SEQ, opt = {}) {
   // Höchstgeschwindigkeit der Fahrt in Bildschirmhöhen je Sekunde: Mausrad und Wischen liefern je nach Kraft sehr unterschiedliche Sprünge;
   // langsames Scrollen bleibt eins zu eins, schnelles wird gedeckelt. Zum Ausprobieren: ?vmax=2 in der Adresse (0 = aus).
   const VMAX = (() => { const q = parseFloat(new URLSearchParams(location.search).get("vmax")); return isFinite(q) && q >= 0 ? q : 1.6; })();
-  const DIREKT_W = 10, DIREKT_VMAX = 3, DIREKT_WEIT = 4;                               // Direktmodus: Rate des Nachlaufs (1/s; 90 % nach rund 0,23 s), Tempodeckel (Bildschirmhöhen je Sekunde), Abstand, ab dem der Deckel wächst (Bildschirmhöhen)
+  const DIREKT_W = 10, DIREKT_VMAX = 1.6, DIREKT_WEIT = 6;                              // Direktmodus: Rate des Nachlaufs (1/s; 90 % nach rund 0,23 s), Tempodeckel (Bildschirmhöhen je Sekunde), Abstand, ab dem der Deckel wächst (Bildschirmhöhen)
   let navFahrt = false, navZiel = 0;                                                   // Sprung über Navigation/Vor/Zurück: ohne Deckel
   function jumpTo(pp, instant) {
     pp = clamp(pp, 0, 1);
