@@ -73,7 +73,9 @@ function tonen(c) {
 function bild(src) {
   let im = bilder.get(src);
   // geladen: nur die Bildschirme benachrichtigen, deren Layout dieses Bild enthält (NACHLADEN); sie zeichnen und laden in der Ruhe hoch (Grundsatz 10), nicht im Ladeereignis
-  if (!im) { im = new Image(); im.onload = () => { for (const f of NACHLADEN) f(src); }; im.src = new URL(src, BASE).href; bilder.set(src, im); }
+  // crossOrigin: in der lokalen Vorschau (Sandbox ohne eigene Herkunft) gilt jedes Bild als fremd; ohne CORS-Anfrage sperrt es das Canvas, die Textur lässt sich nicht hochladen und der Bildschirm
+  // bleibt unterwegs leer (das Foto stand dann nur im HTML am Halt; Erik, 11.11.2026: „immernoch verschwinden mockups“). Auf der veröffentlichten Seite (gleiche Herkunft) ändert das nichts.
+  if (!im) { im = new Image(); im.crossOrigin = "anonymous"; im.onload = () => { for (const f of NACHLADEN) f(src); }; im.src = new URL(src, BASE).href; bilder.set(src, im); }
   return im;
 }
 // Bild schon vor dem Bau einer Szene laden (neuewebsite-raum.js): löst auf, sobald es da ist oder nicht lädt. Die Textur eines Bildschirms zeigt das Bild dann schon beim ersten Zeichnen,

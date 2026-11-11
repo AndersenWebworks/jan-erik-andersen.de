@@ -764,13 +764,23 @@ body:has(#hint:not(.off)) .controls, body:has(#hint:not(.off)) .fortschritt.an {
 
 <!-- Testregler für den Direktmodus (nur in dieser Testdatei): verstellen window.FAHRT_DIREKT_WERTE, kern.js liest die Werte je Bild -->
 <div id="direkt-regler" style="position:fixed;left:12px;bottom:44px;z-index:9999;background:rgba(251,250,247,.94);border:1px solid #303033;padding:8px 10px;font:12px/1.5 system-ui,sans-serif;color:#303033">
+  <!-- Ausblenden (Erik, 11.11.2026): der Knopf klappt die Regler weg, übrig bleibt ein kleiner Knopf „Regler“ zum Wiederholen; auch mit der Taste R -->
+  <button id="dr-aus" type="button" style="float:right;margin:-4px -4px 2px 10px;font:inherit;color:inherit;background:none;border:1px solid #303033;padding:0 6px;cursor:pointer">Ausblenden</button>
   <label style="display:block">Tempo der Linie <b id="dr-takt-z"></b><br><input id="dr-takt" type="range" min="0.2" max="3" step="0.1" style="width:180px"></label>
   <label style="display:block">Tempo zwischen den Szenen <b id="dr-vmax-z"></b><br><input id="dr-vmax" type="range" min="0.2" max="3" step="0.1" style="width:180px"></label>
   <label style="display:block">Nachlauf <b id="dr-w-z"></b><br><input id="dr-w" type="range" min="2" max="20" step="1" style="width:180px"></label>
   <!-- Stand der Fahrt in Prozent der Seite (Erik, 11.11.2026: „jetzt häng ich hier“): ein Bild davon zeigt, ob Scrollstand, Ziel oder Fahrt stehen geblieben ist -->
   <div id="dr-stand" style="margin-top:4px;font-variant-numeric:tabular-nums;color:#6b6b70"></div>
 </div>
+<button id="dr-ein" type="button" hidden style="position:fixed;left:12px;bottom:44px;z-index:9999;font:12px/1.5 system-ui,sans-serif;color:#303033;background:rgba(251,250,247,.94);border:1px solid #303033;padding:0 6px;cursor:pointer;opacity:.55">Regler</button>
 <script>
+  {
+    const feld = document.getElementById("direkt-regler"), aus = document.getElementById("dr-aus"), ein = document.getElementById("dr-ein");
+    const zeig = an => { feld.style.display = an ? "" : "none"; ein.hidden = an; };
+    aus.addEventListener("click", () => { zeig(false); aus.blur(); });
+    ein.addEventListener("click", () => { zeig(true); ein.blur(); });
+    addEventListener("keydown", e => { if ((e.key === "r" || e.key === "R") && !e.ctrlKey && !e.metaKey && !e.altKey && !/^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || "")) zeig(feld.style.display === "none"); });
+  }
   for (const [id, k, einheit] of [["dr-takt", "takt", " (1 = wie die normale Seite)"], ["dr-vmax", "vmax", " Bildschirmhöhen/s"], ["dr-w", "w", " (klein = weich, groß = direkt)"]]) {
     const el = document.getElementById(id), z = document.getElementById(id + "-z"), W = window.FAHRT_DIREKT_WERTE;
     const zeig = () => { z.textContent = String(W[k]).replace(".", ",") + einheit; };

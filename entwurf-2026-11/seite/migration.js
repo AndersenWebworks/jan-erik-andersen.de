@@ -30,7 +30,7 @@ export const BZ = { satz: .12, alt: .30, mit: .62, neu: 1 };
 const BILD = new Map();
 function bild(src, cb) {
   let im = BILD.get(src);
-  if (!im) { im = new Image(); im.decoding = "async"; im._cbs = []; im.onload = () => { const l = im._cbs; im._cbs = []; for (const f of l) f(); }; im.src = new URL(src, import.meta.url).href; BILD.set(src, im); }
+  if (!im) { im = new Image(); im.crossOrigin = "anonymous"; im.decoding = "async"; im._cbs = [];          // crossOrigin: siehe bildschirm.js (Vorschau-Sandbox, sonst sperrt das Bild das Canvas) im.onload = () => { const l = im._cbs; im._cbs = []; for (const f of l) f(); }; im.src = new URL(src, import.meta.url).href; BILD.set(src, im); }
   if (im.complete && im.naturalWidth) cb(); else im._cbs.push(cb);
   return im;
 }
