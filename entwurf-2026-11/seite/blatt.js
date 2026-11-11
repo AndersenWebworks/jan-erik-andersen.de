@@ -168,7 +168,7 @@ export function blattModell(T) {
 // Linien haben keinen Polygonversatz) und läuft mit dem Papier in den Dunst aus. uA: Deckkraft (der Kern blendet sie am Startbild aus)
 export function blattLinienMaterial(THREE, farbe, far, strich) {
   return new THREE.ShaderMaterial({
-    uniforms: { uCol: { value: new THREE.Color(farbe) }, uFar: { value: far }, uA: { value: 0 }, uS: { value: strich } },
+    uniforms: { uCol: { value: new THREE.Color(farbe) }, uFar: far, uA: { value: 0 }, uS: { value: strich } },
     vertexShader: `attribute float aS; attribute float aT; varying float vS; varying float vT; varying float vDepth;
       void main() {
         vS = aS; vT = aT;

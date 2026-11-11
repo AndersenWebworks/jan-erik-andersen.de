@@ -389,7 +389,7 @@ export function seite(renderer, SEQ, opt = {}) {
   // Welt „schlicht“, und nur im Breitbild (die Falze in BLATT, stationen.js, sind für die Lage SCHLEIFE.d gerechnet; hochkant bleibt die Welt flach). Gesetzt steht jede Szene auf der Höhe ihres Felds
   // (placeScene), Linie und Punkt laufen zwischen den Szenen auf dem Papier über Rampen, Klappe und Treppe (riverPath), die Kamera der Flüge steigt mit (chasePose), der Boden entfällt (außerhalb des
   // Blatts nur Himmel). Geometrie und Höhenfunktion: blatt.js. `blatt` ist das Modell (null = flache Welt wie bisher). Alle Stellen: Suche nach BLATT_AN / blatt.
-  const BLATT_AN = SCHLEIFE_AN && WELT_SCHLICHT && (fq.get("blatt") === "an" || (typeof window !== "undefined" && window.FAHRT_BLATT === true));
+  const BLATT_AN = SCHLEIFE_AN && WELT_SCHLICHT && fq.get("blatt") !== "aus" && (fq.get("blatt") === "an" || (typeof window !== "undefined" && window.FAHRT_BLATT === true));
   let blatt = null, blattNetz = null;
   const FORCE = fq.get("w") && fq.get("h") ? { w: +fq.get("w"), h: +fq.get("h") } : null;
   // Breite ohne Scrollleiste (clientWidth): so breit ist das Canvas wirklich (#stage: fixed, 100 %). Mit innerWidth (samt Leiste, rund 15 px) war das 3D-Bild waagerecht um diese Breite gestaucht, das scharfe
@@ -3810,7 +3810,7 @@ export function seite(renderer, SEQ, opt = {}) {
   function bgLade(cfg) {
     if (cfg.mod || BG.laden.has(cfg) || !opt.lade) return;
     BG.laden.add(cfg);
-    opt.lade(cfg).then(() => { BG.laden.delete(cfg); bgKick(); wake(); }, e => { console.warn("Szene konnte nicht geladen werden:", cfg.name, e && e.message); setTimeout(() => { BG.laden.delete(cfg); bgKick(); }, 4000); });
+    opt.lade(cfg).then(() => { BG.laden.delete(cfg); bgKick(); wake(); }, e => { console.error("Szene konnte nicht geladen werden:", cfg.name, e && e.message); setTimeout(() => { BG.laden.delete(cfg); bgKick(); }, 4000); });
   }
   // #bau=sofort (Prüfwerkzeuge): alles dringend bauen, wie früher in einem Zug nach dem ersten Bild (in Häppchen von 12 ms)
   const BAU_SOFORT = fq.get("bau") === "sofort";
@@ -4012,7 +4012,7 @@ export function seite(renderer, SEQ, opt = {}) {
   const SETTLE_MS = 1000, PULSE_MIN_MS = 30, PULSE_RING_MS = 66;
   let perfSum = 0, perfN = 0, perfT = -1e9;
   function applyRatio() { const w = VW(), h = VH(); renderer.setPixelRatio(pixelRatio(w / h)); renderer.setSize(w, h, false); if (post) post.resize(w, h, renderer.getPixelRatio()); }
-  let frameErrors = 0, rafId = 0, inFrame = false, lastChange = performance.now(), lastDraw = -1e9;
+  let frameErrors = 0, frameErrText = "", rafId = 0, inFrame = false, lastChange = performance.now(), lastDraw = -1e9;
   const pulseHide = t => ((t / 1000) % PULSE_T) / PULSE_T >= .7;       // Ring unsichtbar, Punkt in Ruhe: nichts ändert sich
   const pulseBeat = t => ((t / 1000) % PULSE_T) / PULSE_T < .12;
   function frame(now) {
@@ -4034,6 +4034,7 @@ export function seite(renderer, SEQ, opt = {}) {
     try { frameStep(now); }
     catch (e) {
       console.error(e); frameErrors++; lastChange = now;
+      frameErrText = String(e && e.stack || e).slice(0, 600);
       if (first) { first = false; try { opt.onFirstFrame && opt.onFirstFrame(); } catch (e3) { /* nichts */ } setTimeout(() => { BG.ab = true; BG.since = performance.now(); bgKick(); }, 250); }
     }
     inFrame = false;
@@ -4101,7 +4102,7 @@ export function seite(renderer, SEQ, opt = {}) {
     cards: () => INST.map(I => { const c = cardCorners(I); return [Math.min(...c.map(v => v.x)), Math.max(...c.map(v => v.x)), Math.min(...c.map(v => v.z)), Math.max(...c.map(v => v.z))]; }),
     table: () => tableRect(),
     // Direktmodus (Anzeige unter den Testreglern in direkt.html): Scrollstand, Ziel, Fahrt, Grenze am Halt, Bildfehler
-    direkt: () => ({ scroll: clamp(scrollY / maxScroll(), 0, 1), ziel: target, fahrt: p, zaehlt: GR.on, grenze: GR.on ? GR.lim : null, fehler: frameErrors })
+    direkt: () => ({ scroll: clamp(scrollY / maxScroll(), 0, 1), ziel: target, fahrt: p, zaehlt: GR.on, grenze: GR.on ? GR.lim : null, fehler: frameErrors, fehlerText: frameErrText })
   };
   window.__seite = api;
   return api;
