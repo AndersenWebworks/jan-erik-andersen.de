@@ -3332,12 +3332,16 @@ export function seite(renderer, SEQ, opt = {}) {
   // DIREKT: Ziel des Fortschritts je Bild aus dem Scrollstand, mit der Grenze am nächsten Halt (siehe oben)
   function direktZiel(now) {
     const ms = maxScroll(), y = clamp(scrollY, 0, ms), dy = y - GR.y; GR.y = y;
+    // Angekommen (Erik, 11.11.2026: „jetzt häng ich hier“): Steht die Fahrt an der Grenze und kommt weiter Eingabe, endet die Bewegung sofort, der Überschuss bis hierher verfällt, und die Eingabe
+    // danach zählt als neue Bewegung bis zum nächsten Halt. Vorher endete eine Bewegung nur nach GR_RUHE ms Stillstand des Fensters: wer am Halt ohne Pause weiterscrollte (jede Raststufe des Mausrads
+    // läuft im Browser einige hundert ms weich nach), blieb in derselben Bewegung und kam nie weiter. Ohne frische Eingabe (Restschwung nach dem Loslassen) bleibt es beim Ende in der Ruhe.
+    if (GR.on && GR.lim !== null && GR.eff === GR.lim && Math.abs(p - GR.lim) <= 3 / ms && (GR.touch || now - GR.in < GR_EIN)) return direktAbschluss(ms);
     if (dy !== 0) {
       if (!GR.on) {
         if (!(GR.touch || now - GR.in < GR_EIN)) return y / ms;           // kein Mausrad, Wischen oder Taste davor: Scrollbalken, Pos1/Ende, Anker bleiben unbegrenzt
         GR.on = true; GR.eff = clamp((y - dy) / ms, 0, 1); GR.dir = 0;
       }
-      if (Math.sign(dy) !== GR.dir) { GR.dir = Math.sign(dy); GR.lim = direktNachbar(p, GR.dir, 3 / ms); }       // Beginn und Richtungswechsel: Grenze neu von der Fahrt aus
+      if (Math.sign(dy) !== GR.dir) { GR.dir = Math.sign(dy); GR.lim = null; GR.lim = direktNachbar(p, GR.dir, 3 / ms); }       // Beginn und Richtungswechsel: Grenze neu von der Fahrt aus (wirft die Suche, gilt keine Grenze statt der alten)
       GR.t = now;
       GR.eff = clamp(GR.eff + dy / ms, 0, 1);
       if (GR.lim !== null) GR.eff = GR.dir > 0 ? Math.min(GR.eff, GR.lim) : Math.max(GR.eff, GR.lim);
@@ -3936,7 +3940,9 @@ export function seite(renderer, SEQ, opt = {}) {
     // Anordnung und Karte (Prüfung): Bahn, Parzellen, Tisch, Kartenstellung, Segment der Karte
     layout: () => INST.map(I => ({ name: I.name, rot: Math.round(I.rot * 180 / PI), O: I.O.toArray(), fp: I.fp, cell: I.cell, content: I.content })),
     cards: () => INST.map(I => { const c = cardCorners(I); return [Math.min(...c.map(v => v.x)), Math.max(...c.map(v => v.x)), Math.min(...c.map(v => v.z)), Math.max(...c.map(v => v.z))]; }),
-    table: () => tableRect()
+    table: () => tableRect(),
+    // Direktmodus (Anzeige unter den Testreglern in direkt.html): Scrollstand, Ziel, Fahrt, Grenze am Halt, Bildfehler
+    direkt: () => ({ scroll: clamp(scrollY / maxScroll(), 0, 1), ziel: target, fahrt: p, zaehlt: GR.on, grenze: GR.on ? GR.lim : null, fehler: frameErrors })
   };
   window.__seite = api;
   return api;
