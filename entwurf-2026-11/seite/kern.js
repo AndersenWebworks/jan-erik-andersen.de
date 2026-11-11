@@ -380,7 +380,9 @@ export function seite(renderer, SEQ, opt = {}) {
   // Bodenspuren, nicht erzeugt) und in den Szenen die reinen Deko-Teile (über K.schlicht: schreibtisch.js Tasse, Stiftebecher, Pflanze, Lampe; gerwing.js Terrasse und Wandlampe). Alle Stellen: Suche nach WELT_SCHLICHT / K.schlicht.
   const WELT_SCHLICHT = fq.get("welt") === "schlicht" || (typeof window !== "undefined" && window.FAHRT_WELT_SCHLICHT === true);
   const FORCE = fq.get("w") && fq.get("h") ? { w: +fq.get("w"), h: +fq.get("h") } : null;
-  const VW = () => FORCE ? FORCE.w : innerWidth, VH = () => FORCE ? Math.min(FORCE.h, innerHeight) : innerHeight;
+  // Breite ohne Scrollleiste (clientWidth): so breit ist das Canvas wirklich (#stage: fixed, 100 %). Mit innerWidth (samt Leiste, rund 15 px) war das 3D-Bild waagerecht um diese Breite gestaucht, das scharfe
+  // HTML am Halt (raumtext.js, bildschirm.js) aber nicht: beim Einblenden lag der Text sichtbar doppelt (Erik, 11.11.2026: „als wenn der text zittert oder zweimal da liegt“).
+  const VW = () => FORCE ? FORCE.w : (document.documentElement.clientWidth || innerWidth), VH = () => FORCE ? Math.min(FORCE.h, innerHeight) : innerHeight;
   let aspect = VW() / VH(), narrow = aspect < 1;
   // Stufe der Nachbearbeitung und Gerätegüte stehen vor dem Szenenbau: schon die Eröffnung (raumtext.js) fragt über api.fx() danach (Direkteinstieg #s=…)
   const weakGpu = (() => { try { const gl = renderer.getContext(), e = gl.getExtension("WEBGL_debug_renderer_info"); return !!e && /swiftshader|llvmpipe|software|microsoft basic/i.test(String(gl.getParameter(e.UNMASKED_RENDERER_WEBGL))); } catch (e) { return false; } })();
@@ -3709,12 +3711,15 @@ export function seite(renderer, SEQ, opt = {}) {
   let ersterAufbau = START_FULL && !fq.get("sync0") && scrollY < innerHeight * .1;
   init();
   ersterAufbau = false;
-  addEventListener("resize", () => {
+  const beiGroesse = () => {
     const n = VW() / VH() < 1;
     if (n !== narrow) { const keep = target; init(); jumpTo(keep); } else resize();
     if (hold && !DIREKT) scrollTo(0, target * maxScroll());           // Direktmodus: die Scrollposition wird nicht festgehalten
     wake();
-  });
+  };
+  addEventListener("resize", beiGroesse);
+  // Die Scrollleiste erscheint erst, wenn die Seite ihre Länge hat, und löst kein resize aus: das Canvas wird dann schmaler, das Bild muss nachziehen (sonst wieder gestaucht, siehe VW)
+  if (!FORCE && typeof ResizeObserver !== "undefined") new ResizeObserver(() => { if (Math.abs(VW() / VH() - aspect) > 1e-6) beiGroesse(); }).observe(canvas);
   if (!applyHash()) { target = p = clamp(scrollY / maxScroll(), 0, 1); pVel = 0; }
   initPhase = false;
   // übrige Szenen im Hintergrund nacheinander bauen, erst nach dem ersten Bild (das Startbild steht vorher)
