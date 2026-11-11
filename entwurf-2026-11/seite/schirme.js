@@ -3,9 +3,15 @@
 // sich beim Ankommen die rote Netzlinie über die Karte (höchstens 1 s), danach stehen die Stationen als Links bereit (kein vorgeführter Zeiger). Alles folgt aus dem Szenenweg t und den Haltepunkten (K.szT, K.hz) sowie der
 // Lage des Punktes auf dem Weg (K.dotS): rückwärts scrollen spult rückwärts, nichts hängt an einer eigenen Uhr.
 // Inhalt und Darstellung (Textur und scharfes HTML darüber): bildschirm.js, posteingang.js, karte.js. Hier stehen nur Ablauf und Lage.
-import { bildschirm } from "./bildschirm.js";
+import { bildschirm, bildBereit } from "./bildschirm.js";
 import { posteingangLayout, posteingangZiele, POST } from "./posteingang.js";
-import { karteLayout, KART } from "./karte.js";
+import { karteLayout, websiteLayout, KART } from "./karte.js";
+import { WEBSITE } from "./inhalt/eroeffnung.js";
+
+// Testfassung (window.EROEFFNUNG_WEBSITE === true, nur direkt.html): der Monitor trägt statt der Karte die bisherige Website (karte.js websiteLayout, Adresse und Maße: WEBSITE in inhalt/eroeffnung.js).
+// Das Bildschirmfoto ihrer Startseite (Textur unterwegs) lädt vor dem Bau (Wartepunkt auf oberster Ebene wie in neuewebsite-raum.js, höchstens 4 s), damit die Textur es vom ersten Zeichnen an trägt.
+const WEB = typeof window !== "undefined" && window.EROEFFNUNG_WEBSITE === true;
+if (WEB) await Promise.race([Promise.all([WEBSITE.d.foto, WEBSITE.n.foto].map(bildBereit)), new Promise(r => setTimeout(r, 4000))]);
 
 const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const ss = x => { x = cl(x); return x * x * (3 - 2 * x); };
@@ -100,7 +106,8 @@ export function schirme(K, o) {
     return 0;
   };
   let MS = null;
-  if (o.mon) MS = bildschirm(K, { name: "karte", W: KS.W, H: KS.H, w: o.mon.w, h: o.mon.h, layout: z => karteLayout(z, fmt), zustand: kartZ, sicht: monSicht, aktiv: kartAktiv, klippen: false,
+  // Mit Schalter (WEB): Foto und Rahmen der Website statt Menü und Karte; bedienbar wie die Links der Karte nur am Halt (kartAktiv), der Rahmen selbst erst nach einem Klick (bildschirm.js Typ "w")
+  if (o.mon) MS = bildschirm(K, { name: "karte", W: KS.W, H: KS.H, w: o.mon.w, h: o.mon.h, layout: WEB ? z => websiteLayout(z, fmt) : z => karteLayout(z, fmt), zustand: WEB ? () => ({}) : kartZ, sicht: monSicht, aktiv: kartAktiv, klippen: false, vorab: WEB,
     aufsetzen: pr => K.onPanel(o.mon.nd, pr, o.mon.u, o.mon.v, -1, null, .02) });
   if (typeof window !== "undefined") window.__schirme = { TS, MS };                     // Prüfhilfe
   return { TS, MS };

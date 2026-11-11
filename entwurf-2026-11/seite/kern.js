@@ -221,7 +221,7 @@ export function seite(renderer, SEQ, opt = {}) {
   // Welt → Licht und (an, Texelgröße, Stärke, Bias), uShC: Schattenfarbe.
   const GROUND_C = new THREE.Color(PAL.ground), WHITE = new THREE.Color(PAL.hazeStart), hazeN = new THREE.Color(PAL.hazeNear), hazeF = new THREE.Color(PAL.hazeFar), hazeC = new THREE.Color(), hazeCF = new THREE.Color();
   const U = { haze: { value: new THREE.Vector3(1, 1, 1) }, hazeF: { value: new THREE.Vector3(1, 1, 1) }, sm: { value: null }, smm: { value: new THREE.Matrix4() },
-    smp: { value: new THREE.Vector4(0, 1 / 1024, PAL.shadowStrength, .03) }, shc: { value: new THREE.Vector3() } };
+    smp: { value: new THREE.Vector4(0, 1 / 1024, PAL.shadowStrength, .03) }, shc: { value: new THREE.Vector3() }, korn: { value: 0 } };
   { const c = new THREE.Color(PAL.shadow); U.shc.value.set(c.r, c.g, c.b); }
   const SHADOW_GLSL = `
     uniform vec3 uHaze; uniform vec3 uHazeF; uniform vec3 uShC; uniform sampler2D uSM; uniform mat4 uSMM; uniform vec4 uSMP;
@@ -242,18 +242,72 @@ export function seite(renderer, SEQ, opt = {}) {
       return s / 12.0 * smoothstep(0.0, .06, e) * smoothstep(.2, .6, n.y);
     }
     // Farbe im Schatten: das Papier mal Schattenfarbe, gemischt nach Schattenanteil und Stärke
-    vec3 shaded(vec3 c, float s) { return mix(c, c * uShC, s * uSMP.z); }`;
+    vec3 shaded(vec3 c, float s) { return mix(c, c * uShC, s * uSMP.z); }
+    // Papierkorn (nur Welt „schlicht“, uKorn > 0; sonst Faktor 1): feines Korn, liegende Fasern und eine wolkige Tönung auf waagerechten Flächen, als Faktor auf die Papierfarbe.
+    // Korn und Fasern blenden aus, bevor sie in der Ferne flimmern (fwidth); die wolkige Tönung bleibt
+    uniform float uKorn;
+    float pkH(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+    float pkN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(pkH(i), pkH(i + vec2(1.0, 0.0)), f.x), mix(pkH(i + vec2(0.0, 1.0)), pkH(i + vec2(1.0)), f.x), f.y); }
+    float papierKorn(vec2 g) {
+      if (uKorn <= 0.0) return 1.0;
+      float fk = max(fwidth(g.x), fwidth(g.y));
+      float fein = (pkN(g * 26.0) - .5) * (1.0 - smoothstep(.02, .09, fk));
+      float faser = (pkN(vec2(g.x * 4.0 + g.y * 1.3, g.y * 70.0)) - .5) * (1.0 - smoothstep(.008, .03, fk));
+      return 1.0 + uKorn * (fein * .9 + faser * .6 + (pkN(g * .11) - .5) * .5);
+    }`;
   // Papier-Shader der Szenen (falt.js) auf Dunstfarbe und Schatten umstellen: statt Weiß mischt die Ferne zu uHaze, Schatten dunkeln waagerechte Flächen ab
   function patchPaper(m) {
     if (!m || !m.isShaderMaterial || !m.fragmentShader || m.userData.hazed || m.fragmentShader.indexOf("mix(vec3(1.0), c, k)") < 0 || !m.uniforms || !m.uniforms.uFar) return;
-    m.fragmentShader = SHADOW_GLSL + m.fragmentShader.replace("vec3 c = vCol * sh * ao;", "vec3 c = vCol * sh * ao;\n    c = shaded(c, shadowAmt(vW, n));").replace("mix(vec3(1.0), c, k)", "mix(hazeAt(1.0 - k), c, k)");
-    m.uniforms.uHaze = U.haze; m.uniforms.uHazeF = U.hazeF; m.uniforms.uShC = U.shc; m.uniforms.uSM = U.sm; m.uniforms.uSMM = U.smm; m.uniforms.uSMP = U.smp;
+    m.fragmentShader = SHADOW_GLSL + m.fragmentShader.replace("vec3 c = vCol * sh * ao;", "vec3 c = vCol * sh * ao;\n    if (n.y > .6) c *= papierKorn(vW.xz);\n    c = shaded(c, shadowAmt(vW, n));").replace("mix(vec3(1.0), c, k)", "mix(hazeAt(1.0 - k), c, k)");
+    m.uniforms.uKorn = U.korn; m.uniforms.uHaze = U.haze; m.uniforms.uHazeF = U.hazeF; m.uniforms.uShC = U.shc; m.uniforms.uSM = U.sm; m.uniforms.uSMM = U.smm; m.uniforms.uSMP = U.smp;
     m.userData.hazed = true; m.needsUpdate = true;
   }
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(32, 1, .1, 300);
   const maxAniso = Math.min(4, renderer.capabilities.getMaxAnisotropy());          // 4 reicht für Schrift und Drucke bei schrägem Blick (16 kostet Bandbreite, kaum sichtbarer Gewinn)
   const INK = "#303033", RED = "#d40235", IMPRINT = "#e1e4e9";
+  // ---------- Welt „schlicht“, zweiter Teil (Erik, 11.11.2026, Test: Papierbögen und sanfter Himmel; nur mit WELT_SCHLICHT) ----------
+  // Statt der runden Inselscheibe liegt jede Szene auf einem rechteckigen Bogen aus dickem Papier (Kasten um den Inhalt, Höhe h, Rand um den Inhalt); der Boden liegt um h tiefer, die Kante bekommt eine
+  // Haarlinie und einen weichen Schatten (Fläche knapp über dem Boden, um `wurf` vom Licht weg versetzt, `weich` breit). Papierkorn: SHADOW_GLSL (papierKorn), Stärke `korn`.
+  // Himmel: Kugel um die Kamera, am Horizont die Dunstfarbe (nahtlos zum Boden), nach oben ein kühles helles Blau, dazu ein weicher Lichtfleck tief über dem Horizont in der Richtung des Lichts (PAL.light).
+  const BOGEN = { h: .16, rand: 1.5, korn: .07, kante: .22, wurf: .35, weich: 1.1, schatten: "#8ea2bc", deck: .3 };
+  const HIMMEL = { oben: "#b9d3ee", licht: "#fff6e6", dir: [-.62, .2, .69] };
+  const UBS = { value: 0 }, bogenLinie = new THREE.LineBasicMaterial({ color: INK, transparent: true, opacity: 0, depthWrite: false });
+  let himmel = null;
+  function bogenSchatten(w, d) {
+    const s = BOGEN.weich * 1.6;
+    const m = new THREE.ShaderMaterial({
+      uniforms: { uHalb: { value: new THREE.Vector2(w / 2, d / 2) }, uW: { value: BOGEN.weich }, uCol: { value: new THREE.Color(BOGEN.schatten) }, uFar: { value: FAR }, uA: UBS },
+      vertexShader: "varying vec2 vP; varying float vDepth; void main() { vP = position.xz; vec4 mv = modelViewMatrix * vec4(position, 1.0); vDepth = -mv.z; gl_Position = projectionMatrix * mv; }",
+      fragmentShader: `uniform vec2 uHalb; uniform float uW; uniform vec3 uCol; uniform vec2 uFar; uniform float uA; varying vec2 vP; varying float vDepth;
+        void main() {
+          vec2 q = abs(vP) - uHalb; float sd = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0), a = 1.0 - smoothstep(-.15 * uW, uW, sd);
+          gl_FragColor = vec4(uCol, a * a * uA * (1.0 - smoothstep(uFar.x, uFar.y, vDepth)));
+          #include <colorspace_fragment>
+        }`,
+      transparent: true, depthWrite: false
+    });
+    return new THREE.Mesh(new THREE.PlaneGeometry(w + 2 * s, d + 2 * s).rotateX(-Math.PI / 2), m);
+  }
+  function bauHimmel() {
+    const m = new THREE.ShaderMaterial({
+      uniforms: { uHazeF: U.hazeF, uOben: { value: new THREE.Color(HIMMEL.oben) }, uLicht: { value: new THREE.Color(HIMMEL.licht) }, uLD: { value: new THREE.Vector3(...HIMMEL.dir).normalize() }, uK: { value: 0 } },
+      vertexShader: "varying vec3 vD; void main() { vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+      fragmentShader: `uniform vec3 uHazeF; uniform vec3 uOben; uniform vec3 uLicht; uniform vec3 uLD; uniform float uK; varying vec3 vD;
+        void main() {
+          vec3 d = normalize(vD);
+          vec3 c = mix(uHazeF, uOben, uK * (1.0 - exp(-max(d.y, 0.0) * 3.2)));
+          float s = max(dot(d, uLD), 0.0);
+          c = mix(c, uLicht, uK * (.55 * pow(s, 10.0) + .25 * pow(s, 2.5)) * smoothstep(-.02, .12, d.y));
+          c += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - .5) / 255.0;      // feines Rauschen gegen Streifen im Verlauf
+          gl_FragColor = vec4(c, 1.0);
+          #include <colorspace_fragment>
+        }`,
+      side: THREE.DoubleSide, depthWrite: false, depthTest: false
+    });
+    // Würfel statt Kugel (das Bündel vendor/three.min.js führt keine Kugel): die Farbe hängt nur an der Blickrichtung, die Form sieht man nicht
+    const s = new THREE.Mesh(new THREE.BoxGeometry(1400, 1400, 1400), m); s.frustumCulled = false; s.renderOrder = -10; scene.add(s); return s;
+  }
 
   // ---------- Druck (Canvas-Textur auf der Fläche) ----------
   // Auflösung der Drucke: buildScale 1 = volle Pixeldichte, kleiner = Canvas von Anfang an klein gezeichnet (Zeichnen unter ctx.scale, die Maße
@@ -1634,7 +1688,17 @@ export function seite(renderer, SEQ, opt = {}) {
     const D = I.disc, pl = new THREE.Mesh(new THREE.CylinderGeometry(D.R, D.R, .03, 96), paperMaterial(PAL.plate));
     pl.position.set(D.cx, -.0192, D.cz);
     pl.add(new THREE.LineSegments(new THREE.EdgesGeometry(pl.geometry, 40), new THREE.LineBasicMaterial({ color: INK, transparent: true, opacity: .32, depthWrite: false })));
-    if (WELT_SCHLICHT) pl.visible = false;                                    // Erik, 11.11.2026: Kreise am Boden raus; die Scheibe bleibt im Modell (sheets, Messungen), nur unsichtbar (samt Haarkante)
+    if (WELT_SCHLICHT) {
+      pl.visible = false;                                                     // Erik, 11.11.2026: Kreise am Boden raus; die Scheibe bleibt im Modell (sheets, Messungen), nur unsichtbar (samt Haarkante)
+      // dafür der Papierbogen (BOGEN): Kasten um den Inhalt, Oberseite auf der Höhe der Scheibe, Haarlinie an den Kanten, weicher Schatten auf dem tiefer liegenden Boden
+      const w = x1 - x0 + 2 * BOGEN.rand, d = z1 - z0 + 2 * BOGEN.rand, mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
+      const bx = new THREE.Mesh(new THREE.BoxGeometry(w, BOGEN.h, d), paperMaterial(PAL.plate));
+      bx.position.set(mx, -.0042 - BOGEN.h / 2, mz);
+      bx.add(new THREE.LineSegments(new THREE.EdgesGeometry(bx.geometry), bogenLinie));
+      const sh = bogenSchatten(w, d), o = V(.67, 0, -.74).multiplyScalar(BOGEN.wurf).applyAxisAngle(UP, -I.rot);
+      sh.position.set(mx + o.x, -.04 - BOGEN.h + .006, mz + o.z);
+      group.add(bx, sh); frameOn(bx.material, I.O, null, I.rot); patchPaper(bx.material);
+    }
     group.add(pl); sheets.push(pl);
     frameOn(pl.material, I.O, null, I.rot); patchPaper(pl.material);
     return pl;
@@ -3058,6 +3122,7 @@ export function seite(renderer, SEQ, opt = {}) {
       // Höhenlinien (ins Papier geprägt, nur in der Übersicht): Textur über dem Gebiet der Karte, Liniendichte 1 in Rot
       vec2 cuv = (vW.xz - uContBox.xy) * uContBox.zw;
       if (uContA > 0.001 && cuv.x > 0.0 && cuv.x < 1.0 && cuv.y > 0.0 && cuv.y < 1.0) { float cl = texture2D(uCont, cuv).r; c = mix(c, uInk, cl * uContA); }
+      c *= papierKorn(vW.xz);
       c = shaded(c, shadowAmt(vW, vec3(0.0, 1.0, 0.0)));
       float k = 1.0 - smoothstep(uFar.x, uFar.y, vDepth);
       c = mix(hazeAt(1.0 - k), c, k);
@@ -3070,12 +3135,12 @@ export function seite(renderer, SEQ, opt = {}) {
     if (!table) {
       const mat = new THREE.ShaderMaterial({
         uniforms: { uPaper: { value: new THREE.Color(PAL.ground) }, uInk: { value: new THREE.Color(PAL.gridInk) }, uGW: { value: new THREE.Vector2(0, 0) }, uFar: { value: new THREE.Vector2(160, 1100) }, uC: { value: new THREE.Vector2() }, uH: { value: new THREE.Vector2(1, 1) }, uGO: { value: new THREE.Vector2() }, uFade: { value: new THREE.Vector2(4, 90) }, uCont: { value: null }, uContBox: { value: new THREE.Vector4(0, 0, 1, 1) }, uContA: { value: 0 },
-          uHaze: U.haze, uHazeF: U.hazeF, uShC: U.shc, uSM: U.sm, uSMM: U.smm, uSMP: U.smp },
+          uHaze: U.haze, uHazeF: U.hazeF, uShC: U.shc, uSM: U.sm, uSMM: U.smm, uSMP: U.smp, uKorn: U.korn },
         vertexShader: "varying vec3 vW; varying float vDepth; void main() { vec4 wp = modelMatrix * vec4(position, 1.0); vW = wp.xyz; vec4 mv = viewMatrix * wp; vDepth = -mv.z; gl_Position = projectionMatrix * mv; }",
         fragmentShader: SHADOW_GLSL + GROUND_FRAG, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 4
       });
       const ground = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-PI / 2), mat);
-      ground.frustumCulled = false; ground.renderOrder = -3; ground.position.y = -.04; ground.scale.set(6000, 1, 6000);
+      ground.frustumCulled = false; ground.renderOrder = -3; ground.position.y = WELT_SCHLICHT ? -.04 - BOGEN.h : -.04; ground.scale.set(6000, 1, 6000);        // Welt „schlicht“: der Boden liegt um die Dicke der Papierbögen tiefer
       scene.add(ground); table = { ground, mat };
     }
     const cx = (R.x0 + R.x1) / 2, cz = (R.z0 + R.z1) / 2, u = table.mat.uniforms;
@@ -3175,7 +3240,13 @@ export function seite(renderer, SEQ, opt = {}) {
       hazeC.copy(WHITE).lerp(hazeN, hk); hazeCF.copy(WHITE).lerp(hazeF, hk);
       U.haze.value.set(hazeC.r, hazeC.g, hazeC.b); U.hazeF.value.set(hazeCF.r, hazeCF.g, hazeCF.b); renderer.setClearColor(hazeCF, 1);
       // Startbild: auch der Boden ist weiß (breite Fenster zeigen sonst den blauen Boden neben dem Boden der Parzelle: im Startbild steht nur der Name)
-      if (table) { table.mat.uniforms.uPaper.value.copy(WHITE).lerp(GROUND_C, hk); table.mat.uniforms.uGW.value.set(0, 0); } }
+      if (table) { table.mat.uniforms.uPaper.value.copy(WHITE).lerp(GROUND_C, hk); table.mat.uniforms.uGW.value.set(0, 0); }
+      // Welt „schlicht“: Papierkorn, Kante und Schatten der Bögen und der Himmel sind am Startbild aus (alles weiß) und kommen mit den ersten Scrollschritten
+      if (WELT_SCHLICHT) {
+        U.korn.value = BOGEN.korn * hk; UBS.value = BOGEN.deck * hk; bogenLinie.opacity = BOGEN.kante * hk;
+        if (!himmel) himmel = bauHimmel();
+        himmel.position.copy(camera.position); himmel.material.uniforms.uK.value = hk;
+      } }
     const nearV = .1;
     if (camera.fov !== fov || camera.near !== nearV || camera.far !== 1500) { camera.fov = fov; camera.near = nearV; camera.far = 1500; camera.updateProjectionMatrix(); }
     // Kein Atem: die Kamera bewegt sich nur, wenn gescrollt wird (Erik: „sinnloses Kamerageeier“)

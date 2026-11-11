@@ -16,7 +16,7 @@
 // Die Stationen sind Links (Typ "a" in bildschirm.js): Trefferfläche hochkant 44 px hoch im Bild.
 // Zustand z = { lauf: 0 … 1 }: Fortschritt der roten Linie vom Start bis Kontakt; eine Station erscheint, wenn die Linie sie erreicht.
 import { breite, umbrechen } from "./bildschirm.js";
-import { KARTE as C, ALT } from "./inhalt/eroeffnung.js";
+import { KARTE as C, ALT, WEBSITE } from "./inhalt/eroeffnung.js";
 import { befund } from "./inhalt/befund.js";
 
 export const KART = { d: { W: 1000, H: 625 }, n: { W: 320, H: 370 } };
@@ -196,6 +196,16 @@ export function karteLayout(z, fmt = "d") {
   els.push(...kopfLinks);
   for (const s of g.st.slice(1)) els.push({ t: "a", x: s.hit.x, y: s.hit.y, w: s.hit.w, h: s.hit.h, href: "#s=" + s.ziel, scene: s.ziel, label: `${s.name}${s.zeile ? ", " + s.zeile : ""}, Station ${s.i} von ${C.stationen.length}` });
   return els;
+}
+
+// Testfassung statt der Karte (window.EROEFFNUNG_WEBSITE, schirme.js): die bisherige Website selbst. Unten das Bildschirmfoto ihrer Startseite (Textur unterwegs, im HTML darunter als Rückfall), darüber der Rahmen
+// (Typ „w“ in bildschirm.js: iframe in Seitengröße WEBSITE[fmt].bw × bh, auf die Fläche W × H skaliert; erst nach einem Klick bedienbar). Keine Texte, keine Stationen, keine Links der Karte.
+export function websiteLayout(z, fmt = "d") {
+  const { W, H } = KART[fmt], S = WEBSITE[fmt];
+  return [
+    { t: "i", x: 0, y: 0, w: W, h: H, src: S.foto },
+    { t: "w", x: 0, y: 0, w: W, h: H, src: WEBSITE.start, bw: S.bw, bh: S.bh, label: WEBSITE.titel }
+  ];
 }
 
 // Prüfhilfe (werkzeug/inhalt-pruefen.mjs): Beschriftungen innerhalb der Fläche, ohne Berührung untereinander, mit fremden Stationen, mit der Linie und mit dem Hinweis;

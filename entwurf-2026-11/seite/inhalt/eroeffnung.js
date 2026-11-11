@@ -83,6 +83,19 @@ export const ALT = {
   knopf: "Menü der bisherigen Website öffnen"
 };
 
+// Testfassung (window.EROEFFNUNG_WEBSITE === true, nur direkt.html): der Monitor trägt statt der Karte die bisherige Website selbst (schirme.js, karte.js websiteLayout, bildschirm.js Typ „w“).
+// Am Halt ein bedienbarer Rahmen (iframe) auf ihre Startseite, unterwegs ihr Bildschirmfoto als Textur (vor dem Bau geladen). Kein sichtbarer Text.
+//  - start: Adresse der Startseite relativ zu entwurf-2026-11/seite/ (aus ALT.basis; lokal wie auf GitHub Pages dieselbe Datei im Wurzelordner des Repos).
+//  - d/n: Größe der Seite im Rahmen in CSS-px; der Rahmen wird auf die Monitorfläche (KART in karte.js) herunterskaliert. Breitbild Desktop-Breite (Seitenverhältnis 1000 : 625 der Karte),
+//    hochkant Handy-Breite (der Monitor steht hochkant, 320 : 370; bei 1280 px Breite wäre die Schrift dort winzig). foto: Bildschirmfoto der Startseite in genau dieser Größe, 1,5- bzw. 2fach
+//    (Edge headless auf index.html im Wurzelordner, 11.11.2026: Breitbild 1280 × 800 bei Faktor 1,5, hochkant 390 × 451 bei Faktor 2).
+export const WEBSITE = {
+  start: ALT.basis + "index.html",
+  titel: "Bisherige Website jan-erik-andersen.de",
+  d: { bw: 1280, bh: 800, foto: "bilder/eroeffnung-startseite-d.jpg" },
+  n: { bw: 390, bh: 451, foto: "bilder/eroeffnung-startseite-n.jpg" }
+};
+
 // Prüfung dieser Szene (werkzeug/inhalt-pruefen.mjs eroeffnung, auch ohne Angabe): Posteingang und Karte, Breitbild und hochkant, jeder Zustand (alle drei Nachrichten mit Antwort, Karte ohne, halb und
 // ganz gezeichnete Linie): Textlängen, Berührungen, Trefferflächen (karte.js, posteingang.js) und Überlauf der Bildschirmfläche. Dynamische Importe, damit karte.js und posteingang.js diese Datei weiter
 // statisch laden können (kein Zyklus).

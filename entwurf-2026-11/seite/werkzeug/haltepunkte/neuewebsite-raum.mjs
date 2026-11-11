@@ -13,6 +13,10 @@
 import { masse, INSEL, BAU, FAHRT_BAU, EREIGNIS_SEK, FAHRT_SEK, FOV } from "../../neuewebsite-raum-masse.js";
 import { ASPEKT as RASPEKT } from "../rahmen.mjs";
 
+// Zwischenstellung der Eintrittsfahrt (Breitbild): Blick von links und etwas von oben quer über das ganze Plakat im Raum („Neue“ steht bei z ≈ -13, „Website“ bei z ≈ -.9, die kleinen Zeilen bis z ≈ 6,5):
+// von der Seite sieht man, dass die Zeilen weit hintereinander stehen und verschieden groß sind. Die Box fasst alle Teile, damit keine Schrift angeschnitten wird (der Kern blendet angeschnittenen Text aus,
+// kern.js textFactor; eine Fahrt dicht an den Lettern entlang ließ „Website“ deshalb mitten in der Fahrt verschwinden). x, u: Mitte der Fahrt; v: Tempo dort (1 = mittleres Tempo, kein Halt)
+const VIA_D = { rahmen: { box: [[-8.2, 0, -13], [8.4, 4.6, 6.5]], anteil: .62, az: -58, el: 13, maxBreite: .86, versatz: [0, 0] }, x: .5, u: .5, v: .9 };
 const r3 = v => +v.toFixed(3);
 const box = b => [b[0].map(r3), b[1].map(r3)];
 // Anordnung beim Lauf des Generators in die Konsole (alles in Szenenkoordinaten, Weg des Punktes in z 0). Plakat: je Teil Tiefe d vor der Kamera, Schrifthöhe e (Welteinheiten je em), linker Punkt der Grundlinie B;
@@ -43,7 +47,9 @@ function fmt(f) {
       { name: "ausgang", t: 580, punkt: "ende", b: BAU.ausgang, ereignis: 0, E: { schiene: {} }, motiv: null }
     ],
     fahrten: [
-      { sek: FAHRT_SEK[0], blick: .3, bogen: .6, aufbau: [.04, .9, FAHRT_BAU.wand] },                    // Eintritt: vom Fluss auf den Halt wand zu; „Neue Website“ steht dabei auf
+      // Eintritt: vom Fluss auf den Halt wand zu; „Neue Website“ steht dabei auf. Breitbild (Erik, 11.11.2026, Test): die Kamera kommt über die linke Seite (Zwischenstellung VIA_D: man sieht die Zeilen
+      // weit hintereinander im Raum stehen) und schwenkt dann nach vorn in die Plakatstellung, in der sich alles zum Plakat fügt. Hochkant bleibt der Bogen.
+      f === "d" ? { sek: FAHRT_SEK[0], blick: .3, via: VIA_D, aufbau: [.04, .6, FAHRT_BAU.wand] } : { sek: FAHRT_SEK[0], blick: .3, bogen: .6, aufbau: [.04, .9, FAHRT_BAU.wand] },
       { sek: FAHRT_SEK[1], blick: .2, aufbau: [.05, .9, BAU.wand + FAHRT_BAU.geraet] },                   // am Weg entlang zum Monitor; Gerüst, Monitor, Foto, Projektname bauen sich
       { sek: FAHRT_SEK[2], blick: .2, aufbau: [.05, .9, BAU.onkologie + FAHRT_BAU.geraet] },              // zum Laptop
       { sek: FAHRT_SEK[3], blick: .2, aufbau: [.05, .9, BAU.soundhealing + FAHRT_BAU.geraet] },           // zum Handy

@@ -20,6 +20,10 @@
 //   {t:"p", d, len, p, s, sw, o}            Linienzug (SVG-Pfad d in Entwurfskoordinaten, Länge len), bis zum Anteil p 0…1 gezeichnet, Enden rund
 //   {t:"a", x,y,w,h, href, scene, label, target, rel}    Link (nur im HTML, unsichtbare Trefferfläche; scene = data-scene für den Sprungweg des Kerns), Hover und Fokusrahmen per CSS;
 //                                           target (z. B. "_blank") und rel sind optional; bei target "_blank" ohne rel gilt "noopener"
+//   {t:"w", x,y,w,h, src, bw,bh, label}     Website (nur im HTML, die Textur zeichnet sie nicht; darunter liegt das Foto als Typ "i"): iframe der Seite src (relativ zum Seitenordner) in Seitengröße bw × bh, auf w × h skaliert.
+//                                           Zunächst nicht bedienbar (iframe ohne Zeigerereignisse, Zeigerhand über der Fläche: die Seite scrollt natives Rad und Touch weiter); ein Klick oder Fokus schaltet ihn
+//                                           bedienbar; Zeiger außerhalb der Fläche, Tippen daneben oder Ende von cfg.aktiv() schalten ihn wieder ab (Fokus geht zurück an die Seite). cfg.vorab = true baut das HTML
+//                                           schon vor dem ersten Einblenden (Seite lädt dann vorher, nicht mitten in der Fahrt). Blockiert die Vorschau den Rahmen (CSP frame-src), bleibt das Foto stehen.
 
 const FAM = { grotesk: '"Schibsted Grotesk", sans-serif', inter: '"Inter", system-ui, sans-serif', mono: '"JetBrains Mono", ui-monospace, monospace', serif: '"Newsreader N4", "Newsreader", Georgia, serif' };
 const font = (z, wt, ff) => `${wt} ${z}px ${FAM[ff] || FAM.inter}`;
@@ -81,6 +85,8 @@ export function bildBereit(src) {
 }
 // Newsreader (Überschrift der Karte) lädt erst bei Gebrauch: nach dem Laden alle Bildschirme neu zeichnen
 try { document.fonts.load('400 40px "Newsreader N4"', "Übersicht").then(() => { bildStand++; for (const f of NACHLADEN) f(); }); } catch (e) { /* ohne Schriftenschnittstelle */ }          // Schrift: ohne Bild, alle Bildschirme neu zeichnen
+// Vorschau-Sandbox (CSP frame-src 'none') und fremde Richtlinien blockieren Rahmen (Typ "w"): dann den Rahmen ausblenden, das Foto darunter bleibt stehen (statt der grauen Fehlerseite)
+try { document.addEventListener("securitypolicyviolation", e => { if (/^(frame|child)-src/.test(e.effectiveDirective)) for (const f of document.querySelectorAll("#bildschirme .bs-w iframe")) f.style.display = "none"; }); } catch (e) { /* ohne Ereignis */ }
 const vorladen = (l, set) => { for (const e of l) { if (e.t === "i") { bild(e.src); if (set) set.add(e.src); } else if (e.t === "g") vorladen(e.kids, set); } };
 
 // ---------- Canvas ----------
@@ -120,10 +126,30 @@ function malen(x, list) {
 // ---------- HTML ----------
 // Stilwert nur schreiben, wenn er sich geändert hat
 function st(n, k, v, u) { const c = n._c || (n._c = {}); if (c[k] !== v) { c[k] = v; n.style[k] = u ? v + u : v; } }
+// Website (Typ "w"): Fläche mit Zeigerhand, darin der iframe; n._an(true/false) schaltet ihn bedienbar bzw. wieder ab
+function website(n) {
+  n.className = "bs-w"; n.style.pointerEvents = "auto"; n.style.cursor = "pointer";
+  const f = document.createElement("iframe");
+  Object.assign(f.style, { position: "absolute", left: "0", top: "0", border: "0", background: "#fff", transformOrigin: "0 0", pointerEvents: "none" });
+  n.appendChild(f);
+  const an = b => {
+    if (!!n._bed === b) return;
+    n._bed = b; f.style.pointerEvents = b ? "auto" : "none"; n.style.cursor = b ? "auto" : "pointer";
+    if (!b && document.activeElement === f) { try { f.blur(); f.contentWindow.blur(); } catch (e) { /* fremder Rahmen */ } }          // Tasten scrollen danach wieder die Seite
+  };
+  n._an = an;
+  n.addEventListener("click", () => an(true));
+  n.addEventListener("focusin", () => an(true));
+  // Aus dem Rahmen heraus meldet er nichts: Zeiger oder Finger außerhalb der Fläche (Ereignisse der Seite) oder Zeiger aus dem Fenster schalten ab
+  const draussen = e => { if (n._bed && n.isConnected && !n.contains(e.target)) an(false); };
+  document.addEventListener("pointermove", draussen, { passive: true }); document.addEventListener("pointerdown", draussen, { passive: true });
+  document.documentElement.addEventListener("mouseleave", () => an(false));
+}
 function bauen(t) {
   let n = document.createElement("div"); n._t = t; n.style.position = "absolute"; n.style.margin = "0";
   if (t === "x") { n.style.whiteSpace = "nowrap"; n.appendChild(document.createTextNode("")); }
   else if (t === "g") { n.style.overflow = "hidden"; const i = document.createElement("div"); i.style.position = "absolute"; n.appendChild(i); }
+  else if (t === "w") website(n);
   else if (t === "r" || t === "i") n.style.boxSizing = "border-box";
   else if (t === "k") n.style.borderRadius = "50%";
   else if (t === "a") { n = document.createElement("a"); n._t = t; n.className = "bs-a"; n.style.position = "absolute"; n.style.margin = "0"; n.style.pointerEvents = "auto"; n.style.boxSizing = "border-box"; }
@@ -134,7 +160,7 @@ function bauen(t) {
     n.innerHTML = `<svg width="1" height="1" style="position:absolute;left:0;top:0;overflow:visible"><circle cx="0" cy="0" r="0" fill="none" stroke="${ROT}" stroke-width="2"/><path d="${CUR}" fill="${ROT}" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
     n._ring = n.querySelector("circle");
   }
-  if (t !== "a") n.setAttribute("aria-hidden", "true");          // nur die Links zählen für Hilfstechnik
+  if (t !== "a" && t !== "w") n.setAttribute("aria-hidden", "true");          // nur die Links (und die Website) zählen für Hilfstechnik
   return n;
 }
 function fuellen(n, e) {
@@ -148,6 +174,13 @@ function fuellen(n, e) {
     if (n._c.target !== e.target) { n._c.target = e.target; if (e.target) n.setAttribute("target", e.target); else n.removeAttribute("target"); }
     const rel = e.rel !== undefined ? e.rel : e.target === "_blank" ? "noopener" : undefined;
     if (n._c.rel !== rel) { n._c.rel = rel; if (rel) n.setAttribute("rel", rel); else n.removeAttribute("rel"); }
+    return;
+  }
+  if (t === "w") {
+    st(n, "left", e.x, "px"); st(n, "top", e.y, "px"); st(n, "width", e.w, "px"); st(n, "height", e.h, "px");
+    const f = n.firstChild; st(f, "width", e.bw, "px"); st(f, "height", e.bh, "px"); st(f, "transform", `scale(${e.w / e.bw})`);
+    if (n._c.label !== e.label) { n._c.label = e.label; f.title = e.label || ""; }
+    if (n._c.src !== e.src) { n._c.src = e.src; f.src = new URL(e.src, BASE).href; }          // nur einmal setzen: Navigation im Rahmen bleibt stehen
     return;
   }
   if (t === "p") {
@@ -268,11 +301,12 @@ export function bildschirm(K, cfg) {
   K.post(sichtbar => {
     if (matKF !== KF || bsKey !== Math.round(bs())) { bsKey = Math.round(bs()); KF = faktor(.7, 2); kfSetzen(); }
     const jetzt = performance.now(), dt = Math.min(.25, (jetzt - t0) / 1000); t0 = jetzt;
+    if (cfg.vorab && !inhaltKey) { inhaltKey = "vorab"; abgleich(inhalt, cfg.layout(cfg.zustand())); }          // Website: HTML und Rahmen gleich bauen, die Seite lädt vor der ersten Fahrt dorthin
     if (sichtbar === false) { st(el, "display", "none"); return; }                 // Szene gerade nicht sichtbar: kein DOM-Update
     const ziel = Math.max(0, Math.min(1, cfg.sicht())), d = 4 * dt;                 // höchstens 1 je 0,25 s
     op += Math.max(-d, Math.min(d, ziel - op));
     const akt = !!cfg.aktiv && cfg.aktiv() && op > .5;
-    if (el._akt !== akt) { el._akt = akt; el.inert = !akt; el.setAttribute("aria-hidden", akt ? "false" : "true"); }
+    if (el._akt !== akt) { el._akt = akt; el.inert = !akt; el.setAttribute("aria-hidden", akt ? "false" : "true"); if (!akt) for (const n of el.querySelectorAll(".bs-w")) n._an(false); }          // Website: Ende des Halts schaltet den Rahmen wieder ab
     // Textur nachziehen: sichtbar (Deckkraft < 1) sofort; unter dem HTML erst, wenn der Zustand 50 ms steht (Ende des Ereignisses am Haltepunkt), und dann gleich hochladen (initTexture):
     // so liegt die passende Textur schon bereit, wenn das HTML bei der Abfahrt ausblendet, und das Hochladen fällt nicht in die Fahrt (sonst ein Bild mit 33 ms)
     const sk = schluessel(); if (sk !== letzterKey) { letzterKey = sk; keySeit = jetzt; }
