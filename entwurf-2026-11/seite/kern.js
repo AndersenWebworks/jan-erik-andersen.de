@@ -384,7 +384,8 @@ export function seite(renderer, SEQ, opt = {}) {
   const WELT_SCHLICHT = fq.get("welt") === "schlicht" || (typeof window !== "undefined" && window.FAHRT_WELT_SCHLICHT === true);
   // Erik, 11.11.2026: Szenen als unregelmäßige, räumlich geschlossene Schleife statt in zwei Reihen (Test). Schalter: #lage=schleife in der Adresse oder window.FAHRT_SCHLEIFE = true (direkt.html).
   // Gesetzt rechnet layoutOf() jeden Übergang aus der Tabelle SCHLEIFE (stationen.js: Drehung, Radius, gerade Stücke); ohne Schalter bleibt die Lage der Inseln (U-Form) unverändert. Stelle: Suche nach SCHLEIFE_AN.
-  const SCHLEIFE_AN = fq.get("lage") === "schleife" || (typeof window !== "undefined" && window.FAHRT_SCHLEIFE === true);
+  // #lage=reihe schaltet die Schleife auch in direkt.html aus (12.11.2026: Szenenbau mit geänderter Inselgröße, bevor die Schleife neu gerechnet ist; das Blatt entfällt damit ebenfalls).
+  const SCHLEIFE_AN = fq.get("lage") !== "reihe" && (fq.get("lage") === "schleife" || (typeof window !== "undefined" && window.FAHRT_SCHLEIFE === true));
   // Erik, 11.11.2026: die Welt als ein großes gefaltetes Blatt Papier (Test). Schalter: #blatt=an in der Adresse oder window.FAHRT_BLATT = true (direkt.html); wirkt nur zusammen mit der Schleife und der
   // Welt „schlicht“, und nur im Breitbild (die Falze in BLATT, stationen.js, sind für die Lage SCHLEIFE.d gerechnet; hochkant bleibt die Welt flach). Gesetzt steht jede Szene auf der Höhe ihres Felds
   // (placeScene), Linie und Punkt laufen zwischen den Szenen auf dem Papier über Rampen, Klappe und Treppe (riverPath), die Kamera der Flüge steigt mit (chasePose), der Boden entfällt (außerhalb des

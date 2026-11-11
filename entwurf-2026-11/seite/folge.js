@@ -17,6 +17,10 @@ import KAM_NEUEWEBSITE from "./kamera/neuewebsite.js";
 import { RAUM_AN } from "./neuewebsite-raum-schalter.js";
 // szene:neuewebsite Ende
 
+// Raumfassungen der übrigen acht Szenen (raum-schalter.js, 12.11.2026): window.RAUM_SZENEN in direkt.html oder #<szene>=raum; #<szene>=alt schaltet aus. Lader und Haltepunkte wählen dann <szene>-raum.js
+// und haltepunkte/<szene>-raum.js (siehe LADER und HALT_RAUM).
+import { raumAn, RAUM_SZENEN } from "./raum-schalter.js";
+
 // Kamera-Umbau 23.10.2026 (kern.js: Lage der Inseln, Szenenlauf, Zeitplan, Kameraspur). Je Szene:
 // - len: Scrollweg der Szene in vh (d: Breitbild, n: hochkant), fest, damit #p schon vor dem Bau aller Szenen gilt. So gewählt, dass der Punkt in der Szene fast genau
 //   mit DOT_V läuft (kern.js meldet in der Konsole, wenn das Tempo mehr als 12 % abweicht, mit der passenden Länge). Flüge (Fluss) rechnet kern.js aus ihrer Länge.
@@ -99,35 +103,35 @@ const LADER = {
   // szene:neuewebsite Ende
 
   // szene:migration Anfang
-  migration: () => import("./migration.js").then(m => m.default),
+  migration: () => (raumAn("migration") ? import("./migration-raum.js") : import("./migration.js")).then(m => m.default),
   // szene:migration Ende
 
   // szene:shops Anfang
-  shops: () => import("./gerwing.js").then(m => m.default),
+  shops: () => (raumAn("shops") ? import("./shops-raum.js") : import("./gerwing.js")).then(m => m.default),
   // szene:shops Ende
 
   // szene:schnittstellen Anfang
-  schnittstellen: () => import("./schnittstellen.js").then(m => m.default),
+  schnittstellen: () => (raumAn("schnittstellen") ? import("./schnittstellen-raum.js") : import("./schnittstellen.js")).then(m => m.default),
   // szene:schnittstellen Ende
 
   // szene:gestaltung Anfang
-  gestaltung: () => import("./staffelei.js").then(m => m.default),
+  gestaltung: () => (raumAn("gestaltung") ? import("./gestaltung-raum.js") : import("./staffelei.js")).then(m => m.default),
   // szene:gestaltung Ende
 
   // szene:betreuung Anfang
-  betreuung: () => import("./betreuung.js").then(m => m.default),
+  betreuung: () => (raumAn("betreuung") ? import("./betreuung-raum.js") : import("./betreuung.js")).then(m => m.default),
   // szene:betreuung Ende
 
   // szene:werdegang Anfang
-  werdegang: () => import("./werdegang.js").then(m => m.default),
+  werdegang: () => (raumAn("werdegang") ? import("./werdegang-raum.js") : import("./werdegang.js")).then(m => m.default),
   // szene:werdegang Ende
 
   // szene:zusammenarbeit Anfang
-  zusammenarbeit: () => import("./zusammenarbeit.js").then(m => m.default),
+  zusammenarbeit: () => (raumAn("zusammenarbeit") ? import("./zusammenarbeit-raum.js") : import("./zusammenarbeit.js")).then(m => m.default),
   // szene:zusammenarbeit Ende
 
   // szene:kontakt Anfang
-  kontakt: () => import("./kontakt.js").then(m => m.default),
+  kontakt: () => (raumAn("kontakt") ? import("./kontakt-raum.js") : import("./kontakt.js")).then(m => m.default),
   // szene:kontakt Ende
 };
 const KAMLADER = {
@@ -172,6 +176,9 @@ const KAMLADER = {
 // Haltepunkte der Testfassung statt des Registers (haltepunkte/register.js), nur bei gesetztem Schalter; ERZEUGT mit --rezept werkzeug/haltepunkte/neuewebsite-raum.mjs --aus haltepunkte/neuewebsite-raum.js
 const HALT_RAUM = RAUM_AN ? { neuewebsite: () => import("./haltepunkte/neuewebsite-raum.js").then(m => m.default) } : {};
 // szene:neuewebsite Ende
+
+// Haltepunkte der Raumfassungen (raum-schalter.js): haltepunkte/<szene>-raum.js, ERZEUGT mit node werkzeug/haltepunkte-bauen.mjs <szene> --rezept werkzeug/haltepunkte/<szene>-raum.mjs --aus haltepunkte/<szene>-raum.js --ohne-register
+for (const n of RAUM_SZENEN) if (raumAn(n)) HALT_RAUM[n] = () => import(`./haltepunkte/${n}-raum.js`).then(m => m.default);
 
 // szene:shops Anfang
 // Die Szene Shops lädt keine Bilder mehr vorab: Laptop und Handy zeigen bilder/shops-laptop.jpg und bilder/shops-handy.jpg über bildschirm.js (bilder/bilder.js bleibt als Bestand liegen)

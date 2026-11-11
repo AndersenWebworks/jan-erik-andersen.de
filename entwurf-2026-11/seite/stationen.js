@@ -1,6 +1,7 @@
 import { ROUTEN } from "./kamera/routen.js";
 import { RAUM_AN } from "./neuewebsite-raum-schalter.js";
 import { INSEL as RAUM_INSEL } from "./neuewebsite-raum-masse.js";
+import { RAUM_INSELN } from "./raum-schalter.js";
 // Stationstabelle der Seite (Kamera-Umbau 23.10.2026): alle Zahlen, die Bahn, Inseln, Punkt und Kamera bestimmen, an einer Stelle.
 // Eine Station verschieben = eine Zahl hier ändern. kern.js baut daraus die eine Bahn (Szenenläufe und Fluss), die Lage der Inseln (Karte) und die Spur des Kamera-Rigs.
 //
@@ -215,5 +216,8 @@ const SZENEN = {
   kontakt: { len: { d: 360, n: 360 }, R: 9.5, door: { d: [-3.6, 4.4], n: [-2.0, 2.8] } },
   // szene:kontakt Ende
 };
+
+// Raumfassungen der übrigen Szenen (raum-schalter.js, 12.11.2026): ist die Fassung einer Szene eingeschaltet, gelten Radius, Türen, Mitte und (falls angegeben) Länge aus ihrer Datei <szene>-raum-masse.js (INSEL).
+for (const [n, I] of Object.entries(RAUM_INSELN)) if (I && SZENEN[n]) SZENEN[n] = { ...SZENEN[n], R: I.R, door: { d: I.d.door, n: I.n.door }, ctr: { d: I.d.ctr, n: I.n.ctr }, ...(I.len ? { len: I.len } : {}) };
 
 export const STATIONEN = { ...BESTAND, ...SZENEN };
