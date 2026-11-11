@@ -315,6 +315,11 @@ export function seite(renderer, SEQ, opt = {}) {
   const fq = hashQ();
   let post = null, fxFailed = false;                              // Nachbearbeitung (makePost), siehe drawScene()
   const START_FULL = !fq.get("p") && !fq.get("s");                 // Szene 1 in voller Auflösung bauen, nur wenn die Seite vorn beginnt
+  // DIREKTMODUS (Test, 11.11.2026, Erik: Scrollgefühl wie probe-fahrt/fahrt.js). Schalter: #fahrt=direkt in der Adresse oder window.FAHRT_DIREKT = true (direkt.html).
+  // Der Scrollstand ist der Fortschritt p, ohne Feder, Tempodeckel, Magnet, Haltepunkt-Uhr und Eingabe-Angleichung (natives Scrollen); nur die Kamera folgt mit kleiner Dämpfung
+  // (DIR.pKam, Rate 5/s wie uKam im Probestück) und fährt auf der Schiene (wie #magnet=aus). Alle Stellen: Suche nach DIREKT / DIR. Entfernen: diese Zeilen und die mit DIREKT / DIR.
+  const DIREKT = fq.get("fahrt") === "direkt" || (typeof window !== "undefined" && window.FAHRT_DIREKT === true);
+  const DIR = { pKam: null, st: null };                            // pKam: gedämpfter Fortschritt der Kamera (null = beim nächsten Bild auf p setzen); st: dessen Zustand, nur während applyState
   const FORCE = fq.get("w") && fq.get("h") ? { w: +fq.get("w"), h: +fq.get("h") } : null;
   const VW = () => FORCE ? FORCE.w : innerWidth, VH = () => FORCE ? Math.min(FORCE.h, innerHeight) : innerHeight;
   let aspect = VW() / VH(), narrow = aspect < 1;
@@ -2297,7 +2302,8 @@ export function seite(renderer, SEQ, opt = {}) {
   let FREE = null;                                                    // Prüfhilfe: feste Kamera (Szenenkoordinaten) zum Entwerfen der Stützstellen
   function poseOf(st, cam, tgt) {
     if (MAG.use && !FREE) { cam.copy(MAG.cam); tgt.copy(MAG.tgt); return FOVC(); }        // Haltepunkte (Folgekamera), siehe unten
-    const v = st.sg.v0 + clamp(st.q, 0, 1) * (st.sg.v1 - st.sg.v0);
+    const sk = DIR.st || st;                                       // Direktmodus: Kamera auf dem gedämpften Fortschritt, sonst wie bisher (sk === st)
+    const v = sk.sg.v0 + clamp(sk.q, 0, 1) * (sk.sg.v1 - sk.sg.v0);
     trackAt(v, cam, tgt);
     if (FREE) { cam.copy(FREE.cam); tgt.copy(FREE.tgt); }
     return FOVC();
@@ -2313,7 +2319,7 @@ export function seite(renderer, SEQ, opt = {}) {
   // wenn der Scrollweg zurückgeht. Kein Scroll-Lock. #magnet=aus: bisheriges Verhalten (Schiene).
   // Folgekamera: Stellung je Bild aus dem Punkt (Haltepunkt: feste Stellung, in der Fahrt Mischung aus beiden Stellungen und, wo `folgen` gesetzt ist, aus Punkt + Versatz mit Vorlauf in
   // Laufrichtung), dann zeitbasiert gedämpft (kritisch gedämpfte Feder, bildratenunabhängig). Nach dem letzten Haltepunkt übernimmt die Schiene; der Filter gleitet dorthin.
-  const MAG_AUS = fq.get("magnet") === "aus";
+  const MAG_AUS = DIREKT || fq.get("magnet") === "aus";                  // Direktmodus: Magnet und Haltepunkt-Uhr aus (Schiene)
   // Je Szene mit Haltepunkten gibt es einen eigenen Satz (I.mh, haltSetup: H mit Fenstern, Stellungen und Spuren); MAG ist die Uhr der Szene, die gerade führt (MAG.I, MAG.H).
   const MAG = { H: null, I: null, active: false, c: 0, rate: 0, rv: 0, dir: 1, prevTarget: -1, use: false, snap: true, moving: false, f: null, cam: V(), tgt: V(), st: null, dPrev: V(), dVel: V(), dPrevOk: false, goal: 0 };
   const MAG_SMOOTH = .2;                                                 // s: Zeit der Feder (Ort und Blickpunkt); vorher .5 (90 % des Weges nach 1,1 s, jetzt nach rund .6 s)
@@ -3096,8 +3102,10 @@ export function seite(renderer, SEQ, opt = {}) {
   }
   function applyState(st, now, opts = {}) {
     // sichtbar: aktuelle Szene und ihre Nachbarn (im Übergang beide Szenen und die davor)
+    const sk = DIR.st || st;                                           // Direktmodus: Zustand der (nachziehenden) Kamera für Sichtbarkeit und Dunst, sonst sk === st
     const want = new Set(st.kind === "b" ? [st.i - 1, st.i, st.i + 1] : [st.i - 2, st.i - 1, st.i, st.i + 1]);
     if (heimSicht(st)) want.add(0);
+    if (sk !== st) for (let k = Math.min(st.i, sk.i) - 2; k <= Math.max(st.i, sk.i) + 1; k++) want.add(k);        // Direktmodus: auch die Szenen, durch die die Kamera noch fährt
     // Sprungflug: alle Szenen zwischen Start und Ziel bleiben sichtbar und klar (kein weißes Zwischenbild)
     const sprH = TR && TR.kind === "sprung" ? Math.sin(PI * (TR.e || 0)) : 0;
     if (TR && TR.kind === "sprung") for (let k = Math.min(TR.i0, TR.i1) - 1; k <= Math.max(TR.i0, TR.i1) + 1; k++) want.add(k);
@@ -3114,12 +3122,13 @@ export function seite(renderer, SEQ, opt = {}) {
       const full = new Set();
       if (st.kind === "t") { full.add(st.i - 1); full.add(st.i); } else { full.add(st.i); if (st.kind === "b" && st.q > .6) full.add(st.i + 1); }
       if (heimSicht(st)) full.add(0);
+      if (sk !== st) { full.add(sk.i); if (sk.kind === "t") full.add(sk.i - 1); }          // Direktmodus: auch die Szene der Kamera voll
       { const nx = INST[st.i + 1]; if (nx && nx.warmFull && st.kind === "b") full.add(nx.idx); }        // im Hintergrund schon voll vorbereitet (warmVollG): bleibt voll, statt sofort wieder verkleinert zu werden
       try { lodStep(full, st.i); } catch (e) { console.error("Texturstufe:", e); }
     }
     // Dunst: die Szene, in der die Kamera ist, sieht weit (FAR); Nachbarszenen werden ab FOREIGN ausgeblendet und tauchen beim Näherkommen auf
     const wOf = I => sprH > 0 ? Math.max(sprH, wOf0(I)) : wOf0(I);
-    const wOf0 = I => st.kind === "t" ? (I.idx === st.i ? sm(st.q) : I.idx === st.i - 1 ? 1 - sm(st.q) : 0) : I.idx === st.i ? 1 : 0;
+    const wOf0 = I => sk.kind === "t" ? (I.idx === sk.i ? sm(sk.q) : I.idx === sk.i - 1 ? 1 - sm(sk.q) : 0) : I.idx === sk.i ? 1 : 0;       // sk statt st: Dunst folgt der Kamera (ohne Direktmodus identisch)
     // Zeit der Lettern: läuft ab dem Eintreffen der Szene (Fahrt in die Szene beginnt)
     const time = now / 1000, dtS = Math.min(.05, Math.max(0, (now - lastApply) / 1000)); lastApply = now;
     for (const I of INST) if (I.built && I.tStart === undefined && (I.idx < st.i || (I.idx === st.i))) I.tStart = now;
@@ -3263,6 +3272,7 @@ export function seite(renderer, SEQ, opt = {}) {
     // Sprung: frühere Szenen stehen schon fertig da (Lettern nach der Zeit eingeschlossen), die aktuelle auch, wenn p > 0
     for (const I of INST) if (I.built && (I.idx < st.i || (I.idx === st.i && pp > 0))) I.tStart = -1e9;
     target = p = pp; pVel = 0; hold = true; inPos = null; fling = 0; GST.queue = 0;
+    DIR.pKam = null;                                                   // Direktmodus: Kamera springt mit (kein Flug über die ganze Seite)
     magnetJump();
     scrollTo(0, pp * maxScroll()); wake();
   }
@@ -3299,7 +3309,7 @@ export function seite(renderer, SEQ, opt = {}) {
   // - je Bild höchstens IN.frame Bildschirmhöhen, und das Ziel läuft der gezeigten Fahrt höchstens IN.lead Bildschirmhöhen voraus (der Rest der Geste verfällt):
   //   so endet die Fahrt kurz nach der Geste, statt sekundenlang mit VMAX nachzulaufen; schnelles Dauerscrollen fährt mit VMAX
   // Zum Ausprobieren: ?in_lead=1.2&in_notch=.12 … in der Adresse, ?in=aus schaltet die Angleichung ab.
-  const IN = (() => { const o = { notch: .12, lead: 1.2, frame: .25, fling: 2.4, flingT: .32, touch: 1, release: 90 }, q = new URLSearchParams(location.search); for (const k of Object.keys(o)) { const v = parseFloat(q.get("in_" + k)); if (isFinite(v) && v >= 0) o[k] = v; } o.aus = q.get("in") === "aus"; return o; })();
+  const IN = (() => { const o = { notch: .12, lead: 1.2, frame: .25, fling: 2.4, flingT: .32, touch: 1, release: 90 }, q = new URLSearchParams(location.search); for (const k of Object.keys(o)) { const v = parseFloat(q.get("in_" + k)); if (isFinite(v) && v >= 0) o[k] = v; } o.aus = q.get("in") === "aus" || DIREKT; return o; })();       // Direktmodus: natives Scrollen, keine Angleichung
   let inPos = null, inBudget = 0, inBudgetT = -1e9, fling = 0;
   function pushInput(dy) {
     hold = false; navFahrt = false; pendingJump = null;
@@ -3525,7 +3535,7 @@ export function seite(renderer, SEQ, opt = {}) {
   addEventListener("resize", () => {
     const n = VW() / VH() < 1;
     if (n !== narrow) { const keep = target; init(); jumpTo(keep); } else resize();
-    if (hold) scrollTo(0, target * maxScroll());
+    if (hold && !DIREKT) scrollTo(0, target * maxScroll());           // Direktmodus: die Scrollposition wird nicht festgehalten
     wake();
   });
   if (!applyHash()) { target = p = clamp(scrollY / maxScroll(), 0, 1); pVel = 0; }
@@ -3686,7 +3696,10 @@ export function seite(renderer, SEQ, opt = {}) {
     const magA = magnetStep(dtRoh, now);       // Haltepunkte der Eröffnung führen p mit eigener Uhr, sonst die Feder auf dem Scrollweg
     if (!MAG.active) leiste(false);
     fortschrittStep();
-    if (!magA) {
+    if (DIREKT) {
+      // Direktmodus: Scrollstand = Fortschritt, sofort (keine Feder, kein Tempodeckel); während des gestaffelten Sprungs beim Laden (pendingJump) bleibt p vorn
+      target = pendingJump !== null ? 0 : clamp(scrollY / maxScroll(), 0, 1); p = target; pVel = 0; navFahrt = false;
+    } else if (!magA) {
       const x = p - target, ex = Math.exp(-SMOOTH_W * dt), tm = (pVel + SMOOTH_W * x) * dt;
       pVel = (pVel - SMOOTH_W * tm) * ex; p = clamp(target + (x + tm) * ex, 0, 1);
       if (Math.abs(target - p) < 1e-5 && Math.abs(pVel) < 1e-4) { p = target; pVel = 0; }
@@ -3695,6 +3708,12 @@ export function seite(renderer, SEQ, opt = {}) {
       if (navFahrt && Math.abs(navZiel - p) < 1e-4) navFahrt = false;      // erst am Ziel (vorher: schon im ersten Bild, solange das weiche Scrollen noch nicht lief)
     }
     { const pg = pGrenze(); if (p > pg) { p = pg; pVel = 0; } }                // Modul der nächsten Szene noch nicht da: Kamera hält an der Grenze
+    if (DIREKT) {
+      // Direktmodus: nur die Kamera folgt gedämpft (Rate 5/s wie im Probestück, in echter Zeit); DIR.st = Zustand der Kamera, gilt nur in diesem Bild (poseOf, applyState)
+      DIR.pKam = DIR.pKam === null ? p : DIR.pKam + (p - DIR.pKam) * (1 - Math.exp(-dtRoh * 5));
+      if (Math.abs(p - DIR.pKam) < 1e-5) DIR.pKam = p;
+      DIR.st = stateAt(DIR.pKam);
+    }
     const st = stateAt(p);
     { const need = Math.max(st.i, stateAt(target).i); if (need !== BG.need || st.i !== BG.cur || st.kind !== BG.kind || (BG.q <= .3) !== (st.q <= .3)) { BG.need = need; BG.cur = st.i; BG.kind = st.kind; BG.q = st.q; if (BG.ab) bgKick(); } else BG.q = st.q; }
     magnetCamera(magA, st, dtRoh);
@@ -3702,9 +3721,9 @@ export function seite(renderer, SEQ, opt = {}) {
     document.body.classList.toggle("scrolled", (scrollY > innerHeight * .6 || p > INST[0].body.p1 * .1) && ausklang(st) < .5);
     if (bar) bar.style.width = (p * 100).toFixed(2) + "%";
     applyState(st, now);
-    MAG.use = false;
+    MAG.use = false; DIR.st = null;
     // Bewegt sich noch etwas? (Feder, Anzeige-b, Lettern-Uhr 6 s, Texturstufen) -> Schleife läuft weiter, sonst ruht sie nach SETTLE_MS
-    if (MAG.moving || (!magA && (p !== p0 || p !== target || pVel !== 0)) || (magA && p !== p0) || INST.some(I => I.easing || I.lodPos !== undefined) || [...visible].some(I => I.tStart !== undefined && now - I.tStart < 6100)) lastChange = now;
+    if (MAG.moving || (DIREKT && (DIR.pKam !== p || p !== p0)) || (!magA && (p !== p0 || p !== target || pVel !== 0)) || (magA && p !== p0) || INST.some(I => I.easing || I.lodPos !== undefined) || [...visible].some(I => I.tStart !== undefined && now - I.tStart < 6100)) lastChange = now;
     try { shadowPass(st); } catch (e) { console.error("Schatten abgeschaltet:", e); SM.off = true; U.smp.value.x = 0; scene.overrideMaterial = null; renderer.setRenderTarget(null); }
     drawScene();
     if (first) dbg("erster Frame gezeichnet");
