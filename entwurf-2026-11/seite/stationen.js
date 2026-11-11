@@ -47,6 +47,26 @@ export const SCHLEIFE = {
     { dreh: -22.1, r: 19.2, vor: 12.5, nach: 15.2 }   // kontakt
   ]
 };
+// BLATT (Erik, 11.11.2026, Test; nur mit Schalter BLATT_AN in kern.js: #blatt=an oder window.FAHRT_BLATT, dazu Schleife und Welt „schlicht“, nur im Breitbild): die Welt als ein gefalteter Bogen Papier.
+//   Die Szenen der Schleife stehen auf ebenen Feldern verschiedener Höhe (Stufen, eine Stufe = STUFE Welteinheiten; Feld der Eröffnung = 0), dazwischen Rampen, eine Klappe und eine Papiertreppe.
+//   RECHT: Blatt [x0, x1, z0, z1]. P: Mitte, um die die Winkel zählen (Grad im Uhrzeigersinn von oben, 0° = +x, 90° = +z). RING: Radius der Innenkante der Felder um P; von dort fallen Böschungen
+//   zum Mittelfeld MITTE (Radius r, Höhe h in Stufen). ECKEN: zusätzliche Ecken des Rings (Winkel), damit die langen Felder innen nicht als eine Sehne durch die Mitte schneiden.
+//   FALZE in Fahrtrichtung, beginnend mit dem Schnitt; h = Höhe des Felds dahinter (Stufen). Jeder Falz ist eine Gerade durch den Punkt (Winkel w, Abstand r von P) in Richtung d (ohne d radial),
+//   vom Ring bis zum Blattrand: schnitt = offene Kante (das Feld davor steht 8 Stufen über dem dahinter); rampe = zwei parallele Falze im Abstand b (unten Tal-, oben Bergfalte), dazwischen eben
+//   geneigt (die Klappe ist eine kurze, steile Rampe); treppe = n senkrechte Setzstufen über die Breite b, dazwischen waagerechte Tritte.
+//   Die Zahlen sind gerechnet (tmp/schleife/blatt-falze.mjs, Lage der Inseln aus SCHLEIFE.d): jede Inselscheibe liegt samt dem Rand ihres Bogens (R + 2.2) ganz auf ihrem ebenen Feld, die Falze
+//   stehen mittig in der Lücke zwischen den Scheiben. Ändert sich SCHLEIFE.d, das Skript neu laufen lassen und w, r, d nachziehen. STRICH: Teilung der Bastellinien an den Falzen (Welteinheiten), LINIE: ihre Deckkraft.
+export const BLATT = {
+  STUFE: 1.2, P: [-58, 85], RECHT: [-180, 80, -34, 210], RING: 34, MITTE: { r: 14, h: -6 }, ECKEN: [350, 22, 170, 196, 264], STRICH: .5, LINIE: .35,
+  FALZE: [
+    { art: "schnitt", w: 290.5, h: 0 },                           // Schnitt; dahinter Feld eroeffnung
+    { art: "rampe", w: 314.6, r: 92, d: 318, b: 10, h: 2 },       // Rampe hinauf; Feld neuewebsite, migration
+    { art: "rampe", w: 57.7, r: 61, d: 62.4, b: 10, h: 0 },       // Rampe hinab; Feld shops
+    { art: "rampe", w: 106.2, r: 82, d: 99, b: 4, h: -4 },        // Klappe hinab (steil); Feld schnittstellen
+    { art: "rampe", w: 133.3, r: 93, d: 136.4, b: 10, h: 3 },     // Rampe hinauf; Feld gestaltung, betreuung, werdegang
+    { art: "treppe", w: 223.4, r: 85, d: 227.4, b: 12, n: 5, h: 8 }   // Papiertreppe, fünf Stufen; Feld zusammenarbeit, kontakt
+  ]
+};
 // RIG: Vorgaben der Kamera. chase =Mausperspektive im Fluss (hinter dem Punkt: back, Höhe h, Blick voraus ahead auf Höhe ty), follow = in der Insel (feste Blickrichtung
 //   der Szene; side/tx seitlich), je d (Breitbild) und n (hochkant). rampIn/rampOut/rampMid: weiche Übergänge zu und von Lesestellen (vh), join: nahe Lesestellen gehen ohne
 //   Zwischenstellung ineinander über (vh), lambda: Wechsel Fluss ↔ Insel (vh), yawK/yawWin: im Fluss folgt der Blick zu yawK der Richtung des Fadens, sonst der über ±yawWin vh

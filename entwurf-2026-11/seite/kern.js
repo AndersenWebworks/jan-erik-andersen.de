@@ -20,7 +20,8 @@
 // Zustände: #p=0…1 (ganze Seite), #s=<szene> (Szenenanfang), Handy-Ausschnitt #…&w=390&h=844 (Prüfhilfe).
 import * as THREE from "three";
 import { SCHIBSTED } from "./fonts/schibsted.js";
-import { BAHN, RIG, SCHLEIFE } from "./stationen.js";
+import { BAHN, RIG, SCHLEIFE, BLATT } from "./stationen.js";
+import { blattModell, blattLinienMaterial, blattBauen } from "./blatt.js";
 import { ladeMock } from "./mockup.js";
 import { tronWeg } from "./tron.js";
 import { fortschritt } from "./fortschritt.js";
@@ -259,6 +260,8 @@ export function seite(renderer, SEQ, opt = {}) {
   function patchPaper(m) {
     if (!m || !m.isShaderMaterial || !m.fragmentShader || m.userData.hazed || m.fragmentShader.indexOf("mix(vec3(1.0), c, k)") < 0 || !m.uniforms || !m.uniforms.uFar) return;
     m.fragmentShader = SHADOW_GLSL + m.fragmentShader.replace("vec3 c = vCol * sh * ao;", "vec3 c = vCol * sh * ao;\n    if (n.y > .6) c *= papierKorn(vW.xz);\n    c = shaded(c, shadowAmt(vW, n));").replace("mix(vec3(1.0), c, k)", "mix(hazeAt(1.0 - k), c, k)");
+    // gefaltetes Blatt (BLATT_AN): die Szenen stehen nicht mehr auf Höhe 0; die Verschattung stehender Flächen zum Boden hin zählt ab der Ebene der Szene (vL: Szenenkoordinaten) statt ab der Welthöhe
+    if (blatt) m.fragmentShader = m.fragmentShader.replace("smoothstep(0.0, 0.8, vW.y)", "smoothstep(0.0, 0.8, vL.y)");
     m.uniforms.uKorn = U.korn; m.uniforms.uHaze = U.haze; m.uniforms.uHazeF = U.hazeF; m.uniforms.uShC = U.shc; m.uniforms.uSM = U.sm; m.uniforms.uSMM = U.smm; m.uniforms.uSMP = U.smp;
     m.userData.hazed = true; m.needsUpdate = true;
   }
@@ -382,6 +385,12 @@ export function seite(renderer, SEQ, opt = {}) {
   // Erik, 11.11.2026: Szenen als unregelmäßige, räumlich geschlossene Schleife statt in zwei Reihen (Test). Schalter: #lage=schleife in der Adresse oder window.FAHRT_SCHLEIFE = true (direkt.html).
   // Gesetzt rechnet layoutOf() jeden Übergang aus der Tabelle SCHLEIFE (stationen.js: Drehung, Radius, gerade Stücke); ohne Schalter bleibt die Lage der Inseln (U-Form) unverändert. Stelle: Suche nach SCHLEIFE_AN.
   const SCHLEIFE_AN = fq.get("lage") === "schleife" || (typeof window !== "undefined" && window.FAHRT_SCHLEIFE === true);
+  // Erik, 11.11.2026: die Welt als ein großes gefaltetes Blatt Papier (Test). Schalter: #blatt=an in der Adresse oder window.FAHRT_BLATT = true (direkt.html); wirkt nur zusammen mit der Schleife und der
+  // Welt „schlicht“, und nur im Breitbild (die Falze in BLATT, stationen.js, sind für die Lage SCHLEIFE.d gerechnet; hochkant bleibt die Welt flach). Gesetzt steht jede Szene auf der Höhe ihres Felds
+  // (placeScene), Linie und Punkt laufen zwischen den Szenen auf dem Papier über Rampen, Klappe und Treppe (riverPath), die Kamera der Flüge steigt mit (chasePose), der Boden entfällt (außerhalb des
+  // Blatts nur Himmel). Geometrie und Höhenfunktion: blatt.js. `blatt` ist das Modell (null = flache Welt wie bisher). Alle Stellen: Suche nach BLATT_AN / blatt.
+  const BLATT_AN = SCHLEIFE_AN && WELT_SCHLICHT && (fq.get("blatt") === "an" || (typeof window !== "undefined" && window.FAHRT_BLATT === true));
+  let blatt = null, blattNetz = null;
   const FORCE = fq.get("w") && fq.get("h") ? { w: +fq.get("w"), h: +fq.get("h") } : null;
   // Breite ohne Scrollleiste (clientWidth): so breit ist das Canvas wirklich (#stage: fixed, 100 %). Mit innerWidth (samt Leiste, rund 15 px) war das 3D-Bild waagerecht um diese Breite gestaucht, das scharfe
   // HTML am Halt (raumtext.js, bildschirm.js) aber nicht: beim Einblenden lag der Text sichtbar doppelt (Erik, 11.11.2026: „als wenn der text zittert oder zweimal da liegt“).
@@ -1589,7 +1598,27 @@ export function seite(renderer, SEQ, opt = {}) {
     const t0 = hdir(y0), t1 = hdir(y1);
     const P = fairPath([{ p: [P0.x, P0.z] }, ...guides.map(g => ({ p: [g.x, g.z], w: g.w || 1 })), { p: [P1.x, P1.z] }], { t0: [t0.x, t0.z], t1: [t1.x, t1.z], ds: .5, lead: 2, a2: .0005 });
     const f = mkPoly(P.map(q => V(q[0], THREAD_Y, q[1]))), n = Math.max(4, Math.round(f.len / .4));
+    if (blatt) return blattFluss(f);
     return mkPoly(Array.from({ length: n + 1 }, (_, k) => f.at(f.len * k / n)));
+  }
+  // Gefaltetes Blatt (BLATT_AN): der Fluss f (Grundriss) als Weg auf dem Papier. blatt.spur() setzt die Höhe und an jedem Falz einen Knickpunkt (an einer Setzstufe zwei: die Linie steigt THREAD_Y vor
+  // der Wand senkrecht). An den Türen liegt die Linie auf der Ebene der Szene (auf deren Bogen), ab 2.5 hinter der Tür sinkt sie über 2.5 weich um die Bogendicke auf das Blatt. Die Knicke werden
+  // gerundet wie überall (BAHN.R_KNICK); an Kanten, über die die Linie nach unten abknickt (Bergfalte, Stufenkante), nur ganz knapp, sonst schnitte der Bogen durchs Papier.
+  // tan(): waagerechte Laufrichtung aus dem Grundriss (an der Setzstufe steht die Linie senkrecht, der Punkt und die Kamera brauchen dort trotzdem eine Richtung).
+  function blattFluss(f) {
+    const n = Math.max(4, Math.round(f.len / .2)), q = V(), S = .04 + BOGEN.h;
+    const sp = blatt.spur(Array.from({ length: n + 1 }, (_, k) => { f.at(f.len * k / n, q); return [q.x, q.z]; }), THREAD_Y);
+    const hz = pp => { const c = [0]; for (let i = 1; i < pp.length; i++) c.push(c[i - 1] + Math.hypot(ptX(pp[i]) - ptX(pp[i - 1]), ptZ(pp[i]) - ptZ(pp[i - 1]))); return c; };
+    const c0 = hz(sp), l0 = c0[c0.length - 1];
+    const roh = sp.map((p, i) => V(p[0], p[1] + THREAD_Y - S * smoother(clamp((Math.min(c0[i], l0 - c0[i]) - 2.5) / 2.5, 0, 1)), p[2]));
+    const pts = rundeEcken(roh, (A, B, C) => (C.y - B.y) / B.distanceTo(C) - (B.y - A.y) / A.distanceTo(B) < -1e-3 ? .04 : LAY.R_KNICK);
+    const R = mkPoly(pts), cH = hz(pts), kH = f.len / cH[cH.length - 1];
+    R.tan = (s, out = V()) => {
+      let lo = 0, hi = pts.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (R.cum[m] <= s) lo = m; else hi = m; }
+      const d = R.cum[hi] - R.cum[lo];
+      return f.tan((cH[lo] + (cH[hi] - cH[lo]) * (d > 1e-9 ? clamp((s - R.cum[lo]) / d, 0, 1) : 0)) * kH, out);
+    };
+    return R;
   }
   // Viertel- bzw. Halbbogen nach rechts: Leitpunkte auf dem Kreis (Radius r) nach einem geraden Stück l0
   // side: +1 Bogen nach rechts (Standard), −1 nach links (Schleife, SCHLEIFE_AN); ang ist dann der Betrag des Winkels
@@ -1684,6 +1713,7 @@ export function seite(renderer, SEQ, opt = {}) {
     const [xe, xx] = sl.door;
     I.inL = [cx + xe, cz + Math.sqrt(Math.max(0, R * R - xe * xe))]; I.outL = [cx + xx, cz - Math.sqrt(Math.max(0, R * R - xx * xx))];
     I.O.copy(sl.C).sub(V(cx, 0, cz).applyAxisAngle(UP, I.rot));
+    if (blatt) I.O.y = blatt.hoehe(sl.C.x, sl.C.z);                        // gefaltetes Blatt (BLATT_AN): die Szene steht auf der Höhe ihres Felds; alles Weitere (Gruppe, Bogen, Kamerahalte, Punktweg, HTML) hängt an I.O / I.M4
     setXf(I);
     I.fp = [sl.C.x - R, sl.C.x + R, sl.C.z - R, sl.C.z + R];
   }
@@ -1735,7 +1765,7 @@ export function seite(renderer, SEQ, opt = {}) {
     for (const ch of I.group.children) {
       // traegtLinie: Teile, auf denen die rote Linie absichtlich liegt oder beginnt (Kabel, Statuspunkt der Eröffnung), sind kein Hindernis
       if ((ch.geometry && skip.has(ch.geometry)) || I.sheets.includes(ch) || I.prints.some(pr => pr.mesh === ch) || (ch.userData && ch.userData.traegtLinie)) continue;
-      const bx = new THREE.Box3().setFromObject(ch); if (!bx.isEmpty() && bx.max.y > .05) out.push(bx);
+      const bx = new THREE.Box3().setFromObject(ch); if (!bx.isEmpty() && bx.max.y > .05 + I.O.y) out.push(bx);      // I.O.y: Höhe der Insel (gefaltetes Blatt), sonst 0
     }
     I.M.update(I.b0, 0);
     return out;
@@ -1997,9 +2027,17 @@ export function seite(renderer, SEQ, opt = {}) {
   }
   // Verfolgung im Fluss: hinter dem Punkt, Blick in die gemittelte Laufrichtung (Vorgaben RIG.chase)
   function chasePose(D, yawC, cO, tO) {
-    const K = CHASE[narrow ? "n" : "d"], f = hdir(yawC), y = Math.max(0, D.y - THREAD_Y);
+    // g: Höhe des Felds unter dem Punkt (gefaltetes Blatt, BLATT_AN; die Treppe zählt als Rampe, damit die Kamera nicht jede Stufe mitmacht), sonst 0
+    const K = CHASE[narrow ? "n" : "d"], f = hdir(yawC), g = blatt ? blatt.hoehe(D.x, D.z, true) : 0, y = Math.max(0, D.y - THREAD_Y - g) + g;
     cO.copy(D).addScaledVector(f, -K.back); cO.y = K.h + y;
     tO.copy(D).addScaledVector(f, K.ahead); tO.y = K.ty + y;
+    if (blatt) {
+      // Die Kamera bleibt über dem Papier unter ihr (läuft der Punkt eine Klappe hinab, steht sie noch über dem oberen Feld) und sieht den Punkt über jede Kante hinweg: der Sehstrahl zum Punkt
+      // liegt überall mindestens .1 über dem Blatt. Der Blickpunkt bleibt, wie er ist.
+      let m = blatt.hoehe(cO.x, cO.z, true) + K.h;
+      for (let t = .15; t < .9; t += .15) m = Math.max(m, (blatt.hoehe(cO.x + (D.x - cO.x) * t, cO.z + (D.z - cO.z) * t) - .04 - BOGEN.h + .1 - t * D.y) / (1 - t));
+      if (m > cO.y) cO.y = m;
+    }
   }
   // Spur eines Stücks (Flug in Szene i und Szene i): Ort und Blickpunkt je vh
   const CHUNKS = [];
@@ -2018,12 +2056,12 @@ export function seite(renderer, SEQ, opt = {}) {
     const cam = new Float64Array(3 * n), tgt = new Float64Array(3 * n), hasB = new Uint8Array(n), hkA = new Float64Array(n), dotP = new Float64Array(3 * n), dotV = new Uint8Array(n);
     const bc = V(), bt = V(), D = V(), kc = V(), kt = V();
     const boxes = []; for (const X of [INST[i - 1], I, INST[i + 1]]) if (X && lebt(X) && X.boxes) boxes.push(...X.boxes);
-    const need = new Float64Array(n), D0 = I.route.at(I.tl.sRef || 0).clone().applyMatrix4(I.M4);
+    const need = new Float64Array(n), gB = new Float64Array(n), D0 = I.route.at(I.tl.sRef || 0).clone().applyMatrix4(I.M4);      // gB: Höhe des Blatts unter der Kamera (BLATT_AN), sonst 0
     for (let k = 0; k < n; k++) {
       const v = clamp(a0 + k, 0, TOTAL), d = dotAt(v, D), c = hasCurve(v);
       if (d) { hasB[k] = 1; dotP[3 * k] = D.x; dotP[3 * k + 1] = D.y; dotP[3 * k + 2] = D.z; dotV[k] = d.vis ? 1 : 0; if (c && c.X === I && I.cfg.keyed && d.kind === "b" && d.i === I.idx && d.t < I.tl.tDot0) D.copy(D0); }
       else if (c && c.X.cfg.keyed) D.copy(D0);                          // Eröffnung vor dem Statuspunkt: die Stützstellen sind auf den Startpunkt des Fadens bezogen
-      else { if (k) { for (let q = 0; q < 3; q++) { cam[3 * k + q] = cam[3 * k - 3 + q]; tgt[3 * k + q] = tgt[3 * k - 3 + q]; } need[k] = need[k - 1]; } continue; }
+      else { if (k) { for (let q = 0; q < 3; q++) { cam[3 * k + q] = cam[3 * k - 3 + q]; tgt[3 * k + q] = tgt[3 * k - 3 + q]; } need[k] = need[k - 1]; gB[k] = gB[k - 1]; } continue; }
       const ya = avg(k), sk = sig[k + W2], yawC = ya + YAW_K * wrapPi(sk - ya);
       if (d) chasePose(D, yawC, bc, bt); else { bc.copy(D0); bt.copy(D0); }
       if (c) {
@@ -2034,14 +2072,17 @@ export function seite(renderer, SEQ, opt = {}) {
         let hk = 0; for (const [p0, p1] of c.K.pl) { const dd = v < p0 ? p0 - v : v > p1 ? v - p1 : 0; hk = Math.max(hk, 1 - smoother(dd / 90)); } hkA[k] = hk;
       }
       // Mindesthöhe über Bauteilen unter der Kamera
-      let m = .35; for (const bx of boxes) if (bc.x > bx.min.x - .45 && bc.x < bx.max.x + .45 && bc.z > bx.min.z - .45 && bc.z < bx.max.z + .45) m = Math.max(m, Math.min(bc.y + 3, bx.max.y + .9));
-      need[k] = m;
+      // gefaltetes Blatt: die Mindesthöhe zählt ab dem Feld unter der Kamera (need ohne diese Höhe, sie kommt nach dem Glätten wieder dazu)
+      if (blatt) gB[k] = blatt.hoehe(bc.x, bc.z, true);
+      let m = .35 + gB[k]; for (const bx of boxes) if (bc.x > bx.min.x - .45 && bc.x < bx.max.x + .45 && bc.z > bx.min.z - .45 && bc.z < bx.max.z + .45) m = Math.max(m, Math.min(bc.y + 3, bx.max.y + .9));
+      need[k] = m - gB[k];
       cam[3 * k] = bc.x; cam[3 * k + 1] = bc.y; cam[3 * k + 2] = bc.z; tgt[3 * k] = bt.x; tgt[3 * k + 1] = bt.y; tgt[3 * k + 2] = bt.z;
     }
     // Mindesthöhe: über ±30 vh aufgeweitet und zweimal geglättet (die Kamera steigt vor einem Bauteil und sinkt erst danach)
     const nd = new Float64Array(n); for (let k = 0; k < n; k++) { let m = 0; for (let j = Math.max(0, k - 30); j <= Math.min(n - 1, k + 30); j++) m = Math.max(m, need[j]); nd[k] = m; }
     const box = (src, r) => { const out = new Float64Array(n); for (let k = 0; k < n; k++) { let a = 0, cc = 0; for (let j = Math.max(0, k - r); j <= Math.min(n - 1, k + r); j++) { a += src[j]; cc++; } out[k] = a / cc; } return out; };
     const ndS = box(box(nd, 20), 20);
+    if (blatt) for (let k = 0; k < n; k++) ndS[k] += gB[k];
     const keyedEnd = I.cfg.keyed ? I.body.v0 + I.tl.an[I.tl.an.length - 1].h1 : -1e9;
     for (let k = 0; k < n; k++) {
       const v = a0 + k;
@@ -2286,12 +2327,12 @@ export function seite(renderer, SEQ, opt = {}) {
       for (const arr of [cam, tgt]) { const src = arr.slice(); for (let v = 0; v < n; v++) { if (inF[v]) continue; for (let c = 0; c < 3; c++) { let s = 0, ws = 0; for (let j = -R3; j <= R3; j++) { const q = v + j; if (q < 0 || q >= n) continue; s += src[3 * q + c] * ker[j + R3]; ws += ker[j + R3]; } arr[3 * v + c] = s / ws; } } }
     }
     // Mindesthöhe an der Stellung dieser Kamera (Bauteile der Szene und ihrer Nachbarn unter ihr), über ±30 vh aufgeweitet und geglättet wie in computeChunk
-    const nd = new Float64Array(n);
-    for (let v = 0; v < n; v++) { const i = SEGS[segAtV(v)].i, x = cam[3 * v], y = cam[3 * v + 1], z = cam[3 * v + 2]; let m = Math.max(.35, need[v] * 0); for (const X of [INST[i - 1], INST[i], INST[i + 1]]) if (X && lebt(X) && X.boxes) for (const bx of X.boxes) if (x > bx.min.x - .45 && x < bx.max.x + .45 && z > bx.min.z - .45 && z < bx.max.z + .45) m = Math.max(m, Math.min(y + 3, bx.max.y + .9)); nd[v] = m; }
+    const nd = new Float64Array(n), gF = new Float64Array(n);        // gF: Höhe des Blatts unter der Kamera (BLATT_AN: die Mindesthöhe zählt ab dort), sonst 0
+    for (let v = 0; v < n; v++) { const i = SEGS[segAtV(v)].i, x = cam[3 * v], y = cam[3 * v + 1], z = cam[3 * v + 2]; if (blatt) gF[v] = blatt.hoehe(x, z, true); let m = Math.max(.35, need[v] * 0) + gF[v]; for (const X of [INST[i - 1], INST[i], INST[i + 1]]) if (X && lebt(X) && X.boxes) for (const bx of X.boxes) if (x > bx.min.x - .45 && x < bx.max.x + .45 && z > bx.min.z - .45 && z < bx.max.z + .45) m = Math.max(m, Math.min(y + 3, bx.max.y + .9)); nd[v] = m - gF[v]; }
     const dil = new Float64Array(n); for (let v = 0; v < n; v++) { let m = 0; for (let j = Math.max(0, v - 30); j <= Math.min(n - 1, v + 30); j++) m = Math.max(m, nd[j]); dil[v] = m; }
     const boxS = (src, r) => { const out = new Float64Array(n); for (let v = 0; v < n; v++) { let a = 0, c = 0; for (let j = Math.max(0, v - r); j <= Math.min(n - 1, v + r); j++) { a += src[j]; c++; } out[v] = a / c; } return out; };
     const ndS = boxS(boxS(dil, 20), 20);
-    for (let v = 0; v < n; v++) { const d = ndS[v] + .02 - cam[3 * v + 1]; if (d > 0) { cam[3 * v + 1] += d; tgt[3 * v + 1] += d * .5; } }
+    for (let v = 0; v < n; v++) { const d = ndS[v] + gF[v] + .02 - cam[3 * v + 1]; if (d > 0) { cam[3 * v + 1] += d; tgt[3 * v + 1] += d * .5; } }
     // Ausgleichskurve wie die Schiene (railSolve): die zusammengesetzte Bahn ist Rohstellung, in den Fenstern eng gebunden (FOLGE.wFen), dazwischen locker (FOLGE.wFrei):
     // Sprünge und Knicke an den Rändern der Überblendungen werden glatt, die Einstellungen bleiben, wo sie sind
     if (FOLGE.wFrei > 0) {
@@ -2915,8 +2956,9 @@ export function seite(renderer, SEQ, opt = {}) {
   const BAND_FLACH = fq.get("band") === "flach", SEITEN = 6, IPS = BAND_FLACH ? 12 : SEITEN * 6;        // Indizes je Abschnitt
   // exact (Tron-Weg, tron.js): die Punkte sind schon die fertige Linie (Geraden und abgetastete Viertelkreise); sie wird nicht durch eine Kurve gelegt, sondern als Polygonzug fein
   // gleichmäßig abgetastet. hidden: Bereiche der Bogenlänge ohne Linie (der Punkt ist im Gerät), dort entstehen keine Dreiecke; der Fortschritt läuft über cnt(k).
-  function ribbon(pts0, exact = null) {
-    const pts = pts0.map(p => p.y < THREAD_Y ? V(p.x, THREAD_Y, p.z) : p);
+  // y0: Höhe, unter die kein Stützpunkt sinkt (THREAD_Y über dem Boden; gefaltetes Blatt, BLATT_AN: über der Ebene der Szene, im Fluss ohne Grenze, er liegt schon auf dem Papier)
+  function ribbon(pts0, exact = null, y0 = THREAD_Y) {
+    const pts = pts0.map(p => p.y < y0 ? V(p.x, y0, p.z) : p);
     let curve;
     if (exact) curve = mkPoly(pts);
     else {
@@ -2933,7 +2975,7 @@ export function seite(renderer, SEQ, opt = {}) {
       for (let i = 1; i < pts.length; i++) { const d = pts[i].distanceTo(pts[i - 1]), n = Math.max(1, Math.ceil(d / .05)); for (let k = 1; k <= n; k++) { sp.push(V().lerpVectors(pts[i - 1], pts[i], k / n)); cumS.push(cumS[cumS.length - 1] + d / n); } }
       N = sp.length - 1;
     } else { N = Math.round(clamp(len * 12, 24, 4000)); sp = curve.getSpacedPoints(N); }
-    for (const q of sp) if (q.y < THREAD_Y) q.y = THREAD_Y;
+    for (const q of sp) if (q.y < y0) q.y = y0;
     const VS = BAND_FLACH ? 3 : SEITEN, pos = new Float32Array((N + 1) * VS * 3), idx = [];
     // fill(hw): Halbbreite neu schreiben
     const fill = hw => {
@@ -2981,11 +3023,11 @@ export function seite(renderer, SEQ, opt = {}) {
     }
     // Fortschritt k (Anteil der Länge) → Zahl der Indizes bis dorthin
     const cnt = cumS ? k => { const s = k * len; let lo = 0, hi = N; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (cumS[m] <= s) lo = m; else hi = m; } return before[s >= len ? N : lo]; } : k => before[clamp(Math.floor(k * N), 0, N)];
-    return { curve, N, g, mesh, fill, vs: VS, ips: IPS, sp, sleeves, cnt, len, exact: !!exact };
+    return { curve, N, g, mesh, fill, vs: VS, ips: IPS, sp, sleeves, cnt, len, exact: !!exact, y0 };
   }
-  function addPiece(pts, info, exact) {
+  function addPiece(pts, info, exact, y0) {
     if (pts.length < 2) return null;
-    const r = ribbon(pts, exact); Object.assign(r, info); pieces.push(r); return r;
+    const r = ribbon(pts, exact, y0); Object.assign(r, info); pieces.push(r); return r;
   }
   function buildThreadFor(I) {
     if (!dot) {
@@ -2995,8 +3037,10 @@ export function seite(renderer, SEQ, opt = {}) {
     }
     for (let k = pieces.length - 1; k >= 0; k--) if (pieces[k].i === I.idx) { scene.remove(pieces[k].mesh); pieces[k].g.dispose(); for (const sl of pieces[k].sleeves || []) { scene.remove(sl.mesh); sl.mesh.geometry.dispose(); } pieces.splice(k, 1); }
     const LA = layoutOf();
-    if (I.idx > 0) addPiece(LA.rivers[I.idx].pts, { i: I.idx, kind: "br", time: { br: true, tr: I.idx }, I, poly: LA.rivers[I.idx] });
-    addPiece(I.route.pts.map(p => p.clone().applyMatrix4(I.M4)), { i: I.idx, kind: "route", time: { route: true, I }, I, poly: I.route }, I.route.exact ? { hidden: I.route.hidden || [] } : null);
+    // gefaltetes Blatt (BLATT_AN): der Fluss ist schon der fertige Weg auf dem Papier (blattFluss: Knicke an den Falzen, Stufen), also Punkt für Punkt als Polygonzug statt als Kurve durch die Punkte;
+    // die Linie der Szene bleibt über der Ebene der Szene (I.O.y; mit Rückweg zum Namen, I.heim, über der Ebene der Eröffnung, dort endet er)
+    if (I.idx > 0) addPiece(LA.rivers[I.idx].pts, { i: I.idx, kind: "br", time: { br: true, tr: I.idx }, I, poly: LA.rivers[I.idx] }, blatt ? { hidden: [] } : undefined, blatt ? -Infinity : undefined);
+    addPiece(I.route.pts.map(p => p.clone().applyMatrix4(I.M4)), { i: I.idx, kind: "route", time: { route: true, I }, I, poly: I.route }, I.route.exact ? { hidden: I.route.hidden || [] } : null, blatt ? (I.heim ? INST[0] : I).O.y + THREAD_Y : undefined);
   }
   // Fortschritt je Band (0 … 1) im Zustand st; dazu das Band des Punktes
   function threadK(pc, st) {
@@ -3049,7 +3093,7 @@ export function seite(renderer, SEQ, opt = {}) {
     // Eröffnung: sobald der Punkt sich löst, verschwindet der gedruckte Schlusspunkt der Marke (dotStart.hand); er bleibt fort, auch in allen späteren Szenen
     for (const X of INST) { const hp = X.def && X.def.dotStart && X.def.dotStart.hand; if (hp && (st.i > X.idx || (vis && own && own.I === X))) hp.mat.opacity = 0; }
     if (vis) {
-      own.curve.getPointAt(clamp(ownK, 0, 1), dot.position); if (dot.position.y < THREAD_Y) dot.position.y = THREAD_Y;
+      own.curve.getPointAt(clamp(ownK, 0, 1), dot.position); if (dot.position.y < own.y0) dot.position.y = own.y0;      // own.y0: THREAD_Y, mit dem gefalteten Blatt die Grenze des Bandstücks (ribbon)
       // Rückfahrt: am Namen folgt der Punkt dem Schlusspunkt, wenn das Podest im Rückbau sinkt; ist der gedruckte Punkt wieder da (Startbild), gibt der Punkt ihn frei
       if (own.kind === "route" && own.I.heim) { const dl = heimDelta(_hdo); if (dl) own.curve.getPointAt(1, dot.position).add(dl); if (rueckSz(INST[0], st) !== null) dot.visible = false; }
       dot.quaternion.copy(camera.quaternion);
@@ -3152,12 +3196,31 @@ export function seite(renderer, SEQ, opt = {}) {
       });
       const ground = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-PI / 2), mat);
       ground.frustumCulled = false; ground.renderOrder = -3; ground.position.y = WELT_SCHLICHT ? -.04 - BOGEN.h : -.04; ground.scale.set(6000, 1, 6000);        // Welt „schlicht“: der Boden liegt um die Dicke der Papierbögen tiefer
+      if (blatt) ground.visible = false;                                    // gefaltetes Blatt (BLATT_AN): das Blatt ist der Boden, außerhalb nur Himmel
       scene.add(ground); table = { ground, mat };
     }
     const cx = (R.x0 + R.x1) / 2, cz = (R.z0 + R.z1) / 2, u = table.mat.uniforms;
     u.uC.value.set(cx, cz); u.uH.value.set((R.x1 - R.x0) / 2, (R.z1 - R.z0) / 2);
     // Raster liegt auf den Kanten der Parzellen (die erste Parzelle als Ursprung; die Maße der Raster sind Vielfache von 2)
     u.uGO.value.set(0, 0);                                                // Raster am Ursprung der Spirale (das Auge liegt auf einer Linie)
+  }
+  // ---------- Gefaltetes Blatt (BLATT_AN; Geometrie und Höhenfunktion: blatt.js, Zahlen: BLATT in stationen.js) ----------
+  // Das Blatt ersetzt den Boden: dasselbe Papier wie die Bögen der Szenen (Farbe, Korn, Schatten; Dunst so weit hinaus wie der Boden), jede Facette flach schattiert, an den freien Kanten (Blattrand,
+  // Schnitt) die Papierdicke mit der Haarlinie der Bögen, an den Falzen die Bastellinien (Talfalte gestrichelt, Bergfalte Strich–Punkt). Seine Oberfläche liegt wie bisher der Boden um die Bogendicke
+  // unter der Ebene der Szenen: die Bögen der Szenen liegen auf. Nur im Breitbild (hochkant: blatt = null, flache Welt wie bisher). Am Startbild ist es weiß wie der Boden (uBK, uA: applyState).
+  function bauBlatt() {
+    if (blattNetz) { scene.remove(blattNetz.gr); for (const g of blattNetz.geos) g.dispose(); blattNetz.papier.dispose(); blattNetz.linie.dispose(); blattNetz = null; }
+    blatt = BLATT_AN && !narrow ? blattModell(BLATT) : null;
+    if (!blatt) return;
+    const far = { value: new THREE.Vector2(160, 1100) }, papier = paperMaterial(PAL.plate), linie = blattLinienMaterial(THREE, INK, far, BLATT.STRICH);
+    papier.uniforms.uFar = far; papier.uniforms.uNear = { value: new THREE.Vector2(-2, -1) }; papier.uniforms.uBK = { value: 0 };      // uNear: löst sich vor der Kamera nie auf (wie der Boden)
+    papier.polygonOffsetFactor = 2; papier.polygonOffsetUnits = 4;                                                                     // wie der Boden: hinter den Schatten der Bögen
+    patchPaper(papier);
+    // ohne die Verschattung stehender Flächen zum Boden hin (sie hängt an der Höhe 0 der Welt: tiefe Böschungen und Felder wären dunkler); uBK: am Startbild weiß
+    papier.fragmentShader = papier.fragmentShader.replace("uniform vec3 uL;", "uniform float uBK; uniform vec3 uL;").replace("vec3 c = vCol * sh * ao;", "vec3 c = mix(vec3(1.0), vCol * sh, uBK);");
+    blattNetz = { ...blattBauen(THREE, blatt.netz(BOGEN.h), papier, bogenLinie, linie), papier, linie };
+    blattNetz.gr.position.y = -.04 - BOGEN.h;
+    scene.add(blattNetz.gr);
   }
   // Texturen: entfernte Szenen (und alle in der Karte) zeigen ihre Drucke in kleiner Auflösung (höchstens 512 px Kantenlänge), nahe Szenen
   // voll. Der Tausch kostet ein neues Hochladen, daher höchstens LOD_BUDGET Drucke je Bild; kleine Texturen werden gleich hochgeladen.
@@ -3255,6 +3318,7 @@ export function seite(renderer, SEQ, opt = {}) {
       // Welt „schlicht“: Papierkorn, Kante und Schatten der Bögen und der Himmel sind am Startbild aus (alles weiß) und kommen mit den ersten Scrollschritten
       if (WELT_SCHLICHT) {
         U.korn.value = BOGEN.korn * hk; UBS.value = BOGEN.deck * hk; bogenLinie.opacity = BOGEN.kante * hk;
+        if (blattNetz) { blattNetz.papier.uniforms.uBK.value = hk; blattNetz.linie.uniforms.uA.value = BLATT.LINIE * hk; }      // gefaltetes Blatt: am Startbild weiß und ohne Bastellinien
         if (!himmel) himmel = bauHimmel();
         himmel.position.copy(camera.position); himmel.material.uniforms.uK.value = hk;
       } }
@@ -3322,7 +3386,7 @@ export function seite(renderer, SEQ, opt = {}) {
     }
     for (const I of visible) I.fadeReady = true;
     // Haarkanten der Bögen (LineBasicMaterial, ohne eigenen Shader) folgen dem Dunst ihrer Szene
-    for (const I of visible) for (const sh of I.sheets) { const e = sh.children[0]; if (e && e.material) { _pp.setFromMatrixPosition(sh.matrixWorld); e.material.opacity = (camera.position.y > 2.5 ? .32 : 0) * (1 - sm((camera.position.distanceTo(_pp) - I.farS.x) / Math.max(1, I.farS.y - I.farS.x))); } }
+    for (const I of visible) for (const sh of I.sheets) { const e = sh.children[0]; if (e && e.material) { _pp.setFromMatrixPosition(sh.matrixWorld); e.material.opacity = (camera.position.y - I.O.y > 2.5 ? .32 : 0) * (1 - sm((camera.position.distanceTo(_pp) - I.farS.x) / Math.max(1, I.farS.y - I.farS.x))); } }
     updateThread(st);
     for (const I of INST) if (I.posts && I.built) for (const f of I.posts) f(visible.has(I));
     state = st;
@@ -3708,6 +3772,7 @@ export function seite(renderer, SEQ, opt = {}) {
     if (fill) { scene.remove(fill.group); fill.group.traverse(o => { if (o.geometry) o.geometry.dispose(); }); fill = null; }
     if (table) { scene.remove(table.ground); table.ground.geometry.dispose(); table.mat.dispose(); table = null; }
     aspect = VW() / VH(); narrow = aspect < 1;
+    if (BLATT_AN) bauBlatt();                                              // gefaltetes Blatt: Modell und Netz stehen vor den Szenen (Lage, Fluss und Boden fragen nach `blatt`); hochkant keines
     INST = SEQ.map((cfg, i) => newInstance(cfg, i));
     resize();
     makeSegments();
