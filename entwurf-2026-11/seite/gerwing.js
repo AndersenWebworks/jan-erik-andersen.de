@@ -197,13 +197,15 @@ export default function (K) {
     }
     const wd = Math.min(.9, (TX0 - HX0 - .5) / 2 - .1);
     if (wd > .3) for (let i = 0; i < 2; i++) { const a = .3 + i * (wd + .2); if (a + wd < TX0 - HX0 - .1) glass(a, a + wd, 1.5, 2.65); }
-    // Wandlampe rechts neben der letzten Tür
-    const lx = (HWL - .3) * s, ly = Y(1.7);
-    for (let k = 5; k >= 1; k--) { x.fillStyle = `rgba(255,226,150,${.07 * (6 - k) / 2})`; x.beginPath(); x.arc(lx, ly + .12 * s, k * .11 * s, 0, 2 * PI); x.fill(); }
-    x.fillStyle = ink(.5); x.fillRect(lx - .035 * s, ly - .2 * s, .07 * s, .4 * s);
-    x.fillStyle = "#f6e4ae"; x.fillRect(lx - .08 * s, ly - .08 * s, .16 * s, .26 * s);
-    x.strokeStyle = ink(.6); x.lineWidth = line; x.strokeRect(lx - .08 * s, ly - .08 * s, .16 * s, .26 * s);
-    x.fillStyle = ink(.62); x.fillRect(lx - .11 * s, ly - .13 * s, .22 * s, .05 * s); x.fillRect(lx - .1 * s, ly + .18 * s, .2 * s, .03 * s);
+    // Wandlampe rechts neben der letzten Tür (Erik, 11.11.2026: Deko raus, bei K.schlicht nicht gemalt; im Druck nur ein aufgemalter Gegenstand, nichts hängt daran)
+    if (!K.schlicht) {
+      const lx = (HWL - .3) * s, ly = Y(1.7);
+      for (let k = 5; k >= 1; k--) { x.fillStyle = `rgba(255,226,150,${.07 * (6 - k) / 2})`; x.beginPath(); x.arc(lx, ly + .12 * s, k * .11 * s, 0, 2 * PI); x.fill(); }
+      x.fillStyle = ink(.5); x.fillRect(lx - .035 * s, ly - .2 * s, .07 * s, .4 * s);
+      x.fillStyle = "#f6e4ae"; x.fillRect(lx - .08 * s, ly - .08 * s, .16 * s, .26 * s);
+      x.strokeStyle = ink(.6); x.lineWidth = line; x.strokeRect(lx - .08 * s, ly - .08 * s, .16 * s, .26 * s);
+      x.fillStyle = ink(.62); x.fillRect(lx - .11 * s, ly - .13 * s, .22 * s, .05 * s); x.fillRect(lx - .1 * s, ly + .18 * s, .2 * s, .03 * s);
+    }
   };
   {
     const sd = { own: R, over: .03 };
@@ -248,9 +250,10 @@ export default function (K) {
   // ---------- Deko auf der Terrasse: Pflanzkübel, Tisch und zwei Stühle ----------
   const DT = .9;
   for (const [i, cx] of [[0, 14.75], [1, 19.1]]) dtPflanze(K, { top, cx, cz: TZB + .75, t: [DT + i * .004, .018], tl: [DT + .014 + i * .004, .04], tag: "kuebel" + i, tagL: "kuebelgruen" + i });
-  F.part("moebel", DT, .05);
+  // Erik, 11.11.2026: Pflanzkübel (dtPflanze, über K.schlicht in schreibtisch.js) sowie Tisch und Stühle entfallen bei K.schlicht; nichts liest sie (Tron-Weg, Haltepunkte, Gerüst, Spur nennen sie nicht)
+  if (!K.schlicht) F.part("moebel", DT, .05);
   const WOOD = c3("#d3d6db"), WOOD2 = c3("#e0e2e8"), CHR = c3("#cacdd2");
-  {
+  if (!K.schlicht) {
     const tz = TZB + 1.8;
     const ped = blk(top, 15.25, 15.55, tz + .15, tz - .15, [.56], DT + .006, .014, WOOD, WOOD2);
     blk(ped, 14.95, 15.85, tz + .32, tz - .32, [.05], DT + .02, .014, WOOD2, WOOD2, ped.lvTop + 1);

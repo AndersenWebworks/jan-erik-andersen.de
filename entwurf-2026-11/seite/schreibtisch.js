@@ -108,6 +108,7 @@ export function dtMaus(K, o) {
 // ---------- Kaffeetasse (Achteck, zwei Stufen, Henkel) ----------
 // o: top, cx, cz, t, th (Henkel), tag, tagH, col { cup, coffee }
 export function dtTasse(K, o) {
+  if (K.schlicht) return;                                                         // Erik, 11.11.2026: Kreise am Boden und Deko raus (kern.js WELT_SCHLICHT): reine Deko, nichts liest Tasse oder Henkel
   const { F, Q, EPS } = K, { c, block, flap } = werkzeug(K), T = o.t, TH = o.th, col = o.col || {};
   const ccx = o.cx, ccz = o.cz, CR = .2, CH = .38, cup = c(col.cup || "#f1f3f9");
   F.part(o.tag || "tasse", T[0], T[1]);
@@ -122,6 +123,7 @@ export function dtTasse(K, o) {
 // ---------- Stiftebecher (Sechseck, zwei Stufen, vier Stifte) ----------
 // o: top, cx, cz, t, tp (Stifte), tag, tagP, col { side, top, pens: [4 Farben] }
 export function dtBecher(K, o) {
+  if (K.schlicht) return;                                                         // Erik, 11.11.2026: Kreise am Boden und Deko raus (kern.js WELT_SCHLICHT)
   const { F, Q } = K, { c, block, flap } = werkzeug(K), T = o.t, TP = o.tp, col = o.col || {};
   const pcx = o.cx, pcz = o.cz, PR = .16;
   F.part(o.tag || "becher", T[0], T[1]);
@@ -138,6 +140,7 @@ export function dtBecher(K, o) {
 // ---------- Pflanze (Topf aus Achteck, Blätter an der Erde) ----------
 // o: top, cx, cz, t, tl (Blätter), tag, tagL, col { pot, soil, leaves: [2 Farben] }
 export function dtPflanze(K, o) {
+  if (K.schlicht) return;                                                         // Erik, 11.11.2026: Kreise am Boden und Deko raus (kern.js WELT_SCHLICHT)
   const { F } = K, { c, block, flap } = werkzeug(K), T = o.t, TL = o.tl, col = o.col || {};
   const plx = o.cx, plz = o.cz, PTR = .26;
   F.part(o.tag || "topf", T[0], T[1]);
@@ -155,6 +158,7 @@ export function dtPflanze(K, o) {
 // Arm und Schirm liegen in Ruhe zurückgeklappt (ang0 −π) auf dem Stiel: der Stiel steht als Stab auf, danach klappt der Arm nach vorn, zuletzt der Schirm.
 // o: top, cx, cz, tb (Fuß), ts (Stiel), ta (Arm), tsh (Schirm) je [t0, d], tag, col { base, baseTop, stem, shade }
 export function dtLampe(K, o) {
+  if (K.schlicht) return;                                                         // Erik, 11.11.2026: Kreise am Boden und Deko raus (kern.js WELT_SCHLICHT)
   const { F, Q } = K, { c, block, flap } = werkzeug(K), col = o.col || {};
   const lpx = o.cx, lpz = o.cz, tb = o.tb, ts = o.ts, ta = o.ta, tsh = o.tsh;
   F.part(o.tag || "lampe", tb[0], tsh[0] + tsh[1] - tb[0]);

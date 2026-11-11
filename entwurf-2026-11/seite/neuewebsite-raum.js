@@ -18,17 +18,18 @@
 // Halte: eingang (Durchflug), wand (Plakat), onkologie (Monitor), soundhealing (Laptop), baeckerei (Handy), ausgang (Durchflug). Je Gerät: Gerät und Projektname stehen am Weg (Breitbild nebeneinander, hochkant Gerät hinten,
 // Name davor), Satz und Adresse davor.
 // Fahrt zum Halt wand: „Neue“ und „Website“ stehen auf (Kopf, b 0,03 …), das Ereignis am Halt blendet Satz 1, Satz 2 und Satz 3 nacheinander ein (b läuft wie in der Wandfassung durch haltTimeline, kern.js: Zurückscrollen spult zurück).
-// Fahrt zum Gerät: Gerüst, Gerät, Bildschirmfoto und Lettern bauen sich; Ereignis am Halt: Satz und Adresse blenden ein.
+// In derselben Fahrt entstehen dahinter schon die drei Geräte mit ihren Bildschirmfotos und bleiben stehen (Erik, 11.11.2026: Mockup früh und immer sichtbar).
+// Fahrt zum Gerät: der Projektname stellt sich auf (Wortpaar in der Schrift des Plakats, fett über hauchdünn); Ereignis am Halt: Satz und Adresse blenden ein.
 // Weg des Punktes: von links neben dem Bildrand in z 0 am Fuß von „Website“ entlang bis zum Halt wand (die Linie des Plakats), dann in +x vor allen Gruppen entlang (z 0, vor der Adresse), hinter der letzten Gruppe nach hinten zum Ausgang.
 //
 // Stellgrößen (Position, Seite, Schriftgrößen, Staffelabstände, Geräte): neuewebsite-raum-masse.js (P, SPALT, PERSP …); Kamera: werkzeug/haltepunkte/neuewebsite-raum.mjs (liest dieselben Zahlen).
 import { keyboard } from "./zeichnungen.js";
 import { tronWeg } from "./tron.js";
-import { bildschirm } from "./bildschirm.js";
+import { bildschirm, bildBereit } from "./bildschirm.js";
 import { raumtext, typo } from "./raumtext.js";
 import { SCHIRM, schirmLayout } from "./neuewebsite-schirme.js";
 import { KOPF, SAETZE, PROJEKTE, LINK_LABEL } from "./inhalt/neuewebsite.js";
-import { masse, BAU, ORD, NAMEN, BASIS, ABDRUCK, fensterWand, fensterGeraet } from "./neuewebsite-raum-masse.js";
+import { masse, BAU, ORD, NAMEN, BASIS, TITEL, fensterWand, fensterGeraet } from "./neuewebsite-raum-masse.js";
 
 // Inter (variabel, Gewichte 100 bis 900 und optische Größe, SIL OFL; Kopie der Schriftprobe typo-proben/fonts, Lizenz dabei) aus fonts/ der Seite, nur für das Plakat dieser Testszene; eigener Familienname, die übrigen
 // Szenen behalten ihre Schriften. Wichtig: die Vorschau liefert nur Dateien unterhalb des Ordners der geöffneten HTML-Datei (seite/) aus, ein Pfad nach ../typo-proben/ lädt nicht (das Plakat stand dann in der
@@ -38,6 +39,9 @@ try {
   const ff = new FontFace("Inter Plakat", `url("${new URL("./fonts/Inter.ttf", import.meta.url).href}")`, { weight: "100 900", style: "normal" });
   document.fonts.add(await ff.load());
 } catch (e) { console.warn("[neuewebsite-raum] Schrift Inter (fonts/Inter.ttf) nicht geladen, das Plakat steht in der Ersatzschrift:", e); }
+// Bildschirmfotos der drei Geräte vor dem Bau laden (zweiter Wartepunkt, höchstens 4 s): die Textur jedes Bildschirms enthält das Foto dann vom ersten Zeichnen an. Vorher lud es erst mit dem Bau,
+// und die Textur wurde erst in einer späteren Ruhe neu gezeichnet; unterwegs und im Ereignis am Halt blieb der Bildschirm leer (Erik, 11.11.2026).
+await Promise.race([Promise.all(PROJEKTE.map(p => bildBereit(p.bild))), new Promise(r => setTimeout(r, 4000))]);
 
 const ink = a => `rgba(48,48,51,${a})`;
 const SCR = "#3a3a3e";
@@ -67,9 +71,9 @@ export default function* (K) {
     for (const w of text.split(" ")) { const t = cur ? cur + " " + w : w; if (cur && K.measure([t], o).tw > maxEm) { lines.push(cur); cur = w; } else cur = t; }
     lines.push(cur); return lines;
   };
-  // Lettern: stehen aus dem Bogen auf (Uhr b), im Bogen bleibt kurz ihr Abdruck (Stil der Köpfe in migration.js); x = linke Kante der Schrift, z = Grundlinie der letzten Zeile
-  const lettern = (lines, e, x, z, fw, grp) => K.word(lines, e, x, z, fw.t0, fw.d, { ...typo("titel"), clock: "b", on: fw.t0, fade: fw.d * .5, over: .05, grp,
-    ...(ABDRUCK ? { imprint: { fill: "#edeff5", col: "#c9cbd1", line: 2.2, closeB: .01 } } : { noImprint: true }) });
+  // Lettern der Projektnamen: eine Zeile je Aufruf in der Schrift des Plakats (Gewicht wt), steht aus dem Bogen auf (Uhr b), ohne Abdruck; x = linke Kante der Schrift, z = Scharnier am Boden,
+  // base = Grundlinie über dem Scharnier (die obere Zeile des Wortpaars steht um den Zeilenabstand höher auf demselben Scharnier)
+  const lettern = (zeile, e, x, z, t0, d, wt, base, grp) => K.word([zeile], e, x, z, t0, d, { fam: PLAKAT_FAM, wt, track: 0, col: INK, lh: TITEL.lh, clock: "b", on: t0, fade: d * .5, over: .05, grp, base, noImprint: true });
   // frei stehender Druck: aufrecht auf dem Bogen, links bündig bei x, Grundlinie der letzten Zeile BASIS · e über dem Boden (die Unterkante des Drucks liegt nur im durchsichtigen Rand), Ebene z
   const stell = (pr, x, z, e) => {
     pr.mesh.position.set(x - pr.t.padX * e + pr.w / 2, BASIS * e - pr.t.bfb * e + pr.h / 2, z);
@@ -126,7 +130,8 @@ export default function* (K) {
   const quiet = [], geruest = [], schirme = [], gruppen = [];
   const PX = N ? 150 : 170;                                             // Auflösung der Gerätedrucke (px je Einheit): Rahmen und helle Fläche sind einfache Formen, klein halten
   const FOTO = { foto: 1 };
-  const oN = typo("titel"), oS = typo("text"), oA = typo("link");
+  // Satz und Adresse in der Schrift des Plakats: Satz leicht in der Farbe der Lettern, Adresse kräftig (rot und unterstrichen bleibt sie, Typosystem „link“)
+  const oS = typo("text", { fam: PLAKAT_FAM, wt: TITEL.satz, col: INK }), oA = typo("link", { fam: PLAKAT_FAM, wt: TITEL.adr });
   for (const G of M.gruppen) {
     const i = G.i, p = PROJEKTE[i], nm = NAMEN[i], g = G.g, s = g.s, k = g.k, W = g.W, Hs = g.Hs, gx = G.gx, fw = fensterGeraet(i), grp = "nr-" + i;
     const cx = gx + G.dev.x, zP = G.dev.z, tag = "nr-g" + i;
@@ -166,8 +171,8 @@ export default function* (K) {
       }
     }
     quiet.push(nd);
-    // Bildschirm: zeigt immer das Bildschirmfoto (die Textur wird einmal gezeichnet, nie in einer Fahrt); die Fläche blendet ein, wenn das Gerät steht. Steht die Kamera an einem Halt der Szene
-    // und ist das Foto da, liegt das scharfe HTML darüber; bedienbar (Link, neuer Tab) nur am eigenen Halt.
+    // Bildschirm: zeigt immer das Bildschirmfoto (vor dem Bau geladen, die Textur wird einmal gezeichnet, nie in einer Fahrt); die Fläche blendet ein, wenn das Gerät steht, also schon in der
+    // Fahrt zum Halt wand, und bleibt. Steht die Kamera an einem Halt der Szene, liegt das scharfe HTML darüber; bedienbar (Link, neuer Tab) nur am eigenen Halt.
     const SS = SCHIRM[g.art][fmt];
     const B = bildschirm(K, {
       name: "neuewebsite-raum-" + p.id, W: SS.W, H: SS.H, w: s.dw, h: s.dh, layout: z => schirmLayout(z, p, fmt, LINK_LABEL(p)), zustand: () => FOTO,
@@ -180,15 +185,21 @@ export default function* (K) {
     schirme.push(B);
     yield "geraet";
 
-    // Projektname als Lettern neben (hochkant vor) dem Gerät, Satz und Adresse davor, alles frei auf dem Bogen; scharfes HTML am eigenen Halt
-    const titel = lettern(G.titel.lines, GP.titelE, gx + G.titel.x, G.titel.z, fw.titel, grp);
-    rt(titel, { halte: [nm] });
+    // Projektname als Wortpaar neben (hochkant vor) dem Gerät: erstes Wort fett, darunter der Rest hauchdünn, kurz nacheinander aufgestellt; Satz und Adresse davor, alles frei auf dem Bogen;
+    // scharfes HTML am eigenen Halt
+    const tn = G.titel.lines.length;
+    const titel = G.titel.lines.map((zeile, k) => {
+      const pr = lettern(zeile, GP.titelE, gx + G.titel.x, G.titel.z, fw.titel.t0 + k * fw.titel.d * .3, fw.titel.d * .7, k ? TITEL.duenn[fmt] : TITEL.fett, (BASIS + (tn - 1 - k) * TITEL.lh) * GP.titelE, grp);
+      if (pr.t.tw * GP.titelE > G.cw + 1e-3) console.warn(`[neuewebsite-raum] Projektname ${p.id}, „${zeile}“: ${(pr.t.tw * GP.titelE).toFixed(2)} breit, Spalte ${G.cw.toFixed(2)} (${fmt}); titelE in neuewebsite-raum-masse.js verkleinern`);
+      rt(pr, { halte: [nm], opsz: true });
+      return pr;
+    });
     const sl = umbruch(p.satz, G.satz.breite / GP.satzE, oS);
     warnZeilen(sl, G.satz.zeilen, "Satz " + p.id);
     const satz = stell(K.print(sl, GP.satzE, fw.satz.on, { ...oS, fade: fw.satz.fade, grp }), gx + G.satz.x, G.satz.z, GP.satzE);
     const adr = stell(K.print([p.adresse], GP.adrE, fw.adr.on, { ...oA, fade: fw.adr.fade, grp }), gx + G.adr.x, G.adr.z, GP.adrE);
     if (adr.t.tw * GP.adrE > G.adr.w + 1e-3) console.warn(`[neuewebsite-raum] Adresse ${p.id}: ${(adr.t.tw * GP.adrE).toFixed(2)} breit, geschätzt ${G.adr.w.toFixed(2)} (${fmt})`);
-    for (const pr of [satz, adr]) rt(pr, { halte: [nm] });
+    for (const pr of [satz, adr]) rt(pr, { halte: [nm], opsz: true });
     verlinken(K, adr, p.url);
     // Trefferfläche der Adresse mindestens 44 px (Drehbuch, Handy): unsichtbare Fläche um die Adresse, ebenfalls Link (der Druck selbst ist am Halt unter dem HTML unsichtbar und trifft nicht)
     const hit = K.decal(4, 4, () => {}, adr.t.tw * GP.adrE + .3, Math.max(N ? .65 : .5, adr.h + .2), fw.adr.on, fw.adr.fade);

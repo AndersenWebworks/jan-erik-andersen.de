@@ -72,6 +72,13 @@ function bild(src) {
   if (!im) { im = new Image(); im.onload = () => { for (const f of NACHLADEN) f(src); }; im.src = new URL(src, BASE).href; bilder.set(src, im); }
   return im;
 }
+// Bild schon vor dem Bau einer Szene laden (neuewebsite-raum.js): löst auf, sobald es da ist oder nicht lädt. Die Textur eines Bildschirms zeigt das Bild dann schon beim ersten Zeichnen,
+// nicht erst nach dem Nachladen in der nächsten Ruhe.
+export function bildBereit(src) {
+  const im = bild(src);
+  if (im.complete) return Promise.resolve(im);
+  return new Promise(r => { im.addEventListener("load", () => r(im), { once: true }); im.addEventListener("error", () => r(im), { once: true }); });
+}
 // Newsreader (Überschrift der Karte) lädt erst bei Gebrauch: nach dem Laden alle Bildschirme neu zeichnen
 try { document.fonts.load('400 40px "Newsreader N4"', "Übersicht").then(() => { bildStand++; for (const f of NACHLADEN) f(); }); } catch (e) { /* ohne Schriftenschnittstelle */ }          // Schrift: ohne Bild, alle Bildschirme neu zeichnen
 const vorladen = (l, set) => { for (const e of l) { if (e.t === "i") { bild(e.src); if (set) set.add(e.src); } else if (e.t === "g") vorladen(e.kids, set); } };

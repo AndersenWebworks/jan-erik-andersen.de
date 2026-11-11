@@ -31,7 +31,7 @@ export const P = {
   d: {
     el: { wand: 28, geraet: 24 }, kamera: { anteil: .8, maxBreite: .86, versatz: [0, .12] },
     plakat: { tiefe: 22, versatz: 0, tiefen: { neue: null, website: null, mitte: null, links: .4, rechts: .52 }, gruppeNach: 3.5, einRand: 1.2 },
-    g: { layout: "neben", titelE: .52, satzE: .21, adrE: .23, satzBreite: 6, satzZeilen: [3, 5, 3], spalt: .8, punkt: 1.1, gruppe: 1.5 }
+    g: { layout: "neben", titelE: .66, satzE: .21, adrE: .23, satzBreite: 6, satzZeilen: [3, 5, 3], spalt: .8, punkt: 1.1, gruppe: 1.5 }
   },
   n: {
     el: { wand: 30, geraet: 28 }, kamera: { anteil: .8, maxBreite: .9, versatz: [0, .1] },
@@ -52,15 +52,18 @@ export const FREI = { d: { oben: 68, unten: 190, fMin: .94, fMax: .8 }, n: { obe
 export const SPALT = .35;          // Zuschlag zur Tiefenstaffel (Einheiten), Luft zwischen dem Fuß der hinteren und der Oberkante der vorderen Schrift im Bild
 export const PERSP = 4;            // Grad, die für die Staffel von der Kamerahöhe abgezogen werden: nahe Schrift wird unter flacherem Winkel gesehen als die Bildmitte
 export const BASIS = .2;           // Grundlinie über dem Boden in Schrifthöhen (wie K.word: Unterlängen bleiben über dem Bogen)
-export const ABDRUCK = true;       // Lettern mit Abdruck im Bogen (schließt sich nach dem Aufstehen, wie die Köpfe von migration.js); false = ohne
+// Projektname an den Geräten in der Sprache des Plakats (Erik, 11.11.2026: „die typo kann da auch noch schicker bei den referenzen“): Wortpaar in Inter, erstes Wort fett, der Rest hauchdünn,
+// gleiche Größe, zwei Zeilen dicht übereinander auf einem Scharnier, ohne Abdruck im Bogen (wie die Lettern des Plakats). Satz leicht in der Farbe der Lettern, Adresse kräftig und rot.
+// lh: Abstand der beiden Grundlinien in Schrifthöhen; fett / duenn / satz / adr: Gewichte (hochkant steht der Name kleiner, darum dort 200 statt 100).
+export const TITEL = { lh: 1.08, fett: 900, duenn: { d: 100, n: 200 }, satz: 300, adr: 700 };
 export const ZUGANG = 9;           // Eingang der Insel liegt mindestens so weit vor dem Weg des Punktes (Einheiten, z); masse().zugang rechnet dazu die vordersten Flächen des Plakats und den unteren Bildrand ein
 export const AUSGANG_RAND = 1.5;   // der Weg biegt so weit rechts hinter der letzten Gruppe nach hinten zum Ausgang ab
-const TLH = 1.2, SLH = 1.55;       // Zeilenabstand von typo("titel") und typo("text") / typo("link") (raumtext.js)
+const SLH = 1.55;                  // Zeilenabstand von typo("text") / typo("link") (raumtext.js)
 const PAD = 1.2;                   // Rand der Parzelle um den Inhalt (kern.js)
 
 // ---------- Bauplan (Bauzustand b) ----------
 // Haltewerte wie die Wandfassung: eingang 0, wand .3, onkologie .5, soundhealing .7, baeckerei .9, ausgang .9. Halt wand: Die Fahrt dorthin baut bis FAHRT_BAU.wand (Titel steht auf), das Ereignis
-// von da bis .3 blendet die drei Sätze nacheinander ein. Halt eines Geräts: die Fahrt dorthin baut FAHRT_BAU.geraet (Gerüst, Gerät, Bildschirmfoto, Projektname), das Ereignis den Rest (Satz, Adresse).
+// von da bis .3 blendet die drei Sätze nacheinander ein. Halt eines Geräts: die Fahrt dorthin baut FAHRT_BAU.geraet (Projektname; Gerät und Bildschirmfoto stehen seit der Fahrt zum Halt wand, GERAET_FRUEH), das Ereignis den Rest (Satz, Adresse).
 export const BAU = { eingang: 0, wand: .3, onkologie: .5, soundhealing: .7, baeckerei: .9, ausgang: .9 };
 export const ORD = ["eingang", "wand", "onkologie", "soundhealing", "baeckerei", "ausgang"];
 export const NAMEN = ["onkologie", "soundhealing", "baeckerei"];
@@ -72,10 +75,13 @@ export function fensterWand() {
   const b0 = FAHRT_BAU.wand, s = (BAU.wand - b0) / SAETZE.length;
   return { titel: { t0: .03, d: .1 }, saetze: SAETZE.map((_, k) => ({ on: b0 + s * k + .003, fade: s * .8 })) };
 }
-// Fenster in b für das Gerät i (0 … 2): Gerüst, Aufbau des Geräts, Projektname (Lettern), Bildschirmfoto in der Fahrt; Satz und Adresse im Ereignis
+// Fenster in b für das Gerät i (0 … 2). Gerüst, Gerät und Bildschirmfoto aller drei Geräte entstehen gestaffelt schon in der Fahrt zum Halt wand (b unter FAHRT_BAU.wand) und bleiben stehen
+// (Erik, 11.11.2026: „mockup immer sichtbar lassen und früh sichtbar machen“; vorher baute sich jedes Gerät erst in der Fahrt zum eigenen Halt). Projektname (Lettern) in der Fahrt zum
+// eigenen Halt, Satz und Adresse im Ereignis dort.
+export const GERAET_FRUEH = { ab: .03, schritt: .03 };              // Beginn des ersten Geräts in b, Abstand zum nächsten; das letzte Foto steht bei ab + 2 · schritt + .105 = .195
 export function fensterGeraet(i) {
-  const p = BAU[ORD[1 + i]], b1 = p + FAHRT_BAU.geraet, e = BAU[NAMEN[i]] - b1;
-  return { p, geruest: [p, p + .035], geraet: [p + .025, p + .075], titel: { t0: p + .05, d: .045 }, foto: [p + .07, p + .105], satz: { on: b1 + e * .08, fade: e * .45 }, adr: { on: b1 + e * .45, fade: e * .45 } };
+  const p = BAU[ORD[1 + i]], b1 = p + FAHRT_BAU.geraet, e = BAU[NAMEN[i]] - b1, g = GERAET_FRUEH.ab + GERAET_FRUEH.schritt * i;
+  return { p, geruest: [g, g + .035], geraet: [g + .025, g + .075], titel: { t0: p + .03, d: .06 }, foto: [g + .07, g + .105], satz: { on: b1 + e * .08, fade: e * .45 }, adr: { on: b1 + e * .45, fade: e * .45 } };
 }
 
 // ---------- Plakat A „Streng“ (entwurf-2026-11/typo-proben/index.html, Artikel „poster a quer“ und „poster a hoch“) ----------
@@ -180,8 +186,8 @@ function plakatBauen(f) {
 
 const cot = g => 1 / Math.tan((g - PERSP) * Math.PI / 180);
 export const luecke = (h, g) => h * cot(g) + SPALT;                // Tiefenabstand hinter einer Schrift der Höhe h, in dem die dahinter liegende Schrift frei im Bild steht
-// geschätzte Breite von Georgia in em (mit gut 3 % Zuschlag), je Wort; Adressen: Inter, 0,56 em je Zeichen. Die Szene misst die echte Breite und meldet, wenn sie größer ist.
-const EM = { Neue: 2.5, Website: 3.8, Onkologie: 4.7, Laatzen: 3.7, Soundhealing: 6.3, Hamburg: 4.4, "Bäckerei": 4.05, Behrens: 3.8 };
+// geschätzte Breite in em je Wort (Inter: erstes Wort des Projektnamens Gewicht 900, der Rest 100; mit Zuschlag); Adressen: Inter 700, 0,6 em je Zeichen. Die Szene misst die echte Breite und meldet, wenn sie größer ist.
+const EM = { Onkologie: 5.4, Laatzen: 3.8, Soundhealing: 7.2, Hamburg: 4.4, "Bäckerei": 4.7, Behrens: 3.95 };
 const emZeile = s => { const w = s.split(" "); return w.reduce((a, t) => a + (EM[t] || t.length * .55), 0) + .25 * (w.length - 1); };
 
 export function masse(f) {
@@ -193,8 +199,9 @@ export function masse(f) {
     const g = A.geraete[i], s = g.s, W = g.W;
     const Hdev = g.art === "monitor" ? s.neck + g.Hs : g.art === "laptop" ? s.base + g.Hs * Math.cos(s.lean) : g.Hs;       // Höhe des Geräts
     const rest = g.art === "monitor" ? s.neck + g.Hs : g.Hs;                                                             // Länge des Teils, das aus dem Bogen aufsteht (Abdruck hinter dem Scharnier)
-    const tl = N ? p.titel.split(" ") : [p.titel], hTit = druckH(gp.titelE, tl.length, TLH), wTit = Math.max(...tl.map(emZeile)) * gp.titelE;
-    const hSat = druckH(gp.satzE, gp.satzZeilen[i], SLH), hAdr = druckH(gp.adrE, 1, SLH), wAdr = p.adresse.length * .56 * gp.adrE;
+    const tw = p.titel.split(" "), tl = tw.length > 1 ? [tw[0], tw.slice(1).join(" ")] : tw;                             // Wortpaar: erstes Wort, darunter der Rest
+    const hTit = druckH(gp.titelE, tl.length, TITEL.lh), wTit = Math.max(...tl.map(emZeile)) * gp.titelE;
+    const hSat = druckH(gp.satzE, gp.satzZeilen[i], SLH), hAdr = druckH(gp.adrE, 1, SLH), wAdr = p.adresse.length * .6 * gp.adrE;
     const cw = Math.max(gp.satzBreite, wTit, wAdr);
     const zAdr = -gp.punkt, zSat = zAdr - luecke(hAdr, el.geraet);
     const zTit = zSat - luecke(hSat, el.geraet);

@@ -321,6 +321,10 @@ export function seite(renderer, SEQ, opt = {}) {
   // Die Haltepunkte bleiben als Stellungen und Zeitleiste erhalten: die Uhr c der Haltepunkte wird jedes Bild aus t gerechnet (haltCt, Umkehrung von haltAt), Kamera, Punkt, Aufbau, Bildschirme
   // und Texte am Halt (K.halt) folgen so dem Scrollweg. Die Kamera ist gedämpft (Rate 5/s wie uKam im Probestück), p selbst läuft leicht nach (DIREKT_WERTE). Alle Stellen: Suche nach DIREKT / KEIN_MAGNET. Entfernen: diese Stellen löschen.
   const DIREKT = fq.get("fahrt") === "direkt" || (typeof window !== "undefined" && window.FAHRT_DIREKT === true);
+  // Erik, 11.11.2026: „ich find die kreise auf dem boden doof und inzwischen auch die deko elemente die in der welt rumstehen, das kann raus.“ Schalter (Test): #welt=schlicht in der Adresse oder
+  // window.FAHRT_WELT_SCHLICHT = true (direkt.html). Gesetzt entfallen die runden Inselscheiben am Boden (fitSheets: unsichtbar, nicht gelöscht), die Füllung zwischen den Inseln (buildFiller: Blöcke und
+  // Bodenspuren, nicht erzeugt) und in den Szenen die reinen Deko-Teile (über K.schlicht: schreibtisch.js Tasse, Stiftebecher, Pflanze, Lampe; gerwing.js Terrasse und Wandlampe). Alle Stellen: Suche nach WELT_SCHLICHT / K.schlicht.
+  const WELT_SCHLICHT = fq.get("welt") === "schlicht" || (typeof window !== "undefined" && window.FAHRT_WELT_SCHLICHT === true);
   const FORCE = fq.get("w") && fq.get("h") ? { w: +fq.get("w"), h: +fq.get("h") } : null;
   const VW = () => FORCE ? FORCE.w : innerWidth, VH = () => FORCE ? Math.min(FORCE.h, innerHeight) : innerHeight;
   let aspect = VW() / VH(), narrow = aspect < 1;
@@ -430,6 +434,7 @@ export function seite(renderer, SEQ, opt = {}) {
     const F = Model(), K = kit(F), R = F.root;
     Object.assign(K, {
       F, R, THREE, V, COL, PI, Q, EPS, sm, mech, win, clamp, narrow,
+      schlicht: WELT_SCHLICHT,                                                // Erik, 11.11.2026: Kreise am Boden und Deko raus (Test): Szenen lassen reine Deko-Teile weg, wenn gesetzt
       anim: fn => anims.push(fn), add, paperMaterial, edgeMaterial, camera,
       // nach jedem gezeichneten Zustand (Matrizen aktuell): HTML über Bildschirmen (bildschirm.js); Leinwand des Renderers für deren Lage
       post: fn => (I.posts || (I.posts = [])).push(fn), canvas: renderer.domElement, renderer, ruhe: () => !MAG.moving,
@@ -1629,6 +1634,7 @@ export function seite(renderer, SEQ, opt = {}) {
     const D = I.disc, pl = new THREE.Mesh(new THREE.CylinderGeometry(D.R, D.R, .03, 96), paperMaterial(PAL.plate));
     pl.position.set(D.cx, -.0192, D.cz);
     pl.add(new THREE.LineSegments(new THREE.EdgesGeometry(pl.geometry, 40), new THREE.LineBasicMaterial({ color: INK, transparent: true, opacity: .32, depthWrite: false })));
+    if (WELT_SCHLICHT) pl.visible = false;                                    // Erik, 11.11.2026: Kreise am Boden raus; die Scheibe bleibt im Modell (sheets, Messungen), nur unsichtbar (samt Haarkante)
     group.add(pl); sheets.push(pl);
     frameOn(pl.material, I.O, null, I.rot); patchPaper(pl.material);
     return pl;
@@ -2740,6 +2746,7 @@ export function seite(renderer, SEQ, opt = {}) {
   }
   function buildFiller() {
     if (fill) { scene.remove(fill.group); fill.group.traverse(o => { if (o.geometry) o.geometry.dispose(); }); fill = null; }
+    if (WELT_SCHLICHT) return;                                                // Erik, 11.11.2026: Deko in der Welt raus; die Füllung (Blöcke, Bodenspuren) wird nicht erzeugt, nichts liest `fill`
     const bridges = pieces.filter(pc => pc.time.br);
     if (!bridges.length) return;
     const dens = narrow ? .55 : 1, tone = [PAL.plate, "#eef2f8", "#e3e9f1"].map(c => new THREE.Color(c));
@@ -3301,7 +3308,7 @@ export function seite(renderer, SEQ, opt = {}) {
   // Die Bewegung dauert, bis das Fenster GR_RUHE ms still stand (und kein Finger aufliegt): solange bleibt die Grenze, Restschwung (Trackpad, iOS) startet also keinen neuen Abschnitt.
   // Erst in der Ruhe wird scrollY auf GR.eff gezogen (ein scrollTo ohne Schwung); bei Richtungswechsel gilt die Grenze neu von p aus. Keine Sperre: keine blockierten Ereignisse, Listener passiv.
   // Unbegrenzt bleiben: Bewegungen ohne Mausrad/Touch/Taste kurz davor (Scrollbalken, Pos1/Ende), Sprünge (jumpTo, scrollToP), der Sprung beim Laden, Szenen ohne Haltepunkte.
-  const GR = { on: false, eff: 0, lim: null, dir: 0, y: scrollY, t: 0, in: -1e9, touch: false };
+  const GR = { on: false, eff: 0, lim: null, dir: 0, y: scrollY, t: 0, in: -1e9, touch: false, vorl: false };       // vorl: die Grenze ist nur vorläufig (nächste Szene noch nicht gebaut, direktNachbar)
   const GR_EIN = 250, GR_RUHE = 180, GR_FINGER = 1200;                    // ms: Eingabe zählt als „kurz davor“; Stillstand beendet die Bewegung; ein still liegender Finger hält sie höchstens so lange
   // DIREKT: nächster echter Halt als p ab Fortschritt pp in Richtung dir (eps = Toleranz, „steht am Halt“); in der eigenen Szene, sonst in der unmittelbaren Nachbarszene.
   // null = keine Grenze (Seitenende, Szene ohne Haltepunkte). Ist die Nachbarszene noch nicht zu haben, gilt die Grenze des Aufbaus (pGrenze).
@@ -3309,7 +3316,7 @@ export function seite(renderer, SEQ, opt = {}) {
     const st = stateAt(pp), szenen = st.kind === "b" ? [st.i, st.i + dir] : [dir > 0 ? st.i : st.i - 1];
     for (const i of szenen) {
       const I = INST[i]; if (!I) return null;
-      if (!I.built && !ensure(i)) return dir > 0 ? pGrenze() : null;
+      if (!I.built && !ensure(i)) { if (dir > 0) { GR.vorl = true; return pGrenze(); } return null; }       // nächste Szene noch nicht da: vorläufige Grenze an der Aufbaugrenze, kein Halt (direktZiel sucht je Bild neu)
       const H = I.cfg.halt ? haltSetup(I) : null; if (!H) return null;
       let q = null;
       for (let k = 0; k < H.N; k++) {
@@ -3335,13 +3342,15 @@ export function seite(renderer, SEQ, opt = {}) {
     // Angekommen (Erik, 11.11.2026: „jetzt häng ich hier“): Steht die Fahrt an der Grenze und kommt weiter Eingabe, endet die Bewegung sofort, der Überschuss bis hierher verfällt, und die Eingabe
     // danach zählt als neue Bewegung bis zum nächsten Halt. Vorher endete eine Bewegung nur nach GR_RUHE ms Stillstand des Fensters: wer am Halt ohne Pause weiterscrollte (jede Raststufe des Mausrads
     // läuft im Browser einige hundert ms weich nach), blieb in derselben Bewegung und kam nie weiter. Ohne frische Eingabe (Restschwung nach dem Loslassen) bleibt es beim Ende in der Ruhe.
-    if (GR.on && GR.lim !== null && GR.eff === GR.lim && Math.abs(p - GR.lim) <= 3 / ms && (GR.touch || now - GR.in < GR_EIN)) return direktAbschluss(ms);
+    // Vorläufige Grenze (die nächste Szene war noch nicht gebaut): kein Halt, hier steht kein Text. Die Bewegung endet dort nicht; je Bild neu suchen, sobald die Szene steht, gilt ihr erster Halt mit Text.
+    if (GR.on && GR.vorl) { GR.vorl = false; GR.lim = null; GR.lim = direktNachbar(p, GR.dir, 3 / ms); }
+    if (GR.on && !GR.vorl && GR.lim !== null && GR.eff === GR.lim && Math.abs(p - GR.lim) <= 3 / ms && (GR.touch || now - GR.in < GR_EIN)) return direktAbschluss(ms);
     if (dy !== 0) {
       if (!GR.on) {
         if (!(GR.touch || now - GR.in < GR_EIN)) return y / ms;           // kein Mausrad, Wischen oder Taste davor: Scrollbalken, Pos1/Ende, Anker bleiben unbegrenzt
         GR.on = true; GR.eff = clamp((y - dy) / ms, 0, 1); GR.dir = 0;
       }
-      if (Math.sign(dy) !== GR.dir) { GR.dir = Math.sign(dy); GR.lim = null; GR.lim = direktNachbar(p, GR.dir, 3 / ms); }       // Beginn und Richtungswechsel: Grenze neu von der Fahrt aus (wirft die Suche, gilt keine Grenze statt der alten)
+      if (Math.sign(dy) !== GR.dir) { GR.dir = Math.sign(dy); GR.vorl = false; GR.lim = null; GR.lim = direktNachbar(p, GR.dir, 3 / ms); }       // Beginn und Richtungswechsel: Grenze neu von der Fahrt aus (wirft die Suche, gilt keine Grenze statt der alten)
       GR.t = now;
       GR.eff = clamp(GR.eff + dy / ms, 0, 1);
       if (GR.lim !== null) GR.eff = GR.dir > 0 ? Math.min(GR.eff, GR.lim) : Math.max(GR.eff, GR.lim);
