@@ -7,9 +7,9 @@ import { fahrt } from './fahrt.js';
 // Die Stufe wird nur hier gewählt. leicht: Pixelverhältnis höchstens 1,5, kein Antialiasing (Schatten gibt es nicht).
 const STUFE = matchMedia('(max-width: 700px), (pointer: coarse)').matches ? 'leicht' : 'voll';
 
-// Schriften wie in entwurf-2026-11: Newsreader und Schibsted Grotesk liegen dort als Base64 in fonts/schriften.js
+// Schriften wie in entwurf-2026-11: Newsreader und Schibsted Grotesk liegen als Base64 in fonts/schriften.js
 async function schriften() {
-  const { SCHRIFTEN } = await import('../entwurf-2026-11/fonts/schriften.js');
+  const { SCHRIFTEN } = await import('./fonts/schriften.js');
   const bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer;
   await Promise.all([['Newsreader', '200 800'], ['Schibsted Grotesk', '400 900']].map(async ([name, gewicht]) => {
     const ff = new FontFace(name, bytes(SCHRIFTEN[name]), { weight: gewicht });

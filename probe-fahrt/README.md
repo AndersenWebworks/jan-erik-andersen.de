@@ -5,7 +5,8 @@ Jedes Bild ist eine Funktion von u; keine Zustände, keine Timer, keine Tweens, 
 Messlatte: Eine Station verschiebt man mit EINER Zahl (Aufbau, Kamera und Text wandern mit),
 einen Satz ändert man an EINER Stelle im HTML. Sonst muss nichts angefasst werden.
 
-Ansehen: Repo-Wurzel statisch ausliefern (die Seite lädt three.js und Schriften aus `../entwurf-2026-11/`) und `probe-fahrt/` öffnen.
+Ansehen: `probe-fahrt/` statisch ausliefern und öffnen. Der Ordner steht für sich: three.js liegt in `vendor/`, die Schriften in `fonts/`
+(beides unverändert aus `entwurf-2026-11/` kopiert, weil die Vorschau nur den Ordner der Seite ausliefert).
 
 ## Station verschieben
 `stationen.js`, Liste `STATIONEN`: die Zahl `u` der Station ändern (0 bis 1, Anteil der Schienenlänge).
