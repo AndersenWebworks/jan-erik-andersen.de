@@ -774,6 +774,8 @@ body:has(#hint:not(.off)) .controls, body:has(#hint:not(.off)) .fortschritt.an {
     const zeig = () => { z.textContent = String(W[k]).replace(".", ",") + einheit; };
     el.value = W[k]; zeig();
     el.addEventListener("input", () => { W[k] = parseFloat(el.value); zeig(); });
+    // Fokus nach dem Verstellen abgeben (Erik, 11.11.2026: „ich häng hier fest“): ein Regler mit Fokus fängt Pfeil-, Bild- und Pos1/Ende-Tasten ab, die Seite scrollt dann nicht, der Regler wandert
+    el.addEventListener("change", () => el.blur());
   }
 </script>
 <script type="module" src="./main.js"></script>
