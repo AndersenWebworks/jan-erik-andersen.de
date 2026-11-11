@@ -46,7 +46,9 @@ export const FENSTER = { d: { w: 2450, h: 1328 }, n: { w: 390, h: 844 } };
 // Freie Höhe im Bezugsfenster, in px von oben und unten: oben die Kopfleiste (72 px, direkt.html .top; Marke links oben), unten der ruhige Rand (.rand: Verlauf in Bildfarbe, 150 bis 210 px hoch, in den untersten
 // rund 55 % dicht, darüber auslaufend; das 3D-Bild ist dort überdeckt, nur das scharfe HTML am Halt liegt darüber). Die Plakatzeilen sollen ganz in dieser Höhe stehen; ist der Inhalt bei Breitenanpassung höher,
 // wird das Plakat schmaler (Anteil der Bildbreite), höchstens bis fMin (darunter verschwände der Anschnitt von „Website“ bzw. des Turms; 1 = nie schmaler als das Bild: die untersten Zeilen liegen dann im Rand).
-export const FREI = { d: { oben: 68, unten: 190, fMin: .94 }, n: { oben: 76, unten: 190, fMin: 1 } };
+// fMax (Erik, 11.11.2026: „die schrift ist riesig, da kann man doch easy noch etwas rauszoomen … dann passts auch überall“): Obergrenze der Plakatbreite im Bezugsfenster, geht fMin vor. Breitbild .8: das ganze
+// Plakat steht mit Luft im Bild und passt ohne Beschnitt in Fenster ab Seitenverhältnis 1,845 · .8 = 1,48 (breitere Fenster zeigen mehr Rand); „Website“ läuft damit nicht mehr aus dem Bild.
+export const FREI = { d: { oben: 68, unten: 190, fMin: .94, fMax: .8 }, n: { oben: 76, unten: 190, fMin: 1 } };
 export const SPALT = .35;          // Zuschlag zur Tiefenstaffel (Einheiten), Luft zwischen dem Fuß der hinteren und der Oberkante der vorderen Schrift im Bild
 export const PERSP = 4;            // Grad, die für die Staffel von der Kamerahöhe abgezogen werden: nahe Schrift wird unter flacherem Winkel gesehen als die Bildmitte
 export const BASIS = .2;           // Grundlinie über dem Boden in Schrifthöhen (wie K.word: Unterlängen bleiben über dem Bogen)
@@ -131,7 +133,7 @@ const RAD = Math.PI / 180;
 export function plakatFit(f) {
   const Fe = FENSTER[f], Fr = FREI[f], PL = PLAKAT[f], Aw = Fe.w / Fe.h;
   const C = PL.inhalt.y1 - PL.inhalt.y0, frei = Fe.h - Fr.oben - Fr.unten;
-  const breite = Math.max(Fr.fMin, Math.min(1, frei / (C / 100 * Fe.w))), A = Aw * breite;
+  const breite = Math.min(Fr.fMax || 1, Math.max(Fr.fMin, Math.min(1, frei / (C / 100 * Fe.w)))), A = Aw * breite;
   const cpx = C / 100 * breite * Fe.w, obenPx = Fr.oben + Math.max(0, (frei - cpx) / 2);
   const vMitte = 1 - 2 * (obenPx + cpx / 2) / Fe.h;
   return { breite, A, versatz: vMitte + ((PL.inhalt.y0 + PL.inhalt.y1) / 2 - PL.h / 2) * A / 50, obenPx, untenPx: Fe.h - obenPx - cpx };
