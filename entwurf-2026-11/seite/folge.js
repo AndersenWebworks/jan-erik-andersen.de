@@ -13,6 +13,8 @@ import KAM_EROEFFNUNG from "./kamera/eroeffnung.js";
 // szene:neuewebsite Anfang
 // Kamera der ersten Szene nach der Eröffnung: steht sofort da (der Aufbau der Eröffnung liest auch die Kamera der Nachbarszene)
 import KAM_NEUEWEBSITE from "./kamera/neuewebsite.js";
+// Schalter der Testfassung „Schrift frei im Raum“ (neuewebsite-raum.js): window.NEUEWEBSITE_RAUM oder #neuewebsite=raum; #neuewebsite=alt schaltet aus
+import { RAUM_AN } from "./neuewebsite-raum-schalter.js";
 // szene:neuewebsite Ende
 
 // Kamera-Umbau 23.10.2026 (kern.js: Lage der Inseln, Szenenlauf, Zeitplan, Kameraspur). Je Szene:
@@ -93,7 +95,7 @@ export const SEQ = RAW.map(c => ({ ...c, ...(STATIONEN[c.name] || {}), mod: c.mo
 // LADER: Schlüssel = cfg.lade der Szene (RAW), Wert = Funktion, die das Szenenmodul (die Funktion der Szene) liefert. KAMLADER: Kamera-Stützstellen je Szenenname (kamera/<szene>.js).
 const LADER = {
   // szene:neuewebsite Anfang
-  neuewebsite: () => import("./neuewebsite.js").then(m => m.default),
+  neuewebsite: () => (RAUM_AN ? import("./neuewebsite-raum.js") : import("./neuewebsite.js")).then(m => m.default),
   // szene:neuewebsite Ende
 
   // szene:migration Anfang
@@ -166,6 +168,11 @@ const KAMLADER = {
   // szene:kontakt Ende
 };
 
+// szene:neuewebsite Anfang
+// Haltepunkte der Testfassung statt des Registers (haltepunkte/register.js), nur bei gesetztem Schalter; ERZEUGT mit --rezept werkzeug/haltepunkte/neuewebsite-raum.mjs --aus haltepunkte/neuewebsite-raum.js
+const HALT_RAUM = RAUM_AN ? { neuewebsite: () => import("./haltepunkte/neuewebsite-raum.js").then(m => m.default) } : {};
+// szene:neuewebsite Ende
+
 // szene:shops Anfang
 // Die Szene Shops lädt keine Bilder mehr vorab: Laptop und Handy zeigen bilder/shops-laptop.jpg und bilder/shops-handy.jpg über bildschirm.js (bilder/bilder.js bleibt als Bestand liegen)
 // szene:shops Ende
@@ -180,7 +187,8 @@ export function ladeSzene(cfg, opt = {}) {
   if (cfg.mod) return Promise.resolve(cfg);
   let p = geladen.get(cfg.name);
   if (!p) {
-    p = Promise.all([LADER[cfg.lade](), kameraAlle(), opt.schriften ? opt.schriften() : 0, HALT_LADER[cfg.name] ? HALT_LADER[cfg.name]() : null]).then(([mod, , , halt]) => { cfg.mod = mod; if (halt) cfg.halt = halt; return cfg; });
+    const hl = HALT_RAUM[cfg.name] || HALT_LADER[cfg.name];
+    p = Promise.all([LADER[cfg.lade](), kameraAlle(), opt.schriften ? opt.schriften() : 0, hl ? hl() : null]).then(([mod, , , halt]) => { cfg.mod = mod; if (halt) cfg.halt = halt; return cfg; });
     p.catch(() => geladen.delete(cfg.name));
     geladen.set(cfg.name, p);
   }

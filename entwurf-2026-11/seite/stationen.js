@@ -1,4 +1,6 @@
 import { ROUTEN } from "./kamera/routen.js";
+import { RAUM_AN } from "./neuewebsite-raum-schalter.js";
+import { INSEL as RAUM_INSEL } from "./neuewebsite-raum-masse.js";
 // Stationstabelle der Seite (Kamera-Umbau 23.10.2026): alle Zahlen, die Bahn, Inseln, Punkt und Kamera bestimmen, an einer Stelle.
 // Eine Station verschieben = eine Zahl hier ändern. kern.js baut daraus die eine Bahn (Szenenläufe und Fluss), die Lage der Inseln (Karte) und die Spur des Kamera-Rigs.
 //
@@ -94,11 +96,16 @@ const alt = n => BESTAND[n];
 // Jede der neun Szenen hat hier ihren eigenen Block zwischen „// szene:<name> Anfang“ und „// szene:<name> Ende“ (Zahlen von len, R, door, view, faden, stops wie oben beschrieben). Wer eine Szene baut,
 // ändert nur seinen Block. Heute übernimmt jeder Block die Werte der Szene des Bestands, aus der der Platzhalter besteht (alt("<alter Name>")); der Szenenbauer ersetzt sie durch eigene Werte
 // (Szenen mit Haltepunkten: len bleibt die einzige Quelle der Szenenlänge, kein Faden und keine Stationen nötig, da der Tron-Weg Stationen überspringt). Jeder Block endet mit einem Komma.
+// Testfassung „Schrift frei im Raum“ (neuewebsite-raum.js, Schalter neuewebsite-raum-schalter.js): nur wenn der Schalter an ist, gilt ihre Rechnung der Insel (sonst bleibt alles wie vorher).
+// Fest eingebunden statt nachgeladen: reine Rechnung ohne Browser, und die Stationstabelle bleibt ein Modul ohne Wartepunkt
+const RAUM = RAUM_AN ? { INSEL: RAUM_INSEL } : null;
 const SZENEN = {
   // szene:neuewebsite Anfang
   // Neue Website (Haltepunkte, werkzeug/haltepunkte/neuewebsite.mjs): len ist die einzige Quelle der Szenenlänge, kein Faden und keine Stationen (der Tron-Weg überspringt sie).
   // Eingang vorn in der Mitte (door[0] 0: der Punkt kommt in −z auf die Mitte der Wand zu, Halt „wand“), Ausgang hinten rechts neben dem rechten Ende der Wand
-  neuewebsite: { len: { d: 640, n: 640 }, R: 15, door: [0, 9] },        // R 15: Wand 23,1 breit samt Klappraum dahinter (Inhalt bis rund 14,3), sonst „Insel zu klein“
+  // Testfassung (Schalter an): Radius, Türen und Mitte rechnet neuewebsite-raum-masse.js (INSEL) aus den Stellgrößen; die Gruppen stehen nebeneinander, die Insel ist größer
+  neuewebsite: RAUM ? { len: { d: 640, n: 640 }, R: RAUM.INSEL.R, ctr: { d: RAUM.INSEL.d.ctr, n: RAUM.INSEL.n.ctr }, door: { d: RAUM.INSEL.d.door, n: RAUM.INSEL.n.door } }
+    : { len: { d: 640, n: 640 }, R: 15, door: [0, 9] },        // R 15: Wand 23,1 breit samt Klappraum dahinter (Inhalt bis rund 14,3), sonst „Insel zu klein“
   // szene:neuewebsite Ende
 
   // szene:migration Anfang

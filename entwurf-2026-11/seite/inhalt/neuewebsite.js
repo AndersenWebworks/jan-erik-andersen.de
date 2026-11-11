@@ -15,7 +15,9 @@
 import { SCHIRM, FRONT, schirmLayout } from "../neuewebsite-schirme.js";
 
 export const KOPF = "Neue Website";
-export const WAND = "Sie erzählen mir, was Sie vorhaben, und am Ende steht Ihre Website im Netz. Alles dazwischen mache ich selbst: Konzept, Gestaltung, Technik, Text. Danach bin ich weiter für Sie da.";
+// SAETZE: der Leistungssatz als drei einzelne Sätze (die Testfassung neuewebsite-raum.js zeigt sie nacheinander); WAND setzt sie mit einem Leerzeichen zusammen (Wortlaut wie vorher)
+export const SAETZE = ["Sie erzählen mir, was Sie vorhaben, und am Ende steht Ihre Website im Netz.", "Alles dazwischen mache ich selbst: Konzept, Gestaltung, Technik, Text.", "Danach bin ich weiter für Sie da."];
+export const WAND = SAETZE.join(" ");
 
 export const PROJEKTE = [
   {
