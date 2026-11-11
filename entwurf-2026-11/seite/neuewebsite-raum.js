@@ -7,7 +7,9 @@
 // Halt wand = Plakat A „Streng“ (entwurf-2026-11/typo-proben, Inter, hartes Raster, hauchdünn gegen sehr fett) im Raum. Am Halt fügen sich die Teile für die Kamera zum Plakat, unterwegs stehen sie in verschiedenen Tiefen
 // und schieben sich gegeneinander. Jedes Teil ist eine ebene Fläche senkrecht zur Blickachse der Haltekamera (um 90° − el gegen den Boden geneigt), in der Tiefe, die die Plakatzeile am Boden hat, so groß gebaut, dass
 // es vom Halt aus die Plakatgröße hat (Rechnung und Stellgrößen: neuewebsite-raum-masse.js, PLAKAT und P.plakat). Breitbild: „Website“ (900) hinten und haushoch auf dem Boden, „Neue“ (100) noch weiter hinten, links Satz 1
-// (200) am nächsten, rechts Satz 3 (200) dazwischen, in der Mitte Satz 2 als stehende Lettern auf dem Boden („Konzept, Gestaltung, Technik, Text.“ mit Abdruck); die rote Linie des Plakats ist der Weg des Punktes.
+// (200) am nächsten, rechts Satz 3 (200) dazwischen, in der Mitte Satz 2 als stehende Lettern auf dem Boden („Konzept, Gestaltung, Technik, Text.“, ohne Abdruck); die rote Linie des Plakats ist der Weg des Punktes.
+// Einpassen: nach der Breite (Plakatkanten = Bildkanten, „Website“ läuft rechts aus dem Bild), solange der Inhalt zwischen Kopfleiste und ruhigem Rand (.rand, 150 bis 210 px, deckt das 3D-Bild unten ab) steht,
+// sonst etwas schmaler; die Rechnung steht in neuewebsite-raum-masse.js (FENSTER, FREI, plakatFit). Scharf: am Halt liegt über jedem Teil, auch den geneigten stehenden, HTML (raumtext).
 // Hochkant: „Neue Website“ gedreht als Turm rechts am Rand, Satz 1, Satz 2 und Satz 3 gestaffelt davor, die kurze rote Linie ist der Weg des Punktes.
 // Ursache der früher schräg stehenden Zeilenteile (Stücke wie „steht Ihre Website“ oder „Gestaltung, Technik,“): aufrechte Flächen (90° zum Boden) unter einer 28° bis 30° nach unten geneigten Kamera. Senkrechte Linien laufen
 // dann nach unten auf einen Fluchtpunkt zu; die Buchstabenstämme kippen umso stärker, je weiter ein Zeilenstück von der Bildmitte liegt (links wie Kursiv, rechts rückwärts; betreuung.js hatte es 10.11. schon gemessen).
@@ -28,13 +30,14 @@ import { SCHIRM, schirmLayout } from "./neuewebsite-schirme.js";
 import { KOPF, SAETZE, PROJEKTE, LINK_LABEL } from "./inhalt/neuewebsite.js";
 import { masse, BAU, ORD, NAMEN, BASIS, ABDRUCK, fensterWand, fensterGeraet } from "./neuewebsite-raum-masse.js";
 
-// Inter (variabel, Gewichte 100 bis 900, SIL OFL) aus der Schriftprobe, nur für das Plakat dieser Testszene; eigener Familienname, die übrigen Szenen behalten ihre Schriften. Der Bau der Drucke und das Messen
-// brauchen die geladene Schrift: das Modul wartet hier (Wartepunkt auf oberster Ebene), bevor folge.js die Szene baut.
+// Inter (variabel, Gewichte 100 bis 900 und optische Größe, SIL OFL; Kopie der Schriftprobe typo-proben/fonts, Lizenz dabei) aus fonts/ der Seite, nur für das Plakat dieser Testszene; eigener Familienname, die übrigen
+// Szenen behalten ihre Schriften. Wichtig: die Vorschau liefert nur Dateien unterhalb des Ordners der geöffneten HTML-Datei (seite/) aus, ein Pfad nach ../typo-proben/ lädt nicht (das Plakat stand dann in der
+// Systemschrift). Der Bau der Drucke und das Messen brauchen die geladene Schrift: das Modul wartet hier (Wartepunkt auf oberster Ebene), bevor folge.js die Szene baut.
 const PLAKAT_FAM = '"Inter Plakat", system-ui, sans-serif', INK = "#303033";
 try {
-  const ff = new FontFace("Inter Plakat", `url("${new URL("../typo-proben/fonts/Inter.ttf", import.meta.url).href}")`, { weight: "100 900", style: "normal" });
+  const ff = new FontFace("Inter Plakat", `url("${new URL("./fonts/Inter.ttf", import.meta.url).href}")`, { weight: "100 900", style: "normal" });
   document.fonts.add(await ff.load());
-} catch (e) { console.warn("[neuewebsite-raum] Schrift Inter (typo-proben/fonts/Inter.ttf) nicht geladen, das Plakat steht in der Ersatzschrift:", e); }
+} catch (e) { console.warn("[neuewebsite-raum] Schrift Inter (fonts/Inter.ttf) nicht geladen, das Plakat steht in der Ersatzschrift:", e); }
 
 const ink = a => `rgba(48,48,51,${a})`;
 const SCR = "#3a3a3e";
@@ -89,8 +92,9 @@ export default function* (K) {
     const w = FW.saetze[t.satz], n = WA.teile.filter(q => q.satz === t.satz).length, slot = w.fade * .15, t0 = w.on + (t.stufe || 0) * slot, d = w.fade * .4;
     zeitenDe.set(t, n === 1 ? { t0: w.on, d: w.fade, on: w.on, fade: w.fade } : { t0, d, on: t0, fade: d * .6 });       // mehrere Teile (Satz 2): nacheinander, innerhalb des Fensters des Satzes
   }
-  const stehend = (t, z) => K.word(t.zeilen, t.e, t.B[0], t.zb, z.t0, z.d, { ...schrift(t), clock: "b", on: z.on, fade: z.fade, over: .05, grp: grpW, ang: WA.ang, base: t.base,
-    ...(ABDRUCK && t.abdruck ? { imprint: { fill: "#edeff5", col: "#c9cbd1", line: 2.2, closeB: .01 } } : { noImprint: true }) });
+  // Kein Abdruck im Plakat (noImprint): der Abdruck liegt flach im Bogen hinter dem Scharnier; bei den geneigten, in der Tiefe gestaffelten Wörtern erscheint er im Bild versetzt neben den Zeilen davor
+  // und wirkt als blasses Doppel (z. B. „Gestaltung,“ hinter „Technik,“). Die Abdrücke der Projektnamen an den Geräten bleiben.
+  const stehend = (t, z) => K.word(t.zeilen, t.e, t.B[0], t.zb, z.t0, z.d, { ...schrift(t), clock: "b", on: z.on, fade: z.fade, over: .05, grp: grpW, ang: WA.ang, base: t.base, noImprint: true });
   const frei = (t, z) => {
     const pr = K.print(t.zeilen, t.e, z.on, { ...schrift(t), fade: z.fade, grp: grpW });
     const X = t.dreh ? new THREE.Vector3(0, -CE, SE) : new THREE.Vector3(1, 0, 0), Y = t.dreh ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, CE, -SE);
@@ -106,7 +110,7 @@ export default function* (K) {
   const druckeW = [];
   for (const t of WA.teile) {
     const z = zeitenDe.get(t), pr = t.stehend ? stehend(t, z) : frei(t, z);
-    if (pr.t.tw * t.e > t.W * 1.12 + 1e-3) console.warn(`[neuewebsite-raum] ${t.id}: ${(pr.t.tw * t.e).toFixed(2)} breit, geschätzt ${t.W.toFixed(2)} (${fmt}); Ausdehnung der Insel in neuewebsite-raum-masse.js rechnet mit der Schätzung (BR)`);
+    if (pr.t.tw * t.e > t.W * 1.03 + 1e-3) console.warn(`[neuewebsite-raum] ${t.id}: ${(pr.t.tw * t.e).toFixed(2)} breit, gerechnet ${t.W.toFixed(2)} (${fmt}); em in PLAKAT (neuewebsite-raum-masse.js) stimmt nicht mit der geladenen Schrift überein (Ersatzschrift?)`);
     rt(pr, { halte: ["wand"], opsz: true });
     t.pr = pr; druckeW.push(pr);
     yield "titel";
