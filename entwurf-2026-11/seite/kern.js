@@ -318,7 +318,7 @@ export function seite(renderer, SEQ, opt = {}) {
   // DIREKTMODUS (Test, 11.11.2026, Erik: Scrollgefühl wie probe-fahrt/fahrt.js). Schalter: #fahrt=direkt in der Adresse oder window.FAHRT_DIREKT = true (direkt.html).
   // Der Scrollstand ist der Fortschritt p und damit der Szenenweg t, ohne Feder, Tempodeckel, Magnet, Uhr mit Sekunden, Führung zu Haltepunkten und Eingabe-Angleichung (natives Scrollen).
   // Die Haltepunkte bleiben als Stellungen und Zeitleiste erhalten: die Uhr c der Haltepunkte wird jedes Bild aus t gerechnet (haltCt, Umkehrung von haltAt), Kamera, Punkt, Aufbau, Bildschirme
-  // und Texte am Halt (K.halt) folgen so dem Scrollweg. Nur die Kamera ist gedämpft (Rate 5/s wie uKam im Probestück). Alle Stellen: Suche nach DIREKT / KEIN_MAGNET. Entfernen: diese Stellen löschen.
+  // und Texte am Halt (K.halt) folgen so dem Scrollweg. Die Kamera ist gedämpft (Rate 5/s wie uKam im Probestück), p selbst läuft leicht nach (DIREKT_W, DIREKT_VMAX). Alle Stellen: Suche nach DIREKT / KEIN_MAGNET. Entfernen: diese Stellen löschen.
   const DIREKT = fq.get("fahrt") === "direkt" || (typeof window !== "undefined" && window.FAHRT_DIREKT === true);
   const FORCE = fq.get("w") && fq.get("h") ? { w: +fq.get("w"), h: +fq.get("h") } : null;
   const VW = () => FORCE ? FORCE.w : innerWidth, VH = () => FORCE ? Math.min(FORCE.h, innerHeight) : innerHeight;
@@ -3291,6 +3291,7 @@ export function seite(renderer, SEQ, opt = {}) {
   // Höchstgeschwindigkeit der Fahrt in Bildschirmhöhen je Sekunde: Mausrad und Wischen liefern je nach Kraft sehr unterschiedliche Sprünge;
   // langsames Scrollen bleibt eins zu eins, schnelles wird gedeckelt. Zum Ausprobieren: ?vmax=2 in der Adresse (0 = aus).
   const VMAX = (() => { const q = parseFloat(new URLSearchParams(location.search).get("vmax")); return isFinite(q) && q >= 0 ? q : 1.6; })();
+  const DIREKT_W = 10, DIREKT_VMAX = 3, DIREKT_WEIT = 4;                               // Direktmodus: Rate des Nachlaufs (1/s; 90 % nach rund 0,23 s), Tempodeckel (Bildschirmhöhen je Sekunde), Abstand, ab dem der Deckel wächst (Bildschirmhöhen)
   let navFahrt = false, navZiel = 0;                                                   // Sprung über Navigation/Vor/Zurück: ohne Deckel
   function jumpTo(pp, instant) {
     pp = clamp(pp, 0, 1);
@@ -3719,8 +3720,15 @@ export function seite(renderer, SEQ, opt = {}) {
     if (fling) { const fy = fling * dtRoh; if (!gestIn(Math.sign(fy), Math.abs(fy), "fling", now, false)) pushInput(fy); fling *= Math.exp(-dtRoh / IN.flingT); if (Math.abs(fling) < .02 * innerHeight) fling = 0; }
     // Dargestellter Fortschritt folgt dem Scrollfortschritt wie eine kritisch gedämpfte Feder (Eigenfrequenz SMOOTH_W, bildratenunabhängig,
     // ohne Überschwingen aus der Ruhe): Mausrad-Sprünge und schnelles Wischen werden weich, Beschleunigung und Abbremsen sind stetig
-    // Direktmodus: Scrollstand = Fortschritt, sofort (keine Feder, kein Tempodeckel), schon vor magnetStep (das daraus nur die Uhr der Haltepunkte rechnet); während des gestaffelten Sprungs beim Laden (pendingJump) bleibt p vorn
-    if (DIREKT) { target = pendingJump !== null ? 0 : clamp(scrollY / maxScroll(), 0, 1); p = target; pVel = 0; navFahrt = false; }
+    // Direktmodus: Scrollstand = Fortschritt, schon vor magnetStep (das daraus nur die Uhr der Haltepunkte rechnet); während des gestaffelten Sprungs beim Laden (pendingJump) bleibt p vorn
+    // Etwas Weichheit (Erik, 11.11.2026): p läuft dem Scrollstand mit Rate DIREKT_W nach, höchstens DIREKT_VMAX Bildschirmhöhen je Sekunde, und rastet unter der Schwelle auf den Scrollstand.
+    // Liegt der Scrollstand weiter als DIREKT_WEIT Bildschirmhöhen voraus (Scrollbalken gezogen, Ende-Taste), wächst der Deckel mit dem Abstand, damit die Fahrt nicht sekundenlang nachläuft.
+    if (DIREKT) {
+      target = pendingJump !== null ? 0 : clamp(scrollY / maxScroll(), 0, 1); pVel = 0; navFahrt = false;
+      const hD = innerHeight / maxScroll(), dD = target - p, aD = Math.abs(dD);
+      if (first || pendingJump !== null || aD < 1e-5) p = target;
+      else p += Math.sign(dD) * Math.min(aD * (1 - Math.exp(-dtRoh * DIREKT_W)), DIREKT_VMAX * Math.max(1, aD / (DIREKT_WEIT * hD)) * hD * dtRoh);
+    }
     const magA = magnetStep(dtRoh, now);       // Haltepunkte der Eröffnung führen p mit eigener Uhr, sonst die Feder auf dem Scrollweg
     if (!MAG.active) leiste(false);
     fortschrittStep();
@@ -3742,7 +3750,7 @@ export function seite(renderer, SEQ, opt = {}) {
     applyState(st, now);
     MAG.use = false;
     // Bewegt sich noch etwas? (Feder, Anzeige-b, Lettern-Uhr 6 s, Texturstufen) -> Schleife läuft weiter, sonst ruht sie nach SETTLE_MS
-    if (MAG.moving || (DIREKT && p !== p0) || (!magA && (p !== p0 || p !== target || pVel !== 0)) || (magA && p !== p0) || INST.some(I => I.easing || I.lodPos !== undefined) || [...visible].some(I => I.tStart !== undefined && now - I.tStart < 6100)) lastChange = now;
+    if (MAG.moving || (DIREKT && (p !== p0 || p !== target)) ||(!magA && (p !== p0 || p !== target || pVel !== 0)) || (magA && p !== p0) || INST.some(I => I.easing || I.lodPos !== undefined) || [...visible].some(I => I.tStart !== undefined && now - I.tStart < 6100)) lastChange = now;
     try { shadowPass(st); } catch (e) { console.error("Schatten abgeschaltet:", e); SM.off = true; U.smp.value.x = 0; scene.overrideMaterial = null; renderer.setRenderTarget(null); }
     drawScene();
     if (first) dbg("erster Frame gezeichnet");
