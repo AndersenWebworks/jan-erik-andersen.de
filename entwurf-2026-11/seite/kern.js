@@ -3295,6 +3295,55 @@ export function seite(renderer, SEQ, opt = {}) {
   const DIREKT_WERTE = (typeof window !== "undefined" && window.FAHRT_DIREKT_WERTE) || { w: 10, vmax: .8, weit: 6, takt: 1 };       // direkt.html legt das Objekt an und verstellt es über Regler (wird je Bild gelesen)
   // w, vmax, weit, takt: Höchsttempo zwischen den Haltepunkten als Vielfaches des Tempos der normalen Seite (0 = aus); sonst:                              // Direktmodus: Rate des Nachlaufs (1/s; 90 % nach rund 0,23 s), Tempodeckel (Bildschirmhöhen je Sekunde), Abstand, ab dem der Deckel wächst (Bildschirmhöhen)
   let navFahrt = false, navZiel = 0;                                                   // Sprung über Navigation/Vor/Zurück: ohne Deckel
+  // DIREKT, Grenze am Haltepunkt (Erik, 11.11.2026: „Die Scrollbewegung darf nicht über Haltepunkte hinaus gespeichert werden“):
+  // Eine Bewegung aus Mausrad, Wischen oder Taste zählt höchstens bis zum nächsten echten Halt (nicht durch) in Scrollrichtung, gemessen von der Stelle, an der die Fahrt (p) steht; der Rest verfällt.
+  // Das Ziel (target) ist daher nicht der Scrollstand, sondern ein mitgeführter Wert GR.eff: Er nimmt jede Scrollstrecke des Fensters (dy je Bild) auf und wird an der Grenze GR.lim abgeschnitten.
+  // Die Bewegung dauert, bis das Fenster GR_RUHE ms still stand (und kein Finger aufliegt): solange bleibt die Grenze, Restschwung (Trackpad, iOS) startet also keinen neuen Abschnitt.
+  // Erst in der Ruhe wird scrollY auf GR.eff gezogen (ein scrollTo ohne Schwung); bei Richtungswechsel gilt die Grenze neu von p aus. Keine Sperre: keine blockierten Ereignisse, Listener passiv.
+  // Unbegrenzt bleiben: Bewegungen ohne Mausrad/Touch/Taste kurz davor (Scrollbalken, Pos1/Ende), Sprünge (jumpTo, scrollToP), der Sprung beim Laden, Szenen ohne Haltepunkte.
+  const GR = { on: false, eff: 0, lim: null, dir: 0, y: scrollY, t: 0, in: -1e9, touch: false };
+  const GR_EIN = 250, GR_RUHE = 180, GR_FINGER = 1200;                    // ms: Eingabe zählt als „kurz davor“; Stillstand beendet die Bewegung; ein still liegender Finger hält sie höchstens so lange
+  // DIREKT: nächster echter Halt als p ab Fortschritt pp in Richtung dir (eps = Toleranz, „steht am Halt“); in der eigenen Szene, sonst in der unmittelbaren Nachbarszene.
+  // null = keine Grenze (Seitenende, Szene ohne Haltepunkte). Ist die Nachbarszene noch nicht zu haben, gilt die Grenze des Aufbaus (pGrenze).
+  function direktNachbar(pp, dir, eps) {
+    const st = stateAt(pp), szenen = st.kind === "b" ? [st.i, st.i + dir] : [dir > 0 ? st.i : st.i - 1];
+    for (const i of szenen) {
+      const I = INST[i]; if (!I) return null;
+      if (!I.built && !ensure(i)) return dir > 0 ? pGrenze() : null;
+      const H = I.cfg.halt ? haltSetup(I) : null; if (!H) return null;
+      let q = null;
+      for (let k = 0; k < H.N; k++) {
+        if (istDurch(H, k)) continue;
+        const e = (H.v0 + H.ru[k]) / TOTAL;
+        if (dir > 0) { if (e > pp + eps) return e; } else if (e < pp - eps) q = e;       // ru wächst mit k: rückwärts gilt der letzte
+      }
+      if (q !== null) return q;
+    }
+    return null;
+  }
+  // DIREKT: Bewegung beenden und scrollY auf den gezählten Stand ziehen (auf ganze Pixel nach oben gerundet: am Halt liegt der Scrollweg nie vor der Ruhe); liefert das Ziel (p)
+  function direktAbschluss(ms) {
+    GR.on = false;
+    const ye = Math.ceil(GR.eff * ms - 1e-6), y = clamp(scrollY, 0, ms);
+    if (Math.abs(ye - y) > 1) scrollTo({ top: ye, behavior: "instant" });
+    GR.y = clamp(scrollY, 0, ms);
+    return clamp(ye / ms, 0, 1);
+  }
+  // DIREKT: Ziel des Fortschritts je Bild aus dem Scrollstand, mit der Grenze am nächsten Halt (siehe oben)
+  function direktZiel(now) {
+    const ms = maxScroll(), y = clamp(scrollY, 0, ms), dy = y - GR.y; GR.y = y;
+    if (dy !== 0) {
+      if (!GR.on) {
+        if (!(GR.touch || now - GR.in < GR_EIN)) return y / ms;           // kein Mausrad, Wischen oder Taste davor: Scrollbalken, Pos1/Ende, Anker bleiben unbegrenzt
+        GR.on = true; GR.eff = clamp((y - dy) / ms, 0, 1); GR.dir = 0;
+      }
+      if (Math.sign(dy) !== GR.dir) { GR.dir = Math.sign(dy); GR.lim = direktNachbar(p, GR.dir, 3 / ms); }       // Beginn und Richtungswechsel: Grenze neu von der Fahrt aus
+      GR.t = now;
+      GR.eff = clamp(GR.eff + dy / ms, 0, 1);
+      if (GR.lim !== null) GR.eff = GR.dir > 0 ? Math.min(GR.eff, GR.lim) : Math.max(GR.eff, GR.lim);
+    } else if (GR.on && now - GR.t > GR_RUHE && (!GR.touch || now - GR.in > GR_FINGER)) return direktAbschluss(ms);
+    return GR.on ? GR.eff : y / ms;
+  }
   function jumpTo(pp, instant) {
     pp = clamp(pp, 0, 1);
     const st = stateAt(pp); ensure(st.i);
@@ -3303,6 +3352,7 @@ export function seite(renderer, SEQ, opt = {}) {
     target = p = pp; pVel = 0; hold = true; inPos = null; fling = 0; GST.queue = 0;
     magnetJump();
     scrollTo(0, pp * maxScroll()); wake();
+    if (DIREKT) { GR.on = false; GR.in = -1e9; GR.y = clamp(scrollY, 0, maxScroll()); }       // DIREKT: gewollter Sprung, ohne Grenze
   }
   // Sprung beim Laden weit nach hinten: erst vorn malen, dann Szene für Szene bauen (zwischen den Schritten wird gemalt), dann springen; liegt das Ziel in der
   // Karte (ab Zoom-Beginn), erst bei Kontakt landen und die Kamera von dort zur Karte fahren lassen, nicht im ersten Bild alles auf einmal zeigen
@@ -3327,7 +3377,7 @@ export function seite(renderer, SEQ, opt = {}) {
     return false;
   }
   addEventListener("hashchange", () => { applyHash(); wake(); });
-  addEventListener("scroll", () => { if (inPos !== null && Math.abs(scrollY - inPos) > 2) inPos = null; if (!hold) target = clamp(scrollY / maxScroll(), 0, 1); wake(); }, { passive: true });
+  addEventListener("scroll", () => { if (inPos !== null && Math.abs(scrollY - inPos) > 2) inPos = null; if (!hold && !DIREKT) target = clamp(scrollY / maxScroll(), 0, 1); wake(); }, { passive: true });       // DIREKT: das Ziel setzt die Bildschleife (direktZiel, mit Grenze am Halt)
   for (const ev of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(ev, () => { hold = false; navFahrt = false; pendingJump = null; wake(); }, { passive: true });
   // ---------- Eingabe gleich machen (27.10.2026, Erik: „mal viel zu schnell, mal viel zu langsam“) ----------
   // Mausrad (Zeilen, Seiten, Pixel je Gerät verschieden), Trackpad (viele kleine Schritte mit Nachlauf) und Wischen (Schwung) liefern sehr unterschiedliche Wege je Geste.
@@ -3470,8 +3520,22 @@ export function seite(renderer, SEQ, opt = {}) {
     addEventListener("touchend", tEnd, { passive: true });
     addEventListener("touchcancel", () => { tY = null; tDir = null; fling = 0; GST.touch = false; }, { passive: true });
   }
+  // DIREKT: Eingaben, die eine Bewegung mit Grenze am Halt eröffnen (GR.in = Zeit der letzten Eingabe, GR.touch = Finger liegt auf); nur lesend, passiv
+  if (DIREKT) {
+    addEventListener("wheel", ev => { if (!ev.ctrlKey) GR.in = performance.now(); }, { passive: true });
+    addEventListener("touchstart", () => { GR.touch = true; GR.in = performance.now(); }, { passive: true });
+    addEventListener("touchmove", () => { GR.in = performance.now(); }, { passive: true });
+    const dEnde = () => { GR.touch = false; GR.in = performance.now(); wake(); };      // Schwung nach dem Loslassen gehört noch zur Bewegung
+    addEventListener("touchend", dEnde, { passive: true });
+    addEventListener("touchcancel", dEnde, { passive: true });
+    addEventListener("keydown", ev => {
+      if (ev.ctrlKey || ev.altKey || ev.metaKey) return;
+      if (ev.key === "Home" || ev.key === "End") { if (GR.on) direktAbschluss(maxScroll()); GR.in = -1e9; return; }      // Pos1/Ende: gewollter Sprung, unbegrenzt
+      if (ev.key === "ArrowDown" || ev.key === "ArrowUp" || ev.key === "PageDown" || ev.key === "PageUp" || ev.key === " " || ev.code === "Space") GR.in = performance.now();
+    }, { passive: true });
+  }
   // Vor/Zurück und Navigation: normales (weiches) Scrollen zum Ziel, kein Einrasten
-  function scrollToP(pp) { hold = false; navFahrt = true; navZiel = clamp(pp, 0, 1); scrollTo({ top: navZiel * maxScroll(), behavior: "smooth" }); }
+  function scrollToP(pp) { hold = false; navFahrt = true; navZiel = clamp(pp, 0, 1); if (DIREKT) { GR.on = false; GR.in = -1e9; } scrollTo({ top: navZiel * maxScroll(), behavior: "smooth" }); }       // DIREKT: gewollter Sprung, ohne Grenze
   // Vor/Zurück gehen von Haltepunkt zu Haltepunkt (Erik, 04.11.2026), in Szenen ohne Haltepunkte weiter zum Szenenanfang. Ziel eines Haltepunkts: seine Ruhe
   // (v0 + ru), dort wählt der Magnet genau diesen Halt (haltGoal); Szenen mit Haltepunkten tragen keinen eigenen Szenenanker bei.
   function go(dir) {
@@ -3726,7 +3790,7 @@ export function seite(renderer, SEQ, opt = {}) {
     // Etwas Weichheit (Erik, 11.11.2026): p läuft dem Scrollstand mit Rate DIREKT_WERTE.w nach, höchstens DIREKT_WERTE.vmax Bildschirmhöhen je Sekunde, und rastet unter der Schwelle auf den Scrollstand.
     // Liegt der Scrollstand weiter als DIREKT_WERTE.weit Bildschirmhöhen voraus (Scrollbalken gezogen, Ende-Taste), wächst der Deckel mit dem Abstand, damit die Fahrt nicht sekundenlang nachläuft.
     if (DIREKT) {
-      target = pendingJump !== null ? 0 : clamp(scrollY / maxScroll(), 0, 1); pVel = 0; navFahrt = false;
+      target = pendingJump !== null ? 0 : direktZiel(now); pVel = 0; navFahrt = false;       // Grenze am Halt: direktZiel (statt Scrollstand / maxScroll)
       const hD = innerHeight / maxScroll(), dD = target - p, aD = Math.abs(dD), W = DIREKT_WERTE;
       if (first || pendingJump !== null || aD < 1e-5) p = target;
       else {
@@ -3768,7 +3832,7 @@ export function seite(renderer, SEQ, opt = {}) {
     applyState(st, now);
     MAG.use = false;
     // Bewegt sich noch etwas? (Feder, Anzeige-b, Lettern-Uhr 6 s, Texturstufen) -> Schleife läuft weiter, sonst ruht sie nach SETTLE_MS
-    if (MAG.moving || (DIREKT && (p !== p0 || p !== target)) ||(!magA && (p !== p0 || p !== target || pVel !== 0)) || (magA && p !== p0) || INST.some(I => I.easing || I.lodPos !== undefined) || [...visible].some(I => I.tStart !== undefined && now - I.tStart < 6100)) lastChange = now;
+    if (MAG.moving || (DIREKT && (p !== p0 || p !== target || GR.on)) ||(!magA && (p !== p0 || p !== target || pVel !== 0)) || (magA && p !== p0) || INST.some(I => I.easing || I.lodPos !== undefined) || [...visible].some(I => I.tStart !== undefined && now - I.tStart < 6100)) lastChange = now;
     try { shadowPass(st); } catch (e) { console.error("Schatten abgeschaltet:", e); SM.off = true; U.smp.value.x = 0; scene.overrideMaterial = null; renderer.setRenderTarget(null); }
     drawScene();
     if (first) dbg("erster Frame gezeichnet");
