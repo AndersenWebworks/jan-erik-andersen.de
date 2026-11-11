@@ -268,7 +268,8 @@ export function seite(renderer, SEQ, opt = {}) {
   function printTex(lines, o = {}) {
     // Marke zweifach aufgelöst (bei Pixeldichte 2 bleiben Überschriften bis rund 120 px Schrift scharf); o.hi (nur die große Wortmarke
     // im Startbild) vierfach: dort bis rund 140 px Schrift. Vierfach überall ergab rund 300 MB Grafikspeicher und Kontextverlust (schwarzer Hintergrund, keine Drucke).
-    let em = o.hi ? PXEM * 4 : o.font === "marke" ? PXEM * 2 : PXEM, lh = (o.lh || 1.3) * em;
+    // o.hi als Zahl über 1: Vielfaches von PXEM (neuewebsite-raum.js: dünne Gewichte 2fach); true oder 1 wie bisher 4fach
+    let em = o.hi ? PXEM * (o.hi > 1 ? o.hi : 4) : o.font === "marke" ? PXEM * 2 : PXEM, lh = (o.lh || 1.3) * em;
     // o.font "marke": Wortmarke N4 (Newsreader variabel, aufrecht 380, kursiv 340, Laufweite -0,018 em)
     const mk = o.font === "marke";
     // o.fam, o.wt: freie Schrift (Typosystem, raumtext.js: typo()); sonst Marke, Newsreader oder Schibsted Grotesk wie bisher

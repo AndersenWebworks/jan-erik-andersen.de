@@ -1,15 +1,23 @@
-// Szene „neuewebsite“, Testfassung „Schrift frei im Raum“ (Testfassung vom 11.11.2026, Erik): keine Wand mehr. Die Schrift steht frei und fest auf dem Bogen am Weg des Punktes, wie ein Schild in der
-// Landschaft, die Kamera fährt daran vorbei, eine Aussage je Einstellung. Die Wandfassung (neuewebsite.js) bleibt unverändert und ist der Standard.
+// Szene „neuewebsite“, Testfassung „Schrift frei im Raum“ (Testfassung vom 11.11.2026, Erik): keine Wand mehr. Die Schrift steht frei im Raum, die Kamera fährt daran vorbei, eine Aussage je Einstellung.
+// Die Wandfassung (neuewebsite.js) bleibt unverändert und ist der Standard.
 // Schalter: window.NEUEWEBSITE_RAUM === true (direkt.html) oder #neuewebsite=raum in der Adresse; #neuewebsite=alt schaltet sie auch dann aus (neuewebsite-raum-schalter.js, Auswahl in folge.js und stationen.js).
 // Gleich geblieben (Wandfassung): Szenenname, Haltnamen (eingang, wand, onkologie, soundhealing, baeckerei, ausgang), Bauzustände je Halt (BAU), Texte (inhalt/neuewebsite.js), die drei Geräte mit ihren
 // Bildschirmfotos (neuewebsite-schirme.js, bildschirm.js), Bogen als Boden, Raster, roter Weg des Punktes (Tron, neu geführt), Typosystem und scharfes HTML am Halt (raumtext.js).
-// Neu: Rückwand, Ablage und Front entfallen, nichts trägt Text. Überschriften als stehende Lettern (K.word, Uhr b: sie stehen mit dem Scrollweg auf, im Stil der Köpfe von migration.js), Sätze und Adressen
-// als frei stehende Drucke auf dem Bogen ohne Hintergrund (K.print aufrecht), Unterkante auf dem Bogen.
 //
-// Halte: eingang (Durchflug), wand („Neue Website“ als Lettern, davor die drei Sätze des Leistungssatzes nacheinander, jeder für sich in der Tiefe gestaffelt: Satz 1 hinten, Satz 3 vorn), onkologie (Monitor),
-// soundhealing (Laptop), baeckerei (Handy), ausgang (Durchflug). Je Gerät: Gerät und Projektname stehen am Weg (Breitbild nebeneinander, hochkant Gerät hinten, Name davor), Satz und Adresse davor.
-// Fahrt zum Halt: Gerüst, Gerät, Bildschirmfoto und Lettern bauen sich; Ereignis am Halt: Satz und Adresse blenden ein (b läuft wie in der Wandfassung durch haltTimeline, kern.js: Zurückscrollen spult zurück).
-// Weg des Punktes: vom Eingang der Insel in −z bis zum Halt wand, dann in +x vor allen Gruppen entlang (z 0, vor der Adresse), hinter der letzten Gruppe nach hinten zum Ausgang.
+// Halt wand = Plakat A „Streng“ (entwurf-2026-11/typo-proben, Inter, hartes Raster, hauchdünn gegen sehr fett) im Raum. Am Halt fügen sich die Teile für die Kamera zum Plakat, unterwegs stehen sie in verschiedenen Tiefen
+// und schieben sich gegeneinander. Jedes Teil ist eine ebene Fläche senkrecht zur Blickachse der Haltekamera (um 90° − el gegen den Boden geneigt), in der Tiefe, die die Plakatzeile am Boden hat, so groß gebaut, dass
+// es vom Halt aus die Plakatgröße hat (Rechnung und Stellgrößen: neuewebsite-raum-masse.js, PLAKAT und P.plakat). Breitbild: „Website“ (900) hinten und haushoch auf dem Boden, „Neue“ (100) noch weiter hinten, links Satz 1
+// (200) am nächsten, rechts Satz 3 (200) dazwischen, in der Mitte Satz 2 als stehende Lettern auf dem Boden („Konzept, Gestaltung, Technik, Text.“ mit Abdruck); die rote Linie des Plakats ist der Weg des Punktes.
+// Hochkant: „Neue Website“ gedreht als Turm rechts am Rand, Satz 1, Satz 2 und Satz 3 gestaffelt davor, die kurze rote Linie ist der Weg des Punktes.
+// Ursache der früher schräg stehenden Zeilenteile (Stücke wie „steht Ihre Website“ oder „Gestaltung, Technik,“): aufrechte Flächen (90° zum Boden) unter einer 28° bis 30° nach unten geneigten Kamera. Senkrechte Linien laufen
+// dann nach unten auf einen Fluchtpunkt zu; die Buchstabenstämme kippen umso stärker, je weiter ein Zeilenstück von der Bildmitte liegt (links wie Kursiv, rechts rückwärts; betreuung.js hatte es 10.11. schon gemessen).
+// Flächen senkrecht zur Blickachse sind parallel zur Bildebene und bleiben am Halt unverzerrt.
+//
+// Halte: eingang (Durchflug), wand (Plakat), onkologie (Monitor), soundhealing (Laptop), baeckerei (Handy), ausgang (Durchflug). Je Gerät: Gerät und Projektname stehen am Weg (Breitbild nebeneinander, hochkant Gerät hinten,
+// Name davor), Satz und Adresse davor.
+// Fahrt zum Halt wand: „Neue“ und „Website“ stehen auf (Kopf, b 0,03 …), das Ereignis am Halt blendet Satz 1, Satz 2 und Satz 3 nacheinander ein (b läuft wie in der Wandfassung durch haltTimeline, kern.js: Zurückscrollen spult zurück).
+// Fahrt zum Gerät: Gerüst, Gerät, Bildschirmfoto und Lettern bauen sich; Ereignis am Halt: Satz und Adresse blenden ein.
+// Weg des Punktes: von links neben dem Bildrand in z 0 am Fuß von „Website“ entlang bis zum Halt wand (die Linie des Plakats), dann in +x vor allen Gruppen entlang (z 0, vor der Adresse), hinter der letzten Gruppe nach hinten zum Ausgang.
 //
 // Stellgrößen (Position, Seite, Schriftgrößen, Staffelabstände, Geräte): neuewebsite-raum-masse.js (P, SPALT, PERSP …); Kamera: werkzeug/haltepunkte/neuewebsite-raum.mjs (liest dieselben Zahlen).
 import { keyboard } from "./zeichnungen.js";
@@ -17,8 +25,16 @@ import { tronWeg } from "./tron.js";
 import { bildschirm } from "./bildschirm.js";
 import { raumtext, typo } from "./raumtext.js";
 import { SCHIRM, schirmLayout } from "./neuewebsite-schirme.js";
-import { PROJEKTE, LINK_LABEL } from "./inhalt/neuewebsite.js";
+import { KOPF, SAETZE, PROJEKTE, LINK_LABEL } from "./inhalt/neuewebsite.js";
 import { masse, BAU, ORD, NAMEN, BASIS, ABDRUCK, fensterWand, fensterGeraet } from "./neuewebsite-raum-masse.js";
+
+// Inter (variabel, Gewichte 100 bis 900, SIL OFL) aus der Schriftprobe, nur für das Plakat dieser Testszene; eigener Familienname, die übrigen Szenen behalten ihre Schriften. Der Bau der Drucke und das Messen
+// brauchen die geladene Schrift: das Modul wartet hier (Wartepunkt auf oberster Ebene), bevor folge.js die Szene baut.
+const PLAKAT_FAM = '"Inter Plakat", system-ui, sans-serif', INK = "#303033";
+try {
+  const ff = new FontFace("Inter Plakat", `url("${new URL("../typo-proben/fonts/Inter.ttf", import.meta.url).href}")`, { weight: "100 900", style: "normal" });
+  document.fonts.add(await ff.load());
+} catch (e) { console.warn("[neuewebsite-raum] Schrift Inter (typo-proben/fonts/Inter.ttf) nicht geladen, das Plakat steht in der Ersatzschrift:", e); }
 
 const ink = a => `rgba(48,48,51,${a})`;
 const SCR = "#3a3a3e";
@@ -29,15 +45,18 @@ function verlinken(K, pr, href) { if (!pr || !href) return pr; pr.mesh.userData.
 
 export default function* (K) {
   const { F, R, Q, THREE, sm, narrow: N } = K;
-  const fmt = N ? "n" : "d", M = masse(fmt), GP = M.Q.g, WD = M.Q.wand;
+  const fmt = N ? "n" : "d", M = masse(fmt), GP = M.Q.g;
   const c3 = s => { const c = new THREE.Color(s); return [c.r, c.g, c.b]; };
   // Geräte als Papiergeräte: Körper im Papierton, Rahmen und Anzeige als Druck auf der Vorderseite (wie die Wandfassung)
   const GERC = c3("#d8dbe1"), LAPC = c3("#dee1e6"), STEMC = c3("#c1c4c9");
 
   // raumtext erst im ersten Animationsschritt anmelden (kern.js: K.fx steht beim Direkteinstieg erst nach dem Bau; wie betreuung.js)
   const rtWarte = []; let rtAn = false;
-  const rt = (pr, cfg) => { if (rtAn) raumtext(K, pr, cfg); else rtWarte.push([pr, cfg]); };
-  K.anim(() => { if (rtAn) return; rtAn = true; for (const [pr, cfg] of rtWarte) raumtext(K, pr, cfg); rtWarte.length = 0; });
+  // cfg.opsz: optische Größe der variablen Schrift am HTML auf 32 festhalten. Annahme (ungeprüft): die Textur wird mit 120 px und mehr je em gezeichnet, die Leinwand wählt dann automatisch 32; das HTML wählte sonst
+  // je nach Schriftgröße am Bildschirm 14 bis 32, die Zeilen wären am Halt breiter oder schmaler als die Textur darunter
+  const rtMach = (pr, cfg) => { const r = raumtext(K, pr, cfg); if (cfg.opsz) r.el.style.fontVariationSettings = "'opsz' 32"; return r; };
+  const rt = (pr, cfg) => { if (rtAn) rtMach(pr, cfg); else rtWarte.push([pr, cfg]); };
+  K.anim(() => { if (rtAn) return; rtAn = true; for (const [pr, cfg] of rtWarte) rtMach(pr, cfg); rtWarte.length = 0; });
 
   // Satz umbrechen (Breite in em des Drucks), gemessen in der Schrift des Drucks (Typosystem)
   const umbruch = (text, maxEm, o) => {
@@ -59,25 +78,44 @@ export default function* (K) {
   K.sheet(M.sheet.x0, M.sheet.x1, M.sheet.z0, M.sheet.z1, "#f5f8fd");
   yield "bogen";
 
-  // ---------- Halt wand: „Neue Website“ als Lettern hinten, davor die drei Sätze (Satz 1 hinten, Satz 3 vorn); jeder Satz steht für sich, sie erscheinen nacheinander mit b ----------
-  const FW = fensterWand(), oW = typo("titel"), WA = M.wand, grpW = "nr-wand";
-  const titelW = lettern(WA.titel.lines, WD.titelE, WA.titel.x, WA.titel.z, FW.titel, grpW);
-  rt(titelW, { halte: ["wand"] });
-  yield "titel";
+  // ---------- Halt wand: Plakat A im Raum (Teile und Maße: M.wand.teile, neuewebsite-raum-masse.js) ----------
+  // Stehende Teile (Lettern, K.word): Scharnier am Boden, Fläche um 90° − el geneigt, Grundlinie t.base über dem Scharnier, im Bogen bleibt kurz der Abdruck. Freie Teile (K.print): Fläche senkrecht zur Blickachse
+  // der Haltekamera, Mitte aus dem linken Punkt der Grundlinie B der letzten Zeile (Textur: Rand padX, Unterkante bfb), hochkant mit Drehung um 90° im Uhrzeigersinn (Lesen von oben nach unten, Oberkanten rechts).
+  const FW = fensterWand(), WA = M.wand, grpW = "nr-wand", EL = WA.el * Math.PI / 180, SE = Math.sin(EL), CE = Math.cos(EL);
+  const schrift = t => ({ fam: PLAKAT_FAM, wt: t.wt, track: 0, col: INK, lh: t.lh || 1.2, ...(t.hi ? { hi: t.hi } : {}) });
+  const zeitenDe = new Map();                                                      // Teil → Zeitfenster in b
+  for (const t of WA.teile) {
+    if (t.satz < 0) { zeitenDe.set(t, { t0: FW.titel.t0, d: FW.titel.d, on: FW.titel.t0, fade: FW.titel.d * .5 }); continue; }
+    const w = FW.saetze[t.satz], n = WA.teile.filter(q => q.satz === t.satz).length, slot = w.fade * .15, t0 = w.on + (t.stufe || 0) * slot, d = w.fade * .4;
+    zeitenDe.set(t, n === 1 ? { t0: w.on, d: w.fade, on: w.on, fade: w.fade } : { t0, d, on: t0, fade: d * .6 });       // mehrere Teile (Satz 2): nacheinander, innerhalb des Fensters des Satzes
+  }
+  const stehend = (t, z) => K.word(t.zeilen, t.e, t.B[0], t.zb, z.t0, z.d, { ...schrift(t), clock: "b", on: z.on, fade: z.fade, over: .05, grp: grpW, ang: WA.ang, base: t.base,
+    ...(ABDRUCK && t.abdruck ? { imprint: { fill: "#edeff5", col: "#c9cbd1", line: 2.2, closeB: .01 } } : { noImprint: true }) });
+  const frei = (t, z) => {
+    const pr = K.print(t.zeilen, t.e, z.on, { ...schrift(t), fade: z.fade, grp: grpW });
+    const X = t.dreh ? new THREE.Vector3(0, -CE, SE) : new THREE.Vector3(1, 0, 0), Y = t.dreh ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, CE, -SE);
+    pr.mesh.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, new THREE.Vector3().crossVectors(X, Y)));
+    pr.mesh.position.set(t.B[0], t.B[1], t.B[2]).addScaledVector(X, pr.w / 2 - pr.t.padX * t.e).addScaledVector(Y, pr.h / 2 - pr.t.bfb * t.e);
+    pr.mesh.updateMatrix(); return pr;
+  };
+  // Wortlaut: die von Hand gesetzten Zeilen müssen zusammengesetzt wörtlich KOPF und SAETZE ergeben
+  const wortlaut = k => WA.teile.filter(t => t.satz === k).flatMap(t => t.zeilen).join(" ");
+  for (const [was, soll, ist] of [["Kopf", KOPF, wortlaut(-1)], ...SAETZE.map((s, k) => ["Satz " + (k + 1), s, wortlaut(k)])]) if (soll !== ist) console.warn(`[neuewebsite-raum] Wortlaut ${was} weicht ab: „${ist}“ statt „${soll}“`);
   // Bauzustand b der Szene für die Bildschirme (der erste Satz bekommt ihn je Bild über sched)
   let bJetzt = 0;
-  const saetzeW = WA.saetze.map((s, k) => {
-    const lines = umbruch(s.text, s.breite / WD.satzE, oW);
-    warnZeilen(lines, s.zeilen, "Leistungssatz " + (k + 1));
-    const pr = stell(K.print(lines, WD.satzE, FW.saetze[k].on, { ...oW, fade: FW.saetze[k].fade, grp: grpW }), s.x, s.z, WD.satzE);
-    rt(pr, { halte: ["wand"] });
-    return pr;
-  });
-  { const p0 = saetzeW[0]; p0.sched = b => { bJetzt = b; return sm((b - p0.on) / p0.fade); }; }
+  const druckeW = [];
+  for (const t of WA.teile) {
+    const z = zeitenDe.get(t), pr = t.stehend ? stehend(t, z) : frei(t, z);
+    if (pr.t.tw * t.e > t.W * 1.12 + 1e-3) console.warn(`[neuewebsite-raum] ${t.id}: ${(pr.t.tw * t.e).toFixed(2)} breit, geschätzt ${t.W.toFixed(2)} (${fmt}); Ausdehnung der Insel in neuewebsite-raum-masse.js rechnet mit der Schätzung (BR)`);
+    rt(pr, { halte: ["wand"], opsz: true });
+    t.pr = pr; druckeW.push(pr);
+    yield "titel";
+  }
+  { const p0 = WA.teile.find(t => t.satz === 0 && !t.stehend).pr; p0.sched = b => { bJetzt = b; return sm((b - p0.on) / p0.fade); }; }
   yield "saetze";
 
   // Halt der Szene, an dem die Kamera gerade steht (null in der Fahrt oder in einer anderen Szene)
-  const I0 = saetzeW[0].I;
+  const I0 = druckeW[0].I;
   const amHalt = () => { const h = K.halt ? K.halt() : null; return h && !h.bewegt && h.I === I0 && ORD.includes(h.name) ? h.name : null; };
 
   // ---------- Geräte mit Projektname, Satz und Adresse ----------
@@ -155,21 +193,19 @@ export default function* (K) {
     gruppen.push({ G, p, nm, titel, satz, adr, hit, fw });
     yield "text";
   }
-  if (typeof window !== "undefined") window.__neuewebsiteRaum = { schirme, M, saetze: gruppen.map(q => q.satz.t.lines), wand: saetzeW.map(q => q.t.lines) };          // Prüfhilfe (Zeilen der Drucke)
+  if (typeof window !== "undefined") window.__neuewebsiteRaum = { schirme, M, saetze: gruppen.map(q => q.satz.t.lines), wand: WA.teile.map(t => [t.id, t.pr.t.lines]) };          // Prüfhilfe (Zeilen der Drucke)
 
   // ---------- Konstruktionsphase: Raster, Gerüst und Bleistiftspur der Geräte (Umrisse bauen sich, bevor das Gerät steht) ----------
   for (let i = 0; i < gruppen.length; i++) { const w = gruppen[i].fw; F.geruest({ tags: ["nr-g" + i], t0: w.geruest[0], t1: w.geruest[1], du: .012, a: .5 }); }
   F.spur({ tags: geruest, quiet, a: .3 });
 
   // ---------- Tron-Weg ----------
-  // Radius der Ecken .45 (je zwei Ecken liegen mindestens 1,0 auseinander). Der Weg läuft in z 0 vor allen Gruppen (vor den Adressen) von Halt zu Halt in +x, nirgends durch Schrift oder Gerät.
+  // Radius der Ecken .45 (je zwei Ecken liegen mindestens 1,0 auseinander). Der Weg kommt von links neben dem Bildrand (Eingang der Insel, links vom ganzen Inhalt), biegt in z 0 nach rechts und zieht als rote Linie
+  // des Plakats am Fuß von „Website“ entlang bis zum Halt wand. Von dort läuft er in z 0 vor allen Gruppen (vor den Adressen) von Halt zu Halt in +x, nirgends durch Schrift oder Gerät.
   const RB = .45, c0 = .035;
   const WEG = (out, inn) => {
     const w = (x, z, o = {}) => ({ p: [x, c0, z], ...o }), gx = M.dots;
-    // Halt wand in der Flucht des Eingangs (kleine Abweichung: der Punkt steht bei inn[0]); sonst eine Ecke vor dem Halt
-    const xW = Math.abs(inn[0] - gx[0]) < 1 ? inn[0] : gx[0], pts = [w(inn[0], inn[1], { name: "eingang" })];
-    if (Math.abs(inn[0] - xW) > 1e-6) pts.push(w(inn[0], 0, { r: RB }));
-    pts.push(w(xW, 0, { name: "wand" }));
+    const pts = [w(inn[0], inn[1], { name: "eingang" }), w(inn[0], 0, { r: RB }), w(gx[0], 0, { name: "wand" })];
     NAMEN.forEach((nm, i) => pts.push(w(gx[i + 1], 0, { name: nm })));
     // hinter der letzten Gruppe nach hinten zum Ausgang der Insel (liegt er nicht auf dieser Flucht, hinter allem quer hinüber)
     const xe = out[0] > gx[3] + RB + .05 ? out[0] : gx[3] + 1.5;
@@ -189,6 +225,6 @@ export default function* (K) {
     keys: [{ w: 0, b: 0 }, { w: 1, b: 1 }],
     weg: { tron: ({ out, inn }) => tronWeg(WEG(out, inn), { r: .3 }), bHead: 1, start: "eingang" },
     info: { x0: M.sheet.x0, x1: M.sheet.x1, z0: M.sheet.z0, z1: M.sheet.z1, b0: 0, b1: 1, heights: { ridge: M.top } },
-    dbg: { M, gruppen, saetzeW, titelW }
+    dbg: { M, gruppen, wand: WA.teile }
   };
 }

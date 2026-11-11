@@ -5,36 +5,46 @@
 // So ändern: eine Zahl in P (unten) ändern, dann `node werkzeug/haltepunkte-bauen.mjs neuewebsite --rezept werkzeug/haltepunkte/neuewebsite-raum.mjs --aus haltepunkte/neuewebsite-raum.js` im Seitenordner,
 // Seite neu laden. Lage, Staffelung, Kamera und Insel folgen den Zahlen. Koordinaten: x rechts, z zur Kamera (vorn = +z), y oben. Der Weg des Punktes liegt in z 0; alles andere steht dahinter (z < 0).
 //
-// Ordnung: Die Schrift steht frei auf dem Bogen. Je Halt eine Gruppe, in der Tiefe gestaffelt, hinten die Überschrift (und beim Gerät das Gerät), davor Satz, ganz vorn Adresse, davor der Punkt.
+// Halt wand = Plakat A „Streng“ (entwurf-2026-11/typo-proben, Inter) im Raum. Die Kamera am Halt schaut unter dem Winkel el schräg auf den Boden. Was auf dem Boden weiter hinten liegt, steht im Bild weiter oben:
+// die Plakathöhe wird zur Raumtiefe. Jedes Teil des Plakats (PLAKAT) ist eine ebene Fläche, die senkrecht zur Blickachse der Haltekamera steht (gegen den Boden um 90° − el geneigt, Oberkante nach hinten),
+// in der Tiefe d vor der Kamera und mit der Schriftgröße s · d · tan(fov/2) · Seitenverhältnis / 50 (Größe wächst mit der Entfernung). Die Fläche liegt parallel zur Bildebene: am Halt keine perspektivische
+// Verzerrung, die Buchstabenstämme stehen senkrecht (die Ursache der früher schräg stehenden Zeilenteile: aufrechte Flächen unter einer 28° bis 30° geneigten Kamera, siehe neuewebsite-raum.js).
+// Lage im Bild: Plakatbreite = Bildbreite (Bezugsform ASPEKT, wie das Rezept und kern.js KAM_REF), Plakatmitte = Bildmitte (+ versatz). Teile mit Namen in tiefen: null = steht mit der Grundlinie auf dem Boden
+// (Tiefe folgt aus der Plakatzeile, Lettern mit Abdruck), Zahl = Anteil an tiefe, die Fläche schwebt dann vor dem Boden.
+//
+// Geräte: Je Halt eine Gruppe, in der Tiefe gestaffelt, hinten die Überschrift (und beim Gerät das Gerät), davor Satz, ganz vorn Adresse, davor der Punkt.
 // Staffel: Eine Zeile verdeckt aus der Kamerahöhe el den Boden dahinter auf die Länge Höhe / tan(el); darum liegt jede Schrift hinter der vorderen um luecke() = Höhe · cot(el − PERSP) + SPALT,
 // und keine verdeckt den Fuß der anderen (Regel aus betreuung.js). Die Höhen kommen aus den Zeilenzahlen (satzZeilen, Höchstwerte; die Szene meldet in der Konsole, wenn ein Satz mehr Zeilen braucht).
 // Breitbild (d): Gerät links, daneben der Projektname, davor Satz und Adresse in der Spalte rechts vom Gerät. Hochkant (n): Gerät hinten, davor Projektname, Satz und Adresse in einer Spalte.
 import { masse as masseAlt, druckH } from "./neuewebsite-schirme.js";
-import { KOPF, SAETZE, PROJEKTE } from "./inhalt/neuewebsite.js";
+import { SAETZE, PROJEKTE } from "./inhalt/neuewebsite.js";
 
 // ---------- Stellgrößen ----------
-// Formate: d = Breitbild, n = hochkant. el: Kamerahöhe in Grad (Halt wand / Halte der Geräte). kamera: Bildanteil der Höhe, größte Breite, Versatz (Rezept, rahmen.mjs).
-// wand: titelE Schrifthöhe von „Neue Website“ (Welteinheiten je em), satzE der drei Sätze, satzBreite Zeilenbreite der Sätze, satzZeilen Höchstzahl der Zeilen je Satz, dx seitlicher Versatz je Satz
-//   (0 = bündig links), titelDx des Titels, punkt Abstand des Punktes zum vordersten Satz.
+// Formate: d = Breitbild, n = hochkant. el: Kamerahöhe in Grad (Halt wand / Halte der Geräte). kamera: Bildanteil der Höhe, größte Breite, Versatz (Rezept, rahmen.mjs), nur für die Halte der Geräte.
+// plakat (Halt wand): tiefe Abstand der Haltekamera zur Ankerfläche („Website“ Breitbild, Turm hochkant) in Welteinheiten entlang der Blickachse = Maßstab der ganzen Gruppe (größer: Schrift größer gebaut,
+//   Kamera höher, Insel größer); versatz Plakatmitte gegen Bildmitte (in halben Bildhöhen, + = Plakat nach oben); tiefen Tiefe der Flächen als Anteil an tiefe (Namen in PLAKAT.ebenen, null = auf dem Boden);
+//   gruppeNach freier Abstand zwischen dem Plakat und der ersten Gruppe; einRand Abstand des Eingangs links neben dem Bildrand.
 // g (Geräte): layout "neben" | "vor", titelE / satzE / adrE Schrifthöhen von Projektname, Satz und Adresse, satzBreite Breite der Textspalte, satzZeilen Höchstzahl der Zeilen je Satz (onkologie,
 //   soundhealing, baeckerei), spalt Abstand Gerät zur Textspalte (nur neben), punkt Abstand Punkt zur Adresse, gruppe freier Abstand zwischen zwei Gruppen.
 export const P = {
   d: {
     el: { wand: 28, geraet: 24 }, kamera: { anteil: .8, maxBreite: .86, versatz: [0, .12] },
-    wand: { titelE: 1.2, satzE: .42, satzBreite: 12.5, satzZeilen: [2, 2, 1], dx: [0, 0, 0], titelDx: 0, punkt: 1.3 },
+    plakat: { tiefe: 22, versatz: 0, tiefen: { neue: null, website: null, mitte: null, links: .4, rechts: .52 }, gruppeNach: 3.5, einRand: 1.2 },
     g: { layout: "neben", titelE: .52, satzE: .21, adrE: .23, satzBreite: 6, satzZeilen: [3, 5, 3], spalt: .8, punkt: 1.1, gruppe: 1.5 }
   },
   n: {
     el: { wand: 30, geraet: 28 }, kamera: { anteil: .8, maxBreite: .9, versatz: [0, .1] },
-    wand: { titelE: .52, satzE: .26, satzBreite: 3.5, satzZeilen: [4, 4, 2], dx: [0, 0, 0], titelDx: 0, punkt: 1.2 },
+    plakat: { tiefe: 18, versatz: 0, tiefen: { turm: 1, satz1: .85, block: .68, satz3: .48 }, gruppeNach: 3, einRand: 1.2 },
     g: { layout: "vor", titelE: .46, satzE: .2, adrE: .22, satzBreite: 3.8, satzZeilen: [5, 7, 4], spalt: 0, punkt: 1, gruppe: 1.2 }
   }
 };
+export const FOV = { d: 32, n: 44 };                                 // senkrechtes Blickfeld in Grad (kern.js fovOf, rahmen.mjs FOV)
+export const ASPEKT = { d: 1440 / 900, n: 390 / 844 };               // Bezugsform des Bildes (rahmen.mjs ASPEKT, kern.js KAM_REF 1,6 / 0,462): hier passt das Plakat genau in die Bildbreite
 export const SPALT = .35;          // Zuschlag zur Tiefenstaffel (Einheiten), Luft zwischen dem Fuß der hinteren und der Oberkante der vorderen Schrift im Bild
 export const PERSP = 4;            // Grad, die für die Staffel von der Kamerahöhe abgezogen werden: nahe Schrift wird unter flacherem Winkel gesehen als die Bildmitte
 export const BASIS = .2;           // Grundlinie über dem Boden in Schrifthöhen (wie K.word: Unterlängen bleiben über dem Bogen)
 export const ABDRUCK = true;       // Lettern mit Abdruck im Bogen (schließt sich nach dem Aufstehen, wie die Köpfe von migration.js); false = ohne
-export const ZUGANG = 9;           // Eingang der Insel liegt so weit vor dem Weg des Punktes (Einheiten, z), damit der Weg bis zum ersten Halt kurz bleibt
+export const ZUGANG = 9;           // Eingang der Insel liegt mindestens so weit vor dem Weg des Punktes (Einheiten, z); masse().zugang rechnet dazu die vordersten Flächen des Plakats und den unteren Bildrand ein
 export const AUSGANG_RAND = 1.5;   // der Weg biegt so weit rechts hinter der letzten Gruppe nach hinten zum Ausgang ab
 const TLH = 1.2, SLH = 1.55;       // Zeilenabstand von typo("titel") und typo("text") / typo("link") (raumtext.js)
 const PAD = 1.2;                   // Rand der Parzelle um den Inhalt (kern.js)
@@ -59,7 +69,93 @@ export function fensterGeraet(i) {
   return { p, geruest: [p, p + .035], geraet: [p + .025, p + .075], titel: { t0: p + .05, d: .045 }, foto: [p + .07, p + .105], satz: { on: b1 + e * .08, fade: e * .45 }, adr: { on: b1 + e * .45, fade: e * .45 } };
 }
 
+// ---------- Plakat A „Streng“ (entwurf-2026-11/typo-proben/index.html, Artikel „poster a quer“ und „poster a hoch“) ----------
+// Maße der Vorlage in Prozent der Plakatbreite (Breite 100): x linke Kante der Schrift, y Grundlinie(n) (die Vorlage steht unter --y), s Schriftgröße, wt Gewicht, lh Zeilenabstand in Schrifthöhen
+// (Abstand der Grundlinien / s), zeilen von Hand gesetzt (Umbruch wie auf dem Plakat). h Plakathöhe, anker Plakatzeile, deren Tiefe tiefe ist (Breitbild: Grundlinie von „Website“, hochkant: Unterkante des
+// Turms, dort steht er auf dem Boden), linie die rote Linie (Weg des Punktes, y Mitte der Linie, x1 Mitte des Punktes). ebenen: Flächen mit gemeinsamer Tiefe; boden = Plakatzeile, auf der die Ebene steht, wenn
+// ihr Name in P.tiefen null ist. Teil: ebene, satz (−1 Kopf, 0 … 2 Satz 1 … 3 des Leistungssatzes), stufe (Reihenfolge innerhalb eines Satzes mit mehreren Teilen), stehend (Lettern auf Scharnier am Boden, K.word)
+// oder freie Fläche (K.print), abdruck (Abdruck im Bogen), dreh (hochkant: Schrift um 90° im Uhrzeigersinn gedreht wie .vr der Vorlage: x ist dann die senkrechte Grundlinie, y der Anfang des Wortes),
+// hi (Texturauflösung, kern.js printTex). Die linke Kante einer mehrzeiligen Spalte ist ein Mittelwert der Zeilen der Vorlage (die Vorlage rückt einzelne Zeilen um Zehntel optisch ein).
+export const PLAKAT = {
+  d: {
+    h: 100 * 9 / 16, anker: 26.39, linie: { y: 28.69, x0: 6, x1: 94 },
+    ebenen: { neue: { boden: 7.40 }, website: { boden: 26.39 }, mitte: { boden: 50.89 }, links: {}, rechts: {} },
+    teile: [
+      { id: "neue", ebene: "neue", satz: -1, stehend: true, abdruck: false, zeilen: ["Neue"], x: 5.75, y: [7.40], s: 3.10, wt: 100, hi: 2 },
+      { id: "website", ebene: "website", satz: -1, stehend: true, abdruck: true, zeilen: ["Website"], x: 6.00, y: [26.39], s: 24.12, wt: 900, hi: true },
+      { id: "links", ebene: "links", satz: 0, stehend: false, zeilen: ["Sie erzählen mir, was", "Sie vorhaben, und am", "Ende steht Ihre Website", "im Netz."], x: 5.86, y: [33.25, 36.35, 39.45, 42.55], s: 2.15, wt: 200, lh: 3.10 / 2.15, hi: 2 },
+      { id: "intro", ebene: "mitte", satz: 1, stufe: 0, stehend: true, abdruck: false, zeilen: ["Alles dazwischen mache ich selbst:"], x: 35.98, y: [32.82], s: 1.55, wt: 700 },
+      { id: "wort1", ebene: "mitte", satz: 1, stufe: 1, stehend: true, abdruck: true, zeilen: ["Konzept,"], x: 35.83, y: [38.22], s: 4.40, wt: 900 },
+      { id: "wort2", ebene: "mitte", satz: 1, stufe: 2, stehend: true, abdruck: true, zeilen: ["Gestaltung,"], x: 35.91, y: [42.44], s: 4.40, wt: 900 },
+      { id: "wort3", ebene: "mitte", satz: 1, stufe: 3, stehend: true, abdruck: true, zeilen: ["Technik,"], x: 35.91, y: [46.66], s: 4.40, wt: 900 },
+      { id: "wort4", ebene: "mitte", satz: 1, stufe: 4, stehend: true, abdruck: true, zeilen: ["Text."], x: 35.91, y: [50.89], s: 4.40, wt: 900 },
+      { id: "rechts", ebene: "rechts", satz: 2, stehend: false, zeilen: ["Danach bin ich", "weiter für", "Sie da."], x: 73.36, y: [44.29, 47.59, 50.89], s: 2.30, wt: 200, lh: 3.30 / 2.30, hi: 2 }
+    ]
+  },
+  n: {
+    h: 100 * 16 / 9, anker: 177, linie: { y: 158.0, x0: 8, x1: 44 },
+    ebenen: { turm: {}, satz1: {}, block: {}, satz3: {} },
+    teile: [
+      { id: "turmNeue", ebene: "turm", satz: -1, stehend: false, dreh: true, zeilen: ["Neue"], x: 75.51, y: [7.47], s: 6.40, wt: 100, hi: 2 },
+      { id: "turmWebsite", ebene: "turm", satz: -1, stehend: false, dreh: true, zeilen: ["Website"], x: 75.51, y: [23.30], s: 36.74, wt: 900, hi: true },
+      { id: "satz1", ebene: "satz1", satz: 0, stehend: false, zeilen: ["Sie erzählen mir, was Sie", "vorhaben, und am Ende steht", "Ihre Website im Netz."], x: 7.79, y: [10.98, 15.98, 20.98], s: 3.50, wt: 200, lh: 5 / 3.5, hi: 2 },
+      { id: "intro", ebene: "block", satz: 1, stufe: 0, stehend: false, zeilen: ["Alles dazwischen mache ich selbst:"], x: 7.96, y: [72.78], s: 2.45, wt: 700 },
+      { id: "wort1", ebene: "block", satz: 1, stufe: 1, stehend: false, zeilen: ["Konzept,"], x: 7.56, y: [84.46], s: 11.37, wt: 900 },
+      { id: "wort2", ebene: "block", satz: 1, stufe: 2, stehend: false, zeilen: ["Gestaltung,"], x: 7.78, y: [95.38], s: 11.37, wt: 900 },
+      { id: "wort3", ebene: "block", satz: 1, stufe: 3, stehend: false, zeilen: ["Technik,"], x: 7.78, y: [106.30], s: 11.37, wt: 900 },
+      { id: "wort4", ebene: "block", satz: 1, stufe: 4, stehend: false, zeilen: ["Text."], x: 7.78, y: [117.22], s: 11.37, wt: 900 },
+      { id: "satz3", ebene: "satz3", satz: 2, stehend: false, zeilen: ["Danach bin ich weiter für Sie da."], x: 7.67, y: [169.80], s: 3.50, wt: 200, hi: 2 }
+    ]
+  }
+};
+const FUSS = .02;                  // Grundlinie stehender Lettern über dem Boden (Einheiten)
+const BR = { 100: .50, 200: .51, 700: .575, 900: .62 };             // mittlere Zeichenbreite von Inter je Gewicht in em: nur Schätzung für Ausdehnung und Insel, die Szene setzt die echte Breite
+const RAD = Math.PI / 180;
+
 // ---------- Maße ----------
+// Plakat im Raum (Halt wand), siehe Kopf. Rechnung: Kamera bei (0, h, cz) blickt unter el nach unten (Blickrichtung fwd = (0, −sin el, −cos el), Bildhoch up = (0, cos el, −sin el)). Eine Plakatzeile py steht im Bild
+// bei vv(py) (−1 unten … 1 oben); ein Punkt (px, py) auf einer Fläche in der Tiefe d (entlang fwd) liegt bei x = (px − 50)/50 · d · th, y = h − d · nenn(py), z = cz − d · (cos el + vv · tv · sin el).
+function plakatBauen(f) {
+  const Q = P[f], pl = Q.plakat, PL = PLAKAT[f], A = ASPEKT[f];
+  const tv = Math.tan(FOV[f] / 2 * RAD), th = tv * A;
+  const el = Q.el.wand * RAD, se = Math.sin(el), ce = Math.cos(el), te = Math.tan(el);
+  const vv = py => pl.versatz - (py - PL.h / 2) * A / 50;
+  const nenn = py => se - vv(py) * tv * ce;
+  const h = pl.tiefe * nenn(PL.anker);                                                        // Kamerahöhe: die Ankerzeile liegt in der Tiefe tiefe auf dem Boden
+  const cz = h * (ce + vv(PL.linie.y) * tv * se) / nenn(PL.linie.y);                           // Fußpunkt der Kamera so, dass die rote Linie bei z 0 auf dem Boden liegt
+  const xW = (px, d) => (px - 50) / 50 * d * th, yW = (py, d) => h - d * nenn(py), zW = (py, d) => cz - d * (ce + vv(py) * tv * se);
+  const ebene = {};
+  for (const [name, def] of Object.entries(PL.ebenen)) { const k = pl.tiefen[name]; ebene[name] = k == null ? (h - FUSS) / nenn(def.boden) : k * pl.tiefe; }
+  const teile = PL.teile.map(def => {
+    const d = ebene[def.ebene], n = def.zeilen.length, yl = def.y[n - 1], e = def.s * d * th / 50;
+    const t = { ...def, d, e, n, B: [xW(def.x, d), yW(yl, d), zW(yl, d)] };                   // B: linker Punkt der Grundlinie der letzten Zeile
+    if (def.stehend) { t.zb = t.B[2] + t.B[1] * te; t.base = t.B[1] / ce; }                   // Scharnier am Boden (z) und Abstand der Grundlinie davon, gemessen auf der geneigten Fläche
+    return t;
+  });
+  // Ausdehnung (Schätzung der Breite): Ecken der Textflächen in der Welt, dazu der Abdruck, der hinter dem Scharnier im Bogen liegt
+  const achsen = t => t.dreh ? { X: [0, -ce, se], Y: [1, 0, 0] } : { X: [1, 0, 0], Y: [0, ce, -se] };
+  const ext = { x0: 1e9, x1: -1e9, y1: 0, z0: 1e9, z1: -1e9 };
+  const nimm = (x, y, z) => { ext.x0 = Math.min(ext.x0, x); ext.x1 = Math.max(ext.x1, x); ext.y1 = Math.max(ext.y1, y); ext.z0 = Math.min(ext.z0, z); ext.z1 = Math.max(ext.z1, z); };
+  for (const t of teile) {
+    const { X, Y } = achsen(t), pitch = (t.lh || 1) * t.e, w = Math.max(...t.zeilen.map(z => z.length)) * (BR[t.wt] || .55) * t.e;
+    t.W = w;
+    for (const [a, b] of [[0, -.25 * t.e], [w, -.25 * t.e], [w, (t.n - 1) * pitch + .8 * t.e], [0, (t.n - 1) * pitch + .8 * t.e]]) nimm(...[0, 1, 2].map(i => t.B[i] + X[i] * a + Y[i] * b));
+    if (t.stehend && t.abdruck) { const lag = t.zb - t.base - ((t.n - 1) * pitch + 1.2 * t.e); nimm(t.B[0], 0, lag); nimm(t.B[0] + w, 0, t.zb); }
+  }
+  // Weg des Punktes: Linie in z 0 (Tiefe dW), der Punkt steht am Halt am rechten Ende, der Eingang liegt links neben dem Bildrand (die Linie läuft von links ins Bild)
+  const dW = h / nenn(PL.linie.y), xR = xW(PL.linie.x1, dW), xL = xW(PL.linie.x0, dW);
+  const einX = Math.min(-dW * th - pl.einRand, ext.x0 - PAD - .4);                           // links neben dem Bildrand und links vom ganzen Inhalt (sonst läge die Ecke des Inhalts außerhalb der Insel)
+  // Boden am unteren Bildrand (z): davor muss die Insel noch Boden haben
+  const bildUnten = cz - h * (ce - tv * se) / (se + tv * ce);
+  nimm(xR, 0, 0);
+  const L = pl.tiefe;
+  return {
+    art: "wand", gx: 0, dot: xR, xL, einX, teile, h, cz, el: Q.el.wand, ang: Math.PI / 2 - el, th, tv, bildUnten, ebene,
+    kam: { pos: [0, h, cz], ziel: [0, h - L * se, cz - L * ce], L, hx: L * th },                   // Haltekamera: Ort, Blickpunkt, halbe Bildbreite am Blickpunkt (Rezept)
+    x0: ext.x0, x1: ext.x1, top: ext.y1, zBack: ext.z0, zMin: ext.z0, zMax: Math.max(ext.z1, 0)
+  };
+}
+
 const cot = g => 1 / Math.tan((g - PERSP) * Math.PI / 180);
 export const luecke = (h, g) => h * cot(g) + SPALT;                // Tiefenabstand hinter einer Schrift der Höhe h, in dem die dahinter liegende Schrift frei im Bild steht
 // geschätzte Breite von Georgia in em (mit gut 3 % Zuschlag), je Wort; Adressen: Inter, 0,56 em je Zeichen. Die Szene misst die echte Breite und meldet, wenn sie größer ist.
@@ -67,19 +163,9 @@ const EM = { Neue: 2.5, Website: 3.8, Onkologie: 4.7, Laatzen: 3.7, Soundhealing
 const emZeile = s => { const w = s.split(" "); return w.reduce((a, t) => a + (EM[t] || t.length * .55), 0) + .25 * (w.length - 1); };
 
 export function masse(f) {
-  const N = f === "n", Q = P[f], A = masseAlt(f), el = Q.el, wd = Q.wand, gp = Q.g;
-  // ----- Gruppe am Halt wand: Titel hinten, Sätze davor (Satz 1 hinten, Satz 3 vorn), Punkt ganz vorn -----
-  const hS = SAETZE.map((_, k) => druckH(wd.satzE, wd.satzZeilen[k], TLH)), hT = druckH(wd.titelE, 1, TLH);
-  const zS = [0, 0, -wd.punkt];
-  zS[1] = zS[2] - luecke(hS[2], el.wand); zS[0] = zS[1] - luecke(hS[1], el.wand);
-  const zT = zS[0] - luecke(hS[0], el.wand), xl = -wd.satzBreite / 2, wT = emZeile(KOPF) * wd.titelE;
-  const wand = {
-    art: "wand", gx: 0, e: { titel: wd.titelE, satz: wd.satzE },
-    titel: { lines: [KOPF], x: xl + wd.titelDx, z: zT, h: hT, w: wT },
-    saetze: SAETZE.map((text, k) => ({ text, x: xl + wd.dx[k], z: zS[k], h: hS[k], zeilen: wd.satzZeilen[k], breite: wd.satzBreite })),
-    x0: Math.min(xl + wd.titelDx, ...wd.dx.map(d => xl + d)), x1: Math.max(xl + wd.titelDx + wT, ...wd.dx.map(d => xl + d + wd.satzBreite)),
-    top: Math.max(hT, ...hS), zBack: zT, zMin: zT - hT, zMax: zS[2]
-  };
+  const N = f === "n", Q = P[f], A = masseAlt(f), el = Q.el, gp = Q.g;
+  // ----- Halt wand: das Plakat im Raum -----
+  const wand = plakatBauen(f);
   // ----- Gruppen der Geräte -----
   const gruppen = PROJEKTE.map((p, i) => {
     const g = A.geraete[i], s = g.s, W = g.W;
@@ -106,23 +192,24 @@ export function masse(f) {
   });
   // ----- Lage der Gruppen nebeneinander: der Punkt steht an den Halten bei gx -----
   let rechts = wand.x1;
-  for (const G of gruppen) { G.gx = rechts + gp.gruppe - G.x0; rechts = G.gx + G.x1; }
+  gruppen.forEach((G, i) => { G.gx = rechts + (i ? gp.gruppe : Q.plakat.gruppeNach) - G.x0; rechts = G.gx + G.x1; });
   const alle = [wand, ...gruppen];
   const inhalt = { x0: wand.x0, x1: rechts, z0: Math.min(...alle.map(G => G.zMin)), z1: Math.max(...alle.map(G => G.zMax)) };
   // ----- Motivboxen der Halte (Szenenkoordinaten): ganze Gruppe samt Punkt davor -----
   const box = G => [[G.gx + G.x0, 0, G.zBack - .05], [G.gx + G.x1, G.top + .05, .05]];
-  const boxen = { wand: box(wand), onkologie: box(gruppen[0]), soundhealing: box(gruppen[1]), baeckerei: box(gruppen[2]) };
+  const boxen = { wand: [[wand.x0, 0, wand.zMin - .05], [wand.x1, wand.top + .05, wand.zMax + .05]], onkologie: box(gruppen[0]), soundhealing: box(gruppen[1]), baeckerei: box(gruppen[2]) };
   return {
-    N, Q, el, wand, gruppen, inhalt, boxen, xExit: rechts + AUSGANG_RAND, dots: alle.map(G => G.gx),
-    sheet: { x0: inhalt.x0 - PAD - .6, x1: inhalt.x1 + PAD + .6, z0: inhalt.z0 - PAD - .6, z1: 1.5 }, top: Math.max(...alle.map(G => G.top))
+    N, Q, el, wand, gruppen, inhalt, boxen, xExit: rechts + AUSGANG_RAND, dots: [wand.dot, ...gruppen.map(G => G.gx)],
+    zugang: Math.max(ZUGANG, inhalt.z1 + PAD + .5, wand.bildUnten + 1.5),
+    sheet: { x0: inhalt.x0 - PAD - .6, x1: inhalt.x1 + PAD + .6, z0: inhalt.z0 - PAD - .6, z1: inhalt.z1 + PAD }, top: Math.max(...alle.map(G => G.top))
   };
 }
 
 // ---------- Insel (stationen.js): Radius, Türen und Mitte so, dass der Eingang kurz vor dem Punkt des Halts wand liegt und die Inhalte beider Formate hineinpassen ----------
-// Die Insel ist größer als die der Wandfassung (R 15): die Gruppen stehen nebeneinander. Eingang in der Flucht des Punkts am Halt wand (x 0), z = ZUGANG; Ausgang hinten in der Flucht des Wegs rechts der letzten Gruppe.
+// Die Insel ist größer als die der Wandfassung (R 15): die Gruppen stehen nebeneinander. Eingang links neben dem Bildrand am Halt wand (wand.einX, dort läuft die Linie von links ins Bild; links vom Inhalt, sonst läge dessen vorderer linker Rand außerhalb der Insel), z = zugang; Ausgang hinten in der Flucht des Wegs rechts der letzten Gruppe.
 function inselFuer(f, R) {
   const M = masse(f), c = M.inhalt, x0 = c.x0 - PAD, x1 = c.x1 + PAD, z0 = c.z0 - PAD, z1 = c.z1 + PAD, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
-  const d0 = Math.max(-R + 1, Math.min(R - 1, M.dots[0] - cx)), ctrZ = ZUGANG - cz - Math.sqrt(R * R - d0 * d0), icz = cz + ctrZ;
+  const d0 = Math.max(-R + 1, Math.min(R - 1, M.wand.einX - cx)), ctrZ = M.zugang - cz - Math.sqrt(R * R - d0 * d0), icz = cz + ctrZ;
   const far = Math.hypot(Math.max(cx - x0, x1 - cx), Math.max(icz - z0, z1 - icz)), xx = M.xExit - cx;
   return { ok: far <= R - .6 && Math.abs(xx) <= R - 1, door: [+d0.toFixed(2), +xx.toFixed(2)], ctr: [0, +ctrZ.toFixed(2)] };
 }
