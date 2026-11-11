@@ -20,7 +20,7 @@
 // Zustände: #p=0…1 (ganze Seite), #s=<szene> (Szenenanfang), Handy-Ausschnitt #…&w=390&h=844 (Prüfhilfe).
 import * as THREE from "three";
 import { SCHIBSTED } from "./fonts/schibsted.js";
-import { BAHN, RIG } from "./stationen.js";
+import { BAHN, RIG, SCHLEIFE } from "./stationen.js";
 import { ladeMock } from "./mockup.js";
 import { tronWeg } from "./tron.js";
 import { fortschritt } from "./fortschritt.js";
@@ -379,6 +379,9 @@ export function seite(renderer, SEQ, opt = {}) {
   // window.FAHRT_WELT_SCHLICHT = true (direkt.html). Gesetzt entfallen die runden Inselscheiben am Boden (fitSheets: unsichtbar, nicht gelöscht), die Füllung zwischen den Inseln (buildFiller: Blöcke und
   // Bodenspuren, nicht erzeugt) und in den Szenen die reinen Deko-Teile (über K.schlicht: schreibtisch.js Tasse, Stiftebecher, Pflanze, Lampe; gerwing.js Terrasse und Wandlampe). Alle Stellen: Suche nach WELT_SCHLICHT / K.schlicht.
   const WELT_SCHLICHT = fq.get("welt") === "schlicht" || (typeof window !== "undefined" && window.FAHRT_WELT_SCHLICHT === true);
+  // Erik, 11.11.2026: Szenen als unregelmäßige, räumlich geschlossene Schleife statt in zwei Reihen (Test). Schalter: #lage=schleife in der Adresse oder window.FAHRT_SCHLEIFE = true (direkt.html).
+  // Gesetzt rechnet layoutOf() jeden Übergang aus der Tabelle SCHLEIFE (stationen.js: Drehung, Radius, gerade Stücke); ohne Schalter bleibt die Lage der Inseln (U-Form) unverändert. Stelle: Suche nach SCHLEIFE_AN.
+  const SCHLEIFE_AN = fq.get("lage") === "schleife" || (typeof window !== "undefined" && window.FAHRT_SCHLEIFE === true);
   const FORCE = fq.get("w") && fq.get("h") ? { w: +fq.get("w"), h: +fq.get("h") } : null;
   // Breite ohne Scrollleiste (clientWidth): so breit ist das Canvas wirklich (#stage: fixed, 100 %). Mit innerWidth (samt Leiste, rund 15 px) war das 3D-Bild waagerecht um diese Breite gestaucht, das scharfe
   // HTML am Halt (raumtext.js, bildschirm.js) aber nicht: beim Einblenden lag der Text sichtbar doppelt (Erik, 11.11.2026: „als wenn der text zittert oder zweimal da liegt“).
@@ -1589,21 +1592,27 @@ export function seite(renderer, SEQ, opt = {}) {
     return mkPoly(Array.from({ length: n + 1 }, (_, k) => f.at(f.len * k / n)));
   }
   // Viertel- bzw. Halbbogen nach rechts: Leitpunkte auf dem Kreis (Radius r) nach einem geraden Stück l0
-  function arcGuides(P0, y0, r, ang, l0) {
-    const f = hdir(y0), rt = hright(y0), O = P0.clone().addScaledVector(f, l0).addScaledVector(rt, r), out = [];
-    for (let k = 0; k <= 8; k++) { const a = ang * k / 8; out.push(O.clone().addScaledVector(rt, -r * Math.cos(a)).addScaledVector(f, r * Math.sin(a))); }
+  // side: +1 Bogen nach rechts (Standard), −1 nach links (Schleife, SCHLEIFE_AN); ang ist dann der Betrag des Winkels
+  function arcGuides(P0, y0, r, ang, l0, side = 1) {
+    const f = hdir(y0), rt = hright(y0), O = P0.clone().addScaledVector(f, l0).addScaledVector(rt, r * side), out = [];
+    for (let k = 0; k <= 8; k++) { const a = ang * k / 8; out.push(O.clone().addScaledVector(rt, -r * side * Math.cos(a)).addScaledVector(f, r * Math.sin(a))); }
     return out;
   }
   function layoutOf() {
     const n = INST.length, key = narrow + ":" + n;
     if (LAYC && LAYC.key === key) return LAYC;
-    const cf = INST.map(I => I.cfg), isl = [], rivers = [null], apex = Math.floor(n / 2);
+    const cf = INST.map(I => I.cfg), isl = [], rivers = [null], apex = Math.floor(n / 2), tabS = SCHLEIFE_AN ? pickN(SCHLEIFE) : null;   // tabS: Schleife, je Übergang { dreh (Grad, + rechts), r, vor, nach }
     isl.push(islandAt(V(0, 0, 0), PI / 2, cf[0].R || 18, doorOf(cf[0])));
     for (let i = 1; i < n; i++) {
       const A = isl[i - 1], R = cf[i].R || 18, door = doorOf(cf[i]), turn = n > 3 && (i === apex || i === apex + 1);
-      const y1 = A.yaw + (turn ? PI / 2 : 0), f0 = hdir(A.yaw), r0 = hright(A.yaw);
+      const S = tabS && tabS[i - 1], y1 = A.yaw + (S ? S.dreh * PI / 180 : turn ? PI / 2 : 0), f0 = hdir(A.yaw), r0 = hright(A.yaw);
       let E, guides = [];
-      if (!turn) E = A.X.clone().addScaledVector(f0, LAY.FL).addScaledVector(r0, -LAY.FA);
+      // Schleife: gerades Stück vor, Bogen (Radius r, Winkel dreh, links bei negativem dreh), gerades Stück nach; Leitpunkte auf dem Bogen samt Anfang und Ende (damit die geraden Stücke gerade bleiben)
+      if (S) {
+        const aa = Math.abs(S.dreh) * PI / 180, sd = S.dreh < 0 ? -1 : 1;
+        E = A.X.clone().addScaledVector(f0, S.vor + S.r * Math.sin(aa)).addScaledVector(r0, sd * S.r * (1 - Math.cos(aa))).addScaledVector(hdir(y1), S.nach);
+        if (aa > 1e-6) guides = arcGuides(A.X, A.yaw, S.r, aa, S.vor, sd);
+      } else if (!turn) E = A.X.clone().addScaledVector(f0, LAY.FL).addScaledVector(r0, -LAY.FA);
       else { E = A.X.clone().addScaledVector(f0, LAY.L0 + LAY.RT).addScaledVector(r0, LAY.RT + LAY.L1); guides = arcGuides(A.X, A.yaw, LAY.RT, PI / 2, LAY.L0).slice(1, -1); }
       const f1 = hdir(y1), r1 = hright(y1), de = Math.sqrt(Math.max(0, R * R - door[0] * door[0]));
       const C = E.clone().addScaledVector(r1, -door[0]).addScaledVector(f1, de);

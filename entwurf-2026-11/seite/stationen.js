@@ -14,7 +14,38 @@ import { INSEL as RAUM_INSEL } from "./neuewebsite-raum-masse.js";
 // Linie (28.10.2026): R_MIN kleinster Krümmungsradius der weichen Kurve (Standard, Szenen etwa 10 bis 20 Einheiten groß; je Szene faden.rMin), R_KNICK Rundung der Ecken im Raum
 //   (Stufenkanten, Tischbeine, Kabel, Karte am Ende), R_BODEN Rundung der Ecken im Raum-Vorlauf, wo die Linie flach auf dem Boden oder einer Platte läuft (31.10.2026; höchstens die halbe Teillänge; Linienregel: keine Zickzackecken), R_LEITER Eckradius der Leiterbahn (#bahn=leiter, nur zum Vergleich).
 export const BAHN = { R_KNICK: .25, R_BODEN: .9, R_LEITER: .6, FL: 17, FA: 7, RT: 14, L0: 2, L1: 2, FLY_VH: 100, FLY_MAXF: 1.6, Q: 4.2, DOT_V: .17, SLOW_F: .08, SLOW_SH: 3, GROUP_GAP: 90, ST_W: 4, R_MIN: 2.85, R_MAX: 8, A2: .2, GUIDE_W: .08 };
-// RIG: Vorgaben der Kamera. chase = Mausperspektive im Fluss (hinter dem Punkt: back, Höhe h, Blick voraus ahead auf Höhe ty), follow = in der Insel (feste Blickrichtung
+// SCHLEIFE (Erik, 11.11.2026, Test; nur mit Schalter SCHLEIFE_AN in kern.js: #lage=schleife oder window.FAHRT_SCHLEIFE): die Szenen liegen als unregelmäßige, geschlossene Schleife statt in zwei Reihen.
+//   Je Übergang (Szene i−1 → i, neun Einträge in der Folge neuewebsite … kontakt) ein Bogen: vor gerades Stück am Ausgang der vorigen Insel, dann Bogen mit Radius r um dreh Grad
+//   (positiv = Rechtskurve, negativ = Linkskurve), dann nach gerades Stück bis zum Eingang der nächsten Insel. Summe der Drehungen 360° (im Uhrzeigersinn), die letzte Insel (kontakt) liegt
+//   damit am Ende wieder vor der ersten (Ausgang rund 21 bis 24 Einheiten vor dem Eingang der Eröffnung, Richtung auf rund 13° genau). Alle Inseln auf y = 0.
+//   Getrennt für d (Breitbild) und n (hochkant), weil die Türen der Inseln (neuewebsite mit Raum-Testfassung: ±30 bzw. ±14) die Lage verschieben; ein Array statt { d, n } gilt für beide Formate.
+//   Die Zahlen sind gerechnet (tmp/schleife/rechnen.mjs, Suche suche.mjs): Rand-zu-Rand-Abstand der Inseln mindestens 11, Fluss mindestens 28 von jeder fremden Inselkante, Flusslängen 19 bis 48.
+//   Gerechnet für NEUEWEBSITE_RAUM an (direkt.html); ohne die Raum-Testfassung (neuewebsite R 15) schließt die Schleife nicht mehr.
+export const SCHLEIFE = {
+  d: [
+    { dreh: 60.6, r: 21.1, vor: 5.8, nach: 14.2 },    // neuewebsite
+    { dreh: 96.4, r: 11, vor: 14.3, nach: 5.9 },      // migration
+    { dreh: -54.4, r: 15.9, vor: 6.2, nach: 8 },      // shops
+    { dreh: 76.6, r: 12.6, vor: 2.3, nach: 6.5 },     // schnittstellen
+    { dreh: 87.9, r: 14.1, vor: 7.3, nach: 3.5 },     // gestaltung
+    { dreh: -23.1, r: 19.3, vor: 9.8, nach: 5.2 },    // betreuung
+    { dreh: 39.4, r: 17.7, vor: 3.7, nach: 3.2 },     // werdegang
+    { dreh: 45.3, r: 23.5, vor: 16.6, nach: 10.3 },   // zusammenarbeit
+    { dreh: 31.3, r: 27.7, vor: 18.1, nach: 2.2 }     // kontakt
+  ],
+  n: [
+    { dreh: 93.7, r: 22.5, vor: 8.5, nach: 2.5 },     // neuewebsite
+    { dreh: 79.7, r: 17.1, vor: 10.5, nach: 3.5 },    // migration
+    { dreh: -38, r: 25.1, vor: 3.8, nach: 7.8 },      // shops
+    { dreh: 86.9, r: 12.8, vor: 6.9, nach: 4.9 },     // schnittstellen
+    { dreh: 71.2, r: 27.4, vor: 2, nach: 4.8 },       // gestaltung
+    { dreh: -61.1, r: 10.5, vor: 2.5, nach: 10.1 },   // betreuung
+    { dreh: 44.8, r: 11.4, vor: 5.3, nach: 6 },       // werdegang
+    { dreh: 104.9, r: 14.7, vor: 4.3, nach: 12.9 },   // zusammenarbeit
+    { dreh: -22.1, r: 19.2, vor: 12.5, nach: 15.2 }   // kontakt
+  ]
+};
+// RIG: Vorgaben der Kamera. chase =Mausperspektive im Fluss (hinter dem Punkt: back, Höhe h, Blick voraus ahead auf Höhe ty), follow = in der Insel (feste Blickrichtung
 //   der Szene; side/tx seitlich), je d (Breitbild) und n (hochkant). rampIn/rampOut/rampMid: weiche Übergänge zu und von Lesestellen (vh), join: nahe Lesestellen gehen ohne
 //   Zwischenstellung ineinander über (vh), lambda: Wechsel Fluss ↔ Insel (vh), yawK/yawWin: im Fluss folgt der Blick zu yawK der Richtung des Fadens, sonst der über ±yawWin vh
 //   gemittelten Richtung, smooth: Glättung (vh), frame: Rahmen für den Punkt (NDC; außerhalb dreht der Blick weich mit).
