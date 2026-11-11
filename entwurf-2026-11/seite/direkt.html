@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- Testdatei, Kopie von index.html, Stand 11.11.2026: Abweichungen sind die Zeile mit window.FAHRT_DIREKT (schaltet den Direktmodus in kern.js ein) und die Testregler vor main.js (Höchsttempo, Nachlauf). Nach dem Test löschen. -->
-<script>window.FAHRT_DIREKT = true; window.FAHRT_DIREKT_WERTE = { w: 10, vmax: .8, weit: 6 };</script>
+<script>window.FAHRT_DIREKT = true; window.FAHRT_DIREKT_WERTE = { w: 10, vmax: .8, weit: 6, takt: 1 };</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Jan-Erik Andersen · Webentwicklung, Raum Plau am See</title>
 <meta name="description" content="Jan-Erik Andersen entwickelt Websites und Onlineshops, bindet sie an andere Systeme an und betreut sie. Webentwicklung aus dem Raum Plau am See, remote.">
@@ -764,11 +764,12 @@ body:has(#hint:not(.off)) .controls, body:has(#hint:not(.off)) .fortschritt.an {
 
 <!-- Testregler für den Direktmodus (nur in dieser Testdatei): verstellen window.FAHRT_DIREKT_WERTE, kern.js liest die Werte je Bild -->
 <div id="direkt-regler" style="position:fixed;left:12px;bottom:44px;z-index:9999;background:rgba(251,250,247,.94);border:1px solid #303033;padding:8px 10px;font:12px/1.5 system-ui,sans-serif;color:#303033">
-  <label style="display:block">Höchsttempo <b id="dr-vmax-z"></b><br><input id="dr-vmax" type="range" min="0.2" max="3" step="0.1" style="width:180px"></label>
+  <label style="display:block">Tempo der Linie <b id="dr-takt-z"></b><br><input id="dr-takt" type="range" min="0.2" max="3" step="0.1" style="width:180px"></label>
+  <label style="display:block">Tempo zwischen den Szenen <b id="dr-vmax-z"></b><br><input id="dr-vmax" type="range" min="0.2" max="3" step="0.1" style="width:180px"></label>
   <label style="display:block">Nachlauf <b id="dr-w-z"></b><br><input id="dr-w" type="range" min="2" max="20" step="1" style="width:180px"></label>
 </div>
 <script>
-  for (const [id, k, einheit] of [["dr-vmax", "vmax", " Bildschirmhöhen/s"], ["dr-w", "w", " (klein = weich, groß = direkt)"]]) {
+  for (const [id, k, einheit] of [["dr-takt", "takt", " (1 = wie die normale Seite)"], ["dr-vmax", "vmax", " Bildschirmhöhen/s"], ["dr-w", "w", " (klein = weich, groß = direkt)"]]) {
     const el = document.getElementById(id), z = document.getElementById(id + "-z"), W = window.FAHRT_DIREKT_WERTE;
     const zeig = () => { z.textContent = String(W[k]).replace(".", ",") + einheit; };
     el.value = W[k]; zeig();

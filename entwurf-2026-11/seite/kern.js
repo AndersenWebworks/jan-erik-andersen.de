@@ -3291,8 +3291,8 @@ export function seite(renderer, SEQ, opt = {}) {
   // Höchstgeschwindigkeit der Fahrt in Bildschirmhöhen je Sekunde: Mausrad und Wischen liefern je nach Kraft sehr unterschiedliche Sprünge;
   // langsames Scrollen bleibt eins zu eins, schnelles wird gedeckelt. Zum Ausprobieren: ?vmax=2 in der Adresse (0 = aus).
   const VMAX = (() => { const q = parseFloat(new URLSearchParams(location.search).get("vmax")); return isFinite(q) && q >= 0 ? q : 1.6; })();
-  const DIREKT_WERTE = (typeof window !== "undefined" && window.FAHRT_DIREKT_WERTE) || { w: 10, vmax: .8, weit: 6 };       // direkt.html legt das Objekt an und verstellt es über zwei Regler (wird je Bild gelesen)
-  // w, vmax, weit:                              // Direktmodus: Rate des Nachlaufs (1/s; 90 % nach rund 0,23 s), Tempodeckel (Bildschirmhöhen je Sekunde), Abstand, ab dem der Deckel wächst (Bildschirmhöhen)
+  const DIREKT_WERTE = (typeof window !== "undefined" && window.FAHRT_DIREKT_WERTE) || { w: 10, vmax: .8, weit: 6, takt: 1 };       // direkt.html legt das Objekt an und verstellt es über Regler (wird je Bild gelesen)
+  // w, vmax, weit, takt: Höchsttempo zwischen den Haltepunkten als Vielfaches des Tempos der normalen Seite (0 = aus); sonst:                              // Direktmodus: Rate des Nachlaufs (1/s; 90 % nach rund 0,23 s), Tempodeckel (Bildschirmhöhen je Sekunde), Abstand, ab dem der Deckel wächst (Bildschirmhöhen)
   let navFahrt = false, navZiel = 0;                                                   // Sprung über Navigation/Vor/Zurück: ohne Deckel
   function jumpTo(pp, instant) {
     pp = clamp(pp, 0, 1);
@@ -3726,9 +3726,25 @@ export function seite(renderer, SEQ, opt = {}) {
     // Liegt der Scrollstand weiter als DIREKT_WERTE.weit Bildschirmhöhen voraus (Scrollbalken gezogen, Ende-Taste), wächst der Deckel mit dem Abstand, damit die Fahrt nicht sekundenlang nachläuft.
     if (DIREKT) {
       target = pendingJump !== null ? 0 : clamp(scrollY / maxScroll(), 0, 1); pVel = 0; navFahrt = false;
-      const hD = innerHeight / maxScroll(), dD = target - p, aD = Math.abs(dD);
+      const hD = innerHeight / maxScroll(), dD = target - p, aD = Math.abs(dD), W = DIREKT_WERTE;
       if (first || pendingJump !== null || aD < 1e-5) p = target;
-      else p += Math.sign(dD) * Math.min(aD * (1 - Math.exp(-dtRoh * DIREKT_WERTE.w)), DIREKT_WERTE.vmax * Math.max(1, aD / (DIREKT_WERTE.weit * hD)) * hD * dtRoh);
+      else {
+        const weit = Math.max(1, aD / (W.weit * hD)), nach = 1 - Math.exp(-dtRoh * W.w);
+        let schritt = Math.min(aD * nach, W.vmax * weit * hD * dtRoh);
+        // Takt (Erik, 11.11.2026: die Linie zeichnet zu schnell): Zwischen den Haltepunkten liegt wenig Scrollweg auf viel Linie. Deshalb gilt dort zusätzlich ein Deckel in der Uhr der Haltepunkte:
+        // Fahrt und Ereignis laufen höchstens W.takt-mal so schnell wie auf der normalen Seite (deren Sekunden: fahrten.sek, ereignis). Langsames Scrollen bleibt eins zu eins.
+        const H = W.takt > 0 ? haltSzene(stateAt(p)) : null;
+        if (H) {
+          const t0 = p * TOTAL - H.v0, tA = haltAt(H, 0).t, tB = haltAt(H, H.C[H.N - 1]).t;
+          if (t0 >= tA - 1e-9 && t0 <= tB + 1e-9) {
+            const c0 = haltCt(H, t0), c1 = haltCt(H, clamp(target * TOTAL - H.v0, tA, tB));
+            const cN = c0 + Math.sign(c1 - c0) * Math.min(Math.abs(c1 - c0) * nach, W.takt * weit * dtRoh);
+            const sT = Math.abs(haltAt(H, cN).t - t0) / TOTAL;
+            if (sT > 1e-9) schritt = Math.min(schritt, sT);          // sT = 0: Ende der Haltepunkt-Strecke oder Uhr ohne Scrollweg, dort gilt nur der Deckel in Bildschirmhöhen
+          }
+        }
+        p += Math.sign(dD) * schritt;
+      }
     }
     const magA = magnetStep(dtRoh, now);       // Haltepunkte der Eröffnung führen p mit eigener Uhr, sonst die Feder auf dem Scrollweg
     if (!MAG.active) leiste(false);
