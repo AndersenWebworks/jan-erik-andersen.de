@@ -4117,9 +4117,16 @@ export function seite(renderer, SEQ, opt = {}) {
           const t0 = p * TOTAL - H.v0, tA = haltAt(H, 0).t, tB = haltAt(H, H.C[H.N - 1]).t;
           if (t0 >= tA - 1e-9 && t0 <= tB + 1e-9) {
             const c0 = haltCt(H, t0), c1 = haltCt(H, clamp(target * TOTAL - H.v0, tA, tB));
-            const cN = c0 + Math.sign(c1 - c0) * Math.min(Math.abs(c1 - c0) * nach, W.takt * weit * dtRoh);
-            const sT = Math.abs(haltAt(H, cN).t - t0) / TOTAL;
-            if (sT > 1e-9) schritt = Math.min(schritt, sT);          // sT = 0: Ende der Haltepunkt-Strecke oder Uhr ohne Scrollweg, dort gilt nur der Deckel in Bildschirmhöhen
+            // Szenengrenze (Erik, 12.11.2026: „ich werd beim verlassen von szenen immernoch gebremst bevors weitergeht“): Die Fahrt zwischen dem letzten Halt mit Text und dem Ausgang (Marke durch) und die vom Eingang
+            // zum ersten Halt mit Text trägt keinen Takt-Deckel, dort gilt allein das Höchsttempo W.vmax wie auf dem Fluss dazwischen. Der Deckel lief dort in Uhr-Sekunden der Fahrt (3 bis 4 s je Seite, mit der Kurve x² bzw. 1 − (1 − x)²
+            // der Marke: Anfahren aus fast Stillstand, am Ausgang Auslauf gegen 0 und, weil p dem Ende der Strecke nur noch als Bruchteil des Rests näherkam, rund 1 s Stillstand) und vor dem ersten Halt kroch p mit 13 v/s.
+            // Das Ereignis am Halt (Text, Aufbau) bleibt im Takt. Seite der Bewegung: bei c0 genau auf einer Nahtstelle zählt die Seite, in die sie läuft.
+            const dirC = Math.sign(c1 - c0), sg = dirC ? haltAt(H, c0 + dirC * 1e-6) : null;
+            if (!(sg && sg.fahrt && fahrtDurch(H.D.stops, sg.j))) {
+              const cN = c0 + dirC * Math.min(Math.abs(c1 - c0) * nach, W.takt * weit * dtRoh);
+              const sT = Math.abs(haltAt(H, cN).t - t0) / TOTAL;
+              if (sT > 1e-9) schritt = Math.min(schritt, sT);          // sT = 0: Ende der Haltepunkt-Strecke oder Uhr ohne Scrollweg, dort gilt nur der Deckel in Bildschirmhöhen
+            }
           }
         }
         p += Math.sign(dD) * schritt;
