@@ -39,8 +39,8 @@ export const LAGE = {
 };
 // Höhe der Hauswand. In gerwing.js ergab sie sich aus dem Schriftzug über den Türen (rund 4,4 im Breitbild, 8,6 hochkant); ohne Schriftzug: Fenster bis 2,65, darüber ein Streifen Wand
 export const HAUS_H = { d: 3.1, n: 3.1 };
-// Lieferschein: Entwurfsmaß (shops-schirme.js SCHEIN.W und scheinH(L), sechs Zeilen: 344 × 376) und Breite im Raum; die Szene prüft beim Bau, dass die Zahlen noch stimmen
-export const SCHEIN_MASS = { W: 344, H: 376, welt: { d: 1.66, n: 1.62 }, kipp: .1, tief: .16 };
+// Lieferschein: Entwurfsmaß (shops-schirme.js BELEG.W und scheinHB(L), der Beleg mit sechs Zeilen: 344 × 386, vorher 344 × 376 mit kleinerer Schrift) und Breite im Raum; die Szene prüft beim Bau, dass die Zahlen noch stimmen
+export const SCHEIN_MASS = { W: 344, H: 386, welt: { d: 1.66, n: 1.62 }, kipp: .1, tief: .16 };
 export function lage(f) {
   const N = f === "n", LG = LAGE[f];
   const CW = .6, RH = .3, NC = LG.NC, NR = LG.NR, PX0 = LG.PX0, PX1 = PX0 + NC * CW, SH = .12, G = .012;
@@ -74,12 +74,13 @@ export const BAU = { eingang: 0, wand: .1, laptop: .45, palette: .62, hallen: 1,
 export const STEMPEL = { b: [.225, .405, .565, .6], d: .02, born: .19, haken: [[.02, .1], [.42, .1]] };
 // Schrift. plakat: der Kopf (Kennzeile, „Pflaster nach“, „Fläche“) steht in der Fahrt zum Halt wand auf (bis fahrt), das Ereignis blendet den Satz und danach „bestellen“ ein.
 // laptop, palette (über b): der Satz erscheint dort, wo in gerwing.js der Satz des Schilds erschien; die dünne Zeile des Zahlenpaars kommt mit dem ersten Stempel des Halts, die fette mit dem zweiten.
-// hallen (Anteil des Ereignisses): „an Händler“ mit dem ersten Haken, der Satz wie bisher der Schriftzug am Haus, „geliefert“ mit dem zweiten Haken (der letzte Stein liegt dann).
+// hallen (Anteil des Ereignisses): der Satz wie bisher der Schriftzug am Haus; „an Händler“ und „geliefert“ erscheinen mit dem Häkchen der gleichen Zeile im Lieferschein: Auslöser ist das Fenster
+// STEMPEL.haken (die Szene liest für Lieferschein und große Zeile dieselbe Funktion haken(i), shops-raum.js), der Effekt dazu (erscheinen) ist davon getrennt.
 export const ZEIT = {
   plakat: { kopf: { t0: .008, d: .03, stufe: .012 }, fahrt: .066, satz: { on: .068, fade: .014 }, bestellen: { on: .084, fade: .014 } },
   laptop: { satz: { on: .18, fade: .03 }, duenn: { on: STEMPEL.b[0], fade: .02 }, fett: { on: STEMPEL.b[1], fade: .02 } },
   palette: { satz: { on: .515, fade: .025 }, duenn: { on: STEMPEL.b[2], fade: .02 }, fett: { on: STEMPEL.b[3], fade: .02 } },
-  hallen: { satz: [.05, .12], duenn: [STEMPEL.haken[0][0], .1], fett: [STEMPEL.haken[1][0], .1] },
+  hallen: { satz: [.05, .12] },
   // Korrekturrunde: jede Schrift vergeht nach ihrem Halt in der Fahrt zum nächsten (Anteil der Fahrt [Anfang, Ende]; wie die übrigen Raumfassungen), nichts schneidet in das Bild des Nachbarn
   AUS: [.05, .3]
 };
@@ -189,11 +190,13 @@ function plakat(f, G) {
 // Kamera: Blickpunkt ziel, Abstand L, Höhe el (Grad), frontal (az 0). Breitbild: laptop wie die alte Szene; palette wie die alte Szene, aber frontal (bisher 9° von links: die freie Schrift
 // steht senkrecht zur Blickachse, das verlangt az 0) mit dem Blickpunkt in der Mitte zwischen Lieferschein und Stapel; hallen wie die alte Szene, Blickpunkt 1,7 nach links gerückt und
 // Abstand 13,3 statt 12,39: links neben dem Haus steht jetzt die Spalte aus Satz und Zahlenpaar, rechts bleibt die Ecke der Terrasse im Bild. Hochkant: die Stellungen der alten Szene.
+// 13.11.2026: hallen Breitbild el 16 statt 9 (Blickpunkt und Abstand unverändert): bei el 9 ragten die Dächer der drei Hallen (z −1,4 bis −2,6, Höhe 0,8 bis 0,95) unten angeschnitten ins Bild
+// (Dach hinten bei Bild y 799 bis 828 von 900); bei el 16 liegt ihre Hinterkante bei y 911 bis 936, also unter dem Bild. Haus und Punkt wandern dabei nur 33 px (Fuß 598 → 565) und 16 px (Linie 730 → 746).
 // Korrekturrunde (12.11.2026): palette Breitbild el 28 statt 14 und Blickpunkt 0,18 tiefer: die Hinterkante des Bogens (zarte Kante und die kräftigere Linie 19 bis 29 px darüber) lief bei el 14 durch die
 // Zeile des Zahlenpaars und des Satzes (Bild y 241 und 260); bei el 24 lag sie noch quer durch die Kopfleiste (y 30 und 59), bei el 28 liegt sie über dem Bild (gerechnet y −20 und darüber). Über dem Lieferschein
 // ist dann Platz für das Zahlenpaar und den Satz.
 export const KAM = {
-  d: { laptop: { ziel: [-.2, .582, -2.731], L: 8.31, el: 22 }, palette: { ziel: [6.41, .72, -1.541], L: 7.13, el: 28 }, hallen: { ziel: [14.35, 1.864, -8.155], L: 13.3, el: 9 } },
+  d: { laptop: { ziel: [-.2, .582, -2.731], L: 8.31, el: 22 }, palette: { ziel: [6.41, .72, -1.541], L: 7.13, el: 28 }, hallen: { ziel: [14.35, 1.864, -8.155], L: 13.3, el: 16 } },
   n: { laptop: { ziel: [3.4, .922, -2.288], L: 12.83, el: 34 }, palette: { ziel: [8.85, 1.097, -.808], L: 9.3, el: 22 }, hallen: { ziel: [16.8, 4.073, -8.143], L: 24.1, el: 14 } }
 };
 function kamera(f, k) {
@@ -226,11 +229,19 @@ const TAFEL = {
       // und das Zahlenpaar ist mit 80 % der Breite des Lieferscheins so hoch, dass es unter der Kopfleiste Luft behält und bis zum Lieferschein reicht
       const bP = .8 * G.SW * T.ppu, pxEm = bP / Math.max(...PAAR.palette.map(emZeile)), yP = o[1] - 20;
       return { T, paar: { x: xP, y: yP, breite: bP }, satz: { x: xS, y: yP - TITEL.lh * pxEm, breite: 470, px: 17 } }; },
-    // Korrekturrunde: hinter der Spalte läuft quer durchs Bild die Hinterkante des Bogens (zarte Kante bei kante, dazu 29 px darüber die kräftigere Linie der Insel); die Schrift darf sie nicht
-    // schneiden: der Satz steht darüber (Grundlinie 59 px über der zarten Kante), das Zahlenpaar darunter (Oberkante 14 px unter ihr), die beiden Linien laufen zwischen ihnen durch
-    hallen(G, T0) { const T = T0([G.HX0, 0, G.ZH]), g = T.bild([G.HX0, 0, G.ZH]), xH = g[0], x = 96, breite = Math.min(350, xH - 56 - x), F = breite / Math.max(...PAAR.hallen.map(emZeile));
-      const kante = T.bild([KAM.d.hallen.ziel[0], 0, G.ZH - G.HHS - G.HD - .4])[1];
-      return { T, paar: { x, y: kante + 14 + (TITEL.lh + .74) * F, breite }, satz: { x, y: kante - 59, breite, px: 17 } }; }
+    // 13.11.2026 (Erik): groß zuerst, Satz darunter. Spalte links neben dem Haus, gleiche linke Kante: oben „an Händler“ hauchdünn über „geliefert“ sehr fett, darunter der Satz klein.
+    // Die Hinterkante des Bogens läuft quer durchs Bild (zarte Kante bei kante, dazu 29 px darüber die kräftigere Linie der Insel) und darf die Schrift nicht schneiden: das Zahlenpaar steht
+    // darüber (Unterkante des „g“ 40 px über der oberen Linie), der Satz darunter (erste Grundlinie 27 px unter der zarten Kante), beide Linien laufen zwischen ihnen durch.
+    // Tafel: nicht mehr durch den Fuß der Hauswand (dort lag alles unter dem Bild-y des Fußes im Boden: die fette Zeile stand unter dem Bogen und war verdeckt, Befund 13.11.2026), sondern durch
+    // einen Punkt des Bodens, dessen Bild-y 28 px unter der letzten Zeile des Satzes liegt: der Boden schneidet die Tafel erst darunter, die Schrift steht ganz darüber.
+    hallen(G, T0) {
+      const fuss = [G.HX0, 0, G.ZH], Tf = T0(fuss), xH = Tf.bild(fuss)[0], x = 96, breite = Math.min(350, xH - 56 - x), F = breite / Math.max(...PAAR.hallen.map(emZeile));
+      const kante = Tf.bild([KAM.d.hallen.ziel[0], 0, G.ZH - G.HHS - G.HD - .4])[1], px = 17, nz = Math.ceil(SATZ.hallen.length * EM_SATZ / (breite / px) * 1.06);
+      const yPaar = kante - 29 - 40 - .22 * F, ySatz = kante + 27, yUnten = ySatz + ((nz - 1) * TITEL.satzLh + .24) * px;
+      let a = G.ZH, b = G.ZFR;                                         // Boden-z, dessen Bild-y yUnten + 28 ist (Bild-y wächst mit z)
+      for (let k = 0; k < 40; k++) { const m = (a + b) / 2; if (Tf.bild([G.HX0, 0, m])[1] < yUnten + 28) a = m; else b = m; }
+      return { T: T0([G.HX0, 0, (a + b) / 2]), paar: { x, y: yPaar, breite }, satz: { x, y: ySatz, breite, px, oben: true } };
+    }
   },
   n: {
     laptop(G, T0) { const T = T0([G.PX0, 0, G.PZB]); return { T, paar: { x: 24, y: 150, breite: 150 }, satz: { x: 24, y: 290, breite: 342, px: 15.5 } }; },
@@ -248,7 +259,9 @@ function halt(f, nm, G) {
     H.paar = { zeilen, e, px: e * T.ppu, W: S.paar.breite / T.ppu, B: { fett: Bf, duenn: add3(Bf, T.Y, TITEL.lh * e) }, bild: [S.paar.x, S.paar.y - (TITEL.lh + .74) * e * T.ppu, S.paar.x + S.paar.breite, S.paar.y + .02 * e * T.ppu] };
   }
   const s = S.satz, e = s.px / T.ppu, maxEm = s.breite / s.px, zeilen = Math.ceil(SATZ[nm].length * EM_SATZ / maxEm * 1.06);
-  H.satz = { text: SATZ[nm], e, px: s.px, maxEm, B: T.punkt(s.x, s.y), zeilen, bild: [s.x, s.y - ((zeilen - 1) * lh + .76) * s.px, s.x + s.breite, s.y + .24 * s.px] };
+  // oben: s.y ist die Grundlinie der ersten Zeile (der Satz hängt unter dem Zahlenpaar; die Szene rechnet die letzte Zeile mit der echten Zeilenzahl: B nur Schätzung), sonst die der letzten
+  const yz = s.oben ? s.y + (zeilen - 1) * lh * s.px : s.y;
+  H.satz = { text: SATZ[nm], e, px: s.px, maxEm, B: T.punkt(s.x, yz), zeilen, oben: !!s.oben, x: s.x, y1: s.oben ? s.y : s.y - (zeilen - 1) * lh * s.px, bild: [s.x, yz - ((zeilen - 1) * lh + .76) * s.px, s.x + s.breite, yz + .24 * s.px] };
   // Umgrenzung der Schrift im Raum (für Bogen, Insel und Motiv)
   const pts = [];
   for (const b of [H.paar, H.satz]) if (b) for (const [px, py] of [[b.bild[0], b.bild[1]], [b.bild[2], b.bild[1]], [b.bild[0], b.bild[3]], [b.bild[2], b.bild[3]]]) pts.push(T.punkt(px, py));

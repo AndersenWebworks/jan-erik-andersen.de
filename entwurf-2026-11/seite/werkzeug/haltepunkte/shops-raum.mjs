@@ -8,7 +8,7 @@
 //   wand     neu: frontal vor dem Plakat „Fläche“ (bisher frontal vor der Giebelwand)
 //   laptop   Stellung der alten Szene
 //   palette  wie die alte Szene, aber frontal (bisher 9° von links), Blickpunkt zwischen Lieferschein und Stapel; Korrekturrunde: Breitbild el 28 statt 14 (die Hinterkante des Bogens liegt dann über dem Bild)
-//   hallen   wie die alte Szene, Blickpunkt 1,7 nach links und Abstand 13,3 statt 12,39 (links neben dem Haus steht die Spalte aus Satz und Zahlenpaar)
+//   hallen   wie die alte Szene, Blickpunkt 1,7 nach links und Abstand 13,3 statt 12,39 (links neben dem Haus steht die Spalte aus Zahlenpaar und Satz); Breitbild el 16 statt 9 (13.11.2026: die Hallen im Vordergrund liegen dann unter dem Bild)
 // Fahrten: zur Wand stehen Kennzeile, „Pflaster nach“ und „Fläche“ auf (aufbau bis ZEIT.plakat.fahrt; Breitbild über eine Zwischenstellung von links: man sieht die Zeilen hintereinander im Raum
 // stehen), das Ereignis (2,0 s) blendet den Satz und „bestellen“ ein. Die übrigen Fahrten wie shops.mjs: zum Halt hallen bauen sich Hallen und Haus in der ersten Hälfte auf, das Tor fährt hoch,
 // dann läuft der Punkt los (lauf), die Kamera zieht über die Zwischenstellung vor den Hallen mit. Ereignisse laptop 3 s, palette 2,5 s, hallen 4,5 s wie bisher.

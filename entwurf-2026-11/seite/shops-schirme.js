@@ -6,7 +6,7 @@
 //    (bilder/shops-laptop.jpg: Produktseite am Desktop, bilder/shops-handy.jpg: dieselbe Seite am Handy).
 //  - Lieferschein (seit 10.11.2026 ebenfalls ein Bildschirm: scharfes HTML am Halt, Stempel als Elemente): lieferscheinLayout.
 import { typo, AKZENT } from "./raumtext.js";
-import { breite } from "./bildschirm.js";
+import { breite, umbrechen } from "./bildschirm.js";
 
 // Textträger. wand: Giebelwand (Halt 1), laptop: Schild hinter der Pflasterfläche (Halt 2), palette: Schild auf dem Steinstapel (Halt 3), hallen: Schriftzug an der Hauswand (Halt 4).
 // e ist so gewählt, dass die Schrift am Halt mindestens 15 px groß ist (raumtext.js misst und meldet; haltepunkte-pruefen.mjs berichtet je Halt). kennzeile: Schriftgröße der Kennzeile über dem Titel.
@@ -99,6 +99,55 @@ export function lieferscheinLayout(L, ps) {
     else out.push({ t: "r", x: cx, y: cy, w: 0, h: 0, o: 0 });                    // gleiche Elementfolge in jedem Zustand (stabile Knoten im HTML)
     if (r.n) out.push({ t: "x", x: pad, y: y + SCHEIN.zeile + 13, z: 16, wt: 400, ff: "inter", c: INK(.62), s: r.n, o: Math.min(1, Math.max(0, (p - .5) * 3)) });
     y += zeileH(r);
+  });
+  return { W, H, el: out };
+}
+
+// ---------- Lieferschein als Beleg (Raumfassung shops-raum.js; 13.11.2026) ----------
+// Nur Inter (vorher Serifen-Überschrift, Schreibmaschine, Inter), keine Kästchen um die Werte, je Zeile eine Haarlinie darunter, Ziffern in fester Breite und rechtsbündig
+// (jede Ziffer in einer Zelle von der Breite der breitesten Ziffer: wie font-variant-numeric tabular-nums, aber auch in der Textur des Bildschirms, die kein tnum kennt).
+// Spalten: Bezeichnung links; Zahl rechtsbündig bei xN, Einheit linksbündig daneben; Häkchen (rot) am rechten Rand. Kleinste Schrift 22 Entwurfs-px, Werte 25: am Halt hallen
+// (Lieferschein rund 0,64 Bildpunkte je Entwurfs-px im Breitbild 1440 × 900) 13,8 px, Werte 15,7 px. Die Weltbreite bleibt (1,66), die Höhe wächst mit dem Inhalt (scheinHB).
+// Die Fracht-Zeile bricht ihre Bezeichnung um (zweite Zeile unter der ersten), „ganze Steine“ und „Gewicht“ tragen die Anmerkung. Elementfolge in jedem Zustand gleich.
+export const BELEG = { W: 344, pad: 18, kopf: 58, zeile: 42, notiz: 22, unten: 10, labelBreit: 150, welt: { d: 1.66, n: 1.62 },
+  z: { titel: 28, hinweis: 22, label: 22, wert: 25, einheit: 25, notiz: 22 } };
+const trenne = v => { const i = v.indexOf(" "); return i < 0 ? [v, ""] : [v.slice(0, i), v.slice(i + 1)]; };
+function belegSatz(L) {
+  const z = BELEG.z, zeilen = L.zeilen.map(r => {
+    const lab = umbrechen(r.l, z.label, 500, "inter", BELEG.labelBreit), [num, einh] = r.chk ? ["", ""] : trenne(r.v);
+    return { r, lab, num, einh, h: BELEG.zeile + (lab.length - 1 + (r.n ? 1 : 0)) * BELEG.notiz };
+  });
+  return zeilen;
+}
+export const scheinHB = L => BELEG.kopf + belegSatz(L).reduce((a, q) => a + q.h, 0) + BELEG.unten;
+export function lieferscheinBeleg(L, ps) {
+  const { W, pad } = BELEG, z = BELEG.z, H = scheinHB(L), rows = belegSatz(L), out = [];
+  const einhB = Math.max(...rows.map(q => q.einh ? breite(q.einh, z.einheit, 500, "inter") : 0)), xN = W - pad - einhB - 8;
+  const zelle = Math.max(...[..."0123456789"].map(d => breite(d, z.wert, 600, "inter")));
+  out.push({ t: "x", x: pad, y: 40, z: z.titel, wt: 700, ff: "inter", c: INK(.94), s: L.titel, tr: -.01 });
+  out.push({ t: "x", x: W - pad, y: 40, z: z.hinweis, wt: 600, ff: "inter", tr: .08, c: INK(.55), s: L.hinweis.toLocaleUpperCase("de-DE"), al: "r" });
+  out.push({ t: "r", x: pad, y: 52, w: W - 2 * pad, h: 2, f: INK(.85) });
+  let y = BELEG.kopf;
+  rows.forEach((q, i) => {
+    const r = q.r, p = ps[i] || 0, yb = y + 30, al = Math.min(1, p * 3.2), ink = INK(.92);
+    q.lab.forEach((t, k) => out.push({ t: "x", x: pad, y: yb + k * BELEG.notiz, z: z.label, wt: 500, ff: "inter", c: INK(p > 0 ? .84 : .62), s: t }));
+    // Platzhalter rechts (feine Linie), verschwindet beim Stempeln
+    out.push({ t: "r", x: W - pad - (r.chk ? 24 : 64), y: yb - 2, w: r.chk ? 24 : 64, h: 1.5, f: INK(.28), o: 1 - Math.min(1, p * 2.5) });
+    if (r.chk) {
+      const cx = W - pad - 14, cy = yb - 8;
+      out.push({ t: "p", d: `M${cx - 11} ${cy + 1} L${cx - 3} ${cy + 9} L${cx + 12} ${cy - 9}`, len: 36, p: Math.min(1, p / .55), s: ROT, sw: 4, o: al });
+    } else {
+      // Zahl: jede Ziffer mittig in einer Zelle gleicher Breite, rechtsbündig bei xN; Einheit linksbündig dahinter
+      let xr = xN;
+      for (let k = q.num.length - 1; k >= 0; k--) {
+        const ch = q.num[k], w = /\d/.test(ch) ? zelle : breite(ch, z.wert, 600, "inter");
+        out.push({ t: "x", x: xr - w / 2, y: yb, z: z.wert, wt: 600, ff: "inter", c: ink, s: ch, al: "c", o: al }); xr -= w;
+      }
+      out.push({ t: "x", x: xN + 8, y: yb, z: z.einheit, wt: 500, ff: "inter", c: INK(.78), s: q.einh, o: al });
+    }
+    if (r.n) out.push({ t: "x", x: pad, y: yb + BELEG.notiz, z: z.notiz, wt: 400, ff: "inter", c: INK(.6), s: r.n, o: Math.min(1, Math.max(0, (p - .5) * 3)) });
+    out.push({ t: "r", x: pad, y: y + q.h - .75, w: W - 2 * pad, h: 1.5, f: INK(.16) });
+    y += q.h;
   });
   return { W, H, el: out };
 }

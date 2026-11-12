@@ -14,8 +14,9 @@
 //            das Zahlenpaar „3.494 kg“ über „3 Paletten“, wieder mit den Stempeln.
 //   hallen   ALT: in der Fahrt bauen sich Hallen, Weiche, Haus, Terrasse und Deko auf, das Rolltor der mittleren Halle fährt hoch, der Punkt läuft über die Weiche durch die Halle zum Haus,
 //            der Lieferschein nimmt den Weg durch die Lücke; am Halt Haken „an Händler“, der letzte Stein legt sich in die Terrasse, Haken „geliefert“. NEU: der Schriftzug an der Hauswand
-//            entfällt (das Haus bleibt, die Wand ist nur noch so hoch wie Türen und Fenster es brauchen: HAUS_H); links neben dem Haus steht eine Spalte frei im Raum: der Satz, darunter
-//            „an Händler“ hauchdünn über „geliefert“ sehr fett, jede Zeile mit ihrem Haken.
+//            entfällt (das Haus bleibt, die Wand ist nur noch so hoch wie Türen und Fenster es brauchen: HAUS_H); links neben dem Haus steht eine Spalte frei im Raum: oben „an Händler“ hauchdünn
+//            über „geliefert“ sehr fett, darunter der Satz (13.11.2026, Erik); jede große Zeile erscheint mit dem Häkchen ihrer Zeile im Lieferschein (haken, erscheinen).
+//            Lieferschein als Beleg in Inter (shops-schirme.js lieferscheinBeleg). Kamera am Halt el 16 statt 9: die Hallen im Vordergrund bleiben unter dem Bildrand.
 //   ausgang  Durchflug: vom Haus rechts hinaus zum Ausgang der Insel.
 // Freie Schrift: Flächen senkrecht zur Blickachse der Haltekamera (um 90° − el gegen den Boden geneigt). Plakat: stehende Lettern (K.word mit ang) und der Satz als freie Fläche; Halte laptop,
 // palette, hallen: freie Flächen auf einer gedachten Tafel je Halt (shops-raum-masse.js TAFEL), Lage in Bildpunkten des Bezugsfensters gerechnet: Modell und Schrift teilen ein Raster.
@@ -29,7 +30,7 @@ import { tronWeg } from "./tron.js";
 import { bildschirm, bildBereit } from "./bildschirm.js";
 import { raumtext, typo } from "./raumtext.js";
 import { TEXTE, BILD } from "./inhalt/shops-raum.js";
-import { SCHIRM, SCHEIN, scheinH, laptopLayout, handyLayout, lieferscheinLayout } from "./shops-schirme.js";
+import { SCHIRM, BELEG, scheinHB, laptopLayout, handyLayout, lieferscheinBeleg } from "./shops-schirme.js";
 import { masse, weg as wegPunkte, BAU, NAMEN, TITEL, ZEIT, STEMPEL, SCHEIN_MASS, PAAR, SATZ } from "./shops-raum-masse.js";
 
 // Inter (variabel) aus fonts/ der Seite als „Inter Plakat“ (wie das Muster; der Bau der Drucke und das Messen brauchen die geladene Schrift: Wartepunkt auf oberster Ebene)
@@ -408,20 +409,28 @@ export default function* (K) {
   const SOLL_PAAR = { laptop: [ROWS[0].v, ROWS[1].v], palette: [ROWS[2].v, ROWS[3].v], hallen: [ROWS[4].l, ROWS[5].l] };
   const oS = { ...typo("text", { fam: PLAKAT_FAM, wt: TITEL.satz, col: INK }), lh: TITEL.satzLh };
   const oD = { fam: PLAKAT_FAM, wt: TITEL.duenn[fmt], track: 0, col: INK, lh: TITEL.lh, hi: 2 }, oF = { ...oD, wt: TITEL.fett };
+  // Auslöser (getrennt vom Effekt): Fortschritt des Häkchens i im Lieferschein am Halt hallen, 0 davor, 0 … 1 beim Setzen, 1 danach (Fenster STEMPEL.haken im Ereignis des Halts). Der Lieferschein (PS unten)
+  // und die große Zeile der gleichen Bezeichnung lesen dieselbe Funktion: „an Händler“ erscheint in dem Bild, in dem das Häkchen bei „an Händler“ zu laufen beginnt, „geliefert“ beim zweiten.
+  const haken = i => K.win(evN("hallen"), STEMPEL.haken[i][0], STEMPEL.haken[i][1]);
+  // Effekt: das bestehende Erscheinen der Raumschrift (weiches Einblenden der Deckkraft über pr.sched, kern.js; mindestens FADE_T lang). Austauschbar, ohne den Auslöser anzufassen.
+  const erscheinen = k => K.sm(k);
   const texte = {};
   for (const nm of NAMEN) {
     const H = M.halte[nm], AX = achsen(H.el * PI / 180), Z = ZEIT[nm], grp = "sr-" + nm, amHalt = Array.isArray(Z.satz);
-    // Druck über b (on, fade) oder über das Ereignis des Halts ([Anfang, Dauer] als Anteil des Ereignisses)
+    // Druck über b (on, fade), über das Ereignis des Halts ([Anfang, Dauer] als Anteil des Ereignisses) oder über einen Auslöser (Funktion, 0 … 1: haken)
     const druck = (zeilen, e, z, o) => {
       // jede Schrift vergeht nach ihrem Halt in der Fahrt zum nächsten (nach)
       if (!amHalt) { const pr = K.print(zeilen, e, z.on, { ...o, fade: z.fade, grp }); pr.sched = b => K.sm((b - z.on) / z.fade) * (1 - nach(nm)); return pr; }
-      const pr = K.print(zeilen, e, 2, { ...o, grp }); pr.sched = () => K.sm((evN(nm) - z[0]) / z[1]) * (1 - nach(nm)); return pr;
+      const pr = K.print(zeilen, e, 2, { ...o, grp });
+      pr.sched = typeof z === "function" ? () => erscheinen(z()) * (1 - nach(nm)) : () => K.sm((evN(nm) - z[0]) / z[1]) * (1 - nach(nm)); return pr;
     };
     // Satz des Halts: mit der geladenen Schrift auf die Spaltenbreite umbrochen, letzte Grundlinie links bei H.satz.B
     const sl = umbruch(SATZ[nm], H.satz.maxEm, oS);
     if (sl.join(" ") !== SATZ[nm] || SATZ[nm] !== TEXTE[nm]) warn(`Wortlaut Satz ${nm} weicht ab`);
     if (sl.length > H.satz.zeilen) warn(`Satz ${nm}: ${sl.length} Zeilen, gerechnet ${H.satz.zeilen} (${fmt}); der Block reicht höher als in shops-raum-masse.js gerechnet (TAFEL: Breite oder Schriftgröße des Satzes)`);
-    const satz = richten(druck(sl, H.satz.e, Z.satz, oS), new THREE.Vector3(...H.satz.B), AX.X, AX.Y, H.satz.e);
+    // hängt der Satz unter dem Zahlenpaar (hallen), liegt seine erste Grundlinie fest, die letzte folgt aus der echten Zeilenzahl
+    const Bs = H.satz.oben ? H.tafel.punkt(H.satz.x, H.satz.y1 + (sl.length - 1) * TITEL.satzLh * H.satz.px) : H.satz.B;
+    const satz = richten(druck(sl, H.satz.e, Z.satz, oS), new THREE.Vector3(...Bs), AX.X, AX.Y, H.satz.e);
     rt(satz, { halte: [nm], opsz: true });
     texte[nm] = { satz, paar: [] };
     yield "text";
@@ -432,9 +441,9 @@ export default function* (K) {
       const tw = Math.max(K.measure([zd], oD).tw, K.measure([zf], oF).tw), e = Math.min(H.paar.W / tw, H.paar.e * 1.1);
       if (e < H.paar.e * .9) warn(`Zahlenpaar ${nm}: Schrift ${(e / H.paar.e * 100).toFixed(0)} % der gerechneten Höhe (${fmt}); EM in shops-raum-masse.js stimmt nicht mit der geladenen Schrift überein`);
       const Bf = new THREE.Vector3(...H.paar.B.fett), Bd = Bf.clone().addScaledVector(AX.Y, TITEL.lh * e);
-      const fett = richten(druck([zf], e, Z.fett, oF), Bf, AX.X, AX.Y, e);
+      const fett = richten(druck([zf], e, amHalt ? () => haken(1) : Z.fett, oF), Bf, AX.X, AX.Y, e);
       yield "text";
-      const duenn = richten(druck([zd], e, Z.duenn, oD), Bd, AX.X, AX.Y, e);
+      const duenn = richten(druck([zd], e, amHalt ? () => haken(0) : Z.duenn, oD), Bd, AX.X, AX.Y, e);
       for (const pr of [duenn, fett]) rt(pr, { halte: [nm], opsz: true });
       texte[nm].paar = [duenn, fett];
       yield "text";
@@ -443,8 +452,8 @@ export default function* (K) {
 
   // ---------- Der Lieferschein: Papierblatt auf Stützstreifen, steht am Halt laptop auf und reist mit dem Punkt (gerwing.js) ----------
   // Inhalt ist ein Bildschirm (bildschirm.js, Layout shops-schirme.js lieferscheinLayout): am Halt scharfes HTML, unterwegs und während des Stempelns die Textur
-  const SCW = SCHEIN.W, SCH = scheinH(LS);
-  if (SCW !== SCHEIN_MASS.W || SCH !== SCHEIN_MASS.H || SCHEIN.welt[fmt] !== SCHEIN_MASS.welt[fmt]) warn(`Lieferschein ${SCW} × ${SCH}, Breite ${SCHEIN.welt[fmt]} (shops-schirme.js); shops-raum-masse.js rechnet mit ${SCHEIN_MASS.W} × ${SCHEIN_MASS.H}, Breite ${SCHEIN_MASS.welt[fmt]}: das Zahlenpaar steht nicht mehr über dem Lieferschein`);
+  const SCW = BELEG.W, SCH = scheinHB(LS);
+  if (SCW !== SCHEIN_MASS.W || SCH !== SCHEIN_MASS.H || BELEG.welt[fmt] !== SCHEIN_MASS.welt[fmt]) warn(`Lieferschein ${SCW} × ${SCH}, Breite ${BELEG.welt[fmt]} (shops-schirme.js BELEG); shops-raum-masse.js rechnet mit ${SCHEIN_MASS.W} × ${SCHEIN_MASS.H}, Breite ${SCHEIN_MASS.welt[fmt]}: das Zahlenpaar steht nicht mehr über dem Lieferschein`);
   const edgeOf = geo => new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: 0x303033, transparent: true, opacity: .4, depthWrite: false }));
   const slip = new THREE.Group(), blatt = new THREE.Group();
   {
@@ -458,7 +467,7 @@ export default function* (K) {
   }
   // Stempel: Fläche und ganze Steine im Ereignis des Halts laptop, Gewicht und Fracht im Ereignis des Halts palette (über den Bauzustand b), an Händler und geliefert im Ereignis des Halts hallen
   let PS = ROWS.map(() => 0);
-  bildschirm(K, { name: "shops-lieferschein", W: SCW, H: SCH, w: SW, h: SHT2, layout: z => lieferscheinLayout(LS, z.ps).el, zustand: () => ({ ps: PS.map(q => Math.round(q * 40) / 40) }),
+  bildschirm(K, { name: "shops-lieferschein", W: SCW, H: SCH, w: SW, h: SHT2, layout: z => lieferscheinBeleg(LS, z.ps).el, zustand: () => ({ ps: PS.map(q => Math.round(q * 40) / 40) }),
     // HTML nur, wenn die Kamera an einem der drei Halte steht (während des Stempelns die Textur)
     sicht: () => { const h = K.halt ? K.halt() : null; return h && h.I === I0 && !h.bewegt && NAMEN.includes(h.name) && slip.visible ? 1 : 0; },
     aufsetzen: pr => { pr.on = -1; pr.mat.opacity = 1; pr.mesh.position.set(0, SHT2 / 2, .0105); blatt.add(pr.mesh); } });
@@ -482,8 +491,7 @@ export default function* (K) {
     slip.visible = born > .001; if (!slip.visible) { slip.position.y = -50; return; }
     slipXZ(K.dotS || 0, tmpP);
     slip.position.set(tmpP.x, 0, tmpP.z); slip.scale.setScalar(Math.max(.001, born));
-    const e4 = evN("hallen");
-    PS = [...STEMPEL.b.map(t0 => K.win(b, t0, STEMPEL.d)), ...STEMPEL.haken.map(([a, d]) => K.win(e4, a, d))];
+    PS = [...STEMPEL.b.map(t0 => K.win(b, t0, STEMPEL.d)), haken(0), haken(1)];
     const bump = Math.max(...PS.map(q => Math.sin(PI * K.win(q, .38, .3))));
     blatt.rotation.x = -KIPP - .035 * bump;
   });
