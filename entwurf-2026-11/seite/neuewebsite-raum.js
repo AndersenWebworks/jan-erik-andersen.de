@@ -73,10 +73,17 @@ export default function* (K) {
   };
   // Lettern der Projektnamen: eine Zeile je Aufruf in der Schrift des Plakats (Gewicht wt), steht aus dem Bogen auf (Uhr b), ohne Abdruck; x = linke Kante der Schrift, z = Scharnier am Boden,
   // base = Grundlinie über dem Scharnier (die obere Zeile des Wortpaars steht um den Zeilenabstand höher auf demselben Scharnier)
-  const lettern = (zeile, e, x, z, t0, d, wt, base, grp) => K.word([zeile], e, x, z, t0, d, { fam: PLAKAT_FAM, wt, track: 0, col: INK, lh: TITEL.lh, clock: "b", on: t0, fade: d * .5, over: .05, grp, base, noImprint: true });
-  // frei stehender Druck: aufrecht auf dem Bogen, links bündig bei x, Grundlinie der letzten Zeile BASIS · e über dem Boden (die Unterkante des Drucks liegt nur im durchsichtigen Rand), Ebene z
+  // Neigung (13.11.2026, Erik: Satz erscheine am Halt teils kursiv): Die Haltekamera der Geräte schaut unter el.geraet schräg nach unten; eine senkrecht stehende Fläche zeigt dann stürzende Linien, ihre Senkrechten laufen
+  // zusammen und lehnen sich zum rechten Rand hin (am Satz bis 0,14, rund 8°, wie Kursive, in Textur und HTML gleich). Darum steht jede Schrift der Geräte-Halte wie die Teile des Plakats senkrecht zur Blickachse:
+  // um 90° − el geneigt, Oberkante nach hinten. Dann sind die Senkrechten im Bild senkrecht.
+  const ANG = Math.PI / 2 - M.el.geraet * Math.PI / 180;
+  const lettern = (zeile, e, x, z, t0, d, wt, base, grp) => K.word([zeile], e, x, z, t0, d, { fam: PLAKAT_FAM, wt, track: 0, col: INK, lh: TITEL.lh, clock: "b", on: t0, fade: d * .5, over: .05, grp, base, noImprint: true, ang: ANG });
+  // frei stehender Druck: senkrecht zur Blickachse geneigt (ANG, Drehung um die Grundlinie der letzten Zeile, sie bleibt an ihrer Stelle), links bündig bei x, Grundlinie der letzten Zeile BASIS · e über dem Boden
+  // (die Unterkante des Drucks liegt nur im durchsichtigen Rand), Ebene z
   const stell = (pr, x, z, e) => {
-    pr.mesh.position.set(x - pr.t.padX * e + pr.w / 2, BASIS * e - pr.t.bfb * e + pr.h / 2, z);
+    const yb = pr.t.bfb * e - pr.h / 2, ce = Math.sin(ANG), se = Math.cos(ANG);                                 // Grundlinie in Druckkoordinaten (Mitte = 0); Neigung nach hinten = Drehung um x mit −el
+    pr.mesh.quaternion.setFromAxisAngle(new THREE.Vector3(1, 0, 0), -(Math.PI / 2 - ANG));
+    pr.mesh.position.set(x - pr.t.padX * e + pr.w / 2, BASIS * e - yb * ce, z + yb * se);
     pr.mesh.updateMatrix(); return pr;
   };
   const warnZeilen = (lines, max, was) => { if (lines.length > max) console.warn(`[neuewebsite-raum] ${was}: ${lines.length} Zeilen (höchstens ${max}, ${fmt}); satzZeilen in neuewebsite-raum-masse.js erhöhen, sonst verdeckt der Satz den Fuß der Schrift dahinter`); };
