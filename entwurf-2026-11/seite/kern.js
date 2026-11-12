@@ -2000,6 +2000,48 @@ export function seite(renderer, SEQ, opt = {}) {
       dirAng(yv + dyaw, pv - dpit, _k2); tgt.copy(cam).addScaledVector(_k2, dist);
     }
   }
+  // Lage des Punktes D im Bild einer Kamera (cam, tgt) in NDC: x −1 … 1 über die Breite, y −1 … 1 über die Höhe (oben +), z = Tiefe vor der Kamera (negativ = hinter ihr)
+  const _pn = V();
+  function punktNdc(cam, tgt, D) {
+    _kc.fov = FOVC(); _kc.aspect = aspect; _kc.updateProjectionMatrix(); _kc.position.copy(cam); _kc.lookAt(tgt); _kc.updateMatrixWorld();
+    const q = _pn.copy(D).applyMatrix4(_kc.matrixWorldInverse), tanV = Math.tan(FOVC() * PI / 360), tanH = tanV * aspect, dz = -q.z;
+    return { x: q.x / (Math.max(1e-6, dz) * tanH), y: q.y / (Math.max(1e-6, dz) * tanV), z: dz };
+  }
+  // ---------- Regel „Der Punkt ist immer im Bild“ (Erik, 12.11.2026: „kamerasichten wie diese sollten doch eigentlich unmöglich sein, weil die kamera sich an punkt und linie orientiert“) ----------
+  // Der Punkt führt die Kamera. Die Stellungen der Haltepunkte, ihre Fahrten (Mischung zweier Stellungen) und die Schiene kennen den Punkt nur an ihren Eckpunkten; dazwischen konnte er aus dem Bild
+  // laufen oder hinter die Kamera geraten (Gestaltung, Fahrt vom Halt plakat zum Ausgang: die Kamera fuhr geradeaus, der Punkt bog ab und stand rund 10 hinter ihr, Bild ohne Punkt und Linie).
+  // punktHalten arbeitet auf der fertigen Stellung (nach der Dämpfung, je Bild, ohne Gedächtnis) und dreht nur den Blick, nie den Ort: stetig, kein Pendeln, nichts zu glätten.
+  //  1. Grob: weicht die Blickrichtung um mehr als PUNKT.e0 vom Punkt ab, wandert die verbleibende Abweichung stetig gegen 0 (bei PUNKT.e1 blickt die Kamera auf den Punkt). Weil sie dort
+  //     unabhängig von der Drehrichtung 0 ist, gibt es keinen Sprung, wenn der Punkt genau hinter der Kamera steht.
+  //  2. Fein: Rahmen PUNKT (Rand 8 % der Breite, Kopfleiste 110 px, Fußzeile 120 px): außerhalb dreht der Blick weich (Totzone) so weit, dass der Punkt im Rahmen steht.
+  //  w (0 … 1) nimmt die Wirkung zurück: in der Ruhe eines Haltepunkts mit Text (haltRuheW) gilt dessen Bildaufbau unverändert.
+  const PUNKT = { rand: .08, kopf: 110, fuss: 120, e0: 22 * PI / 180, e1: 75 * PI / 180, ruheRampe: 4, tot: .05 };
+  const _p0 = V(), _p1 = V(), _p2 = V(), _p3 = V(), _p4 = V();
+  function punktHalten(cam, tgt, D, w) {
+    if (w <= 1e-4) return;
+    const f = _p0.subVectors(tgt, cam), L = f.length(), u = _p1.subVectors(D, cam), du = u.length(); if (L < 1e-6 || du < .3) return;
+    f.divideScalar(L); u.divideScalar(du);
+    const e = Math.acos(clamp(f.dot(u), -1, 1)), g = _p2.copy(f);
+    // 1. Grob
+    if (e > PUNKT.e0) {
+      if (e >= PUNKT.e1) g.copy(u);
+      else { const o = PUNKT.e0 * (1 - smoother((e - PUNKT.e0) / (PUNKT.e1 - PUNKT.e0))), t = (e - o) / e, sn = Math.sin(e); g.set(0, 0, 0).addScaledVector(f, Math.sin((1 - t) * e) / sn).addScaledVector(u, Math.sin(t * e) / sn); }
+    }
+    // 2. Fein: über die Bildlage (NDC), drei Durchgänge wie keepDot
+    const vh = Math.max(1, VH()), lx = 1 - 2 * PUNKT.rand - .02, y1 = 1 - 2 * Math.min(.3, PUNKT.kopf / vh) - .02, y0 = -(1 - 2 * Math.min(.3, PUNKT.fuss / vh)) + .02, tanV = Math.tan(FOVC() * PI / 360), tanH = tanV * aspect;
+    _kc.fov = FOVC(); _kc.aspect = aspect; _kc.updateProjectionMatrix();
+    for (let it = 0; it < 3; it++) {
+      _kc.position.copy(cam); _kc.lookAt(_p3.copy(cam).addScaledVector(g, L)); _kc.updateMatrixWorld();
+      const q = _p4.copy(D).applyMatrix4(_kc.matrixWorldInverse); if (q.z > -.1) break;
+      const nx = q.x / (-q.z * tanH), ny = q.y / (-q.z * tanV), ex = softOver(nx, -lx, lx, PUNKT.tot), ey = softOver(ny, y0, y1, PUNKT.tot);
+      if (!ex && !ey) break;
+      const yv = yawOf(g), pv = pitchOf(g), dyaw = Math.atan(nx * tanH) - Math.atan((nx - ex) * tanH), dpit = Math.atan(ny * tanV) - Math.atan((ny - ey) * tanV);
+      dirAng(yv + dyaw, pv - dpit, g);
+    }
+    if (w < 1) { const a = Math.acos(clamp(f.dot(g), -1, 1)); if (a > 1e-5) { const sn = Math.sin(a); _p3.set(0, 0, 0).addScaledVector(f, Math.sin((1 - w) * a) / sn).addScaledVector(g, Math.sin(w * a) / sn); g.copy(_p3); } }
+    tgt.copy(cam).addScaledVector(g, L);
+  }
+
   // ---------- Kamerabahn aus Stützstellen ----------
   // Je Szene eine Datei kamera/<szene>.js: Ort und Blickziel der Kamera RELATIV ZUM PUNKT, in Blickrichtung der Szene, über der Szenenzeit u. Eine glatte Kurve (pchip je Wert)
   // läuft durch diese Stützstellen; weil die Werte auf den Punkt bezogen sind, hält die Kamera nie an: auch beim Lesen schwimmt sie mit dem langsamen Punkt mit.
@@ -2462,12 +2504,22 @@ export function seite(renderer, SEQ, opt = {}) {
   const FOVC = () => narrow ? 44 : 32;
   let FREE = null;                                                    // Prüfhilfe: feste Kamera (Szenenkoordinaten) zum Entwerfen der Stützstellen
   function poseOf(st, cam, tgt) {
-    if (MAG.use && !FREE) { cam.copy(MAG.cam); tgt.copy(MAG.tgt); return FOVC(); }        // Haltepunkte (Folgekamera), siehe unten
     const v = st.sg.v0 + clamp(st.q, 0, 1) * (st.sg.v1 - st.sg.v0);
+    if (MAG.use && !FREE) { cam.copy(MAG.cam); tgt.copy(MAG.tgt); punktKorrektur(st, v, cam, tgt); return FOVC(); }        // Haltepunkte (Folgekamera), siehe unten
     trackAt(v, cam, tgt);
-    if (FREE) { cam.copy(FREE.cam); tgt.copy(FREE.tgt); }
+    if (FREE) { cam.copy(FREE.cam); tgt.copy(FREE.tgt); } else punktKorrektur(st, v, cam, tgt);
     return FOVC();
   }
+  // Wirkung der Regel „Punkt im Bild“ bei Scrollweg v: 1 in jeder Fahrt, 0 in der Ruhe eines Haltepunkts mit Text (dort gilt sein Bildaufbau), dazwischen weich über PUNKT.ruheRampe vh
+  function haltRuheW(st, v) {
+    const H = haltSzene(st); if (!H) return 1;
+    const sv = v - H.v0; let dm = 1e9;
+    for (let j = 0; j < H.N; j++) { if (H.D.stops[j].durch) continue; const a = H.an[j], b = H.ru[j], dd = sv < a ? a - sv : sv > b ? sv - b : 0; if (dd < dm) dm = dd; }
+    return smoother(dm / PUNKT.ruheRampe);
+  }
+  const _pd = V();
+  const KORR_AUS = fq.get("punkt") === "aus";                              // Prüfhilfe: #punkt=aus schaltet die Regel „Punkt im Bild“ ab (Vergleich vorher/nachher)
+  function punktKorrektur(st, v, cam, tgt) { if (KORR_AUS) return; const d = dotAt(v, _pd); if (d && d.vis) punktHalten(cam, tgt, _pd, haltRuheW(st, v)); }
 
   // ---------- Haltepunkte, Folgekamera und weicher Magnet (31.10.2026, Erik; Szene eroeffnung, cfg.halt aus haltepunkte/<szene>.js) ----------
   // Prinzip HALTEPUNKTE ZUERST: Die Szene hat wenige feste Orte (Haltepunkte), an denen der Punkt steht; zu jedem gehört eine feste Kamerastellung (Bildfeld), Text und Motiv sind
@@ -2738,6 +2790,12 @@ export function seite(renderer, SEQ, opt = {}) {
     if (bew && MAG.I && MAG.I.idx > 0) { const pxU = Math.max(1e-6, MAG.f.c.distanceTo(MAG.f.t) * 2 * Math.tan(camera.fov * PI / 360) / Math.max(1, VH())); bew = MAG.f.cv.length() + MAG.f.tv.length() > 2 * pxU || MAG.f.c.distanceTo(dC) > .5 * pxU || MAG.f.t.distanceTo(dT) > .5 * pxU; }
     if (bew) MAG.moving = true;
     if (!DIREKT && !active && !bew) { MAG.f = null; MAG.use = false; }                                  // Schiene eingeholt: der Filter gibt die Kamera frei
+  }
+  // Sollstellung der Kamera bei Scrollweg v im Direktmodus (wie magnetStep und magnetCamera, ohne Dämpfung): an den Halten die Stellung der Haltepunkte, sonst die Schiene
+  function sollKamera(v, outC, outT) {
+    const st = stateAt(clamp(v / TOTAL, 0, 1)), Hn = haltSzene(st), svD = Hn ? v - Hn.v0 : 0;
+    if (Hn && svD <= Hn.ru[Hn.N - 1]) haltDesired(Hn, haltAt(Hn, haltCt(Hn, svD)), 0, outC, outT); else trackAt(v, outC, outT);
+    punktKorrektur(st, v, outC, outT);
   }
   function schleife() {
     const q = GST.queue;
@@ -4186,6 +4244,8 @@ export function seite(renderer, SEQ, opt = {}) {
     magnet: name => { const X = name ? INST.find(q => q.name === name) : (MAG.H && MAG.H.I) || INST.find(q => q.cfg.halt && q.built), H = X ? haltSetup(X) : null, mine = !!X && MAG.I === X;
       return { szene: X ? X.name : null, aktiv: MAG.active && mine, c: MAG.c, rate: MAG.rate, ziel: MAG.goal, dir: MAG.dir, st: MAG.st, an: H && H.an, ru: H && H.ru, C: H && H.C, D: H && H.D, cam: camera.position.toArray(), tgt: _t.toArray(), p, target, moving: MAG.moving }; },
     free(sceneName, camLocal, tgtLocal) { wake(); if (!sceneName) { FREE = null; return; } const I = INST.find(q => q.name === sceneName); FREE = { cam: V(...camLocal).applyMatrix4(I.M4), tgt: V(...tgtLocal).applyMatrix4(I.M4) }; },
+    // Sollstellung der Kamera bei Scrollweg v (Direktmodus, ohne Dämpfung) und Lage des Punktes im Bild (NDC, Breite/Höhe -1 … 1); Prüfhilfe der Kamera-Regel „Punkt immer im Bild“
+    kamPunkt: v => { v = clamp(v, 0, TOTAL); const c = V(), t = V(); sollKamera(v, c, t); const D = V(), d = dotAt(v, D); if (!d) return { c: c.toArray(), t: t.toArray() }; const q = punktNdc(c, t, D); return { c: c.toArray(), t: t.toArray(), d: D.toArray(), vis: d.vis, kind: d.kind, nx: q.x, ny: q.y, z: q.z }; },
     dot: v => { const D = V(), d = dotAt(clamp(v, 0, TOTAL), D); return d ? { p: D.toArray(), vis: d.vis, kind: d.kind } : null; },
     // Bezugspunkt der Kamera-Stützstellen (wie dot, in der Eröffnung vor dem Statuspunkt der Anfang des Laufs am Statuspunkt)
     camRef: v => { const D = V(), d = dotAt(clamp(v, 0, TOTAL), D); if (!d) return null; if (d.kind === "b" && d.I.cfg.keyed && d.t < d.I.tl.tDot0) d.I.route.at(d.I.tl.sRef || 0, D).applyMatrix4(d.I.M4); return { p: D.toArray(), vis: d.vis, kind: d.kind }; },
