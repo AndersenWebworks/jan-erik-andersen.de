@@ -3075,6 +3075,9 @@ export function seite(renderer, SEQ, opt = {}) {
     for (const pc of pieces) {
       const k = threadK(pc, st), kd = k;
       pc.mesh.visible = kd > 0;
+      // Leistung (Zusammenbau, 12.11.2026): die ganze bisher gelaufene Linie bleibt sonst Bild für Bild in der Grafikkarte (je Szene rund 240 Dreiecke je Welteinheit, am Ende der Seite 300 000 Dreiecke
+      // gegen 1 000 am Anfang); ein Stück, das mit seiner Hüllkugel ganz jenseits des Dunstes der Linie liegt (FADEN_FAR, dort verwirft der Shader ohnehin jeden Bildpunkt), wird übersprungen
+      if (pc.mesh.visible && blattNetz) { if (!pc.g.boundingSphere) pc.g.computeBoundingSphere(); const bs = pc.g.boundingSphere; if (camera.position.distanceTo(bs.center) - bs.radius > FADEN_FAR.value.y) pc.mesh.visible = false; }
       pc.g.setDrawRange(0, pc.cnt ? pc.cnt(kd) : Math.floor(kd * pc.N) * pc.ips);
       if (pc.sleeves) for (const sl of pc.sleeves) sl.mesh.visible = kd > 0 && kd * pc.len >= sl.s - 1e-4;
       const mine = (st.kind === "t" && pc.kind === "br" && pc.i === st.i) || (st.kind === "b" && pc.kind === "route" && pc.i === st.i);
