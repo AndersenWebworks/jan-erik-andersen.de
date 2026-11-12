@@ -6,7 +6,9 @@
 // („und viele mehr“, trug nur Text) entfällt. Alles andere (Bildschirm, Zeiger, Blätter, Fotos, Ereignisse, Weg) wie betreuung.js.
 // Freie Schrift: je Halt eine gedachte Tafel senkrecht zur Blickachse der Haltekamera (TAFEL), die Lage der Zeilen in Bildpunkten des Bezugsfensters (FENSTER). Halt titel: zwei Tafeln, deren
 // Zeilen als Lettern aus dem Bogen aufstehen (K.word mit ang = 90° − el; alle Zeilen einer Tafel hängen an derselben Bodenlinie zb, base ist ihre Höhe darüber); die rote Linie des Punktes
-// läuft an der Bodenlinie der Kopftafel entlang. Halte uhr, kalender, beleg: freie Flächen (K.print, richten) über bzw. vor dem Modell.
+// läuft an der Bodenlinie der Kopftafel entlang. Halte uhr, kalender, beleg: freie Flächen (K.print, richten) über bzw. vor dem Modell. Halt beleg: zwei Tafeln (über und unter der Reihe der
+// Schildchen); am Platz des vierten Schildchens (PLATZ4) steht „und viele mehr“ frei. Zeitfenster der Schrift im Bauzustand b: ZEIT; Bauzustände, Ereignisse, Fahrten je Format: BAU,
+// EREIGNIS_SEK, FAHRT_SEK; Szenenlänge: INSEL.len.
 import { TEXTE } from "./inhalt/betreuung.js";
 import { B, EREIGNIS, RATE, SEK } from "./betreuung-zeit.js";
 
@@ -169,7 +171,7 @@ const ZEILEN = {
   },
   belegKopf: { d: [{ id: "bk", zeilen: ["laufend betreut"], wt: 900, hi: 2, s: 74 }], n: [{ id: "bk", zeilen: ["laufend betreut"], wt: 900, hi: 2, s: 30 }], soll: T.beleg.ueberschrift },
   belegSatz: {
-    d: [{ id: "bs", zeilen: ["Bei diesen Seiten fällt niemandem auf,", "dass jemand nachsieht. Genau so soll es sein."], wt: 300, hi: 2, lh: TITEL.satzLh, s: 19 }],
+    d: [{ id: "bs", zeilen: ["Bei diesen Seiten fällt niemandem auf,", "dass jemand nachsieht. Genau so soll es sein."], wt: 300, hi: 2, lh: TITEL.satzLh, s: 18 }],
     n: [{ id: "bs", zeilen: ["Bei diesen Seiten fällt", "niemandem auf, dass jemand", "nachsieht. Genau so soll es sein."], wt: 300, hi: 2, lh: TITEL.satzLh, s: 16 }],
     soll: T.beleg.satz
   }
@@ -237,9 +239,11 @@ function halteBeleg(f, G) {
   if (!N) {
     const eL = 21, lhL = 1.25, yL = reihe.y1 + 30, U = unten(yL + eL * lhL, eL);
     const bK = G.CWK * 2 + G.GAP, kopfS = Math.min(kopfZ.s, bK * T.ppu / emVon(kopfZ.zeilen[0]));
-    kopf = setzen(T, { ...kopfZ, s: kopfS }, xL, reihe.y0 - 46);
-    // Satz: linksbündig mit dem dritten Schildchen, letzte Grundlinie auf der Grundlinie des Kopfs
-    satz = setzen(T, satzZ, T.bild([G.KPOS[2][0], 0, G.KPOS[2][1]])[0], kopf.bild[3] - .3 * kopf.s);
+    // Kopf über dem zweiten und dritten Schildchen, linksbündig mit dem zweiten: links neben dem ersten läuft die Linie des Punktes vom Kalender nach vorn, im Bild schräg; über dem ersten
+    // Schildchen läge der Kopf auf ihr (einmal angesehen, 12.11.2026)
+    kopf = setzen(T, { ...kopfZ, s: kopfS }, T.bild([G.KPOS[1][0], 0, G.KPOS[1][1]])[0], reihe.y0 - 46);
+    // Satz: linksbündig mit dem vierten Platz (über „und viele mehr“), letzte Grundlinie auf der Grundlinie des Kopfs
+    satz = setzen(T, satzZ, p4[0], kopf.bild[3] - .3 * kopf.s);
     // Beschriftung unter jedem Foto: Name fett, „seit …“ dünn, linksbündig mit dem Schildchen
     labels = fotos.map((q, k) => labelZeilen(q.text).map((z, i) => setzen(U, { id: "l" + k + i, zeilen: [z.z], wt: z.wt, s: eL }, T.bild([G.KPOS[k][0], 0, G.KPOS[k][1]])[0], yL + i * eL * lhL)));
     mehr = setzen(U, { id: "mehr", zeilen: [mz.text], wt: 100, hi: 2, s: 34 }, p4[0], reihe.y1 - 8);

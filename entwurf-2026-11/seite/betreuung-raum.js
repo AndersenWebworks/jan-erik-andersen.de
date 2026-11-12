@@ -15,7 +15,7 @@
 //   kalender  ALT: der Punkt steckt in den Kalender, fünf Monatsblätter schlagen um, jedes mit Haken. NEU: der Satz steht frei über dem First, linksbündig mit der vorderen Kante;
 //             „bei mir im Kalender.“ sehr fett in der Breite des Kalenders, sie erscheint mit dem Blättern. Der Satz stand auf dem Fuß: das Zelt ist nur noch 1,65 lang.
 //   beleg     ALT: drei Schildchen, die Bildschirmfotos der betreuten Seiten drucken sich eines nach dem anderen darauf, der Punkt läuft davor entlang. NEU: „laufend betreut“ sehr fett über
-//             der Reihe, der Satz dünn rechts daneben auf derselben Grundlinie; unter jedem Foto seine Beschriftung (Name fett, „seit …“ dünn), sie erscheint mit dem Foto; das vierte
+//             dem zweiten und dritten Schildchen (links neben dem ersten läuft die Linie), der Satz dünn rechts daneben auf derselben Grundlinie; unter jedem Foto seine Beschriftung (Name fett, „seit …“ dünn), sie erscheint mit dem Foto; das vierte
 //             Schildchen („und viele mehr“, trug nur Text) entfällt, die Zeile steht hauchdünn an seinem Platz. Die Schildchen sind nur noch so hoch wie ihr Foto.
 //   ausgang   Durchflug: rechts über die Bogenkante zum Ausgang der Insel.
 // Freie Schrift: Flächen senkrecht zur Blickachse der Haltekamera (um 90° − el gegen den Boden geneigt). Halt titel: stehende Lettern (K.word mit ang); Halte uhr, kalender, beleg: freie
