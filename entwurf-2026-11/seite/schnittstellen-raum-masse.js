@@ -47,18 +47,19 @@ export function lage(f) {
 }
 
 // ---------- Bauzustand und Zeitfenster ----------
-export const BAU = { eingang: .15, geraete: .30, erp: .50, wbg: .70, login: .90, ausgang: .90 };
+// eingang .10 (statt .15): die Geräte stehen erst im Ereignis des Halts geraete auf (Szene TT.dev, Kabel TT.cab1), nicht schon vor der Ankunft
+export const BAU = { eingang: .10, geraete: .30, erp: .50, wbg: .70, login: .90, ausgang: .90 };
 // Freie Schrift (über b): Schilder mit den Gerätefronten (Szene TT.dev); Sätze kurz nach dem Ereignisbeginn des Halts; wbg: Kopf vor dem Satz; login: die große Zeile steht in der Fahrt
 // zum Halt auf (fahrt: Zielwert des aufbau im Rezept, Fenster gross), danach im Ereignis die Tafel (rise, bisher [.70, .03], nach hinten gerückt, damit die Zeile vor ihr steht),
 // der dünne Satz und zuletzt mit den Kabeln der Beleg.
 export const ZEIT = {
-  geraete: { satz: { on: .165, fade: .04 } },
+  geraete: { satz: { on: .11, fade: .04 } },
   erp: { satz: { on: .305, fade: .04 } },
   wbg: { kopf: { on: .505, fade: .03 }, satz: { on: .515, fade: .04 } },
   login: { gross: { t0: .70, d: .015 }, fahrt: .716, rise: [.72, .03], satz: { on: .725, fade: .035 }, beleg: { on: .80, fade: .03 } }
 };
 // Ereignisse (s) und Fahrten (s) wie die alte Szene (werkzeug/haltepunkte/schnittstellen.mjs)
-export const EREIGNIS_SEK = { geraete: 2.0, erp: 2.5, wbg: 2.0, login: 1.6 };
+export const EREIGNIS_SEK = { geraete: 3.0, erp: 2.5, wbg: 2.0, login: 1.6 };
 export const FAHRT_SEK = { d: [2.5, 2.0, 2.5, 2.0, 3.4], n: [2.5, 2.0, 2.5, 2.0, 3.4] };
 
 // ---------- Texte (wörtlich aus inhalt/schnittstellen.js) ----------
@@ -105,17 +106,18 @@ export const SCHILD = { d: { e: .19, el: 26, y: 2.55, dz: -.75, dx: .05, wt: 600
 //   gross { x0, x1 Bildpunkte der Zeilenbreite auf dem Boden, y Grundlinie im Bild } (stehende Zeile auf dem Boden; die Szene rechnet die Höhe aus der gemessenen Breite)
 const TAFEL = {
   d: {
-    // Satz vor dem Brett auf dem Boden (Tafel durch den Bodenpunkt z 4.9), linke Kante im Bild bündig mit der linken Vorderkante des ersten Geräts
-    geraete(G, T0) { const T = T0([G.DEVX[0], 0, 4.9]), x = T.bild([G.DEVX[0], 0, 0])[0]; return { T, satz: { x, y: 684, breite: 540, px: 17 } }; },
+    // Satz vor dem Brett auf dem Boden (Tafel durch den Bodenpunkt z 5.8), linke Kante im Bild bündig mit der linken Vorderkante des ersten Geräts. Die Tafel steht senkrecht zur Blickachse und schneidet den Boden in der
+    // Bildzeile ihres Ankers (z 4.9: Zeile 664): was darunter lag, steckte im Boden, die dritte Zeile (Grundlinie 684) fehlte (Befund 12.11.2026). Bei z 5.8 liegt die Bodenzeile bei 718, die letzte Grundlinie rund 0,28 über dem Boden
+    geraete(G, T0) { const T = T0([G.DEVX[0], 0, 5.8]), x = T.bild([G.DEVX[0], 0, 0])[0]; return { T, satz: { x, y: 684, breite: 540, px: 17 } }; },
     // Satz oben im Bild über den Geräten (Korrekturrunde 12.11.2026: unter dem Brett war er klein und das obere Drittel leer), linke Kante bündig mit dem Schild des ersten Geräts, 24 px, zwei Zeilen (Breite 940; bei 800 stand „dazu.“ allein in der dritten); Tafel durch den Blickpunkt
     erp(G, T0) { const T = T0(KAM.d.erp.ziel), x = T.bild([G.DEVX[0] + SCHILD.d.dx, SCHILD.d.y, SCHILD.d.dz])[0]; return { T, satz: { x, top: 160, breite: 940, px: 24 } }; },
     // Spalte rechts neben dem Schirm des Portals auf dessen Ebene (z ZR): Kopf 30 px über der Oberkante der Anzeige (Korrekturrunde: die Kante des Bogens lief sonst knapp unter der letzten Satzzeile durch), Satz darunter
     wbg(G, T0) { const xl = G.M2X + G.M2W / 2 + .45, T = T0([xl, 2, G.ZR]), p = T.bild([xl, G.M2TOP - .1, G.ZR]), x1 = T.bild([19.6, 0, G.ZR])[0];
       const yK = p[1] + .74 * 15.5 - 30; return { T, kopf: { x: p[0], y: yK, breite: x1 - p[0], px: 15.5 }, satz: { x: p[0], top: yK + 24, breite: x1 - p[0], px: 17 } }; },
     // Große Zeile stehend auf dem Boden vor dem Brett (z 4.4, im Bild frei unter der Vorderkante des Bretts) von der linken Kante des Portals bis zur rechten Brettkante; dünner Satz und Beleg
-    // rechts neben der Tafel auf deren Ebene, Satz mit der Oberkante der Tafel bündig und ganz über der Kante des Bogens (dy 78: der Beleg steht wie zuvor unter ihr), große Zeile z 4,65 statt 4,4 (frei unter der Kante des Bogens der Brettkante)
+    // rechts neben der Tafel auf deren Ebene, Satz mit der Oberkante der Tafel bündig und ganz über der Kante des Bogens (dy 78: der Beleg steht wie zuvor unter ihr), große Zeile z 4,9 (war 4,65; die Grundlinie steht seit 12.11.2026 um die Unterlänge über dem Scharnier, damit p und g nicht im Boden stecken, z gleicht das aus; frei unter der Kante des Bogens der Brettkante)
     login(G, T0) { const xl = G.LGX + G.LBW / 2 + .5, T = T0([xl, 1.5, G.ZL]), p = T.bild([xl, G.BH + G.LBH, G.ZL]), x1 = T.bild([23.6, 0, G.ZL])[0];
-      return { T, satz: { x: p[0], top: p[1] - 18, breite: x1 - p[0], px: 17 }, beleg: { x: p[0], dy: 78, breite: x1 - p[0], px: 15.5 }, gross: { xw0: 11.6, xw1: 19.4, z: 4.65 } }; }
+      return { T, satz: { x: p[0], top: p[1] - 18, breite: x1 - p[0], px: 17 }, beleg: { x: p[0], dy: 78, breite: x1 - p[0], px: 15.5 }, gross: { xw0: 11.6, xw1: 19.4, z: 4.9 } }; }
   },
   n: {
     geraete(G, T0) { const T = T0([G.DEVX[0], 0, 5.9]); return { T, satz: { x: 24, y: 330, breite: 342, px: 15.5 } }; },

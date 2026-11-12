@@ -77,10 +77,11 @@ export default function* (K) {
   const TT = {
     m1: { line: [.004, .03], foot: [.02, .03], neck: [.03, .04], scr: [.05, .04] },
     bd: { line: [.004, .03], lift: [.01, .05] },
-    dev: { line: [.03, .05], fr: [.04, .05, .06], dk: [.07, .08, .09], dur: .04, durD: .04 },
+    // Halt 1 (Ereignis b .10 bis .30): die Geräte stehen erst im Ereignis auf (Fronten, Deckel), dann laufen die Kabel; vorher steht nur das Brett mit dem Bildschirm
+    dev: { line: [.115, .04], fr: [.13, .15, .17], dk: [.16, .18, .20], dur: .04, durD: .04 },
     m2: { line: [.02, .03], foot: [.06, .03], neck: [.505, .03], scr: [.52, .03] },
     lg: { line: [.04, .03], rise: ZEIT.login.rise },
-    cab1: { crm: [.215, .27], bew: [.225, .28], erp1: [.235, .29] },
+    cab1: { crm: [.21, .265], bew: [.22, .275], erp1: [.23, .285] },
     erp: { push: [.37, .395], back: [.40, .415], fr: [.415, .035], sw: [.428, .03], dk: [.452, .03], erp2: [.468, .495] },
     tt: { line: [.56, .03], walls: .565, plate: [.59, .04], prodLine: [.62, .02], prod: [.625, .635, .645, .655], spin: [.64, .055] },
     lg2: { buegel: [.76, .035], sf: [.775, .84], co: [.785, .845], haken: [.835, .02] }
@@ -330,7 +331,9 @@ export default function* (K) {
       // stehende Zeile (K.word): Scharnier am Boden bei B, Fläche um 90° − el geneigt, Höhe aus der gemessenen Breite (höchstens 15 % über der Schätzung)
       const g = H.gross, tw = K.measure([g.text], oG).tw, e = Math.min(g.W / tw, g.e * 1.15);
       if (e < g.e * .85) warn(`Große Zeile: Schrift ${(e / g.e * 100).toFixed(0)} % der gerechneten Höhe (${fmt}); EM_GROSS in schnittstellen-raum-masse.js stimmt nicht mit der geladenen Schrift überein`);
-      const pr = K.word([g.text], e, g.B[0], g.zb, Z.gross.t0, Z.gross.d, { ...oG, clock: "b", on: Z.gross.t0, fade: Z.gross.d, over: .05, grp, ang: g.ang, base: 0, noImprint: true });
+      // base: Grundlinie über dem Scharnier um die gemessene Unterlänge (p, g) plus 3 % der Höhe; sonst steckten die Unterlängen im Boden und waren abgeschnitten (12.11.2026)
+      const mx = document.createElement("canvas").getContext("2d"); mx.font = `${TITEL.fett} 200px ${PLAKAT_FAM}`; const unter = mx.measureText(g.text).actualBoundingBoxDescent / 200;
+      const pr = K.word([g.text], e, g.B[0], g.zb, Z.gross.t0, Z.gross.d, { ...oG, clock: "b", on: Z.gross.t0, fade: Z.gross.d, over: .05, grp, ang: g.ang, base: (unter + .03) * e, noImprint: true });
       rt(pr, { halte: [nm] }); texte[nm].gross = pr;
       yield "text";
     }
