@@ -1,189 +1,368 @@
-// Szene „schnittstellen“, Raumfassung (12.11.2026, nach dem Muster neuewebsite-raum.js): keine Falzseiten, kein Brett, keine Kabel mehr. Die Schrift steht frei im Raum, vier Plakate nebeneinander,
-// je Halt eines; am Halt fügen sich die Teile für die Kamera zum Plakat, unterwegs stehen sie in verschiedenen Tiefen und schieben sich gegeneinander.
-// Die alte Fassung (schnittstellen.js) bleibt unverändert und ist der Standard. Schalter: raum-schalter.js (window.RAUM_SZENEN in direkt.html oder #schnittstellen=raum; #schnittstellen=alt schaltet aus).
-// Gleich geblieben: Szenenname, Haltnamen (eingang, geraete, erp, wbg, login, ausgang; der Anker #s=wbg zeigt auf wbg), Texte (inhalt/schnittstellen.js, wörtlich aus TEXTE-ABNAHME-2026-11.md),
-// der Bildschirm „Sales Center“ (schnittstellen-schirme.js portalLayout, bildschirm.js), Bogen als Boden, roter Weg des Punktes (Tron), Typosystem und scharfes HTML am Halt (raumtext.js).
+// Szene 4 „Schnittstellen und eigene Werkzeuge“ (Beleg WBG Pooling), Raumfassung, zweite Runde (12.11.2026): die alte Szene schnittstellen.js ist die Grundlage, alle Modelle, Ereignisse,
+// Halte und der Weg des Punktes bleiben; nur die Schrift steht frei im Raum (Inter Plakat, am Halt scharfes HTML darüber, raumtext.js). Maße: schnittstellen-raum-masse.js,
+// Rezept: werkzeug/haltepunkte/schnittstellen-raum.mjs. Die alte Fassung bleibt unverändert und ist der Standard; Schalter raum-schalter.js (#schnittstellen=alt schaltet aus).
 //
-// Halte und ihre Idee (Maße: schnittstellen-raum-masse.js, PLAKAT):
-//   geraete  „hier,“ nah und „dort,“ fern, beide groß und fett, der Satz dünn dazwischen; darunter die drei Systeme als Papierkästen mit ihren Schildern (Kundendaten, Warenwirtschaft, Bewerbungen),
-//            die rote Linie läuft vor allen dreien entlang: „Ich verbinde die Systeme“.
-//   erp      „Adapter.“ als haushohe Lettern auf dem Boden; vor ihm sitzt ein Zwischenstück aus Papier auf der Linie. Der Punkt wartet davor („Passt der Stecker nicht“) und fährt beim Weiterfahren hindurch.
-//   wbg      Kopfzeile klein, „Bei WBG Pooling,“ als fetter Einstieg, der Satz in einer Spalte, rechts der Papiermonitor mit dem Sales Center (Produkte, 360°, Anbindungen).
-//   login    Zwei Richtungen als zwei gegeneinander versetzte Blöcke in zwei Tiefen (Anfragen hinein, Stellen heraus), „Niemand pflegt etwas zweimal.“ als stehende fette Zeile, Beleg klein darunter.
-// Jedes Teil ist eine Fläche senkrecht zur Blickachse der Haltekamera (um 90° − el gegen den Boden geneigt, parallel zur Bildebene: am Halt keine Verzerrung, die Stämme stehen senkrecht) oder eine
-// stehende Letter (K.word mit ang, Scharnier am Boden). Kästen, Zwischenstück und Monitor sind Papiergeräte auf dem Boden; die Schilder der Kästen stehen auf ihren Fronten.
-// Fahrt zum Halt geraete: Kästen, Zwischenstück, Monitor (mit Bildschirm) und die großen Wörter des ersten Plakats entstehen unterwegs und bleiben stehen; das Ereignis am Halt blendet die Zeilen ein.
-// Vor jedem weiteren Halt stellt die Fahrt die großen Wörter auf, das Ereignis blendet den Rest ein (Fenster: fensterPlakat in schnittstellen-raum-masse.js).
-// Weg des Punktes: von links neben dem Bildrand in z 0 vor allen Plakaten entlang von Halt zu Halt (+x), durch das Zwischenstück (aus/an), hinter dem letzten Plakat nach hinten zum Ausgang.
-// Texturen kräftig (Tinte #303033, Gewichte 300 bis 900; der alte Stand war zu blass), am Halt liegt scharfes HTML darüber (raumtext, opsz 32).
+// Ablauf je Halt (ALT: wie schnittstellen.js, NEU: diese Fassung):
+//   eingang  ALT Punkt kommt aus dem Eingang der Insel, gerade nach hinten, steckt links in den Fuß des Website-Bildschirms. NEU unverändert.
+//   geraete  ALT Seite 1 des Leporellos steht auf, Kabel vom Bildschirm zu Kundendaten und Bewerbungen, das Kabel der Warenwirtschaft bleibt lose.
+//            NEU kein Leporello; der Satz steht auf dem Boden vor dem Brett (Fläche senkrecht zur Blickachse, linke Kante bündig mit dem ersten Gerät), Kabel wie bisher.
+//            Die Namen der Geräte stehen als freie Schilder über den Geräten (bisher Druck auf der Front; sie erscheinen mit der Front und bleiben).
+//   erp      ALT Seite 2 klappt auf; Stecker stößt an, zieht sich zurück, das rote Zwischenstück klappt aus dem Brett auf, Stecker steckt.
+//            NEU Satz als Spalte rechts neben der Warenwirtschaft auf der Ebene ihrer Front (Oberkante bündig mit dem Deckel), Ereignis unverändert.
+//   wbg      ALT Seite 3 steht auf; Hals und Schirm des Portals stehen auf, Drehteller hebt sich, Produkt faltet sich auf und dreht sich.
+//            NEU Kopf (klein, grau) und Satz als Spalte rechts neben dem Portal-Schirm auf dessen Ebene, Kopf bündig mit der Oberkante der Anzeige; Ereignis unverändert.
+//   login    ALT Seite 4 steht auf; Login-Tafel steht auf (b .70), Bügel rastet ein, zwei Kabel zu Salesforce und Concludis, Haken im Portal.
+//            NEU „Niemand pflegt etwas zweimal.“ als eine stehende, sehr fette Zeile (K.word) auf dem Boden vor dem Brett, steht in der Fahrt zum Halt auf (Idee der ersten Raumfassung);
+//            der übrige Satz dünn und der Beleg grau als Spalte rechts neben der Tafel auf deren Ebene. Die Tafel steht erst bei b .72 auf (bisher .70: die Zeile steht vor ihr).
+//   ausgang  ALT über die rechte Brettkante hinunter zum Ausgang der Insel. NEU unverändert.
+// Sätze, Kopf und Beleg stehen nur um ihren Halt (Wechsel in der Fahrt zwischen 10 und 40 %, wie die Falzseiten der alten Szene); Schilder und die große Zeile bleiben.
+// Kamera: alle Halte frontal (az 0; bisher ±16° schräg auf die Falzseiten), Abstand und Höhe wie bisher, Blickpunkt mit Platz für die Schrift (KAM in der Masse-Datei).
 import { tronWeg } from "./tron.js";
 import { bildschirm } from "./bildschirm.js";
-import { raumtext } from "./raumtext.js";
-import { portalLayout } from "./schnittstellen-schirme.js";
-import { masse, BAU, ORD, HALTE, TEXTE, PLAKAT, INK, GERAET_FRUEH, fensterPlakat, PORTAL_PX } from "./schnittstellen-raum-masse.js";
+import { raumtext, typo } from "./raumtext.js";
+import { WEBSITE, websiteLayout, PORTALF, portalLayout, LOGIN, loginLayout } from "./schnittstellen-schirme.js";
+import { SEITEN } from "./inhalt/schnittstellen.js";
+import { masse, weg as wegPunkte, BAU, NAMEN, ORD, ZEIT, TITEL, INK, GRAU, SATZ, KOPF, BELEG, GROSS, GERAETE, SCHILD } from "./schnittstellen-raum-masse.js";
 
-// Inter (variabel, fonts/Inter.ttf, SIL OFL) als eigene Familie „Inter Plakat“; der Bau der Drucke braucht die geladene Schrift: Wartepunkt auf oberster Ebene wie im Muster
+// Inter (variabel) aus fonts/ der Seite als „Inter Plakat“ (der Bau der Drucke und das Messen brauchen die geladene Schrift: Wartepunkt auf oberster Ebene)
 const PLAKAT_FAM = '"Inter Plakat", system-ui, sans-serif';
 try {
   const ff = new FontFace("Inter Plakat", `url("${new URL("./fonts/Inter.ttf", import.meta.url).href}")`, { weight: "100 900", style: "normal" });
   document.fonts.add(await ff.load());
-} catch (e) { console.warn("[schnittstellen-raum] Schrift Inter (fonts/Inter.ttf) nicht geladen, die Plakate stehen in der Ersatzschrift:", e); }
+} catch (e) { console.warn("[schnittstellen-raum] Schrift Inter (fonts/Inter.ttf) nicht geladen, die Schrift steht in der Ersatzschrift:", e); }
 
 const ink = a => `rgba(48,48,51,${a})`;
-const SCR = "#3a3a3e";
+const ADSEITE = 1;
+const PI = Math.PI;
 function rr(x, X, Y, w, h, r) { x.beginPath(); x.roundRect(X, Y, w, h, r); }
 
+// Front eines Geräts (Druck, oben = Oberkante): Rahmen, Lüftungsschlitze, zwei Buchsen (schnittstellen.js)
+function deviceFront(socks) {
+  return (x, W, H, dw, dh) => {
+    const s = W / dw, Y = v => (dh - v) * s;
+    x.strokeStyle = ink(.34); x.lineWidth = 3; rr(x, .05 * s, .05 * s, W - .1 * s, H - .1 * s, .03 * s); x.stroke();
+    x.strokeStyle = ink(.28); x.lineWidth = .026 * s; x.lineCap = "round";
+    for (let r = 0; r < 3; r++) { const yy = Y(dh - .2 - r * .075); for (let c = 0; c < 9; c++) { const x0 = (.24 + c * (dw - .6) / 9) * s; x.beginPath(); x.moveTo(x0, yy); x.lineTo(x0 + .09 * s, yy); x.stroke(); } }
+    for (const k of socks) {
+      const cx = k.u * dw * s, cy = Y(.36);
+      x.strokeStyle = ink(.6); x.lineWidth = 4;
+      if (k.kind === "round") { x.beginPath(); x.arc(cx, cy, .15 * s, 0, PI * 2); x.stroke(); x.beginPath(); x.arc(cx, cy, .055 * s, 0, PI * 2); x.stroke(); }
+      else { rr(x, cx - .2 * s, cy - .12 * s, .4 * s, .24 * s, .02 * s); x.stroke(); x.fillStyle = ink(.5); x.fillRect(cx - .13 * s, cy - .02 * s, .26 * s, .04 * s); }
+      x.strokeStyle = ink(.3); x.lineWidth = 2.5; x.beginPath(); x.arc(cx, cy + .3 * s, .028 * s, 0, PI * 2); x.stroke();
+    }
+  };
+}
+function adapterFront(x, W, H, dw, dh) {
+  const s = W / dw, cx = W / 2, cy = (dh - .36) * s;
+  x.strokeStyle = "rgba(255,255,255,.95)"; x.lineWidth = 4.5; rr(x, cx - .2 * s, cy - .12 * s, .4 * s, .24 * s, .02 * s); x.stroke();
+  x.fillStyle = "rgba(255,255,255,.9)"; x.fillRect(cx - .13 * s, cy - .02 * s, .26 * s, .04 * s);
+  x.strokeStyle = "rgba(255,255,255,.55)"; x.lineWidth = 2.5; x.strokeRect(.1 * s, .1 * s, W - .2 * s, H - .2 * s);
+}
+
 export default function* (K) {
-  const { F, R, Q, THREE, sm, narrow: N } = K;
-  const fmt = N ? "n" : "d", M = masse(fmt), PI = Math.PI;
+  const T0 = performance.now();
+  const { F, R, V, COL, Q, sm, mech, win, clamp, THREE, narrow: N } = K;
   const c3 = s => { const c = new THREE.Color(s); return [c.r, c.g, c.b]; };
-  // Papiergeräte: Körper im Papierton, Rahmen und Anzeige als Druck (Monitor wie das Muster); Kästen etwas heller mit hellem Deckel; Zwischenstück dunkler, damit es als Gerät auf der Linie liest
-  const GERC = c3("#d8dbe1"), STEMC = c3("#c1c4c9"), KASTC = c3("#dde0e6"), DECKC = c3("#eaedf2"), ADC = c3("#b7bac1"), ADDK = c3("#c6c9d0");
+  const METAL = c3("#d4d7dc"), FACE = c3("#f3f6fb"), DEV = c3("#dde0e5"), DECK = c3("#eaedf2"), REDC = c3("#d40235"), PLATE = c3("#e1e4e9");
+  const WALL = c3("#d9dce1"), PROD = c3("#e6e9ee"), PRODT = c3("#f0f3f8"), BOARD = c3("#f3f6fb");
+  const fmt = N ? "n" : "d", M = masse(fmt);
+  const warn = s => console.warn("[schnittstellen-raum] " + s);
 
-  // raumtext erst im ersten Animationsschritt anmelden (kern.js: K.fx steht beim Direkteinstieg erst nach dem Bau); opsz der variablen Schrift am HTML auf 32 festhalten (wie das Muster)
+  // ---------- Lage (schnittstellen-raum-masse.js lage(): die Zahlen aus schnittstellen.js) ----------
+  const { M1X, DW, DH, DD, DEVX, SOCK, SWM, TR, LBW, LBH, BZF, BZB, BH, ZR, ZL, TZ, M2X, TX, LGX, BX0, BX1, sockX, FW, FD, IE, IB } = M.G;
+  K.sheet(M.sheet.x0, M.sheet.x1, M.sheet.z0, M.sheet.z1);
+
+  // ---------- Zeitplan (b) wie schnittstellen.js; lg.rise aus der Masse-Datei (nach hinten gerückt, die große Zeile steht vorher in der Fahrt auf) ----------
+  const B = BAU;
+  const TT = {
+    m1: { line: [.004, .03], foot: [.02, .03], neck: [.03, .04], scr: [.05, .04] },
+    bd: { line: [.004, .03], lift: [.01, .05] },
+    dev: { line: [.03, .05], fr: [.04, .05, .06], dk: [.07, .08, .09], dur: .04, durD: .04 },
+    m2: { line: [.02, .03], foot: [.06, .03], neck: [.505, .03], scr: [.52, .03] },
+    lg: { line: [.04, .03], rise: ZEIT.login.rise },
+    cab1: { crm: [.215, .27], bew: [.225, .28], erp1: [.235, .29] },
+    erp: { push: [.37, .395], back: [.40, .415], fr: [.415, .035], sw: [.428, .03], dk: [.452, .03], erp2: [.468, .495] },
+    tt: { line: [.56, .03], walls: .565, plate: [.59, .04], prodLine: [.62, .02], prod: [.625, .635, .645, .655], spin: [.64, .055] },
+    lg2: { buegel: [.76, .035], sf: [.775, .84], co: [.785, .845], haken: [.835, .02] }
+  };
+  let curB = B.eingang;
+  K.anim(b => { curB = b; });
+  // raumtext erst im ersten Animationsschritt anmelden (K.fx steht beim Direkteinstieg erst nach dem Bau); opsz 32 am HTML festhalten
   const rtWarte = []; let rtAn = false;
-  const rtMach = (pr, cfg) => { const r = raumtext(K, pr, cfg); if (cfg.opsz) r.el.style.fontVariationSettings = "'opsz' 32"; return r; };
+  const rtMach = (pr, cfg) => { const r = raumtext(K, pr, cfg); r.el.style.fontVariationSettings = "'opsz' 32"; return r; };
   const rt = (pr, cfg) => { if (rtAn) rtMach(pr, cfg); else rtWarte.push([pr, cfg]); };
-  let bJetzt = 0;
-  K.anim(b => { bJetzt = b; if (rtAn) return; rtAn = true; for (const [pr, cfg] of rtWarte) rtMach(pr, cfg); rtWarte.length = 0; });
+  K.anim(() => { if (rtAn) return; rtAn = true; for (const [pr, cfg] of rtWarte) rtMach(pr, cfg); rtWarte.length = 0; });
 
-  // ---------- Bogen unter der Szene ----------
-  K.sheet(M.sheet.x0, M.sheet.x1, M.sheet.z0, M.sheet.z1, "#f5f8fd");
-  yield "bogen";
+  // ---------- Haltepunkte (K.hz, K.szT) ----------
+  const ssf = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+  const teil = (e, a, b) => ssf((e - a) / (b - a));
+  const halt = name => K.hz && K.hz.stops.find(q => q.name === name);
+  const fahrt = name => { const S = K.hz ? K.hz.stops : [], j = S.findIndex(q => q.name === name), t = K.szT; if (j < 1) return null; const a = S[j - 1].ru, b = S[j].an; return t <= a ? -1 : t >= b ? 2 : (t - a) / Math.max(1e-6, b - a); };
+  const nach = name => { const S = K.hz ? K.hz.stops : [], j = S.findIndex(q => q.name === name); return j >= 0 && j + 1 < S.length ? S[j + 1].name : null; };
+  const amHalt = name => {
+    const fi = fahrt(name), fo = nach(name) ? fahrt(nach(name)) : 2;
+    if (fi === null || fi === -1) return 0;
+    if (fi < 2) return teil(fi, .8, 1);
+    if (fo === -1) return 1;
+    if (fo < 2) return 1 - teil(fo, .1, .25);
+    return 0;
+  };
+  // Text des Halts k (0 … 3) steht nur an seinem Halt (Wechsel in der Fahrt zwischen 10 und 40 %, wie die Falzseiten der alten Szene)
+  const zeigt = (k, j) => j === k + 1 ? 1 : 0;
+  const haltText = k => { const hz = K.hz; if (!hz) return 1; const q = hz.evAt(K.szT); return q.x === null || q.j < 1 ? zeigt(k, q.j) : zeigt(k, q.j - 1) + (zeigt(k, q.j) - zeigt(k, q.j - 1)) * teil(q.x, .1, .4); };
 
-  // ---------- Plakate: Teile im Raum ----------
-  const EL = M.Q.el * PI / 180, SE = Math.sin(EL), CE = Math.cos(EL);
-  const schrift = t => ({ fam: PLAKAT_FAM, wt: t.wt, track: 0, col: t.col || INK, lh: t.lh || 1.2, ...(t.hi ? { hi: t.hi } : {}) });
-  // Stehende Teile (Lettern, K.word): Scharnier am Boden, Fläche um 90° − el geneigt, Grundlinie base über dem Scharnier, ohne Abdruck (bei geneigten Flächen läge er versetzt daneben)
-  const stehend = (G, t, z, grp) => K.word(t.zeilen, t.e, G.gx + t.B[0], t.zb, z.t0, z.d, { ...schrift(t), clock: "b", on: z.on, fade: z.fade, over: .05, grp, ang: G.ang, base: t.base, noImprint: true });
-  // Freie Teile (K.print): Fläche senkrecht zur Blickachse, Mitte aus dem linken Punkt der Grundlinie B der letzten Zeile (Textur: Rand padX, Unterkante bfb)
-  const frei = (G, t, z, grp) => {
-    const pr = K.print(t.zeilen, t.e, z.on, { ...schrift(t), fade: z.fade, grp });
-    const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, CE, -SE);
+  // ---------- Freie Schrift: Werkzeug ----------
+  const umbruch = (text, maxEm, o) => {
+    const lines = []; let cur = "";
+    for (const w of text.split(" ")) { const t = cur ? cur + " " + w : w; if (cur && K.measure([t], o).tw > maxEm) { lines.push(cur); cur = w; } else cur = t; }
+    lines.push(cur); return lines;
+  };
+  const achsen = el => ({ X: new THREE.Vector3(1, 0, 0), Y: new THREE.Vector3(0, Math.cos(el), -Math.sin(el)) });
+  // Druck so stellen, dass der linke Punkt der (letzten) Grundlinie bei B liegt
+  const richten = (pr, B, X, Y, e) => {
     pr.mesh.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, new THREE.Vector3().crossVectors(X, Y)));
-    pr.mesh.position.set(G.gx + t.B[0], t.B[1], t.B[2]).addScaledVector(X, pr.w / 2 - pr.t.padX * t.e).addScaledVector(Y, pr.h / 2 - pr.t.bfb * t.e);
+    pr.mesh.position.copy(B).addScaledVector(X, pr.w / 2 - pr.t.padX * e).addScaledVector(Y, pr.h / 2 - pr.t.bfb * e);
     pr.mesh.updateMatrix(); return pr;
   };
-  // Zeitfenster je Teil: Fahrt (phase f) und Ereignis (phase e), die Teile einer Phase nacheinander in ihrer stufe, innerhalb des Fensters des Halts
-  const zeiten = (G, k) => {
-    const fw = fensterPlakat(k), z = new Map();
-    for (const ph of ["f", "e"]) {
-      const T = G.teile.filter(t => t.phase === ph).sort((a, b) => (a.stufe || 0) - (b.stufe || 0)), [a, b] = ph === "f" ? fw.fahrt : fw.ereignis, slot = (b - a) / Math.max(1, T.length);
-      T.forEach((t, i) => { const t0 = a + i * slot * .85, d = slot * (ph === "f" ? .9 : .8); z.set(t, { t0, d, on: t0, fade: ph === "f" ? d * .5 : d }); });
-    }
-    return z;
-  };
-  // Wortlaut: die von Hand gesetzten Zeilen müssen zusammengesetzt wörtlich die Textstücke ergeben
-  for (const [k, G] of M.plakate.entries()) TEXTE[k].forEach((soll, j) => {
-    const ist = G.teile.filter(t => t.satz === j).flatMap(t => t.zeilen).join(" ");
-    if (soll !== ist) console.warn(`[schnittstellen-raum] Wortlaut ${G.name} ${j}: „${ist}“ statt „${soll}“`);
+  const oS = { ...typo("text", { fam: PLAKAT_FAM, wt: TITEL.satz, col: INK }), lh: TITEL.satzLh, hi: 2 };
+  const oK = { fam: PLAKAT_FAM, wt: TITEL.klein, track: .01, col: GRAU, lh: 1.3, hi: 2 };
+  const oSch = { fam: PLAKAT_FAM, wt: SCHILD[fmt].wt, track: 0, col: INK, lh: 1.2, hi: 2 };
+  const oG = { fam: PLAKAT_FAM, wt: TITEL.fett, track: -.01, col: INK, lh: 1.2, hi: 2 };
+
+  // ---------- Bildschirm (Fuß, Hals, Schirm; Kinn ohne Text) ----------
+  function monitor(cx, zh, T, name, par, DX, DY) {
+    F.part(name, T.line[0], T.line[1]);
+    const SW = DX + .4, NW = .34, NH = .75, CH = .58, SL = CH + DY + .1, PXU = 300;
+    K.slab(par, cx - FW / 2, cx + FW / 2, zh + FD, zh, .04, T.foot[0], T.foot[1], { col: METAL, top: METAL, walls: "flr" });
+    const neck = K.panel(par, [cx - FW / 2, zh], [cx + FW / 2, zh], [0, -1], T.neck[0], T.neck[1], Q, { over: .04 });
+    K.P(neck, [[0, 0], [FW, 0], [FW / 2 + NW / 2, NH], [FW / 2 - NW / 2, NH]], METAL, [.5, .5, 0, .5]);
+    const scr = K.panel(neck, neck.uv(FW / 2 - NW / 2, NH), neck.uv(FW / 2 + NW / 2, NH), [0, -1], T.scr[0], T.scr[1], -.1, { over: .25 });
+    const uL = -(SW - NW) / 2, uR = NW + (SW - NW) / 2;
+    K.P(scr, [[uL, 0], [0, 0], [NW, 0], [uR, 0], [uR, SL], [uL, SL]], FACE, [.5, 0, .5, .5, .5, .5]);
+    K.onPanel(scr, K.decal(SW * PXU, SL * PXU, (x, W, H) => {
+      const bz = .04 * PXU, dx = (SW - DX) / 2 * PXU, dy = (SL - CH - DY) * PXU;
+      x.fillStyle = ink(.84); rr(x, dx - bz, dy - bz, DX * PXU + 2 * bz, DY * PXU + 2 * bz, bz * .5); x.fill();
+      x.fillStyle = "#ffffff"; x.fillRect(dx, dy, DX * PXU, DY * PXU);
+    }, SW, SL, T.scr[0] + T.scr[1] * .6, .03), NW / 2, SL / 2, 1);
+    return { neck, scr, cx, zh, NW, CH, DX, DY, SL };
+  }
+  const flaeche = (nd, u, v, side, q) => pr => K.onPanel(nd, pr, u, v, side, q, .012);
+
+  // ---------- Gerätebrett ----------
+  const BRDC = c3("#dde0e5"), ZARC = c3("#d7d9df"), BW = BX1 - BX0;
+  F.part("brett", TT.bd.line[0], TT.bd.line[1]);
+  const bOp = { over: .04 }, bt0 = TT.bd.lift[0], bd0 = TT.bd.lift[1];
+  const zarge = K.panel(R, [BX0, BZF], [BX1, BZF], [0, 1], bt0, bd0, Q, bOp);
+  K.rect(zarge, 0, 0, BW, BH, ZARC);
+  K.rect(K.panel(R, [BX0, BZB], [BX1, BZB], [0, -1], bt0, bd0, Q, bOp), 0, 0, BW, BH, ZARC);
+  K.rect(K.panel(R, [BX0, BZF], [BX0, BZB], [-1, 0], bt0, bd0, Q, bOp), 0, 0, BZF - BZB, BH, ZARC);
+  K.rect(K.panel(R, [BX1, BZF], [BX1, BZB], [1, 0], bt0, bd0, Q, bOp), 0, 0, BZF - BZB, BH, ZARC);
+  const BOARD_T = F.lift(R, BH, bt0, bd0, { over: .04 });
+  F.poly(BOARD_T, [[BX0, BZF], [BX1, BZF], [BX1, BZB], [BX0, BZB]], BRDC, .5);
+  yield "brett";
+
+  // ---------- Website-Bildschirm (Halt 1) ----------
+  const m1 = monitor(M1X, 0, TT.m1, "m1", R, SWM - .4, (SWM - .4) / 1.6);
+  yield "m1";
+
+  // ---------- Geräte: Front steht auf, Deckel klappt nach hinten; der Name steht frei über dem Gerät (Fläche, geneigt wie die Tafel eines mittleren Halts) ----------
+  F.part("geraete", TT.dev.line[0], TT.dev.line[1]);
+  const schilder = [], AS = achsen(SCHILD[fmt].el * PI / 180);
+  function device(i, label, socks) {
+    const x0 = DEVX[i], tFr = TT.dev.fr[i], tDk = TT.dev.dk[i], tFront = tFr + TT.dev.dur;
+    const dk = tDk + TT.dev.durD - tFr, bx = K.box(BOARD_T, x0, x0 + DW, 0, -DD, DH, tFr, dk, { col: DEV, roof: DECK, over: .05, walls: i === 0 ? "fbr" : "fblr" });
+    if (i === 0) K.P(K.panel(BOARD_T, [x0, 0], [x0, -DD], [1, 0], tFr + dk * .12, dk * .55, Q, { over: .05 }), [[0, 0], [DD, 0], [DD, DH], [0, DH]], DEV);
+    K.onPanel(bx.fr, K.decal(Math.round(DW * 300), Math.round(DH * 300), (x, W, H) => deviceFront(socks)(x, W, H, DW, DH), DW, DH, tFront), DW / 2, DH / 2, -1);
+    const pr = richten(K.print([label], SCHILD[fmt].e, tFront + .01, { ...oSch, fade: .02, grp: "sr-schild" }), new THREE.Vector3(...M.schild[i]), AS.X, AS.Y, SCHILD[fmt].e);
+    if (pr.t.tw * SCHILD[fmt].e > DW - .2) warn(`Schild „${label}“ ${(pr.t.tw * SCHILD[fmt].e).toFixed(2)} breit, Gerät ${DW} (${fmt})`);
+    rt(pr, { halte: ["geraete", "erp"], sicht: () => !N });                   // hochkant zu klein für 15 px: dort bleibt das Schild Textur
+    schilder.push(pr);
+    return { fr: bx.fr, dk: bx.top, x0 };
+  }
+  const crm = device(0, GERAETE.crm, [{ u: SOCK[0], kind: "rect" }, { u: SOCK[1], kind: "rect" }]);
+  yield "geraet";
+  const bew = device(IB, GERAETE.bew, [{ u: SOCK[0], kind: "rect" }, { u: SOCK[1], kind: "rect" }]);
+  yield "geraet";
+  const erp = device(IE, GERAETE.erp, [{ u: SOCK[0], kind: "round" }, { u: SOCK[1], kind: "round" }]);
+  yield "geraet";
+
+  // ---------- Rotes Zwischenstück vor der Buchse der Warenwirtschaft (Halt 2) ----------
+  F.part("adapter", TT.erp.fr[0] - .01, .02);
+  const AW = 1.5, AH = .68, AD = .68, ax = sockX(IE, 0), ax0 = ax - AW / 2, ax1 = ax + AW / 2;
+  const adF = K.panel(BOARD_T, [ax0, AD], [ax1, AD], [0, -1], TT.erp.fr[0], TT.erp.fr[1], Q, { over: .06, lv: 2 });
+  K.rect(adF, 0, 0, AW, AH, REDC);
+  const adL = K.panel(BOARD_T, [ax0, 0], [ax0, AD], [1, 0], TT.erp.sw[0], TT.erp.sw[1], Q, { over: .06, lv: 1 });
+  K.rect(adL, 0, 0, AD, AH, REDC);
+  const adR = K.panel(BOARD_T, [ax1, AD], [ax1, 0], [-1, 0], TT.erp.sw[0] + .006, TT.erp.sw[1], Q, { over: .06, lv: 1 });
+  K.rect(adR, 0, 0, AD, AH, REDC);
+  const adD = F.hinge(adF, adF.uv(0, AH), adF.uv(AW, AH), adF.uv(AW / 2, AH / 2), PI / 2, TT.erp.dk[0], TT.erp.dk[1], { lv: 3, over: .04 });
+  adD.uv = adF.uv; adD.n = adF.n;
+  F.poly(adD, [[0, 0], [AW, 0], [AW, AH], [0, AH]].map(q => adF.uv(q[0], q[1])), REDC, .5, 0, COL.INK, { nocut: true });
+  K.onPanel(adF, K.decal(Math.round(AW * 300), Math.round(AH * 300), (x, W, H) => adapterFront(x, W, H, AW, AH), AW, AH, TT.erp.fr[0]), AW / 2, AH / 2, ADSEITE);
+  yield "adapter";
+
+  // ---------- Kabel mit Stecker, der vorn mitläuft ----------
+  const PLUGL = .465, kabel = [];
+  const MK = { tube: K.paperMaterial("#88898d"), body: K.paperMaterial("#4b4a4e"), neck: K.paperMaterial("#66686b"), prong: K.paperMaterial("#c1c4c9"),
+    edge: new THREE.LineBasicMaterial({ color: 0x303033, transparent: true, opacity: .45, depthWrite: false }), gBody: new THREE.BoxGeometry(.345, .225, .3), gNeck: new THREE.BoxGeometry(.195, .15, .075), gProng: new THREE.BoxGeometry(.05, .03, .165) };
+  MK.gEdge = new THREE.EdgesGeometry(MK.gBody);
+  function cable(pts, stages, opt = {}) {
+    const curve = new THREE.CatmullRomCurve3(pts, false, "centripetal", .5), total = curve.getLength(), TS = opt.ts || 200, RS = 8;
+    const geo = new THREE.TubeGeometry(curve, TS, opt.r || .024, RS, false);
+    const tube = K.add(new THREE.Mesh(geo, MK.tube));
+    const plug = new THREE.Group();
+    const body = new THREE.Mesh(MK.gBody, MK.body); body.position.set(0, 0, -.315);
+    const neckp = new THREE.Mesh(MK.gNeck, MK.neck); neckp.position.set(0, 0, -.5);
+    plug.add(body, neckp);
+    for (const sx of [-.075, .075]) { const pr = new THREE.Mesh(MK.gProng, MK.prong); pr.position.set(sx, 0, -.08); plug.add(pr); }
+    body.add(new THREE.LineSegments(MK.gEdge, MK.edge));
+    K.add(plug);
+    tube.userData.traegtLinie = true; plug.traverse(o => { o.userData.traegtLinie = true; });
+    const tmp = new THREE.Vector3(), tg = new THREE.Vector3(), ZERO = new THREE.Vector3(), UPV = new THREE.Vector3(0, 1, 0), LM = new THREE.Matrix4();
+    let kAlt = -1;
+    K.anim(b => {
+      let k = 0;
+      for (const s of stages) {
+        if (b < s.b0) continue;
+        const x = clamp((b - s.b0) / (s.b1 - s.b0), 0, 1);
+        k = s.k0 + (s.k1 - s.k0) * (s.lin ? sm(x) : mech(x, s.over === undefined ? .02 : s.over));
+      }
+      k = clamp(k, 0, 1);
+      if (k === kAlt) return; kAlt = k;
+      tube.visible = k > .004; plug.visible = k > .004;
+      geo.setDrawRange(0, Math.floor(k * TS) * RS * 6);
+      curve.getPointAt(k, tmp); curve.getTangentAt(k, tg);
+      plug.position.copy(tmp).addScaledVector(tg, PLUGL);
+      plug.quaternion.setFromRotationMatrix(LM.lookAt(tg, ZERO, UPV));
+    });
+    const c = { curve, total, plug, tube }; kabel.push(c); return c;
+  }
+  const xvL = [-3.3, -3.45, -3.6];
+  const SY = .36, SYB = BH + SY, LZL = [2.4, 2.8, 3.2], hyL = [.2, .2, .2], gzL = [2.4, 2.8, 3.2];
+  function path1(i, zEnd) {
+    const xs = sockX(i, 0), ox = M1X, yL = BH + hyL[i], gz = gzL[i], LZ = LZL[i], bz = .5, xv = xvL[i];
+    return [V(ox + .2, .36, .05), V(ox + .3, .14, .35), V(xv, .06, .85), V(xv, .045, gz - .7), V(xv + .45, .05, gz), V(-2.4, .08, gz), V(-1.95, BH * .4 + .12, (gz + LZ) / 2), V(BX0 - .1, yL + .05, LZ),
+      V(xs - .9, yL, LZ), V(xs - .4, yL, LZ), V(xs - .12, yL + (SYB - yL) * .45, LZ - .22), V(xs, SYB, LZ - bz), V(xs, SYB, zEnd + 1.0), V(xs, SYB, zEnd)];
+  }
+  cable(path1(0, PLUGL), [{ b0: TT.cab1.crm[0], b1: TT.cab1.crm[1], k0: 0, k1: 1, over: .03 }]);
+  yield "kabel";
+  cable(path1(IB, PLUGL), [{ b0: TT.cab1.bew[0], b1: TT.cab1.bew[1], k0: 0, k1: 1, over: .03 }]);
+  yield "kabel";
+  {
+    const eP = path1(IE, PLUGL), c0 = new THREE.CatmullRomCurve3(eP, false, "centripetal", .5), L = c0.getLength(), zr = eP[eP.length - 1].z;
+    const kBack = zb => 1 - (zb - zr) / L, kLos = kBack(zr + 1.7);
+    cable(eP, [
+      { b0: TT.cab1.erp1[0], b1: TT.cab1.erp1[1], k0: 0, k1: kLos, over: .0 },
+      { b0: TT.erp.push[0], b1: TT.erp.push[1], k0: kLos, k1: 1, over: .0 },
+      { b0: TT.erp.back[0], b1: TT.erp.back[1], k0: 1, k1: kLos, over: .0 },
+      { b0: TT.erp.erp2[0], b1: TT.erp.erp2[1], k0: kLos, k1: kBack(AD + PLUGL), over: .03 }
+    ]);
+  }
+  yield "kabel";
+
+  // ---------- Portal-Bildschirm „Sales Center“ (Halt 3) ----------
+  const m2 = N ? monitor(M2X, ZR, TT.m2, "m2", BOARD_T, 2.0, 2.6) : monitor(M2X, ZR, TT.m2, "m2", BOARD_T, SWM - .4, (SWM - .4) / 1.6);
+  yield "m2";
+
+  // ---------- Drehteller ----------
+  F.part("tt", TT.tt.line[0], TT.tt.line[1]);
+  const oct = []; for (let k = 0; k < 8; k++) { const a = (22.5 + 45 * k) * PI / 180; oct.push([TX + TR * Math.sin(a), TZ + TR * Math.cos(a)]); }
+  const TH = .5;
+  oct.forEach((p, k) => {
+    const q = oct[(k + 1) % 8], mx = (p[0] + q[0]) / 2 - TX, mz = (p[1] + q[1]) / 2 - TZ, ml = Math.hypot(mx, mz);
+    const wl = K.panel(BOARD_T, p, q, [mx / ml, mz / ml], TT.tt.walls + k * .003, .025, Q, { over: .03 });
+    const Lw = Math.hypot(q[0] - p[0], q[1] - p[1]), cut = TH * Math.tan(22.5 * PI / 180);
+    K.P(wl, [[0, 0], [Lw, 0], [Lw - cut, TH], [cut, TH]], WALL);
   });
-  const drucke = [], gruppen = [];
-  for (const [k, G] of M.plakate.entries()) {
-    const grp = "sr-" + G.name, z = zeiten(G, k), prs = [];
-    for (const t of G.teile) {
-      const pr = t.stehend ? stehend(G, t, z.get(t), grp) : frei(G, t, z.get(t), grp);
-      if (pr.t.tw * t.e > t.W * 1.03 + 1e-3) console.warn(`[schnittstellen-raum] ${G.name} ${t.id}: ${(pr.t.tw * t.e).toFixed(2)} breit, geschätzt ${t.W.toFixed(2)} (${fmt}); emVon in schnittstellen-raum-masse.js stimmt nicht mit der geladenen Schrift überein (Ersatzschrift?)`);
-      rt(pr, { halte: [G.name], opsz: true });
-      t.pr = pr; prs.push(pr); drucke.push(pr);
-    }
-    gruppen.push({ G, prs });
-    yield "plakat";
-  }
-  // Halt der Szene, an dem die Kamera gerade steht (null in der Fahrt oder in einer anderen Szene)
-  const I0 = drucke[0].I;
-  const amHalt = () => { const h = K.halt ? K.halt() : null; return h && !h.bewegt && h.I === I0 && ORD.includes(h.name) ? h.name : null; };
+  const plate = F.lift(BOARD_T, TH, TT.tt.plate[0], TT.tt.plate[1], { over: .04 });
+  F.poly(plate, oct, PLATE, .5);
+  const spin = F.spin(plate, [TX, TZ], PI, TT.tt.spin[0], TT.tt.spin[1], { lin: true });
+  F.part("produkt", TT.tt.prodLine[0], TT.tt.prodLine[1]);
+  const PWd = .9, PDp = .8, PHf = .45, PHb = .8;
+  K.box(spin, TX - PWd / 2, TX + PWd / 2, TZ + PDp / 2, TZ - PDp / 2, PHf, TT.tt.prod[0], .03, { hf: PHf, hb: PHb, col: PROD, roof: PRODT, own: plate, mvOwn: true });
+  const scale = K.decal(900, 900, (x, W) => {
+    x.translate(W / 2, W / 2); x.strokeStyle = ink(.45); x.lineWidth = 6;
+    for (let k = 0; k < 36; k++) { const a = k * PI / 18, r0 = W * (k % 3 ? .445 : .43), r1 = W * .465; x.beginPath(); x.moveTo(r0 * Math.sin(a), r0 * Math.cos(a)); x.lineTo(r1 * Math.sin(a), r1 * Math.cos(a)); x.stroke(); }
+    x.strokeStyle = "#d40235"; x.lineWidth = 12; x.beginPath(); x.moveTo(0, W * .405); x.lineTo(0, W * .47); x.stroke();
+  }, 2 * (TR - .2), 2 * (TR - .2), TT.tt.plate[0] + TT.tt.plate[1], .02);
+  K.onFlat(spin, scale, TX, TZ, .004);
+  yield "drehteller";
 
-  // ---------- Geräte: Papierkästen mit Schild, Zwischenstück auf der Linie, Papiermonitor mit dem Sales Center ----------
-  const quiet = [], tags = [], schirme = [];
-  let nK = 0, adapter = null;
-  const PX = N ? 150 : 170;                                              // Auflösung der Gerätedrucke (px je Einheit)
-  for (const G of M.plakate) for (const g of G.geraete) {
-    if (g.art === "kasten") {
-      const kf = GERAET_FRUEH.kasten, t0 = kf.ab + kf.schritt * nK++, d = kf.d, tag = "sr-k-" + g.id, cx = G.gx + g.cx;
-      F.part(tag, t0 - .02, .015); tags.push(tag);
-      const bx = K.box(R, cx - g.W / 2, cx + g.W / 2, g.zF, g.zB, g.H, t0, d, { col: KASTC, roof: DECKC, over: .05 });
-      // Schild auf der Front (Inter, Gewicht wie im Entwurf), am Halt scharf als HTML; Außenseite der Front ist side −1
-      const pr = K.print([g.label], g.e, t0 + d, { fam: PLAKAT_FAM, wt: g.wt, track: 0, col: INK, lh: 1.2 });
-      if (pr.t.tw * g.e > g.W - .12) console.warn(`[schnittstellen-raum] Schild ${g.label}: ${(pr.t.tw * g.e).toFixed(2)} breit, Kasten ${g.W.toFixed(2)} (${fmt}); w in PLAKAT.geraete erhöhen`);
-      K.onPanel(bx.fr, pr, g.W / 2, g.H * .54, -1);
-      rt(pr, { halte: [G.name], opsz: true });
-      quiet.push(bx.fr, bx.top);
-      yield "kasten";
-    } else if (g.art === "adapter") {
-      const [t0, d] = GERAET_FRUEH.adapter, tag = "sr-adapter";
-      F.part(tag, t0 - .02, .015); tags.push(tag);
-      const bx = K.box(R, G.gx + g.x0, G.gx + g.x1, g.zF, g.zB, g.H, t0, d, { col: ADC, roof: ADDK, over: .04 });
-      // Buchse auf der Seite zum Punkt (linke Wand, Außenseite): Ring mit Loch, dort steckt die Linie ein
-      const bu = Math.min(g.D, g.H) * .62;
-      K.onPanel(bx.lf, K.decal(96, 96, (x, Wp) => { x.strokeStyle = ink(.62); x.lineWidth = Wp * .07; x.beginPath(); x.arc(Wp / 2, Wp / 2, Wp * .4, 0, 2 * PI); x.stroke(); x.fillStyle = ink(.7); x.beginPath(); x.arc(Wp / 2, Wp / 2, Wp * .16, 0, 2 * PI); x.fill(); }, bu, bu, t0 + d), g.D / 2, g.H / 2, -1);
-      quiet.push(bx.fr, bx.top, bx.lf);
-      adapter = { x0: G.gx + g.x0, x1: G.gx + g.x1 };
-      yield "adapter";
-    } else if (g.art === "monitor") {
-      const mf = GERAET_FRUEH.monitor, tag = "sr-monitor", s = g.s, W = g.W, Hs = g.Hs, cx = G.gx + g.cx, zP = g.zF, neck = s.neck;
-      F.part(tag, mf.geraet[0] - .02, .015); tags.push(tag);
-      F.geruest({ tags: [tag], t0: mf.geruest[0], t1: mf.geruest[1], du: .012, a: .5 });
-      const bs = u => mf.geraet[0] + (mf.geraet[1] - mf.geraet[0]) * u, ds = (a, b) => bs(b) - bs(a);
-      // Rahmen des Geräts; die Anzeige selbst trägt der Bildschirm (bildschirm.js), hier nur die helle Fläche darunter
-      const face = K.decal(Math.round(W * PX), Math.round(Hs * PX), (x, Wp, Hp) => {
-        const q = Wp / W;
-        x.fillStyle = SCR; rr(x, 0, 0, Wp, Hp, s.rad * q); x.fill();
-        x.fillStyle = "#eef1f6"; rr(x, s.bx * q, s.bt * q, s.dw * q, s.dh * q, Math.min(s.dw, s.dh) * q * .018); x.fill();
-      }, W, Hs, bs(.7), ds(.7, 1));
-      const nd = K.panel(R, [cx - W / 2, zP], [cx + W / 2, zP], [0, -1], bs(.05), ds(.05, 1), Q, { over: .03 });
-      K.rect(nd, W / 2 - s.nw / 2, 0, W / 2 + s.nw / 2, neck + .02, STEMC, .5);
-      K.rect(nd, 0, neck, W, neck + Hs, GERC, .5);
-      K.onPanel(nd, face, W / 2, neck + Hs / 2, 1, null, .004);
-      const vDisp = neck + Hs - s.bt - s.dh / 2;
-      // Standfuß des Monitors auf dem Bogen
-      K.onFlat(R, K.decal(Math.round(g.fuss.w * 120), Math.round(g.fuss.d * 120), (x, Wp, Hp) => {
-        x.fillStyle = "#c1c4c9"; rr(x, 0, 0, Wp, Hp, Hp * .35); x.fill();
-        x.strokeStyle = ink(.28); x.lineWidth = Math.max(1.2, Hp * .03); rr(x, 1, 1, Wp - 2, Hp - 2, Hp * .35); x.stroke();
-      }, g.fuss.w, g.fuss.d, bs(.05), ds(.05, .3)), cx, zP - .02, .004);
-      quiet.push(nd);
-      // Bildschirm „Sales Center“ (schnittstellen-schirme.js, Breitbild-Entwurf in beiden Formaten): Textur steht, sobald der Monitor steht, und bleibt; am Halt der Szene das scharfe HTML darüber.
-      // Kein Link, nichts bedienbar; die Haken der Anbindungen sind gesetzt (keine Zustandsänderung unterwegs).
-      const B = bildschirm(K, {
-        name: "schnittstellen-raum-portal", W: PORTAL_PX.W, H: PORTAL_PX.H, w: s.dw, h: s.dh, layout: z => portalLayout(z, "d"), zustand: () => ({ an: 1 }),
-        sicht: () => amHalt() && bJetzt >= mf.foto[1] - 1e-6 ? 1 : 0, klippen: false, textur: N ? 1.5 : 1.25,
-        aufsetzen: pr => K.onPanel(nd, pr, W / 2, vDisp, 1, null, .008)
-      });
-      B.pr.on = mf.foto[0]; B.pr.fade = mf.foto[1] - mf.foto[0];
-      schirme.push(B);
-      yield "monitor";
+  // ---------- Login-Tafel (Halt 4) ----------
+  F.part("login", TT.lg.line[0], TT.lg.line[1]);
+  const tafel = K.panel(BOARD_T, [LGX - LBW / 2, ZL], [LGX + LBW / 2, ZL], [0, -1], TT.lg.rise[0], TT.lg.rise[1], Q, { over: .05 });
+  K.rect(tafel, 0, 0, LBW, LBH, BOARD);
+  const YK = BH + .045;
+  const tronKabel = wp => { const W = tronWeg(wp.map(([x, y, z, r]) => ({ p: [x, y, z], r })), { r: .3 }); if (W.fehler.length) console.error("Kabel schnittstellen:", W.fehler); return W.pts.map(q => V(q[0], q[1], q[2])); };
+  const zuBuchse = (xs, xc, zv) => [[xc, YK, zv, .3], [xs, YK, zv, .15], [xs, YK, 1.0, .15], [xs, SYB, 1.0, .15], [xs, SYB, PLUGL]];
+  const gapX = i => DEVX[i] + DW + (DEVX[i + 1] - DEVX[i] - DW) / 2;
+  const CO = tronKabel([[LGX - .5, YK, ZL - .1], [LGX - .5, YK, -2.4, .2], [gapX(IB), YK, -2.4, .3], ...zuBuchse(sockX(IB, 1), gapX(IB), 1.4)]);
+  const SF = tronKabel([[LGX - .9, YK, ZL - .1], [LGX - .9, YK, -2.65, .2], [gapX(0), YK, -2.65, .3], ...zuBuchse(sockX(0, 1), gapX(0), 1.4)]);
+  cable(SF, [{ b0: TT.lg2.sf[0], b1: TT.lg2.sf[1], k0: 0, k1: 1, over: .03, lin: false }], { ts: 280 });
+  yield "kabel";
+  cable(CO, [{ b0: TT.lg2.co[0], b1: TT.lg2.co[1], k0: 0, k1: 1, over: .03, lin: false }], { ts: 240 });
+  yield "kabel";
+
+  // ---------- Freie Schrift der Halte (Masse-Datei: Tafel je Halt, Lage in Bildpunkten des Bezugsfensters) ----------
+  // Wortlaut: Sätze wörtlich aus inhalt/schnittstellen.js; der Satz des Halts login und die große Zeile ergeben zusammen den Text der Seite 4
+  if (SATZ.login + " " + GROSS !== SEITEN[3].text) warn("Wortlaut Halt login: dünner Satz und große Zeile ergeben nicht den Text");
+  const texte = {};
+  // Druck über b, sichtbar nur um den eigenen Halt
+  const druck = (k, zeilen, e, z, o, grp) => { const pr = K.print(zeilen, e, z.on, { ...o, fade: z.fade, grp }); pr.sched = b => sm((b - z.on) / z.fade) * haltText(k); return pr; };
+  for (const [k, nm] of NAMEN.entries()) {
+    const H = M.halte[nm], AX = achsen(H.el * PI / 180), Z = ZEIT[nm], grp = "sr-" + nm;
+    const sl = umbruch(SATZ[nm], H.satz.maxEm, oS);
+    if (sl.join(" ") !== SATZ[nm]) warn(`Wortlaut Satz ${nm} weicht ab`);
+    if (sl.length > H.satz.zeilen) warn(`Satz ${nm}: ${sl.length} Zeilen, gerechnet ${H.satz.zeilen} (${fmt}); der Block reicht höher als in schnittstellen-raum-masse.js gerechnet`);
+    const satz = richten(druck(k, sl, H.satz.e, Z.satz, oS, grp), new THREE.Vector3(...H.satz.B), AX.X, AX.Y, H.satz.e);
+    rt(satz, { halte: [nm] });
+    texte[nm] = { satz };
+    yield "text";
+    for (const [was, Hq, z] of [["kopf", H.kopf, Z.kopf], ["beleg", H.beleg, Z.beleg]]) if (Hq && z) {
+      if (K.measure([Hq.text], oK).tw > Hq.maxEm) warn(`${was} ${nm} breiter als die Spalte (${fmt})`);
+      const pr = richten(druck(k, [Hq.text], Hq.e, z, oK, grp), new THREE.Vector3(...Hq.B), AX.X, AX.Y, Hq.e);
+      rt(pr, { halte: [nm] }); texte[nm][was] = pr;
+      yield "text";
+    }
+    if (H.gross) {
+      // stehende Zeile (K.word): Scharnier am Boden bei B, Fläche um 90° − el geneigt, Höhe aus der gemessenen Breite (höchstens 15 % über der Schätzung)
+      const g = H.gross, tw = K.measure([g.text], oG).tw, e = Math.min(g.W / tw, g.e * 1.15);
+      if (e < g.e * .85) warn(`Große Zeile: Schrift ${(e / g.e * 100).toFixed(0)} % der gerechneten Höhe (${fmt}); EM_GROSS in schnittstellen-raum-masse.js stimmt nicht mit der geladenen Schrift überein`);
+      const pr = K.word([g.text], e, g.B[0], g.zb, Z.gross.t0, Z.gross.d, { ...oG, clock: "b", on: Z.gross.t0, fade: Z.gross.d, over: .05, grp, ang: g.ang, base: 0, noImprint: true });
+      rt(pr, { halte: [nm] }); texte[nm].gross = pr;
+      yield "text";
     }
   }
-  if (typeof window !== "undefined") window.__schnittstellenRaum = { M, schirme, plakate: M.plakate.map(G => [G.name, G.teile.map(t => [t.id, t.pr.t.lines])]) };          // Prüfhilfe (Zeilen der Drucke)
 
-  // ---------- Konstruktionsphase: Bleistiftspur der Geräte ----------
-  F.spur({ tags, quiet, a: .3 });
+  // ---------- Bildschirme (bildschirm.js): Website, Portal, Login-Tafel ----------
+  const schirme = {};
+  const TEX = 1.25;
+  const DA = m => ({ w: m.DX, h: m.DY, aufsetzen: flaeche(m.scr, m.NW / 2, m.CH + m.DY / 2, 1, null) });
+  yield "website";
+  schirme.website = bildschirm(K, { name: "schnittstellen-website", W: WEBSITE[fmt].W, H: WEBSITE[fmt].H, textur: TEX, ...DA(m1), layout: z => websiteLayout(z, fmt), zustand: () => ({}), sicht: () => amHalt("geraete") });
+  yield "portal";
+  schirme.portal = bildschirm(K, { name: "schnittstellen-portal", W: PORTALF[fmt].W, H: PORTALF[fmt].H, textur: N ? 2 : TEX, ...DA(m2), layout: z => portalLayout(z, fmt),
+    zustand: () => ({ an: curB >= TT.lg2.haken[0] ? 1 : 0 }), sicht: () => amHalt("wbg") * clamp((curB - TT.m2.scr[0] - TT.m2.scr[1]) / .01, 0, 1) });
+  yield "login";
+  schirme.login = bildschirm(K, { name: "schnittstellen-login", W: LOGIN[fmt].W, H: LOGIN[fmt].H, textur: 2, w: LBW, h: LBH, layout: z => loginLayout(z, fmt),
+    zustand: () => ({ buegel: +mech(win(curB, TT.lg2.buegel[0], TT.lg2.buegel[1]), .12).toFixed(3) }), sicht: () => amHalt("login") * clamp((curB - TT.lg.rise[0] - TT.lg.rise[1]) / .01, 0, 1), aufsetzen: flaeche(tafel, LBW / 2, LBH / 2, 1, null) });
+  schirme.website.pr.on = TT.m1.scr[0] + TT.m1.scr[1] * .6; schirme.portal.pr.on = TT.m2.scr[0] + TT.m2.scr[1] * .6; schirme.login.pr.on = TT.lg.rise[0] + TT.lg.rise[1] * .6;
+  if (typeof window !== "undefined") window.__schnittstellen = { schirme, B, M, texte, schilder };
 
-  // ---------- Tron-Weg ----------
-  // Radius der Ecken .45 (je zwei Ecken mindestens 1,0 auseinander). Von links neben dem Bildrand des ersten Halts (Eingang der Insel) in z 0 nach rechts, vor allen Plakaten entlang von Halt zu Halt;
-  // zwischen erp und wbg durch das Zwischenstück (aus: der Punkt ist im Gerät, an: wieder draußen); hinter dem letzten Plakat nach hinten zum Ausgang der Insel.
-  const RB = .45, c0 = .035;
-  const WEG = (out, inn) => {
-    const w = (x, z, o = {}) => ({ p: [x, c0, z], ...o }), D = M.dots;
-    const pts = [w(inn[0], inn[1], { name: "eingang" }), w(inn[0], 0, { r: RB }), w(D.geraete, 0, { name: "geraete" }), w(D.erp, 0, { name: "erp" })];
-    if (adapter) pts.push(w(adapter.x0, 0, { name: "zwischen_in", aus: true }), w(adapter.x1, 0, { name: "zwischen_aus", an: true }));
-    pts.push(w(D.wbg, 0, { name: "wbg" }), w(D.login, 0, { name: "login" }));
-    const xe = out[0] > D.login + RB + .05 ? out[0] : D.login + 1.5;
-    pts.push(w(xe, 0, { r: RB }));
-    if (Math.abs(xe - out[0]) > 1e-3) { const zq = Math.min(out[1] + 1.6, M.inhalt.z0 - 1.5); pts.push(w(xe, zq, { r: RB }), w(out[0], zq, { r: RB })); }
-    pts.push(w(out[0], out[1], { name: "ende" }));
-    return pts;
-  };
-  // Bauzustände der Haltepunkte prüfen (Rezept und schnittstellen-raum-masse.js müssen gleich sein)
+  // ---------- Konstruktionsphase ----------
+  F.geruest({ tags: ["adapter"], t0: TT.erp.fr[0] - .025, t1: TT.erp.fr[0] + .01, du: .015, a: .5 });
+  F.geruest({ tags: ["tt"], t0: TT.tt.walls - .02, t1: TT.tt.walls + .02, du: .015, a: .5 });
+  F.spur({ tags: ["m1", "brett", "geraete", "adapter", "m2", "tt", "login"], quiet: [m1.scr, m2.scr, zarge, BOARD_T, crm.fr, erp.fr, bew.fr, crm.dk, erp.dk, bew.dk, adF, tafel], a: .3 });
+
+  // Bauzustände der Haltepunkte prüfen (Rezept und Masse-Datei müssen gleich sein)
   K.post(() => { if (K.__srGeprueft || !K.hz) return; K.__srGeprueft = true; for (const q of K.hz.stops) if (BAU[q.name] !== undefined && Math.abs(BAU[q.name] - q.b) > 1e-6) console.error(`[schnittstellen-raum] Bauzustand ${q.name}: Rezept ${q.b}, Szene ${BAU[q.name]}`); });
 
+  if (typeof window !== "undefined") window.__schnittstellen.ms = performance.now() - T0;
   return {
-    fov: 32, fovN: 44, track: 600,
-    grid: { step: .5, every: 5, a: .12, aM: .22, t0: 0, wave: .0012, d: .05, out: .22 },
-    names: {}, stops: [],
-    keys: [{ w: 0, b: 0 }, { w: 1, b: 1 }],
-    weg: { tron: ({ out, inn }) => tronWeg(WEG(out, inn), { r: .3 }), bHead: 1, start: "eingang" },
-    info: { x0: M.sheet.x0, x1: M.sheet.x1, z0: M.sheet.z0, z1: M.sheet.z1, b0: 0, b1: 1, heights: { ridge: M.top } },
-    dbg: { M, gruppen, HALTE, PLAKAT }
+    fov: 32, fovN: 44, track: 1000,
+    weg: { tron: ({ out, inn }) => { const W = tronWeg(wegPunkte(fmt, out, inn, M), { r: .3 }); if (W.fehler && W.fehler.length) warn("Tron-Weg: " + JSON.stringify(W.fehler)); return W; }, bHead: B.login, start: "eingang" },
+    stops: [],
+    keys: [{ w: 0, b: B.eingang }, { w: 1, b: B.login }],
+    dbg: { M, ORD }
   };
 }
