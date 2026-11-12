@@ -33,6 +33,12 @@ export const BAHN = { R_KNICK: .25, R_BODEN: .9, R_LEITER: .6, FL: 17, FA: 7, RT
 //   Davor (nur neuewebsite als Raumfassung, R 31 · 15 · 21,5 · 19 · 15,5 · 12 · 11,8 · 15 · 9,5): Rand mindestens 12,3, Flusslängen 48,7 · 47,0 · 29,3 · 25,6 · 32,4 · 22,8 · 19,1 · 45,5 · 35,4 (Summe 306), Schluss 21,2 / 7,1°, 214 × 204.
 //   Ergebnis n: Rand benachbart 11 · 16,7 · 11,1 · 13,7 · 11,1 · 11,1 · 11 · 11 · 13,8, Flusslängen 26,4 · 19,1 · 19,8 · 21,7 · 21,0 · 36,8 · 29,3 · 25,3 · 37,5 (Summe 237), Schluss 21,4 / 7,1°, 202 × 308.
 //   Davor n: Rand mindestens 11,0, Flusslängen 47,8 · 46,6 · 28,2 · 31,2 · 40,8 · 23,8 · 20,2 · 44,1 · 35,1 (Summe 318), Schluss 24,4 / −12,5°, 209 × 208.
+//   Abgleich nach der zweiten Runde der Raumfassungen (12.11.2026, Zusammenbau): R, door und ctr aller neun INSEL-Angaben (<szene>-raum-masse.js) sind für d und n dieselben, mit denen SCHLEIFE und BLATT
+//   gerechnet wurden; vergleich.mjs und blatt-pruefen.mjs geben mit dem heutigen Stand dieselben Zahlen wie oben und keinen Regelverstoß (Fluss zu fremder Insel mindestens 46,5, nicht benachbarte Flüsse 85,4,
+//   Luft der Inseln zum Falz 2,3 bis 26,2, zum Ring 2,9 bis 47,9). SCHLEIFE und BLATT bleiben darum unverändert. Geändert haben die Bauer nur Längen, und die wirken auf den Scrollweg, nicht auf die Lage:
+//   migration 765 (statt 580), betreuung 560 / 600 (statt 530 / 570), kontakt 510 / 360 stehen in INSEL.len und kommen unten über RAUM_INSELN an; werdegang (810 / 940) und zusammenarbeit (560) führen
+//   dieselbe Länge wie der Block unten und brauchen INSEL.len nicht. Der letzte Halt jeder Raumfassung liegt innerhalb von len (Breitbild: 580 von 640, 745 von 765, 630 von 650, 465 von 530, 600 von 650,
+//   530 von 560, 740 von 810, 500 von 560, 510 von 510). Die Rechenwerkzeuge liegen im Arbeitsbaum raum-zusammen (.claude/worktrees/raum-zusammen/tmp/schleife), nicht in tmp/schleife dieses Baums.
 export const SCHLEIFE = {
   d: [
     { dreh: -24.4, r: 10.6, vor: 9.9, nach: 6.6 },    // neuewebsite
