@@ -293,7 +293,8 @@ export default function* (K) {          // Generator: zwischen Band, Schrift, Ti
     const oName = schrift(NAME.wt, 1.2, 2);
     for (const sp of M.spalten) {
       const i = sp.i, AX = achsen(sp.el), grp = "zr-" + sp.id, b0 = bPrev[sp.id], b1 = BAU[sp.id];
-      const halte = { halte: N ? [sp.id] : NAMEN.slice(i), opsz: true };
+      // HTML: der Name steht im Breitbild an allen drei Spaltenhalten scharf (alle drei Namen sind dort im Bild), der Satz ab seinem Halt
+      const halte = { halte: N ? [sp.id] : NAMEN.slice(i), opsz: true }, halteName = { halte: N ? [sp.id] : NAMEN, opsz: true };
       // Name: sehr fett über der Linie, links bündig mit dem Satz
       const name = richten(K.print([sp.name], sp.nameE, ZEIT.name.on[i], { ...oName, fade: ZEIT.name.fade, grp }), new THREE.Vector3(...sp.nameB), AX.X, AX.Y, sp.nameE);
       if (name.t.tw * sp.nameE > T.CW + 1e-3) warn(`Name ${sp.name}: ${(name.t.tw * sp.nameE).toFixed(2)} breit, Spalte ${T.CW} (${fmt})`);
@@ -313,7 +314,7 @@ export default function* (K) {          // Generator: zwischen Band, Schrift, Ti
         satz.mesh.position.copy(P0).addScaledVector(Zc, .5 * (1 - s.m)).addScaledVector(AX.Y, .12 * (1 - s.m));
         satz.mesh.quaternion.copy(Q0).multiply(qX.setFromAxisAngle(AX.X, -.25 * (1 - s.m)));
       });
-      for (const pr of [name, satz]) rt(pr, halte);
+      rt(name, halteName); rt(satz, halte);
       spalten.push({ id: sp.id, name, satz, zeilen: zl });
       yield "spalte";
     }
