@@ -1468,7 +1468,7 @@ export function seite(renderer, SEQ, opt = {}) {
     const last = S.length - 1, sEnd = R.len;
     // Fahrt mit Aufbau (04.11.2026, Erik: kein Halt nach dem Tischaufbau): fahrten[j - 1].aufbau = [x0, x1] legt den Bauzustand von b(j - 1) nach b(j) in die Fahrt (Uhr x der Fahrt, wie `kamera`), das
     // Ereignis des Haltepunkts j baut dann nichts mehr (mit drittem Wert [x0, x1, bZiel]: die Fahrt baut nur bis bZiel, das Ereignis von bZiel bis b(j)); fahrten[j - 1].lauf = x läuft der Punkt erst ab Uhr x los (er wartet, bis der Tisch steht). x ist die Uhr, t = ru + (an − ru) · haltEase(x): die Umkehrung aus einer Tabelle.
-    const FAH = D.fahrten || [], WTJ = [];                                   // Umkehrtabelle der Fahrtkurve je Abschnitt (Durchgangsmarken: fahrtEase)
+    const FAH = D.fahrten || [], WTJ = [], AB = [];                         // Umkehrtabelle der Fahrtkurve je Abschnitt (Durchgangsmarken: fahrtEase); AB[j] = Wartestrecke des Punktes (vh) am Anfang der Fahrt von Halt j (haltSetup)
     const tabelle = j => WTJ[j] || (WTJ[j] = Float64Array.from({ length: 257 }, (_, i) => fahrtEase(D.stops, j, i / 256)));
     const xOfW = (w, j) => { if (w <= 0) return 0; if (w >= 1) return 1; const WT = tabelle(j); let a = 0, b = 256; while (b - a > 1) { const m = (a + b) >> 1; if (WT[m] <= w) a = m; else b = m; } return (a + (w - WT[a]) / Math.max(1e-12, WT[b] - WT[a])) / 256; };
     const sAt = t => {
@@ -1476,7 +1476,9 @@ export function seite(renderer, SEQ, opt = {}) {
       for (let j = 1; j <= last; j++) {
         if (t <= S[j].an) {
           const x = (t - S[j - 1].ru) / Math.max(1e-6, S[j].an - S[j - 1].ru), fa = FAH[j - 1], lauf = fa && typeof fa.lauf === "number" ? fa.lauf : 0;
-          const f = lauf > 0 ? haltEase(clamp((xOfW(clamp(x, 0, 1), j - 1) - lauf) / Math.max(1e-6, 1 - lauf), 0, 1)) : clamp(x, 0, 1);
+          // Abfahrt (Erik, 12.11.2026, Halt karte: „der punkt ist schon losgelaufen“): steht der Punkt am Halt außerhalb des Bildes (haltSetup, AB), wartet er die ersten AB[j - 1] vh der Fahrt, bis die Kamera ihn zeigt
+          const ab = lauf > 0 ? 0 : AB[j - 1] || 0;
+          const f = lauf > 0 ? haltEase(clamp((xOfW(clamp(x, 0, 1), j - 1) - lauf) / Math.max(1e-6, 1 - lauf), 0, 1)) : ab > 0 ? clamp((t - S[j - 1].ru - ab) / Math.max(1e-6, S[j].an - S[j - 1].ru - ab), 0, 1) : clamp(x, 0, 1);
           return S[j - 1].s + (S[j].s - S[j - 1].s) * f;
         }
         if (t <= S[j].ru) return S[j].s;
@@ -1518,7 +1520,7 @@ export function seite(renderer, SEQ, opt = {}) {
     const pulsS = mk.puls !== undefined ? mk.puls : 1e9, puls = t => smoother((sAt(t) - pulsS) / .25);
     const hz = { stops: S, evAt, T };
     const an = [{ kind: "text", ki: 1, stop: (I.def.stops || [])[1], s: 0, h0: S[last].ru, h1: S[last].ru, hold: 0, b: S[last].b }];
-    return { lenNeed: T, T, Tpre: 0, preAn: null, tDot0: tA0, tVis: tA0, tBase0: 0, sRef: 0, V0: DOT_V, an, zones: [], halt: true, hz, sAt, bAt, dotK, puls, evAt,
+    return { lenNeed: T, T, Tpre: 0, preAn: null, tDot0: tA0, tVis: tA0, tBase0: 0, sRef: 0, V0: DOT_V, an, zones: [], halt: true, hz, sAt, bAt, dotK, puls, evAt, abf: AB,
       tOfS: s => { for (let t = 0; t <= T; t += .5) if (sAt(t) >= s - 1e-6) return t; return T; }, bIn: S[0].bv !== undefined ? S[0].bv : S[0].b, bEnd: S[last].b };
   }
   // Zeitplan der Szene (vh ab Szenenanfang): Lage des Punktes (sAt), Bauzustand (bAt), Lesestellen und Ansichten mit Haltefenster (an)
@@ -2076,7 +2078,13 @@ export function seite(renderer, SEQ, opt = {}) {
   //     unabhängig von der Drehrichtung 0 ist, gibt es keinen Sprung, wenn der Punkt genau hinter der Kamera steht.
   //  2. Fein: Rahmen PUNKT (Rand 8 % der Breite, Kopfleiste 110 px, Fußzeile 120 px): außerhalb dreht der Blick weich (Totzone) so weit, dass der Punkt im Rahmen steht.
   //  w (0 … 1) nimmt die Wirkung zurück: in der Ruhe eines Haltepunkts mit Text (haltRuheW) gilt dessen Bildaufbau unverändert.
-  const PUNKT = { rand: .08, kopf: 110, fuss: 120, e0: 22 * PI / 180, e1: 75 * PI / 180, ruheRampe: 4, tot: .05 };
+  // Abfahrt (Erik, 12.11.2026, Halt karte der Eröffnung: „harter schneller schwenk der kamera vom screen weg … trotz viel zu harter cam der punkt schon losgelaufen“): Mit dem Ende der Ruhe wirkte die Regel binnen
+  // ruheRampe = 4 vh voll, der Punkt stand dort 2 Bildhöhen unter dem Bild (Halt karte, Monitor im Bild) und die Kamera riss den Blick um 17° nach unten (bis 6° je vh, Mausrad: Sekundenbruchteile).
+  // Jetzt gilt an Halten mit Text, an denen der Punkt außerhalb des Bildes steht (haltSetup, H.aus), eine lange Rampe: nach der Ruhe über abfRampe vh, vor der Ankunft über ankRampe vh (beim Eintreffen sprang die Regel binnen 4 vh zurück, am Halt
+  // karte 10° je vh); der Punkt wartet dort in der Fahrt die ersten abfWarte vh (AB), bis die Kamera ihn zeigt: die Kamera löst sich zuerst, der Punkt läuft dann los. Sonst bleibt es bei ruheRampe.
+  const PUNKT = { rand: .08, kopf: 110, fuss: 120, e0: 22 * PI / 180, e1: 75 * PI / 180, ruheRampe: 4, ankRampe: 30, abfRampe: 56, abfWarte: 30, tot: .05 };
+  // Rahmen des Punktes im Bild (NDC) wie in punktHalten
+  function punktRahmen() { const vh = Math.max(1, VH()); return { lx: 1 - 2 * PUNKT.rand - .02, y1: 1 - 2 * Math.min(.3, PUNKT.kopf / vh) - .02, y0: -(1 - 2 * Math.min(.3, PUNKT.fuss / vh)) + .02 }; }
   const _p0 = V(), _p1 = V(), _p2 = V(), _p3 = V(), _p4 = V();
   function punktHalten(cam, tgt, D, w) {
     if (w <= 1e-4) return;
@@ -2571,12 +2579,19 @@ export function seite(renderer, SEQ, opt = {}) {
     if (FREE) { cam.copy(FREE.cam); tgt.copy(FREE.tgt); } else punktKorrektur(st, v, cam, tgt);
     return FOVC();
   }
-  // Wirkung der Regel „Punkt im Bild“ bei Scrollweg v: 1 in jeder Fahrt, 0 in der Ruhe eines Haltepunkts mit Text (dort gilt sein Bildaufbau), dazwischen weich über PUNKT.ruheRampe vh
+  // Wirkung der Regel „Punkt im Bild“ bei Scrollweg v: 1 in jeder Fahrt, 0 in der Ruhe eines Haltepunkts mit Text (dort gilt sein Bildaufbau), dazwischen weich über PUNKT.ruheRampe vh (an Halten, an denen der Punkt außerhalb des Bildes steht: ankRampe und abfRampe, siehe PUNKT)
   function haltRuheW(st, v) {
     const H = haltSzene(st); if (!H) return 1;
-    const sv = v - H.v0; let dm = 1e9;
-    for (let j = 0; j < H.N; j++) { if (H.D.stops[j].durch) continue; const a = H.an[j], b = H.ru[j], dd = sv < a ? a - sv : sv > b ? sv - b : 0; if (dd < dm) dm = dd; }
-    return smoother(dm / PUNKT.ruheRampe);
+    const sv = v - H.v0; let um = 1e9;
+    for (let j = 0; j < H.N; j++) {
+      if (H.D.stops[j].durch) continue;
+      const a = H.an[j], b = H.ru[j], au = H.aus && H.aus[j];
+      // Steht der Punkt am Halt außerhalb des Bildes (au), sind die Rampen lang (vor der Ankunft ankRampe, nach der Ruhe abfRampe, höchstens die halbe Fahrt), sonst ruheRampe
+      const rA = au ? PUNKT.ankRampe : PUNKT.ruheRampe, rB = au && H.an[j + 1] !== undefined ? clamp(.5 * (H.an[j + 1] - b), PUNKT.ruheRampe, PUNKT.abfRampe) : au ? PUNKT.abfRampe : PUNKT.ruheRampe;
+      const u = sv < a ? (a - sv) / rA : sv > b ? (sv - b) / rB : 0;
+      if (u < um) um = u;
+    }
+    return smoother(um);
   }
   const _pd = V();
   const KORR_AUS = fq.get("punkt") === "aus";                              // Prüfhilfe: #punkt=aus schaltet die Regel „Punkt im Bild“ ab (Vergleich vorher/nachher)
@@ -2630,7 +2645,25 @@ export function seite(renderer, SEQ, opt = {}) {
     const C = [D.stops[0].ereignis > 0 ? D.stops[0].ereignis : 0]; for (let j = 0; j < N - 1; j++) C.push(C[j] + D.fahrten[j].sek + D.stops[j + 1].ereignis);
     // Szenenlänge: das Rezept kennt sie nicht, sie steht in stationen.js (cfg.len); der letzte Haltepunkt muss darin liegen (werkzeug/haltepunkte-bauen.mjs und haltepunkte-pruefen.mjs melden es ebenfalls)
     if (N && ru[N - 1] > tl.T + 1e-6) console.error("Haltepunkte " + I.name + ": letzter Haltepunkt (t " + ru[N - 1] + ") liegt hinter der Szenenlänge " + tl.T + " (stationen.js, len)");
-    return I.mh = { I, key, D, N, an, ru, C, v0: I.body.v0, cache: [] };
+    const H = I.mh = { I, key, D, N, an, ru, C, v0: I.body.v0, cache: [] };
+    abfahrtSetup(H);
+    return H;
+  }
+  // Halte mit Text, an denen der Punkt außerhalb des Bildes steht (Halt karte: der Punkt am Monitorfuß, Kamera auf der Anzeige): H.aus[j] (lange Rampen der Regel „Punkt im Bild“, haltRuheW) und, wo die
+  // Fahrt danach nicht schon ein eigenes `lauf` hat, die Wartestrecke des Punktes am Anfang dieser Fahrt (AB, sAt: PUNKT.abfWarte vh, höchstens ein Drittel der Fahrt), solange dreht die Kamera ihn ins Bild.
+  function abfahrtSetup(H) {
+    const AB = H.I.tl && H.I.tl.abf; if (!AB) return;
+    AB.length = 0; H.aus = [];
+    if (narrow) return;                                                   // Hochformat bleibt, wie es ist (Auftrag: nicht gestalten)
+    const R = punktRahmen(), D = V();
+    for (let j = 0; j < H.N; j++) {
+      if (istDurch(H, j)) continue;
+      const d = dotAt(H.v0 + H.ru[j], D); if (!d || !d.vis) continue;
+      const q = haltPose(H, j), n = punktNdc(q.c, q.t, D);
+      if (!(n.z < .3 || Math.abs(n.x) > R.lx || n.y < R.y0 || n.y > R.y1)) continue;
+      H.aus[j] = true;
+      const fa = H.D.fahrten[j]; if (j < H.N - 1 && fa && !(fa.lauf > 0)) AB[j] = Math.min(PUNKT.abfWarte, (H.an[j + 1] - H.ru[j]) / 3);
+    }
   }
   // Szene mit Haltepunkten, in deren Körper der Zustand st liegt (sonst null)
   function haltSzene(st) { const I = INST[st.i]; return I && st.kind === "b" && I.cfg.halt ? haltSetup(I) : null; }
@@ -4127,6 +4160,20 @@ export function seite(renderer, SEQ, opt = {}) {
     const ende = performance.now() + rest;
     bgRun({ timeRemaining: () => ende - performance.now(), didTimeout: false }, true);
   }
+  // Welche Szenen der Besucher jetzt braucht (BG.need: bis dahin dringend bauen). Die Szene des Ziels und der Fahrt; im Direktmodus liegt das Ziel an der Aufbaugrenze (pGrenze) und zeigt nie in die
+  // fehlende Szene, deshalb zählt dort auch der Stand der Fahrt. Neu (Erik, 12.11.2026, Direktmodus: „bleibt nach dem Verlassen der Eröffnung immer noch an einem Haltepunkt stehen“, leeres Papier am Ende
+  // des Körpers der Eröffnung bei v 700): Wer den letzten Halt mit Text einer Szene erreicht hat, braucht die nächste Szene schon (sie baut während er liest, nicht erst im Leerlauf und nicht erst an der
+  // Grenze), und wer an der Aufbaugrenze steht, braucht die erste fehlende.
+  function bauBedarf(st) {
+    let need = Math.max(st.i, stateAt(target).i);
+    const k = INST.findIndex(X => !X.built);
+    if (k >= 0 && (pGrenze() - p) * TOTAL < 3) need = Math.max(need, k);
+    else if (st.kind === "b") {
+      const H = haltSetup(INST[st.i]);
+      if (H) { let L = -1; for (let j = 0; j < H.N; j++) if (!istDurch(H, j)) L = j; if (L >= 0 && p * TOTAL - H.v0 >= H.an[L] - 1e-6) need = Math.max(need, st.i + 1); }
+    }
+    return Math.min(need, INST.length - 1);
+  }
   function bgKick() {
     if (BG.on || !BG.ab || document.hidden) return;
     BG.on = true;
@@ -4212,7 +4259,8 @@ export function seite(renderer, SEQ, opt = {}) {
             // der Marke: Anfahren aus fast Stillstand, am Ausgang Auslauf gegen 0 und, weil p dem Ende der Strecke nur noch als Bruchteil des Rests näherkam, rund 1 s Stillstand) und vor dem ersten Halt kroch p mit 13 v/s.
             // Das Ereignis am Halt (Text, Aufbau) bleibt im Takt. Seite der Bewegung: bei c0 genau auf einer Nahtstelle zählt die Seite, in die sie läuft.
             const dirC = Math.sign(c1 - c0), sg = dirC ? haltAt(H, c0 + dirC * 1e-6) : null;
-            if (!(sg && sg.fahrt && fahrtDurch(H.D.stops, sg.j))) {
+            // Dasselbe gilt für das Ereignis einer Durchgangsmarke (Halt rechner der Eröffnung: Statuspunkt blinkt, ohne Text): kein Takt-Deckel, kein Warten (Erik, 12.11.2026: Halte nur dort, wo Text steht)
+            if (!(sg && ((sg.fahrt && fahrtDurch(H.D.stops, sg.j)) || (!sg.fahrt && istDurch(H, sg.j + 1))))) {
               const cN = c0 + dirC * Math.min(Math.abs(c1 - c0) * nach, W.takt * weit * dtRoh);
               const sT = Math.abs(haltAt(H, cN).t - t0) / TOTAL;
               if (sT > 1e-9) schritt = Math.min(schritt, sT);          // sT = 0: Ende der Haltepunkt-Strecke oder Uhr ohne Scrollweg, dort gilt nur der Deckel in Bildschirmhöhen
@@ -4235,7 +4283,7 @@ export function seite(renderer, SEQ, opt = {}) {
     }
     { const pg = pGrenze(); if (p > pg) { p = pg; pVel = 0; } }                // Modul der nächsten Szene noch nicht da: Kamera hält an der Grenze
     const st = stateAt(p);
-    { const need = Math.max(st.i, stateAt(target).i); if (need !== BG.need || st.i !== BG.cur || st.kind !== BG.kind || (BG.q <= .3) !== (st.q <= .3)) { BG.need = need; BG.cur = st.i; BG.kind = st.kind; BG.q = st.q; if (BG.ab) bgKick(); } else BG.q = st.q; }
+    { const need = bauBedarf(st); if (need !== BG.need || st.i !== BG.cur || st.kind !== BG.kind || (BG.q <= .3) !== (st.q <= .3)) { BG.need = need; BG.cur = st.i; BG.kind = st.kind; BG.q = st.q; if (BG.ab) bgKick(); } else BG.q = st.q; }
     magnetCamera(magA, st, dtRoh);
     hint && hint.classList.toggle("off", p > .004);
     document.body.classList.toggle("scrolled", (scrollY > innerHeight * .6 || p > INST[0].body.p1 * .1) && ausklang(st) < .5);
