@@ -72,11 +72,11 @@ const EM_GROSS = 16.4;              // Breite der großen Zeile in em (Inter 900
 
 // ---------- Kamera je Halt ----------
 // Breitbild: die Stellungen der alten Szene (Abstand und Höhe), aber frontal (az 0; die alte Szene schaute ±16° schräg auf die Falzseiten) und mit dem Blickpunkt so, dass links und rechts
-// Platz für die Schrift ist: geraete zeigt Bildschirm, Brett und die drei Geräte (Satz davor auf dem Boden), erp alle drei Geräte ganz, die Warenwirtschaft mit Zwischenstück rechts der Mitte (Satz davor auf dem Boden; näher
+// Platz für die Schrift ist: geraete zeigt Bildschirm, Brett und die drei Geräte (Satz davor auf dem Boden), erp alle drei Geräte ganz (Korrekturrunde: el 22 statt 26, Blickpunkt höher; Satz oben im Bild über den Geräten; die Bogenkante läuft dann unter den Schildern statt durch sie; näher
 // geht es nicht: die Geräte stehen so dicht, dass der Bildrand sonst „Bewerbungen“ samt Schild schneidet; der Bildschirm der Website bleibt links außerhalb), wbg Portal und Drehteller (Spalte rechts des Bildschirms; die Warenwirtschaft bleibt links außerhalb), login Portal, Drehteller und Tafel mit der großen Zeile davor.
 // Hochkant: die Stellungen der alten Szene, frontal.
 export const KAM = {
-  d: { geraete: { ziel: [1.05, .9, 2.0], L: 17.5, el: 26 }, erp: { ziel: [6.65, .9, 2.0], L: 16.5, el: 26 }, wbg: { ziel: [15.65, 1.7, -.5], L: 13.6, el: 29 }, login: { ziel: [17.75, .6, .6], L: 18.0, el: 25 } },
+  d: { geraete: { ziel: [1.05, .9, 2.0], L: 17.5, el: 26 }, erp: { ziel: [6.65, 1.6, 2.0], L: 16.5, el: 22 }, wbg: { ziel: [15.65, 1.7, -.5], L: 13.6, el: 29 }, login: { ziel: [17.75, .6, .6], L: 18.0, el: 25 } },
   n: { geraete: { ziel: [4.1, 1.5, 5.9], L: 19.4, el: 34 }, erp: { ziel: [8.5, 1.6, 5.9], L: 14.5, el: 36 }, wbg: { ziel: [12.5, 1.6, 5.8], L: 14.6, el: 36 }, login: { ziel: [16.9, 1.6, 5.9], L: 14.8, el: 34 } }
 };
 export function kamera(f, k) {
@@ -106,16 +106,16 @@ export const SCHILD = { d: { e: .19, el: 26, y: 2.55, dz: -.75, dx: .05, wt: 600
 const TAFEL = {
   d: {
     // Satz vor dem Brett auf dem Boden (Tafel durch den Bodenpunkt z 4.9), linke Kante im Bild bündig mit der linken Vorderkante des ersten Geräts
-    geraete(G, T0) { const T = T0([G.DEVX[0], 0, 4.9]), x = T.bild([G.DEVX[0], 0, 0])[0]; return { T, satz: { x, y: 672, breite: 540, px: 17 } }; },
-    // Satz vor dem Brett auf dem Boden wie am Halt geraete, linke Kante im Bild bündig mit der linken Vorderkante der Warenwirtschaft
-    erp(G, T0) { const T = T0([G.DEVX[G.IE], 0, 4.9]), x = T.bild([G.DEVX[G.IE], 0, 0])[0]; return { T, satz: { x, y: 678, breite: 540, px: 17 } }; },
-    // Spalte rechts neben dem Schirm des Portals auf dessen Ebene (z ZR): Kopf bündig mit der Oberkante der Anzeige, Satz darunter
+    geraete(G, T0) { const T = T0([G.DEVX[0], 0, 4.9]), x = T.bild([G.DEVX[0], 0, 0])[0]; return { T, satz: { x, y: 684, breite: 540, px: 17 } }; },
+    // Satz oben im Bild über den Geräten (Korrekturrunde 12.11.2026: unter dem Brett war er klein und das obere Drittel leer), linke Kante bündig mit dem Schild des ersten Geräts, 24 px, zwei Zeilen (Breite 940; bei 800 stand „dazu.“ allein in der dritten); Tafel durch den Blickpunkt
+    erp(G, T0) { const T = T0(KAM.d.erp.ziel), x = T.bild([G.DEVX[0] + SCHILD.d.dx, SCHILD.d.y, SCHILD.d.dz])[0]; return { T, satz: { x, top: 160, breite: 940, px: 24 } }; },
+    // Spalte rechts neben dem Schirm des Portals auf dessen Ebene (z ZR): Kopf 30 px über der Oberkante der Anzeige (Korrekturrunde: die Kante des Bogens lief sonst knapp unter der letzten Satzzeile durch), Satz darunter
     wbg(G, T0) { const xl = G.M2X + G.M2W / 2 + .45, T = T0([xl, 2, G.ZR]), p = T.bild([xl, G.M2TOP - .1, G.ZR]), x1 = T.bild([19.6, 0, G.ZR])[0];
-      const yK = p[1] + .74 * 15.5; return { T, kopf: { x: p[0], y: yK, breite: x1 - p[0], px: 15.5 }, satz: { x: p[0], top: yK + 24, breite: x1 - p[0], px: 17 } }; },
+      const yK = p[1] + .74 * 15.5 - 30; return { T, kopf: { x: p[0], y: yK, breite: x1 - p[0], px: 15.5 }, satz: { x: p[0], top: yK + 24, breite: x1 - p[0], px: 17 } }; },
     // Große Zeile stehend auf dem Boden vor dem Brett (z 4.4, im Bild frei unter der Vorderkante des Bretts) von der linken Kante des Portals bis zur rechten Brettkante; dünner Satz und Beleg
-    // rechts neben der Tafel auf deren Ebene, Oberkante eine Zeile unter der Oberkante der Tafel (Höhe ihrer Titelzeile)
+    // rechts neben der Tafel auf deren Ebene, Satz mit der Oberkante der Tafel bündig und ganz über der Kante des Bogens (dy 78: der Beleg steht wie zuvor unter ihr), große Zeile z 4,65 statt 4,4 (frei unter der Kante des Bogens der Brettkante)
     login(G, T0) { const xl = G.LGX + G.LBW / 2 + .5, T = T0([xl, 1.5, G.ZL]), p = T.bild([xl, G.BH + G.LBH, G.ZL]), x1 = T.bild([23.6, 0, G.ZL])[0];
-      return { T, satz: { x: p[0], top: p[1] + 26, breite: x1 - p[0], px: 17 }, beleg: { x: p[0], dy: 40, breite: x1 - p[0], px: 15.5 }, gross: { xw0: 11.6, xw1: 19.4, z: 4.4 } }; }
+      return { T, satz: { x: p[0], top: p[1] - 18, breite: x1 - p[0], px: 17 }, beleg: { x: p[0], dy: 78, breite: x1 - p[0], px: 15.5 }, gross: { xw0: 11.6, xw1: 19.4, z: 4.65 } }; }
   },
   n: {
     geraete(G, T0) { const T = T0([G.DEVX[0], 0, 5.9]); return { T, satz: { x: 24, y: 330, breite: 342, px: 15.5 } }; },

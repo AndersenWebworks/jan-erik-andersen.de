@@ -8,7 +8,7 @@
 //            NEU kein Leporello; der Satz steht auf dem Boden vor dem Brett (Fläche senkrecht zur Blickachse, linke Kante bündig mit dem ersten Gerät), Kabel wie bisher.
 //            Die Namen der Geräte stehen als freie Schilder über den Geräten (bisher Druck auf der Front; sie erscheinen mit der Front und bleiben).
 //   erp      ALT Seite 2 klappt auf; Stecker stößt an, zieht sich zurück, das rote Zwischenstück klappt aus dem Brett auf, Stecker steckt.
-//            NEU Satz auf dem Boden vor dem Brett, linke Kante bündig mit der Warenwirtschaft; das Bild zeigt alle drei Geräte ganz (näher schnitte der Bildrand „Bewerbungen“), Ereignis unverändert.
+//            NEU Satz groß (24 px) oben im Bild über den Geräten, linke Kante bündig mit dem Schild des ersten Geräts; das Bild zeigt alle drei Geräte ganz (näher schnitte der Bildrand „Bewerbungen“), Ereignis unverändert.
 //   wbg      ALT Seite 3 steht auf; Hals und Schirm des Portals stehen auf, Drehteller hebt sich, Produkt faltet sich auf und dreht sich.
 //            NEU Kopf (klein, grau) und Satz als Spalte rechts neben dem Portal-Schirm auf dessen Ebene, Kopf bündig mit der Oberkante der Anzeige; Ereignis unverändert.
 //   login    ALT Seite 4 steht auf; Login-Tafel steht auf (b .70), Bügel rastet ein, zwei Kabel zu Salesforce und Concludis, Haken im Portal.
