@@ -30,7 +30,8 @@ export const ROT = "#d40235";                                        // Rot der 
 // fetten Zeile (in Schrifthöhen der fetten Zeile), luft Abstand „geht“ → Punkt, gap Abstand Tafel → Kontaktwege, eWert Schrifthöhe der Werte (Einheiten), artF Art zu Wert, zeile Abstand der
 // Wert-Grundlinien, artLh Grundlinie der Art über der des Werts (in eWert), satzWt Gewicht von Satz und Ort, linie Höhe der Unterstreichung (Einheiten), linieAb Abstand unter der Grundlinie (in eWert)
 export const STELL = {
-  d: { el: 4, yRef: 2.45, rand: 1.2, lh: 1.12, luft: .07, gap: .35, eWert: .40, artF: 1.15, zeile: .8, artLh: 1.0, satzWt: 300, linie: .024, linieAb: .16 },
+  // zeile 1,0 = halbe Kartenhöhe: die Wert-Grundlinien liegen auf Kartenoberkante, Kartenmitte (Punkt) und Kartenunterkante; Art so groß wie der Wert (dünn über fett), 18 px Luft zur Unterstreichung darüber
+  d: { el: 4, yRef: 2.45, rand: 1.2, lh: 1.12, luft: .07, gap: .35, eWert: .40, artF: 1.0, zeile: 1.0, artLh: 1.05, satzWt: 300, linie: .024, linieAb: .16 },
   n: { el: 4, yRef: 2.45, rand: 1.0, lh: 1.1, luft: .07, gap: .35, eWert: .30, artF: 1.15, zeile: .7, artLh: 1.0, satzWt: 300, linie: .02, linieAb: .16, oben: .5, satzLh: 1.35 }
 };
 // Radien des Wegs (alte Szene): Boden RB, Kehle Boden → Tafel RH, auf der Tafel RT, Stecker in der Karte RK
