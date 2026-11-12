@@ -180,6 +180,8 @@ export default function* (K) {
   const houseFace = (x, W, H) => {
     const s = W / HWL, Y = v => H - v * s, line = Math.max(1.5, .012 * s);
     x.fillStyle = ink(.1); x.fillRect(0, 0, W, .1 * s);
+    // Gesims unter dem Dachrand (gemalt, kein eigenes Teil)
+    x.fillStyle = ink(.05); x.fillRect(0, .1 * s, W, .16 * s); x.fillStyle = ink(.3); x.fillRect(0, .26 * s, W, line);
     x.fillStyle = ink(.06); x.fillRect(0, Y(TH), W, TH * s);
     const glass = (u0, u1, v0, v1) => {
       const X = u0 * s, w = (u1 - u0) * s, Yt = Y(v1), h = (v1 - v0) * s;
@@ -196,9 +198,18 @@ export default function* (K) {
       x.fillStyle = ink(.5); x.fillRect((a + dw / 2 - .08) * s, Y(TH + 1.05), .03 * s, .24 * s); x.fillRect((a + dw / 2 + .05) * s, Y(TH + 1.05), .03 * s, .24 * s);
     }
     const wd = Math.min(.9, (TX0 - HX0 - .5) / 2 - .1);
-    if (wd > .3) for (let i = 0; i < 2; i++) { const a = .3 + i * (wd + .2); if (a + wd < TX0 - HX0 - .1) glass(a, a + wd, 1.5, 2.65); }
-    // Wandlampe rechts neben der letzten Tür (Erik, 11.11.2026: Deko raus, bei K.schlicht nicht gemalt; im Druck nur ein aufgemalter Gegenstand, nichts hängt daran)
-    if (!K.schlicht) {
+    if (wd > .3) for (let i = 0; i < 2; i++) {
+      const a = .3 + i * (wd + .2); if (a + wd < TX0 - HX0 - .1) {
+        glass(a, a + wd, 1.5, 2.65);
+        // Fensterbank (vorspringende Platte mit Schattenkante) und Sturz
+        x.fillStyle = ink(.1); x.fillRect((a - .05) * s, Y(1.5) + .07 * s, (wd + .1) * s, .05 * s);
+        x.fillStyle = "#f3f5f8"; x.fillRect((a - .08) * s, Y(1.5), (wd + .16) * s, .07 * s);
+        x.strokeStyle = ink(.5); x.lineWidth = line; x.strokeRect((a - .08) * s, Y(1.5), (wd + .16) * s, .07 * s);
+        x.fillStyle = ink(.08); x.fillRect((a - .05) * s, Y(2.65) - .06 * s, (wd + .1) * s, .06 * s);
+      }
+    }
+    // Wandlampe rechts neben der letzten Tür (Erik, 12.11.2026: Haus wieder mit Deko; im Druck nur ein aufgemalter Gegenstand, nichts hängt daran)
+    {
       const lx = (HWL - .3) * s, ly = Y(1.7);
       for (let k = 5; k >= 1; k--) { x.fillStyle = `rgba(255,226,150,${.07 * (6 - k) / 2})`; x.beginPath(); x.arc(lx, ly + .12 * s, k * .11 * s, 0, 2 * PI); x.fill(); }
       x.fillStyle = ink(.5); x.fillRect(lx - .035 * s, ly - .2 * s, .07 * s, .4 * s);
@@ -244,16 +255,19 @@ export default function* (K) {
   F.poly(top, [[LK[0], LK[2]], [LK[1], LK[2]], [LK[1], LK[3]], [LK[0], LK[3]]], c3("#cbcdd3"), .5, .0012, undefined, { nocut: true });
   yield "terrasse";
 
-  // ---------- Deko auf der Terrasse: Pflanzkübel, Tisch und zwei Stühle (gerwing.js; entfallen bei K.schlicht) ----------
-  const DT = .9;
-  for (const [i, cx] of [[0, 14.75], [1, 19.1]]) dtPflanze(K, { top, cx, cz: TZB + .75, t: [DT + i * .004, .018], tl: [DT + .014 + i * .004, .04], tag: "kuebel" + i, tagL: "kuebelgruen" + i });
-  if (!K.schlicht) F.part("moebel", DT, .05);
+  // ---------- Deko auf der Terrasse: zwei Pflanzkübel, Tisch und zwei Stühle (gerwing.js Stand 22.10.2026; Erik, 12.11.2026: „das haus hatten wir in ner alten version schonmal schicker und mit deko auf terasse“) ----------
+  // Die Welt „schlicht“ (K.schlicht, Erik 11.11.2026) nahm die Deko der Szenen weg; für diese Terrasse gilt es nicht mehr: sie zeigt, was aus den gelieferten Steinen beim Kunden wird (gedeckter Platz,
+  // Pflanzen am Haus). Sie steht dort, wo der Lieferschein sie am Halt nicht verdeckt (sichtbar ab x 16,5; in gerwing.js stand sie links bei x 14,5 bis 16,4, hinter dem Schein). Treppe frei.
+  // Nichts Rotes, die Farben sind die der Szene (Möbel hell, Kübel grau, Blätter blass grün aus dtPflanze). Aufbau wie dort: die Teile liegen unter der Platte (BUR) und kommen in der Fahrt durch sie nach oben.
+  const DT = .9, KD = Object.create(K, { schlicht: { value: false } });
+  for (const [i, cx, cz] of [[0, 16.9, TZB + .5], [1, 19.1, TZB + .5]]) dtPflanze(KD, { top, cx, cz, t: [DT + i * .004, .018], tl: [DT + .014 + i * .004, .04], tag: "kuebel" + i, tagL: "kuebelgruen" + i });
+  F.part("moebel", DT, .05);
   const WOOD = c3("#d3d6db"), WOOD2 = c3("#e0e2e8"), CHR = c3("#cacdd2");
-  if (!K.schlicht) {
-    const tz = TZB + 1.8;
-    const ped = blk(top, 15.25, 15.55, tz + .15, tz - .15, [.56], DT + .006, .014, WOOD, WOOD2);
-    blk(ped, 14.95, 15.85, tz + .32, tz - .32, [.05], DT + .02, .014, WOOD2, WOOD2, ped.lvTop + 1);
-    for (const [xa, xb, back] of [[14.45, 14.87, "l"], [16.0, 16.42, "r"]]) {
+  {
+    const tz = TZB + 2.0, tc = 17.95;
+    const ped = blk(top, tc - .15, tc + .15, tz + .15, tz - .15, [.56], DT + .006, .014, WOOD, WOOD2);
+    blk(ped, tc - .38, tc + .38, tz + .3, tz - .3, [.05], DT + .02, .014, WOOD2, WOOD2, ped.lvTop + 1);
+    for (const [xa, xb, back] of [[tc - 1.1, tc - .68, "l"], [tc + .68, tc + 1.1, "r"]]) {
       const seat = blk(top, xa, xb, tz + .21, tz - .21, [.34], DT + .01, .014, CHR, WOOD2);
       const bx = back === "l" ? [xa, xa + .07] : [xb - .07, xb];
       blk(seat, bx[0], bx[1], tz + .21, tz - .21, [.3], DT + .024, .014, CHR, CHR, seat.lvTop + 1);
