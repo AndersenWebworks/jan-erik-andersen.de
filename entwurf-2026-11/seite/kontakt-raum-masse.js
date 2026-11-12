@@ -45,7 +45,7 @@ export const RADIEN = { RB: .35, RH: .15, RT: .1, RK: .05 };
 // danach steht alles. Die Schrift hängt nicht an b, sondern an der Uhr der Halte (K.szT, ZEIT unten: Fahrt- und Ereignisanteile).
 export const B_MODELL = { spur: .005, geruest: [.01, .06], tafel: [.05, .08], zu: [.13, .08], auf: [.27, .12] };
 export const BAU = { eingang: .24, kontakt: .5, links: .6, kreis: .6 };
-export const EREIGNIS_SEK = { kontakt: 1.5, links: 1.5, kreis: 1.5 };     // Ereignisse: Karte klappt auf und der Satz erscheint; die Werte werden Zeile für Zeile zu Links, der Ort erscheint; Schluss
+export const EREIGNIS_SEK = { kontakt: 2.0, links: 3.0, kreis: 1.5 };   // Pacing 13.11.2026 (Regel: werkzeug/README.md): kontakt 2,0 statt 1,5 s (Karte klappt in 0,9 s statt 0,6 s auf), links 3,0 statt 1,5 s (jede Unterstreichung wächst 0,8 s statt 0,5 s, Versatz 0,6 s statt 0,25 s)     // Ereignisse: Karte klappt auf und der Satz erscheint; die Werte werden Zeile für Zeile zu Links, der Ort erscheint; Schluss
 export const FAHRT_SEK = { d: [2.6, 2.0], n: [2.6, 2.0] };                 // Fahrten eingang → kontakt (Weg am Boden, länger als in der alten Szene), kontakt → links (durch die Karte und über den Rand)
 export const T = { eingang: 0, kontakt: 120, links: 200 };                 // Scrollweg der Halte (vh) wie die alte Szene; kreis liegt am Ende (LEN)
 // Szenenlänge (vh; stationen.js übernimmt INSEL.len): Breitbild 510 wegen des Rückflugs (9,6 s + 1,5 s), hochkant 360 (unverändert, Commit 6569aab)
@@ -57,8 +57,8 @@ export const ZEIT = {
   weg: { fahrt: [0, .35] },                       // Anrede, Kopf und Satz vergehen am Anfang der Fahrt zum Halt links
   art: { fahrt: [.3, .55], stufe: .12 },           // die drei Arten erscheinen nacheinander auf der Fahrt zum Halt links
   wert: { fahrt: [.45, .7], stufe: .12 },          // die drei Werte folgen
-  link: { ev: [.08, .4], stufe: .17 },             // Ereignis links: die Unterstreichung wächst Zeile für Zeile (alte Szene: teil(g, .08 + .17 i, .4 + .17 i))
-  ort: { ev: [.7, 1] },                            // der Ort erscheint am Ende des Ereignisses
+  link: { ev: [.06, .34], stufe: .22 },            // Ereignis links (3,0 s): die Unterstreichung wächst Zeile für Zeile, je 0,84 s, Versatz 0,66 s (alte Szene: teil(g, .08 + .17 i, .4 + .17 i) in 1,5 s)
+  ort: { ev: [.8, 1] },                            // der Ort erscheint am Ende des Ereignisses
   aus: { fahrt: [0, .1] }                          // alles vergeht am Anfang der Rückfahrt (Halt kreis)
 };
 

@@ -40,12 +40,13 @@ export const FAHRT_SEK = { d: [4.2, 3.2, 2.4, 2.0, 3.6], n: [3.2, 2.6, 2.6, 2.4,
 // uhr: zwei dünne Zeilen bei der Ankunft, die fette mit dem Rasen der Zeiger (B.uhrSatz), der Schlusssatz, wenn die Zeiger stehen; kalender: erste Zeile bei der Ankunft, die fette mit dem
 // Blättern, die dritte danach (B.kalSatz); beleg: Kopf bei der Ankunft, je Foto seine Beschriftung, „und viele mehr“ als vierter Takt, dann der Satz (B.belegSatz).
 // Nach ihrem Halt blendet jede Schrift in der Fahrt zum nächsten aus (AUS: Anteil der Fahrt), damit nichts in das Bild des Nachbarn schneidet.
-const KARTE = +(SEK.karte * RATE).toFixed(4);
+// Pacing (13.11.2026): die Fotos der Belege erscheinen im Abstand von 0,42 s (alte Szene und betreuung-zeit.js: 0,28 s, dort mit dem Satz nach 4 · 0,28 + .25 s); der Satz folgt 0,25 s nach dem vierten Takt
+const KARTE = +(.42 * RATE).toFixed(4);
 export const ZEIT = {
   titel: { kopf: { t0: B.lettern, d: B.lettern1 - B.lettern - .012, stufe: .012 }, satz: { t0: B.satz, dt: (B.titelN - B.satz) / 4 } },
   uhr: { u1: [B.update + .006, .02], u2: [B.update + .018, .02], u3: [B.uhrSatz, .03], u4: [B.rasen1 - .012, .025] },
   kalender: { k1: [B.uhr + .004, .02], k2: [B.blatt0 + .03, .03], k3: [B.kalSatz, .025] },
-  beleg: { kopf: [B.kalender + .004, .02], karten0: B.karten0, karte: KARTE, label: [.004, .02], mehr: [B.karten0 + 3 * KARTE, .02], satz: [B.belegSatz, .03] },
+  beleg: { kopf: [B.kalender + .004, .02], karten0: B.karten0, karte: KARTE, label: [.004, .02], mehr: [B.karten0 + 3 * KARTE, .02], satz: [+(B.karten0 + 4 * KARTE + .25 * RATE).toFixed(4), .03] },
   AUS: [.05, .3]
 };
 

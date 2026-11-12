@@ -47,9 +47,10 @@ function fmt(f) {
       { name: "ausgang", t: 580, punkt: "ende", b: BAU.ausgang, ereignis: 0, E: { schiene: {} }, motiv: null }
     ],
     fahrten: [
+      // Pacing (13.11.2026): Aufbau bis .9 der Fahrt statt .6 (Breitbild, wie hochkant): Gerüst, Gerät und Foto der drei Geräte (je .05 in b) dauern damit 0,6 s statt 0,4 s, ihr Versatz 0,36 s statt 0,24 s.
       // Eintritt: vom Fluss auf den Halt wand zu; „Neue Website“ steht dabei auf. Breitbild (Erik, 11.11.2026, Test): die Kamera kommt über die linke Seite (Zwischenstellung VIA_D: man sieht die Zeilen
       // weit hintereinander im Raum stehen) und schwenkt dann nach vorn in die Plakatstellung, in der sich alles zum Plakat fügt. Hochkant bleibt der Bogen.
-      f === "d" ? { sek: FAHRT_SEK[0], blick: .3, via: VIA_D, aufbau: [.04, .6, FAHRT_BAU.wand] } : { sek: FAHRT_SEK[0], blick: .3, bogen: .6, aufbau: [.04, .9, FAHRT_BAU.wand] },
+      f === "d" ? { sek: FAHRT_SEK[0], blick: .3, via: VIA_D, aufbau: [.04, .9, FAHRT_BAU.wand] } : { sek: FAHRT_SEK[0], blick: .3, bogen: .6, aufbau: [.04, .9, FAHRT_BAU.wand] },
       { sek: FAHRT_SEK[1], blick: .2, aufbau: [.05, .9, BAU.wand + FAHRT_BAU.geraet] },                   // am Weg entlang zum Monitor; Gerüst, Monitor, Foto, Projektname bauen sich
       { sek: FAHRT_SEK[2], blick: .2, aufbau: [.05, .9, BAU.onkologie + FAHRT_BAU.geraet] },              // zum Laptop
       { sek: FAHRT_SEK[3], blick: .2, aufbau: [.05, .9, BAU.soundhealing + FAHRT_BAU.geraet] },           // zum Handy

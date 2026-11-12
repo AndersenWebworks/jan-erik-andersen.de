@@ -73,7 +73,8 @@ export const ZEIT = {
   werk: { angabe: { ab: FD * .75, fade: .014 }, titel: { ab: FD * .75, fade: .014 }, text: { ab: FD + .012, fade: .016 } },
   aufbauBis: .34, aus: .35, ausB: .02
 };
-export const EREIGNIS_SEK = { staffelei: 2.4, werk: 1.4 };
+// Pacing (13.11.2026): werk 2,2 statt 1,4 s: das Wegklappen der Tafel (FD .05 in b) dauert damit rund 1,0 s statt 0,6 s, Angabe, Titel und Satz kommen im selben Verhältnis später (Regel: werkzeug/README.md „Pacing der Ereignisse“)
+export const EREIGNIS_SEK = { staffelei: 2.4, werk: 2.2 };
 // Fahrten (s): die erste ist länger als in gestaltung.mjs (3 s), weil der Weg vom Eingang der großen Insel (INSEL) bis vor die Staffelei im Breitbild rund 31 statt 14 Einheiten lang ist
 export const FAHRT_SEK = { d: [4.2, 1.5, 1.5, 1.5, 4.2], n: [3.2, 1.5, 1.5, 1.5, 4.2] };
 

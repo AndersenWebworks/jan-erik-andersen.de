@@ -308,7 +308,7 @@ export default function* (K, o = {}) {
     const seg = s => [rp([X0 + X(s[0]), ZR + Y(s[1])]), rp([X0 + X(s[2]), ZR + Y(s[3])])];
     const skFade = b => 1 - sm((b - T(FL.deck + FD * .3)) / .02);
     F.sketch(C, raw.map(seg), T(.36), D(.028), { a: .62, dy: .0009, fade: skFade });
-    F.sketch(C, hatch.map(seg), T(.383), D(.01), { a: .32, dy: .0009, fade: skFade });
+    F.sketch(C, hatch.map(seg), T(.381), D(.019), { a: .32, dy: .0009, fade: skFade });       // Schraffur 0,8 s (Pacing 13.11.2026; vorher .383, .01 = 0,4 s)
     yield "skizze";
   }
 

@@ -168,15 +168,15 @@ export default function* (K) {
   }, SW, SL, SCR_ON, kb(.04));
   K.onPanel(scr, rahmen, U(0), SL / 2, -1);
   if (Math.abs((SW - DX) / 2 - RAND) > 1e-9 || Math.abs(SL - CH - DY - RAND) > 1e-9) warn(`Bildschirm: Rand links/rechts ${(SW - DX) / 2}, oben ${SL - CH - DY}, gerechnet ${RAND}`);
-  // Zustand des Bildschirms aus b: Schild springt auf (B.schild … schild1), Balken (schild1 … balken1), Fehlerbild kippt in .3 s ein (balken1 …), bleibt bis fehler1,
+  // Zustand des Bildschirms aus b: Schild springt auf (B.schild … schild1), Balken (schild1 … balken1), Fehlerbild kippt in .6 s ein (balken1 …), bleibt bis fehler1,
   // Wiederherstellung (fehler1 … heil): Fehlerbild weicht, Schild wird dunkel mit Haken
   const q3 = v => Math.round(v * 400) / 400;
   const listeZ = () => {
     const b = curB;
     return {
-      p: q3(sm((b - B.schild) / (B.schild1 - B.schild))),
+      p: q3(sm((b - B.schild) / (B.schild1 - B.schild + .2 * RATE))),       // Schild springt 0,7 s statt 0,5 s auf (Pacing 13.11.2026; die letzten 0,2 s laufen schon mit dem Balken)
       g: q3(sm((b - B.schild1) / (B.balken1 - B.schild1 - .006))),
-      f: q3(sm((b - B.balken1) / (.3 * RATE))),
+      f: q3(sm((b - B.balken1) / (.6 * RATE))),       // Fehlerbild kippt in 0,6 s ein (vorher 0,3 s)
       m: q3(sm((b - B.fehler1) / (B.heil - B.fehler1)))
     };
   };

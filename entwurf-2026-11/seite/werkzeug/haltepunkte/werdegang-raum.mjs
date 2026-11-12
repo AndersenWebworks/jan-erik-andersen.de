@@ -35,8 +35,10 @@ function fmt(f) {
     return { name: hn, t: t[j], punkt: hn, b: BAU[hn], ereignis: sek(hn), E: E(hn), motiv: box(M.halt[hn].box) };
   });
   const fahrten = [
-    { sek: 2.5, aufbau: [.04, .45], lauf: .35, zug: [.35, 1], blick: .35 },                   // Lettern und Stufe 1 stehen auf, der Punkt läuft vor den Lettern nach links und klettert
-    ...[2, 3, 4, 5].map(() => ({ sek: 1.8, aufbau: [0, .42], lauf: .4, zug: [.4, 1], blick: .2 })),
+    // Pacing (13.11.2026, Regel werkzeug/README.md): der Aufbau einer Stufe (Tritt, Setzstufe, Seitenwände) lief in 0,3 s und war nicht zu verfolgen; jetzt Fahrt 3,2 / 2,6 s (vorher 2,5 / 1,8 s), Aufbau bis .72 der Fahrt
+    // (Stufe 1 mit den Lettern 2,2 s, Stufen 2 bis 5 je 1,9 s: Tritt 0,75 s, Setzstufe 0,6 s), der Punkt läuft erst danach los (lauf, zug mit).
+    { sek: 3.2, aufbau: [.04, .72], lauf: .68, zug: [.68, 1], blick: .35 },                   // Lettern und Stufe 1 stehen auf, der Punkt läuft vor den Lettern nach links und klettert
+    ...[2, 3, 4, 5].map(() => ({ sek: 2.6, aufbau: [0, .72], lauf: .7, zug: [.7, 1], blick: .2 })),
     { sek: 3.4, via: VIA(f), blick: .15 },                                                     // hoch über die Treppe (Blick zurück), dann vor die Tafel „Womit ich arbeite“
     ...(f === "n" ? [{ sek: 1.4, blick: .2 }, { sek: 1.4, blick: .2 }] : []),
     { sek: 2.4, blick: .3 }                                                                    // über die linke Kante die Seitenwand hinunter zum Ausgang hinten links

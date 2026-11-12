@@ -22,7 +22,7 @@ import { bildschirm } from "./bildschirm.js";
 import { raumtext, typo } from "./raumtext.js";
 import { WEBSITE, websiteLayout, PORTALF, portalLayout, LOGIN, loginLayout } from "./schnittstellen-schirme.js";
 import { SEITEN } from "./inhalt/schnittstellen.js";
-import { masse, weg as wegPunkte, BAU, NAMEN, ORD, ZEIT, TITEL, INK, GRAU, SATZ, KOPF, BELEG, GROSS, GERAETE, SCHILD } from "./schnittstellen-raum-masse.js";
+import { masse, weg as wegPunkte, BAU, NAMEN, ORD, ZEIT, bS, TITEL, INK, GRAU, SATZ, KOPF, BELEG, GROSS, GERAETE, SCHILD } from "./schnittstellen-raum-masse.js";
 
 // Inter (variabel) aus fonts/ der Seite als „Inter Plakat“ (der Bau der Drucke und das Messen brauchen die geladene Schrift: Wartepunkt auf oberster Ebene)
 const PLAKAT_FAM = '"Inter Plakat", system-ui, sans-serif';
@@ -72,19 +72,26 @@ export default function* (K) {
   const { M1X, DW, DH, DD, DEVX, SOCK, SWM, TR, LBW, LBH, BZF, BZB, BH, ZR, ZL, TZ, M2X, TX, LGX, BX0, BX1, sockX, FW, FD, IE, IB } = M.G;
   K.sheet(M.sheet.x0, M.sheet.x1, M.sheet.z0, M.sheet.z1);
 
-  // ---------- Zeitplan (b) wie schnittstellen.js; lg.rise aus der Masse-Datei (nach hinten gerückt, die große Zeile steht vorher in der Fahrt auf) ----------
+  // ---------- Zeitplan (b): Modell vor dem ersten Ereignis wie schnittstellen.js; Ereignisse nach dem Pacing (13.11.2026) in Sekunden ab Ereignisbeginn ----------
+  // bd(halt, von, bis) = [Beginn, Dauer] in b, bp(halt, von, bis) = [Beginn, Ende] in b; von und bis in Sekunden (bS in der Masse-Datei, mit der Uhr der Halte). Regel: werkzeug/README.md „Pacing der Ereignisse“:
+  // Teil mindestens 0,6 s, Kabel 1,0 bis 1,4 s, Beginn aufeinander folgender Teile mindestens 0,3 s (Kabel 0,5 s) versetzt, keine Lücke über 0,5 s, Ereignis = letzter Teil + 0,3 s.
   const B = BAU;
+  const bd = (h, a, c) => [bS(h, a), +(bS(h, c) - bS(h, a)).toFixed(4)], bp = (h, a, c) => [bS(h, a), bS(h, c)];
   const TT = {
     m1: { line: [.004, .03], foot: [.02, .03], neck: [.03, .04], scr: [.05, .04] },
     bd: { line: [.004, .03], lift: [.01, .05] },
-    // Halt 1 (Ereignis b .10 bis .30): die Geräte stehen erst im Ereignis auf (Fronten, Deckel), dann laufen die Kabel; vorher steht nur das Brett mit dem Bildschirm
-    dev: { line: [.115, .04], fr: [.13, .15, .17], dk: [.16, .18, .20], dur: .04, durD: .04 },
-    m2: { line: [.02, .03], foot: [.06, .03], neck: [.505, .03], scr: [.52, .03] },
+    // Halt 1 (Ereignis b .10 bis .30, 4,6 s): Gerüst 0,3 s, dann stehen die drei Geräte nacheinander auf (Beginn 0,4 / 0,8 / 1,2 s, je 1,0 s: Front 0,5 s, danach der Deckel), dann laufen die drei Kabel
+    // (Beginn 1,8 / 2,3 / 2,8 s, je 1,4 s; sichtbar bewegt sich ein Kabel rund 1 s, der Rest ist weiches Anlaufen und Ausrollen); vorher steht nur das Brett mit dem Bildschirm. fr: Beginn der Box, fe: Front steht (Schild, Bild), en: Deckel liegt.
+    dev: { line: bd("geraete", .3, 1.3), fr: [.4, .8, 1.2].map(t => bS("geraete", t)), fe: [.9, 1.3, 1.7].map(t => bS("geraete", t)), en: [1.4, 1.8, 2.2].map(t => bS("geraete", t)) },
+    // Halt 3 (Ereignis b .50 bis .70, 4,3 s): Hals 0,6 s ab 0,1 s, Schirm 0,6 s ab 0,4 s, Drehteller: Gerüst 0,8, acht Wände (je 0,6 s, Versatz 0,07 s), Platte hebt sich 1,6 bis 2,4 s, Produkt faltet sich 2,5 bis 3,3 s auf, Drehung 2,9 bis 4,0 s
+    m2: { line: [.02, .03], foot: [.06, .03], neck: bd("wbg", .1, .7), scr: bd("wbg", .4, 1.0) },
     lg: { line: [.04, .03], rise: ZEIT.login.rise },
-    cab1: { crm: [.21, .265], bew: [.22, .275], erp1: [.23, .285] },
-    erp: { push: [.37, .395], back: [.40, .415], fr: [.415, .035], sw: [.428, .03], dk: [.46, .025], erp2: [.468, .495] },
-    tt: { line: [.56, .03], walls: .565, plate: [.59, .04], prodLine: [.62, .02], prod: [.625, .635, .645, .655], spin: [.64, .055] },
-    lg2: { buegel: [.76, .035], sf: [.775, .84], co: [.785, .845], haken: [.835, .02] }
+    cab1: { crm: bp("geraete", 1.8, 3.2), bew: bp("geraete", 2.3, 3.7), erp1: bp("geraete", 2.8, 4.2) },
+    // Halt 2 (Ereignis b .30 bis .50, 5,1 s): Stecker stößt an (0,9 s, ab 0,3 s), zieht sich zurück (0,7 s), das rote Zwischenstück klappt aus dem Brett auf (Front 0,6 s ab 2,1 s, Seiten 0,7 s ab 2,4 s, Deckel 0,7 s ab 3,0 s), Stecker steckt (1,1 s ab 3,7 s)
+    erp: { push: bp("erp", .3, 1.2), back: bp("erp", 1.3, 2.0), fr: bd("erp", 2.1, 2.7), sw: bd("erp", 2.4, 3.1), dk: bd("erp", 3.0, 3.7), erp2: bp("erp", 3.7, 4.8) },
+    tt: { line: bd("wbg", .8, 1.4), walls: bS("wbg", .9), wstep: +(bS("wbg", .97) - bS("wbg", .9)).toFixed(4), wd: +(bS("wbg", 1.5) - bS("wbg", .9)).toFixed(4), plate: bd("wbg", 1.6, 2.4), prodLine: bd("wbg", 2.3, 2.7), prod: bd("wbg", 2.5, 3.3), spin: bd("wbg", 2.9, 4.0) },
+    // Halt 4 (Ereignis b .716 bis .90, 4,3 s): Tafel steht auf (0,7 s ab 0,1 s), Bügel rastet ein (0,7 s ab 0,9 s), Kabel zu Salesforce (1,4 s ab 1,7 s) und Concludis (1,4 s ab 2,2 s), Haken im Portal ab 3,4 s
+    lg2: { buegel: bd("login", .9, 1.6), sf: bp("login", 1.7, 3.1), co: bp("login", 2.2, 3.6), haken: bd("login", 3.4, 4.0) }
   };
   let curB = B.eingang;
   K.anim(b => { curB = b; });
@@ -170,8 +177,8 @@ export default function* (K) {
   F.part("geraete", TT.dev.line[0], TT.dev.line[1]);
   const schilder = [], AS = achsen(SCHILD[fmt].el * PI / 180);
   function device(i, label, socks) {
-    const x0 = DEVX[i], tFr = TT.dev.fr[i], tDk = TT.dev.dk[i], tFront = tFr + TT.dev.dur;
-    const dk = tDk + TT.dev.durD - tFr, bx = K.box(BOARD_T, x0, x0 + DW, 0, -DD, DH, tFr, dk, { col: DEV, roof: DECK, over: .05, walls: i === 0 ? "fbr" : "fblr" });
+    const x0 = DEVX[i], tFr = TT.dev.fr[i], tFront = TT.dev.fe[i];
+    const dk = TT.dev.en[i] - tFr, bx = K.box(BOARD_T, x0, x0 + DW, 0, -DD, DH, tFr, dk, { col: DEV, roof: DECK, over: .05, walls: i === 0 ? "fbr" : "fblr" });
     if (i === 0) K.P(K.panel(BOARD_T, [x0, 0], [x0, -DD], [1, 0], tFr + dk * .12, dk * .55, Q, { over: .05 }), [[0, 0], [DD, 0], [DD, DH], [0, DH]], DEV);
     K.onPanel(bx.fr, K.decal(Math.round(DW * 300), Math.round(DH * 300), (x, W, H) => deviceFront(socks)(x, W, H, DW, DH), DW, DH, tFront), DW / 2, DH / 2, -1);
     const pr = richten(K.print([label], SCHILD[fmt].e, tFront + .01, { ...oSch, fade: .02, grp: "sr-schild" }), new THREE.Vector3(...M.schild[i]), AS.X, AS.Y, SCHILD[fmt].e);
@@ -276,7 +283,7 @@ export default function* (K) {
   const TH = .5;
   oct.forEach((p, k) => {
     const q = oct[(k + 1) % 8], mx = (p[0] + q[0]) / 2 - TX, mz = (p[1] + q[1]) / 2 - TZ, ml = Math.hypot(mx, mz);
-    const wl = K.panel(BOARD_T, p, q, [mx / ml, mz / ml], TT.tt.walls + k * .003, .025, Q, { over: .03 });
+    const wl = K.panel(BOARD_T, p, q, [mx / ml, mz / ml], TT.tt.walls + k * TT.tt.wstep, TT.tt.wd, Q, { over: .03 });
     const Lw = Math.hypot(q[0] - p[0], q[1] - p[1]), cut = TH * Math.tan(22.5 * PI / 180);
     K.P(wl, [[0, 0], [Lw, 0], [Lw - cut, TH], [cut, TH]], WALL);
   });
@@ -285,7 +292,7 @@ export default function* (K) {
   const spin = F.spin(plate, [TX, TZ], PI, TT.tt.spin[0], TT.tt.spin[1], { lin: true });
   F.part("produkt", TT.tt.prodLine[0], TT.tt.prodLine[1]);
   const PWd = .9, PDp = .8, PHf = .45, PHb = .8;
-  K.box(spin, TX - PWd / 2, TX + PWd / 2, TZ + PDp / 2, TZ - PDp / 2, PHf, TT.tt.prod[0], .03, { hf: PHf, hb: PHb, col: PROD, roof: PRODT, own: plate, mvOwn: true });
+  K.box(spin, TX - PWd / 2, TX + PWd / 2, TZ + PDp / 2, TZ - PDp / 2, PHf, TT.tt.prod[0], TT.tt.prod[1], { hf: PHf, hb: PHb, col: PROD, roof: PRODT, own: plate, mvOwn: true });
   const scale = K.decal(900, 900, (x, W) => {
     x.translate(W / 2, W / 2); x.strokeStyle = ink(.45); x.lineWidth = 6;
     for (let k = 0; k < 36; k++) { const a = k * PI / 18, r0 = W * (k % 3 ? .445 : .43), r1 = W * .465; x.beginPath(); x.moveTo(r0 * Math.sin(a), r0 * Math.cos(a)); x.lineTo(r1 * Math.sin(a), r1 * Math.cos(a)); x.stroke(); }

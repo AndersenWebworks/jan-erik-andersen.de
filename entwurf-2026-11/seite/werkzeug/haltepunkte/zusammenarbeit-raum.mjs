@@ -37,7 +37,7 @@ function fmt(f) {
       { name: "ausgang", t: T_HALT.ausgang, punkt: "ausgang", b: BAU.ausgang, ereignis: 0, E: { schiene: {} }, motiv: null }
     ],
     fahrten: [
-      { sek: S[0], blick: .5, folgen: .2, aufbau: [.04, .6, B_FAHRT] },   // Anfahrt: Band, Tor, Tisch bauen sich auf, „selbst“ und „geprüft“ stehen auf
+      { sek: S[0], blick: .5, folgen: .2, aufbau: [.04, .9, B_FAHRT] },   // Anfahrt (Pacing 13.11.2026: Aufbau bis .9 der Fahrt statt .6, Regel werkzeug/README.md): Band, Tor, Tisch bauen sich auf, „selbst“ und „geprüft“ stehen auf
       { sek: S[1], blick: .6, folgen: .3 },                                // durchs Tor, hinauf zur ersten Spalte
       { sek: S[2], blick: .3 },
       { sek: S[3], blick: .3 },

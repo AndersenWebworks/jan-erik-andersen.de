@@ -162,7 +162,7 @@ export default function* (K) {          // Generator: zwischen Band, Schrift, Ti
     // Tor über dem Band: zwei Pfosten und ein schmaler Sturz (ALT trug der Balken den Satz und war LI hoch; der Satz steht jetzt frei daneben)
     F.part("rahmen", .03, .05);
     const FHt = HP + BALKEN;
-    const fr = K.panel(R, [XG - FO, ZG], [XG + FO, ZG], [0, -1], .075, .04, Q, { over: .05 });
+    const fr = K.panel(R, [XG - FO, ZG], [XG + FO, ZG], [0, -1], .075, .07, Q, { over: .05 });       // Tor: .07 statt .04 (Pacing 13.11.2026, mit aufbau .9 der Fahrt 0,5 s statt 0,19 s)
     K.P(fr, [[0, 0], [PO, 0], [PO, HP], [0, HP]], FRAMEC, [.5, .5, 0, .5]);
     K.P(fr, [[2 * FO - PO, 0], [2 * FO, 0], [2 * FO, HP], [2 * FO - PO, HP]], FRAMEC, [.5, .5, 0, .5]);
     K.P(fr, [[0, HP], [2 * FO, HP], [2 * FO, FHt], [0, FHt]], FRAMEC);
@@ -240,23 +240,23 @@ export default function* (K) {          // Generator: zwischen Band, Schrift, Ti
     const down = { own: R, over: .035 };
     // Teamtisch: drei Plätze, Zarge leer (Bauzeiten aus abschluss.js, um .3 vorgezogen: alles steht, bevor der Punkt ankommt)
     F.part("tisch", .06, .05);
-    const top = F.lift(R, HT, .10, .05, { over: .02 });
+    const top = F.lift(R, HT, .10, .08, { over: .02 });       // Tischplatte und Beine .08 statt .05 (Pacing 13.11.2026: 0,6 s statt 0,24 s)
     F.poly(top, [[X0, ZF], [X1, ZF], [X1, ZB], [X0, ZB]], DESK, .5);
-    const lt = .10 + .05 * .55;
+    const lt = .10 + .08 * .55, TD = .08;
     for (const [p, q] of [[X0, X0 + LW], [X1 - LW, X1]]) {
-      K.rect(K.panel(top, [p, ZF], [q, ZF], [0, 1], lt, .05, -Q, down), 0, 0, LW, HT, LEG);
-      K.rect(K.panel(top, [p, ZB], [q, ZB], [0, -1], lt + .004, .05, -Q, down), 0, 0, LW, HT, LEG);
+      K.rect(K.panel(top, [p, ZF], [q, ZF], [0, 1], lt, TD, -Q, down), 0, 0, LW, HT, LEG);
+      K.rect(K.panel(top, [p, ZB], [q, ZB], [0, -1], lt + .004, TD, -Q, down), 0, 0, LW, HT, LEG);
     }
-    K.rect(K.panel(top, [X0, ZF], [X0, ZF - LW], [-1, 0], lt + .002, .05, -Q, down), 0, 0, LW, HT, LEG);
-    K.rect(K.panel(top, [X0, ZB + LW], [X0, ZB], [-1, 0], lt + .012, .05, -Q, down), 0, 0, LW, HT, LEG);
-    K.rect(K.panel(top, [X1, ZF], [X1, ZF - LW], [1, 0], lt + .002, .05, -Q, down), 0, 0, LW, HT, LEG);
-    K.rect(K.panel(top, [X1, ZB + LW], [X1, ZB], [1, 0], lt + .012, .05, -Q, down), 0, 0, LW, HT, LEG);
-    const apron = K.panel(top, [X0 + LW, ZF], [X1 - LW, ZF], [0, 1], lt + .01, .045, -Q, down);
+    K.rect(K.panel(top, [X0, ZF], [X0, ZF - LW], [-1, 0], lt + .002, TD, -Q, down), 0, 0, LW, HT, LEG);
+    K.rect(K.panel(top, [X0, ZB + LW], [X0, ZB], [-1, 0], lt + .012, TD, -Q, down), 0, 0, LW, HT, LEG);
+    K.rect(K.panel(top, [X1, ZF], [X1, ZF - LW], [1, 0], lt + .002, TD, -Q, down), 0, 0, LW, HT, LEG);
+    K.rect(K.panel(top, [X1, ZB + LW], [X1, ZB], [1, 0], lt + .012, TD, -Q, down), 0, 0, LW, HT, LEG);
+    const apron = K.panel(top, [X0 + LW, ZF], [X1 - LW, ZF], [0, 1], lt + .01, .075, -Q, down);
     K.rect(apron, 0, 0, X1 - X0 - 2 * LW, AP, LEG);
 
     // drei Arbeitsplätze: Monitor mit Seite, Platzset
     function monitor(xk, t0) {
-      const m = K.panel(top, [xk - MW / 2, MZ], [xk + MW / 2, MZ], [0, -1], t0, .04, Q, { over: .05 });
+      const m = K.panel(top, [xk - MW / 2, MZ], [xk + MW / 2, MZ], [0, -1], t0, .07, Q, { over: .05 });
       K.P(m, [[MW / 2 - .16 * KM, 0], [MW / 2 + .16 * KM, 0], [MW / 2 + .16 * KM, NK], [MW / 2 - .16 * KM, NK]], METAL, [.5, .5, 0, .5]);
       K.P(m, [[0, NK], [MW, NK], [MW, MH], [0, MH]], LIGHT);
       return m;

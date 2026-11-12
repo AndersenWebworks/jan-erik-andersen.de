@@ -49,17 +49,23 @@ export function lage(f) {
 // ---------- Bauzustand und Zeitfenster ----------
 // eingang .10 (statt .15): die Geräte stehen erst im Ereignis des Halts geraete auf (Szene TT.dev, Kabel TT.cab1), nicht schon vor der Ankunft
 export const BAU = { eingang: .10, geraete: .30, erp: .50, wbg: .70, login: .90, ausgang: .90 };
+// Ereignisse (s) und Fahrten (s). Pacing (13.11.2026, Erik: „manche animationen wie die kabel laufen zu schnell ab im verhältnis“): die Ereignisse sind länger als in der alten Szene (3,0 / 2,5 / 2,0 / 1,6 s),
+// jede Teilbewegung hat in der Szene (schnittstellen-raum.js, TT) ein Zeitfenster in Sekunden ab Ereignisbeginn (bS unten); Regel in werkzeug/README.md, Abschnitt „Pacing der Ereignisse“.
+export const EREIGNIS_SEK = { geraete: 4.6, erp: 5.1, wbg: 4.3, login: 4.3 };
+// Sekunden im Ereignis eines Halts → b. Die Uhr der Halte (kern.js haltAt) läuft im Ereignis nicht ganz gleichmäßig (ye = y + .35 · (sm(y) − y): Anfang und Ende 35 % langsamer), das gilt hier mit.
+// Ereignisbeginn: b des vorigen Halts, bei login der Zielwert des aufbau der Fahrt (ZEIT.login.fahrt, die Fahrt baut die große Zeile).
+const B_FAHRT_LOGIN = .716, VOR = { geraete: BAU.eingang, erp: BAU.geraete, wbg: BAU.erp, login: B_FAHRT_LOGIN };
+const yeU = y => { y = Math.max(0, Math.min(1, y)); return y + .35 * (y * y * (3 - 2 * y) - y); };
+export const bS = (halt, s) => +(VOR[halt] + (BAU[halt] - VOR[halt]) * yeU(s / EREIGNIS_SEK[halt])).toFixed(4);
 // Freie Schrift (über b): Schilder mit den Gerätefronten (Szene TT.dev); Sätze kurz nach dem Ereignisbeginn des Halts; wbg: Kopf vor dem Satz; login: die große Zeile steht in der Fahrt
-// zum Halt auf (fahrt: Zielwert des aufbau im Rezept, Fenster gross), danach im Ereignis die Tafel (rise, bisher [.70, .03], nach hinten gerückt, damit die Zeile vor ihr steht),
-// der dünne Satz und zuletzt mit den Kabeln der Beleg.
+// zum Halt auf (fahrt: Zielwert des aufbau im Rezept, Fenster gross), danach im Ereignis die Tafel (rise: Fenster in Sekunden, nach hinten gerückt, damit die Zeile vor ihr steht),
+// der dünne Satz und zuletzt mit den Kabeln der Beleg. Die Texte (on, fade) stehen unverändert in b: sie kommen auch nach der Verlängerung der Ereignisse früh (0,1 bis 0,3 s nach der Ankunft).
 export const ZEIT = {
   geraete: { satz: { on: .11, fade: .04 } },
   erp: { satz: { on: .305, fade: .04 } },
   wbg: { kopf: { on: .505, fade: .03 }, satz: { on: .515, fade: .04 } },
-  login: { gross: { t0: .70, d: .015 }, fahrt: .716, rise: [.72, .03], satz: { on: .725, fade: .035 }, beleg: { on: .80, fade: .03 } }
+  login: { gross: { t0: .70, d: .015 }, fahrt: B_FAHRT_LOGIN, rise: [bS("login", .1), +(bS("login", .8) - bS("login", .1)).toFixed(4)], satz: { on: .725, fade: .035 }, beleg: { on: .80, fade: .03 } }
 };
-// Ereignisse (s) und Fahrten (s) wie die alte Szene (werkzeug/haltepunkte/schnittstellen.mjs)
-export const EREIGNIS_SEK = { geraete: 3.0, erp: 2.5, wbg: 2.0, login: 1.6 };
 export const FAHRT_SEK = { d: [2.5, 2.0, 2.5, 2.0, 3.4], n: [2.5, 2.0, 2.5, 2.0, 3.4] };
 
 // ---------- Texte (wörtlich aus inhalt/schnittstellen.js) ----------
