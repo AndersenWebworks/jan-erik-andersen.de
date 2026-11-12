@@ -1,26 +1,27 @@
-// Szene „kontakt“ (Szene 9, Endstation), Raumfassung (12.11.2026) nach dem Muster der Testfassung „Schrift frei im Raum“ von neuewebsite (neuewebsite-raum.js): keine Tafel, keine Klappkarte, kein Träger.
-// Die Schrift steht frei auf dem Papier, in Tiefen gestaffelt; am Halt fügt sie sich für die Kamera zum Plakat. Die alte Fassung (kontakt.js, kontakt-karte.js, kontakt-mass.js) bleibt unverändert und ist der Standard.
-// Schalter: raum-schalter.js (window.RAUM_SZENEN enthält "kontakt" oder #kontakt=raum; #kontakt=alt schaltet aus), Auswahl in folge.js und stationen.js (Insel aus kontakt-raum-masse.js, INSEL).
+// Szene „kontakt“ (Szene 9, Endstation), Raumfassung, zweite Runde (12.11.2026): die alte Szene kontakt.js ist die Grundlage (Modell, Ereignisse, Weg des Punktes, Halte), neu ist nur,
+// wie die Schrift steht: frei im Raum in „Inter Plakat“ (hauchdünn gegen sehr fett, Tinte #303033), am Halt mit HTML darüber (raumtext, opsz 32). Die alte Fassung (kontakt.js, kontakt-karte.js,
+// kontakt-mass.js) bleibt unverändert und ist der Standard. Schalter: raum-schalter.js (window.RAUM_SZENEN enthält "kontakt" oder #kontakt=raum; #kontakt=alt schaltet aus), Auswahl in folge.js
+// und stationen.js (Insel aus kontakt-raum-masse.js, INSEL). Maße und Kamera: kontakt-raum-masse.js; Rezept: werkzeug/haltepunkte/kontakt-raum.mjs.
 //
-// Halte (werkzeug/haltepunkte/kontakt-raum.mjs): eingang (Durchflug), kontakt (Plakat „Schreiben Sie mir, worum es geht“ mit dem Satz), links (Plakat der Kontaktwege mit dem Ort), kreis (Schluss der Seite:
-// Stellung des Halts „start“ der Eröffnung, E.szene; der Kern baut die Eröffnung zurück, die Linie läuft in den Punkt, dann die Schleife, SZENENBAU 10.1).
-// Texte wörtlich aus dem Bestand (inhalt/kontakt.js: Überschrift, Satz, Kontaktwege mit Links, Ort); die Textabnahme führt die Halte kontakt und links als OFFEN.
-//
-// Halt kontakt: „Schreiben Sie mir,“ hauchdünn (Inter 100) weit hinten auf dem Boden, „worum es geht“ sehr fett (900) als stehende Lettern an der Linie, der Satz (200) klein davor auf dem Boden.
-// Die rote Linie ist die Grundlinie von „worum es geht“: der Weg des Punktes kommt von links neben dem Bildrand, läuft unter dem Wort entlang, und der Punkt steht am Halt als Schlusspunkt hinter „geht“
-// (der Bestand druckte dort einen Schlusspunkt und steckte den Punkt dahinter; hier ist der Punkt der Seite der Punkt des Satzes). Die Teile sind Flächen senkrecht zur Blickachse der Haltekamera
-// (um 90° − el gegen den Boden geneigt, Scharnier am Boden, K.word) oder freie Flächen in gleicher Neigung (K.print); keine aufrechten 90°-Flächen (Kopfkommentar neuewebsite-raum.js: die Stämme kippen).
-// Halt links: drei Zeilen, je die Art hauchdünn und groß, daneben der Wert fett in Rot mit Unterstreichung (Typosystem link, K.link, Trefferfläche); Breitbild stehen Mail, Telefon, LinkedIn auf dem Boden in drei
-// Tiefen (Mail hinten), die Werte schweben in derselben Ebene; hochkant schweben die Zeilen untereinander. Der Ort klein davor. Der Punkt steht mittig vor der Gruppe auf der Linie.
-// Fahrt zum Halt kontakt: Anrede und „worum es geht“ stehen auf (aufbau im Rezept); das Ereignis blendet den Satz ein. Fahrt zum Halt links: die drei Arten stehen nacheinander auf; Ereignis: Werte und Ort.
-// Weg des Punktes (Tron): Eingang (links neben dem Bildrand, vorn) → in −z auf z 0 → in +x unter „worum es geht“ bis zum Schlusspunkt (Halt kontakt) → weiter in +x vor die Kontaktwege (Halt links) →
-// rechts neben dem Plakat nach hinten (−z) zum Ausgang der Insel → Rückfahrt zur Eröffnung (heimWeg, eigene Funktion unten; die Lage der Eröffnung liefert der Kern, SZENENBAU 10.1 „Schluss und Schleife“):
-// mit gefaltetem Blatt als Flug des Papierfliegers über die Mitte des Blatts (Lageplan „Rückflug“), ohne Blatt (hochkant) als S-Bogen am Boden; am Ende in beiden Fällen der Anlauf von vorn auf das Podest.
-//
-// Stellgrößen (Plakate, Tiefen, Schriftgrößen, Zeiten, Insel): kontakt-raum-masse.js; Kamera: werkzeug/haltepunkte/kontakt-raum.mjs (liest dieselben Zahlen).
+// Ablauf je Halt (werkzeug/haltepunkte/kontakt-raum.mjs):
+//   eingang (Durchflug, Stellung der Schiene): ALT die Tafel aus Papier (zwei Pfosten, Tafelfläche) steht im Flug in die Szene aus dem Bogen auf (Gerüst, Bleistiftspur), die Klappkarte liegt darauf,
+//            ihr Blatt klappt zu. NEU auf der Fahrt zum Halt kontakt erscheinen „Schreiben Sie mir,“ (Inter 100) und „worum es geht“ (900) frei links neben der Tafel.
+//   kontakt:  ALT frontal (az 0, el 4) auf die Tafel, der Punkt steigt vor dem linken Pfosten auf und steckt am linken Kartenrand ein; Ereignis: die Karte klappt auf. NEU die Kamera ist nach links
+//            gerückt, das Bild ist [Schriftblock | Tafel]; der Punkt der Seite steht als Schlusspunkt hinter „geht“ auf dem linken Rand der Tafel (Marke „geht“ an der Ecke zur Karte; der Bestand
+//            druckte einen Schlusspunkt in der Karte, der entfällt), die Karte bleibt leer (sie trug nur Text), im Ereignis erscheint dazu der Satz unter der Überschrift (Grundlinie = Unterkante der Karte).
+//   links:    ALT Ausschnitt auf die Kontaktwege, Ereignis: die drei Zeilen werden zu Links (rote Unterstreichung wächst Zeile für Zeile, kontakt-karte.js); der Punkt stand dort noch an „geht“.
+//            NEU das Bild ist [Tafel | Kontaktwege] rechts der Tafel: drei Paare „dünn über fett“ (Art 100 über Wert 700), die auf der Fahrt erscheinen (die Überschrift vergeht dabei); der Punkt läuft
+//            durch die Karte (ohne Linie), über den oberen Rand und vor dem rechten Pfosten hinunter bis auf die Höhe der Kartenmitte (Marke „links“); im Ereignis wächst unter jedem Wert die rote
+//            Unterstreichung (Ereignis der alten Szene), danach erscheint der Ort; die Werte sind Links (unsichtbare Trefferflächen, nur am Halt).
+//   kreis:    UNVERÄNDERT (Commits 5aad989, 6569aab): alle Schrift vergeht am Anfang der Fahrt, der Punkt läuft um die Tafel zum Ausgang und über die Rückfahrt (heimWeg unten) zur Eröffnung: mit
+//            gefaltetem Blatt als Flug des Papierfliegers über die Mitte des Blatts, ohne Blatt (hochkant) als S-Bogen am Boden, dann der Anlauf auf das Podest; Stellung des Halts „start“ der Eröffnung
+//            (E.szene), Ereignis 1,5 s, dotEnd.
+// Weg des Punktes (Tron, kontakt-raum-masse.js weg): der Weg der alten Szene; nur die Marke des Halts links liegt jetzt auf dem rechten Rand (bisher zweimal „geht“), und der Weg endet an der Marke
+// „ausgang“, an die mitHeim die Rückfahrt hängt. Hochkant (nicht gestaltet): die Schrift steht gestapelt über der Tafel, dieselben Schritte.
 import { tronWeg } from "./tron.js";
-import { raumtext, typo } from "./raumtext.js";
-import { masse, BAU, ORD, WORTE, zeit } from "./kontakt-raum-masse.js";
+import { raumtext } from "./raumtext.js";
+import { masse, weg, B_MODELL, BAU, ZEIT, WORTE, ROT } from "./kontakt-raum-masse.js";
+import { ZB } from "./kontakt-mass.js";
 
 // Inter (variabel, SIL OFL) aus fonts/ der Seite als „Inter Plakat“ (wie das Muster; eigener Familienname, die übrigen Szenen behalten ihre Schriften). Der Bau der Drucke braucht die geladene Schrift:
 // das Modul wartet hier (Wartepunkt auf oberster Ebene), bevor folge.js die Szene baut.
@@ -34,8 +35,11 @@ try {
 function verlinken(K, pr, href) { if (!pr || !href) return pr; pr.mesh.userData.href = href; return K.link(pr, href); }
 
 export default function* (K) {
-  const { THREE, narrow: N } = K;
-  const fmt = N ? "n" : "d", M = masse(fmt), C0 = .035;
+  const { F, R, Q, sm, THREE, narrow: N } = K;
+  const PI = Math.PI, fmt = N ? "n" : "d", M = masse(fmt), G = M.G, MM = G.M, C0 = .035, B = B_MODELL;
+  const warn = s => console.warn("[kontakt-raum] " + s);
+  const c3 = s => { const c = new THREE.Color(s); return [c.r, c.g, c.b]; };
+  const BOARD = c3("#e9ecf1"), FRAMEC = c3("#d9dce1"), TILE = c3("#f6f8fe");
 
   // raumtext erst im ersten Animationsschritt anmelden (kern.js: K.fx steht beim Direkteinstieg erst nach dem Bau; wie das Muster); opsz 32 am HTML festhalten (Muster)
   const rtWarte = []; let rtAn = false;
@@ -43,70 +47,104 @@ export default function* (K) {
   const rt = (pr, cfg) => { if (rtAn) rtMach(pr, cfg); else rtWarte.push([pr, cfg]); };
   K.anim(() => { if (rtAn) return; rtAn = true; for (const [pr, cfg] of rtWarte) rtMach(pr, cfg); rtWarte.length = 0; });
 
-  // ---------- Bogen unter der Szene ----------
-  K.sheet(M.sheet.x0, M.sheet.x1, M.sheet.z0, M.sheet.z1, "#f5f8fd");
+  // ---------- Ablauf aus den Haltepunkten (K.szT, K.hz; alte Szene): rückwärts scrollen spult rückwärts ----------
+  // ev: Ereignis am Halt (−1 davor, 0 … 1, 2 danach), fahrt: Fahrt zum Halt (−1 davor, 0 … 1, 2 danach); an(x, [a, b]): 0 → 1 im Fenster [a, b] des Anteils x (null/davor 0, danach 1)
+  const hp = name => K.hz && K.hz.stops.find(q => q.name === name);
+  const ev = name => { const q = hp(name); if (!q) return null; const t = K.szT || 0; return t < q.an ? -1 : t > q.ru ? 2 : (t - q.an) / Math.max(1e-6, q.ru - q.an); };
+  const fahrt = name => { const S = K.hz ? K.hz.stops : [], j = S.findIndex(q => q.name === name); if (j < 1) return null; const a = S[j - 1].ru, b = S[j].an, t = K.szT || 0; return t <= a ? -1 : t >= b ? 2 : (t - a) / Math.max(1e-6, b - a); };
+  const an = (x, w, i = 0, stufe = 0) => x === null || x < 0 ? 0 : x >= 2 ? 1 : sm((x - w[0] - stufe * i) / (w[1] - w[0]));
+  const bleibt = () => 1 - an(fahrt("kreis"), ZEIT.aus.fahrt);                                  // alles vergeht am Anfang der Rückfahrt
+  const kopfBleibt = () => Math.min(bleibt(), 1 - an(fahrt("links"), ZEIT.weg.fahrt));           // Überschrift und Satz vergehen auf der Fahrt zu den Kontaktwegen
+  const sicht = {
+    anrede: () => Math.min(an(fahrt("kontakt"), ZEIT.kopf.fahrt), kopfBleibt()),
+    kopf: () => Math.min(an(fahrt("kontakt"), ZEIT.kopf.fahrt), kopfBleibt()),
+    satz: () => Math.min(an(ev("kontakt"), ZEIT.satz.ev), kopfBleibt()),
+    art: i => Math.min(an(fahrt("links"), ZEIT.art.fahrt, i, ZEIT.art.stufe), bleibt()),
+    wert: i => Math.min(an(fahrt("links"), ZEIT.wert.fahrt, i, ZEIT.wert.stufe), bleibt()),
+    ort: () => Math.min(an(ev("links"), ZEIT.ort.ev), bleibt())
+  };
+  const linkP = i => an(ev("links"), ZEIT.link.ev, i, ZEIT.link.stufe);                           // Unterstreichung der Zeile i (Ereignis links, Zeile für Zeile)
+  const wegeAktiv = () => { const q = hp("links"), t = K.szT || 0; return !!q && t >= q.an && t <= q.ru + 1e-4; };   // bedienbar nur am Halt links (alte Szene)
+
+  // ---------- Bogen ----------
+  K.sheet(M.sheet.x0, M.sheet.x1, M.sheet.z0, M.sheet.z1);
   yield "bogen";
 
-  // ---------- Die beiden Plakate im Raum (Teile und Maße: kontakt-raum-masse.js) ----------
-  // Schrift: Tinte für Anrede, Überschrift, Satz, Arten und Ort; die Werte der Kontaktwege im Typosystem „link“ (rot, feine Unterstreichung), Gewicht und Schrift des Plakats
-  const schrift = t => ({ ...(t.rolle === "wert" ? typo("link", { fam: PLAKAT_FAM, wt: t.wt, lh: t.lh || 1.2 }) : { fam: PLAKAT_FAM, wt: t.wt, track: 0, col: INK, lh: t.lh || 1.2 }), ...(t.hi ? { hi: t.hi } : {}) });
-  // Stehende Teile (Lettern, K.word): Scharnier am Boden (zb), Fläche um 90° − el geneigt, Grundlinie base über dem Scharnier, ohne Abdruck (Muster: der Abdruck erschiene bei geneigten Flächen als Doppel).
-  const stehend = (G, t, z, grp) => K.word(t.zeilen, t.e, t.B[0], t.zb, z.t0, z.d, { ...schrift(t), clock: "b", on: z.on, fade: z.fade, over: .05, grp, ang: G.ang, base: t.base, noImprint: true });
-  // Freie Teile (K.print): Fläche senkrecht zur Blickachse der Haltekamera, Lage aus dem linken Punkt der Grundlinie B der letzten Zeile (Textur: Rand padX, Unterkante bfb)
-  const achsen = G => { const EL = G.el * Math.PI / 180, SE = Math.sin(EL), CE = Math.cos(EL), X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, CE, -SE); return { X, Y, Z: new THREE.Vector3().crossVectors(X, Y) }; };
-  const richten = (mesh, A) => { mesh.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(A.X, A.Y, A.Z)); };
-  const frei = (G, t, z, grp) => {
-    const pr = K.print(t.zeilen, t.e, z.on, { ...schrift(t), fade: z.fade, grp }), A = achsen(G);
-    richten(pr.mesh, A);
-    pr.mesh.position.set(t.B[0], t.B[1], t.B[2]).addScaledVector(A.X, pr.w / 2 - pr.t.padX * t.e).addScaledVector(A.Y, pr.h / 2 - pr.t.bfb * t.e);
-    pr.mesh.updateMatrix(); return pr;
-  };
-  const plakate = [M.kontakt, M.links], alleTeile = plakate.flatMap(G => G.teile);
-  // Wortlaut: die von Hand gesetzten Zeilen müssen zusammengesetzt wörtlich die Texte des Bestands ergeben (inhalt/kontakt.js, WORTE in kontakt-raum-masse.js)
+  // ---------- Tafel (ALT, kontakt.js): zwei Pfosten und die Tafelfläche, ein Teil aus dem Bogen. Ruhelage flach hinter dem Scharnier (z = ZB): Punkt (x, y) der stehenden Tafel liegt bei (x, ZB − y) ----------
+  const R2 = (x, y) => [x, ZB - y];
+  F.part("tafel", B.spur, .03);
+  const bd = K.panel(R, [G.bx0, ZB], [G.bx1, ZB], [0, -1], B.tafel[0], B.tafel[1], Q, { over: .05 });
+  const bw = G.bw, P = MM.pfosten;
+  K.P(bd, [[0, 0], [P, 0], [P, MM.fuss], [0, MM.fuss]], FRAMEC, [.5, .5, 0, .5]);
+  K.P(bd, [[bw - P, 0], [bw, 0], [bw, MM.fuss], [bw - P, MM.fuss]], FRAMEC, [.5, .5, 0, .5]);
+  K.P(bd, [[0, MM.fuss], [bw, MM.fuss], [bw, G.by1], [0, G.by1]], BOARD);
+  yield "tafel";
+
+  // ---------- Klappkarte (ALT): fester Teil auf der Tafel, Blatt am Falz (klappt beim Aufbau zu, im Ereignis des Halts kontakt wieder auf). Die Karte ist leer: sie trug nur Text, der steht jetzt frei ----------
+  let leaf;
+  const opt = { over: 0, dn: { t0: B.auf[0], d: B.auf[1] } };
+  if (!N) {
+    const xF = G.falzX;
+    F.poly(bd, [R2(G.kx0, G.ky0), R2(xF, G.ky0), R2(xF, G.ky1), R2(G.kx0, G.ky1)], TILE, [.5, 0, .5, .5], .0008);
+    leaf = K.panel(bd, R2(xF, G.ky0), R2(xF, G.ky1), [1, 0], B.zu[0], B.zu[1], PI - .05, opt);
+    F.poly(leaf, [R2(xF, G.ky0), R2(G.kx1, G.ky0), R2(G.kx1, G.ky1), R2(xF, G.ky1)], TILE, [.5, .5, .5, .35]);
+  } else {
+    const yF = G.falzY;
+    F.poly(bd, [R2(G.kx0, yF), R2(G.kx1, yF), R2(G.kx1, G.ky1), R2(G.kx0, G.ky1)], TILE, [0, .5, .5, .5], .0008);
+    leaf = K.panel(bd, R2(G.kx0, yF), R2(G.kx1, yF), [0, 1], B.zu[0], B.zu[1], PI - .1, opt);
+    F.poly(leaf, [R2(G.kx0, yF), R2(G.kx1, yF), R2(G.kx1, G.ky0), R2(G.kx0, G.ky0)], TILE, [.35, .5, .5, .5]);
+  }
+  // Konstruktionsphase (ALT): Gerüst der Tafel vor dem Aufstehen, Bleistiftspur
+  F.geruest({ tags: ["tafel"], t0: B.geruest[0], t1: B.geruest[1], du: .02, a: .5 });
+  F.spur({ tags: ["tafel"], quiet: [bd, leaf], a: .3 });
+  yield "karte";
+
+  // ---------- Freie Schrift (NEU; Teile und Maße: kontakt-raum-masse.js masse().teile) ----------
+  // Jeder Druck ist eine Fläche senkrecht zur Blickachse der Haltekamera (Achsen X, Y aus der Ebene E), gelegt mit dem linken Punkt der (letzten) Grundlinie auf B; Sichtbarkeit über sicht (K.szT)
+  const E = M.E, X = new THREE.Vector3(...E.X), Y = new THREE.Vector3(...E.Y), Z = new THREE.Vector3().crossVectors(X, Y), QU = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, Z));
+  const richten = (mesh, B3, e, pr) => { mesh.quaternion.copy(QU); mesh.position.copy(B3).addScaledVector(X, pr.w / 2 - pr.t.padX * e).addScaledVector(Y, pr.h / 2 - pr.t.bfb * e); mesh.updateMatrix(); };
+  const schrift = t => ({ fam: PLAKAT_FAM, wt: t.wt, track: 0, col: INK, lh: t.lh || 1.2, hi: t.hi || 2, grp: "kr-" + t.halt });
+  // Wortlaut: die gesetzten Zeilen müssen zusammengesetzt wörtlich die Texte des Bestands ergeben (inhalt/kontakt.js, WORTE)
   for (const [key, soll] of Object.entries(WORTE)) {
-    const ist = alleTeile.filter(t => t.wort === key).flatMap(t => t.zeilen).join(" ");
-    if (soll !== ist) console.warn(`[kontakt-raum] Wortlaut ${key} weicht ab: „${ist}“ statt „${soll}“`);
+    const ist = M.teile.filter(t => t.wort === key).flatMap(t => t.zeilen).join(" ");
+    if (soll !== ist) warn(`Wortlaut ${key} weicht ab: „${ist}“ statt „${soll}“`);
   }
   const drucke = [], links = [];
-  for (const G of plakate) {
-    const grp = "kr-" + G.name;
-    for (const t of G.teile) {
-      const z = zeit(t), pr = t.stehend ? stehend(G, t, z, grp) : frei(G, t, z, grp);
-      if (pr.t.tw * t.e > t.W * 1.03 + 1e-3) console.warn(`[kontakt-raum] ${G.name} ${t.id}: ${(pr.t.tw * t.e).toFixed(2)} breit, gerechnet ${t.W.toFixed(2)} (${fmt}); em in PLAKAT (kontakt-raum-masse.js) stimmt nicht mit der geladenen Schrift überein (Ersatzschrift?)`);
-      if (!t.stehend && t.B[1] < -1e-3) console.warn(`[kontakt-raum] ${G.name} ${t.id}: freie Fläche unter dem Boden (y ${t.B[1].toFixed(2)}, ${fmt}); tiefen in P (kontakt-raum-masse.js) ändern`);
-      rt(pr, { halte: [G.name], opsz: true });
-      t.pr = pr; drucke.push(pr);
-      if (t.href) {
-        // Kontaktweg als Link: der Druck selbst und eine unsichtbare, größere Trefferfläche in derselben Ebene (am Halt liegt das HTML über dem Druck, der dann nicht trifft; hochkant mindestens 44 px, hitH)
-        verlinken(K, pr, t.href);
-        const A = achsen(G), hw = pr.t.tw * t.e + .5 * t.e, hh = Math.max(t.hitH, pr.h + .3 * t.e);
-        const hit = K.decal(4, 4, () => {}, hw, hh, z.on, z.fade);
-        richten(hit.mesh, A);
-        hit.mesh.position.copy(pr.mesh.position).addScaledVector(A.X, pr.t.tw * t.e / 2 - (pr.w / 2 - pr.t.padX * t.e)).addScaledVector(A.Z, .012);       // Mitte der Schrift (nicht der Textur mit Rand), etwas vor der Fläche
-        hit.mesh.updateMatrix();
-        verlinken(K, hit, t.href);
-        links.push({ t, pr, hit });
-      }
-      yield "teil";
+  for (const t of M.teile) {
+    const o = schrift(t);
+    let e = t.e;
+    if (t.einpassen) e = Math.min(t.e, t.W / K.measure(t.zeilen, o).tw);                            // Satz und Ort: in die Breite des Blocks einpassen (echte Schriftbreite)
+    const pr = K.print(t.zeilen, e, 2, o), B3 = new THREE.Vector3(...t.B);
+    richten(pr.mesh, B3, e, pr);
+    if (!t.einpassen && pr.t.tw * e > t.W * 1.03 + 1e-3) warn(`${t.id}: ${(pr.t.tw * e).toFixed(2)} breit, gerechnet ${t.W.toFixed(2)} (${fmt}); EM in kontakt-raum-masse.js stimmt nicht mit der geladenen Schrift überein (Ersatzschrift?)`);
+    const s = t.i !== undefined ? () => sicht[t.id.slice(0, -1)](t.i) : sicht[t.id];
+    pr.sched = s;
+    rt(pr, { halte: [t.halt], opsz: true });
+    t.pr = pr; t.eIst = e; drucke.push(pr);
+    if (t.href) {
+      // Unterstreichung (Ereignis links, alte Szene: die Zeile wird zum Link): roter Balken unter der Grundlinie, wächst von links auf die Schriftbreite; Rot nur hier und für die Linie
+      const tw = pr.t.tw * e, lin = K.decal(8, 2, (x, w, h) => { x.fillStyle = ROT; x.fillRect(0, 0, w, h); }, tw, t.linie.h, 2, .03);
+      const L0 = new THREE.Vector3(...E.punkt(t.B[0], t.linie.y)).addScaledVector(Z, .006);
+      lin.mesh.quaternion.copy(QU); lin.sched = s;
+      const i = t.i;
+      K.anim(() => { const p = Math.max(.002, linkP(i)); lin.mesh.scale.x = p; lin.mesh.position.copy(L0).addScaledVector(X, tw * p / 2); lin.mesh.updateMatrix(); });
+      // Trefferfläche des Links: unsichtbar (zeichnet nichts), etwas vor der Schrift, mindestens 44 px hoch; bedienbar nur am Halt links, wenn die Zeile unterstrichen ist
+      const hw = tw + .5 * e, hh = Math.max(pr.h + .3 * e, .5);
+      const hit = K.decal(4, 4, () => {}, hw, hh, 2, .03);
+      hit.mesh.quaternion.copy(QU);
+      hit.mesh.position.copy(pr.mesh.position).addScaledVector(X, tw / 2 - (pr.w / 2 - pr.t.padX * e)).addScaledVector(Z, .012);
+      hit.mesh.updateMatrix();
+      hit.sched = () => wegeAktiv() && linkP(i) > .99 ? 1 : 0;
+      verlinken(K, hit, t.href);
+      links.push({ t, pr, hit, lin });
     }
+    yield "teil";
   }
-  if (typeof window !== "undefined") window.__kontaktRaum = { M, teile: alleTeile.map(t => [t.id, t.pr.t.lines, +(t.pr.t.tw * t.e).toFixed(3), +t.W.toFixed(3)]), links };          // Prüfhilfe
+  if (typeof window !== "undefined") window.__kontaktRaum = { M, teile: M.teile.map(t => [t.id, t.pr.t.lines, +(t.pr.t.tw * t.eIst).toFixed(3), +t.W.toFixed(3), +(t.eIst).toFixed(3)]), links };   // Prüfhilfe
 
-  // ---------- Tron-Weg ----------
-  // Radius der Ecken .45 (je zwei Ecken mindestens 1,0 auseinander). Vom Eingang (links neben dem Bildrand des Halts kontakt, vorn) in −z auf z 0, dort nach rechts: die Linie läuft unter „worum es geht“
-  // entlang bis zum Schlusspunkt (Marke kontakt), weiter in +x vor die Kontaktwege (Marke links), rechts neben dem Plakat nach hinten zum Ausgang (liegt er nicht auf dieser Flucht, hinter allem quer hinüber).
-  // Nirgends durch Schrift: in z 0 steht nichts auf dem Boden (die Lettern von „worum es geht“ stehen mit ihrem Scharnier davor und lehnen über die Linie zurück).
-  const RB = .45;
-  const w3 = (x, y, z, o = {}) => ({ p: [x, y, z], ...o }), w = (x, z, o = {}) => w3(x, C0, z, o);
+  // ---------- Tron-Weg (ALT, kontakt-raum-masse.js weg) ----------
   let heimAktiv = false, heimSpur = null;
-  const WEG = (out, inn) => {
-    const pts = [w(inn[0], inn[1], { name: "eingang" }), w(inn[0], 0, { r: RB }), w(M.dots.kontakt, 0, { name: "kontakt" }), w(M.dots.links, 0, { name: "links" })];
-    const xe = out[0] > M.dots.links + RB + .05 ? out[0] : M.dots.links + 1.5;
-    pts.push(w(xe, 0, { r: RB }));
-    if (Math.abs(xe - out[0]) > 1e-3) { const zq = Math.min(out[1] + 1.6, M.inhalt.z0 - 1.5); pts.push(w(xe, zq, { r: RB }), w(out[0], zq, { r: RB })); }
-    pts.push(w(out[0], out[1], { name: "ausgang" }));
-    return pts;
-  };
+  const WEG = (out, inn) => weg(fmt, out, inn, M);
   // Rückfahrt zum Namen (geschlossener Kreis, SZENENBAU 10.1): nur, wenn der Kern die Lage der Eröffnung liefert (heim, heimWeg unten). Sie ist kein Tron-Stück (die Eröffnung steht in der Schleife
   // beliebig gedreht, mit Blatt auch tiefer), sondern eine freie Kurve bzw. der Flug des Papierfliegers; ihre Punkte werden an den fertigen Tron-Weg angehängt, die Marke „ende“ (Halt kreis, punkt: "ende")
   // wandert ans Ende. Ohne Rückfahrt endet der Weg am Ausgang der Insel (Marke „ende“ dort, wie bisher).
@@ -156,7 +194,7 @@ export default function* (K) {
     // Ende der Seite (kern.js, cfg.ende): mit der Rückfahrt hat der Punkt am Namen die Größe des Schlusspunkts der Wortmarke (wortmarke.js: 0,085 em bei e .95); ohne sie bleibt er gleich groß im Bild (r 0)
     dotEnd: { get r() { return heimAktiv ? .085 * .95 : 0; } },
     info: { x0: M.sheet.x0, x1: M.sheet.x1, z0: M.sheet.z0, z1: M.sheet.z1, b0: 0, b1: 1, heights: { ridge: M.top } },
-    dbg: { M, teile: alleTeile }
+    dbg: { M, teile: M.teile }
   };
 }
 

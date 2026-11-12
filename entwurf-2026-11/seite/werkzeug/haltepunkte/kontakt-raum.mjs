@@ -1,17 +1,22 @@
-// Haltepunkte der Raumfassung der Szene „kontakt“ (12.11.2026; Szene kontakt-raum.js, Muster: neuewebsite-raum.mjs, alte Fassung: kontakt.mjs). Die Datei haltepunkte/kontakt-raum.js wird ERZEUGT:
+// Haltepunkte der Raumfassung der Szene „kontakt“ (Szene 9; zweite Runde, 12.11.2026: die alte Szene kontakt.js ist die Grundlage, nur die Schrift steht frei im Raum).
+// Szene kontakt-raum.js, Maße kontakt-raum-masse.js, altes Rezept kontakt.mjs. Die Datei haltepunkte/kontakt-raum.js wird ERZEUGT (im Seitenordner):
 //   node --import 'data:text/javascript,globalThis.window={RAUM_SZENEN:["kontakt"]}' werkzeug/haltepunkte-bauen.mjs kontakt --rezept werkzeug/haltepunkte/kontakt-raum.mjs --aus haltepunkte/kontakt-raum.js --ohne-register
-//   (im Seitenordner; folge.js wählt die Datei über den Schalter. Das --import schaltet die Raumfassung in Node ein (raum-schalter.js liest window.RAUM_SZENEN), damit stationen.js die Szenenlänge aus
-//   INSEL.len dieser Fassung nimmt (Breitbild 510 vh); ohne das meldet das Werkzeug die alte Länge 360 als Abweichung, schreibt die Datei aber trotzdem.)
-// Halte: eingang (Durchflug, Stellung der Schiene: der Punkt kommt aus dem Fluss der Szene 8 ohne Sprung), kontakt (Plakat „Schreiben Sie mir, worum es geht“, der Punkt als Schlusspunkt hinter „geht“;
-// Ereignis 1,6 s: der Satz blendet ein), links (Plakat der Kontaktwege; Ereignis 1,6 s: Werte und Ort blenden ein, die Werte sind Links), kreis (Schluss der Seite, SZENENBAU 10.1 „Schluss und Schleife“:
-// Stellung des Halts „start“ der Eröffnung (E.szene, kern.js haltPose), der Punkt läuft über die Rückfahrt (kontakt-raum.js heimWeg) zum Namen; Ereignis 1,5 s: die Linie läuft in den Punkt zurück,
-// die Eröffnung steht wie im Startbild (kern.js bRueck, BZ_VOR); danach die Schleife).
-// Plakate: Kamera frontal (az 0) unter el, so dass die Plakatbreite das Bezugsfenster (FENSTER, 1,845 bzw. Handy) bis auf den Rand von plakatFit() füllt: das Rezept gibt die fertige Stellung der Masse
-// weiter (Blickpunkt in der Plakatmitte, Abstand L; eine Strecke von 2 · hx am Blickpunkt ist die Plakatbreite), rahmen() bekommt nur diese Strecke, maxBreite gleicht die Bezugsform aus (wie das Muster).
-// Fahrten: zum Halt kontakt stehen Anrede und „worum es geht“ auf (bis FAHRT_BAU.kontakt), Breitbild über eine Zwischenstellung von links (VIA: man sieht die Zeilen hintereinander im Raum stehen);
-// zum Halt links stehen die drei Arten auf (FAHRT_BAU.links); zum Schluss die Rückfahrt (HEIM_SEK unten: 9,6 s Breitbild, 2,4 s hochkant; blick/folgen/bogen wie die alte Fassung). t von eingang,
-// kontakt, links wie die alte Fassung; kreis liegt am Ende der Szene, t = LEN (kontakt-raum-masse.js: Breitbild 510 vh, hochkant 360 vh; T.kreis dort ist der alte Wert und wird hier nicht mehr gelesen).
-import { masse, INSEL, BAU, FAHRT_BAU, EREIGNIS_SEK, FAHRT_SEK, FOV, T, LEN } from "../../kontakt-raum-masse.js";
+//   (folge.js wählt die Datei über den Schalter raum-schalter.js. Das --import schaltet die Raumfassung in Node ein, damit stationen.js die Szenenlänge aus INSEL.len dieser Fassung nimmt
+//   (Breitbild 510 vh); ohne das meldet das Werkzeug die alte Länge 360 als Abweichung, schreibt die Datei aber trotzdem.)
+// Halte und Bauzustände wie die alte Szene (kontakt.mjs): eingang (Durchflug, Stellung der Schiene: der Punkt kommt aus dem Fluss der Szene 8 ohne Sprung; Tafel steht, Karte zu), kontakt (Ereignis
+// 1,5 s: die Karte klappt auf, der Satz erscheint; der Punkt steht als Schlusspunkt hinter „geht“ auf dem linken Rand der Tafel, Marke „geht“), links (Ereignis 1,5 s statt 1 s: die drei Werte werden
+// Zeile für Zeile zu Links, der Ort erscheint; der Punkt steht auf dem rechten Rand der Tafel, Marke „links“ – die alte Szene blieb an „geht“ stehen), kreis (Schluss der Seite, SZENENBAU 10.1
+// „Schluss und Schleife“: Stellung des Halts „start“ der Eröffnung (E.szene, kern.js haltPose), der Punkt läuft über die Rückfahrt (kontakt-raum.js heimWeg) zum Namen; Ereignis 1,5 s: die Linie
+// läuft in den Punkt zurück, die Eröffnung steht wie im Startbild (kern.js bRueck, BZ_VOR); danach die Schleife).
+// Kamera: frontal unter el 4° wie die alte Szene; jeder Inhaltshalt gibt die fertige Stellung der Masse-Datei weiter (Blickpunkt, Abstand L), weil die freie Schrift für genau diese Stellung gerechnet
+// ist. rahmen() bekommt dazu nur eine waagerechte Strecke durch den Blickpunkt, deren Bildbreite den Abstand festlegt (strecke).
+//   kontakt  neu: Schriftblock links, Tafel rechts im Bild (bisher die Karte allein, formatfüllend)
+//   links    neu: Tafel links, Kontaktwege rechts im Bild, dieselbe Kamera nach rechts gerückt (bisher Ausschnitt auf die Kontaktwege in der Karte)
+// Fahrten: eingang → kontakt 2,6 s (alt 2 s; der Punkt läuft am Boden weiter nach rechts zur Tafel), kontakt → links 2,0 s (alt 1,2 s; der Punkt läuft durch die Karte und über den Rand der Tafel
+// zur Marke „links“), blick/folgen wie kontakt.mjs. Kein aufbau: die Schrift hängt an der Uhr der Halte (K.szT, ZEIT in der Masse-Datei), das Modell am Bauzustand wie bisher.
+// Zum Schluss die Rückfahrt (HEIM_SEK unten: 9,6 s Breitbild, 2,4 s hochkant; blick/folgen/bogen wie die alte Fassung). t von eingang, kontakt, links wie die alte Fassung; kreis liegt am Ende
+// der Szene, t = LEN (kontakt-raum-masse.js: Breitbild 510 vh, hochkant 360 vh).
+import { masse, inselLage, INSEL, BAU, EREIGNIS_SEK, FAHRT_SEK, FOV, T, LEN } from "../../kontakt-raum-masse.js";
 import { ASPEKT as RASPEKT } from "../rahmen.mjs";
 
 // Schluss: Stellung und Motiv stehen in der Eröffnung (Koordinaten der Szene eroeffnung; Motiv wie Halt „start“ in haltepunkte/eroeffnung.mjs: Startbild, nur die Wortmarke; aus kontakt.mjs übernommen)
@@ -26,36 +31,33 @@ const NAME = { d: [[-3.73, 1.01, 7.85], [3.73, 2.32, 7.95]], n: [[-2.15, 1.6, 11
 const HEIM_SEK = { d: 9.6, n: 2.4 };
 const r3 = v => +v.toFixed(3);
 const box = b => [b[0].map(r3), b[1].map(r3)];
-// Anordnung beim Lauf des Generators in die Konsole (Szenenkoordinaten, Weg des Punktes in z 0): je Plakat Kamera, Linie, Teile (Tiefe d, Schrifthöhe e, linker Punkt der Grundlinie B)
+// Anordnung beim Lauf des Werkzeugs in die Konsole (Szenenkoordinaten; Bild = Bildpunkte des Bezugsfensters [x0, y0, x1, y1] am eigenen Halt)
 function anordnung(f, M) {
-  const a = v => +v.toFixed(2);
-  for (const G of [M.kontakt, M.links]) {
-    const k = G.kam;
-    console.log(f, G.name + ":", "Plakat", a(G.fit.breite * 100) + " % des Bezugsfensters, oberste Zeile", a(G.fit.obenPx), "px von oben, unterste", a(G.fit.untenPx), "px von unten | Kamera", k.pos.map(a).join(", "), "→", k.ziel.map(a).join(", "), "| el", G.el, "| Höhe", a(G.h), "| Punkt x", a(G.dot), "| Eingang x", a(G.einX), "| Boden am unteren Bildrand z", a(G.bildUnten));
-    for (const t of G.teile) console.log(f, ("  " + t.id).padEnd(10), "d", String(a(t.d)).padStart(6), "e", String(a(t.e)).padStart(5), "B", t.B.map(a).join(", ").padEnd(22), t.stehend ? "steht: Scharnier z " + a(t.zb) + ", Grundlinie " + a(t.base) + " darüber" : "frei");
-    console.log(f, "  x", a(G.x0), "…", a(G.x1), "z", a(G.zMin), "…", a(G.zMax), "Höhe bis", a(G.top));
+  const a = v => +v.toFixed(2), r = v => Math.round(v), I = inselLage(f, M);
+  for (const nm of ["kontakt", "links"]) {
+    const H = M.halte[nm], k = H.kam;
+    console.log(f, (nm + ":").padEnd(9), "Kamera", k.pos.map(a).join(", "), "→", k.ziel.map(a).join(", "), "| el", k.el, "| L", a(k.L), "| halbe Bildbreite", a(k.hx), "| x", a(H.x0), "…", a(H.x1), "| Punkt x", a(H.dotX));
+    for (const t of M.teile.filter(t => t.halt === nm)) console.log(f, ("  " + t.id).padEnd(9), "wt", t.wt, "e", String(a(t.e)).padStart(5), "=", String(a(t.px)).padStart(5), "px | B", t.B.map(a).join(", ").padEnd(20), "| Bild", t.bild.map(r).join(" "));
   }
-  console.log(f, "Inhalt x", a(M.inhalt.x0), "…", a(M.inhalt.x1), "z", a(M.inhalt.z0), "…", a(M.inhalt.z1), "| Eingang z", a(M.zugang), "| Ausgang-Flucht x", a(M.xExit), "| Insel", JSON.stringify(INSEL.R), JSON.stringify(INSEL[f]));
+  console.log(f, "Inhalt x", a(M.inhalt.x0), "…", a(M.inhalt.x1), "z", a(M.inhalt.z0), "…", a(M.inhalt.z1), "| fernste Ecke", a(I.far), "von R", I.R, "| Eingang", I.inn.map(a).join(", "), "| Ausgang", I.out.map(a).join(", "), "| Insel", JSON.stringify(INSEL[f]));
 }
 function fmt(f) {
-  const M = masse(f);
+  const M = masse(f), B = M.boxen, tv = Math.tan(FOV[f] / 2 * Math.PI / 180);
   anordnung(f, M);
-  // Plakat: Strecke der Breite 2 · hx durch den Blickpunkt, quer zur Blickachse (waagerecht in x); maxBreite 1 = sie füllt die ganze Bildbreite, Höhe und Bildanteil bleiben außen vor
-  const Ew = G => { const W = G.kam, mb = W.hx / (W.L * Math.tan(FOV[f] / 2 * Math.PI / 180) * RASPEKT[f]); return { rahmen: { box: [[W.ziel[0] - W.hx, W.ziel[1], W.ziel[2]], [W.ziel[0] + W.hx, W.ziel[1], W.ziel[2]]].map(p => p.map(r3)), anteil: .5, az: 0, el: G.el, maxBreite: +mb.toFixed(6), versatz: [0, 0] } }; };
-  // Zwischenstellung der Eintrittsfahrt (Breitbild): Blick von links und etwas von oben quer über das erste Plakat (Anrede weit hinten, Lettern an der Linie, Satz vorn); die Box fasst alle Teile, damit
-  // keine Schrift angeschnitten wird (kern.js textFactor blendet angeschnittenen Text aus). x, u: Mitte der Fahrt; v: Tempo dort (1 = mittleres Tempo, kein Halt)
-  const G1 = M.kontakt, via = { rahmen: { box: [[G1.x0 - .3, 0, G1.zMin - .3], [G1.x1 + .3, G1.top + .4, G1.zMax + .3]], anteil: .62, az: -58, el: 13, maxBreite: .86, versatz: [0, 0] }, x: .5, u: .5, v: .9 };
-  const B = M.boxen;
+  // Fertige Stellung weitergeben: waagerechte Strecke der halben Breite hx durch den Blickpunkt; sie füllt im Abstand L den Anteil hx / (L · tan(FOV/2) · Seitenverhältnis) der Bildbreite
+  const strecke = (k, hx, el) => ({ rahmen: { box: [[k.ziel[0] - hx, k.ziel[1], k.ziel[2]], [k.ziel[0] + hx, k.ziel[1], k.ziel[2]]].map(p => p.map(r3)), anteil: .5, az: 0, el, maxBreite: +(hx / (k.L * tv * RASPEKT[f])).toFixed(6), versatz: [0, 0] } });
+  const Eh = nm => { const k = M.halte[nm].kam; return strecke(k, k.hx * .5, k.el); };   // die halbe Bildbreite am Blickpunkt
+  const S = FAHRT_SEK[f];
   return {
     stops: [
       { name: "eingang", t: T.eingang, punkt: "eingang", b: BAU.eingang, ereignis: 0, E: { schiene: {} }, motiv: null },
-      { name: "kontakt", t: T.kontakt, punkt: "kontakt", b: BAU.kontakt, ereignis: EREIGNIS_SEK.kontakt, E: Ew(M.kontakt), motiv: box(B.kontakt) },
-      { name: "links", t: T.links, punkt: "links", b: BAU.links, ereignis: EREIGNIS_SEK.links, E: Ew(M.links), motiv: box(B.links) },
+      { name: "kontakt", t: T.kontakt, punkt: "geht", b: BAU.kontakt, ereignis: EREIGNIS_SEK.kontakt, E: Eh("kontakt"), motiv: box(B.kontakt) },
+      { name: "links", t: T.links, punkt: "links", b: BAU.links, ereignis: EREIGNIS_SEK.links, E: Eh("links"), motiv: box(B.links) },
       { name: "kreis", t: LEN[f], punkt: "ende", b: BAU.kreis, ereignis: EREIGNIS_SEK.kreis, ...(f === "d" ? { rand: .05 } : {}), E: { szene: "eroeffnung", halt: "start" }, motiv: NAME[f] }
     ],
     fahrten: [
-      f === "d" ? { sek: FAHRT_SEK[0], blick: .3, via, aufbau: [.04, .6, FAHRT_BAU.kontakt] } : { sek: FAHRT_SEK[0], blick: .3, bogen: .6, aufbau: [.04, .9, FAHRT_BAU.kontakt] },
-      { sek: FAHRT_SEK[1], blick: .2, aufbau: [.05, .9, BAU.kontakt + FAHRT_BAU.links] },           // am Weg entlang zu den Kontaktwegen; die Arten stehen auf
+      { sek: S[0], blick: .3, folgen: .1 },                                                         // vom Eingang am Boden zur Tafel und den linken Pfosten hinauf; Anrede und Kopf erscheinen
+      { sek: S[1] },                                                                                // durch die Karte und über den Rand der Tafel zum rechten Rand; die Kontaktwege erscheinen
       { sek: HEIM_SEK[f], blick: .55, folgen: .35, bogen: 18, kamera: [0, 1] }                      // Rückfahrt zum Namen (Dauer: HEIM_SEK oben), Kamera endet im Startbild
     ]
   };
