@@ -22,8 +22,9 @@ const FUSS = .02;
 export const FOV = { d: 32, n: 44 };
 // Bezugsfenster in CSS-px: Breitbild 1440 × 900 (das Prüfformat), hochkant ein Handy
 export const FENSTER = { d: { w: 1440, h: 900 }, n: { w: 390, h: 844 } };
-// Freie Höhe des Plakats: oben Kopfleiste, unten der ruhige Rand. fMax: das Plakat füllt höchstens zwei Drittel der Bildbreite (Muster)
-export const FREI = { d: { oben: 68, unten: 190, fMin: .94, fMax: .66 }, n: { oben: 76, unten: 190, fMin: 1 } };
+// Freie Höhe des Plakats: oben Kopfleiste, unten der ruhige Rand. fMax: das Plakat füllt höchstens zwei Drittel der Bildbreite (Muster).
+// Korrekturrunde 12.11.2026: oben Breitbild 68 → 138: das Plakat steht 35 px tiefer; die Kennzeile (Kopf) lag mit der Oberkante auf der zarten Kante des Bogens (Bild y 147), jetzt Abstand
+export const FREI = { d: { oben: 138, unten: 190, fMin: .94, fMax: .66 }, n: { oben: 76, unten: 190, fMin: 1 } };
 // Zahlenpaar: obere Zeile hauchdünn (Eingabe), untere sehr fett (Ergebnis); lh Abstand der Grundlinien in Schrifthöhen; Gewicht und Zeilenabstand des Satzes
 export const TITEL = { lh: 1.08, fett: 900, duenn: { d: 100, n: 200 }, satz: 300, satzLh: 1.55 };
 
@@ -78,7 +79,9 @@ export const ZEIT = {
   plakat: { kopf: { t0: .008, d: .03, stufe: .012 }, fahrt: .066, satz: { on: .068, fade: .014 }, bestellen: { on: .084, fade: .014 } },
   laptop: { satz: { on: .18, fade: .03 }, duenn: { on: STEMPEL.b[0], fade: .02 }, fett: { on: STEMPEL.b[1], fade: .02 } },
   palette: { satz: { on: .515, fade: .025 }, duenn: { on: STEMPEL.b[2], fade: .02 }, fett: { on: STEMPEL.b[3], fade: .02 } },
-  hallen: { satz: [.05, .12], duenn: [STEMPEL.haken[0][0], .1], fett: [STEMPEL.haken[1][0], .1] }
+  hallen: { satz: [.05, .12], duenn: [STEMPEL.haken[0][0], .1], fett: [STEMPEL.haken[1][0], .1] },
+  // Korrekturrunde: jede Schrift vergeht nach ihrem Halt in der Fahrt zum nächsten (Anteil der Fahrt [Anfang, Ende]; wie die übrigen Raumfassungen), nichts schneidet in das Bild des Nachbarn
+  AUS: [.05, .3]
 };
 // Ereignisse (s) und Fahrten (s). wand: 2,0 s statt 0,6 s (Satz und „bestellen“ blenden nacheinander ein, gerwing.js zeigte nur den Rest des Satzes); die übrigen wie die alte Szene.
 // Fahrt 1 ist länger als bisher (2,5 s): der Weg vom Eingang der Insel am Plakat entlang ist rund 36 statt 16 Einheiten lang.
@@ -186,8 +189,11 @@ function plakat(f, G) {
 // Kamera: Blickpunkt ziel, Abstand L, Höhe el (Grad), frontal (az 0). Breitbild: laptop wie die alte Szene; palette wie die alte Szene, aber frontal (bisher 9° von links: die freie Schrift
 // steht senkrecht zur Blickachse, das verlangt az 0) mit dem Blickpunkt in der Mitte zwischen Lieferschein und Stapel; hallen wie die alte Szene, Blickpunkt 1,7 nach links gerückt und
 // Abstand 13,3 statt 12,39: links neben dem Haus steht jetzt die Spalte aus Satz und Zahlenpaar, rechts bleibt die Ecke der Terrasse im Bild. Hochkant: die Stellungen der alten Szene.
+// Korrekturrunde (12.11.2026): palette Breitbild el 28 statt 14 und Blickpunkt 0,18 tiefer: die Hinterkante des Bogens (zarte Kante und die kräftigere Linie 19 bis 29 px darüber) lief bei el 14 durch die
+// Zeile des Zahlenpaars und des Satzes (Bild y 241 und 260); bei el 24 lag sie noch quer durch die Kopfleiste (y 30 und 59), bei el 28 liegt sie über dem Bild (gerechnet y −20 und darüber). Über dem Lieferschein
+// ist dann Platz für das Zahlenpaar und den Satz.
 export const KAM = {
-  d: { laptop: { ziel: [-.2, .582, -2.731], L: 8.31, el: 22 }, palette: { ziel: [6.41, .898, -1.541], L: 7.13, el: 14 }, hallen: { ziel: [14.35, 1.864, -8.155], L: 13.3, el: 9 } },
+  d: { laptop: { ziel: [-.2, .582, -2.731], L: 8.31, el: 22 }, palette: { ziel: [6.41, .72, -1.541], L: 7.13, el: 28 }, hallen: { ziel: [14.35, 1.864, -8.155], L: 13.3, el: 9 } },
   n: { laptop: { ziel: [3.4, .922, -2.288], L: 12.83, el: 34 }, palette: { ziel: [8.85, 1.097, -.808], L: 9.3, el: 22 }, hallen: { ziel: [16.8, 4.073, -8.143], L: 24.1, el: 14 } }
 };
 function kamera(f, k) {
@@ -216,9 +222,15 @@ const TAFEL = {
     laptop(G, T0) { const T = T0(scheinOben(G, G.P2X, G.ZL)), o = T.bild(scheinOben(G, G.P2X, G.ZL)), xP = o[0] - G.SW / 2 * T.ppu, xS = T.bild([G.LX0, G.LH + G.SHT * Math.cos(G.LEAN), G.LZB - G.SHT * Math.sin(G.LEAN)])[0];
       return { T, paar: { x: xP, y: o[1] - 27, breite: G.SW * T.ppu }, satz: { x: xS, y: o[1] - 27, breite: xP - 56 - xS, px: 17 } }; },
     palette(G, T0) { const T = T0(scheinOben(G, G.P3X, G.ZL)), o = T.bild(scheinOben(G, G.P3X, G.ZL)), xP = o[0] - G.SW / 2 * T.ppu, xS = T.bild([G.AX0, G.AH, G.AZ0])[0];
-      return { T, paar: { x: xP, y: o[1] - 27, breite: G.SW * T.ppu }, satz: { x: xS, y: o[1] - 27, breite: 470, px: 17 } }; },
-    hallen(G, T0) { const T = T0([G.HX0, 0, G.ZH]), g = T.bild([G.HX0, 0, G.ZH]), xH = g[0], x = 96, breite = Math.min(350, xH - 56 - x), F = breite / Math.max(...PAAR.hallen.map(emZeile)), y = g[1] - 12;
-      return { T, paar: { x, y, breite }, satz: { x, y: y - (TITEL.lh + .74) * F - 34, breite, px: 17 } }; }
+      // Korrekturrunde: der Satz steht auf der Grundlinie der dünnen Zeile des Zahlenpaars (nicht der fetten): über dem Stapel bleibt Luft, die Oberkante des Stapels (Rückkante) berührt ihn nicht
+      // und das Zahlenpaar ist mit 80 % der Breite des Lieferscheins so hoch, dass es unter der Kopfleiste Luft behält und bis zum Lieferschein reicht
+      const bP = .8 * G.SW * T.ppu, pxEm = bP / Math.max(...PAAR.palette.map(emZeile)), yP = o[1] - 20;
+      return { T, paar: { x: xP, y: yP, breite: bP }, satz: { x: xS, y: yP - TITEL.lh * pxEm, breite: 470, px: 17 } }; },
+    // Korrekturrunde: hinter der Spalte läuft quer durchs Bild die Hinterkante des Bogens (zarte Kante bei kante, dazu 29 px darüber die kräftigere Linie der Insel); die Schrift darf sie nicht
+    // schneiden: der Satz steht darüber (Grundlinie 59 px über der zarten Kante), das Zahlenpaar darunter (Oberkante 14 px unter ihr), die beiden Linien laufen zwischen ihnen durch
+    hallen(G, T0) { const T = T0([G.HX0, 0, G.ZH]), g = T.bild([G.HX0, 0, G.ZH]), xH = g[0], x = 96, breite = Math.min(350, xH - 56 - x), F = breite / Math.max(...PAAR.hallen.map(emZeile));
+      const kante = T.bild([KAM.d.hallen.ziel[0], 0, G.ZH - G.HHS - G.HD - .4])[1];
+      return { T, paar: { x, y: kante + 14 + (TITEL.lh + .74) * F, breite }, satz: { x, y: kante - 59, breite, px: 17 } }; }
   },
   n: {
     laptop(G, T0) { const T = T0([G.PX0, 0, G.PZB]); return { T, paar: { x: 24, y: 150, breite: 150 }, satz: { x: 24, y: 290, breite: 342, px: 15.5 } }; },

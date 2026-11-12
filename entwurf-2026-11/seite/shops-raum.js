@@ -20,6 +20,8 @@
 // Freie Schrift: Flächen senkrecht zur Blickachse der Haltekamera (um 90° − el gegen den Boden geneigt). Plakat: stehende Lettern (K.word mit ang) und der Satz als freie Fläche; Halte laptop,
 // palette, hallen: freie Flächen auf einer gedachten Tafel je Halt (shops-raum-masse.js TAFEL), Lage in Bildpunkten des Bezugsfensters gerechnet: Modell und Schrift teilen ein Raster.
 // Am Halt liegt über jedem Druck HTML (raumtext, opsz 32). Der Lieferschein ist wie bisher ein Bildschirm (bildschirm.js). Texte wörtlich aus inhalt/shops-raum.js, beim Bau geprüft (warn).
+// Korrekturrunde 12.11.2026: jede Schrift vergeht in der Fahrt zum nächsten Halt (nach, ZEIT.AUS), Halt palette von el 14 auf 24, Halt hallen mit Satz über und Zahlenpaar unter der Hinterkante des Bogens,
+// Plakat 35 px tiefer, Gerüst der Hallen erst nach dem Halt palette (Einzelheiten und Gründe: shops-raum-masse.js, Commit).
 // Stellgrößen, Maße, Zeitfenster, Tron-Wegpunkte, Insel: shops-raum-masse.js. Gestaltet ist das Breitbild; hochkant behält die Struktur je Format und zeigt alle Texte, mehr nicht.
 import { keyboard } from "./zeichnungen.js";
 import { dtPflanze } from "./schreibtisch.js";
@@ -53,6 +55,15 @@ export default function* (K) {
 
   // Fortschritt des Ereignisses am Haltepunkt name: 0 vor der Ankunft, 0 … 1 im Ereignis, 1 danach (rückwärts scrollen spult rückwärts; gerwing.js)
   const evN = name => { const q = K.hz && K.hz.stops.find(s => s.name === name); if (!q) return 0; const t = K.szT || 0; return t <= q.an ? 0 : t >= q.ru ? 1 : (t - q.an) / Math.max(1e-6, q.ru - q.an); };
+
+  // Korrekturrunde (12.11.2026): Anteil, zu dem die Schrift des Halts `name` vergangen ist: 0 bis zum Ende seiner Ruhe, wächst in der Fahrt zum nächsten Halt von ZEIT.AUS[0] bis ZEIT.AUS[1] auf 1
+  // (wie betreuung-raum.js; ohne Haltepunkte, beim Bau: 0). Vorher blieb jede Schrift nach ihrem Halt stehen und schnitt in das Bild des nächsten.
+  const nach = name => {
+    const S = K.hz ? K.hz.stops : null; if (!S) return 0;
+    const j = S.findIndex(q => q.name === name), q = S[j], nx = S[j + 1]; if (j < 0 || !nx) return 0;
+    const t = K.szT || 0; if (t <= q.ru) return 0;
+    return K.sm(((t - q.ru) / Math.max(1e-6, nx.an - q.ru) - ZEIT.AUS[0]) / (ZEIT.AUS[1] - ZEIT.AUS[0]));
+  };
 
   // ---------- Lage der Modelle (shops-raum-masse.js lage(): die Zahlen aus gerwing.js; FUGE = dort G) ----------
   const { CW, RH, NR, PX0, PX1, SH, G: FUGE, ZFR, ZL, PZB, PZF, LW, LH, SHT, LX0, LX1, LZF, LZB, LEAN, PWD, PHG, PHX0, PHZ, AX0, AX1, AZ0, AZ1, AH, AP, NL, HL, gate, GX,
@@ -99,6 +110,7 @@ export default function* (K) {
   const druckeW = [];
   for (const t of WA.teile) {
     const z = zeitVon(t), pr = t.stehend ? stehend(t, z) : frei(t, z);
+    pr.sched = b => K.sm((b - z.on) / z.fade) * (1 - nach("wand"));          // vergeht in der Fahrt zum Halt laptop
     if (pr.t.tw * t.e > t.W * 1.03 + 1e-3) warn(`Plakat, ${t.id}: ${(pr.t.tw * t.e).toFixed(2)} breit, gerechnet ${t.W.toFixed(2)} (${fmt}); em in PLAKAT (shops-raum-masse.js) stimmt nicht mit der geladenen Schrift überein`);
     rt(pr, { halte: ["wand"], opsz: true });
     t.pr = pr; druckeW.push(pr);
@@ -369,7 +381,7 @@ export default function* (K) {
   // ---------- Konstruktionsphase: Gerüst je Bauabschnitt kurz vor dem Hochklappen, Bleistiftspur auf den Flächen (gerwing.js) ----------
   F.geruest({ tags: ["laptop"], t0: .095, t1: .13, du: .025, a: .5 });
   F.geruest({ tags: ["palette"], t0: .445, t1: .48, du: .025, a: .5 });
-  F.geruest({ tags: ["haendler"], t0: .615, t1: .66, du: .03, a: .5 });
+  F.geruest({ tags: ["haendler"], t0: .625, t1: .665, du: .03, a: .5 });      // Korrekturrunde: t0 .615 → .625; am Halt palette (b .62) standen sonst schon Striche des Gerüsts der Hallen am rechten Bildrand
   F.geruest({ tags: ["haus", "terrasse"], t0: .735, t1: .78, du: .03, a: .5 });
   F.spur({ tags: ["haus", "terrasse", "laptop", "palette", "haendler"], quiet: [house, scr, ph, pal.fr, pal.lf, pal.rt, base.top, ...halls.map(h => h.fr)], a: .3 });
   yield "geruest";
@@ -387,8 +399,9 @@ export default function* (K) {
     const H = M.halte[nm], AX = achsen(H.el * PI / 180), Z = ZEIT[nm], grp = "sr-" + nm, amHalt = Array.isArray(Z.satz);
     // Druck über b (on, fade) oder über das Ereignis des Halts ([Anfang, Dauer] als Anteil des Ereignisses)
     const druck = (zeilen, e, z, o) => {
-      if (!amHalt) return K.print(zeilen, e, z.on, { ...o, fade: z.fade, grp });
-      const pr = K.print(zeilen, e, 2, { ...o, grp }); pr.sched = () => K.sm((evN(nm) - z[0]) / z[1]); return pr;
+      // jede Schrift vergeht nach ihrem Halt in der Fahrt zum nächsten (nach)
+      if (!amHalt) { const pr = K.print(zeilen, e, z.on, { ...o, fade: z.fade, grp }); pr.sched = b => K.sm((b - z.on) / z.fade) * (1 - nach(nm)); return pr; }
+      const pr = K.print(zeilen, e, 2, { ...o, grp }); pr.sched = () => K.sm((evN(nm) - z[0]) / z[1]) * (1 - nach(nm)); return pr;
     };
     // Satz des Halts: mit der geladenen Schrift auf die Spaltenbreite umbrochen, letzte Grundlinie links bei H.satz.B
     const sl = umbruch(SATZ[nm], H.satz.maxEm, oS);

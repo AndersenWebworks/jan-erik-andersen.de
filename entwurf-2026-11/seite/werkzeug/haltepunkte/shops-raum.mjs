@@ -7,7 +7,7 @@
 // (Plakat: plakat(); Halte laptop, palette, hallen: KAM und TAFEL). rahmen() bekommt dazu nur eine waagerechte Strecke durch den Blickpunkt, deren Bildbreite den Abstand festlegt (Ew, Eh).
 //   wand     neu: frontal vor dem Plakat „Fläche“ (bisher frontal vor der Giebelwand)
 //   laptop   Stellung der alten Szene
-//   palette  wie die alte Szene, aber frontal (bisher 9° von links), Blickpunkt zwischen Lieferschein und Stapel
+//   palette  wie die alte Szene, aber frontal (bisher 9° von links), Blickpunkt zwischen Lieferschein und Stapel; Korrekturrunde: Breitbild el 28 statt 14 (die Hinterkante des Bogens liegt dann über dem Bild)
 //   hallen   wie die alte Szene, Blickpunkt 1,7 nach links und Abstand 13,3 statt 12,39 (links neben dem Haus steht die Spalte aus Satz und Zahlenpaar)
 // Fahrten: zur Wand stehen Kennzeile, „Pflaster nach“ und „Fläche“ auf (aufbau bis ZEIT.plakat.fahrt; Breitbild über eine Zwischenstellung von links: man sieht die Zeilen hintereinander im Raum
 // stehen), das Ereignis (2,0 s) blendet den Satz und „bestellen“ ein. Die übrigen Fahrten wie shops.mjs: zum Halt hallen bauen sich Hallen und Haus in der ersten Hälfte auf, das Tor fährt hoch,
