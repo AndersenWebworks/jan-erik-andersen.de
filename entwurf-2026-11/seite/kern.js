@@ -3776,6 +3776,40 @@ export function seite(renderer, SEQ, opt = {}) {
     } else if (GR.on && now - GR.t > GR_RUHE && (!GR.touch || now - GR.in > GR_FINGER)) return direktAbschluss(ms);
     return GR.on ? GR.eff : y / ms;
   }
+  // DIREKT, Magnet auf das Ende des Ereignisses (Erik, 12.11.2026: „die endpunkte von haltepunkten, also der moment wo alles eingeblendet ist, müssen ein wenig magnetisch sein. man kann derzeit an solchen
+  // stellen stehen bleiben“; Beispiele Gestaltung, Halt plakat: Bild da, Kicker und Titel fehlen, oder Titel da, Satz fehlt). Bleibt der Scrollstand mitten im Ereignis eines Halts mit Text (zwischen Ankunft an
+  // und Ruhe ru; Durchgangsmarken und Fahrten sind frei) länger als EM_RUHE ms still (kein Mausrad, Wischen, Taste, Scrollbalken), läuft das Ereignis von selbst zu Ende: das Ziel von p ist die Ruhe, p holt es
+  // im Takt des Ereignisses ein (derselbe Deckel wie beim Scrollen, die Sekunden des Rezepts, am Ende weich), und der Scrollstand zieht mit (scrollTo je Bild auf p, ohne Rückkopplung: GR.y folgt). Hat die
+  // Bewegung zuletzt zurückgeführt und liegt der Stand im ersten Teil des Ereignisses (unter EM_FRUEH), läuft es stattdessen zurück an den Anfang (an: das Ereignis ist noch nicht da). Jede neue Eingabe,
+  // jeder Finger und jede Scrollbewegung außerhalb des eigenen Zugs bricht sofort ab; es gibt keine Sperre. Auf der normalen Seite (Magnetmodus) endet jede Fahrt der Uhr am Ende des Ereignisses (haltGoal, C).
+  const EM = { on: false, goal: 0, y: 0, t0: 0, ys: -1, ts: 0, pp: 0, dir: 1 };
+  const EM_RUHE = 200, EM_FRUEH = .15;
+  function ereignisMagnet(now) {
+    const ms = maxScroll(), y = scrollY;
+    if (EM.on) {
+      if (GR.in > EM.t0 || GR.touch || GR.on || Math.abs(y - EM.y) > 3) { EM.on = false; EM.ys = y; EM.ts = now; EM.pp = p; return null; }
+      return EM.goal;
+    }
+    if (p !== EM.pp) { const d = p - EM.pp; if (Math.abs(d) > 1e-7) EM.dir = d > 0 ? 1 : -1; EM.pp = p; }
+    if (EM.ys < 0 || Math.abs(y - EM.ys) > .5) { EM.ys = y; EM.ts = now; return null; }
+    if (GR.on || GR.touch || now - GR.in < EM_RUHE || now - EM.ts < EM_RUHE || Math.abs(p * ms - y) > 3) return null;        // Bewegung läuft noch, oder p holt den Scrollstand noch ein
+    const H = haltSzene(stateAt(p)); if (!H) return null;
+    const t = p * TOTAL - H.v0;
+    for (let j = 0; j < H.N; j++) {
+      if (istDurch(H, j)) continue;
+      const a = H.an[j], b = H.ru[j]; if (b - a < 1 || t <= a + .25 || t >= b - .25) continue;
+      EM.goal = (H.v0 + (EM.dir < 0 && (t - a) / (b - a) < EM_FRUEH ? a : b)) / TOTAL; EM.on = true; EM.t0 = now; EM.y = y;
+      return EM.goal;
+    }
+    return null;
+  }
+  // je Bild nach dem Schritt von p: der Scrollstand folgt p; am Ziel auf ganze Pixel nach oben (wie direktAbschluss: am Halt liegt der Scrollweg nie vor der Ruhe)
+  function ereignisScroll(now) {
+    const ms = maxScroll(), fertig = Math.abs(p - EM.goal) < 1e-9;
+    scrollTo({ top: fertig ? Math.ceil(EM.goal * ms - 1e-6) : p * ms, behavior: "instant" });
+    GR.y = EM.y = clamp(scrollY, 0, ms);
+    if (fertig) { EM.on = false; EM.ys = EM.y; EM.ts = now; EM.pp = p; }
+  }
   function jumpTo(pp, instant) {
     pp = clamp(pp, 0, 1);
     const st = stateAt(pp); ensure(st.i);
@@ -4242,6 +4276,7 @@ export function seite(renderer, SEQ, opt = {}) {
     // Liegt der Scrollstand weiter als DIREKT_WERTE.weit Bildschirmhöhen voraus (Scrollbalken gezogen, Ende-Taste), wächst der Deckel mit dem Abstand, damit die Fahrt nicht sekundenlang nachläuft.
     if (DIREKT) {
       target = pendingJump !== null ? 0 : direktZiel(now); pVel = 0; navFahrt = false;       // Grenze am Halt: direktZiel (statt Scrollstand / maxScroll)
+      if (pendingJump === null) { const em = ereignisMagnet(now); if (em !== null) target = em; }       // Magnet auf das Ende des Ereignisses (siehe ereignisMagnet)
       const hD = innerHeight / maxScroll(), dD = target - p, aD = Math.abs(dD), W = DIREKT_WERTE;
       if (first || pendingJump !== null || aD < 1e-5) p = target;
       else {
@@ -4269,6 +4304,7 @@ export function seite(renderer, SEQ, opt = {}) {
         }
         p += Math.sign(dD) * schritt;
       }
+      if (EM.on) ereignisScroll(now);
     }
     const magA = magnetStep(dtRoh, now);       // Haltepunkte der Eröffnung führen p mit eigener Uhr, sonst die Feder auf dem Scrollweg
     if (!MAG.active) leiste(false);
