@@ -275,16 +275,17 @@ export default function* (K) {          // Generator: zwischen Band, Schrift, Ti
       becher: { side: "#cdcfd5", top: "#9fa1a6", pens: ["#f1f3f9", "#bfc1c7", "#dadde2", "#dfe2e7"] }
     };
     const [P1, P2, P3] = PL, ZM = .78;
-    dtPflanze(K, { top, cx: X0 + .4, cz: -.75, t: [.20, .05], tl: [.245, .04], tag: "d1pflanze", tagL: "d1blaetter" });
-    dtTasse(K, { top, cx: P1 - 1.0, cz: ZM - .1, t: [.235, .045], th: [.275, .02], tag: "d1tasse", tagH: "d1henkel" });
+    const KD = Object.create(K, { schlicht: { value: false } });                   // Erik, 13.11.2026 („gabs hier nich auch mal deko?“): die Schreibtischdinge gehören zur Szene, nicht zur Welt; K.schlicht gilt hier nicht
+    dtPflanze(KD, { top, cx: X0 + .4, cz: -.75, t: [.20, .05], tl: [.245, .04], tag: "d1pflanze", tagL: "d1blaetter" });
+    dtTasse(KD, { top, cx: P1 - 1.0, cz: ZM - .1, t: [.235, .045], th: [.275, .02], tag: "d1tasse", tagH: "d1henkel" });
     dtTastatur(K, { top, x0: P1 - .56, x1: P1 + .56, z0: ZM - .22, z1: ZM + .22, t: [.245, .035], tag: "d1tastatur" });
     dtMaus(K, { top, cx: P1 + .86, cz: ZM + .02, t: [.25, .025], tag: "d1maus" });
-    dtLampe(K, { top, cx: (P1 + P2) / 2 + (N ? .05 : 0), cz: -.2, tb: [.24, .025], ts: [.255, .045], ta: [.30, .03], tsh: [.328, .03], tag: "d2lampe", col: HELL.lampe });
+    dtLampe(KD, { top, cx: (P1 + P2) / 2 + (N ? .05 : 0), cz: -.2, tb: [.24, .025], ts: [.255, .045], ta: [.30, .03], tsh: [.328, .03], tag: "d2lampe", col: HELL.lampe });
     dtMaus(K, { top, cx: P2 + .82, cz: ZM + .02, t: [.265, .025], tag: "d2maus" });
-    dtTasse(K, { top, cx: (P2 + P3) / 2, cz: .15, t: [.28, .045], th: [.32, .02], tag: "d3tasse", tagH: "d3henkel" });
-    dtBecher(K, { top, cx: P3 - 1.0, cz: ZM - .08, t: [.30, .045], tp: [.34, .025], tag: "d3becher", tagP: "d3stifte", col: HELL.becher });
+    dtTasse(KD, { top, cx: (P2 + P3) / 2, cz: .15, t: [.28, .045], th: [.32, .02], tag: "d3tasse", tagH: "d3henkel" });
+    dtBecher(KD, { top, cx: P3 - 1.0, cz: ZM - .08, t: [.30, .045], tp: [.34, .025], tag: "d3becher", tagP: "d3stifte", col: HELL.becher });
     dtTastatur(K, { top, x0: P3 - .56, x1: P3 + .56, z0: ZM - .22, z1: ZM + .22, t: [.305, .035], tag: "d3tastatur" });
-    dtPflanze(K, { top, cx: X1 - .4, cz: -.75, t: [.285, .05], tl: [.325, .04], tag: "d3pflanze", tagL: "d3blaetter" });
+    dtPflanze(KD, { top, cx: X1 - .4, cz: -.75, t: [.285, .05], tl: [.325, .04], tag: "d3pflanze", tagL: "d3blaetter" });
     yield "platzsets";
 
     // Spalten Agentur, Unternehmen, Team an der Stelle der Tafel (die Tafel entfällt: Pfosten, Fläche, Kärtchen, Regeln und Heftpunkte trugen nur Text). Der Name steht von Anfang an (blendet in
