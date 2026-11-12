@@ -9,7 +9,7 @@
 // Breitbild, Halte stufe1 … stufe5 (SETZ.d): Trittkante in der Bildmitte (Zeile 450). Darüber die Tafel: links die Ordnungszahl hauchdünn (Versalhöhe 1,05 = 126 px), rechts daneben auf
 // derselben Grundlinie der Stationsname sehr fett (Jahresangaben dünn), darunter der Satz des Halts (16 px) bis x 1,45; rechts davon steht das Zeichen auf der Trittstufe (x 1,8 … 3,2).
 // Unter der Kante: Setzstufe k, darunter die Trittstufe k − 1 mit ihrem Zeichen (der Weg bis hierher), bei Stufe 1 die Lettern „Werdegang“.
-// Breitbild, Halt oben (OBEN_SETZ.d): Kamera weiter weg (100 px je Einheit), Kante der obersten Stufe in Zeile 735, darüber die Tafel „Womit ich arbeite“ über die Breite ±5: Überschrift,
+// Breitbild, Halt oben (OBEN_SETZ.d): Kamera weiter weg (100,6 px je Einheit: der Lesetext misst sicher über 15 px), Kante der obersten Stufe in Zeile 735 (tiefer gerät das Zeichen der Stufe 5 unter den ruhigen Rand der Seite, der bei Zeile 702 beginnt; die Hinterkante der Trittstufe liegt bei Zeile 565, die Tafel endet darüber: unten 552; in der ersten Aufnahme lief die Kante durch die letzten Zeilen der mittleren Spalte, darum Tafel 15 Zeilen höher, Abstände und Zeilenfall enger), darüber die Tafel „Womit ich arbeite“ über die Breite ±5: Überschrift,
 // darunter drei Spalten (Text, fünf Felder, Leitzeile mit Stack); das Zeichen der Stufe 5 steht rechts unter der dritten Spalte. Die alte Kamera senkrecht von oben (el 78) entfällt: die Schrift steht.
 // Hochkant (nicht gestaltet, nur vollständig): dieselbe Tafel schmal; oben drei Halte (oben, felder, stack) wie die alte Szene, je eine Tafel über der Marke des Halts.
 import { MASS, NS, zf, zb, SEITEN } from "./werdegang-mass.js";
@@ -38,7 +38,7 @@ export const SETZ = {
 };
 // Stellgrößen der Tafeln auf der obersten Stufe: x0 … x1 Breite der Tafel, spalten, gut Spaltenabstand, kopfE Überschrift, e Lesetext, nameE Feldname, unten tiefste Bildzeile der Schrift
 export const OBEN_SETZ = {
-  d: { px: 100, yKante: 735, oben: 125, x0: -5, x1: 5, spalten: 3, gut: .4, kopfE: .7, kopfAb: .4, e: .15, lh: 1.45, nameE: .15, feldAb: .13, unten: 610 },
+  d: { px: 100.6, yKante: 735, oben: 110, x0: -5, x1: 5, spalten: 3, gut: .4, kopfE: .7, kopfAb: .3, e: .15, lh: 1.4, nameE: .15, feldAb: .09, unten: 552 },
   n: { px: 112, yKante: 640, oben: 100, x0: null, x1: 1.42, spalten: 1, gut: 0, kopfE: .5, kopfAb: .3, e: .14, lh: 1.45, nameE: .145, feldAb: .16, unten: 610 }
 };
 export const ZP = .22;                                                  // hochkant: der Punkt steht ZP vor der Hinterkante der alten Seite (alte Szene)
