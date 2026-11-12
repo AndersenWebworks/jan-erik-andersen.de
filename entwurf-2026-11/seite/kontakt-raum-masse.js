@@ -59,7 +59,9 @@ export const FAHRT_BAU = { kontakt: .24, links: .12 };
 export const EREIGNIS_SEK = { kontakt: 1.6, links: 1.6, kreis: 1.5 };     // Sekunden der Ereignisse (Satz; Werte und Ort; Schluss: Linie läuft in den Punkt zurück, Eröffnung baut zurück)
 export const FAHRT_SEK = [2.6, 2.6, 5];                                   // Fahrten eingang → kontakt → links → kreis (die Rückfahrt ist die längste Fahrt der Seite, Drehbuch 9)
 export const T = { eingang: 0, kontakt: 120, links: 220, kreis: 360 };    // Scrollweg der Halte (vh); kreis liegt am Ende der Szene (len, stationen.js)
-export const LEN = { d: 360, n: 360 };
+// Szenenlänge (vh; stationen.js übernimmt INSEL.len). Breitbild 510 statt 360 (12.11.2026): die Fahrt links → kreis dauert mit dem Rückflug 9,6 s + 1,5 s Ereignis (werkzeug/haltepunkte/kontakt-raum.mjs,
+// HEIM_SEK); mit rund 26 vh/s wie die übrigen Fahrten der Szene (120 vh je 4,2 s, 100 vh je 4,2 s) sind das 290 vh ab links (220) → 510. Hochkant (2,4 + 1,5 s) bleiben 140 vh (36 vh/s, zwischen Fahrt und Schiene).
+export const LEN = { d: 510, n: 360 };
 // Zeitfenster eines Teils in b: t0/d Aufstehen (stehende Lettern), on/fade Einblenden
 export function zeit(t) {
   const i = t.i || 0;
@@ -217,6 +219,6 @@ function inselFuer(f, R) {
   return { ok: far <= R - .6 && Math.abs(xx) <= R - 1, door: [+d0.toFixed(2), +xx.toFixed(2)], ctr: [0, +ctrZ.toFixed(2)] };
 }
 export const INSEL = (() => {
-  for (let R = 10; R < 80; R += .5) { const d = inselFuer("d", R), n = inselFuer("n", R); if (d.ok && n.ok) return { R, d, n }; }
-  return { R: 80, d: inselFuer("d", 80), n: inselFuer("n", 80) };
+  for (let R = 10; R < 80; R += .5) { const d = inselFuer("d", R), n = inselFuer("n", R); if (d.ok && n.ok) return { R, d, n, len: LEN }; }
+  return { R: 80, d: inselFuer("d", 80), n: inselFuer("n", 80), len: LEN };
 })();
