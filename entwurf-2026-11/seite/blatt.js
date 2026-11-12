@@ -189,6 +189,22 @@ export function blattLinienMaterial(THREE, farbe, far, strich) {
     transparent: true, depthWrite: false
   });
 }
+// Material der Haarlinie an freien Papierkanten (Blattrand, Schnitt, Bögen der Szenen; Zusammenbau 12.11.2026): durchgezogen, läuft wie das Papier mit der Tiefe in den Dunst aus
+// (far: gemeinsame Grenzen mit dem Papier, auf dem sie liegt; uA: Deckkraft, vom Kern gesetzt). Vorher eine LineBasicMaterial ohne Dunst: ferne Kanten standen als Tuschestrich im Dunst.
+export function blattKantenMaterial(THREE, farbe, far, deck) {
+  return new THREE.ShaderMaterial({
+    uniforms: { uCol: { value: new THREE.Color(farbe) }, uFar: far, uA: deck || { value: 0 } },
+    vertexShader: "varying float vDepth; void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); vDepth = -mv.z; gl_Position = projectionMatrix * mv; }",
+    fragmentShader: `uniform vec3 uCol; uniform vec2 uFar; uniform float uA; varying float vDepth;
+      void main() {
+        float a = uA * (1.0 - smoothstep(uFar.x, uFar.y, vDepth));
+        if (a < .004) discard;
+        gl_FragColor = vec4(uCol, a);
+        #include <colorspace_fragment>
+      }`,
+    transparent: true, depthWrite: false
+  });
+}
 // Netze des Blatts in eine Gruppe: Papierfläche, Haarlinie der freien Kanten, Bastellinien
 export function blattBauen(THREE, N, papier, kanteMat, linieMat) {
   const gr = new THREE.Group(), g1 = new THREE.BufferGeometry(), g2 = new THREE.BufferGeometry(), g3 = new THREE.BufferGeometry();

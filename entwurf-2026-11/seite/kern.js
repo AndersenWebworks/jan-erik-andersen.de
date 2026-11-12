@@ -21,7 +21,7 @@
 import * as THREE from "three";
 import { SCHIBSTED } from "./fonts/schibsted.js";
 import { BAHN, RIG, SCHLEIFE, BLATT } from "./stationen.js";
-import { blattModell, blattLinienMaterial, blattBauen } from "./blatt.js";
+import { blattModell, blattLinienMaterial, blattKantenMaterial, blattBauen } from "./blatt.js";
 import { ladeMock } from "./mockup.js";
 import { tronWeg } from "./tron.js";
 import { fortschritt } from "./fortschritt.js";
@@ -275,7 +275,7 @@ export function seite(renderer, SEQ, opt = {}) {
   // Himmel: Kugel um die Kamera, am Horizont die Dunstfarbe (nahtlos zum Boden), nach oben ein kühles helles Blau, dazu ein weicher Lichtfleck tief über dem Horizont in der Richtung des Lichts (PAL.light).
   const BOGEN = { h: .16, rand: 1.5, korn: .07, kante: .22, wurf: .35, weich: 1.1, schatten: "#8ea2bc", deck: .3 };
   const HIMMEL = { oben: "#b9d3ee", licht: "#fff6e6", dir: [-.62, .2, .69] };
-  const UBS = { value: 0 }, bogenLinie = new THREE.LineBasicMaterial({ color: INK, transparent: true, opacity: 0, depthWrite: false });
+  const UBS = { value: 0 }, UKA = { value: 0 };                             // UBS: Deckkraft der Bogenschatten, UKA: Deckkraft der Haarlinie an Papierkanten (Bögen der Szenen und Blatt; Material blattKantenMaterial, läuft mit dem Papier in den Dunst)
   let himmel = null;
   function bogenSchatten(w, d) {
     const s = BOGEN.weich * 1.6;
@@ -1739,7 +1739,7 @@ export function seite(renderer, SEQ, opt = {}) {
       const w = x1 - x0 + 2 * BOGEN.rand, d = z1 - z0 + 2 * BOGEN.rand, mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
       const bx = new THREE.Mesh(new THREE.BoxGeometry(w, BOGEN.h, d), paperMaterial(PAL.plate));
       bx.position.set(mx, -.0042 - BOGEN.h / 2, mz);
-      bx.add(new THREE.LineSegments(new THREE.EdgesGeometry(bx.geometry), bogenLinie));
+      bx.add(new THREE.LineSegments(new THREE.EdgesGeometry(bx.geometry), blattKantenMaterial(THREE, INK, { value: FAR }, UKA)));      // uFar wird wie bei allen Papieren der Szene auf I.farP umgehängt (Bau der Szene)
       const sh = bogenSchatten(w, d), o = V(.67, 0, -.74).multiplyScalar(BOGEN.wurf).applyAxisAngle(UP, -I.rot);
       sh.position.set(mx + o.x, -.04 - BOGEN.h + .006, mz + o.z);
       group.add(bx, sh); frameOn(bx.material, I.O, null, I.rot); patchPaper(bx.material);
@@ -2949,6 +2949,14 @@ export function seite(renderer, SEQ, opt = {}) {
   const pieces = [];
   let dot = null;
   const tmat = new THREE.MeshBasicMaterial({ color: RED, toneMapped: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
+  // Dunst auch auf der roten Linie (Zusammenbau, 12.11.2026): sie läuft mit der Tiefe in die Dunstfarbe aus und fällt dahinter weg (FADEN_FAR, von applyState gesetzt: DUNST.fadenHalt bzw. fahrt;
+  // ohne gefaltetes Blatt bleibt die Grenze außer Reichweite). Vorher stand die ganze bisher gelaufene Linie ungedämpft im Bild, fern als flimmernder, wie gestrichelter Strich am Horizont.
+  tmat.onBeforeCompile = sh => {
+    sh.uniforms.uFadenFar = FADEN_FAR; sh.uniforms.uHaze = U.haze; sh.uniforms.uHazeF = U.hazeF;
+    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying float vTiefe;").replace("#include <project_vertex>", "#include <project_vertex>\nvTiefe = -mvPosition.z;");
+    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vTiefe; uniform vec2 uFadenFar; uniform vec3 uHaze; uniform vec3 uHazeF;")
+      .replace("#include <opaque_fragment>", "#include <opaque_fragment>\nfloat kT = 1.0 - smoothstep(uFadenFar.x, uFadenFar.y, vTiefe); if (kT < .02) discard; gl_FragColor.rgb = mix(mix(uHaze, uHazeF, smoothstep(.45, 1.0, 1.0 - kT)), gl_FragColor.rgb, kT);");
+  };
   const THREAD_HW = .03;
   let threadHW = THREAD_HW;
   // Faden und Punkt liegen immer über jeder flachen Bodenfläche: Teile und Abdrücke liegen auf Ebenen y = Ebene · EPS (bis etwa .01), der
@@ -3213,16 +3221,17 @@ export function seite(renderer, SEQ, opt = {}) {
   // Schnitt) die Papierdicke mit der Haarlinie der Bögen, an den Falzen die Bastellinien (Talfalte gestrichelt, Bergfalte Strich–Punkt). Seine Oberfläche liegt wie bisher der Boden um die Bogendicke
   // unter der Ebene der Szenen: die Bögen der Szenen liegen auf. Nur im Breitbild (hochkant: blatt = null, flache Welt wie bisher). Am Startbild ist es weiß wie der Boden (uBK, uA: applyState).
   function bauBlatt() {
-    if (blattNetz) { scene.remove(blattNetz.gr); for (const g of blattNetz.geos) g.dispose(); blattNetz.papier.dispose(); blattNetz.linie.dispose(); blattNetz = null; }
+    if (blattNetz) { scene.remove(blattNetz.gr); for (const g of blattNetz.geos) g.dispose(); blattNetz.papier.dispose(); blattNetz.linie.dispose(); blattNetz.kante.dispose(); blattNetz = null; }
     blatt = BLATT_AN && !narrow ? blattModell(BLATT) : null;
     if (!blatt) return;
-    const far = { value: new THREE.Vector2(160, 1100) }, papier = paperMaterial(PAL.plate), linie = blattLinienMaterial(THREE, INK, far, BLATT.STRICH);
+    // far: Dunst des Papiers und der Haarlinie seiner Kanten, farL: Dunst der Bastellinien (beide setzt applyState je Bild: DUNST)
+    const far = { value: new THREE.Vector2(160, 1100) }, farL = { value: new THREE.Vector2(160, 1100) }, papier = paperMaterial(PAL.plate), linie = blattLinienMaterial(THREE, INK, farL, BLATT.STRICH), kante = blattKantenMaterial(THREE, INK, far, UKA);
     papier.uniforms.uFar = far; papier.uniforms.uNear = { value: new THREE.Vector2(-2, -1) }; papier.uniforms.uBK = { value: 0 };      // uNear: löst sich vor der Kamera nie auf (wie der Boden)
     papier.polygonOffsetFactor = 2; papier.polygonOffsetUnits = 4;                                                                     // wie der Boden: hinter den Schatten der Bögen
     patchPaper(papier);
     // ohne die Verschattung stehender Flächen zum Boden hin (sie hängt an der Höhe 0 der Welt: tiefe Böschungen und Felder wären dunkler); uBK: am Startbild weiß
     papier.fragmentShader = papier.fragmentShader.replace("uniform vec3 uL;", "uniform float uBK; uniform vec3 uL;").replace("vec3 c = vCol * sh * ao;", "vec3 c = mix(vec3(1.0), vCol * sh, uBK);");
-    blattNetz = { ...blattBauen(THREE, blatt.netz(BOGEN.h), papier, bogenLinie, linie), papier, linie };
+    blattNetz = { ...blattBauen(THREE, blatt.netz(BOGEN.h), papier, kante, linie), papier, linie, kante, far: far.value, farL: farL.value };
     blattNetz.gr.position.y = -.04 - BOGEN.h;
     scene.add(blattNetz.gr);
   }
@@ -3255,7 +3264,26 @@ export function seite(renderer, SEQ, opt = {}) {
 
   // ---------- Bild zu einem Zustand ----------
   const visible = new Set(), _pp = V(), _nn = V(), _vv = V();
-  const FOREIGN_S = [70, 140], FOREIGN = [70, 140];                    // Dunst der Nachbarszenen (wie FAR: Nachbarparzellen bleiben klar sichtbar, nur Schrift von hinten fällt weg)
+  const FOREIGN_S = [70, 140], FOREIGN = [70, 140];                    // Dunst der Nachbarszenen (wie FAR: Nachbarparzellen bleiben klar sichtbar, nur Schrift von hinten fällt weg); mit gefaltetem Blatt: DUNST
+  // ---------- Dunst der Welt (Zusammenbau, 12.11.2026; nur mit gefaltetem Blatt, also im Breitbild) ----------
+  // Vorher lief jedes Ding nach eigenem Maß aus: die Papiere der Szenen von 70 bis 140, das Blatt von 160 bis 1100, Bastellinien wie das Blatt, die Haarlinie der Kanten und die rote Linie gar
+  // nicht. Am Halt standen darum Nachbarinsel, Falze und ferne Linienstücke klar hinter der Schrift (gerechnet, tmp/zusammenbau/sicht.mjs: am Halt oben von werdegang 423 Einheiten Bastellinie in
+  // 30 bis 60 Tiefe hinter den Spalten, am Halt login eine in 38 bis 51 durch die Kopfleiste, an den Halten von kontakt die rote Linie der ersten Flüsse ab 79 und 146), ferne Szenen hingen als
+  // bläuliche Schatten auf weißem Papier, und der Rand des Blatts stand als harte Kante vor dem Himmel. Jetzt gilt ein Gesetz für alles, was nicht zur Szene der Kamera gehört: es läuft zwischen
+  // zwei Tiefen in die Dunstfarbe aus, am Horizont dieselbe Farbe, mit der der Himmel unten beginnt (kein Rand). Am Halt liegt der Dunst nah (ruhiger Grund), in der Fahrt zwischen zwei Szenen und
+  // im Rückflug weit (die Schleife ist als Ort zu lesen: nächste Inseln klar, die fernen im Dunst). weltWeite: 0 am Halt, 1 in der Fahrt, über rampe der Fahrt weich dazwischen.
+  //   halt / fahrt: Blatt, Haarlinie seiner Kanten, Nachbarszenen samt ihren Bögen, Schatten und Kanten. Die Szene der Kamera sieht weiter wie bisher (FAR 70 bis 140), in der Fahrt so weit wie die Welt.
+  //   linieHalt: Bastellinien am Halt (alle liegen außerhalb der Inseln, an den Halten frühestens in 30 Tiefe: dort sind sie fort; nahe an der Kamera, an den Türen, bleiben sie); in der Fahrt wie fahrt.
+  //   fadenHalt: rote Linie am Halt (die eigene Insel reicht selten über 45 hinaus); in der Fahrt wie fahrt.
+  const DUNST = { halt: [34, 84], fahrt: [90, 260], linieHalt: [12, 34], fadenHalt: [44, 96], rampe: .3 };
+  const FADEN_FAR = { value: new THREE.Vector2(1e5, 2e5) }, _dw = new THREE.Vector2();
+  function weltWeite(st) {
+    if (st.kind === "t") return smoother(Math.min(st.q, 1 - st.q) / DUNST.rampe);
+    // Rückflug der letzten Szene zum Namen (Fahrt zum letzten Halt): quer über das Blatt, also Fahrt
+    const I = INST[st.i];
+    if (I && I.cfg.ende && I.heim) { const H = haltSetup(I); if (H && H.N > 1) { const L = H.N - 1, t = st.q * (I.body.v1 - I.body.v0), a = H.ru[L - 1], b = H.an[L]; if (b > a + 1e-6) return smoother(Math.min(t - a, b - t) / ((b - a) * DUNST.rampe)); } }
+    return 0;
+  }
   let state = null, lastApply = 0;
   // Text (nicht Bilder) steht, solange sein Träger im Bild ist, und läuft am Bildrand natürlich hinaus (Anschnitt wie bei jedem Inhalt der Seite);
   // erst wenn weniger als rund ein Viertel seiner Fläche im Bild steht, blendet er weich aus (voll ab 25 %, null bei 1 %). Drucke einer Gruppe
@@ -3313,6 +3341,16 @@ export function seite(renderer, SEQ, opt = {}) {
     let fov = poseOf(st, camera.position, _t);
     FAR.set(70 + 230 * sprH, 140 + 360 * sprH);
     if (table) table.mat.uniforms.uFar.value.set(160, 1100);                  // der Boden läuft viel weiter aus als die Papiere der Szenen
+    // Dunst der Welt (DUNST): _dw gilt für Blatt und Nachbarszenen; im Sprungflug so weit wie FAR (alles klar), die Szene der Kamera nie näher als die Welt
+    const wW = blattNetz ? weltWeite(st) : 0, mixW = (a, b, k) => a + (b - a) * k;
+    if (blattNetz) {
+      _dw.set(Math.max(mixW(DUNST.halt[0], DUNST.fahrt[0], wW), sprH * FAR.x), Math.max(mixW(DUNST.halt[1], DUNST.fahrt[1], wW), sprH * FAR.y));
+      FAR.set(Math.max(FAR.x, _dw.x), Math.max(FAR.y, _dw.y));
+      blattNetz.far.copy(_dw);
+      blattNetz.farL.set(Math.max(mixW(DUNST.linieHalt[0], DUNST.fahrt[0], wW), sprH * FAR.x), Math.max(mixW(DUNST.linieHalt[1], DUNST.fahrt[1], wW), sprH * FAR.y));
+      FADEN_FAR.value.set(Math.max(mixW(DUNST.fadenHalt[0], DUNST.fahrt[0], wW), sprH * FAR.x), Math.max(mixW(DUNST.fadenHalt[1], DUNST.fahrt[1], wW), sprH * FAR.y));
+    }
+    const FRN = blattNetz ? [_dw.x, _dw.y] : FOREIGN, FRN_S = blattNetz ? FRN : FOREIGN_S;
     // Dunstfarbe: am Startbild weiß (wie das HTML-Vorbild), mit den ersten Scrollschritten zu den Farben der Palette (PAL); die Ferne ist zugleich die Hintergrundfarbe
     { const hk = (st.kind === "b" && st.i === 0 ? smoother(win(st.q, .02, .25)) : 1) * (1 - smoother(ausklang(st)));
       hazeC.copy(WHITE).lerp(hazeN, hk); hazeCF.copy(WHITE).lerp(hazeF, hk);
@@ -3321,7 +3359,7 @@ export function seite(renderer, SEQ, opt = {}) {
       if (table) { table.mat.uniforms.uPaper.value.copy(WHITE).lerp(GROUND_C, hk); table.mat.uniforms.uGW.value.set(0, 0); }
       // Welt „schlicht“: Papierkorn, Kante und Schatten der Bögen und der Himmel sind am Startbild aus (alles weiß) und kommen mit den ersten Scrollschritten
       if (WELT_SCHLICHT) {
-        U.korn.value = BOGEN.korn * hk; UBS.value = BOGEN.deck * hk; bogenLinie.opacity = BOGEN.kante * hk;
+        U.korn.value = BOGEN.korn * hk; UBS.value = BOGEN.deck * hk; UKA.value = BOGEN.kante * hk;
         if (blattNetz) { blattNetz.papier.uniforms.uBK.value = hk; blattNetz.linie.uniforms.uA.value = BLATT.LINIE * hk; }      // gefaltetes Blatt: am Startbild weiß und ohne Bastellinien
         if (!himmel) himmel = bauHimmel();
         himmel.position.copy(camera.position); himmel.material.uniforms.uK.value = hk;
@@ -3335,8 +3373,8 @@ export function seite(renderer, SEQ, opt = {}) {
     for (const I of visible) {
       const wI = wOf(I);
       for (const bl of I.buildLines) bl.visible = wI >= .5;
-      I.far.set(FOREIGN[0] + (FAR.x - FOREIGN[0]) * wI, FOREIGN[1] + (FAR.y - FOREIGN[1]) * wI);
-      I.farS.set(FOREIGN_S[0] + (FAR.x - FOREIGN_S[0]) * wI, FOREIGN_S[1] + (FAR.y - FOREIGN_S[1]) * wI);
+      I.far.set(FRN[0] + (FAR.x - FRN[0]) * wI, FRN[1] + (FAR.y - FRN[1]) * wI);
+      I.farS.set(FRN_S[0] + (FAR.x - FRN_S[0]) * wI, FRN_S[1] + (FAR.y - FRN_S[1]) * wI);
       // Startbild am Handy (Erik: „nur der Name“): das Podest steht dort schon (zwei Stufen), liegt aber im Dunst: bis zu den ersten Scrollschritten ist alles Papier der Eröffnung
       // in den weißen Dunst getaucht, nur der Name (Drucke) steht; mit dem Scrollen taucht das Papier auf
       I.farP.copy(I.far);
