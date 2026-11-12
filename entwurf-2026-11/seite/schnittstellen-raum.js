@@ -8,7 +8,7 @@
 //            NEU kein Leporello; der Satz steht auf dem Boden vor dem Brett (Fläche senkrecht zur Blickachse, linke Kante bündig mit dem ersten Gerät), Kabel wie bisher.
 //            Die Namen der Geräte stehen als freie Schilder über den Geräten (bisher Druck auf der Front; sie erscheinen mit der Front und bleiben).
 //   erp      ALT Seite 2 klappt auf; Stecker stößt an, zieht sich zurück, das rote Zwischenstück klappt aus dem Brett auf, Stecker steckt.
-//            NEU Satz als Spalte rechts neben der Warenwirtschaft auf der Ebene ihrer Front (Oberkante bündig mit dem Deckel), Ereignis unverändert.
+//            NEU Satz auf dem Boden vor dem Brett, linke Kante bündig mit der Warenwirtschaft; das Bild zeigt alle drei Geräte ganz (näher schnitte der Bildrand „Bewerbungen“), Ereignis unverändert.
 //   wbg      ALT Seite 3 steht auf; Hals und Schirm des Portals stehen auf, Drehteller hebt sich, Produkt faltet sich auf und dreht sich.
 //            NEU Kopf (klein, grau) und Satz als Spalte rechts neben dem Portal-Schirm auf dessen Ebene, Kopf bündig mit der Oberkante der Anzeige; Ereignis unverändert.
 //   login    ALT Seite 4 steht auf; Login-Tafel steht auf (b .70), Bügel rastet ein, zwei Kabel zu Salesforce und Concludis, Haken im Portal.
@@ -313,14 +313,16 @@ export default function* (K) {
     const H = M.halte[nm], AX = achsen(H.el * PI / 180), Z = ZEIT[nm], grp = "sr-" + nm;
     const sl = umbruch(SATZ[nm], H.satz.maxEm, oS);
     if (sl.join(" ") !== SATZ[nm]) warn(`Wortlaut Satz ${nm} weicht ab`);
-    if (sl.length > H.satz.zeilen) warn(`Satz ${nm}: ${sl.length} Zeilen, gerechnet ${H.satz.zeilen} (${fmt}); der Block reicht höher als in schnittstellen-raum-masse.js gerechnet`);
-    const satz = richten(druck(k, sl, H.satz.e, Z.satz, oS, grp), new THREE.Vector3(...H.satz.B), AX.X, AX.Y, H.satz.e);
+    if (sl.length > H.satz.zeilen && !H.satz.oben) warn(`Satz ${nm}: ${sl.length} Zeilen, gerechnet ${H.satz.zeilen} (${fmt}); der Block reicht höher als in schnittstellen-raum-masse.js gerechnet`);
+    // „top“ in der Masse-Datei: die Oberkante gilt; weicht die echte Zeilenzahl von der Schätzung ab, rückt die letzte Grundlinie (und ein Beleg, der ihr folgt) um die Differenz
+    const hoch = H.satz.oben ? (H.satz.zeilen - sl.length) * TITEL.satzLh * H.satz.e : 0;
+    const satz = richten(druck(k, sl, H.satz.e, Z.satz, oS, grp), new THREE.Vector3(...H.satz.B).addScaledVector(AX.Y, hoch), AX.X, AX.Y, H.satz.e);
     rt(satz, { halte: [nm] });
     texte[nm] = { satz };
     yield "text";
     for (const [was, Hq, z] of [["kopf", H.kopf, Z.kopf], ["beleg", H.beleg, Z.beleg]]) if (Hq && z) {
       if (K.measure([Hq.text], oK).tw > Hq.maxEm) warn(`${was} ${nm} breiter als die Spalte (${fmt})`);
-      const pr = richten(druck(k, [Hq.text], Hq.e, z, oK, grp), new THREE.Vector3(...Hq.B), AX.X, AX.Y, Hq.e);
+      const pr = richten(druck(k, [Hq.text], Hq.e, z, oK, grp), new THREE.Vector3(...Hq.B).addScaledVector(AX.Y, Hq.folgt ? hoch : 0), AX.X, AX.Y, Hq.e);
       rt(pr, { halte: [nm] }); texte[nm][was] = pr;
       yield "text";
     }

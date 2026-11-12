@@ -67,16 +67,16 @@ const T3 = SEITEN[3].text, dünn = T3.endsWith(" " + GROSS) ? T3.slice(0, T3.len
 export const SATZ = { geraete: SEITEN[0].text, erp: SEITEN[1].text, wbg: SEITEN[2].text, login: dünn };
 export const KOPF = SEITEN[2].kopf, BELEG = SEITEN[3].beleg;
 export { GERAETE };
-const EM_SATZ = .5;                 // mittlere Zeichenbreite des Satzes in em (Schätzung der Zeilenzahl; die Szene bricht mit der echten Schrift um)
+const EM_SATZ = .44;                // mittlere Zeichenbreite des Satzes in em (Schätzung der Zeilenzahl; die Szene bricht mit der echten Schrift um und hält bei „top“ die Oberkante)
 const EM_GROSS = 16.4;              // Breite der großen Zeile in em (Inter 900, opsz 32, Schätzung; die Szene misst und passt die Höhe an)
 
 // ---------- Kamera je Halt ----------
 // Breitbild: die Stellungen der alten Szene (Abstand und Höhe), aber frontal (az 0; die alte Szene schaute ±16° schräg auf die Falzseiten) und mit dem Blickpunkt so, dass links und rechts
-// Platz für die Schrift ist: geraete zeigt Bildschirm, Brett und die drei Geräte (Satz davor auf dem Boden), erp die Warenwirtschaft mit Zwischenstück (Satz rechts daneben, Kundendaten
-// außerhalb), wbg Portal und Drehteller (Spalte rechts des Bildschirms; die Warenwirtschaft bleibt links außerhalb), login Portal, Drehteller und Tafel mit der großen Zeile davor.
+// Platz für die Schrift ist: geraete zeigt Bildschirm, Brett und die drei Geräte (Satz davor auf dem Boden), erp alle drei Geräte ganz, die Warenwirtschaft mit Zwischenstück rechts der Mitte (Satz davor auf dem Boden; näher
+// geht es nicht: die Geräte stehen so dicht, dass der Bildrand sonst „Bewerbungen“ samt Schild schneidet; der Bildschirm der Website bleibt links außerhalb), wbg Portal und Drehteller (Spalte rechts des Bildschirms; die Warenwirtschaft bleibt links außerhalb), login Portal, Drehteller und Tafel mit der großen Zeile davor.
 // Hochkant: die Stellungen der alten Szene, frontal.
 export const KAM = {
-  d: { geraete: { ziel: [1.05, .9, 2.0], L: 17.5, el: 26 }, erp: { ziel: [8.3, .95, 1.0], L: 11.6, el: 31 }, wbg: { ziel: [15.65, 1.7, -.5], L: 13.6, el: 29 }, login: { ziel: [17.75, .6, .6], L: 18.0, el: 25 } },
+  d: { geraete: { ziel: [1.05, .9, 2.0], L: 17.5, el: 26 }, erp: { ziel: [6.65, .9, 2.0], L: 16.5, el: 26 }, wbg: { ziel: [15.65, 1.7, -.5], L: 13.6, el: 29 }, login: { ziel: [17.75, .6, .6], L: 18.0, el: 25 } },
   n: { geraete: { ziel: [4.1, 1.5, 5.9], L: 19.4, el: 34 }, erp: { ziel: [8.5, 1.6, 5.9], L: 14.5, el: 36 }, wbg: { ziel: [12.5, 1.6, 5.8], L: 14.6, el: 36 }, login: { ziel: [16.9, 1.6, 5.9], L: 14.8, el: 34 } }
 };
 export function kamera(f, k) {
@@ -97,25 +97,25 @@ export function tafel(f, kam, anker) {
 }
 
 // ---------- Schilder der Geräte: freie Flächen über den Geräten ----------
-// B: linker Punkt der Grundlinie (über der linken Vorderkante, hinter der Front über dem Deckel), Fläche um 90° − el geneigt: ein Mittel aus den Halten geraete und erp, an beiden gut lesbar
-export const SCHILD = { d: { e: .19, el: 28.5, y: 2.55, dz: -.75, dx: .05, wt: 600 }, n: { e: .22, el: 35, y: 2.55, dz: -.75, dx: .05, wt: 600 } };
+// B: linker Punkt der Grundlinie (über der linken Vorderkante, hinter der Front über dem Deckel), Fläche um 90° − el geneigt: el der Halte geraete und erp (beide 26°), die Schilder stehen dort senkrecht zur Blickachse
+export const SCHILD = { d: { e: .19, el: 26, y: 2.55, dz: -.75, dx: .05, wt: 600 }, n: { e: .22, el: 35, y: 2.55, dz: -.75, dx: .05, wt: 600 } };
 
 // ---------- Tafel je Halt: anker und die Blöcke in Bildpunkten des Bezugsfensters ----------
-//   satz { x linke Kante, y Grundlinie der LETZTEN Zeile oder top Oberkante der ersten Zeile, breite, px }, kopf / beleg { x, y Grundlinie, breite, px } (eine Zeile, grau, Gewicht 500),
+//   satz { x linke Kante, y Grundlinie der LETZTEN Zeile oder top Oberkante der ersten Zeile (oben: die Szene hält die Oberkante bei anderer Zeilenzahl), breite, px }, kopf / beleg { x, y Grundlinie, breite, px } (eine Zeile, grau, Gewicht 500),
 //   gross { x0, x1 Bildpunkte der Zeilenbreite auf dem Boden, y Grundlinie im Bild } (stehende Zeile auf dem Boden; die Szene rechnet die Höhe aus der gemessenen Breite)
 const TAFEL = {
   d: {
     // Satz vor dem Brett auf dem Boden (Tafel durch den Bodenpunkt z 4.9), linke Kante im Bild bündig mit der linken Vorderkante des ersten Geräts
-    geraete(G, T0) { const T = T0([G.DEVX[0], 0, 4.9]), x = T.bild([G.DEVX[0], 0, 0])[0]; return { T, satz: { x, y: 652, breite: 540, px: 17 } }; },
-    // Satz rechts neben der Warenwirtschaft auf der Ebene ihrer Front (z 0), Oberkante bündig mit der Vorderkante des Deckels, Spalte bis vor den Fuß des Portals
-    erp(G, T0) { const xr = G.DEVX[G.IE] + G.DW, T = T0([xr, 0, 0]), p = T.bild([xr + .55, G.BH + G.DH, 0]), x1 = T.bild([11.2, 0, 0])[0];
-      return { T, satz: { x: p[0], top: p[1], breite: x1 - p[0], px: 17 } }; },
+    geraete(G, T0) { const T = T0([G.DEVX[0], 0, 4.9]), x = T.bild([G.DEVX[0], 0, 0])[0]; return { T, satz: { x, y: 672, breite: 540, px: 17 } }; },
+    // Satz vor dem Brett auf dem Boden wie am Halt geraete, linke Kante im Bild bündig mit der linken Vorderkante der Warenwirtschaft
+    erp(G, T0) { const T = T0([G.DEVX[G.IE], 0, 4.9]), x = T.bild([G.DEVX[G.IE], 0, 0])[0]; return { T, satz: { x, y: 678, breite: 540, px: 17 } }; },
     // Spalte rechts neben dem Schirm des Portals auf dessen Ebene (z ZR): Kopf bündig mit der Oberkante der Anzeige, Satz darunter
     wbg(G, T0) { const xl = G.M2X + G.M2W / 2 + .45, T = T0([xl, 2, G.ZR]), p = T.bild([xl, G.M2TOP - .1, G.ZR]), x1 = T.bild([19.6, 0, G.ZR])[0];
-      const yK = p[1] + .74 * 15; return { T, kopf: { x: p[0], y: yK, breite: x1 - p[0], px: 15 }, satz: { x: p[0], top: yK + 24, breite: x1 - p[0], px: 17 } }; },
-    // Große Zeile stehend auf dem Boden vor dem Brett (z 4.4) von der linken Kante des Portals bis zur rechten Brettkante; dünner Satz und Beleg rechts neben der Tafel auf deren Ebene
+      const yK = p[1] + .74 * 15.5; return { T, kopf: { x: p[0], y: yK, breite: x1 - p[0], px: 15.5 }, satz: { x: p[0], top: yK + 24, breite: x1 - p[0], px: 17 } }; },
+    // Große Zeile stehend auf dem Boden vor dem Brett (z 4.4, im Bild frei unter der Vorderkante des Bretts) von der linken Kante des Portals bis zur rechten Brettkante; dünner Satz und Beleg
+    // rechts neben der Tafel auf deren Ebene, Oberkante eine Zeile unter der Oberkante der Tafel (Höhe ihrer Titelzeile)
     login(G, T0) { const xl = G.LGX + G.LBW / 2 + .5, T = T0([xl, 1.5, G.ZL]), p = T.bild([xl, G.BH + G.LBH, G.ZL]), x1 = T.bild([23.6, 0, G.ZL])[0];
-      return { T, satz: { x: p[0], top: p[1], breite: x1 - p[0], px: 17 }, beleg: { x: p[0], dy: 40, breite: x1 - p[0], px: 15 }, gross: { xw0: 11.6, xw1: 19.4, z: 3.9 } }; }
+      return { T, satz: { x: p[0], top: p[1] + 26, breite: x1 - p[0], px: 17 }, beleg: { x: p[0], dy: 40, breite: x1 - p[0], px: 15.5 }, gross: { xw0: 11.6, xw1: 19.4, z: 4.4 } }; }
   },
   n: {
     geraete(G, T0) { const T = T0([G.DEVX[0], 0, 5.9]); return { T, satz: { x: 24, y: 330, breite: 342, px: 15.5 } }; },
@@ -130,9 +130,9 @@ export function halt(f, nm, G) {
   const s = S.satz, e = s.px / T.ppu, maxEm = s.breite / s.px, zeilen = Math.ceil(SATZ[nm].length * EM_SATZ / maxEm * 1.06);
   if (s.top !== undefined) s.y = s.top + .76 * s.px + (zeilen - 1) * lh * s.px;
   if (S.beleg && S.beleg.dy !== undefined) S.beleg.y = s.y + S.beleg.dy;
-  H.satz = { text: SATZ[nm], e, px: s.px, maxEm, B: T.punkt(s.x, s.y), zeilen, bild: [s.x, s.y - ((zeilen - 1) * lh + .76) * s.px, s.x + s.breite, s.y + .24 * s.px] };
+  H.satz = { text: SATZ[nm], e, px: s.px, maxEm, B: T.punkt(s.x, s.y), zeilen, oben: s.top !== undefined, bild: [s.x, s.y - ((zeilen - 1) * lh + .76) * s.px, s.x + s.breite, s.y + .24 * s.px] };
   const zeile = (q, text) => q ? { text, e: q.px / T.ppu, px: q.px, maxEm: q.breite / q.px, B: T.punkt(q.x, q.y), bild: [q.x, q.y - .76 * q.px, q.x + q.breite, q.y + .24 * q.px] } : null;
-  H.kopf = zeile(S.kopf, KOPF); H.beleg = zeile(S.beleg, BELEG);
+  H.kopf = zeile(S.kopf, KOPF); H.beleg = zeile(S.beleg, BELEG); if (H.beleg) H.beleg.folgt = S.beleg.dy !== undefined;   // folgt: steht dy unter der letzten Zeile des Satzes
   if (S.gross) {
     // stehende Zeile: Grundlinie am Boden bei (xw0, 0, z), Breite xw1 − xw0; Höhe e aus der Breite; Bildgröße aus der Tiefe dieses Bodenpunkts
     const g = S.gross, W = g.xw1 - g.xw0, e = W / EM_GROSS, el = kam.el * RAD, q = T.bild([g.xw0, 0, g.z]), ppu = FENSTER[f].h / (2 * q[2] * Math.tan(FOV[f] / 2 * RAD));
