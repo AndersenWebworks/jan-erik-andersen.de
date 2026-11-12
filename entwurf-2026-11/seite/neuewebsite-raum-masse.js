@@ -73,8 +73,10 @@ export const EREIGNIS_SEK = { wand: 2.4, geraet: 1.2 };            // Sekunden d
 export const FAHRT_SEK = [3.2, 3, 2.6, 2.6, 2];                    // Fahrten eingang → wand → onkologie → soundhealing → baeckerei → ausgang
 // Fenster in b: Titel von „Neue Website“ (t0, d: Aufstehen), Sätze (on, fade: Einblenden), nacheinander im Ereignis
 export function fensterWand() {
-  const b0 = FAHRT_BAU.wand, s = (BAU.wand - b0) / SAETZE.length;
-  return { titel: { t0: .03, d: .1 }, saetze: SAETZE.map((_, k) => ({ on: b0 + s * k + .003, fade: s * .8 })) };
+  // Sätze (Erik, 12.11.2026: „es dauert zu lang, bis nach dem Titel der zusätzliche Text erscheint“): der erste Satz beginnt gleich nach dem Titel (Titel steht bei .13, Satz bei .135, noch in der Fahrt),
+  // die weiteren folgen gleichmäßig bis kurz vor Ende des Ereignisses (BAU.wand - .02); vorher begann der erste Satz erst bei Ankunft (.223), zwei Zehntel Bauzustand nach dem Titel
+  const b0 = .135, s = (BAU.wand - .02 - b0) / SAETZE.length;
+  return { titel: { t0: .03, d: .1 }, saetze: SAETZE.map((_, k) => ({ on: b0 + s * k, fade: s * .8 })) };
 }
 // Fenster in b für das Gerät i (0 … 2). Gerüst, Gerät und Bildschirmfoto aller drei Geräte entstehen gestaffelt schon in der Fahrt zum Halt wand (b unter FAHRT_BAU.wand) und bleiben stehen
 // (Erik, 11.11.2026: „mockup immer sichtbar lassen und früh sichtbar machen“; vorher baute sich jedes Gerät erst in der Fahrt zum eigenen Halt). Projektname (Lettern) in der Fahrt zum
@@ -82,7 +84,7 @@ export function fensterWand() {
 export const GERAET_FRUEH = { ab: .03, schritt: .03 };              // Beginn des ersten Geräts in b, Abstand zum nächsten; das letzte Foto steht bei ab + 2 · schritt + .105 = .195
 export function fensterGeraet(i) {
   const p = BAU[ORD[1 + i]], b1 = p + FAHRT_BAU.geraet, e = BAU[NAMEN[i]] - b1, g = GERAET_FRUEH.ab + GERAET_FRUEH.schritt * i;
-  return { p, geruest: [g, g + .035], geraet: [g + .025, g + .075], titel: { t0: p + .03, d: .06 }, foto: [g + .07, g + .105], satz: { on: b1 + e * .08, fade: e * .45 }, adr: { on: b1 + e * .45, fade: e * .45 } };
+  return { p, geruest: [g, g + .035], geraet: [g + .025, g + .075], titel: { t0: p + .03, d: .06 }, foto: [g + .07, g + .105], satz: { on: p + .095, fade: .012 }, adr: { on: p + .115, fade: .012 } };       // Satz gleich nach dem Namen (Name steht bei p + .09), Adresse kurz danach: beides schon in der Fahrt zum Halt (vorher Satz bei Ankunft, Adresse in der Mitte des Ereignisses)
 }
 
 // ---------- Plakat A „Streng“ (entwurf-2026-11/typo-proben/index.html, Artikel „poster a quer“ und „poster a hoch“) ----------

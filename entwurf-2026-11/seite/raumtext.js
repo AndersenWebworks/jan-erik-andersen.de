@@ -116,7 +116,7 @@ export function raumtext(K, pr, cfg = {}) {
   const amHalt = () => { const hz = K.halt ? K.halt() : null; return !!hz && hz.I === pr.I && !hz.bewegt && (!cfg.halte || cfg.halte.includes(hz.name)); };
   K.post(sichtbar => {
     const jetzt = performance.now(), dt = Math.min(.25, (jetzt - t0) / 1000); t0 = jetzt;
-    const ziel = !AUS && sichtbar !== false && pr.mesh.visible && pr.mat.opacity > .999 && amHalt() && (!cfg.sicht || cfg.sicht()) ? 1 : 0;
+    const ziel = !AUS && sichtbar !== false && pr.mesh.visible && pr.mat.opacity > .999 && (!pr.klapp || pr.klapp.aus || pr.klapp.fertig) && amHalt() && (!cfg.sicht || cfg.sicht()) ? 1 : 0;       // Zeilen klappen noch auf: erst danach das HTML (nahtlos, gleiche Stellung)
     op = ziel ? Math.min(1, op + 2.5 * dt) : 0;                                         // ein: 0,4 s über der Textur; aus: sofort (die Textur steht darunter schon)
     if (op <= 0) { st(el, "display", "none"); return; }
     const cs = K.canvas.getBoundingClientRect(), cw = cs.width, ch = cs.height, cmr = K.camera;

@@ -25,7 +25,7 @@ import { blattModell, blattLinienMaterial, blattKantenMaterial, blattBauen } fro
 import { ladeMock } from "./mockup.js";
 import { tronWeg } from "./tron.js";
 import { fortschritt } from "./fortschritt.js";
-import { Model, kit, paperMaterial, edgeMaterial, rissMaterial, geruestMaterial, gridOn, frameOn, FAR, COL, PI, Q, EPS, clamp, sm, mech } from "./falt.js";
+import { Model, kit, paperMaterial, edgeMaterial, rissMaterial, geruestMaterial, gridOn, frameOn, FAR, COL, PI, Q, EPS, clamp, sm, mech, bounce } from "./falt.js";
 import { EffectComposer, RenderPass, ShaderPass, OutputPass, SMAAPass, Pass, FullScreenQuad } from "three";   // aus dem Bündel vendor/three.min.js (Bau: vendor/three-eintrag.js)
 
 // ---------- Nachbearbeitung (Palette „Mirror's Edge mit Papier“, Erik 22.10.) ----------
@@ -328,14 +328,44 @@ export function seite(renderer, SEQ, opt = {}) {
   // die Kantenschärfe; Abtastung mit LOD-Verschiebung LOD_BIAS wählt die feinere Stufe. (2) Die Textur ist sRGB, Mischen und Blenden laufen im linearen Raum: dunkle Schrift auf hellem Grund wird
   // dadurch dünn und blass (HTML-Text hat Kontrastanhebung); der Deckungsgrad der Schrift wird mit pow(a, TEXT_GAMMA) für dunkle Farbe angehoben, für helle Farbe nicht verändert.
   const LOD_BIAS = SCHRIFT_ALT ? 0 : -1, TEXT_GAMMA_DUNKEL = SCHRIFT_ALT ? 1 : .55;
-  function schaerfen(mat, dunkel) {
-    if (SCHRIFT_ALT) return;
+  // Zeilen klappen auf (12.11.2026, Erik: „Zeilenweise hochklappen statt Einblenden“): jede Zeile eines Drucks richtet sich an ihrer Grundlinie (Scharnier, Achse entlang der Zeile) aus der Fläche auf,
+  // auf der der Druck steht, von liegend (90° nach hinten geklappt, unsichtbar) bis aufrecht: Anschlag mit kurzem Rückprall (bounce, falt.js), Zeilen kurz versetzt. Nur Verschiebung der Ecken im
+  // Vertexshader (ein Winkel je Zeile als Uniform), keine Neuzeichnung der Textur. Der Druck besteht dafür aus einem Streifen je Zeile (klappGeom). Der Auslöser ist der Zeitplan des Drucks (on, fade,
+  // sched): steigt seine Deckkraft über KLAPP.an, klappt der Druck auf, fällt sie unter KLAPP.aus, klappt er zurück; Ein- und Ausblenden über die Deckkraft entfällt (die Zeile ist liegend unsichtbar).
+  // Schnittstelle für Szenen: K.klappen(pr, cfg) (Beschreibung bei K.klappen im Bausatz der Szene); o.klappen: false in den Druckoptionen schaltet es für einen Druck ab; #klappen=aus in der Adresse schaltet alles ab.
+  const KLAPP = { max: 16, dauer: .55, rueck: .32, zeile: .075, anschlag: .1, an: .02, aus: .005, winkel: Math.PI / 2, kappe: .9 };
+  const KLAPP_AUS = /(^|[#&])klappen=aus(&|$)/.test(location.hash);
+  function schaerfen(mat, dunkel, klapp) {
     mat.onBeforeCompile = sh => {
       sh.uniforms.uTG = { value: dunkel ? TEXT_GAMMA_DUNKEL : 1 };
-      sh.fragmentShader = sh.fragmentShader.replace("#include <map_pars_fragment>", "#include <map_pars_fragment>\nuniform float uTG;")
-        .replace("#include <map_fragment>", "#ifdef USE_MAP\n\tvec4 sdc = texture2D( map, vMapUv, " + LOD_BIAS.toFixed(2) + " );\n\tsdc.a = pow( sdc.a, uTG );\n\tdiffuseColor *= sdc;\n#endif");
+      sh.fragmentShader = sh.fragmentShader.replace("#include <map_pars_fragment>", "#include <map_pars_fragment>\nuniform float uTG;" + (klapp ? "\nvarying float vFa;" : ""))
+        .replace("#include <map_fragment>", "#ifdef USE_MAP\n\tvec4 sdc = texture2D( map, vMapUv, " + LOD_BIAS.toFixed(2) + " );\n\tsdc.a = pow( sdc.a, uTG )" + (klapp ? " * vFa" : "") + ";\n\tdiffuseColor *= sdc;\n#endif");
+      if (klapp) {
+        sh.uniforms.uKw = { value: klapp.th };
+        sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute float aLn;\nattribute float aPy;\nuniform float uKw[" + KLAPP.max + "];\nvarying float vFa;")
+          .replace("#include <begin_vertex>", "#include <begin_vertex>\nfloat kth = uKw[int(aLn + .5)], kc = cos(kth), ks = sin(kth), kdy = transformed.y - aPy;\ntransformed.y = aPy + kdy * kc + transformed.z * ks;\ntransformed.z = -kdy * ks + transformed.z * kc;\nvFa = clamp((" + KLAPP.winkel.toFixed(5) + " - kth) / .3, 0.0, 1.0);");
+      }
     };
-    mat.customProgramCacheKey = () => "druck-scharf";
+    mat.customProgramCacheKey = () => klapp ? "druck-scharf-klapp" : "druck-scharf";
+  }
+  // Streifen je Zeile: Zeile i reicht von der Mitte zwischen den Zeilen (so, dass weder Oberlängen der Zeile noch Unterlängen der darüber getrennt werden) bis zur nächsten; Scharnier aPy = Grundlinie
+  // (Ort in der Fläche, y nach oben, Mitte der Fläche = 0). w, h Weltmaße der Fläche, e Welteinheiten je em, t Maße des Drucks (printTex), lhEm Zeilenabstand in em
+  function klappGeom(w, h, t, e, lhEm, n) {
+    const by = i => t.padY + .94 + i * lhEm, grenze = [0];
+    for (let i = 1; i < n; i++) { const lo = by(i - 1) + .25, hi = by(i) - .76, mid = (by(i - 1) + by(i)) / 2; grenze.push(lo <= hi ? (lo + hi) / 2 : mid); }
+    grenze.push(t.h);
+    const pos = [], uv = [], ln = [], py = [], idx = [];
+    for (let i = 0; i < n; i++) {
+      const y0 = h / 2 - grenze[i] * e, y1 = h / 2 - grenze[i + 1] * e, v0 = 1 - grenze[i] / t.h, v1 = 1 - grenze[i + 1] / t.h, k = pos.length / 3, pv = h / 2 - by(i) * e;
+      pos.push(-w / 2, y0, 0, w / 2, y0, 0, -w / 2, y1, 0, w / 2, y1, 0); uv.push(0, v0, 1, v0, 0, v1, 1, v1);
+      for (let q = 0; q < 4; q++) { ln.push(i); py.push(pv); }
+      idx.push(k, k + 2, k + 1, k + 2, k + 3, k + 1);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+    g.setAttribute("normal", new THREE.Float32BufferAttribute(pos.map((v, q) => q % 3 === 2 ? 1 : 0), 3));
+    g.setAttribute("aLn", new THREE.Float32BufferAttribute(ln, 1)); g.setAttribute("aPy", new THREE.Float32BufferAttribute(py, 1)); g.setIndex(idx);
+    return g;
   }
   const dunkelOf = c => { const m = /^#([0-9a-f]{6})$/i.exec(c || "") || /^#([0-9a-f]{3})$/i.exec(c || ""); if (!m) return true; const h = m[1].length === 3 ? [...m[1]].map(x => x + x).join("") : m[1]; const v = [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16) / 255); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2] < .5; };
   function printTex(lines, o = {}) {
@@ -497,11 +527,13 @@ export function seite(renderer, SEQ, opt = {}) {
     function mkPrint(lines, e, on, o = {}) {
       const sc = o.scale !== undefined ? o.scale : buildScale, t = printTex(lines, o);
       const mat = new THREE.MeshBasicMaterial({ map: t.tex, transparent: true, opacity: on < 0 ? 1 : 0, depthWrite: false, toneMapped: false, side: THREE.FrontSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-      schaerfen(mat, dunkelOf(o.col || INK));
+      // Zeilen klappen auf (siehe KLAPP): Text mit höchstens KLAPP.max Zeilen, nicht die Wortmarke, keine Scheibe oder Kontur, nicht die Lettern (K.word: eigenes Scharnier), nicht in schreibtisch.js (formt die Fläche selbst)
+      const klapp = !KLAPP_AUS && o.klappen !== false && o.font !== "marke" && !o.disc && !o.outline && lines.length <= KLAPP.max && I.name !== "schreibtisch" ? { n: lines.length, th: new Float32Array(KLAPP.max).fill(KLAPP.winkel), von: new Float32Array(KLAPP.max), ab: new Float64Array(KLAPP.max), up: undefined, fertig: false, aktiv: false, verzug: 0, zeile: KLAPP.zeile, dauer: KLAPP.dauer, an: null } : null;
+      schaerfen(mat, dunkelOf(o.col || INK), klapp);
       const w = t.w * e, h = t.h * e;
-      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+      const mesh = new THREE.Mesh(klapp ? klappGeom(w, h, t, e, o.lh || 1.3, lines.length) : new THREE.PlaneGeometry(w, h), mat);
       mesh.renderOrder = 3; mesh.frustumCulled = false; group.add(mesh);
-      const pr = { mesh, mat, on, e, w, h, t, o, map: t.tex, sc, mk: sx => printTex(lines, { ...o, scale: sx }).tex.image, fade: o.fade || .02, off: o.off, grp: o.grp, fnt: o.font || "grotesk", disc: !!o.disc, I };
+      const pr = { mesh, mat, on, e, w, h, t, o, map: t.tex, sc, mk: sx => printTex(lines, { ...o, scale: sx }).tex.image, fade: o.fade || .02, off: o.off, grp: o.grp, fnt: o.font || "grotesk", disc: !!o.disc, I, klapp };
       prints.push(pr); return pr;
     }
     function mkDecal(wpx, hpx, draw, w, h, on, fade = .025) {
@@ -529,6 +561,17 @@ export function seite(renderer, SEQ, opt = {}) {
       fx: () => fxFailed ? "aus" : fxMode(),                                  // Stufe der Nachbearbeitung (raumtext.js gleicht die HTML-Farben daran an)
       halt: () => { if (!MAG.active || !MAG.H || MAG.goal < 0) return null; const H = MAG.H, g = MAG.goal; if (DIREKT) return direktHalt(H, g); return { I: H.I, name: H.D.stops[g].name, bewegt: !!TR || MAG.moving || Math.abs(MAG.c - H.C[g]) > 1e-3 }; },       // ruhe: Kamera steht (Haltepunkt, keine Fahrt); Hochladen und Nachzeichnen gehören dorthin (Grundsatz 10)
       print: mkPrint, decal: mkDecal,
+      // Klappe eines Drucks (Zeilen klappen auf, siehe KLAPP): jede Zeile richtet sich an ihrer Grundlinie aus der Fläche auf (liegend nach hinten bis aufrecht, Anschlag mit Rückprall), die Zeilen
+      // um cfg.zeile Sekunden versetzt. Vorgabe für alle Texte (K.print): Auslöser ist der Zeitplan des Drucks (on/fade, sched). K.klappen(pr, cfg) stellt ihn je Druck um:
+      //   cfg.an: (b, tl) => wahr/falsch oder Zahl 0…1 (aufrecht, solange wahr bzw. über 0,02): eigener Auslöser, z. B. b => b > b0 oder ein Häkchen; b = Bauzustand der Szene, tl = Sekunden seit Szenenbeginn
+      //   cfg.verzug: Sekunden bis zur ersten Zeile (Vorgabe 0); cfg.zeile: Versatz je Zeile in Sekunden (.075); cfg.dauer: Sekunden je Zeile beim Aufrichten (.55)
+      //   cfg === false: Klappe aus, der Druck blendet wie früher über den Zeitplan ein (auch o.klappen: false in K.print). Liefert pr. Zustand: pr.klapp.up (aufrecht gewollt), pr.klapp.fertig (steht still)
+      klappen(pr, cfg = {}) {
+        const k = pr.klapp; if (!k) return pr;
+        if (cfg === false) { k.aus = true; k.th.fill(0); k.up = undefined; return pr; }
+        k.aus = false; if (cfg.an !== undefined) k.an = cfg.an; if (cfg.verzug !== undefined) k.verzug = cfg.verzug; if (cfg.zeile !== undefined) k.zeile = cfg.zeile; if (cfg.dauer !== undefined) k.dauer = cfg.dauer;
+        return pr;
+      },
       // Klickbarer Druck (Raycast auf die Fläche des Drucks): Kontaktwege bleiben echte Links, zusätzlich als HTML-Links im Dokument
       link(pr, href) { links3.push({ pr, href, I }); return pr; },
       measure(lines, o = {}) { const t = printTex(lines, { ...o, scale: .02 }); t.tex.dispose(); return t; },
@@ -544,7 +587,7 @@ export function seite(renderer, SEQ, opt = {}) {
       // ohne close bleibt er stehen (betreuung, modernisierung)
       word(lines, e, x, zb, t0, d, o = {}) {
         const io = o.imprint, ck = o.clock || "t", on0 = o.on !== undefined ? o.on : -1;
-        const pr = mkPrint(lines, e, on0, o), im = o.noImprint ? null : mkPrint(lines, e, on0, io ? { ...o, col: io.col, fillCol: io.fill, outline: io.line } : { ...o, col: IMPRINT });
+        const pr = mkPrint(lines, e, on0, { ...o, klappen: false }), im = o.noImprint ? null : mkPrint(lines, e, on0, io ? { ...o, col: io.col, fillCol: io.fill, outline: io.line, klappen: false } : { ...o, col: IMPRINT, klappen: false });
         // heller Abdruck: Textur vormultipliert, sonst mischen die transparenten (schwarzen) Randpixel beim Verkleinern dunkle Säume ein
         if (io && im) { im.t.tex.premultiplyAlpha = true; Object.assign(im.mat, { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }); }
         const W = pr.t.tw * e, base = o.base !== undefined ? o.base : o.foot ? 0 : .2 * e;     // o.base: Abstand der Grundlinie über dem Scharnier (Unterlängen bleiben über dem Papier)
@@ -3423,6 +3466,26 @@ export function seite(renderer, SEQ, opt = {}) {
     return o;
   };
   const isText = pr => (pr.t && pr.t.rows) || pr.textual;
+  // Klappe eines Drucks (KLAPP): wollen = Druck soll aufrecht stehen. Wechsel starten je Zeile eine Bewegung (Zeile i um i · zeile Sekunden versetzt; zugleich auslösende Drucke einer Szene nacheinander,
+  // I.kNext, höchstens KLAPP.kappe Sekunden Wartezeit), Aufrichten mit Anschlag und Rückprall (bounce), Zurückklappen weich. Liefert, ob noch eine Bewegung läuft.
+  function klappStep(pr, wollen, now, I) {
+    const k = pr.klapp, n = k.n, H = KLAPP.winkel;
+    if (k.up === undefined) { k.up = wollen; for (let i = 0; i < n; i++) k.th[i] = wollen ? 0 : H; k.aktiv = false; k.fertig = wollen; return false; }
+    if (wollen !== k.up) {
+      k.up = wollen;
+      const start = Math.min(Math.max(now, I.kNext || 0), now + KLAPP.kappe * 1000) + k.verzug * 1000, zl = k.zeile * 1000 * (wollen ? 1 : .5);
+      for (let i = 0; i < n; i++) { k.von[i] = k.th[i]; k.ab[i] = start + i * zl; }
+      I.kNext = start + n * zl * .6;
+    }
+    let aktiv = false;
+    for (let i = 0; i < n; i++) {
+      const x = (now - k.ab[i]) / ((k.up ? k.dauer : KLAPP.rueck) * 1000);
+      if (x <= 0) { if (k.th[i] !== k.von[i]) k.th[i] = k.von[i]; aktiv = true; }
+      else if (x < 1) { aktiv = true; k.th[i] = k.up ? k.von[i] * (1 - bounce(x, KLAPP.anschlag)) : k.von[i] + (H - k.von[i]) * sm(x); }
+      else k.th[i] = k.up ? 0 : H;
+    }
+    k.aktiv = aktiv; k.fertig = k.up && !aktiv; return aktiv;
+  }
   // Anteil im Rahmen je Gruppe (Summe der sichtbaren Flächen durch Summe der Flächen)
   function groupFrac(I, cw, ch) {
     let g = null;
@@ -3462,6 +3525,7 @@ export function seite(renderer, SEQ, opt = {}) {
     const wOf0 = I => st.kind === "t" ? (I.idx === st.i ? sm(st.q) : I.idx === st.i - 1 ? 1 - sm(st.q) : 0) : I.idx === st.i ? 1 : 0;
     // Zeit der Lettern: läuft ab dem Eintreffen der Szene (Fahrt in die Szene beginnt)
     const time = now / 1000, dtS = Math.min(.05, Math.max(0, (now - lastApply) / 1000)); lastApply = now;
+    let klappLaeuft = false;                                                // eine Zeilenklappe läuft: Schleife nicht ruhen lassen
     for (const I of INST) if (I.built && I.tStart === undefined && (I.idx < st.i || (I.idx === st.i))) I.tStart = now;
     pulse.on = false;
     let fov = poseOf(st, camera.position, _t);
@@ -3536,6 +3600,12 @@ export function seite(renderer, SEQ, opt = {}) {
           if (pr.off !== undefined) o *= 1 - sm((b - pr.off) / .03);
           if (pr.tOff !== undefined) o *= 1 - sm((tl - pr.tOff) / pr.tDur);
         }
+        // Zeilen klappen auf (KLAPP): die Deckkraft des Zeitplans löst nur die Klappe aus; sichtbar wird der Druck über den Winkel der Zeilen (liegend unsichtbar), nicht über Einblenden
+        if (pr.klapp && !pr.klapp.aus) {
+          const k = pr.klapp, w = k.an ? k.an(b, tl) : (k.up ? o > KLAPP.aus : o > KLAPP.an);
+          if (klappStep(pr, !!w, now, I)) { klappLaeuft = true; pr.mat.uniformsNeedUpdate = true; }
+          o = k.up || k.aktiv ? 1 : 0;
+        }
         // Text (nicht Bilder) nur ganz im Bild oder gar nicht; Decals mit Text (Kontaktkarten) tragen pr.textual
         if (o > .001 && isText(pr)) o *= textFactor(pr, cw, ch, pr.grp && gfr ? gfr.get(pr.grp).f : undefined, haltRuhe);
         // Dunst auch auf den Drucken; fremde Schrift nur von vorn (nie von hinten gelesen)
@@ -3554,6 +3624,7 @@ export function seite(renderer, SEQ, opt = {}) {
       }
     }
     for (const I of visible) I.fadeReady = true;
+    if (klappLaeuft) lastChange = now;
     // Haarkanten der Bögen (LineBasicMaterial, ohne eigenen Shader) folgen dem Dunst ihrer Szene
     for (const I of visible) for (const sh of I.sheets) { const e = sh.children[0]; if (e && e.material) { _pp.setFromMatrixPosition(sh.matrixWorld); e.material.opacity = (camera.position.y - I.O.y > 2.5 ? .32 : 0) * (1 - sm((camera.position.distanceTo(_pp) - I.farS.x) / Math.max(1, I.farS.y - I.farS.x))); } }
     updateThread(st);
