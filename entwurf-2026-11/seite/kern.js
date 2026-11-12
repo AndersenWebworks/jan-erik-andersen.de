@@ -2404,7 +2404,7 @@ export function seite(renderer, SEQ, opt = {}) {
   // auf dem Fluss und blickt FAHRT.voraus vor ihn den Fluss hinunter, also auf die Tür der nächsten Insel: Punkt unten im Bild, die Linie hinter ihm, das Ziel vorn. Über die ersten und letzten
   // FAHRT.rampe der Fahrt mischt sie weich mit der Schiene (am Anfang die Stellung des Ausgangs, am Ende die des Eingangs, von der die erste Fahrt der nächsten Szene ausgeht): kein Schnitt.
   // Die Fahrten innerhalb einer Szene (haltDesired) und ihre fahrten-Einträge bleiben unberührt.
-  const FAHRT = { hoch: 5, hinter: 14, voraus: 10, zielHoch: -.4, rampe: .3 };   // zielHoch: Höhe des Blickpunkts gegen den Punkt (nicht gegen das Ziel: auf der Treppe läge der Blick sonst zu flach). Mit 5 / 14 / −.4 steht der Punkt rund 7° unter der Bildmitte (Bildzeile rund 650 von 900), also über dem ruhigen Rand der Seite (HTML-Verlauf ab rund 700), und der Horizont bleibt als Streifen oben im Bild; mit 6 / 12 / +1 lag der Punkt in Zeile 800 bis 930 und verschwand unter dem Rand
+  const FAHRT = { hoch: 5, hinter: 14, voraus: 10, unter: 7, rampe: .3, frei: 4, dreh: 11 };   // unter: Winkel des Punktes unter der Bildmitte (Grad; nicht an der Höhe des Ziels festgemacht: auf der Treppe läge der Blick sonst zu flach). Mit 5 / 14 / 7° steht der Punkt rund 7° unter der Bildmitte (Bildzeile rund 650 von 900), also über dem ruhigen Rand der Seite (HTML-Verlauf ab rund 700), und der Horizont bleibt als Streifen oben im Bild; mit 6 / 12 / +1 lag der Punkt in Zeile 800 bis 930 und verschwand unter dem Rand
   const _fD = V(), _fT = V(), _fC = V(), _fZ = V();
   function fahrtKamera(v, cam, tgt) {
     if (!SCHLEIFE_AN || !SEGS.length) return;
@@ -2413,7 +2413,20 @@ export function seite(renderer, SEQ, opt = {}) {
     const q = clamp((v - sg.v0) / Math.max(1e-9, sg.v1 - sg.v0), 0, 1), w = smoother(q / FAHRT.rampe) * smoother((1 - q) / FAHRT.rampe); if (w <= 0) return;
     const sD = q * R.len; R.at(sD, _fD); R.tan(sD, _fT); _fT.y = 0; if (_fT.lengthSq() < 1e-9) return; _fT.normalize();
     _fC.copy(_fD).addScaledVector(_fT, -FAHRT.hinter); _fC.y = _fD.y + FAHRT.hoch;
-    R.at(Math.min(R.len, sD + FAHRT.voraus), _fZ); _fZ.y = _fD.y + FAHRT.zielHoch;
+    // nie im Papier: an einem Höhenwechsel (Klappe, Rampe, Treppe) kann das Blatt hinter dem Punkt höher liegen als der Punkt; die Kamera bleibt mindestens FAHRT.frei über dem Blatt an ihrer Stelle (Übergang 4: Kamera 0,56 hinter der Klappe, Strahl zum Punkt traf nach 2,3 das Papier)
+    // Wird sie dafür um lift angehoben, sinkt der Blickpunkt um lift · (voraus + hinter) / hinter: der Punkt bleibt an seiner Stelle im Bild, und die Sichtlinie zu ihm steigt steil genug über die Kante der Falte
+    let lift = 0;
+    if (blatt) {
+      const mind = blatt.hoehe(_fC.x, _fC.z) - .04 - BOGEN.h + FAHRT.frei; if (mind > _fC.y) { lift = mind - _fC.y; _fC.y = mind; }
+      // freie Sicht auf den Punkt: liegt das Blatt irgendwo zwischen Kamera und Punkt über der Sichtlinie (Kante einer Klappe oder Stufe, Übergang 4: Feld der Szene shops 4,2 über dem der Klappe), steigt die Kamera in Schritten von .5 (höchstens 8)
+      for (let k = 0; k < 16; k++) { let frei = true; for (let u = .08; u < .96; u += .04) { const x = _fC.x + (_fD.x - _fC.x) * u, z = _fC.z + (_fD.z - _fC.z) * u, y = _fC.y + (_fD.y - _fC.y) * u; if (y < blatt.hoehe(x, z) - .04 - BOGEN.h + .4) { frei = false; break; } } if (frei) break; _fC.y += .5; lift += .5; }
+    }
+    // Blickpunkt: voraus auf dem Fluss, so tief, dass der Punkt FAHRT.unter Grad unter der Bildmitte steht (ohne Anheben entspricht das 0,4 unter Punkthöhe; angehoben bleibt der Punkt an derselben Stelle im Bild)
+    R.at(Math.min(R.len, sD + FAHRT.voraus), _fZ);
+    { const hD = Math.hypot(_fD.x - _fC.x, _fD.z - _fC.z), hZ = Math.hypot(_fZ.x - _fC.x, _fZ.z - _fC.z), neig = Math.atan2(_fC.y - _fD.y, Math.max(1e-6, hD)) - FAHRT.unter * PI / 180; _fZ.y = _fC.y - Math.tan(neig) * hZ; }
+    // Drehung zur nächsten Insel: der Fluss biegt auf die Insel zu, ihre Mitte lag in den Aufnahmen 400 bis 750 Pixel rechts neben dem Bild (Übergänge 2, 4, 8, nur der Rand oder nichts von ihr im Bild). Der Blick dreht bis FAHRT.dreh Grad (Seitenwinkel, die Neigung bleibt)
+    // zur Mitte der Zielinsel hin; mit 11° bleibt der Punkt rund 330 Pixel links der Bildmitte im Bild, die Insel rückt um rund ebenso viel herein
+    { const Z = INST[sg.i], e = Z && Z.M4 && Z.M4.elements; if (e) { const dx = _fZ.x - _fC.x, dz = _fZ.z - _fC.z, hh = Math.hypot(dx, dz), y0 = Math.atan2(dx, dz); let d = Math.atan2(e[12] - _fC.x, e[14] - _fC.z) - y0; d = Math.atan2(Math.sin(d), Math.cos(d)); const sh = clamp(d, -FAHRT.dreh * PI / 180, FAHRT.dreh * PI / 180); _fZ.x = _fC.x + hh * Math.sin(y0 + sh); _fZ.z = _fC.z + hh * Math.cos(y0 + sh); } }
     cam.lerp(_fC, w); tgt.lerp(_fZ, w);
   }
   // Stellung bei v aus der Spur (kubisch zwischen den Stützstellen je vh)
