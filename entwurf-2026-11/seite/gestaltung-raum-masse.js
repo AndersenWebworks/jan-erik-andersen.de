@@ -1,262 +1,267 @@
-// Stellgrößen und Maße der Raumfassung der Szene gestaltung (12.11.2026; Szene: gestaltung-raum.js, Rezept: werkzeug/haltepunkte/gestaltung-raum.mjs, Muster: neuewebsite-raum-masse.js).
-// Reine Daten und Rechnung ohne three.js, ohne DOM und ohne Schrift: Szene, Rezept (Kamera) und stationen.js (Insel) rechnen dieselben Zahlen.
+// Stellgrößen und Maße der Raumfassung der Szene gestaltung (Szene 5; zweite Runde, 12.11.2026: die alte Szene staffelei.js ist die Grundlage, nur die Schrift steht frei im Raum).
+// Szene: gestaltung-raum.js, Rezept: werkzeug/haltepunkte/gestaltung-raum.mjs. Reine Daten und Rechnung ohne three.js, ohne DOM, ohne Schrift: Szene, Rezept (Kamera) und stationen.js (Insel)
+// rechnen dieselben Zahlen.
 //
-// So ändern: eine Zahl in P oder PLAKAT (unten) ändern, dann im Seitenordner
-//   node werkzeug/haltepunkte-bauen.mjs gestaltung --rezept werkzeug/haltepunkte/gestaltung-raum.mjs --aus haltepunkte/gestaltung-raum.js --ohne-register
-// und die Seite neu laden. Lage, Staffelung, Kamera und Insel folgen den Zahlen. Koordinaten: x rechts, z zur Kamera (vorn = +z), y oben. Der Weg des Punktes liegt in z 0.
+// So ändern: eine Zahl hier ändern, dann im Seitenordner
+//   node --import 'data:text/javascript,globalThis.window={RAUM_SZENEN:["gestaltung"]}' werkzeug/haltepunkte-bauen.mjs gestaltung --rezept werkzeug/haltepunkte/gestaltung-raum.mjs --aus haltepunkte/gestaltung-raum.js --ohne-register
+// Koordinaten wie staffelei.js: x rechts, z zur Kamera (vorn = +z), y oben.
 //
-// Vier Plakate nebeneinander in x, je eines für einen Inhaltshalt (staffelei, novum, audi, plakat), jedes eine eigene typografische Idee:
-//   staffelei  Leistungssatz: „Entwurf“ hauchdünn (100) und weit hinten, „Umsetzung“ sehr fett (900) und nah; der Rest des Satzes und Satz 2 klein davor. Das Gewicht erzählt den Satz:
-//              der Entwurf ist die dünne Linie, die Umsetzung das Gebaute, beides aus einer Hand.
-//   novum      Das Cover steht als Druck auf Papier links auf dem Boden, „NOVUM“ fett weit dahinter (der Anfang, weit weg), Angabe und Satz rechts davor.
-//   audi       Das Motiv quer rechts, „100“ fett links, „Jahre Audi“ dünn daneben, Angabe und Satz in der linken Spalte.
-//   plakat     Das Plakat hochkant rechts, „Take the“ / „Gloves Off“ fett in zwei Tiefen links, Angabe und Satz darunter.
-// Wie im Muster: Jedes Teil ist eine ebene Fläche senkrecht zur Blickachse der Haltekamera (um 90° − el gegen den Boden geneigt). Stehende Teile (Lettern, K.word) und die Drucke der Arbeiten
-// stehen mit der Unterkante auf dem Boden, ihre Tiefe folgt aus der Plakatzeile; freie Teile (K.print) schweben in der Tiefe k · tiefe davor. Am Halt fügt sich alles für die Kamera zum Plakat,
-// unterwegs schieben sich die Teile gegeneinander. Einpassen ins Bezugsfenster: FENSTER, FREI, plakatFit() wie im Muster (zwei Drittel der Bildbreite, zwischen Kopfleiste und ruhigem Rand).
-// Die rote Linie jedes Plakats (linie.y) liegt in z 0: der Weg des Punktes läuft in +x durch alle vier Plakate; was auf dem Boden steht, steht dahinter.
+// Aufbau der Datei:
+//   TAFEL_MASS, lage(f)  Maße von Staffelei, Tafeln, Wand, Fenster und Baum je Format, unverändert aus staffelei.js und gestaltung-tafeln.js (MASSE, IAR)
+//   BAU, FL, AUF, ZEIT   Bauzustand je Halt und Zeitfenster in b: die Modellzeiten wie staffelei.js, neu nur die Fenster der freien Schrift
+//   KAM                  Kamera je Halt (Blickpunkt, Abstand, Höhe el, Seite az)
+//   SCHRIFT, spalte()    die Schriftspalte links neben der Staffelei, in Bildpunkten des Bezugsfensters (FENSTER) gesetzt: ein Raster für alle vier Halte (linke Kante, Grundlinie der dünnen
+//                        und der fetten Zeile, eine Lesegröße); daraus die Lage im Raum auf einer gedachten Tafel senkrecht zur Blickachse (tafel())
+//   bildflaeche()        Bildfläche auf jeder Werktafel (die Tafel trägt nur noch das Bild, mittig)
+//   weg(f, out, inn)     Wegpunkte des Tron-Weges, wie staffelei.js WEG
+//   INSEL                unverändert die Werte der ersten Runde (stationen.js: SCHLEIFE und BLATT sind damit gerechnet)
 import { TEXTE } from "./inhalt/gestaltung.js";
 
-// ---------- Stellgrößen ----------
-// el: Kamerahöhe in Grad. tiefe: Abstand der Haltekamera zur Ankerzeile (Welteinheiten) = Maßstab der Szene (kleiner als im Muster: keine Geräte, die Insel bleibt klein).
-// versatz: zusätzlicher Versatz der Plakatmitte gegen die Bildmitte (halbe Bildhöhen). gruppe: kleinster freier Abstand zwischen zwei Plakaten (Welt); der wirksame Abstand folgt aus der Sicht:
-// kein Teil eines Nachbarplakats steht am Halt im Bezugsfenster (masse(), lageRechnen). einRand: Eingang links neben dem Bildrand des ersten Plakats.
-export const P = {
-  d: { el: 28, plakat: { tiefe: 12, versatz: 0, gruppe: 2.4, einRand: 1.2 } },
-  n: { el: 30, plakat: { tiefe: 10.5, versatz: 0, gruppe: 2.0, einRand: 1.2 } }
-};
-export const FOV = { d: 32, n: 44 };
-// Bezugsfenster (CSS-px): Breitbild das Fenster aus dem Foto von Erik (11.11.2026, Seitenverhältnis 1,845), hochkant ein Handy (wie das Muster)
-export const FENSTER = { d: { w: 2450, h: 1328 }, n: { w: 390, h: 844 } };
-// Freie Höhe im Bezugsfenster (oben Kopfleiste, unten ruhiger Rand .rand), Anteil der Bildbreite (fMax .66: rund zwei Drittel, fMin: nie schmaler)
-export const FREI = { d: { oben: 68, unten: 190, fMin: .94, fMax: .66 }, n: { oben: 76, unten: 190, fMin: 1 } };
-export const BASIS = .28;          // Grundlinie stehender Lettern über dem Scharnier in Schrifthöhen (K.word base; Unterlänge von g rund .22 em bleibt über dem Bogen)
-export const ZUGANG = 9;           // Eingang der Insel mindestens so weit vor dem Weg des Punktes (z)
-export const AUSGANG_RAND = 1.5;   // der Weg biegt so weit rechts hinter dem letzten Plakat nach hinten ab
-const PAD = 1.2;                   // Rand der Parzelle um den Inhalt (kern.js)
-// Bogen reicht mindestens so weit nach hinten (z): an den Werkhalten steht die Kamera höher als am ersten, die hintere Kante des Bogens läge sonst im Bild genau an der Oberkante der Titel
-// (angesehen 12.11.2026); so liegt die Kante als ruhiger Horizont darüber (ganz aus dem Bild erst ab rund 24, das machte die Insel unnötig groß)
-const BOGEN_HINTEN = { d: 15, n: 12 };
-const FUSS = .02;                  // Unterkante stehender Teile über dem Boden
 const RAD = Math.PI / 180;
-const CAP = .73, DESC = .25;       // Versalhöhe und Unterlänge in em (Inter, für Ober- und Unterkante eines Teils)
+const PAD = 1.2;                   // Rand der Parzelle um den Inhalt (kern.js)
+export const FOV = { d: 32, n: 44 };
+// Bezugsfenster in CSS-px: Breitbild 1440 × 900 (das Prüfformat), hochkant ein Handy
+export const FENSTER = { d: { w: 1440, h: 900 }, n: { w: 390, h: 844 } };
 
-// ---------- Bauplan (Bauzustand b) ----------
-// eingang 0, staffelei .3, novum .5, audi .7, plakat .9, ausgang .9. Fahrt zum Halt staffelei: „Entwurf“ und „Umsetzung“ stehen auf (titel), dazu entstehen schon die drei Drucke der Arbeiten
-// (BILD_FRUEH) und bleiben stehen; das Ereignis am Halt blendet „und“ mit dem Rest von Satz 1, dann Satz 2 ein. Fahrt zu einem Werkhalt: der Titel stellt sich auf; Ereignis: Angabe, dann Satz.
-export const BAU = { eingang: 0, staffelei: .3, novum: .5, audi: .7, plakat: .9, ausgang: .9 };
-export const ORD = ["eingang", "staffelei", "novum", "audi", "plakat", "ausgang"];
-export const HALTE = ["staffelei", "novum", "audi", "plakat"];
-export const FAHRT_BAU = { staffelei: .22, werk: .12 };
-export const EREIGNIS_SEK = { staffelei: 2.0, werk: 1.4 };
-export const FAHRT_SEK = [3.2, 3, 2.6, 2.6, 2];                    // eingang → staffelei → novum → audi → plakat → ausgang
-export const BILD_FRUEH = { ab: .03, schritt: .03, d: .05 };     // Drucke der Arbeiten (novum, audi, plakat) in der Fahrt zum ersten Halt, gestaffelt
-// Zeitfenster in b für den Halt k (0 … 3): titel (Aufstehen der Lettern in der Fahrt), slots (Einblenden im Ereignis, nacheinander)
-export function fensterHalt(k) {
-  const name = HALTE[k], p0 = BAU[ORD[k]], p = BAU[name], fb = k ? FAHRT_BAU.werk : FAHRT_BAU.staffelei, b1 = p0 + fb, e = p - b1, n = 2;
-  return { titel: k ? { t0: p0 + .03, d: .06 } : { t0: .03, d: .1 }, slots: [0, 1].map(i => ({ on: b1 + e * i / n + .003, fade: e / n * .8 })) };
+// ---------- Lage der Modelle je Format (aus staffelei.js, unverändert) ----------
+// Tafeln: Breite SW, Höhe SH, Rand M (gestaltung-tafeln.js MASSE); Seitenverhältnis der Bilder (gestaltung-tafeln.js IAR)
+export const TAFEL_MASS = { d: { SW: 3.44, SH: 2.78, M: .24 }, n: { SW: 2.3, SH: 3.7, M: .17 } };
+export const IAR = { plakat: 1109 / 1600, novum: 1109 / 1600, audi: 1600 / 1130 };
+export function lage(f) {
+  const N = f === "n", MS = TAFEL_MASS[f];
+  // Staffelei (lehnt FBd Grad, Stützbein FRd): Brett vom Scharnier ZB nach hinten; VB Ablage, HUB Luft unter den Tafeln, VS Unterkante der Tafeln, VH Kopfklemme (Maße entlang des Bretts)
+  const ZB = 2.0, FBd = 76, FRd = 68, FB = FBd * RAD, FRr = FRd * RAD;
+  const SW = MS.SW, SH = MS.SH, MR = MS.M;
+  const VB = N ? 1.72 : 1.92, HUB = .12, VS = VB + HUB, VH = VS + SH, GAP = .035;
+  const RY = VH * Math.sin(FB), LEGL = RY / Math.sin(FRr), LEGW = .16, ZR = ZB - VH;
+  const BWH = 2.2, FS = N ? .92 : 1.08, TSX = .3, LW = .15, MW = .13, CL = N ? .38 : .44, CH = .065, VT = VH - CH;
+  const DL = -.046, DM = -.041, DQ = -.036;
+  const LIPW = N ? .98 : 1.3, LIPD = .3, LIPF = .05;
+  const L0 = VB + SH * Math.sin(GAP) * Math.cos(FB) / Math.sin(FB);
+  // Lage im Raum (fertiger Aufbau): Ablage (Oberkante, vordere Kante), Unterkante der Tafeln (yTaf, zTaf), Kopfklemme (RY, zKl)
+  const yAb = L0 * Math.sin(FB), zAb = ZB - L0 * Math.cos(FB), zAbV = zAb + LIPD;
+  const zKl = ZB - VH * Math.cos(FB), zTaf = zKl + SH * Math.cos(FB), yTaf = VS * Math.sin(FB);
+  // Wand, Fenster, Baum (hochkant Wand weiter hinten, damit die klappende Tafel sie nicht streift)
+  const ZW = N ? -3.3 : -2.4, WT = .3;
+  const WX0 = N ? -4.6 : -5.7, WX1 = N ? 5.8 : 6.9, WH = N ? 6.6 : 6.4;
+  const O0 = N ? 1.7 : 2.15, O1 = N ? 4.5 : 5.15, S0 = N ? 1.2 : 1.15, S1 = N ? 4.95 : 4.65;
+  const XT = (O0 + O1) / 2 + (N ? .3 : .45), ZT = ZW - WT - (N ? 4.4 : 4.6), TOPY = 3.75;
+  // Überschrift „Gestaltung“ (Lettern am Eingang): Schrifthöhe und z des Scharniers
+  const KOPF_E = N ? .5 : .42, KOPF_Z = N ? 6.0 : 5.4;
+  // Laufbahn des Punktes: vor der Staffelei am Boden und auf der Ablage (zL, yL), Enden der Ablage (xL, xR), Standorte an den Werkhalten (xSt)
+  const c0 = .035, zL = zTaf + .135, yL = yAb + c0 + .004, xL = -(LIPW + .13), xR = LIPW + .13, xSt = N ? [-.5, 0, .5] : [-.65, 0, .65];
+  return { N, ZB, FBd, FRd, FB, FRr, SW, SH, MR, VB, HUB, VS, VH, GAP, RY, LEGL, LEGW, ZR, BWH, FS, TSX, LW, MW, CL, CH, VT, DL, DM, DQ, LIPW, LIPD, LIPF, L0, yAb, zAb, zAbV, zKl, zTaf, yTaf,
+    ZW, WT, WX0, WX1, WH, O0, O1, S0, S1, XT, ZT, TOPY, KOPF_E, KOPF_Z, c0, zL, yL, xL, xR, xSt };
 }
-export const bildFenster = i => { const g = BILD_FRUEH.ab + BILD_FRUEH.schritt * i; return { on: g, fade: BILD_FRUEH.d }; };
 
-// ---------- Plakate ----------
-// Maße in Prozent der Plakatbreite (Breite 100, Höhe h): x linke Kante, y Grundlinie(n) (bild: Oberkante), s Schriftgröße, wt Gewicht, lh Zeilenabstand in Schrifthöhen, zeilen von Hand gesetzt,
-// em Breite der breitesten Zeile in em (Inter, opsz 32, Vorschubsumme ohne Kerning, fontTools; obere Grenze). key: Textstelle (Wortlaut: die Zeilen aller Teile eines key ergeben zusammen den Text),
-// slot: −1 = steht in der Fahrt auf, 0/1 = Ereignisfenster am Halt. tiefe: null = steht auf dem Boden (Tiefe aus der letzten Zeile bzw. der Unterkante), Zahl = Anteil an P.plakat.tiefe (schwebt).
-// bild: Druck der Arbeit (art "bild"): w Breite samt Papierrand (PASSE je Seite, Anteil an w), das Bild darin im Seitenverhältnis IAR; steht auf dem Boden (tiefe null), kommt früh (BILD_FRUEH).
-// anker: Plakatzeile in der Tiefe tiefe (Breitbild: Grundlinie der fetten Zeile bzw. Unterkante der Arbeit); linie: rote Linie (Weg des Punktes, z 0), x1 Mitte des Punktes am Halt.
-export const IAR = { novum: 1109 / 1600, audi: 1600 / 1130, plakat: 1109 / 1600 };
-export const PASSE = .03;
-const H_D = 100 * 9 / 16, H_N = 100 * 844 / 390;
-const bild = (id, x, y, w) => ({ id, art: "bild", x, y, w, h: (w * (1 - 2 * PASSE)) / IAR[id] + 2 * PASSE * w, tiefe: null, slot: -2 });
-const T = (id, key, slot, o) => ({ id, art: "text", key, slot, hi: (o.s >= 7 ? 3 : 2), ...o });
-export const PLAKAT = {
+// ---------- Bauzustand und Zeitfenster (staffelei.js, unverändert) ----------
+// eingang .055: Bleistiftplan, Raster, Überschrift, Gerüst der Staffelei stehen | Fahrt zum ersten Halt: Staffelei, Wand, Baum stehen auf (bis .34, Rezept aufbau)
+// staffelei .40: Skizze auf dem Deckblatt | novum .51 (Deckblatt klappt nach hinten) | audi .62 (NOVUM klappt) | plakat .73 (Audi klappt) | ausgang .73 (kein Rückzug)
+export const HALTE = ["staffelei", "novum", "audi", "plakat"];
+export const BAU = { eingang: .055, staffelei: .40, novum: .51, audi: .62, plakat: .73, ausgang: .73, kopf: .73 };
+export const FL = { deck: .415, novum: .525, audi: .635 }, FD = .05;       // Anfang des Wegklappens je Tafel (Anschlag nach FD, Rückprall bis FD + .038)
+export const AUF = { deck: .35, novum: FL.deck + FD * .3, audi: FL.novum + FD * .3, plakat: FL.audi + FD * .3 };      // das Bild einer Tafel blendet ein, sobald die Tafel darüber sie freigibt
+// Tafel, die an einem Halt oben liegt, und die Tafel, deren Wegklappen den Halt eröffnet (vor) bzw. beendet (nach)
+export const TAFEL_VON = { staffelei: "deck", novum: "novum", audi: "audi", plakat: "plakat" };
+export const KLAPPT = { novum: { vor: "deck", nach: "novum" }, audi: { vor: "novum", nach: "audi" }, plakat: { vor: "audi", nach: null } };
+// Freie Schrift (neu). Halt staffelei: „Entwurf“ (hauchdünn) erscheint mit dem Gerüst in Haarlinien, „Umsetzung“ (sehr fett), wenn Staffelei, Wand und Baum stehen (beides in der Fahrt, Rezept aufbau);
+// im Ereignis kommen „und“ mit dem Rest von Satz 1 (wo in staffelei.js der Leistungssatz auf dem Deckblatt erschien: AUF.deck) und Satz 2, wenn die Skizze gezeichnet ist.
+// Werkhalte (ab = Abstand in b zum Anfang des Wegklappens der Tafel davor): Angabe und Titel, sobald die Tafel weggeklappt ist, danach der Satz.
+// aus: Anteil der Fahrt zum nächsten Halt, in dem die Schrift eines Halts ausblendet (kein Text bleibt nach seinem Halt stehen)
+export const ZEIT = {
+  staffelei: { entwurf: { on: .075, fade: .03 }, umsetzung: { on: .295, fade: .035 }, und: { on: .345, fade: .012 }, rest: { on: .345, fade: .012 }, satz2: { on: .383, fade: .012 } },
+  werk: { angabe: { ab: FD * .75, fade: .014 }, titel: { ab: FD * .75, fade: .014 }, text: { ab: FD + .012, fade: .016 } },
+  aufbauBis: .34, aus: .35, ausB: .02
+};
+export const EREIGNIS_SEK = { staffelei: 2.4, werk: 1.4 };
+// Fahrten (s): die erste ist länger als in gestaltung.mjs (3 s), weil der Weg vom Eingang der großen Insel (INSEL) bis vor die Staffelei im Breitbild rund 31 statt 14 Einheiten lang ist
+export const FAHRT_SEK = { d: [4.2, 1.5, 1.5, 1.5, 4.2], n: [3.2, 1.5, 1.5, 1.5, 4.2] };
+
+// ---------- Kamera je Halt ----------
+// L Abstand, el Höhe (Grad von oben), az Seite (Grad, + = Kamera rechts vom Blickpunkt). Ausgangspunkt sind die Stellungen von gestaltung.mjs (el 6 bzw. 5, kleiner Schwenk von Halt zu Halt).
+// Breitbild: Der Blickpunkt wird nicht gesetzt, sondern gerechnet (halt()): ecke = Bildpunkt, an dem die linke obere Ecke der Tafeln stehen soll. Diese Ecke ist der Ursprung des Rasters:
+//   über ihr die große Zeile, links von ihr die Lesespalte. Das Bild aller vier Halte ist dasselbe: die Wand ist der Grund (ihr linkes Ende steht knapp links der Lesespalte), davor die Lesespalte,
+//   die Staffelei, rechts das Fenster mit dem Baum. Die Kamera steht dafür etwas rechts (az 6 bis 8 statt −4 bis 3), damit zwischen Tafelkante und Fensterlaibung Luft bleibt, und im ersten Halt
+//   näher als bisher (10,4 statt 13,1), damit links der Tafel eine Spalte Platz hat. Der Schwenk von Halt zu Halt bleibt klein (bisher 3°, jetzt 1°; Halt staffelei az 7, die Werkhalte 5, 6, 7).
+// Hochkant (nicht gestaltet): eine weite Stellung für alle vier Halte mit festem Blickpunkt, die Staffelei in der unteren Bildhälfte, die Schrift darüber.
+export const KAM = {
   d: {
-    staffelei: {
-      h: H_D, anker: 30.5, linie: { y: 35.2, x0: 6, x1: 94 },
-      teile: [
-        T("entwurf", "satz1", -1, { tiefe: null, zeilen: ["Entwurf"], em: 3.052, x: 6, y: [16.5], s: 14, wt: 100 }),
-        T("und", "satz1", 0, { tiefe: .66, zeilen: ["und"], em: 1.612, x: 50.7, y: [16.5], s: 2.8, wt: 200 }),
-        T("umsetzung", "satz1", -1, { tiefe: null, zeilen: ["Umsetzung"], em: 5.608, x: 5.6, y: [30.5], s: 12, wt: 900 }),
-        T("rest", "satz1", 0, { tiefe: .46, zeilen: ["bekommen Sie von mir", "aus einer Hand."], em: 9.497, x: 6.3, y: [38.2, 41.7], s: 2.7, wt: 200, lh: 3.5 / 2.7 }),
-        T("satz2", "satz2", 1, { tiefe: .56, zeilen: ["Was ich Ihnen vorher zeige,", "steht hinterher genau so im Netz."], em: 13.537, x: 55, y: [45.2, 48.7], s: 2.7, wt: 200, lh: 3.5 / 2.7 })
-      ]
-    },
-    novum: {
-      h: H_D, anker: 48.8, linie: { y: 51.6, x0: 6, x1: 94 },
-      teile: [
-        bild("novum", 6, 5.5, 30),
-        T("titel", "titel", -1, { tiefe: null, zeilen: ["NOVUM"], em: 3.864, x: 41, y: [12.6], s: 9.5, wt: 900 }),           // Versalhöhe auf der Oberkante des Covers
-        T("angabe", "angabe", 0, { tiefe: .64, zeilen: ["Cover, 2008"], em: 5.172, x: 41.4, y: [17.6], s: 2.8, wt: 200 }),
-        T("text", "text", 1, { tiefe: .46, zeilen: ["Angefangen hat es mit Print: Das Designmagazin", "NOVUM ließ Studierende je einen Buchstaben als", "Titel gestalten. Mein C lag gedruckt am Kiosk."], em: 21.098, x: 41.4, y: [26.4, 29.5, 32.6], s: 2.3, wt: 200, lh: 3.1 / 2.3 })
-      ]
-    },
-    audi: {
-      h: H_D, anker: 48.8, linie: { y: 51.6, x0: 6, x1: 94 },
-      teile: [
-        bild("audi", 50.5, 48.8 - ((43.5 * (1 - 2 * PASSE)) / IAR.audi + 2 * PASSE * 43.5), 43.5),
-        T("titel1", "titel", -1, { tiefe: null, zeilen: ["100"], em: 1.776, x: 5.4, y: [15.5], s: 13, wt: 900 }),
-        T("titel2", "titel", -1, { tiefe: .66, zeilen: ["Jahre Audi"], em: 4.443, x: 6, y: [21.1], s: 4.6, wt: 200 }),
-        T("angabe", "angabe", 0, { tiefe: .58, zeilen: ["Motiv 1940er, 2009"], em: 8.025, x: 6.2, y: [25.9], s: 2.8, wt: 200 }),
-        T("text", "text", 1, { tiefe: .46, zeilen: ["Zum Jubiläum „100 Jahre Audi“", "ließ Audi Hamburg uns Studierende", "zehn Epochen der Firmengeschichte", "gestalten. Von über 120 Arbeiten wurde", "mein Motiv für die 1940er ausgezeichnet."], em: 17.627, x: 6.2, y: [31.5, 34.6, 37.7, 40.8, 43.9], s: 2.3, wt: 200, lh: 3.1 / 2.3 })
-      ]
-    },
-    plakat: {
-      h: H_D, anker: 48.8, linie: { y: 51.6, x0: 6, x1: 94 },
-      teile: [
-        bild("plakat", 65, 48.8 - ((29 * (1 - 2 * PASSE)) / IAR.plakat + 2 * PASSE * 29), 29),
-        T("titel1", "titel", -1, { tiefe: null, zeilen: ["Take the"], em: 4.212, x: 5.6, y: [14.5], s: 8, wt: 900 }),
-        T("titel2", "titel", -1, { tiefe: null, zeilen: ["Gloves Off"], em: 5.14, x: 5.6, y: [23.0], s: 8, wt: 900 }),
-        T("angabe", "angabe", 0, { tiefe: .64, zeilen: ["Logo und Styleguide, ehrenamtlich"], em: 14.3, x: 6.2, y: [28.5], s: 2.8, wt: 200 }),
-        T("text", "text", 1, { tiefe: .46, zeilen: ["Heute entwerfe ich ganze Erscheinungsbilder. Für das", "Musiktheaterstück „Take the Gloves Off“ habe ich", "Logo und Styleguide entworfen, ehrenamtlich."], em: 24.045, x: 6.2, y: [35.0, 38.1, 41.2], s: 2.3, wt: 200, lh: 3.1 / 2.3 })
-      ]
-    }
+    staffelei: { L: 10.4, el: 6, az: 7, ecke: [495, 252] },
+    novum: { L: 9.6, el: 5, az: 5, ecke: [495, 252] },
+    audi: { L: 9.6, el: 5, az: 6, ecke: [495, 252] },
+    plakat: { L: 9.6, el: 5, az: 7, ecke: [495, 252] }
   },
   n: {
-    staffelei: {
-      h: H_N, anker: 46, linie: { y: 51.2, x0: 7, x1: 93 },
-      teile: [
-        T("entwurf", "satz1", -1, { tiefe: null, zeilen: ["Entwurf"], em: 3.052, x: 7, y: [26], s: 20, wt: 100 }),
-        T("und", "satz1", 0, { tiefe: .66, zeilen: ["und"], em: 1.612, x: 71, y: [26], s: 4.6, wt: 200 }),
-        T("umsetzung", "satz1", -1, { tiefe: null, zeilen: ["Umsetzung"], em: 5.608, x: 6, y: [46], s: 15.5, wt: 900 }),
-        T("rest", "satz1", 0, { tiefe: .46, zeilen: ["bekommen Sie von mir", "aus einer Hand."], em: 9.497, x: 7.4, y: [58, 64], s: 4.6, wt: 200, lh: 6 / 4.6 }),
-        T("satz2", "satz2", 1, { tiefe: .56, zeilen: ["Was ich Ihnen vorher zeige,", "steht hinterher genau so im Netz."], em: 13.537, x: 7.4, y: [76, 82], s: 4.6, wt: 200, lh: 6 / 4.6 })
-      ]
-    },
-    novum: {
-      h: H_N, anker: 99.4, linie: { y: 157.5, x0: 7, x1: 93 },
-      teile: [
-        bild("novum", 19, 10, 62),
-        T("titel", "titel", -1, { tiefe: null, zeilen: ["NOVUM"], em: 3.864, x: 7, y: [117], s: 14, wt: 900 }),
-        T("angabe", "angabe", 0, { tiefe: .64, zeilen: ["Cover, 2008"], em: 5.172, x: 7.4, y: [124.5], s: 4.6, wt: 200 }),
-        T("text", "text", 1, { tiefe: .46, zeilen: ["Angefangen hat es mit Print: Das", "Designmagazin NOVUM ließ Studierende", "je einen Buchstaben als Titel gestalten.", "Mein C lag gedruckt am Kiosk."], em: 17.743, x: 7.4, y: [133, 139, 145, 151], s: 4.2, wt: 200, lh: 6 / 4.2 })
-      ]
-    },
-    audi: {
-      h: H_N, anker: 70.7, linie: { y: 141.5, x0: 7, x1: 93 },
-      teile: [
-        bild("audi", 7, 10, 86),
-        T("titel1", "titel", -1, { tiefe: null, zeilen: ["100"], em: 1.776, x: 6, y: [93], s: 17, wt: 900 }),
-        T("titel2", "titel", -1, { tiefe: .66, zeilen: ["Jahre Audi"], em: 4.443, x: 39, y: [93], s: 7, wt: 200 }),
-        T("angabe", "angabe", 0, { tiefe: .58, zeilen: ["Motiv 1940er, 2009"], em: 8.025, x: 7.4, y: [101], s: 4.6, wt: 200 }),
-        T("text", "text", 1, { tiefe: .46, zeilen: ["Zum Jubiläum „100 Jahre Audi“ ließ", "Audi Hamburg uns Studierende zehn Epochen", "der Firmengeschichte gestalten. Von über 120", "Arbeiten wurde mein Motiv für die 1940er", "ausgezeichnet."], em: 19.624, x: 7.4, y: [111, 117, 123, 129, 135], s: 4.2, wt: 200, lh: 6 / 4.2 })
-      ]
-    },
-    plakat: {
-      h: H_N, anker: 90.8, linie: { y: 154.5, x0: 7, x1: 93 },
-      teile: [
-        bild("plakat", 22, 10, 56),
-        T("titel1", "titel", -1, { tiefe: null, zeilen: ["Take the"], em: 4.212, x: 6, y: [103], s: 10, wt: 900 }),
-        T("titel2", "titel", -1, { tiefe: null, zeilen: ["Gloves Off"], em: 5.14, x: 6, y: [113.5], s: 10, wt: 900 }),
-        T("angabe", "angabe", 0, { tiefe: .64, zeilen: ["Logo und Styleguide, ehrenamtlich"], em: 14.3, x: 7.4, y: [120.5], s: 4.6, wt: 200 }),
-        T("text", "text", 1, { tiefe: .46, zeilen: ["Heute entwerfe ich ganze Erscheinungsbilder.", "Für das Musiktheaterstück „Take the", "Gloves Off“ habe ich Logo und Styleguide", "entworfen, ehrenamtlich."], em: 18.915, x: 7.4, y: [130, 136, 142, 148], s: 4.2, wt: 200, lh: 6 / 4.2 })
-      ]
-    }
+    staffelei: { ziel: [0, 5.3, 1.1], L: 15.4, el: 6, az: -4 },
+    novum: { ziel: [0, 5.3, 1.1], L: 15, el: 6, az: -2 },
+    audi: { ziel: [0, 5.3, 1.1], L: 15, el: 6, az: 0 },
+    plakat: { ziel: [0, 5.3, 1.1], L: 15, el: 6, az: 2 }
   }
 };
-// Wortlaut je Halt: key → Text aus inhalt/gestaltung.js (TEXTE-ABNAHME-2026-11.md, wörtlich). Die Szene prüft, dass die gesetzten Zeilen ihn ergeben.
-export const WORTLAUT = {
-  staffelei: { satz1: TEXTE.leistung.satz1, satz2: TEXTE.leistung.satz2 },
-  novum: { titel: TEXTE.novum.titel, angabe: TEXTE.novum.angabe, text: TEXTE.novum.text },
-  audi: { titel: TEXTE.audi.titel, angabe: TEXTE.audi.angabe, text: TEXTE.audi.text },
-  plakat: { titel: TEXTE.plakat.titel, angabe: TEXTE.plakat.angabe, text: TEXTE.plakat.text }
-};
-// Ober- und Unterkante eines Teils in Plakatzeilen
-const oben = t => t.art === "bild" ? t.y : t.y[0] - CAP * t.s, unten = t => t.art === "bild" ? t.y + t.h : t.y[t.y.length - 1] + DESC * t.s;
-const inhaltVon = PL => ({ y0: Math.min(...PL.teile.map(oben)), y1: Math.max(...PL.teile.map(unten)) });
-
-// ---------- Einpassen (wie im Muster): breite = Anteil der Bildbreite, A = Seitenverhältnis des Plakats in Bildhöhen, versatz der Plakatmitte gegen die Bildmitte ----------
-export function plakatFit(f, name) {
-  const Fe = FENSTER[f], Fr = FREI[f], PL = PLAKAT[f][name], Aw = Fe.w / Fe.h, inh = inhaltVon(PL);
-  const C = inh.y1 - inh.y0, frei = Fe.h - Fr.oben - Fr.unten;
-  const breite = Math.min(Fr.fMax || 1, Math.max(Fr.fMin, Math.min(1, frei / (C / 100 * Fe.w)))), A = Aw * breite;
-  const cpx = C / 100 * breite * Fe.w, obenPx = Fr.oben + Math.max(0, (frei - cpx) / 2);
-  const vMitte = 1 - 2 * (obenPx + cpx / 2) / Fe.h;
-  return { breite, A, versatz: vMitte + ((inh.y0 + inh.y1) / 2 - PL.h / 2) * A / 50, obenPx, untenPx: Fe.h - obenPx - cpx, inhalt: inh };
+const add3 = (a, b, k) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+export function kamera(f, k) {
+  const e = k.el * RAD, a = k.az * RAD, Fe = FENSTER[f], d = [Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)];
+  // fwd Blickachse, X rechts, Y oben (X, Y spannen jede Fläche senkrecht zur Blickachse auf)
+  return { ziel: k.ziel.slice(), L: k.L, el: k.el, az: k.az, pos: add3(k.ziel, d, k.L), fwd: d.map(v => -v), X: [Math.cos(a), 0, -Math.sin(a)], Y: [-Math.sin(e) * Math.sin(a), Math.cos(e), -Math.sin(e) * Math.cos(a)],
+    hx: k.L * Math.tan(FOV[f] / 2 * RAD) * Fe.w / Fe.h };
 }
-// Plakat im Raum: Kamera bei (0, h, cz) blickt unter el nach unten (fwd = (0, −sin el, −cos el), up = (0, cos el, −sin el)); Zeile py steht im Bild bei vv(py); ein Punkt (px, py) auf einer Fläche
-// in der Tiefe d liegt bei x = (px − 50)/50 · d · th, y = h − d · nenn(py), z = cz − d · (cos el + vv · tv · sin el). Stehende Teile und Drucke: d so, dass die Unterkante auf dem Boden steht.
-function plakatBauen(f, name) {
-  const Q = P[f], pl = Q.plakat, PL = PLAKAT[f][name], fit = plakatFit(f, name), A = fit.A;
-  const tv = Math.tan(FOV[f] / 2 * RAD), th = tv * A;
-  const el = Q.el * RAD, se = Math.sin(el), ce = Math.cos(el), te = Math.tan(el);
-  const vv = py => pl.versatz + fit.versatz - (py - PL.h / 2) * A / 50;
-  const nenn = py => se - vv(py) * tv * ce;
-  const h = pl.tiefe * nenn(PL.anker);                                                        // Kamerahöhe: die Ankerzeile liegt in der Tiefe tiefe auf dem Boden
-  const cz = h * (ce + vv(PL.linie.y) * tv * se) / nenn(PL.linie.y);                           // Fußpunkt der Kamera so, dass die rote Linie bei z 0 auf dem Boden liegt
-  const xW = (px, d) => (px - 50) / 50 * d * th, yW = (py, d) => h - d * nenn(py), zW = (py, d) => cz - d * (ce + vv(py) * tv * se);
-  const X = [1, 0, 0], Y = [0, ce, -se];
-  const ext = { x0: 1e9, x1: -1e9, y1: 0, z0: 1e9, z1: -1e9 };
-  const nimm = (x, y, z) => { ext.x0 = Math.min(ext.x0, x); ext.x1 = Math.max(ext.x1, x); ext.y1 = Math.max(ext.y1, y); ext.z0 = Math.min(ext.z0, z); ext.z1 = Math.max(ext.z1, z); };
-  const teile = PL.teile.map(def => {
-    const t = { ...def };
-    if (def.art === "bild") {
-      const yb = def.y + def.h, d = (h - FUSS) / nenn(yb);                                      // Unterkante auf dem Boden
-      const k = d * th / 50; t.d = d; t.W = def.w * k; t.H = def.h * k; t.B = [xW(def.x, d), yW(yb, d), zW(yb, d)]; t.stehend = false;
-      t.ecken = [[0, 0], [t.W, 0], [t.W, t.H], [0, t.H]];
+// Tafel: gedachte Ebene senkrecht zur Blickachse durch den Punkt anker. punkt(px, py): Ort im Raum zu einem Bildpunkt des Bezugsfensters; bild(P): Bildpunkt und Tiefe eines Orts;
+// ppu: Bildpunkte je Einheit auf der Tafel
+export function tafel(f, kam, anker) {
+  const Fe = FENSTER[f], tv = Math.tan(FOV[f] / 2 * RAD), th = tv * Fe.w / Fe.h, c = kam.pos;
+  const rel = Pt => [Pt[0] - c[0], Pt[1] - c[1], Pt[2] - c[2]];
+  const bild = Pt => { const r = rel(Pt), d = dot3(r, kam.fwd); return [Fe.w / 2 * (1 + dot3(r, kam.X) / (d * th)), Fe.h / 2 * (1 - dot3(r, kam.Y) / (d * tv)), d]; };
+  const tiefe = dot3(rel(anker), kam.fwd);
+  const punkt = (px, py) => add3(add3(add3(c, kam.fwd, tiefe), kam.X, (px / Fe.w * 2 - 1) * th * tiefe), kam.Y, (1 - py / Fe.h * 2) * tv * tiefe);
+  return { tiefe, ppu: Fe.h / (2 * tiefe * tv), punkt, bild, X: kam.X, Y: kam.Y };
+}
+
+// ---------- Schrift ----------
+// In Bildpunkten des Bezugsfensters gesetzt, daraus die Lage im Raum auf einer gedachten Tafel senkrecht zur Blickachse (tafel()), in der Tiefe der Tafeln auf der Staffelei.
+// Breitbild, ein Raster für alle vier Halte; sein Ursprung ist die linke obere Ecke der Tafeln (KAM ecke):
+//   große Zeile  über der Tafel, ihre Grundlinie ueber px über der Tafeloberkante, links bündig mit der Tafelkante. Halt staffelei: „Entwurf“ hauchdünn über dem Blatt mit der Skizze, dahinter
+//                klein „und“, „Umsetzung“ sehr fett über dem Fenster mit dem Baum (links bündig mit der Fensteröffnung). Werkhalte: der Titel der Arbeit sehr fett (höchstens so breit wie die
+//                Tafel), darüber dünn die Angabe.
+//   Lesespalte   links der Tafel, vor der Wand: linke Kante x, Oberkante der ersten Zeile auf der Tafeloberkante, rechts luecke px Luft zur Tafel.
+// Hochkant: alles in einer Spalte oben (x, oben, breite), dünne Zeile, fette Zeile, Lesetext.
+// kopf: Schriftgröße der großen Zeilen; duenn: Angabe und „und“; text: Lesegröße (mindestens 15 px).
+export const SCHRIFT = {
+  d: { x: 196, breite: 300, luecke: 40, ueber: 34, kopf: 58, duenn: 24, text: 18, lhText: 1.55, lhKopf: 1.04 },
+  n: { x: 24, breite: 342, oben: 112, kopf: 40, duenn: 17, text: 15.5, lhText: 1.55, lhKopf: 1.06 }
+};
+// Gewichte: hauchdünn gegen sehr fett (die eine typografische Idee der Szene: das Gewicht erzählt „Entwurf und Umsetzung“; an den Werkhalten steht die Angabe dünn über dem fetten Titel)
+export const GEWICHT = { fett: 900, duenn: { d: 100, n: 200 }, klein: 200, text: 300 };
+const CAP = .727, ZEILE = 1.06, ABSATZ = 2.7, ZWISCHEN = .75;
+// Optischer Randausgleich: große Zeilen stehen um ihre Vorbreite weiter links, damit ihre Stämme mit der Kante fluchten (Anteil der Schriftgröße)
+const RAND = { duenn: .08, fett: .04 };
+// Zeilenbreiten in em für die Rechnung ohne Schrift (Inter, opsz 32; aus der ersten Runde). Die Szene übergibt die echte Messung (masse(f, mess)).
+const EM = { "Entwurf": 3.052, "Umsetzung": 5.608, "und": 1.612, "NOVUM": 3.864, "100 Jahre Audi": 7.3, "Take the Gloves Off": 9.6, "100": 1.776, "Take the": 4.212, "Gloves Off": 5.14, "Cover, 2008": 5.172, "Motiv 1940er, 2009": 8.025, "Logo und Styleguide, ehrenamtlich": 14.3 };
+const schaetzen = (s, wt) => EM[s] !== undefined ? EM[s] : s.length * (wt >= 700 ? .62 : .5);
+const umbruch = (text, maxEm, wt, mess) => {
+  const lines = []; let cur = "";
+  for (const w of text.split(" ")) { const t = cur ? cur + " " + w : w; if (cur && mess(t, wt) > maxEm) { lines.push(cur); cur = w; } else cur = t; }
+  lines.push(cur); return lines;
+};
+// Teile eines Halts: { id, rolle, zeilen, px, wt, lh, x, y (Grundlinie der LETZTEN Zeile), y0 (erste Grundlinie), zeit }
+// R: Raster des Halts in Bildpunkten: bx, by linke obere Ecke der Tafeln, bw Breite der Tafeln, wx linke Kante der Fensteröffnung, breite Breite der Lesespalte
+function setzen(f, nm, R, mess) {
+  const S = SCHRIFT[f], N = f === "n", x = S.x, teile = [], wD = GEWICHT.duenn[f], wF = GEWICHT.fett;
+  const teil = (id, rolle, zeilen, px, wt, x0, y0, lh, zeit) => { const t = { id, rolle, zeilen, px, wt, lh, x: x0, y0, y: y0 + (zeilen.length - 1) * lh * px, zeit }; teile.push(t); return t; };
+  const lesen = (id, text, y0, zeit) => teil(id, "text", umbruch(text, R.breite / S.text, GEWICHT.text, mess), S.text, GEWICHT.text, x, y0, S.lhText, zeit);
+  // Grundlinie der dünnen und der fetten Zeile; erste Grundlinie des Lesetexts
+  const yD = N ? S.oben + CAP * S.kopf : R.by - S.ueber, yF = N ? yD + ZEILE * S.kopf : yD, kx = N ? x : R.bx;
+  let yT = N ? 0 : R.by + CAP * S.text;
+  if (nm === "staffelei") {
+    const L = TEXTE.leistung, Z = ZEIT.staffelei, w = L.satz1.split(" "), rest = w.slice(3).join(" ");
+    const e = teil("entwurf", "duenn", [w[0]], S.kopf, wD, kx - RAND.duenn * S.kopf, yD, 1, Z.entwurf);
+    const xU = e.x + (mess(w[0], wD) + .2) * S.kopf;
+    teil("und", "klein", [w[1]], S.duenn, GEWICHT.klein, xU, yD, 1, Z.und);
+    // „Umsetzung“ über dem Fenster; reicht der Platz nicht (Fensterkante zu nah am „und“), schließt das Wort an
+    const xF = N ? x : Math.max(R.wx, xU + (mess(w[1], GEWICHT.klein) + .5) * S.duenn);
+    const um = teil("umsetzung", "fett", [w[2]], S.kopf, wF, xF - RAND.fett * S.kopf, yF, 1, Z.umsetzung);
+    if (N) yT = um.y + ABSATZ * S.text;
+    const r = lesen("rest", rest, yT, Z.rest);
+    lesen("satz2", L.satz2, r.y + (S.lhText + ZWISCHEN) * S.text, Z.satz2);
+  } else {
+    const T = TEXTE[nm], Z = ZEIT.werk, b0 = FL[KLAPPT[nm].vor], zeit = z => ({ on: b0 + z.ab, fade: z.fade });
+    if (N) {
+      const a = umbruch(T.angabe, R.breite / S.duenn, GEWICHT.klein, mess);
+      teil("angabe", "klein", a, S.duenn, GEWICHT.klein, x, yD - (a.length - 1) * 1.3 * S.duenn, 1.3, zeit(Z.angabe));
+      const t = teil("titel", "fett", umbruch(T.titel, R.breite / S.kopf + RAND.fett, wF, mess), S.kopf, wF, x - RAND.fett * S.kopf, yF, S.lhKopf, zeit(Z.titel));
+      yT = t.y + ABSATZ * S.text;
     } else {
-      // stehend: Tiefe so, dass die Grundlinie der letzten Zeile BASIS · e über dem Boden liegt (Unterlängen bleiben über dem Bogen, Erik 10.11.2026: kein g im Boden); e wächst mit d, darum aufgelöst
-      const n = def.zeilen.length, yl = def.y[n - 1], d = def.tiefe == null ? (h - FUSS) / (nenn(yl) + BASIS * def.s * th / 50) : def.tiefe * pl.tiefe;
-      const e = def.s * d * th / 50;
-      Object.assign(t, { d, e, n, stehend: def.tiefe == null, B: [xW(def.x, d), yW(yl, d), zW(yl, d)] });            // B: linker Punkt der Grundlinie der letzten Zeile
-      if (t.stehend) { t.zb = t.B[2] + t.B[1] * te; t.base = t.B[1] / ce; }                   // Scharnier am Boden (z) und Grundlinie darüber, auf der geneigten Fläche gemessen
-      const pitch = (def.lh || 1) * e, w = def.em * e; t.W = w;
-      t.ecken = [[0, -DESC * e], [w, -DESC * e], [w, (n - 1) * pitch + .8 * e], [0, (n - 1) * pitch + .8 * e]];
+      // Titel in einer Zeile, höchstens so breit wie die Tafel; die Angabe dünn eine Zeile darüber
+      const px = Math.min(S.kopf, Math.floor(R.bw / mess(T.titel, wF)));
+      teil("angabe", "klein", [T.angabe], S.duenn, GEWICHT.klein, kx, yF - ZEILE * S.kopf, 1, zeit(Z.angabe));
+      teil("titel", "fett", [T.titel], px, wF, kx - RAND.fett * px, yF, 1, zeit(Z.titel));
     }
-    for (const [a, b] of t.ecken) nimm(...[0, 1, 2].map(i => t.B[i] + X[i] * a + Y[i] * b));
-    // Prüfung: nichts unter dem Boden (freie Teile schweben davor; stehende Lettern hängen am Scharnier auf dem Boden, ihre Unterlänge bleibt über ihm)
-    const yMin = t.stehend ? t.base - DESC * t.e : Math.min(...t.ecken.map(([a, b]) => t.B[1] + Y[1] * b));
-    if (yMin < -1e-3) console.warn(`[gestaltung-raum-masse] ${f} ${name} ${t.id}: Unterkante ${yMin.toFixed(2)} unter dem Boden; tiefe (Anteil) kleiner wählen`);
-    // Sicht am eigenen Halt: Teil in x innerhalb des Bezugsfensters
-    const xr = Math.max(...t.ecken.map(([a]) => t.B[0] + a)), xl = Math.min(...t.ecken.map(([a]) => t.B[0] + a));
-    t.xl = xl; t.xr = xr;
-    return t;
-  });
-  // Weg des Punktes: Linie in z 0 (Tiefe dW), der Punkt steht am Halt am rechten Ende, die Linie kommt von links ins Bild
-  const dW = h / nenn(PL.linie.y), xR = xW(PL.linie.x1, dW), xL = xW(PL.linie.x0, dW);
-  const Aw = FENSTER[f].w / FENSTER[f].h;
-  const einX = Math.min(-dW * tv * Aw - pl.einRand, ext.x0 - PAD - .4);
-  const bildUnten = cz - h * (ce - tv * se) / (se + tv * ce);                                   // Boden am unteren Bildrand (z)
-  nimm(xR, 0, 0);
-  const L = pl.tiefe;
-  return {
-    name, fit, gx: 0, dot: xR, xL, einX, teile, h, cz, el: Q.el, ang: Math.PI / 2 - el, th, tv, Aw, bildUnten, dW,
-    kam: { pos: [0, h, cz], ziel: [0, h - L * se, cz - L * ce], L, hx: L * th },                   // Haltekamera: Ort, Blickpunkt, halbe Bildbreite am Blickpunkt (Rezept)
-    x0: ext.x0, x1: ext.x1, top: ext.y1, zMin: ext.z0, zMax: Math.max(ext.z1, 0)
-  };
-}
-
-export function masse(f) {
-  const N = f === "n", Q = P[f], plakate = HALTE.map(n => plakatBauen(f, n));
-  // ----- Lage nebeneinander in x: der Punkt steht an jedem Halt bei gx + dot. Abstand so, dass am Halt kein Teil des Nachbarplakats im Bezugsfenster steht (halbe Fensterbreite in der Tiefe d:
-  // d · tv · Aw; Rand .3), mindestens gruppe frei zwischen den Ausdehnungen -----
-  const sicht = (W, d) => d * W.tv * W.Aw + .3;
-  for (let k = 1; k < plakate.length; k++) {
-    const A = plakate[k - 1], B = plakate[k];
-    let gx = A.gx + A.x1 + Q.plakat.gruppe - B.x0;
-    for (const t of B.teile) gx = Math.max(gx, A.gx + sicht(A, t.d) - t.xl);                     // Teile von B vom Halt A aus rechts außerhalb
-    for (const t of A.teile) gx = Math.max(gx, A.gx + t.xr + sicht(B, t.d));                     // Teile von A vom Halt B aus links außerhalb
-    B.gx = gx;
+    lesen("text", T.text, yT, zeit(Z.text));
   }
-  const inhalt = { x0: Math.min(...plakate.map(W => W.gx + W.x0)), x1: Math.max(...plakate.map(W => W.gx + W.x1)), z0: Math.min(...plakate.map(W => W.zMin)), z1: Math.max(...plakate.map(W => W.zMax)) };
-  const boxen = Object.fromEntries(plakate.map(W => [W.name, [[W.gx + W.x0, 0, W.zMin - .05], [W.gx + W.x1, W.top + .05, W.zMax + .05]]]));
-  const letzt = plakate[plakate.length - 1];
-  return {
-    N, Q, plakate, inhalt, boxen, dots: plakate.map(W => W.gx + W.dot), xExit: letzt.gx + letzt.x1 + AUSGANG_RAND,
-    einX: plakate[0].gx + plakate[0].einX,
-    zugang: Math.max(ZUGANG, inhalt.z1 + PAD + .5, Math.max(...plakate.map(W => W.bildUnten)) + 1.5),
-    sheet: { x0: inhalt.x0 - PAD - .6, x1: inhalt.x1 + PAD + .6, z0: Math.min(inhalt.z0 - PAD - .6, -BOGEN_HINTEN[f]), z1: inhalt.z1 + PAD }, top: Math.max(...plakate.map(W => W.top))
-  };
+  for (const t of teile) { t.breite = Math.max(...t.zeilen.map(z => mess(z, t.wt))) * t.px; t.bild = [t.x, t.y0 - .76 * t.px, t.x + t.breite, t.y + .24 * t.px]; }
+  return teile;
+}
+// Wortlaut, den die Schrift eines Halts tragen muss (die Szene prüft ihn gegen die gesetzten Zeilen)
+export const WORTLAUT = nm => nm === "staffelei" ? { satz1: TEXTE.leistung.satz1, satz2: TEXTE.leistung.satz2 } : { angabe: TEXTE[nm].angabe, titel: TEXTE[nm].titel, text: TEXTE[nm].text };
+
+function halt(f, nm, G, mess) {
+  const S = SCHRIFT[f], mitte = [0, (G.yTaf + G.RY) / 2, (G.zKl + G.zTaf) / 2], lo = [-G.SW / 2, G.RY, G.zKl];
+  // Tafel durch die Mitte der Tafeln auf der Staffelei: die Schrift steht in der Tiefe des Blatts über und neben ihm.
+  // Breitbild: Blickpunkt so, dass die linke obere Ecke der Tafeln am Bildpunkt ecke steht (der Blickpunkt wandert in der Bildebene, wenige Schritte genügen)
+  const K0 = KAM[f][nm]; let kam, T;
+  if (K0.ziel) { kam = kamera(f, K0); T = tafel(f, kam, mitte); }
+  else {
+    let ziel = mitte.slice();
+    for (let i = 0; i < 6; i++) { kam = kamera(f, { ...K0, ziel }); T = tafel(f, kam, mitte); const p = T.bild(lo), q = FENSTER[f].h / (2 * p[2] * Math.tan(FOV[f] / 2 * RAD)); ziel = add3(add3(ziel, kam.X, (p[0] - K0.ecke[0]) / q), kam.Y, (K0.ecke[1] - p[1]) / q); }
+    kam = kamera(f, { ...K0, ziel: ziel.map(v => +v.toFixed(3)) }); T = tafel(f, kam, mitte);
+  }
+  const ecke = [lo, [-G.SW / 2, G.yTaf, G.zTaf], [G.SW / 2, G.RY, G.zKl], [G.SW / 2, G.yTaf, G.zTaf]].map(T.bild);
+  const kante = Math.min(ecke[0][0], ecke[1][0]), fenster = [T.bild([G.O0, G.S1, G.ZW]), T.bild([G.O1, G.S0, G.ZW])], wandEnde = Math.max(T.bild([G.WX0, G.WH, G.ZW])[0], T.bild([G.WX0, 0, G.ZW])[0]);
+  const R = { bx: ecke[0][0], by: ecke[0][1], bw: ecke[2][0] - ecke[0][0], wx: fenster[0][0], breite: S.luecke !== undefined ? Math.min(S.breite, Math.floor(kante - S.luecke - S.x)) : S.breite };
+  const teile = setzen(f, nm, R, mess);
+  for (const t of teile) { t.e = t.px / T.ppu; t.B = T.punkt(t.x, t.y); }
+  // Umgrenzung der Schrift im Raum (für Bogen, Insel und Motiv)
+  const pts = teile.flatMap(t => [[t.bild[0], t.bild[1]], [t.bild[2], t.bild[1]], [t.bild[0], t.bild[3]], [t.bild[2], t.bild[3]]].map(([px, py]) => T.punkt(px, py)));
+  const ext = { x0: Math.min(...pts.map(p => p[0])), x1: Math.max(...pts.map(p => p[0])), y0: Math.min(...pts.map(p => p[1])), y1: Math.max(...pts.map(p => p[1])), z0: Math.min(...pts.map(p => p[2])), z1: Math.max(...pts.map(p => p[2])) };
+  return { name: nm, kam, tafel: T, teile, ext, raster: R, kante, wandEnde, fenster: [fenster[0][0], fenster[0][1], fenster[1][0], fenster[1][1]],
+    tafelBild: [Math.min(ecke[0][0], ecke[1][0]), Math.min(ecke[0][1], ecke[2][1]), Math.max(ecke[2][0], ecke[3][0]), Math.max(ecke[1][1], ecke[3][1])],
+    bild: [Math.min(...teile.map(t => t.bild[0])), Math.min(...teile.map(t => t.bild[1])), Math.max(...teile.map(t => t.bild[2])), Math.max(...teile.map(t => t.bild[3]))] };
 }
 
-// ---------- Insel (stationen.js): Radius, Türen und Mitte so, dass der Eingang links neben dem Bildrand des ersten Plakats liegt und Inhalt samt Bogen beider Formate hineinpassen ----------
-function inselFuer(f, R) {
-  // Parzelle wie kern.js (cellOf): Inhalt samt Bogenanker (gestaltung-raum.js, zieht den Bogen bis sheet.z0) plus PAD
-  const M = masse(f), c = M.inhalt, S = M.sheet, x0 = c.x0 - PAD, x1 = c.x1 + PAD, z0 = Math.min(c.z0, S.z0) - PAD, z1 = c.z1 + PAD, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
-  const d0 = Math.max(-R + 1, Math.min(R - 1, M.einX - cx)), ctrZ = M.zugang - cz - Math.sqrt(R * R - d0 * d0), icz = cz + ctrZ;
-  const far = Math.hypot(Math.max(cx - x0, x1 - cx), Math.max(icz - z0, z1 - icz)), xx = M.xExit - cx;
-  return { ok: far <= R - .6 && Math.abs(xx) <= R - 1, door: [+d0.toFixed(2), +xx.toFixed(2)], ctr: [0, +ctrZ.toFixed(2)] };
+// ---------- Bildfläche je Werktafel und Fläche der Skizze auf dem Deckblatt (Tafelkoordinaten: u von links, v von der Klemme nach unten) ----------
+// Die Tafel trägt keine Schrift mehr: das Bild steht mittig im Rand M, so groß wie sein Seitenverhältnis es zulässt; die Skizze des Baums steht mittig auf dem Deckblatt.
+export function bildflaeche(f, id) {
+  const { SW, SH, M } = TAFEL_MASS[f], ar = IAR[id], w = Math.min(SW - 2 * M, (SH - 2 * M) * ar), h = w / ar;
+  return { id, u: (SW - w) / 2, v: (SH - h) / 2, w, h, zeichen: TEXTE[id].zeichen };
 }
-export const INSEL = (() => {
-  for (let R = 16; R < 80; R += .5) { const d = inselFuer("d", R), n = inselFuer("n", R); if (d.ok && n.ok) return { R, d, n }; }
-  return { R: 80, d: inselFuer("d", 80), n: inselFuer("n", 80) };
-})();
+export const skizzenflaeche = f => { const { SW, SH, M } = TAFEL_MASS[f]; return [M, M, SW - M, SH - M]; };
+
+export function masse(f, mess = schaetzen) {
+  const G = lage(f), halte = {}, boxen = {};
+  for (const nm of HALTE) halte[nm] = halt(f, nm, G, mess);
+  const tx0 = Math.min(...HALTE.map(nm => halte[nm].ext.x0)), tz0 = Math.min(...HALTE.map(nm => halte[nm].ext.z0)), tz1 = Math.max(...HALTE.map(nm => halte[nm].ext.z1)), ty1 = Math.max(...HALTE.map(nm => halte[nm].ext.y1));
+  // Motive der Halte (Modelle wie werkzeug/haltepunkte/gestaltung.mjs STAF und ERST, dazu die Schrift)
+  const STAF = [[-G.SW / 2 - .1, f === "n" ? 0 : 1.0, -1.0], [G.SW / 2 + .06, G.RY + .16, 2.1]], ERST = f === "n" ? STAF : [[-2.3, 0, -2.4], [5.35, 5.0, 2.1]];
+  for (const nm of HALTE) { const m = nm === "staffelei" ? ERST : STAF, x = halte[nm].ext; boxen[nm] = [[Math.min(m[0][0], x.x0), m[0][1], Math.min(m[0][2], x.z0)], [Math.max(m[1][0], x.x1), Math.max(m[1][1], x.y1), Math.max(m[1][2], x.z1)]]; }
+  // Bogen wie staffelei.js (BX0, BX1, BZ0, BZ1), links so weit, dass er unter der Schriftspalte liegt
+  const BZ0 = Math.min(G.ZR - G.LEGL, G.ZW - G.WH - G.WT, G.ZT - G.TOPY) - .8;
+  const sheet = { x0: Math.min(-6.4, tx0 - 1), x1: 7.4, z0: BZ0, z1: f === "n" ? 7.4 : 6.6 };
+  // Inhalt, wie ihn kern.js contentRect etwa misst (Teile in allen Bauzuständen und alle Drucke): Wand und Baum liegen vor dem Aufstehen flach nach hinten, die Überschrift steht vorn
+  const inhalt = { x0: Math.min(G.WX0 - G.WT, tx0), x1: G.WX1 + G.WT, z0: Math.min(G.ZT - G.TOPY, G.ZW - G.WH - G.WT, tz0), z1: Math.max(G.KOPF_Z + .3, tz1) };
+  return { f, G, halte, boxen, sheet, inhalt, top: Math.max(G.WH, ty1) };
+}
+
+// ---------- Tron-Weg des Punktes: Wegpunkte (tron.js rechnet die Linie; nur achsparallele Geraden und Viertelkreise) ----------
+// Unverändert staffelei.js (WEG): vom Eingang der Insel als Treppe (Zierfigur) vor die Staffelei, links neben der Ablage senkrecht hinauf (Halt staffelei am linken Ende der Ablage), auf der Ablage vor
+// den Tafeln von Halt zu Halt nach rechts, rechts hinunter, eine Zacke (Zierfigur), dann nach rechts und nach hinten zum Ausgang der Insel. Marken: eingang, staffelei, novum, audi, plakat, ende.
+// Mit der großen Insel der ersten Runde liegen Eingang und Ausgang weit außen: die geraden Stücke am Anfang und am Ende sind entsprechend länger.
+export function weg(f, out, inn, M = masse(f)) {
+  const G = M.G, N = G.N, { c0, zL, yL, xL, xR, xSt } = G, RB0 = .5, RS = .3, RH = .15, RK = .1;
+  const w = (x, y, z, q = {}) => ({ p: [x, y + 0, z], ...q });
+  const zA = N ? 4.4 : 4.2, s1 = N ? -3.2 : -3.6, s2 = N ? -2.5 : -2.8, zS = zA - .9;
+  const A = [w(inn[0], c0, inn[1], { name: "eingang" })];
+  // Liegt der Eingang nicht links der Treppe, läuft der Punkt erst vorn nach links
+  let xE = inn[0];
+  if (inn[0] > s1 - 2 * RB0 - .05) { xE = s1 - 2 * RB0 - .6; A.push(w(xE, c0, inn[1], { r: RB0 })); }
+  A.push(w(xE, c0, zA, { r: RB0 }), w(s1, c0, zA, { r: RS }), w(s1, c0, zS, { r: RS }), w(s2, c0, zS, { r: RS }), w(s2, c0, zL, { r: RS }),
+    w(xL, c0, zL, { r: RH }), w(xL, yL, zL, { r: RK }), w(xL + .3, yL, zL, { name: "staffelei" }),
+    w(xSt[0], yL, zL, { name: "novum" }), w(xSt[1], yL, zL, { name: "audi" }), w(xSt[2], yL, zL, { name: "plakat" }), w(xR, yL, zL, { r: RK }), w(xR, c0, zL, { r: RH }));
+  // Ausgang: Zacke (Zierfigur), dann rechts an der Wand vorbei nach hinten zum Ausgang der Insel
+  const z1 = N ? 2.7 : 2.6, x1 = N ? 2.0 : 2.5, x2 = N ? 2.8 : 3.4, xW = Math.max(out[0], G.WX1 + .8), zJ = G.ZW - G.WT - 1.3;
+  const B = [w(x1, c0, zL, { r: RS }), w(x1, c0, z1, { r: RS }), w(x2, c0, z1, { r: RS }), w(x2, c0, zL, { r: RS }), w(xW, c0, zL, { r: RB0 })];
+  if (Math.abs(xW - out[0]) > 1.05) B.push(w(xW, c0, zJ, { r: RB0 }), w(out[0], c0, zJ, { r: RB0 }));
+  else if (Math.abs(xW - out[0]) > 1e-6) { B.pop(); B.push(w(out[0], c0, zL, { r: RB0 })); }
+  B.push(w(out[0], c0, out[1], { name: "ende" }));
+  return [...A, ...B];
+}
+
+// ---------- Insel (stationen.js) ----------
+// Unverändert die Werte der ersten Runde (dort aus vier Plakaten nebeneinander gerechnet, Inhalt rund 50 breit; Schleife und Blatt in stationen.js stehen darauf). Die Szene der zweiten Runde ist
+// viel kleiner (die alte Insel hatte R 15,5, door −6,9 / 7,75): kern.js legt die Mitte der Scheibe in die Mitte des Inhalts (+ ctr), Eingang und Ausgang liegen dadurch weit links vorn und
+// weit rechts hinten, der Tron-Weg nimmt beide entgegen (weg oben).
+export const INSEL = { R: 30.5, d: { door: [-27.74, 26.28], ctr: [0, 1.25] }, n: { door: [-10.73, 10.63], ctr: [0, -15.96] } };
+// Wo Eingang und Ausgang nach dieser Rechnung liegen (Schätzung des Inhalts, kern.js misst genau): für Rechenskripte und die Anzeige im Rezept
+export function inselLage(f, M = masse(f)) {
+  const c = M.inhalt, I = INSEL[f], R = INSEL.R, cx = (c.x0 + c.x1) / 2 + I.ctr[0], cz = (c.z0 + c.z1) / 2 + I.ctr[1];
+  const far = Math.max(...[[c.x0 - PAD, c.z0 - PAD], [c.x0 - PAD, c.z1 + PAD], [c.x1 + PAD, c.z0 - PAD], [c.x1 + PAD, c.z1 + PAD]].map(([x, z]) => Math.hypot(x - cx, z - cz)));
+  return { cx, cz, far, R, inn: [cx + I.door[0], cz + Math.sqrt(R * R - I.door[0] ** 2)], out: [cx + I.door[1], cz - Math.sqrt(R * R - I.door[1] ** 2)] };
+}
