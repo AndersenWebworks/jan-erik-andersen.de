@@ -62,9 +62,18 @@ export const BALKEN = .16;                                            // Höhe d
 //   (die freie Schrift steht senkrecht zur Blickachse, das verlangt az 0). Alle drei Spalten bleiben an jedem der drei Halte ganz im Bild, wie bisher die ganze Tafel.
 // Hochkant: Stellungen der alten Szene; band 0,75 höher geblickt (das Tor steht tiefer, darüber die Spalte); tafel je Halt mittig vor der Spalte.
 export const KAM = {
-  d: { band: { ziel: [-1.93, 1.403, -1.192], L: 9.209, el: 14 }, tafel: { ziel: [11.33, 3.131, -2.43], L: 13.567, el: 16, dx: [-.45, 0, .45] } },
+  d: { band: { ziel: [-1.93, 1.403, -1.192], L: 9.209, el: 14 }, tafel: { ziel: [11.33, 3.031, -2.43], L: 13.567, el: 16, dx: [-.45, 0, .45] } },
   n: { band: { ziel: [0, 1.94, -1.106], L: 12.168, el: 12 }, tafel: { ziel: [0, 3.403, -2.51], L: 10.104, el: 15, dx: null } }
 };
+// ---------- Arbeitsplätze und Spalten, Korrekturrunde 12.11.2026 (Breitbild; hochkant bleibt wie gebaut) ----------
+// Das Bild der Halte agentur, unternehmen, team war kopflastig: Sätze oben bis Bildzeile 450, Monitore klein ab Zeile 605, dazwischen ein leeres Feld. Jetzt (Breitbild)
+//   k       Monitore um diesen Faktor größer (alle Maße der alten Szene mal k),
+//   z       Monitore weiter hinten auf dem Tisch (alt .2): geringere Fluchtung, Monitor und Satz rücken im Bild übereinander,
+//   innen   die äußeren Plätze (Agentur, Team) um so viel zur Mitte gerückt (gleicht die Fluchtung aus: der Monitor steht unter seinem Satz),
+//   heben   die Spalten (Namen, Linie, Sätze) um so viel höher; mit der Kamera, die um 0,1 tiefer blickt, steht die Gruppe aus Schrift und Monitor mittig in der Bildhöhe,
+//   aussen  Abstand des Aufstiegs der roten Linie links von der ersten Spalte (alt .37: die Linie lief rund 25 px neben dem Satz hoch; jetzt steigt sie außerhalb des Bildes auf und läuft
+//           waagerecht von links ein; 0 = wie bisher).
+export const ARBEITSPLATZ = { d: { k: 1.4, z: 0, innen: .3, heben: .25, aussen: 3.0 }, n: { k: 1, z: .2, innen: 0, heben: 0, aussen: 0 } };
 function kamera(f, k) {
   const e = k.el * RAD, Fe = FENSTER[f];
   return { ziel: k.ziel.slice(), L: k.L, el: k.el, pos: [k.ziel[0], k.ziel[1] + k.L * Math.sin(e), k.ziel[2] + k.L * Math.cos(e)], hx: k.L * Math.tan(FOV[f] / 2 * RAD) * Fe.w / Fe.h };
@@ -124,7 +133,10 @@ function spalten(f, T) {
 }
 
 export function masse(f) {
-  const G = MASS[f], A = G.band, T = G.tafel, W = G.weg, B = band(f, A), S = spalten(f, T);
+  const G = MASS[f], A = G.band, AP = ARBEITSPLATZ[f];
+  const T = { ...G.tafel, linieY: G.tafel.linieY + AP.heben, MW: G.tafel.MW * AP.k, MH: G.tafel.MH * AP.k, MZ: AP.z, k: AP.k, platz: G.tafel.colX.map((x, i) => x + [AP.innen, 0, -AP.innen][i]) };
+  const W = { ...G.weg }, B = band(f, A), S = spalten(f, T);
+  if (AP.aussen) W.xLinks = T.cardL[0] - AP.aussen;                       // Aufstieg der Linie weit links der ersten Spalte, außerhalb des Bildes der Spaltenhalte
   const halte = { band: B }; S.forEach(s => { halte[s.id] = s; });
   // Motive der Halte (für das Rezept): Prüfstrecke samt Schriftspalte; je Spalte die Schrift (hochkant) bzw. alle drei Spalten (Breitbild), wie das alte Rezept die Tafelfläche
   const obenS = Math.max(...S.map(s => s.oben[1])), untenS = Math.min(...S.map(s => s.unten[1]));

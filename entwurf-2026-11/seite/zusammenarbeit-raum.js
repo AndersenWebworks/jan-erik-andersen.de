@@ -236,7 +236,7 @@ export default function* (K) {          // Generator: zwischen Band, Schrift, Ti
   const spalten = [];
   {
     const { OX, HT, ZF, ZB, MW, MZ } = T, LW = .18, AP = .5, X0 = OX - T.TW, X1 = OX + T.TW;
-    const NK = .42, CHN = .26, SHT = .8, MH = NK + CHN + SHT;
+    const KM = T.k, NK = .42 * KM, CHN = .26 * KM, SHT = .8 * KM, MH = NK + CHN + SHT;      // Monitor: Maße der alten Szene mal KM (T.k, zusammenarbeit-raum-masse.js ARBEITSPLATZ)
     const down = { own: R, over: .035 };
     // Teamtisch: drei Plätze, Zarge leer (Bauzeiten aus abschluss.js, um .3 vorgezogen: alles steht, bevor der Punkt ankommt)
     F.part("tisch", .06, .05);
@@ -257,13 +257,13 @@ export default function* (K) {          // Generator: zwischen Band, Schrift, Ti
     // drei Arbeitsplätze: Monitor mit Seite, Platzset
     function monitor(xk, t0) {
       const m = K.panel(top, [xk - MW / 2, MZ], [xk + MW / 2, MZ], [0, -1], t0, .04, Q, { over: .05 });
-      K.P(m, [[MW / 2 - .16, 0], [MW / 2 + .16, 0], [MW / 2 + .16, NK], [MW / 2 - .16, NK]], METAL, [.5, .5, 0, .5]);
+      K.P(m, [[MW / 2 - .16 * KM, 0], [MW / 2 + .16 * KM, 0], [MW / 2 + .16 * KM, NK], [MW / 2 - .16 * KM, NK]], METAL, [.5, .5, 0, .5]);
       K.P(m, [[0, NK], [MW, NK], [MW, MH], [0, MH]], LIGHT);
       return m;
     }
     const monDecal = (m, on, i) => K.onPanel(m, K.decal(Math.round(MW * 400), Math.round((CHN + SHT) * 400), monDraw(SHT / (CHN + SHT), SCREENS[i]), MW, CHN + SHT, on, .02), MW / 2, NK + (CHN + SHT) / 2, 1);
     const matDecal = (xk, on, kb) => K.onFlat(top, K.decal(Math.round(1.9 * 400), Math.round(.9 * 400), matDraw(kb), 1.9, .9, on, .02), xk, .78);
-    const PL = T.colX;                          // je Spalte ein Platz genau darunter
+    const PL = T.platz;                         // je Spalte ein Platz darunter (die äußeren zur Mitte gerückt, ARBEITSPLATZ.innen)
     F.part("monitore", .07, .05);
     // Tastaturen an Platz 1 und 3, der mittlere Platz hat nur eine aufgezeichnete (Breitbild liegen die Knöpfe der Bedienung vor dem mittleren Platz; eine Tastatur dort stand dahinter)
     PL.forEach((xk, i) => { const m = monitor(xk, .17 + .008 * i); monDecal(m, .20 + .01 * i, i); matDecal(xk, .20 + .01 * i, i === 1); });
@@ -279,7 +279,7 @@ export default function* (K) {          // Generator: zwischen Band, Schrift, Ti
     dtTasse(K, { top, cx: P1 - 1.0, cz: ZM - .1, t: [.235, .045], th: [.275, .02], tag: "d1tasse", tagH: "d1henkel" });
     dtTastatur(K, { top, x0: P1 - .56, x1: P1 + .56, z0: ZM - .22, z1: ZM + .22, t: [.245, .035], tag: "d1tastatur" });
     dtMaus(K, { top, cx: P1 + .86, cz: ZM + .02, t: [.25, .025], tag: "d1maus" });
-    dtLampe(K, { top, cx: (P1 + P2) / 2 + .05, cz: -.2, tb: [.24, .025], ts: [.255, .045], ta: [.30, .03], tsh: [.328, .03], tag: "d2lampe", col: HELL.lampe });
+    dtLampe(K, { top, cx: (P1 + P2) / 2 + (N ? .05 : 0), cz: -.2, tb: [.24, .025], ts: [.255, .045], ta: [.30, .03], tsh: [.328, .03], tag: "d2lampe", col: HELL.lampe });
     dtMaus(K, { top, cx: P2 + .82, cz: ZM + .02, t: [.265, .025], tag: "d2maus" });
     dtTasse(K, { top, cx: (P2 + P3) / 2, cz: .15, t: [.28, .045], th: [.32, .02], tag: "d3tasse", tagH: "d3henkel" });
     dtBecher(K, { top, cx: P3 - 1.0, cz: ZM - .08, t: [.30, .045], tp: [.34, .025], tag: "d3becher", tagP: "d3stifte", col: HELL.becher });
