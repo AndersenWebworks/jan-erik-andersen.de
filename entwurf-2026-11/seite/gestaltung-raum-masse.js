@@ -43,7 +43,7 @@ export function lage(f) {
   const zKl = ZB - VH * Math.cos(FB), zTaf = zKl + SH * Math.cos(FB), yTaf = VS * Math.sin(FB);
   // Wand, Fenster, Baum (hochkant Wand weiter hinten, damit die klappende Tafel sie nicht streift)
   const ZW = N ? -3.3 : -2.4, WT = .3;
-  const WX0 = N ? -4.6 : -5.7, WX1 = N ? 5.8 : 6.9, WH = N ? 6.6 : 6.4;
+  const WX0 = N ? -4.6 : -8.4, WX1 = N ? 5.8 : 6.9, WH = N ? 6.6 : 6.4;
   const O0 = N ? 1.7 : 2.15, O1 = N ? 4.5 : 5.15, S0 = N ? 1.2 : 1.15, S1 = N ? 4.95 : 4.65;
   const XT = (O0 + O1) / 2 + (N ? .3 : .45), ZT = ZW - WT - (N ? 4.4 : 4.6), TOPY = 3.75;
   // Überschrift „Gestaltung“ (Lettern am Eingang): Schrifthöhe und z des Scharniers
@@ -87,9 +87,9 @@ export const FAHRT_SEK = { d: [4.2, 1.5, 1.5, 1.5, 4.2], n: [3.2, 1.5, 1.5, 1.5,
 export const KAM = {
   d: {
     staffelei: { L: 10.4, el: 6, az: 7, ecke: [495, 252] },
-    novum: { L: 9.6, el: 5, az: 3, ecke: [495, 252] },
-    audi: { L: 9.6, el: 5, az: 4, ecke: [495, 252] },
-    plakat: { L: 9.6, el: 5, az: 5, ecke: [495, 252] }
+    novum: { L: 10.4, el: 5, az: 7, ecke: [495, 252] },
+    audi: { L: 10.4, el: 5, az: 7.5, ecke: [495, 252] },
+    plakat: { L: 10.4, el: 5, az: 8, ecke: [495, 252] }
   },
   n: {
     staffelei: { ziel: [0, 5.3, 1.1], L: 15.4, el: 6, az: -4 },
@@ -126,7 +126,7 @@ export function tafel(f, kam, anker) {
 // Hochkant: alles in einer Spalte oben (x, oben, breite), dünne Zeile, fette Zeile, Lesetext.
 // kopf: Schriftgröße der großen Zeilen; duenn: Angabe und „und“; text: Lesegröße (mindestens 15 px).
 export const SCHRIFT = {
-  d: { x: 196, breite: 300, luecke: 40, ueber: 34, kopf: 58, duenn: 24, text: 18, lhText: 1.55, lhKopf: 1.04 },
+  d: { x: 96, breite: 340, luecke: 40, ueber: 34, kopf: 60, duenn: 24, text: 18, lhText: 1.55, lhKopf: 1.04 },
   n: { x: 24, breite: 342, oben: 112, kopf: 40, duenn: 17, text: 15.5, lhText: 1.55, lhKopf: 1.06 }
 };
 // Gewichte: hauchdünn gegen sehr fett (die eine typografische Idee der Szene: das Gewicht erzählt „Entwurf und Umsetzung“; an den Werkhalten steht die Angabe dünn über dem fetten Titel)
@@ -152,14 +152,14 @@ function setzen(f, nm, R, mess) {
   const yD = N ? S.oben + CAP * S.kopf : R.by - S.ueber, yF = N ? yD + ZEILE * S.kopf : yD, kx = N ? x : R.bx;
   let yT = N ? 0 : R.by + CAP * S.text;
   if (nm === "staffelei") {
-    const L = TEXTE.leistung, Z = ZEIT.staffelei, w = L.satz1.split(" "), rest = w.slice(3).join(" ");
-    const e = teil("entwurf", "duenn", [w[0]], S.kopf, wD, kx - RAND.duenn * S.kopf, yD, 1, Z.entwurf);
+    // Korrekturrunde: der Satz steht in EINER Spalte links und liest sich von oben nach unten in einem Zug: „Entwurf und“ (dünn), darunter „Umsetzung“ (fett), darunter ohne Bruch
+    // „bekommen Sie von mir aus einer Hand.“ und Satz 2 (vorher stand „Umsetzung“ rechts über dem Fenster, die Fortsetzung klein links unten)
+    const L = TEXTE.leistung, Z = ZEIT.staffelei, w = L.satz1.split(" "), rest = w.slice(3).join(" "), yF2 = yD + ZEILE * S.kopf;
+    const e = teil("entwurf", "duenn", [w[0]], S.kopf, wD, x - RAND.duenn * S.kopf, yD, 1, Z.entwurf);
     const xU = e.x + (mess(w[0], wD) + .2) * S.kopf;
     teil("und", "klein", [w[1]], S.duenn, GEWICHT.klein, xU, yD, 1, Z.und);
-    // „Umsetzung“ über dem Fenster; reicht der Platz nicht (Fensterkante zu nah am „und“), schließt das Wort an
-    const xF = N ? x : Math.max(R.wx, xU + (mess(w[1], GEWICHT.klein) + .5) * S.duenn);
-    const um = teil("umsetzung", "fett", [w[2]], S.kopf, wF, xF - RAND.fett * S.kopf, yF, 1, Z.umsetzung);
-    if (N) yT = um.y + ABSATZ * S.text;
+    const um = teil("umsetzung", "fett", [w[2]], S.kopf, wF, x - RAND.fett * S.kopf, yF2, 1, Z.umsetzung);
+    yT = um.y + ABSATZ * S.text;
     const r = lesen("rest", rest, yT, Z.rest);
     lesen("satz2", L.satz2, r.y + (S.lhText + ZWISCHEN) * S.text, Z.satz2);
   } else {
@@ -224,7 +224,7 @@ export function masse(f, mess = schaetzen) {
   for (const nm of HALTE) { const m = nm === "staffelei" ? ERST : STAF, x = halte[nm].ext; boxen[nm] = [[Math.min(m[0][0], x.x0), m[0][1], Math.min(m[0][2], x.z0)], [Math.max(m[1][0], x.x1), Math.max(m[1][1], x.y1), Math.max(m[1][2], x.z1)]]; }
   // Bogen wie staffelei.js (BX0, BX1, BZ0, BZ1), links so weit, dass er unter der Schriftspalte liegt
   const BZ0 = Math.min(G.ZR - G.LEGL, G.ZW - G.WH - G.WT, G.ZT - G.TOPY) - .8;
-  const sheet = { x0: Math.min(-6.4, tx0 - 1), x1: 7.4, z0: BZ0, z1: f === "n" ? 7.4 : 6.6 };
+  const sheet = { x0: Math.min(-6.4, tx0 - 1, G.WX0 - .7), x1: 7.4, z0: BZ0, z1: f === "n" ? 7.4 : 6.6 };
   // Inhalt, wie ihn kern.js contentRect etwa misst (Teile in allen Bauzuständen und alle Drucke): Wand und Baum liegen vor dem Aufstehen flach nach hinten, die Überschrift steht vorn
   const inhalt = { x0: Math.min(G.WX0 - G.WT, tx0), x1: G.WX1 + G.WT, z0: Math.min(G.ZT - G.TOPY, G.ZW - G.WH - G.WT, tz0), z1: Math.max(G.KOPF_Z + .3, tz1) };
   return { f, G, halte, boxen, sheet, inhalt, top: Math.max(G.WH, ty1) };

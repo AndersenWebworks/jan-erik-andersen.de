@@ -5,8 +5,8 @@
 //
 // Ablauf je Halt (Halte und Bauzustände wie staffelei.js; Rezept werkzeug/haltepunkte/gestaltung-raum.mjs; Stellgrößen gestaltung-raum-masse.js):
 //   eingang    ALT: Durchflug. Bleistiftplan von Staffelei und Wand auf dem Bogen, Raster, die Lettern „Gestaltung“ (Marke) stehen am Scharnier, das Gerüst der Staffelei in Haarlinien.
-//              In der Fahrt zum ersten Halt (Rezept aufbau) stehen Staffelei, Wand und Baum auf, die Lettern gehen. NEU: mit dem Gerüst erscheint „Entwurf“ hauchdünn über der
-//              Tafel, mit dem fertigen Aufbau „Umsetzung“ sehr fett über dem Fenster: das Gewicht der Schrift erzählt den Satz, bevor er gelesen wird.
+//              In der Fahrt zum ersten Halt (Rezept aufbau) stehen Staffelei, Wand und Baum auf, die Lettern gehen. NEU: mit dem Gerüst erscheint „Entwurf“ hauchdünn links, mit dem fertigen Aufbau „Umsetzung“ sehr fett darunter: das Gewicht der Schrift erzählt den Satz, bevor er gelesen wird.
+//              Korrekturrunde: beides steht mit dem Rest des Satzes in einer Spalte links der Tafel und liest sich von oben nach unten in einem Zug.
 //   staffelei  ALT: der Punkt steht links auf der Ablage; im Ereignis zeichnet sich die Bleistiftskizze des Baums auf dem Deckblatt (jetzt mittig und größer, die Tafel trägt nur sie).
 //              NEU: im Ereignis kommen „und“ hinter „Entwurf“, der Rest von Satz 1 als Lesespalte links neben der Tafel, nach der Skizze Satz 2 darunter. Der Leistungssatz stand bisher
 //              auf dem Deckblatt.

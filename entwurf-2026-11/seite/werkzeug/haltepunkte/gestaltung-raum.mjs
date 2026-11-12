@@ -6,8 +6,8 @@
 // Kamera: jeder Inhaltshalt gibt die fertige Stellung der Masse-Datei weiter (KAM: Abstand, Höhe el, Seite az; Blickpunkt so gerechnet, dass die linke obere Ecke der Tafeln am Bildpunkt
 // KAM.ecke steht), weil die freie Schrift für genau diese Stellung gerechnet ist. rahmen() bekommt dazu nur eine waagerechte Strecke durch den Blickpunkt quer zur Blickachse, deren Bildbreite
 // den Abstand festlegt.
-//   staffelei  näher als bisher (10,4 statt 13,1) und von rechts (az 7 statt −4): links der Tafel die Lesespalte, rechts das Fenster mit dem Baum, Wand als Grund
-//   novum, audi, plakat  Abstand und Höhe wie bisher (9,6 / el 5), Schwenk 5°, 6°, 7° statt −3°, 0°, 3°; Blickpunkt links der Tafelmitte (links die Lesespalte)
+//   staffelei  näher als bisher (10,4 statt 13,1) und von rechts (az 7 statt −4): links der Tafel die Lesespalte (Korrekturrunde: der Satz steht ganz in ihr), rechts das Fenster mit dem Baum, Wand als Grund
+//   novum, audi, plakat  Korrekturrunde: Abstand 10,4 wie staffelei, el 5, Schwenk 7°, 7,5°, 8° (vorher 9,6 und 3° bis 5°: die Tafel verdeckte den linken Fensterrahmen); Blickpunkt links der Tafelmitte
 // Fahrten wie gestaltung.mjs; die erste ist im Breitbild länger (4,2 statt 3 s), weil der Weg vom Eingang der großen Insel bis vor die Staffelei rund 31 Einheiten lang ist (aufbau bis .34:
 // Staffelei, Wand und Baum stehen auf, „Entwurf“ und „Umsetzung“ erscheinen). Ereignisse staffelei 2,4 s, Werkhalte 1,4 s wie bisher. Szenenlänge 650 wie bisher.
 import { masse, inselLage, INSEL, BAU, ZEIT, EREIGNIS_SEK, FAHRT_SEK, FOV, HALTE } from "../../gestaltung-raum-masse.js";
