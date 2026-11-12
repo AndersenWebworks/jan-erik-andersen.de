@@ -11,45 +11,49 @@ import { TEXTE } from "./inhalt/betreuung.js";
 import { breite, umbrechen } from "./bildschirm.js";
 
 export const SCHIRM = { W: 600, H: 375, DX: 3.6, DY: 2.25 };
-const S = SCHIRM.W / SCHIRM.DX;                        // Entwurfs-px je Welteinheit (166,7)
 const ink = a => `rgba(48,48,51,${a})`, ROT = "#d40235", INK = "#303033";
-const RH = .34, ROWS = [.5, .84, 1.18, 1.52, 1.86], GR = 1;
-// Update-Feld: rechter Teil der zweiten Zeile (Beschreibung und Version), in Entwurfs-px; Schild über die Zeilenhöhe, der Balken läuft am Fuß der Zeile
-export const FELD = { x: 1.4 * S, y: ROWS[GR] * S + .5, w: (3.45 - 1.4) * S, h: RH * S - 1 };
-const SCH = { z: 34, zH: 29, wt: 700, pad: 9, h: 49, bh: 5, by: 50.8, dx: 4, dy: 1 };     // zH: Schrift des längeren Worts „Wiederhergestellt“ (passt mit Haken in die Zeile, im Bild rund 17 px)
+// Raster der Liste in ganzen Entwurfs-px (12.11.2026, Erik: „screenmockup noch sauberer“; vorher Maße in Welteinheiten mit krummen Pixelwerten, Strichstärken von 0,8 bis 2 px):
+// eine Strichstärke LW für Rahmen, Kästchen und Linien, zwei Balkenhöhen (Name 8, Text 5), fünf Zeilen im Abstand RH, drei Spalten (Kästchen, Name, Beschreibung) bündig.
+const LW = 1.5, RH = 56, R0 = 76, ROWS = [0, 1, 2, 3, 4].map(i => R0 + i * RH), GR = 1;
+const SB = 100, KX = 120, NX = 142, DX0 = 272, RE = 590, TOP = 16;                     // Seitenleiste, Spalten, rechter Rand der Liste, Werkzeugleiste
+const NAME_W = [92, 80, 98, 74, 86], D1 = [267, 233, 277, 250, 263], D2 = [200, 250, 167, 217, 183];
+// Update-Feld: Beschreibungsspalte der zweiten Zeile (zwischen ihren Trennlinien), in Entwurfs-px; Schild und Balken sitzen darin
+export const FELD = { x: DX0 - 8, y: ROWS[GR] + 2, w: RE - (DX0 - 8), h: RH - 4 };
+// Schild: Pille in Höhe der Namenszeile (Mitte cy = Mitte des Namensbalkens), Schrift 18 px; Fortschrittsbalken darunter, bündig mit der Pille, ohne Überstand
+const SCH = { z: 18, zH: 18, wt: 600, pad: 11, h: 26, cy: 20, bh: 6, by: 41, bw: 250, dx: 8 };
 // Fehlerbild: Kasten wie die WordPress-Fehlerseite (schmaler Rahmen, Text links, Systemschrift), zwei Zeilen
 const FK = { x: 60, y: 62, w: 480, pad: 28, z: 28, wt: 400, lh: 40, col: "#3c434a", rahmen: "#ccd0d4" };
 const back = v => { const c1 = 1.70158, c3 = c1 + 1, t = v - 1; return 1 + c3 * t * t * t + c1 * t * t; };
 const cl = v => v < 0 ? 0 : v > 1 ? 1 : v;
-const bar = (x, y, w, h, a) => ({ t: "r", x: x * S, y: y * S, w: w * S, h: h * S, r: h * S / 2, f: ink(a) });
+const bar = (x, y, w, h, a) => ({ t: "r", x, y, w, h, r: h / 2, f: ink(a) });
 
 // Elementliste des Bildschirms zum Zustand z
 export function listeLayout(z) {
   const L = [{ t: "r", x: 0, y: 0, w: SCHIRM.W, h: SCHIRM.H, f: "#ffffff" }];
-  // Werkzeugleiste oben, Seitenleiste links (dunkel, Menüpunkte hell, „Plugins“ hervorgehoben)
-  L.push({ t: "r", x: 0, y: 0, w: SCHIRM.W, h: .09 * S, f: ink(.9) });
-  L.push({ t: "r", x: 0, y: .09 * S, w: .6 * S, h: (SCHIRM.DY - .09) * S, f: ink(.8) });
+  // Werkzeugleiste oben, Seitenleiste links (dunkel, Menüpunkte hell, „Plugins“ hervorgehoben); beide heller als der Rahmen des Geräts, damit sie nicht in ihn laufen
+  L.push({ t: "r", x: 0, y: 0, w: SCHIRM.W, h: TOP, f: ink(.8) });
+  L.push({ t: "r", x: 0, y: TOP, w: SB, h: SCHIRM.H - TOP, f: ink(.72) });
   for (let i = 0; i < 11; i++) {
-    const Y = .2 + i * .17;
-    if (i === 5) L.push({ t: "r", x: 0, y: (Y - .05) * S, w: .6 * S, h: .14 * S, f: "rgba(255,255,255,.18)" });
-    L.push({ t: "r", x: .1 * S, y: Y * S, w: (i % 3 ? .3 : .38) * S, h: .04 * S, r: .02 * S, f: `rgba(255,255,255,${i === 5 ? .9 : .38})` });
+    const Y = 34 + i * 28;
+    if (i === 5) L.push({ t: "r", x: 0, y: Y - 9, w: SB, h: 24, f: "rgba(255,255,255,.16)" });
+    L.push({ t: "r", x: 16, y: Y, w: [60, 46, 54][i % 3], h: 6, r: 3, f: `rgba(255,255,255,${i === 5 ? .92 : .42})` });
   }
-  // Seitentitel und Knopf
-  L.push(bar(.72, .19, .5, .07, .82));
-  L.push({ t: "r", x: 1.32 * S, y: .175 * S, w: .46 * S, h: .1 * S, r: .02 * S, s: ink(.5), sw: .012 * S });
-  L.push(bar(1.4, .21, .3, .03, .45));
-  // Tabellenkopf
-  L.push({ t: "r", x: .66 * S, y: .46 * S, w: (SCHIRM.DX - .7) * S, h: Math.max(1, .006 * S), f: ink(.14) });
-  L.push(bar(.84, .405, .3, .03, .32), bar(1.62, .405, .45, .03, .32));
+  // Seitentitel und Knopf (auf einer Mittellinie)
+  L.push(bar(KX, 30, 84, 13, .82));
+  L.push({ t: "r", x: 220, y: 28, w: 77, h: 17, r: 3, s: ink(.5), sw: LW });
+  L.push(bar(233, 34, 50, 5, .45));
+  // Tabellenkopf: Spaltentitel über Name und Beschreibung, Linie darunter (zugleich obere Linie der ersten Zeile)
+  L.push(bar(NX, 62, 50, 5, .32), bar(DX0, 62, 75, 5, .32));
   ROWS.forEach((Y, i) => {
-    L.push({ t: "r", x: .71 * S, y: (Y + .085) * S, w: .06 * S, h: .06 * S, s: ink(.5), sw: Math.max(1, .01 * S) });
-    L.push(bar(.84, Y + .085, [.56, .48, .6, .44, .52][i], .055, .78));
-    L.push(bar(.84, Y + .2, .16, .03, .3), bar(1.04, Y + .2, .2, .03, .3));
-    L.push(bar(1.62, Y + .09, [1.6, 1.4, 1.66, 1.5, 1.58][i], .032, .36));
-    L.push(bar(1.62, Y + .155, [1.2, 1.5, 1.0, 1.3, 1.1][i], .032, .36));
-    L.push(bar(1.62, Y + .235, .62, .026, .22));
-    L.push({ t: "r", x: .66 * S, y: (Y + RH) * S, w: (SCHIRM.DX - .7) * S, h: Math.max(1, .005 * S), f: ink(.1) });
+    L.push({ t: "r", x: KX, y: Y + 17, w: 10, h: 10, r: 1.5, s: ink(.5), sw: LW });
+    L.push(bar(NX, Y + 18, NAME_W[i], 8, .78));
+    L.push(bar(NX, Y + 34, 27, 5, .3), bar(NX + 33, Y + 34, 33, 5, .3));
+    L.push(bar(DX0, Y + 15, D1[i], 5, .36));
+    L.push(bar(DX0, Y + 26, D2[i], 5, .36));
+    L.push(bar(DX0, Y + 37, 103, 5, .22));
   });
+  // Linien: eine Stärke, bündig von der Spalte der Kästchen (10 px Abstand zur Seitenleiste) bis zum rechten Rand
+  for (let i = 0; i <= ROWS.length; i++) L.push({ t: "r", x: SB + 10, y: R0 + i * RH, w: RE - SB - 10, h: LW, f: ink(i === 0 ? .14 : .1) });
   L.push(...schildLayout(z));
   L.push(...fehlerLayout(z));
   return L;
@@ -64,8 +68,8 @@ function schildLayout(z) {
   out.push({ t: "r", x: F.x, y: F.y, w: F.w, h: F.h, f: "#ffffff" });
   const sc = Math.max(.01, back(cl(p))), ph = SCH.h, hk = cl(m);
   const pwU = twU + 2 * SCH.pad, pwH = twH + 2 * SCH.pad + SCH.h * .62, pw = pwU + (pwH - pwU) * hk;
-  const cy = F.y + SCH.dy + ph / 2, x0 = F.x + SCH.dx;
-  const w = Math.min(pw * sc, F.w - 2 * SCH.dx), h = ph * Math.min(sc, (F.h - 2 * SCH.dy) / ph + .02);
+  const cy = F.y + SCH.cy, x0 = F.x + SCH.dx;
+  const w = Math.min(pw * sc, F.w - 2 * SCH.dx), h = ph * Math.min(sc, 1.12);
   // Pille: Rot für das Update, Tinte für den wiederhergestellten Stand (Rot bleibt dem Weg und dem Alarm)
   out.push({ t: "r", x: x0, y: cy - h / 2, w, h, r: h / 2, f: hk < .5 ? ROT : INK });
   const tz = SCH.z * sc, ty = cy + SCH.z * .36 * sc;
@@ -79,7 +83,7 @@ function schildLayout(z) {
   // Balken: Spur über die Breite des Feldes, rote Füllung wächst, verschwindet mit dem Fehlerbild
   const ba = cl(p) * (1 - cl(f * 1.6)) * (1 - hk);
   if (ba > .01) {
-    const bx = F.x + SCH.dx, bw = F.w - 2 * SCH.dx, by = F.y + SCH.by, bh = SCH.bh;
+    const bx = F.x + SCH.dx, bw = SCH.bw, by = F.y + SCH.by, bh = SCH.bh;
     out.push({ t: "r", x: bx, y: by, w: bw, h: bh, r: bh / 2, f: ink(.12), o: ba });
     if (g > 0) out.push({ t: "r", x: bx, y: by, w: Math.max(bh, bw * g), h: bh, r: bh / 2, f: ROT, o: ba });
   }
@@ -112,7 +116,7 @@ export function schildPruefen(z) {
     if (e.t === "r") { x0 = e.x; x1 = e.x + e.w; y0 = e.y; y1 = e.y + e.h; }
     else if (e.t === "x") { const w = breite(e.s, e.z, e.wt, e.ff); x0 = e.al === "l" ? e.x : e.x - w / 2; x1 = x0 + w; y0 = e.y - .75 * e.z; y1 = e.y + .25 * e.z; }
     else continue;
-    if (x0 < F.x - .5 || x1 > F.x + F.w + .5 || y0 < F.y - 4 || y1 > F.y + F.h + .5) out.push(`Schild ragt aus seiner Zeile (Zustand ${JSON.stringify(z)}): ${e.t} x ${x0.toFixed(1)}…${x1.toFixed(1)}, y ${y0.toFixed(1)}…${y1.toFixed(1)}; Feld x ${F.x.toFixed(1)}…${(F.x + F.w).toFixed(1)}, y ${F.y.toFixed(1)}…${(F.y + F.h).toFixed(1)}`);
+    if (x0 < F.x - .5 || x1 > F.x + F.w + .5 || y0 < F.y - .5 || y1 > F.y + F.h + .5) out.push(`Schild ragt aus seiner Zeile (Zustand ${JSON.stringify(z)}): ${e.t} x ${x0.toFixed(1)}…${x1.toFixed(1)}, y ${y0.toFixed(1)}…${y1.toFixed(1)}; Feld x ${F.x.toFixed(1)}…${(F.x + F.w).toFixed(1)}, y ${F.y.toFixed(1)}…${(F.y + F.h).toFixed(1)}`);
   }
   for (const e of fehlerLayout(z)) {
     if (e.t !== "x") continue;

@@ -52,7 +52,9 @@ export const ZEIT = {
 // ---------- Lage der Modelle (betreuung.js; N: hochkant) ----------
 export function lage(f) {
   const N = f === "n", DX = SCHIRM_MASS.DX, DY = SCHIRM_MASS.DY;
-  const MX = -1.8, FW = 1.6, ZFB = -1.6, NH = .8, NW = .34, CH = .58, SW = DX + .3, SL = CH + DY + .1, TILT = .1;
+  // Bildschirm (12.11.2026, Erik: „screenmockup noch sauberer“): Rand um die Anzeige oben, links und rechts gleich (RAND .1 samt schmalem Rahmen, siehe betreuung-raum.js), darum SW = DX + 2 RAND;
+  // Breitbild: Neigung .4 statt .1 (Kamera blickt mit 30° von oben: bei .1 stürzten die senkrechten Kanten stark nach innen, das Gerät wirkte oben rechts verzogen; bei .4 rund ein Viertel davon). Hochkant unverändert.
+  const RAND = .1, MX = -1.8, FW = 1.6, ZFB = -1.6, NH = .8, NW = .34, CH = .58, SW = DX + 2 * RAND, SL = CH + DY + RAND, TILT = N ? .1 : .4;
   const CLK = { W: 2.1, D: .7, H: 1.6, cv: .92, r: .52 }, CX0 = 2.6, CZ0 = .3;             // H 1,6 statt 2,6, Zifferblatt mittig
   const KX0 = 6.4, CW = 2.2, KZ = 1.7, L = 1.65, AL = 68 * RAD, PL = 1.3, PU0 = .1, PWc = CW - .2;   // L 1,65 statt 2,3: die Blätter (1,3) liegen ab v .35 auf
   const CWK = N ? 1.7 : 1.1, CAK = 68 * RAD, GAP = .07, IW = CWK - .14, IH = IW / 2.5, CLK2 = IH + .14;   // Schildchen nur so hoch wie das Foto plus Rand
@@ -63,7 +65,7 @@ export function lage(f) {
   const KXM = N ? KX + CWK / 2 : KX + (4 * CWK + 3 * GAP) / 2;                                  // Mitte der vier Plätze wie bisher (der vierte ist jetzt die freie Zeile)
   const zVorn = PLATZ4[1], zHinten = Math.min(...KPOS.map(p => p[1])) - TIEF;
   const ZL = zVorn + .3 + (N ? .4 : .9);                                                         // Laufbahn des Punktes vor den Schildchen
-  return { N, MX, FW, ZFB, NH, NW, CH, SW, SL, TILT, CLK, CX0, CZ0, KX0, CW, KZ, L, AL, PL, PU0, PWc, CWK, CAK, GAP, IW, IH, CLK2, KX, TIEF, NK, KPOS, PLATZ4, KXM, zVorn, zHinten, ZL,
+  return { N, RAND, MX, FW, ZFB, NH, NW, CH, SW, SL, TILT, CLK, CX0, CZ0, KX0, CW, KZ, L, AL, PL, PU0, PWc, CWK, CAK, GAP, IW, IH, CLK2, KX, TIEF, NK, KPOS, PLATZ4, KXM, zVorn, zHinten, ZL,
     // Kästen der Modelle (x0, y0, z0 … x1, y1, z1) für Bild und Insel
     kasten: {
       monitor: [[MX - SW / 2, 0, ZFB - SL * Math.sin(TILT) - .05], [MX + SW / 2, NH + SL * Math.cos(TILT), ZFB + NH]],

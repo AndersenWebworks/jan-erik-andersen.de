@@ -132,7 +132,7 @@ export default function* (K) {
 
   // ---------- Lage der Modelle (betreuung-raum-masse.js lage(): die Zahlen aus betreuung.js) ----------
   const DX = SCHIRM.DX, DY = SCHIRM.DY;
-  const { MX, FW, ZFB, NH, NW, CH, SW, SL, TILT, CLK, CX0, CZ0, KX0, CW, KZ, L, AL, PL, PU0, PWc, CWK, CAK, IW, IH, CLK2, KPOS } = G;
+  const { RAND, MX, FW, ZFB, NH, NW, CH, SW, SL, TILT, CLK, CX0, CZ0, KX0, CW, KZ, L, AL, PL, PU0, PWc, CWK, CAK, IW, IH, CLK2, KPOS } = G;
 
   // ---------- Bogen ----------
   K.sheet(M.sheet.x0, M.sheet.x1, M.sheet.z0, M.sheet.z1);
@@ -152,19 +152,22 @@ export default function* (K) {
 
   // ---------- Bildschirm: Fuß, Hals, Bildschirm (wie in der Eröffnung), steht direkt auf dem Bogen (betreuung.js, unverändert) ----------
   F.part("monitor", kb(.03), kb(.08));
-  K.slab(R, MX - FW / 2, MX + FW / 2, ZFB + NH, ZFB, .04, kb(.04), kb(.2), { col: METAL, top: METAL, walls: "lrb" });
+  K.slab(R, MX - FW / 2, MX + FW / 2, ZFB + NH, ZFB, .04, kb(.04), kb(.2), { col: METAL, top: METAL, walls: "flrb" });
   const neck = K.panel(R, [MX - NW / 2, ZFB], [MX + NW / 2, ZFB], [0, 1], kb(.22), kb(.08), Q, { over: .04 });
   K.P(neck, [[0, 0], [NW, 0], [NW, NH], [0, NH]], METAL, [.5, .5, 0, .5]);
   const scr = K.panel(neck, neck.uv(0, NH), neck.uv(NW, NH), [0, 1], kb(.3), kb(.06), TILT, { own: R, over: .3 });
   const U = x => x + NW / 2, uL = U(-SW / 2), uR = U(SW / 2);
   F.poly(scr, [[uL, 0], [0, 0], [NW, 0], [uR, 0], [uR, SL], [uL, SL]].map(q => scr.uv(q[0], q[1])), FACE, [.5, 0, .5, .5, .5, .5], 0, COL.INK, { nocut: 1 });
-  // Rahmen (Druck): dunkler Rand und helle Anzeige; die Plugin-Liste liegt als Bildschirm „plugins“ darüber
-  const PXU = 420, bz = .055, SCR_ON = kb(.29);
-  K.onPanel(scr, K.decal(Math.round(SW * PXU), Math.round(SL * PXU), (x, W, H) => {
-    const ox = (SW - DX) / 2 * PXU, oy = (SL - CH - DY) * PXU;
-    x.fillStyle = ink(.84); rr(x, ox - bz * PXU, oy - bz * PXU, (DX + 2 * bz) * PXU, (DY + 2 * bz) * PXU, bz * PXU * .5); x.fill();
+  // Rahmen (Druck): schmaler dunkler Rahmen (BZ) um die helle Anzeige; der Abstand vom Gehäuserand zum Rahmen ist oben, links und rechts gleich (RAND − BZ), unten das Kinn (CH).
+  // Die Plugin-Liste liegt als Bildschirm „plugins“ darüber (betreuung-schirm.js); Gehäuse und Anzeige haben dieselbe Mitte (U(0)) und achsparallele Kanten auf einer Fläche.
+  const PXU = 420, BZ = .04, SCR_ON = kb(.29);
+  const rahmen = K.decal(Math.round(SW * PXU), Math.round(SL * PXU), (x, W, H) => {
+    const ox = (SW - DX) / 2 * PXU, oy = (SL - CH - DY) * PXU, b = BZ * PXU;
+    x.fillStyle = ink(.92); rr(x, ox - b, oy - b, DX * PXU + 2 * b, DY * PXU + 2 * b, b * .6); x.fill();
     x.fillStyle = "#ffffff"; x.fillRect(ox, oy, DX * PXU, DY * PXU);
-  }, SW, SL, SCR_ON, kb(.04)), U(0), SL / 2, -1);
+  }, SW, SL, SCR_ON, kb(.04));
+  K.onPanel(scr, rahmen, U(0), SL / 2, -1);
+  if (Math.abs((SW - DX) / 2 - RAND) > 1e-9 || Math.abs(SL - CH - DY - RAND) > 1e-9) warn(`Bildschirm: Rand links/rechts ${(SW - DX) / 2}, oben ${SL - CH - DY}, gerechnet ${RAND}`);
   // Zustand des Bildschirms aus b: Schild springt auf (B.schild … schild1), Balken (schild1 … balken1), Fehlerbild kippt in .3 s ein (balken1 …), bleibt bis fehler1,
   // Wiederherstellung (fehler1 … heil): Fehlerbild weicht, Schild wird dunkel mit Haken
   const q3 = v => Math.round(v * 400) / 400;
@@ -181,6 +184,8 @@ export default function* (K) {
   const MS = bildschirm(K, { name: "plugins", W: SCHIRM.W, H: SCHIRM.H, w: DX, h: DY, layout: z => listeLayout(z), zustand: listeZ,
     // erst, wenn der Bildschirm steht (Ende des Aufbaus), sonst läge das HTML auf der noch liegenden Fläche
     sicht: () => amHalt(PLUG_HALT) * sm((curB - B.bau1 + .004) / .006),
+    // Textur der Anzeige (Rückfall und Überblendung): mindestens 2 Pixel je Entwurfs-px (1200 × 750), bei großen oder dichten Bildschirmen bis 3 (1800 × 1125, 8 MB)
+    textur: Math.min(3, Math.max(2, Math.ceil(Math.max(320, window.innerWidth) * (window.devicePixelRatio || 1) * .8 / SCHIRM.W * 4) / 4)),
     aufsetzen: pr => { pr.on = SCR_ON; pr.fade = kb(.04); K.onPanel(scr, pr, U(0), CH + DY / 2, -1, null, .02); } });
   yield "monitor";
 
@@ -293,7 +298,8 @@ export default function* (K) {
 
   // ---------- Konstruktionsphase wie in der Eröffnung: Raster auf dem Bogen, Gerüst der festen Teile im Raum (betreuung.js) ----------
   F.geruest({ tags: ["monitor", "uhr", "kalender", "schildchen"], t0: kb(.1), t1: kb(.24), du: kb(.03), a: .5 });
-  F.spur({ tags: ["monitor", "uhr", "kalender", "schildchen"], quiet: [ck.fr, cf, ...karten.map(k => k.f)], filter: nd => nd !== scr, a: .3 });
+  // Bleistiftspur ohne den Bildschirm: Fuß, Hals und Gehäuse bleiben ruhig, keine Eckmarken und Doppelstriche an ihren Kanten (Erik, 12.11.2026)
+  F.spur({ tags: ["uhr", "kalender", "schildchen"], quiet: [ck.fr, cf, ...karten.map(k => k.f)], filter: nd => nd !== scr, a: .3 });
   yield "geruest";
 
   // ---------- Halte uhr, kalender: der Satz als Stapel freier Flächen über dem Modell (NEU; Lage: M.halte, Zeitfenster: ZEIT) ----------
@@ -332,6 +338,6 @@ export default function* (K) {
     keys: [{ w: 0, b: 0 }, { w: 1, b: B.beleg }],
     weg,
     info: { x0: M.sheet.x0, x1: M.sheet.x1, z0: M.sheet.z0, z1: M.sheet.z1, b0: 0, b1: B.beleg, heights: { ridge: M.top } },
-    dbg: { M, texte, scr, MS, ck, cf, cb, pages, hands, minutes, karten }
+    dbg: { M, texte, scr, rahmen, MS, ck, cf, cb, pages, hands, minutes, karten }
   };
 }
