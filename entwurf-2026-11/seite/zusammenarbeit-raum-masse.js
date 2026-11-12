@@ -1,257 +1,173 @@
-// Stellgrößen und Maße der Raumfassung der Szene zusammenarbeit (12.11.2026, Szene: zusammenarbeit-raum.js, Rezept: werkzeug/haltepunkte/zusammenarbeit-raum.mjs; Muster: neuewebsite-raum-masse.js).
-// Reine Daten und Rechnung ohne three.js und ohne Browser: Szene, Rezept (Kamera) und stationen.js (Insel) rechnen dieselben Zahlen. Darum stehen die Stellgrößen hier und nicht in zusammenarbeit-raum.js.
+// Stellgrößen und Maße der Raumfassung der Szene „zusammenarbeit“ (Szene 8), zweite Runde (12.11.2026; Auftrag _pruefung/plan-2026-11-12/AUFTRAG-BESTAND-RAUM.md).
+// Szene: zusammenarbeit-raum.js, Rezept: werkzeug/haltepunkte/zusammenarbeit-raum.mjs. Reine Daten und Rechnung (kein DOM, kein three.js, keine Schrift, kein await): Szene, Rezept (Kamera) und
+// stationen.js (Insel, über raum-schalter.js) rechnen dieselben Zahlen.
 //
-// So ändern: eine Zahl in P oder PLAKAT (unten) ändern, dann im Seitenordner
-//   node werkzeug/haltepunkte-bauen.mjs zusammenarbeit --rezept werkzeug/haltepunkte/zusammenarbeit-raum.mjs --aus haltepunkte/zusammenarbeit-raum.js --ohne-register
-// und die Seite neu laden. Lage, Staffelung, Kamera und Insel folgen den Zahlen. Koordinaten: x rechts, z zur Kamera (vorn = +z), y oben. Der Weg des Punktes liegt in z 0.
+// Grundlage ist die alte Szene zusammenarbeit.js: Band, Tor, Karte, Teamtisch, Monitore und der Weg des Punktes behalten ihre Maße aus zusammenarbeit-mass.js (MASS, unverändert). Hier steht nur,
+// was die freie Schrift braucht: die Stellung der Haltekamera je Halt (KAM), die Lage der Schrift in Bildpunkten des Bezugsfensters (BAND, SPALTE), die Zeitfenster (BAU, ZEIT) und die Insel.
 //
-// Halt band = Plakat „Selbst geprüft“ im Raum: die beiden Sätze zur Arbeitsweise (Karte und Balken der alten Fassung, TEXTE-ABNAHME Szene 8) als ein typografisches Blatt. Idee aus dem Inhalt: der alte Halt
-// war die Prüfstrecke (Karte fährt durch das Tor, bekommt den Haken); in der Raumfassung ist die Prüfung das Wort. Breitbild: oben links der Satz zur Arbeitsweise in vier hauchdünnen Zeilen, oben rechts
-// hauchdünn und groß der Szenenname „Zusammenarbeit“, dazwischen die rote Linie (Weg des Punktes), darunter der Satz zur Verantwortung: sein Anfang klein und fett in zwei Zeilen, dann „selbst“ und
-// „geprüft“ haushoch als stehende Lettern (900) auf dem Boden, „habe.“ hauchdünn dahinter auf derselben Grundlinie. Hochkant dasselbe untereinander in einer Spalte, die Linie kurz zwischen Satz 1 und Satz 2.
-// Die Kamera am Halt schaut unter dem Winkel el schräg auf den Boden: die Plakathöhe wird zur Raumtiefe. Jedes Teil ist eine ebene Fläche senkrecht zur Blickachse (um 90° − el geneigt) oder eine stehende
-// Letter (Scharnier am Boden, ebenso geneigt); in der Fahrt stehen die Teile in verschiedenen Tiefen gegeneinander, am Halt fügen sie sich zum Plakat (Rechnung plakatBauen(), Einpassen plakatFit(), wie im Muster).
-// In der Fahrt zum Halt stehen „Zusammenarbeit“, „selbst“ und „geprüft“ auf (frueh); das Ereignis blendet Satz 1, dann den Anfang von Satz 2 und „habe.“ ein.
+// So ändern: eine Zahl in KAM, BAND oder SPALTE ändern, dann im Seitenordner
+//   node --import 'data:text/javascript,globalThis.window={RAUM_SZENEN:["zusammenarbeit"]}' werkzeug/haltepunkte-bauen.mjs zusammenarbeit --rezept werkzeug/haltepunkte/zusammenarbeit-raum.mjs --aus haltepunkte/zusammenarbeit-raum.js --ohne-register
+// und die Seite neu laden. Koordinaten: x rechts, y oben, z zur Kamera (vorn = +z).
 //
-// Halte agentur, unternehmen, team: je eine Gruppe am Weg, in der Tiefe gestaffelt: hinten der Name („Agentur“, „Unternehmen“, „Team“, Lettern 900, stehen in der Fahrt auf), davor der Satz (300, im Ereignis),
-// davor der Punkt. Keine Geräte, keine Adressen (die Szene hat keine). Staffel: eine Zeile verdeckt aus der Kamerahöhe el den Boden dahinter auf die Länge Höhe / tan(el); darum liegt jede Schrift hinter der
-// vorderen um luecke() = Höhe · cot(el − PERSP) + SPALT (Regel aus betreuung.js, wie das Muster).
+// Halt band (Prüfstrecke): das Tor steht rechts im Bild, links davon über dem Band die Schriftspalte auf einer gedachten Tafel senkrecht zur Blickachse (hinter dem Band): oben der Satz der Karte
+// (300), darunter der Satz des Balkens mit der Auszeichnung der ersten Runde: Anfang klein und fett (700) in zwei Zeilen, „selbst“ und „geprüft“ sehr groß und sehr fett (900) als stehende Lettern,
+// „habe.“ hauchdünn (200) auf der Grundlinie von „geprüft“. Breitbild: die Grundlinie von „geprüft“ liegt auf der Höhe der Unterkante des Torbalkens (ein Raster mit dem Modell), die Karte fährt
+// unter der Spalte ins Tor. Hochkant: dieselbe Spalte über dem Tor.
+// Halte agentur, unternehmen, team: die Tafel ist entfallen, die drei Spalten stehen an ihrer Stelle frei im Raum (Tafel senkrecht zur Blickachse durch die Linie des Punktes): der Name sehr fett
+// über der roten Linie, der Satz (300) darunter, darunter der Arbeitsplatz der Spalte.
+import { MASS } from "./zusammenarbeit-mass.js";
 import { SAETZE, TEXTE } from "./inhalt/zusammenarbeit.js";
 
-export const KOPF = "Zusammenarbeit";                                 // Szenenname (Abschnitt „Szene 8 · Zusammenarbeit“, wie „Neue Website“ im Muster)
-export const SATZ1 = SAETZE.karte, SATZ2 = SAETZE.balken;             // wörtlich aus TEXTE-ABNAHME (inhalt/zusammenarbeit.js)
-export const GRUPPEN = TEXTE.tafel.map((sp, i) => ({ id: ["agentur", "unternehmen", "team"][i], titel: sp.kopf, satz: SAETZE.tafel[i] }));
-
-// ---------- Stellgrößen ----------
-// Formate: d = Breitbild, n = hochkant. el: Kamerahöhe in Grad (Halt band / Halte der Gruppen). kamera: Bildanteil der Höhe, größte Breite, Versatz (Rezept, rahmen.mjs), nur für die Gruppen.
-// plakat (Halt band): tiefe Abstand der Haltekamera zur Ankerzeile (Grundlinie von „geprüft“ Breitbild, „habe.“ hochkant) entlang der Blickachse = Maßstab der ganzen Gruppe; versatz zusätzlicher Versatz der
-//   Plakatmitte gegen die Bildmitte (halbe Bildhöhen, + = nach oben); tiefen Tiefe der Ebenen als Anteil an tiefe (null = steht mit der Grundlinie auf dem Boden); gruppeNach freier Abstand zwischen Plakat und
-//   erster Gruppe; einRand Abstand des Eingangs links neben dem Bildrand.
-// g (Gruppen): titelE / satzE Schrifthöhen von Name und Satz, satzBreite Breite der Textspalte, satzZeilen Höchstzahl der Zeilen je Satz (agentur, unternehmen, team), punkt Abstand Punkt zum Satz,
-//   luft Zuschlag zur Tiefenstaffel zwischen Satz und Name, gruppe freier Abstand zwischen zwei Gruppen (so groß, dass am Halt einer Gruppe die Nachbarn außerhalb des Bildes bleiben: Breitbild Teilung 8,2 bei Bildbreite rund 7 am Satz, 9 am Namen).
-export const P = {
-  d: {
-    el: { plakat: 28, gruppe: 24 }, kamera: { anteil: .8, maxBreite: .68, versatz: [0, .16] },
-    plakat: { tiefe: 22, versatz: 0, tiefen: { kopf: null, satz1: .95, intro: .8, hero: null, fuss: null }, gruppeNach: 3, einRand: 1.2 },
-    g: { titelE: .64, satzE: .19, satzBreite: 4.8, satzZeilen: [3, 5, 3], punkt: 1.1, gruppe: 3.4, luft: .35 }
-  },
-  n: {
-    el: { plakat: 30, gruppe: 28 }, kamera: { anteil: .8, maxBreite: .9, versatz: [0, .1] },
-    plakat: { tiefe: 18, versatz: 0, tiefen: { kopf: .95, satz1: .88, intro: .78, hero: .7, fuss: .64, habe: 1 }, gruppeNach: 3, einRand: 1.2 },
-    g: { titelE: .5, satzE: .2, satzBreite: 3.8, satzZeilen: [5, 7, 4], punkt: 1, gruppe: 1.8, luft: .3 }
-  }
-};
-export const FOV = { d: 32, n: 44 };                                 // senkrechtes Blickfeld in Grad (kern.js fovOf, rahmen.mjs FOV)
-// Bezugsfenster des Plakats (Halt band), in CSS-px: Breitbild das Fenster aus dem Foto von Erik (11.11.2026, Seitenverhältnis 1,845), hochkant ein Handy (wie das Muster).
-export const FENSTER = { d: { w: 2450, h: 1328 }, n: { w: 390, h: 844 } };
-// Freie Höhe im Bezugsfenster (px von oben: Kopfleiste; von unten: ruhiger Rand .rand, 150 bis 210 px). fMax .66: das Plakat füllt rund zwei Drittel der Bildbreite (Erik, 11.11.2026, zum Muster), fMin: nie schmaler.
-export const FREI = { d: { oben: 68, unten: 190, fMin: .94, fMax: .66 }, n: { oben: 76, unten: 190, fMin: 1 } };
-export const SPALT = .35;          // Zuschlag zur Tiefenstaffel (Einheiten), Luft zwischen dem Fuß der hinteren und der Oberkante der vorderen Schrift im Bild
-export const PERSP = 4;            // Grad, die für die Staffel von der Kamerahöhe abgezogen werden: nahe Schrift wird unter flacherem Winkel gesehen als die Bildmitte
-export const BASIS = .2;           // Grundlinie über dem Boden in Schrifthöhen (wie K.word: Unterlängen bleiben über dem Bogen)
-// Namen der Gruppen in der Sprache des Plakats: eine Zeile Inter 900, ohne Abdruck im Bogen; Satz leicht (300) in der Tinte des Plakats.
-export const TITEL = { lh: 1.08, fett: 900, satz: 300 };
-export const ZUGANG = 9;           // Eingang der Insel liegt mindestens so weit vor dem Weg des Punktes (Einheiten, z); masse().zugang rechnet dazu die vordersten Flächen des Plakats und den unteren Bildrand ein
-export const AUSGANG_RAND = 2.5;   // der Weg biegt so weit rechts hinter der letzten Gruppe nach hinten zum Ausgang ab (und so weit reicht das Papier rechts über die letzte Gruppe hinaus)
-const SLH = 1.55;                  // Zeilenabstand von typo("text") (raumtext.js)
-const PAD = 1.2;                   // Rand der Parzelle um den Inhalt (kern.js)
-export const druckH = (e, z, lh = 1.3) => e * (.2 + lh * (z - 1) + 1.18);   // Höhe eines Drucks mit z Zeilen (kern.js printTex)
-
-// ---------- Bauplan (Bauzustand b) ----------
-// Haltewerte wie das Muster: eingang 0, band .3, agentur .5, unternehmen .7, team .9, ausgang .9. Halt band: die Fahrt dorthin baut bis FAHRT_BAU.plakat (Kopf, „selbst“, „geprüft“ stehen auf), das Ereignis
-// von da bis .3 blendet Satz 1 und den Rest von Satz 2 ein. Halt einer Gruppe: die Fahrt dorthin stellt den Namen auf (FAHRT_BAU.gruppe), das Ereignis blendet den Satz ein.
-export const BAU = { eingang: 0, band: .3, agentur: .5, unternehmen: .7, team: .9, ausgang: .9 };
-export const ORD = ["eingang", "band", "agentur", "unternehmen", "team", "ausgang"];
+const RAD = Math.PI / 180, PAD = 1.2;                                 // PAD: Rand der Parzelle um den Inhalt (kern.js placeScene)
+export const FOV = { d: 32, n: 44 };                                  // kern.js fovOf
+export const FENSTER = { d: { w: 1440, h: 900 }, n: { w: 390, h: 844 } };   // Bezugsfenster je Format (Bildpunkte der Lage)
 export const NAMEN = ["agentur", "unternehmen", "team"];
-export const FAHRT_BAU = { plakat: .22, gruppe: .12 };
-export const EREIGNIS_SEK = { plakat: 2.4, gruppe: 1.0 };            // Sekunden des Ereignisses (zwei Sätze in drei Schritten, bzw. ein Satz)
-export const FAHRT_SEK = [3.2, 3, 2.6, 2.6, 2];                    // Fahrten eingang → band → agentur → unternehmen → team → ausgang
-export const SAETZE_PLAKAT = [SATZ1, SATZ2];
-// Fenster in b: frühe Teile (Kopf und die beiden großen Wörter: t0, d Aufstehen in der Fahrt), Sätze (on, fade: Einblenden nacheinander im Ereignis)
-export function fensterPlakat() {
-  const b0 = FAHRT_BAU.plakat, s = (BAU.band - b0) / SAETZE_PLAKAT.length;
-  return { frueh: { t0: .03, d: .1 }, saetze: SAETZE_PLAKAT.map((_, k) => ({ on: b0 + s * k + .003, fade: s * .8 })) };
-}
-// Fenster in b für die Gruppe i (0 … 2): Name (Lettern) in der Fahrt zum eigenen Halt, Satz im Ereignis dort
-export function fensterGruppe(i) {
-  const p = BAU[ORD[1 + i]], b1 = p + FAHRT_BAU.gruppe, e = BAU[NAMEN[i]] - b1;
-  return { p, titel: { t0: p + .03, d: .06 }, satz: { on: b1 + e * .1, fade: e * .6 } };
-}
-
-// ---------- Plakat „Selbst geprüft“ ----------
-// Maße in Prozent der Plakatbreite (Breite 100): x linke Kante der Schrift, y Grundlinie(n), s Schriftgröße, wt Gewicht, lh Zeilenabstand in Schrifthöhen, zeilen von Hand gesetzt, em Breite der breitesten Zeile
-// in em (Inter, in der geladenen Schrift gemessen am 12.11.2026, window.__zusammenarbeitRaum.gemessen, mit rund 1 % Zuschlag; die Szene misst erneut und meldet Abweichungen über 3 %). h Plakathöhe, inhalt Höhe des Inhalts (y0 Oberkante der obersten
-// Schrift, y1 Unterkante der untersten), anker Plakatzeile, deren Tiefe tiefe ist, linie die rote Linie (Weg des Punktes, y Mitte der Linie, x1 Mitte des Punktes am Halt).
-// ebenen: Flächen mit gemeinsamer Tiefe; boden = Plakatzeile, auf der die Ebene steht, wenn ihr Name in P.tiefen null ist. Teil: ebene, satz (−1 Kopf, 0 Satz 1, 1 Satz 2), stufe (Reihenfolge der Teile eines
-// Satzes im Ereignis), frueh (steht schon in der Fahrt auf, zählt im Wortlaut trotzdem zu seinem Satz), stehend (Lettern auf Scharnier, K.word, ohne Abdruck) oder freie Fläche (K.print), hi (Texturauflösung).
-export const PLAKAT = {
-  d: {
-    h: 100 * 9 / 16, inhalt: { y0: 5.1, y1: 54.1 }, anker: 51.5, linie: { y: 21.5, x0: 6, x1: 94 },
-    ebenen: { kopf: { boden: 8.4 }, satz1: {}, intro: {}, hero: { boden: 41.0 }, fuss: { boden: 51.5 } },
-    teile: [
-      { id: "kopf", ebene: "kopf", satz: -1, stehend: true, zeilen: ["Zusammenarbeit"], em: 6.95, x: 62.7, y: [8.4], s: 4.5, wt: 100, hi: 2 },   // Grundlinie auf der ersten Zeile von Satz 1; steht weit hinten auf dem Boden (die Papierkante dahinter bleibt über dem Bild)
-      { id: "satz1", ebene: "satz1", satz: 0, stehend: false, zeilen: ["Ich arbeite ganz remote", "und nehme KI-Werkzeuge", "dazu, wo sie mir", "Arbeit abnehmen."], em: 10.8, x: 6, y: [8.4, 11.5, 14.6, 17.7], s: 2.15, wt: 200, lh: 3.1 / 2.15, hi: 2 },
-      { id: "intro", ebene: "intro", satz: 1, stufe: 0, stehend: false, zeilen: ["Was die KI vorschlägt, entscheide ich,", "und raus geht nur, was ich"], em: 17.4, x: 6, y: [27.4, 30.3], s: 1.75, wt: 700, lh: 2.9 / 1.75, hi: 2 },
-      { id: "selbst", ebene: "hero", satz: 1, stufe: 1, frueh: true, stehend: true, zeilen: ["selbst"], em: 3.05, x: 6, y: [41.0], s: 12.5, wt: 900, hi: 4 },
-      { id: "geprueft", ebene: "fuss", satz: 1, stufe: 2, frueh: true, stehend: true, zeilen: ["geprüft"], em: 3.68, x: 6, y: [51.5], s: 12.5, wt: 900, hi: 4 },
-      { id: "habe", ebene: "fuss", satz: 1, stufe: 3, stehend: true, zeilen: ["habe."], em: 2.32, x: 54.2, y: [51.5], s: 2.3, wt: 200, hi: 2 }
-    ]
-  },
-  n: {
-    h: 100 * 16 / 9, inhalt: { y0: 11.5, y1: 140.8 }, anker: 140, linie: { y: 56, x0: 8, x1: 44 },
-    ebenen: { kopf: {}, satz1: {}, intro: {}, hero: {}, fuss: {}, habe: {} },
-    teile: [
-      { id: "kopf", ebene: "kopf", satz: -1, stehend: false, zeilen: ["Zusammenarbeit"], em: 6.95, x: 8, y: [16], s: 6.2, wt: 100, hi: 2 },
-      { id: "satz1", ebene: "satz1", satz: 0, stehend: false, zeilen: ["Ich arbeite ganz remote", "und nehme KI-Werkzeuge", "dazu, wo sie mir", "Arbeit abnehmen."], em: 10.8, x: 8, y: [30, 35.5, 41, 46.5], s: 3.8, wt: 200, lh: 5.5 / 3.8, hi: 2 },
-      { id: "intro", ebene: "intro", satz: 1, stufe: 0, stehend: false, zeilen: ["Was die KI vorschlägt,", "entscheide ich, und raus", "geht nur, was ich"], em: 11.5, x: 8, y: [66, 71, 76], s: 3.0, wt: 700, lh: 5 / 3, hi: 2 },
-      { id: "selbst", ebene: "hero", satz: 1, stufe: 1, frueh: true, stehend: false, zeilen: ["selbst"], em: 3.05, x: 8, y: [96], s: 21, wt: 900, hi: 4 },
-      { id: "geprueft", ebene: "fuss", satz: 1, stufe: 2, frueh: true, stehend: false, zeilen: ["geprüft"], em: 3.68, x: 8, y: [119], s: 21, wt: 900, hi: 4 },
-      { id: "habe", ebene: "habe", satz: 1, stufe: 3, stehend: false, zeilen: ["habe."], em: 2.32, x: 8, y: [140], s: 3.8, wt: 200, hi: 2 }
-    ]
-  }
+export const ORD = ["eingang", "band", ...NAMEN, "ausgang"];
+// Bauzustand b je Halt (Ruhe). Alt: eingang .5 (der Punkt kam an eine fertige Insel). Neu: eingang 0, die Anfahrt zum Halt band baut bis B_FAHRT (Rezept: aufbau), das Ereignis des Halts band läuft
+// wie bisher von .5 bis .6, die Ereignisse der Spalten von .6 bis .65, .7, .75.
+export const BAU = { eingang: 0, band: .6, agentur: .65, unternehmen: .7, team: .75, ausgang: .75 };
+export const B_FAHRT = .5;
+export const EREIGNIS_SEK = { band: 3, agentur: 1, unternehmen: 1, team: 1 };            // wie das alte Rezept
+export const FAHRT_SEK = { d: [4.2, 2, 1.8, 1.8, 2], n: [3.2, 2, 1.8, 1.8, 2] };          // Anfahrt länger als bisher (rund 40 Einheiten Weg vom Eingang der großen Insel), sonst wie bisher
+export const T_HALT = { eingang: 0, band: 140, agentur: 240, unternehmen: 330, team: 420, ausgang: 500 };   // Szenenweg (vh); Abstände der Spalten wie bisher (100, 90, 90), Szenenlänge 560
+export const LEN = { d: 560, n: 560 };
+// Zeitfenster der Schrift in b. Anfahrt: „selbst“ und „geprüft“ stehen auf, die drei Namen blenden ein. Ereignis band (e = Anteil des Ereignisses, b = .5 + .1 · e): der Satz der Karte kommt mit
+// der Karte, der Anfang des zweiten Satzes während ihrer Fahrt, „habe.“ mit dem roten Haken (der Satz ist fertig, wenn der Haken sitzt).
+export const ZEIT = {
+  held: { t0: [.34, .38], d: .09 },
+  name: { on: [.3, .33, .36], fade: .05 },
+  band: { satz1: [.04, .14], intro: [.3, .16], habe: [.84, .12] }     // [Anfang, Dauer] als Anteil des Ereignisses
 };
-const FUSS = .02;                  // Grundlinie stehender Lettern über dem Boden (Einheiten)
-const RAD = Math.PI / 180;
+export const bVonE = e => B_FAHRT + (BAU.band - B_FAHRT) * e;
 
-// ---------- Maße ----------
-// Plakat im Raum (Halt band), Rechnung wie das Muster: Kamera bei (0, h, cz) blickt unter el nach unten (fwd = (0, −sin el, −cos el), up = (0, cos el, −sin el)). Eine Plakatzeile py steht im Bild bei vv(py)
-// (−1 unten … 1 oben); ein Punkt (px, py) auf einer Fläche in der Tiefe d liegt bei x = (px − 50)/50 · d · th, y = h − d · nenn(py), z = cz − d · (cos el + vv · tv · sin el).
-// Einpassen ins Bezugsfenster (FENSTER, FREI): breite = Anteil der Bildbreite, den die Plakatbreite füllt, A = Seitenverhältnis des gerechneten Plakats, versatz = Verschiebung der Plakatmitte gegen die Bildmitte.
-export function plakatFit(f) {
-  const Fe = FENSTER[f], Fr = FREI[f], PL = PLAKAT[f], Aw = Fe.w / Fe.h;
-  const C = PL.inhalt.y1 - PL.inhalt.y0, frei = Fe.h - Fr.oben - Fr.unten;
-  const breite = Math.min(Fr.fMax || 1, Math.max(Fr.fMin, Math.min(1, frei / (C / 100 * Fe.w)))), A = Aw * breite;
-  const cpx = C / 100 * breite * Fe.w, obenPx = Fr.oben + Math.max(0, (frei - cpx) / 2);
-  const vMitte = 1 - 2 * (obenPx + cpx / 2) / Fe.h;
-  return { breite, A, versatz: vMitte + ((PL.inhalt.y0 + PL.inhalt.y1) / 2 - PL.h / 2) * A / 50, obenPx, untenPx: Fe.h - obenPx - cpx };
+// ---------- Schrift ----------
+// Inter (variabel) als „Inter Plakat“. em: Breite der Zeile in Schrifthöhen (Inter 900 bzw. 200, gemessen in der ersten Runde; die Szene prüft sie gegen die geladene Schrift).
+export const HELD = { wt: 900, lh: .84, cap: .727, unter: .2, em: { selbst: 3.05, "geprüft": 3.68 }, hi: 3 };
+export const HABE = { wt: 200, anteil: .184, minPx: 16, em: 2.32, spalt: .12 };           // Größe als Anteil der Heldenzeile (erste Runde 2,3 zu 12,5), mindestens minPx; spalt: Abstand hinter „geprüft“ in dessen Schrifthöhen
+export const KLEIN = { wt: 700, lh: 1.5 };
+export const SATZ = { wt: 300, lh: 1.55 };
+export const NAME = { wt: 900, em: { Agentur: 4.05, Unternehmen: 6.75, Team: 2.65 } };
+// Der zweite Satz in gesetzten Teilen: zusammen müssen sie wörtlich SAETZE.balken ergeben (die Szene prüft es)
+export const SATZ2 = { intro: ["Was die KI vorschlägt, entscheide ich,", "und raus geht nur, was ich"], held: ["selbst", "geprüft"], habe: "habe." };
+export const SATZ1 = SAETZE.karte;
+export const SPALTEN = TEXTE.tafel.map((sp, i) => ({ id: NAMEN[i], name: sp.kopf, satz: SAETZE.tafel[i] }));
+
+// ---------- Modelle: was sich gegenüber zusammenarbeit-mass.js ändert ----------
+export const BALKEN = .16;                                            // Höhe des Torbalkens (alt: A.LI, so hoch wie der Satz darauf; jetzt ein schmaler Sturz)
+
+// ---------- Kamera je Halt: Blickpunkt ziel, Abstand L, Höhe el (Grad), frontal (az 0) ----------
+// band, Breitbild: Abstand und Höhe der alten Szene (L 9,209, el 14), der Blickpunkt 1,93 nach links und 0,35 nach oben gerückt: das Tor steht rechts, links davon die Schriftspalte, das Band tiefer
+//   im Bild (alt: ziel 0 / 1,061 / −1,107, das Tor mittig auf halber Bildbreite).
+// tafel, Breitbild: Stellung der alten Szene am Halt unternehmen (ziel 11,33 / 3,131 / −2,43, L 13,567, el 16); statt des Schwenks um −4°/0°/4° rückt die Kamera um dx zur Spalte des Halts
+//   (die freie Schrift steht senkrecht zur Blickachse, das verlangt az 0). Alle drei Spalten bleiben an jedem der drei Halte ganz im Bild, wie bisher die ganze Tafel.
+// Hochkant: Stellungen der alten Szene; band 0,75 höher geblickt (das Tor steht tiefer, darüber die Spalte); tafel je Halt mittig vor der Spalte.
+export const KAM = {
+  d: { band: { ziel: [-1.93, 1.403, -1.192], L: 9.209, el: 14 }, tafel: { ziel: [11.33, 3.131, -2.43], L: 13.567, el: 16, dx: [-.45, 0, .45] } },
+  n: { band: { ziel: [0, 1.94, -1.106], L: 12.168, el: 12 }, tafel: { ziel: [0, 3.403, -2.51], L: 10.104, el: 15, dx: null } }
+};
+function kamera(f, k) {
+  const e = k.el * RAD, Fe = FENSTER[f];
+  return { ziel: k.ziel.slice(), L: k.L, el: k.el, pos: [k.ziel[0], k.ziel[1] + k.L * Math.sin(e), k.ziel[2] + k.L * Math.cos(e)], hx: k.L * Math.tan(FOV[f] / 2 * RAD) * Fe.w / Fe.h };
 }
-function plakatBauen(f) {
-  const Q = P[f], pl = Q.plakat, PL = PLAKAT[f], fit = plakatFit(f), A = fit.A;
-  const tv = Math.tan(FOV[f] / 2 * RAD), th = tv * A;
-  const el = Q.el.plakat * RAD, se = Math.sin(el), ce = Math.cos(el), te = Math.tan(el);
-  const vv = py => pl.versatz + fit.versatz - (py - PL.h / 2) * A / 50;
-  const nenn = py => se - vv(py) * tv * ce;
-  const h = pl.tiefe * nenn(PL.anker);                                                        // Kamerahöhe: die Ankerzeile liegt in der Tiefe tiefe auf dem Boden
-  const cz = h * (ce + vv(PL.linie.y) * tv * se) / nenn(PL.linie.y);                           // Fußpunkt der Kamera so, dass die rote Linie bei z 0 auf dem Boden liegt
-  const xW = (px, d) => (px - 50) / 50 * d * th, yW = (py, d) => h - d * nenn(py), zW = (py, d) => cz - d * (ce + vv(py) * tv * se);
-  const ebene = {};
-  for (const [name, def] of Object.entries(PL.ebenen)) { const k = pl.tiefen[name]; ebene[name] = k == null ? (h - FUSS) / nenn(def.boden) : k * pl.tiefe; }
-  const teile = PL.teile.map(def => {
-    const d = ebene[def.ebene], n = def.zeilen.length, yl = def.y[n - 1], e = def.s * d * th / 50;
-    const t = { ...def, d, e, n, B: [xW(def.x, d), yW(yl, d), zW(yl, d)] };                   // B: linker Punkt der Grundlinie der letzten Zeile
-    if (def.stehend) { t.zb = t.B[2] + t.B[1] * te; t.base = t.B[1] / ce; }                   // Scharnier am Boden (z) und Abstand der Grundlinie davon, gemessen auf der geneigten Fläche
-    return t;
+// Tafel: gedachte Ebene senkrecht zur Blickachse durch den Punkt anker. punkt(px, py): Ort im Raum zu einem Bildpunkt des Bezugsfensters; bild(P): Bildpunkt und Tiefe eines Orts;
+// ppu: Bildpunkte je Einheit auf der Tafel; X, Y: Achsen der Tafel (rechts, oben)
+function tafel(f, kam, anker) {
+  const e = kam.el * RAD, se = Math.sin(e), ce = Math.cos(e), Fe = FENSTER[f], tv = Math.tan(FOV[f] / 2 * RAD), th = tv * Fe.w / Fe.h, c = kam.pos;
+  const tiefeVon = Pt => -(Pt[1] - c[1]) * se - (Pt[2] - c[2]) * ce;
+  const bild = Pt => { const d = tiefeVon(Pt), u = (Pt[1] - c[1]) * ce - (Pt[2] - c[2]) * se; return [Fe.w / 2 * (1 + (Pt[0] - c[0]) / (d * th)), Fe.h / 2 * (1 - u / (d * tv)), d]; };
+  const tiefe = tiefeVon(anker);
+  const punkt = (px, py) => { const a = (px / Fe.w * 2 - 1) * th * tiefe, b = (1 - py / Fe.h * 2) * tv * tiefe; return [c[0] + a, c[1] - tiefe * se + b * ce, c[2] - tiefe * ce - b * se]; };
+  return { tiefe, ppu: Fe.h / (2 * tiefe * tv), punkt, bild, X: [1, 0, 0], Y: [0, ce, -se], el: kam.el };
+}
+
+// ---------- Halt band: Schriftspalte in Bildpunkten des Bezugsfensters ----------
+// x linke Kante der Spalte; held, klein, satz: Schriftgrößen in Bildpunkten; breite: Breite der Spalte für den Satz der Karte; hinter: Abstand der Tafel hinter der Torebene (die Lettern stehen
+// hinter dem Band, die Karte fährt davor); grund: „balken“ = Grundlinie von „geprüft“ auf der Höhe der Balkenunterkante, „ueber“ = die Unterlängen enden luft Bildpunkte über dem Tor;
+// a1: Abstand zwischen Heldenzeile und Anfang des Satzes, a2: Abstand zwischen den beiden Sätzen.
+export const BAND = {
+  d: { x: 96, held: 100, klein: 16, satz: 18, breite: 540, hinter: .6, grund: "balken", luft: 0, a1: 28, a2: 42 },
+  n: { x: 24, held: 62, klein: 15, satz: 15.5, breite: 342, hinter: .6, grund: "ueber", luft: 12, a1: 20, a2: 26 }
+};
+function band(f, A) {
+  const P = BAND[f], kam = kamera(f, KAM[f].band), T = tafel(f, kam, [A.XG, A.HP, A.ZG - P.hinter]), te = Math.tan(kam.el * RAD), ce = Math.cos(kam.el * RAD);
+  const yBalken = T.bild([A.XG, A.HP, A.ZG])[1], yTor = T.bild([A.XG, A.HP + BALKEN, A.ZG])[1];
+  const yG = P.grund === "balken" ? yBalken : yTor - HELD.unter * P.held - P.luft, yS = yG - HELD.lh * P.held;        // Grundlinien „geprüft“ und „selbst“
+  const yI2 = yS - HELD.cap * P.held - P.a1, yI1 = yI2 - KLEIN.lh * P.klein, yS1 = yI1 - .76 * P.klein - P.a2;        // Grundlinien: Anfang (zweite, erste Zeile), letzte Zeile des Satzes der Karte
+  const e = P.held / T.ppu, habePx = Math.max(HABE.minPx, HABE.anteil * P.held);
+  // stehende Lettern (K.word): Scharnier am Boden in der Tafel (zb), Grundlinie base über dem Scharnier entlang der geneigten Fläche
+  const steh = (id, y, k) => { const B = T.punkt(P.x, y); return { id, zeilen: [SATZ2.held[k]], e, B, zb: B[2] + B[1] * te, base: B[1] / ce, W: HELD.em[SATZ2.held[k]] * e, px: P.held }; };
+  const teile = {
+    selbst: steh("selbst", yS, 0), geprueft: steh("geprueft", yG, 1),
+    habe: { id: "habe", zeilen: [SATZ2.habe], e: habePx / T.ppu, px: habePx, B: T.punkt(P.x + (HELD.em["geprüft"] + HABE.spalt) * P.held, yG) },
+    intro: { id: "intro", zeilen: SATZ2.intro, e: P.klein / T.ppu, px: P.klein, B: T.punkt(P.x, yI2) },
+    satz1: { id: "satz1", text: SATZ1, e: P.satz / T.ppu, px: P.satz, maxEm: P.breite / P.satz, B: T.punkt(P.x, yS1), zeilen: Math.ceil(SATZ1.length * .5 / (P.breite / P.satz) * 1.06) }
+  };
+  const oben = yS1 - ((teile.satz1.zeilen - 1) * SATZ.lh + .76) * P.satz, rechts = P.x + Math.max(P.breite, (HELD.em["geprüft"] + HABE.spalt) * P.held + HABE.em * habePx);
+  const po = T.punkt(P.x, oben), pr = T.punkt(rechts, yG), flach = teile.selbst.zb - teile.selbst.base - HELD.cap * e - .1;       // flach: so weit hinten liegen die Lettern vor dem Aufstehen
+  return { kam, tafel: T, el: kam.el, ang: Math.PI / 2 - kam.el * RAD, teile, bild: { x0: P.x, y0: oben, x1: rechts, y1: yG + HELD.unter * P.held, yBalken, yTor },
+    ext: { x0: po[0], x1: pr[0], y1: po[1], z0: Math.min(po[2], flach), z1: teile.geprueft.zb } };
+}
+
+// ---------- Halte agentur, unternehmen, team: drei Spalten an der Stelle der Tafel ----------
+// Tafel senkrecht zur Blickachse durch die Linie des Punktes (y T.linieY, z T.ZBd: dort stand die Vorderseite der alten Tafel). Name: Grundlinie nameUeber über der Linie, Schrifthöhe nameE
+// (höchstens so groß, dass „Unternehmen“ in die Spaltenbreite T.CW passt); Satz: erste Grundlinie satzUnter unter der Linie, Schrifthöhe T.E und Spaltenbreite T.CW wie die alte Karte.
+export const SPALTE = { d: { nameE: .42, nameUeber: .2, satzUnter: .37 }, n: { nameE: .42, nameUeber: .2, satzUnter: .37 } };
+function spalten(f, T) {
+  const P = SPALTE[f], k = KAM[f].tafel, e = k.el * RAD, Y = [0, Math.cos(e), -Math.sin(e)], nameE = Math.min(P.nameE, T.CW / NAME.em.Unternehmen * .98);
+  const auf = (x, d) => [x, T.linieY + Y[1] * d, T.ZBd + Y[2] * d];
+  return SPALTEN.map((sp, i) => {
+    const kam = kamera(f, { ziel: [f === "d" ? k.ziel[0] + k.dx[i] : T.colX[i], k.ziel[1], k.ziel[2]], L: k.L, el: k.el }), x = T.cardL[i];
+    const zeilen = Math.ceil(sp.satz.length * .5 / (T.CW / T.E) * 1.1);
+    return { ...sp, i, kam, tafel: tafel(f, kam, [x, T.linieY, T.ZBd]), el: k.el, x, nameE, nameB: auf(x, P.nameUeber), nameW: NAME.em[sp.name] * nameE,
+      satzE: T.E, maxEm: T.CW / T.E, satzB1: auf(x, -P.satzUnter), zeilen, unten: auf(x, -P.satzUnter - (zeilen - 1) * SATZ.lh * T.E - .25 * T.E), oben: auf(x, P.nameUeber + .76 * nameE) };
   });
-  // Ausdehnung: Ecken der Textflächen in der Welt (Breite aus em)
-  const X = [1, 0, 0], Y = [0, ce, -se];
-  const ext = { x0: 1e9, x1: -1e9, y1: 0, z0: 1e9, z1: -1e9 };
-  const nimm = (x, y, z) => { ext.x0 = Math.min(ext.x0, x); ext.x1 = Math.max(ext.x1, x); ext.y1 = Math.max(ext.y1, y); ext.z0 = Math.min(ext.z0, z); ext.z1 = Math.max(ext.z1, z); };
-  for (const t of teile) {
-    const pitch = (t.lh || 1) * t.e, w = t.em * t.e;
-    t.W = w;
-    for (const [a, b] of [[0, -.25 * t.e], [w, -.25 * t.e], [w, (t.n - 1) * pitch + .8 * t.e], [0, (t.n - 1) * pitch + .8 * t.e]]) nimm(...[0, 1, 2].map(i => t.B[i] + X[i] * a + Y[i] * b));
-  }
-  // Weg des Punktes: Linie in z 0 (Tiefe dW), der Punkt steht am Halt am rechten Ende, der Eingang liegt links neben dem Bildrand (die Linie läuft von links ins Bild)
-  const dW = h / nenn(PL.linie.y), xR = xW(PL.linie.x1, dW), xL = xW(PL.linie.x0, dW);
-  const einX = Math.min(-dW * tv * FENSTER[f].w / FENSTER[f].h - pl.einRand, ext.x0 - PAD - .4);   // links neben dem Bildrand des Bezugsfensters und links vom ganzen Inhalt
-  const bildUnten = cz - h * (ce - tv * se) / (se + tv * ce);                                   // Boden am unteren Bildrand (z): davor muss die Insel noch Boden haben
-  nimm(xR, 0, 0);
-  const L = pl.tiefe;
-  return {
-    art: "plakat", fit, gx: 0, dot: xR, xL, einX, teile, h, cz, el: Q.el.plakat, ang: Math.PI / 2 - el, th, tv, bildUnten, ebene,
-    kam: { pos: [0, h, cz], ziel: [0, h - L * se, cz - L * ce], L, hx: L * th },                   // Haltekamera: Ort, Blickpunkt, halbe Bildbreite am Blickpunkt (Rezept)
-    x0: ext.x0, x1: ext.x1, top: ext.y1, zBack: ext.z0, zMin: ext.z0, zMax: Math.max(ext.z1, 0)
-  };
 }
-
-// Kamerastellung vor einer Motivbox wie werkzeug/rahmen.mjs rahmen() (gleiche Rechnung, hier nachgebaut, weil stationen.js diese Datei im Browser lädt und kein Werkzeug einbinden soll): Abstand per Halbierung,
-// bis Höhen- oder Breitenanteil der Umgrenzung passt, Umgrenzung in die Bildmitte geschoben, dann der Versatz. Liefert Ort, Blickpunkt und die Achsen (fwd, right, up).
-const ASPEKT = { d: 1440 / 900, n: 390 / 844 };                      // Bezugsform (rahmen.mjs ASPEKT)
-function rahmenKamera(box, { anteil, az, el, fov, aspekt, maxBreite, versatz }) {
-  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-  const c = []; for (const x of [box[0][0], box[1][0]]) for (const y of [box[0][1], box[1][1]]) for (const z of [box[0][2], box[1][2]]) c.push([x, y, z]);
-  const ca = Math.cos(el * RAD), d = [Math.sin(az * RAD) * ca, Math.sin(el * RAD), Math.cos(az * RAD) * ca], tv = Math.tan(fov / 2 * RAD), th = tv * aspekt;
-  let ziel = [0, 1, 2].map(i => (box[0][i] + box[1][i]) / 2), dist = 1;
-  const kam = () => {
-    const pos = ziel.map((v, i) => v + d[i] * dist); let f = sub(ziel, pos); const l = Math.hypot(...f); f = f.map(x => x / l);
-    let r = cross(f, [0, 1, 0]); const rl = Math.hypot(...r); r = rl < 1e-4 ? [Math.cos(az * RAD), 0, -Math.sin(az * RAD)] : r.map(x => x / rl);
-    return { pos, fwd: f, right: r, up: cross(r, f) };
-  };
-  const umgrenzung = k => {
-    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
-    for (const q of c) { const rel = sub(q, k.pos), z = dot(rel, k.fwd); if (z <= 1e-3) return null; const x = dot(rel, k.right) / (z * th), y = dot(rel, k.up) / (z * tv); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-    return { h: (y1 - y0) / 2, b: (x1 - x0) / 2, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2 };
-  };
-  const radius = Math.max(...c.map(q => Math.hypot(...sub(q, ziel))));
-  for (let runde = 0; runde < 6; runde++) {
-    let lo = radius * .3, hi = radius * 4000;
-    const f = D => { dist = D; const e = umgrenzung(kam()); return e ? Math.max(e.h / anteil, e.b / maxBreite) : 1e9; };
-    for (let i = 0; i < 80; i++) { const mid = Math.sqrt(lo * hi); if (f(mid) > 1) lo = mid; else hi = mid; }
-    dist = hi; const u = umgrenzung(kam()); if (!u) break;
-    const k = kam(), dx = u.cx * dist * th, dy = u.cy * dist * tv;
-    if (Math.abs(u.cx) < 1e-4 && Math.abs(u.cy) < 1e-4) break;
-    ziel = ziel.map((v, i) => v + k.right[i] * dx + k.up[i] * dy);
-  }
-  if (versatz[0] || versatz[1]) { const k = kam(); ziel = ziel.map((v, i) => v - k.right[i] * versatz[0] * dist * th - k.up[i] * versatz[1] * dist * tv); }
-  const k = kam(); return { pos: k.pos, ziel, fwd: k.fwd, right: k.right, up: k.up, dist };
-}
-
-const cot = g => 1 / Math.tan((g - PERSP) * Math.PI / 180);
-export const luecke = (h, g) => h * cot(g) + SPALT;                // Tiefenabstand hinter einer Schrift der Höhe h, in dem die dahinter liegende Schrift frei im Bild steht
-// Breite der Namen in em (Inter 900, gemessen 12.11.2026, mit Zuschlag); die Szene misst erneut und meldet, wenn sie größer ist
-const EM = { Agentur: 4.05, Unternehmen: 6.75, Team: 2.65 };
-const emZeile = s => s.split(" ").reduce((a, t) => a + (EM[t] || t.length * .6), 0);
 
 export function masse(f) {
-  const N = f === "n", Q = P[f], el = Q.el, gp = Q.g, elG = el.gruppe * RAD;
-  // ----- Halt band: das Plakat im Raum -----
-  const plakat = plakatBauen(f);
-  // ----- Gruppen: Name hinten (stehend, geneigt), Satz davor (Fläche senkrecht zur Blickachse), Punkt davor -----
-  const gruppen = GRUPPEN.map((p, i) => {
-    const hTit = druckH(gp.titelE, 1, TITEL.lh), wTit = emZeile(p.titel) * gp.titelE;
-    const hSat = druckH(gp.satzE, gp.satzZeilen[i], SLH);
-    const cw = Math.max(gp.satzBreite, wTit);
-    const zSat = -gp.punkt, zTit = zSat - luecke(hSat * Math.cos(elG) + BASIS * gp.satzE, el.gruppe) - gp.luft;   // luft: Zuschlag, damit der Name auch über einem Satz mit voller Zeilenzahl frei steht
-    const xText = -cw / 2, x0 = xText, x1 = xText + cw;
-    const top = Math.max(hTit, hSat) * Math.cos(elG) + BASIS * gp.titelE, zBack = zTit - hTit * Math.sin(elG) - .1;
-    // Linke Kante des Namens so, dass sie am Halt im Bild mit der linken Kante des Satzes fluchtet: der Name steht weiter hinten, gleiche Welt-x läge im Bild näher an der Mitte. Dafür die Haltekamera
-    // dieser Gruppe wie im Rezept rechnen (rahmenKamera, Box wie boxen unten, Kamera in x über dem Punkt) und die Tiefen der linken Grundlinienpunkte von Name und Satz entlang der Blickachse vergleichen.
-    const kam = rahmenKamera([[x0, 0, zBack - .05], [x1, top + .05, .05]], { anteil: Q.kamera.anteil, az: 0, el: el.gruppe, fov: FOV[f], aspekt: ASPEKT[f], maxBreite: Q.kamera.maxBreite, versatz: Q.kamera.versatz });
-    const tiefe = (y, z) => (y - kam.pos[1]) * kam.fwd[1] + (z - kam.pos[2]) * kam.fwd[2];
-    const xTit = xText * tiefe(BASIS * gp.titelE, zTit) / tiefe(BASIS * gp.satzE, zSat);
-    return {
-      i, p, gx: 0, x0, x1, cw, xText,                                 // Box in der Breite der Satzspalte: der Name weiter hinten erscheint im Bild innerhalb derselben Kanten
-      titel: { x: xTit, z: zTit, h: hTit, w: wTit },
-      satz: { x: xText, z: zSat, h: hSat, zeilen: gp.satzZeilen[i], breite: gp.satzBreite },
-      top, zBack, zMin: zBack, zMax: zSat
-    };
-  });
-  // ----- Lage der Gruppen nebeneinander: der Punkt steht an den Halten bei gx -----
-  let rechts = plakat.x1;
-  gruppen.forEach((G, i) => { G.gx = rechts + (i ? gp.gruppe : Q.plakat.gruppeNach) - G.x0; rechts = G.gx + G.x1; });
-  const alle = [plakat, ...gruppen];
-  const inhalt = { x0: plakat.x0, x1: rechts, z0: Math.min(...alle.map(G => G.zMin)), z1: Math.max(...alle.map(G => G.zMax)) };
-  // ----- Motivboxen der Halte (Szenenkoordinaten): ganze Gruppe samt Punkt davor -----
-  const box = G => [[G.gx + G.x0, 0, G.zBack - .05], [G.gx + G.x1, G.top + .05, .05]];
-  const boxen = { band: [[plakat.x0, 0, plakat.zMin - .05], [plakat.x1, plakat.top + .05, plakat.zMax + .05]], agentur: box(gruppen[0]), unternehmen: box(gruppen[1]), team: box(gruppen[2]) };
-  return {
-    N, Q, el, plakat, gruppen, inhalt, boxen, xExit: rechts + AUSGANG_RAND, dots: [plakat.dot, ...gruppen.map(G => G.gx)],
-    zugang: Math.max(ZUGANG, inhalt.z1 + PAD + .5, plakat.bildUnten + 1.5),
-    sheet: { x0: inhalt.x0 - PAD - .6, x1: inhalt.x1 + PAD + .6, z0: inhalt.z0 - PAD - .6, z1: inhalt.z1 + PAD }, top: Math.max(...alle.map(G => G.top))
-  };
+  const G = MASS[f], A = G.band, T = G.tafel, W = G.weg, B = band(f, A), S = spalten(f, T);
+  const halte = { band: B }; S.forEach(s => { halte[s.id] = s; });
+  // Motive der Halte (für das Rezept): Prüfstrecke samt Schriftspalte; je Spalte die Schrift (hochkant) bzw. alle drei Spalten (Breitbild), wie das alte Rezept die Tafelfläche
+  const obenS = Math.max(...S.map(s => s.oben[1])), untenS = Math.min(...S.map(s => s.unten[1]));
+  const boxen = { band: [[B.ext.x0, 0, B.ext.z0], [A.XG + A.FO, Math.max(B.ext.y1, A.HP + BALKEN), A.ZC + A.FZ + .05]] };
+  S.forEach((s, i) => { boxen[s.id] = f === "n" ? [[s.x - .2, untenS, T.ZBd - .3], [s.x + T.CW + .2, obenS, T.ZBd + .6]] : [[T.cardL[0] - .2, untenS, T.ZBd - .3], [T.cardL[2] + T.CW + .2, obenS, T.ZBd + .6]]; });
+  // Bogen wie die alte Szene (ein Streifen unter Band und Tisch), links bis unter die Schriftspalte
+  const sheet = { x0: Math.min(A.BX0 - 4, B.ext.x0 - 1.5), x1: T.OX + T.BWh + 4, z0: Math.min(T.ZBd - 4.4, B.ext.z0 - 1), z1: 4 };
+  // Inhalt, wie ihn kern.js contentRect etwa misst (Teile in allen Bauzuständen und alle Drucke): Tischbeine und Zarge liegen aufgeklappt um die Tischhöhe neben und vor dem Tisch
+  const inhalt = { x0: Math.min(A.BX0, B.ext.x0), x1: T.OX + T.TW + T.HT, z0: Math.min(B.ext.z0, T.ZB - T.HT, S[0].oben[2]), z1: T.ZF + T.HT };
+  return { f, G, A, T, W, band: B, spalten: S, halte, boxen, sheet, inhalt, top: Math.max(B.ext.y1, obenS) };
 }
 
-// ---------- Insel (stationen.js): Radius, Türen und Mitte so, dass der Eingang kurz vor dem Punkt des Halts band liegt und die Inhalte beider Formate hineinpassen ----------
-// Eingang links neben dem Bildrand am Halt band (plakat.einX, dort läuft die Linie von links ins Bild; links vom Inhalt), z = zugang; Ausgang hinten in der Flucht des Wegs rechts der letzten Gruppe.
-// Die Insel ist so klein wie möglich: der kleinste Radius (Schritt .5), bei dem beide Formate hineinpassen. Szenenlänge bleibt 560 (stationen.js), darum kein len.
-function inselFuer(f, R) {
-  const M = masse(f), c = M.inhalt, x0 = c.x0 - PAD, x1 = c.x1 + PAD, z0 = c.z0 - PAD, z1 = c.z1 + PAD, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
-  const d0 = Math.max(-R + 1, Math.min(R - 1, M.plakat.einX - cx)), ctrZ = M.zugang - cz - Math.sqrt(R * R - d0 * d0), icz = cz + ctrZ;
-  const far = Math.hypot(Math.max(cx - x0, x1 - cx), Math.max(icz - z0, z1 - icz)), xx = M.xExit - cx;
-  return { ok: far <= R - .6 && Math.abs(xx) <= R - 1, door: [+d0.toFixed(2), +xx.toFixed(2)], ctr: [0, +ctrZ.toFixed(2)] };
+// ---------- Tron-Weg des Punktes: Wegpunkte (tron.js rechnet die Linie; je zwei aufeinanderfolgende unterscheiden sich in genau einer Achse) ----------
+// Unverändert aus zusammenarbeit.js (WEG): Eingang vorn links, links vor dem Bandanfang auf die Mittellinie des Bandes, auf ihr nach rechts ins Tor (Halt „band“ links neben der Karte), weiter bis
+// vor die erste Spalte, dort hinauf (bisher am linken Pfosten der Tafel, jetzt frei im Raum), unter den Namen von Spalte zu Spalte (Halt am linken Rand jeder Spalte), hinter der dritten hinunter,
+// am Boden nach rechts (Marke „ausgang“) und zum Ausgang der Insel.
+export function weg(f, out, inn, M = masse(f)) {
+  const W = M.W, T = M.T, c0 = W.c0, P = [], w = (x, y, z, o = {}) => ({ p: [x, y, z], ...o });
+  P.push(w(inn[0], c0, inn[1], { name: "eingang" }));
+  // Einlauf: liegt die Tür links vom Bandanfang, läuft der Weg dort gerade auf die Linie des Bandes; sonst ein Versatz nach links (Radien nach der Länge des Versatzes)
+  let xc = W.xBand0;
+  if (inn[0] <= xc + .15) xc = inn[0];
+  else { const zJ = Math.min(inn[1] - 1, W.zLinie + 1.4), rj = Math.min(.4, Math.max(.06, (inn[0] - xc) / 2.1)); P.push(w(inn[0], c0, zJ, { r: rj }), w(xc, c0, zJ, { r: rj })); }
+  P.push(w(xc, c0, W.zLinie, { r: .4 }), w(W.bandHalt, c0, W.zLinie, { name: "band" }),
+    w(W.xLinks, c0, W.zLinie, { r: .3 }), w(W.xLinks, c0, W.zTafel, { r: .15 }), w(W.xLinks, T.linieY, W.zTafel, { r: .2 }),
+    w(W.marke[0], T.linieY, W.zTafel, { name: "agentur" }), w(W.marke[1], T.linieY, W.zTafel, { name: "unternehmen" }), w(W.marke[2], T.linieY, W.zTafel, { name: "team" }),
+    w(W.xRechts, T.linieY, W.zTafel, { r: .2 }), w(W.xRechts, c0, W.zTafel, { r: .15 }));
+  // Zur Tür: liegt sie weit genug rechts, läuft der Weg gerade bis unter sie und dann nach hinten; sonst erst bis xo, nach hinten bis zJ und dort zur Tür
+  let xo = out[0];
+  if (xo < W.xRechts + 3.7) xo = Math.max(out[0] + 1.05, W.xRechts + 4.0);
+  P.push(w(W.xRechts + 3.2, c0, W.zTafel, { name: "ausgang" }), w(xo, c0, W.zTafel, { r: .5 }));
+  if (xo !== out[0]) { const zJ = Math.max(Math.min(out[1] + 1.2, W.zTafel - 1.05), out[1] + .55); P.push(w(xo, c0, zJ, { r: .5 }), w(out[0], c0, zJ, { r: .5 })); }
+  P.push(w(out[0], c0, out[1], { name: "ende" }));
+  return P;
 }
-export const INSEL = (() => {
-  for (let R = 12; R < 80; R += .5) { const d = inselFuer("d", R), n = inselFuer("n", R); if (d.ok && n.ok) return { R, d, n }; }
-  return { R: 80, d: inselFuer("d", 80), n: inselFuer("n", 80) };
-})();
+
+// ---------- Insel (stationen.js über raum-schalter.js) ----------
+// Unverändert die Werte der ersten Runde (Schleife und Blatt in stationen.js sind damit gerechnet). Die Szene der zweiten Runde steht als Ganzes darin: kern.js legt die Mitte der Scheibe in die
+// Mitte des Inhalts (+ ctr), Eingang und Ausgang ergeben sich daraus; der Tron-Weg nimmt beide entgegen (weg oben). Szenenlänge wie bisher 560 (stationen.js), darum hier kein len.
+export const INSEL = { R: 32.5, d: { door: [-31.5, 24.61], ctr: [0, 7.86] }, n: { door: [-15.26, 13.67], ctr: [0, -14.17] } };
+// Wo Eingang und Ausgang nach dieser Rechnung liegen (Schätzung des Inhalts, kern.js misst genau): für Rechenskripte und die Anzeige im Rezept
+export function inselLage(f, M = masse(f)) {
+  const c = M.inhalt, I = INSEL[f], R = INSEL.R, cx = (c.x0 + c.x1) / 2 + I.ctr[0], cz = (c.z0 + c.z1) / 2 + I.ctr[1];
+  const far = Math.max(...[[c.x0 - PAD, c.z0 - PAD], [c.x0 - PAD, c.z1 + PAD], [c.x1 + PAD, c.z0 - PAD], [c.x1 + PAD, c.z1 + PAD]].map(([x, z]) => Math.hypot(x - cx, z - cz)));
+  return { cx, cz, far, R, inn: [cx + I.door[0], cz + Math.sqrt(R * R - I.door[0] ** 2)], out: [cx + I.door[1], cz - Math.sqrt(R * R - I.door[1] ** 2)] };
+}
