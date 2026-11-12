@@ -31,7 +31,7 @@ export const FOV = { d: 32, n: 44 };                                  // senkrec
 export const FENSTER = { d: { w: 1440, h: 900 }, n: { w: 390, h: 844 } };
 // Freie Höhe: oben die Kopfleiste (72 px), unten der ruhige Rand (150 bis 210 px). fMax: Plakatbreite im Bezugsfenster (rund zwei Drittel, Muster); ist der Inhalt höher als die freie Höhe, wird das
 // Plakat schmaler, nicht unter fMin (die Schrift bliebe sonst unter 15 px; die Szene meldet das über raumtext).
-export const FREI = { d: { oben: 72, unten: 190, fMin: .5, fMax: .66 }, n: { oben: 76, unten: 190, fMin: 1, fMax: 1 } };
+export const FREI = { d: { oben: 92, unten: 190, fMin: .5, fMax: .66 }, n: { oben: 90, unten: 190, fMin: 1, fMax: 1 } };   // oben: Kopfleiste 72 px plus Luft (die Überschrift „Womit ich arbeite“ stand sonst dicht darunter)
 export const INK = "#303033";
 export const ZUGANG = 7;           // Eingang der Insel liegt mindestens so weit vor der ersten Setzstufe (Einheiten, z)
 const ZUGANG_LUFT = 1.6;           // und so weit vor der Vorderkante des Inhalts (samt PAD), sonst findet die Inselsuche keinen Radius
@@ -74,7 +74,7 @@ export function fenster(f, halt) {
 // ---------- Schriftbreiten (Schätzung) ----------
 // Inter, Breite je Zeichen in em nach Gewicht (Mittel aus den mit fontTools gemessenen Zeilen des Plakats A, neuewebsite-raum-masse.js: 200 ≈ .40 … .47, 700 ≈ .48, 900 ≈ .52 … .58; Ziffern .62).
 // Nur für Ausdehnung, Insel und Zeilenschätzung; die Szene misst die echte Breite (K.measure) und meldet, wenn sie größer ist.
-const EMC = { 100: .50, 200: .47, 300: .48, 400: .50, 500: .52, 700: .54, 800: .57, 900: .59 };
+const EMC = { 100: .50, 200: .47, 300: .48, 400: .50, 500: .52, 700: .54, 800: .61, 900: .61 };   // 800/900 nach der Messung im Browser (12.11.2026) angehoben
 export const emVon = (s, wt) => { const c = EMC[wt] || .5; let w = 0; for (const ch of s) w += /[0-9]/.test(ch) ? .62 : ch === " " ? .28 : /[A-ZÄÖÜW]/.test(ch) ? c * 1.25 : c; return w; };
 // Zeilenzahl eines Fließtexts bei maxEm je Zeile (Schätzung, Umbruch an Wortgrenzen wie umbruch() in der Szene)
 export function zeilenVon(text, maxEm, wt) {
