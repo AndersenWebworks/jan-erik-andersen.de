@@ -19,53 +19,65 @@ export const BAHN = { R_KNICK: .25, R_BODEN: .9, R_LEITER: .6, FL: 17, FA: 7, RT
 //   Je Übergang (Szene i−1 → i, neun Einträge in der Folge neuewebsite … kontakt) ein Bogen: vor gerades Stück am Ausgang der vorigen Insel, dann Bogen mit Radius r um dreh Grad
 //   (positiv = Rechtskurve, negativ = Linkskurve), dann nach gerades Stück bis zum Eingang der nächsten Insel. Summe der Drehungen 360° (im Uhrzeigersinn), die letzte Insel (kontakt) liegt
 //   damit am Ende wieder vor der ersten (Ausgang rund 21 bis 24 Einheiten vor dem Eingang der Eröffnung, Richtung auf rund 13° genau). Alle Inseln auf y = 0.
-//   Getrennt für d (Breitbild) und n (hochkant), weil die Türen der Inseln (neuewebsite mit Raum-Testfassung: rund ±28 bzw. ±14) die Lage verschieben; ein Array statt { d, n } gilt für beide Formate.
-//   Die Zahlen sind gerechnet (tmp/schleife/rechnen.mjs, Suche suche.mjs): Rand-zu-Rand-Abstand der Inseln mindestens 11, Fluss mindestens 28 von jeder fremden Inselkante, Flusslängen 19 bis 48.
-//   Gerechnet für NEUEWEBSITE_RAUM an (direkt.html); ohne die Raum-Testfassung (neuewebsite R 15) schließt die Schleife nicht mehr.
-//   Die Tabelle hängt an der Größe der Insel von neuewebsite (neuewebsite-raum-masse.js INSEL): ändert sie sich (z. B. FREI.fMax, Kamera am Halt wand weiter weg → Insel kleiner), verschiebt sich alles
-//   dahinter. Dann die geraden Stücke um neuewebsite nachziehen (tmp/schleife/nachziehen.mjs rechnet sie; zuletzt 11.11.2026 für R 31: d nach 14.2 → 20.6, vor 14.3 → 19.5, nach 5.9 → 9; n vor 10.5 → 19.3).
+//   Getrennt für d (Breitbild) und n (hochkant), weil die Türen der Inseln (Raumfassungen: bis ±33 bzw. ±16) die Lage verschieben; ein Array statt { d, n } gilt für beide Formate.
+//   Neu gerechnet am 12.11.2026 für die Raumfassungen aller neun Szenen (direkt.html: window.NEUEWEBSITE_RAUM und window.RAUM_SZENEN mit allen acht; Inseln R 15 · 31 · 30 · 36 · 28 · 30,5 · 30,5 · 18 · 32,5 · 21,5).
+//   Ist eine Raumfassung aus (#<szene>=alt), stimmt die Lage nicht mehr: die Inseln rücken zusammen, die Schleife schließt nicht. Rechenwerkzeug: tmp/schleife (lage.mjs liest diese Datei mit den
+//   Schaltern wie direkt.html; RAUM=alt in der Umgebung gibt den Stand davor; suche5.mjs sucht, vergleich.mjs misst, verl.mjs zählt Regelverletzungen).
+//   Regeln (die strengste Lesart von Kommentar, rechnen.mjs und suche.mjs, die einander widersprachen: Rand 11 / 6 / 8, Fluss zu fremder Insel 28 / 3 / 4,5): Rand-zu-Rand der Inseln mindestens 11,
+//   Fluss mindestens 28 von jeder fremden Inselkante, Flusslängen 19 bis 48, |dreh| 22 bis 115, r 10,5 bis 45, vor und nach 2 bis 22, mindestens zwei Linkskurven, nicht benachbarte Flüsse mindestens 6
+//   auseinander, die Gerade des Schlusses mindestens 3 von jeder Insel, Schluss kontakt → eroeffnung 21 bis 24 Einheiten und bis 13° genau; unregelmäßig: kein Übergang gleicht einem anderen
+//   (Längen mindestens 0,6, |dreh| 1,5, r 0,3, vor/nach 0,3 auseinander; die Paarabstände 3 / 6 / 1,5 aus suche.mjs fanden mit den großen Inseln in 8 × 30 000 Schritten keine zulässige Schleife).
+//   Fürs Blatt (nur d) sind die Lücken an den Höhenwechseln breiter: Rampe oder Treppe b 10 + 2 × 2,2 Rand + 0,3 = 14,7 (Übergänge 1, 3, 5, 8), Klappe b 4 → 8,7 (Übergang 4).
+//   Ziel der Suche: Summe der Flusslängen + Summe der Nachbarlücken + Schlussabstand so klein wie möglich (engste Schleife); gebunden hat überall der Rand 11 bzw. die Blattlücke 14,7.
+//   Ergebnis d: Rand benachbart 14,7 · 11 · 14,7 · 11,2 · 14,7 · 11,2 · 12,8 · 14,7 · 11,1, Flusslängen 21,0 · 40,8 · 32,0 · 34,8 · 34,2 · 21,6 · 25,5 · 46,6 · 33,7 (Summe 290), Schluss 21,3 / −4,7°, Ausdehnung 281 × 270.
+//   Davor (nur neuewebsite als Raumfassung, R 31 · 15 · 21,5 · 19 · 15,5 · 12 · 11,8 · 15 · 9,5): Rand mindestens 12,3, Flusslängen 48,7 · 47,0 · 29,3 · 25,6 · 32,4 · 22,8 · 19,1 · 45,5 · 35,4 (Summe 306), Schluss 21,2 / 7,1°, 214 × 204.
+//   Ergebnis n: Rand benachbart 11 · 16,7 · 11,1 · 13,7 · 11,1 · 11,1 · 11 · 11 · 13,8, Flusslängen 26,4 · 19,1 · 19,8 · 21,7 · 21,0 · 36,8 · 29,3 · 25,3 · 37,5 (Summe 237), Schluss 21,4 / 7,1°, 202 × 308.
+//   Davor n: Rand mindestens 11,0, Flusslängen 47,8 · 46,6 · 28,2 · 31,2 · 40,8 · 23,8 · 20,2 · 44,1 · 35,1 (Summe 318), Schluss 24,4 / −12,5°, 209 × 208.
 export const SCHLEIFE = {
   d: [
-    { dreh: 60.6, r: 21.1, vor: 5.8, nach: 20.6 },    // neuewebsite
-    { dreh: 96.4, r: 11, vor: 19.5, nach: 9 },        // migration
-    { dreh: -54.4, r: 15.9, vor: 6.2, nach: 8 },      // shops
-    { dreh: 76.6, r: 12.6, vor: 2.3, nach: 6.5 },     // schnittstellen
-    { dreh: 87.9, r: 14.1, vor: 7.3, nach: 3.5 },     // gestaltung
-    { dreh: -23.1, r: 19.3, vor: 9.8, nach: 5.2 },    // betreuung
-    { dreh: 39.4, r: 17.7, vor: 3.7, nach: 3.2 },     // werdegang
-    { dreh: 45.3, r: 23.5, vor: 16.6, nach: 10.3 },   // zusammenarbeit
-    { dreh: 31.3, r: 27.7, vor: 18.1, nach: 2.2 }     // kontakt
+    { dreh: -24.4, r: 10.6, vor: 9.9, nach: 6.6 },    // neuewebsite
+    { dreh: 75.4, r: 14.9, vor: 5.1, nach: 16.1 },    // migration
+    { dreh: 31.1, r: 24.4, vor: 10.3, nach: 8.5 },    // shops
+    { dreh: 49.8, r: 32, vor: 4.4, nach: 2.6 },       // schnittstellen
+    { dreh: 61.9, r: 12.6, vor: 4.1, nach: 16.5 },    // gestaltung
+    { dreh: -26.6, r: 17.1, vor: 8.4, nach: 5.3 },    // betreuung
+    { dreh: 92.5, r: 13.3, vor: 2, nach: 2 },         // werdegang
+    { dreh: 22.7, r: 39.2, vor: 17.3, nach: 13.8 },   // zusammenarbeit
+    { dreh: 77.6, r: 12.9, vor: 2.8, nach: 13.4 }     // kontakt
   ],
   n: [
-    { dreh: 93.7, r: 22.5, vor: 8.5, nach: 2.5 },     // neuewebsite
-    { dreh: 79.7, r: 17.1, vor: 19.3, nach: 3.5 },    // migration
-    { dreh: -38, r: 25.1, vor: 3.8, nach: 7.8 },      // shops
-    { dreh: 86.9, r: 12.8, vor: 6.9, nach: 4.9 },     // schnittstellen
-    { dreh: 71.2, r: 27.4, vor: 2, nach: 4.8 },       // gestaltung
-    { dreh: -61.1, r: 10.5, vor: 2.5, nach: 10.1 },   // betreuung
-    { dreh: 44.8, r: 11.4, vor: 5.3, nach: 6 },       // werdegang
-    { dreh: 104.9, r: 14.7, vor: 4.3, nach: 12.9 },   // zusammenarbeit
-    { dreh: -22.1, r: 19.2, vor: 12.5, nach: 15.2 }   // kontakt
+    { dreh: 74.9, r: 11.4, vor: 7.4, nach: 4.1 },     // neuewebsite
+    { dreh: -22.4, r: 19.2, vor: 7.8, nach: 3.8 },    // migration
+    { dreh: 50.1, r: 10.5, vor: 8.2, nach: 2.4 },     // shops
+    { dreh: 41.2, r: 19.9, vor: 2.9, nach: 4.5 },     // schnittstellen
+    { dreh: 67.2, r: 11.8, vor: 2.3, nach: 4.9 },     // gestaltung
+    { dreh: 83.6, r: 16.2, vor: 4.4, nach: 8.8 },     // betreuung
+    { dreh: -72.8, r: 17, vor: 5, nach: 2.7 },        // werdegang
+    { dreh: 42.9, r: 26.1, vor: 3.8, nach: 2 },       // zusammenarbeit
+    { dreh: 95.3, r: 12.6, vor: 9.9, nach: 6.6 }      // kontakt
   ]
 };
 // BLATT (Erik, 11.11.2026, Test; nur mit Schalter BLATT_AN in kern.js: #blatt=an oder window.FAHRT_BLATT, dazu Schleife und Welt „schlicht“, nur im Breitbild): die Welt als ein gefalteter Bogen Papier.
 //   Die Szenen der Schleife stehen auf ebenen Feldern verschiedener Höhe (Stufen, eine Stufe = STUFE Welteinheiten; Feld der Eröffnung = 0), dazwischen Rampen, eine Klappe und eine Papiertreppe.
 //   RECHT: Blatt [x0, x1, z0, z1]. P: Mitte, um die die Winkel zählen (Grad im Uhrzeigersinn von oben, 0° = +x, 90° = +z). RING: Radius der Innenkante der Felder um P; von dort fallen Böschungen
-//   zum Mittelfeld MITTE (Radius r, Höhe h in Stufen). ECKEN: zusätzliche Ecken des Rings (Winkel), damit die langen Felder innen nicht als eine Sehne durch die Mitte schneiden.
+//   zum Mittelfeld MITTE (Radius r, Höhe h in Stufen; die Mitte ist geschlossen, ein tiefes leeres Feld). ECKEN: zusätzliche Ecken des Rings (Winkel), damit die langen Felder innen nicht als eine Sehne durch die Mitte schneiden.
 //   FALZE in Fahrtrichtung, beginnend mit dem Schnitt; h = Höhe des Felds dahinter (Stufen). Jeder Falz ist eine Gerade durch den Punkt (Winkel w, Abstand r von P) in Richtung d (ohne d radial),
 //   vom Ring bis zum Blattrand: schnitt = offene Kante (das Feld davor steht 8 Stufen über dem dahinter); rampe = zwei parallele Falze im Abstand b (unten Tal-, oben Bergfalte), dazwischen eben
 //   geneigt (die Klappe ist eine kurze, steile Rampe); treppe = n senkrechte Setzstufen über die Breite b, dazwischen waagerechte Tritte.
-//   Die Zahlen sind gerechnet (tmp/schleife/blatt-falze.mjs, Lage der Inseln aus SCHLEIFE.d): jede Inselscheibe liegt samt dem Rand ihres Bogens (R + 2.2) ganz auf ihrem ebenen Feld, die Falze
-//   stehen mittig in der Lücke zwischen den Scheiben. Ändert sich SCHLEIFE.d, das Skript neu laufen lassen und w, r, d nachziehen. STRICH: Teilung der Bastellinien an den Falzen (Welteinheiten), LINIE: ihre Deckkraft.
+//   Neu gerechnet am 12.11.2026 für SCHLEIFE.d mit den Raumfassungen (tmp/schleife/blatt-entwurf5.mjs, Prüfung blatt-pruefen.mjs): P ist der Punkt mit dem größten Abstand zu allen Inselrändern
+//   (59,9), RING liegt 2,2 Rand und 0,5 Reserve darunter, RECHT umschließt alle Scheiben samt Rand mit 6 Luft, die Falze stehen mittig in ihrer Lücke und so radial wie möglich (die Rampe hinauf zur
+//   Gestaltung um 22° gedreht, sonst schnitte ihr Band die Klappe), jede Inselscheibe liegt samt dem Rand ihres Bogens (R + 2,2) ganz auf ihrem ebenen Feld (Luft zum nächsten Falz 2,3 bis 6,5, zum
+//   Ring 2,9 bis 48), die Treppe ist 10 breit (vorher 12; fünf Tritte zu 2,5). Ändert sich SCHLEIFE.d, das Skript neu laufen lassen. Der Rückflug (kontakt-raum.js heimWeg) bekommt P, RING und die
+//   Höhenfunktion vom Kern (heimFuer). STRICH: Teilung der Bastellinien an den Falzen (Welteinheiten), LINIE: ihre Deckkraft.
 export const BLATT = {
-  STUFE: 1.2, P: [-58, 85], RECHT: [-180, 80, -34, 210], RING: 34, MITTE: { r: 14, h: -6 }, ECKEN: [350, 22, 170, 196, 264], STRICH: .5, LINIE: .35,
+  STUFE: 1.2, P: [-18, 83], RECHT: [-164, 135, -50, 237], RING: 57, MITTE: { r: 23, h: -6 }, ECKEN: [336, 40.7, 130.5, 167.1, 235.5], STRICH: .5, LINIE: .35,
   FALZE: [
-    { art: "schnitt", w: 290.5, h: 0 },                           // Schnitt; dahinter Feld eroeffnung
-    { art: "rampe", w: 314.6, r: 92, d: 318, b: 10, h: 2 },       // Rampe hinauf; Feld neuewebsite, migration
-    { art: "rampe", w: 57.7, r: 61, d: 62.4, b: 10, h: 0 },       // Rampe hinab; Feld shops
-    { art: "rampe", w: 106.2, r: 82, d: 99, b: 4, h: -4 },        // Klappe hinab (steil); Feld schnittstellen
-    { art: "rampe", w: 133.3, r: 93, d: 136.4, b: 10, h: 3 },     // Rampe hinauf; Feld gestaltung, betreuung, werdegang
-    { art: "treppe", w: 223.4, r: 85, d: 227.4, b: 12, n: 5, h: 8 }   // Papiertreppe, fünf Stufen; Feld zusammenarbeit, kontakt
+    { art: "schnitt", w: 267.17, r: 90.88, d: 267.32, h: 0 },             // Schnitt; dahinter Feld eroeffnung
+    { art: "rampe", w: 294.03, r: 82.42, d: 297.5, b: 10, h: 2 },         // Rampe hinauf; Feld neuewebsite, migration
+    { art: "rampe", w: 17.94, r: 106.54, d: 20.62, b: 10, h: 0 },         // Rampe hinab; Feld shops
+    { art: "rampe", w: 63.38, r: 110.36, d: 64.43, b: 4, h: -4 },         // Klappe hinab (steil); Feld schnittstellen
+    { art: "rampe", w: 93.81, r: 101.61, d: 118.42, b: 10, h: 3 },        // Rampe hinauf (um 22° aus der Radialen gedreht); Feld gestaltung, betreuung, werdegang
+    { art: "treppe", w: 203.8, r: 122.92, d: 202.63, b: 10, n: 5, h: 8 }  // Papiertreppe, fünf Stufen; Feld zusammenarbeit, kontakt
   ]
 };
 // RIG: Vorgaben der Kamera. chase =Mausperspektive im Fluss (hinter dem Punkt: back, Höhe h, Blick voraus ahead auf Höhe ty), follow = in der Insel (feste Blickrichtung

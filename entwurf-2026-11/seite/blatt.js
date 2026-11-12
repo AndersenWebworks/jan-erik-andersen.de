@@ -78,7 +78,7 @@ export function blattModell(T) {
     x = Math.max(X0, Math.min(X1, x)); z = Math.max(Z0, Math.min(Z1, z));
     let y = null;
     for (const f of LAGE) if (x >= f.b[0] && x <= f.b[1] && z >= f.b[2] && z <= f.b[3] && drin(f.q, x, z)) { y = f.e[0] + f.e[1] * x + f.e[2] * z; break; }
-    if (y === null) return nochmal ? hoehe(x + (P[0] - x) * 1e-5, z + (P[1] - z) * 1e-5, weich, false) : 0;      // genau auf einer Kante: ein Haar zur Mitte
+    if (y === null) return nochmal ? hoehe(x + (P[0] - x) * 1e-5 - (P[1] - z) * 2e-6, z + (P[1] - z) * 1e-5 + (P[0] - x) * 2e-6, weich, false) : 0;      // genau auf einer Kante: ein Haar zur Mitte und quer dazu (die Kanten der Böschungen laufen radial, ein Haar nur zur Mitte bliebe darauf; 12.11.2026)
     if (weich) for (const t of treppen) {
       const q = (x - t.Q[0]) * t.n[0] + (z - t.Q[1]) * t.n[1];
       if (q >= -t.t && q <= t.bis && (x - t.A[0]) * t.u[0] + (z - t.A[1]) * t.u[1] >= 0) y = Math.max(y, t.y0 + t.k * (q + t.t) / t.t);
