@@ -2398,9 +2398,29 @@ export function seite(renderer, SEQ, opt = {}) {
     for (let v = 0; v < n; v++) { const d = ndS[v] + .02 - cam[3 * v + 1]; if (d > 0) { cam[3 * v + 1] += d; tgt[3 * v + 1] += d * .5; } }
     Object.assign(RAIL, { n, v1: kc === INST.length ? TOTAL + 1 : n - 1, cam, tgt, ms: performance.now() - tA, fen: FEN.length, modell: "folge" });
   }
+  // Fahrtkamera zwischen den Szenen (Zusammenbau, 12.11.2026; nur Schleife): in der Fahrt von Szene zu Szene (Segment t) lag die Schiene 1 bis 8 Einheiten über dem Blatt und blickte über leeres
+  // Papier, weder der Punkt noch die nächste Insel standen im Bild (Aufnahmen der Übergänge 2 bis 8). Jetzt steht die Kamera in der Fahrt FAHRT.hoch über dem Punkt und FAHRT.hinter hinter ihm
+  // auf dem Fluss und blickt FAHRT.voraus vor ihn den Fluss hinunter, also auf die Tür der nächsten Insel: Punkt unten im Bild, die Linie hinter ihm, das Ziel vorn. Über die ersten und letzten
+  // FAHRT.rampe der Fahrt mischt sie weich mit der Schiene (am Anfang die Stellung des Ausgangs, am Ende die des Eingangs, von der die erste Fahrt der nächsten Szene ausgeht): kein Schnitt.
+  // Die Fahrten innerhalb einer Szene (haltDesired) und ihre fahrten-Einträge bleiben unberührt.
+  const FAHRT = { hoch: 5, hinter: 14, voraus: 10, zielHoch: -.4, rampe: .3 };   // zielHoch: Höhe des Blickpunkts gegen den Punkt (nicht gegen das Ziel: auf der Treppe läge der Blick sonst zu flach). Mit 5 / 14 / −.4 steht der Punkt rund 7° unter der Bildmitte (Bildzeile rund 650 von 900), also über dem ruhigen Rand der Seite (HTML-Verlauf ab rund 700), und der Horizont bleibt als Streifen oben im Bild; mit 6 / 12 / +1 lag der Punkt in Zeile 800 bis 930 und verschwand unter dem Rand
+  const _fD = V(), _fT = V(), _fC = V(), _fZ = V();
+  function fahrtKamera(v, cam, tgt) {
+    if (!SCHLEIFE_AN || !SEGS.length) return;
+    const sg = SEGS[segAtV(v)]; if (!sg || sg.kind !== "t" || sg.i <= 0) return;
+    const R = layoutOf().rivers[sg.i]; if (!R || !R.tan) return;
+    const q = clamp((v - sg.v0) / Math.max(1e-9, sg.v1 - sg.v0), 0, 1), w = smoother(q / FAHRT.rampe) * smoother((1 - q) / FAHRT.rampe); if (w <= 0) return;
+    const sD = q * R.len; R.at(sD, _fD); R.tan(sD, _fT); _fT.y = 0; if (_fT.lengthSq() < 1e-9) return; _fT.normalize();
+    _fC.copy(_fD).addScaledVector(_fT, -FAHRT.hinter); _fC.y = _fD.y + FAHRT.hoch;
+    R.at(Math.min(R.len, sD + FAHRT.voraus), _fZ); _fZ.y = _fD.y + FAHRT.zielHoch;
+    cam.lerp(_fC, w); tgt.lerp(_fZ, w);
+  }
   // Stellung bei v aus der Spur (kubisch zwischen den Stützstellen je vh)
   const _q0 = V(), _q1 = V(), _q2 = V(), _q3 = V();
   function trackAt(v, cam, tgt) {
+    const ok = trackAt0(v, cam, tgt); if (ok) fahrtKamera(v, cam, tgt); return ok;
+  }
+  function trackAt0(v, cam, tgt) {
     // neu rechnen erst, wenn alle Stücke da sind oder v nahe am Ende des fertigen Stücks liegt (beim Laden kommen die Szenen nacheinander; weiter vorn ändert sich nichts)
     if (RAIL.dirty && !RAIL_AUS && (!RAIL.n || v > RAIL.v1 - 300 || CHUNKS.filter(Boolean).length === INST.length)) { if (KAM_SCHIENE) buildRail(); else buildFolge(); }
     if (RAIL.n > 4 && v <= RAIL.v1) {
