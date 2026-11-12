@@ -3339,8 +3339,11 @@ export function seite(renderer, SEQ, opt = {}) {
   // In der Karte zusätzlich erst ab ein paar Pixeln Höhe (sonst flimmert die Schrift)
   const FADE_T = .3;                                                    // Sekunden, kürzeste Dauer jedes Ein- und Ausblendens von Drucken
   const FR0 = .01, FR1 = .24, BAND_TOP = 0, BAND_BOT = 0;
-  const textFactor = (pr, cw, ch, gf) => {
-    const fr = frameFrac(pr, cw, ch), f = gf !== undefined ? gf : fr.f; let o = sm((f - FR0) / FR1);
+  // Am Halt (Kamera steht; Gesamtgang 12.11.2026) gilt es strenger: Schrift, die der Bildrand anschneidet, gehört zu einem anderen Halt (Rest des vorigen am Rand, z. B. „ng“ von Soundhealing
+  // am Halt Bäckerei) und steht dort nicht; sie blendet zwischen halber und neun Zehnteln sichtbarer Fläche aus. In der Fahrt bleibt es bei der weichen Regel (FR0, FR1).
+  const FR_RUHE0 = .5, FR_RUHE1 = .4;
+  const textFactor = (pr, cw, ch, gf, ruhe) => {
+    const fr = frameFrac(pr, cw, ch), f = gf !== undefined ? gf : fr.f; let o = ruhe ? sm((f - FR_RUHE0) / FR_RUHE1) : sm((f - FR0) / FR1);
     return o;
   };
   const isText = pr => (pr.t && pr.t.rows) || pr.textual;
@@ -3448,6 +3451,7 @@ export function seite(renderer, SEQ, opt = {}) {
       for (const a of I.anims) a(b, time);
       I.group.updateMatrixWorld(true);
       const gfr = groupFrac(I, cw, ch);
+      const haltRuhe = !opts.still && MAG.active && !MAG.moving && !TR && st.kind === "b";
       for (const pr of I.prints) {
         let o;
         if (pr.sched) o = pr.sched(b);
@@ -3457,7 +3461,7 @@ export function seite(renderer, SEQ, opt = {}) {
           if (pr.tOff !== undefined) o *= 1 - sm((tl - pr.tOff) / pr.tDur);
         }
         // Text (nicht Bilder) nur ganz im Bild oder gar nicht; Decals mit Text (Kontaktkarten) tragen pr.textual
-        if (o > .001 && isText(pr)) o *= textFactor(pr, cw, ch, pr.grp && gfr ? gfr.get(pr.grp).f : undefined);
+        if (o > .001 && isText(pr)) o *= textFactor(pr, cw, ch, pr.grp && gfr ? gfr.get(pr.grp).f : undefined, haltRuhe);
         // Dunst auch auf den Drucken; fremde Schrift nur von vorn (nie von hinten gelesen)
         if (o > .001) {
           _pp.setFromMatrixPosition(pr.mesh.matrixWorld);
