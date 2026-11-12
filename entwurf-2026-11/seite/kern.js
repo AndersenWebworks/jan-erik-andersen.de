@@ -267,7 +267,8 @@ export function seite(renderer, SEQ, opt = {}) {
   }
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(32, 1, .1, 300);
-  const maxAniso = Math.min(4, renderer.capabilities.getMaxAnisotropy());          // 4 reicht für Schrift und Drucke bei schrägem Blick (16 kostet Bandbreite, kaum sichtbarer Gewinn)
+  const SCHRIFT_ALT = /(^|[#&])schrift=alt(&|$)/.test(location.hash);          // Prüfung: #schrift=alt zeigt Drucke wie vor dem 12.11.2026 (Vorher-Bild)
+  const maxAniso = Math.min(SCHRIFT_ALT ? 4 : 16, renderer.capabilities.getMaxAnisotropy());          // Schrift und Drucke bei schrägem Blick (Schriftschärfe 12.11.2026: volle Stufe; Drucke sind wenige, flache Flächen, die Kosten liegen im Rauschen)
   const INK = "#303033", RED = "#d40235", IMPRINT = "#e1e4e9";
   // ---------- Welt „schlicht“, zweiter Teil (Erik, 11.11.2026, Test: Papierbögen und sanfter Himmel; nur mit WELT_SCHLICHT) ----------
   // Statt der runden Inselscheibe liegt jede Szene auf einem rechteckigen Bogen aus dickem Papier (Kasten um den Inhalt, Höhe h, Rand um den Inhalt); der Boden liegt um h tiefer, die Kante bekommt eine
@@ -322,6 +323,21 @@ export function seite(renderer, SEQ, opt = {}) {
   let buildScale = 1;
   const PXEM = 120, MAXTEX = Math.min(innerWidth < innerHeight || innerWidth < 600 ? 2048 : 4096, renderer.capabilities.maxTextureSize || 4096);       // Handy (schmal/hochkant): Druck-Texturen höchstens 2048 px breit
   const texOf = cv => { const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = maxAniso; t.minFilter = THREE.LinearMipmapLinearFilter; return t; };
+  // Schärfe der Drucke in der Fahrt (12.11.2026, Erik: „oft sind die schrift auch blurry“). Am Halt liegt die Schrift als HTML darüber (raumtext.js, bildschirm.js), unterwegs ist es die Textur.
+  // Zwei Ursachen im Texturpfad: (1) Mipmaps mit gleichmäßiger Mischung zweier Stufen (Trilinear) nehmen bei 4- bis 7-facher Verkleinerung (PXEM 120 px je em gegen 17 bis 30 px am Bildschirm)
+  // die Kantenschärfe; Abtastung mit LOD-Verschiebung LOD_BIAS wählt die feinere Stufe. (2) Die Textur ist sRGB, Mischen und Blenden laufen im linearen Raum: dunkle Schrift auf hellem Grund wird
+  // dadurch dünn und blass (HTML-Text hat Kontrastanhebung); der Deckungsgrad der Schrift wird mit pow(a, TEXT_GAMMA) für dunkle Farbe angehoben, für helle Farbe nicht verändert.
+  const LOD_BIAS = SCHRIFT_ALT ? 0 : -1, TEXT_GAMMA_DUNKEL = SCHRIFT_ALT ? 1 : .55;
+  function schaerfen(mat, dunkel) {
+    if (SCHRIFT_ALT) return;
+    mat.onBeforeCompile = sh => {
+      sh.uniforms.uTG = { value: dunkel ? TEXT_GAMMA_DUNKEL : 1 };
+      sh.fragmentShader = sh.fragmentShader.replace("#include <map_pars_fragment>", "#include <map_pars_fragment>\nuniform float uTG;")
+        .replace("#include <map_fragment>", "#ifdef USE_MAP\n\tvec4 sdc = texture2D( map, vMapUv, " + LOD_BIAS.toFixed(2) + " );\n\tsdc.a = pow( sdc.a, uTG );\n\tdiffuseColor *= sdc;\n#endif");
+    };
+    mat.customProgramCacheKey = () => "druck-scharf";
+  }
+  const dunkelOf = c => { const m = /^#([0-9a-f]{6})$/i.exec(c || "") || /^#([0-9a-f]{3})$/i.exec(c || ""); if (!m) return true; const h = m[1].length === 3 ? [...m[1]].map(x => x + x).join("") : m[1]; const v = [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16) / 255); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2] < .5; };
   function printTex(lines, o = {}) {
     // Marke zweifach aufgelöst (bei Pixeldichte 2 bleiben Überschriften bis rund 120 px Schrift scharf); o.hi (nur die große Wortmarke
     // im Startbild) vierfach: dort bis rund 140 px Schrift. Vierfach überall ergab rund 300 MB Grafikspeicher und Kontextverlust (schwarzer Hintergrund, keine Drucke).
@@ -481,6 +497,7 @@ export function seite(renderer, SEQ, opt = {}) {
     function mkPrint(lines, e, on, o = {}) {
       const sc = o.scale !== undefined ? o.scale : buildScale, t = printTex(lines, o);
       const mat = new THREE.MeshBasicMaterial({ map: t.tex, transparent: true, opacity: on < 0 ? 1 : 0, depthWrite: false, toneMapped: false, side: THREE.FrontSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+      schaerfen(mat, dunkelOf(o.col || INK));
       const w = t.w * e, h = t.h * e;
       const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
       mesh.renderOrder = 3; mesh.frustumCulled = false; group.add(mesh);
@@ -495,6 +512,7 @@ export function seite(renderer, SEQ, opt = {}) {
         draw(x, wpx, hpx); return cv;
       }, sc = buildScale;
       const mat = new THREE.MeshBasicMaterial({ map: texOf(decalCv(sc)), transparent: true, opacity: on < 0 ? 1 : 0, depthWrite: false, toneMapped: false, side: THREE.FrontSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+      schaerfen(mat, false);
       const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
       mesh.renderOrder = 2; mesh.frustumCulled = false; group.add(mesh);
       const pr = { mesh, mat, on, e: 1, w, h, map: mat.map, sc, mk: decalCv, fade, I };
@@ -3899,8 +3917,9 @@ export function seite(renderer, SEQ, opt = {}) {
   });
 
   // Pixeldichte: höchstens 1,5 (hochkant/Handy 1,25) statt der vollen Geräte-Dichte (bei 2 bis 3 wären es 4 bis 9 Mal so viele Pixel für Schatten, AO und SMAA);
-  // lowRatio (gesetzt, wenn die Bildzeit in der Bewegung dauerhaft zu hoch liegt, siehe frame()) senkt weiter auf 1 (bei Dichte 1: 0,85)
-  const pixelRatio = asp => { const dpr = devicePixelRatio || 1; return lowRatio ? (dpr > 1 ? 1 : .85) : Math.min(dpr, asp < 1 ? 1.25 : 1.5); };
+  // lowRatio (gesetzt, wenn die Bildzeit in der Bewegung dauerhaft zu hoch liegt, siehe frame()) senkt weiter, nie unter 1 und nie unter 1,25 bei Dichte ab 1,25:
+  // Schriftschärfe (12.11.2026, Erik: „fonts gestochen scharf“): unter 1 (früher 0,85 bei Dichte 1) wäre das ganze 3D-Bild, auch die Schrift der Drucke, aufgezogen und weich
+  const pixelRatio = asp => { const dpr = devicePixelRatio || 1; return lowRatio ? (dpr >= 1.25 ? 1.25 : 1) : Math.min(dpr, asp < 1 ? 1.25 : 1.5); };
   function resize() {
     const w = VW(), h = VH();
     if (FORCE) Object.assign(canvas.style, { width: w + "px", height: h + "px", left: "50%", top: "0", transform: "translateX(-50%)", outline: "1px solid #999" });
