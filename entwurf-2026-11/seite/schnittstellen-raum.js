@@ -82,7 +82,7 @@ export default function* (K) {
     m2: { line: [.02, .03], foot: [.06, .03], neck: [.505, .03], scr: [.52, .03] },
     lg: { line: [.04, .03], rise: ZEIT.login.rise },
     cab1: { crm: [.21, .265], bew: [.22, .275], erp1: [.23, .285] },
-    erp: { push: [.37, .395], back: [.40, .415], fr: [.415, .035], sw: [.428, .03], dk: [.452, .03], erp2: [.468, .495] },
+    erp: { push: [.37, .395], back: [.40, .415], fr: [.415, .035], sw: [.428, .03], dk: [.46, .025], erp2: [.468, .495] },
     tt: { line: [.56, .03], walls: .565, plate: [.59, .04], prodLine: [.62, .02], prod: [.625, .635, .645, .655], spin: [.64, .055] },
     lg2: { buegel: [.76, .035], sf: [.775, .84], co: [.785, .845], haken: [.835, .02] }
   };
@@ -196,9 +196,14 @@ export default function* (K) {
   K.rect(adL, 0, 0, AD, AH, REDC);
   const adR = K.panel(BOARD_T, [ax1, AD], [ax1, 0], [-1, 0], TT.erp.sw[0] + .006, TT.erp.sw[1], Q, { over: .06, lv: 1 });
   K.rect(adR, 0, 0, AD, AH, REDC);
-  const adD = F.hinge(adF, adF.uv(0, AH), adF.uv(AW, AH), adF.uv(AW / 2, AH / 2), PI / 2, TT.erp.dk[0], TT.erp.dk[1], { lv: 3, over: .04 });
-  adD.uv = adF.uv; adD.n = adF.n;
-  F.poly(adD, [[0, 0], [AW, 0], [AW, AH], [0, AH]].map(q => adF.uv(q[0], q[1])), REDC, .5, 0, COL.INK, { nocut: true });
+  // Rückwand an der Gerätefront: liegt wie die Seiten im Grundriss und steht mit ihnen auf; die Box ist rundum geschlossen
+  const adB = K.panel(BOARD_T, [ax0, 0], [ax1, 0], [0, 1], TT.erp.sw[0] + .003, TT.erp.sw[1], Q, { over: .06, lv: 1 });
+  K.rect(adB, 0, 0, AW, AH, REDC);
+  // Deckel: hängt an der Oberkante der Vorderwand und liegt in der Ruhelage hinter ihr (v über AH hinaus, Tiefe AD). Die Vorderwand liegt im Grundriss
+  // und steht auf, ihre Oberseite zeigt dann nach außen; der Deckel klappt deshalb mit negativem Winkel zur Unterseite, also über den Innenraum, und schließt
+  // auf den Oberkanten der vier Wände (Höhe AH). Erst nach den Wänden (dk), eigene Ruhelage ohne Schnitt (liegt über dem Gerät).
+  const adD = K.panel(adF, adF.uv(0, AH), adF.uv(AW, AH), [0, -1], TT.erp.dk[0], TT.erp.dk[1], -Q, { lv: 3, over: .04, nocut: true });
+  K.rect(adD, 0, 0, AW, AD, REDC);
   K.onPanel(adF, K.decal(Math.round(AW * 300), Math.round(AH * 300), (x, W, H) => adapterFront(x, W, H, AW, AH), AW, AH, TT.erp.fr[0]), AW / 2, AH / 2, ADSEITE);
   yield "adapter";
 
