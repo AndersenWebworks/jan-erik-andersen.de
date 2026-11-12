@@ -161,10 +161,10 @@ export default function* (K) {
   const breit = (pr, maxW, wo) => { const w = pr.t.tw * pr.e; if (w > maxW + 1e-3) warn(`${wo}: Zeile zu breit (${w.toFixed(2)} statt höchstens ${maxW.toFixed(2)}): „${pr.t.lines[pr.t.rows.indexOf(Math.max(...pr.t.rows))]}“`); };
 
   // ---------- Lettern „Werdegang“ (ALT: liegen im Bogen vor der ersten Stufe und stehen in der Fahrt zu 7.1 auf; NEU: Inter Plakat 900) ----------
-  const HE = N ? .34 : .5, T_TITEL = schrift(900, { hi: 2 }), HW = K.measure([TITEL], T_TITEL).tw * HE;
+  const HE = N ? .34 : .45, T_TITEL = schrift(900, { hi: 2 }), M_TITEL = K.measure([TITEL], T_TITEL), HW = M_TITEL.tw * HE;
   K.sheet(X0 - 3.4, Math.max(X1, HW / 2) + 2.2, ZB - 2.6, HZ + 2.4);
   F.part("titel", .02, .02);
-  const head = K.word([TITEL], HE, -HW / 2, HZ, .05, .04, { ...T_TITEL, foot: 1, clock: "b", imprint: { ...IMPRINT, closeB: .02 } });
+  const head = K.word([TITEL], HE, -HW / 2, HZ, .05, .04, { ...T_TITEL, base: .215 * HE, clock: "b", imprint: { ...IMPRINT, closeB: .02 } });
   if (!N) head.sched = () => Math.max(1 - es(fahrtOf("stufe2"), 0, .35), es(fahrtOf("oben"), .15, .3));
 
   // ---------- Stufen (ALT: Teleskop, Platte hebt sich, Setzstufe und Seitenwände klappen aus der Lage unter der Platte hoch) ----------
@@ -179,12 +179,14 @@ export default function* (K) {
     K.rect(K.panel(par, [X0, ZB], [X0, z], [1, 0], a + .47 * S, .3 * S, Q, sw), 0, 0, z - ZB, H, WANGE);
     K.rect(K.panel(par, [X1, z], [X1, ZB], [-1, 0], a + .47 * S, .3 * S, Q, sw), 0, 0, z - ZB, H, WANGE);
     const L = F.lift(par, H - 2 * EPS, a + .12 * S, .4 * S, { over: .03, lv: par.lvl + 2 });
-    F.poly(L, [[X0, z], [X1, z], [X1, ZB], [X0, ZB]], k === NS ? BLATT : TREAD, .5);
+    F.poly(L, [[X0, z], [X1, z], [X1, ZB], [X0, ZB]], k === NS ? BLATT : TREAD, .5, 0, undefined, { nocut: 1 });   // ohne Schnittlinie und Abdruck: die Umrisse der nächsten Stufen auf der Trittstufe liefen quer durch Zahl, Name und Satz
     steps.push({ k, a, z, riser, L });
     par = L;
   }
-  steps.forEach(st => F.geruest({ tags: ["stufe" + st.k], t0: st.a + .004, t1: st.a + .12 * S, du: .02, a: .5 }));
-  F.spur({ tags: steps.map(st => "stufe" + st.k), quiet: steps.map(st => st.riser), a: .3 });
+  // Gerüst der Stufe k: die Striche laufen von links nach rechts und beginnen wegen du .02 bis .0216 vor t0; t0 wie bisher (a + .004) ließ die Striche der nächsten Stufe schon im Halt
+  // der Stufe k zeichnen (Bild stufe3: Linien von Stufe 4 quer durch Zahl und Name). Jetzt beginnt der erste Strich bei a + .004, der Halt (b = a) bleibt frei.
+  steps.forEach(st => F.geruest({ tags: ["stufe" + st.k], t0: st.a + .004 + .0216, t1: st.a + .12 * S + .0216, du: .02, a: .5 }));
+  F.spur({ tags: steps.map(st => "stufe" + st.k), quiet: steps.flatMap(st => [st.riser, st.L]), a: .3 });   // Setzstufe und Trittstufe tragen nur Eckmarken: die langen Bleistiftstriche entlang ihrer Kanten liefen quer durch Zahl, Name und Satz (Korrekturrunde)
   yield "treppe";
 
   // ---------- Tafeln der Stufen (NEU): Ordnungszahl, Stationsname, Satz frei über der Trittstufe ----------

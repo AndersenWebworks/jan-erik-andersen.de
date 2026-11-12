@@ -31,14 +31,14 @@ export const EL = { d: 16, n: 16 }, PX = { d: 120, n: 112 };            // Höhe
 export const spur = f => { const N = f === "n", X0 = -MASS[f].W / 2; const c0 = N ? .04 : .035, xt = X0 + (N ? .13 : .18); return { c0, xt, XL: xt + (N ? .11 : .16) }; };
 
 // Stellgrößen der Tafel an den Stufen (Einheiten der Tafelebene; oben und yKante in Bildzeilen des Bezugsfensters): zahlCap Versalhöhe der Ordnungszahl, nameX Abstand des Namens von der
-// Schriftkante, nameR und satzR rechte Grenze (x), nameE größtes em des Namens, satzAb Abstand Grundlinie der Zahl bis Versalhöhe des Satzes, unten tiefste Grundlinie des Satzes (s)
+// Schriftkante, nameR und satzR rechte Grenze (x), nameE größtes em des Namens, satzAb Abstand Grundlinie der Zahl bis Versalhöhe des Satzes (satzKante, nur Breitbild: der Satz beginnt frühestens satzKante Bildzeilen unter der Hinterkante der Trittstufe; sie liegt je Stufe in Zeile rund 235 bis 330 und lief bei Stufe 5 durch die zweite Satzzeile), unten tiefste Grundlinie des Satzes (s)
 export const SETZ = {
-  d: { yKante: 450, oben: 140, zahlCap: 1.05, nameX: 2.16, nameR: 3.6, nameE: .4, nameLh: 1.04, satzE: .135, satzLh: 1.5, satzAb: .33, satzR: 1.45, unten: .2 },
+  d: { yKante: 450, oben: 105, zahlCap: .98, nameX: 2.16, nameR: 3.6, nameE: .4, nameLh: 1.04, satzE: .135, satzLh: 1.5, satzAb: .33, satzKante: 14, satzR: 1.45, unten: .2 },
   n: { yKante: 480, oben: 90, zahlCap: .6, nameX: 1.08, nameR: 1.45, nameE: .23, nameLh: 1.06, satzE: .14, satzLh: 1.45, satzAb: .22, satzR: 1.42, unten: .36 }
 };
 // Stellgrößen der Tafeln auf der obersten Stufe: x0 … x1 Breite der Tafel, spalten, gut Spaltenabstand, kopfE Überschrift, e Lesetext, nameE Feldname, unten tiefste Bildzeile der Schrift
 export const OBEN_SETZ = {
-  d: { px: 100.6, yKante: 735, oben: 110, x0: -5, x1: 5, spalten: 3, gut: .4, kopfE: .7, kopfAb: .3, e: .15, lh: 1.4, nameE: .15, feldAb: .09, unten: 552 },
+  d: { px: 100.6, yKante: 735, oben: 110, x0: -5, x1: 5, spalten: 3, gut: .4, kopfE: .7, kopfAb: .3, e: .15, lh: 1.4, nameE: .15, feldAb: .08, unten: 552 },
   n: { px: 112, yKante: 640, oben: 100, x0: null, x1: 1.42, spalten: 1, gut: 0, kopfE: .5, kopfAb: .3, e: .14, lh: 1.45, nameE: .145, feldAb: .16, unten: 610 }
 };
 export const ZP = .22;                                                  // hochkant: der Punkt steht ZP vor der Hinterkante der alten Seite (alte Szene)
@@ -61,7 +61,7 @@ export function masse(f) {
   for (let k = 1; k <= NS; k++) {
     const E = ebene(f, [0, k * H, zf(f, k)], Z.yKante), sTop = E.s(Z.oben), sZahl = sTop - Z.zahlCap;
     halt["stufe" + k] = {
-      typ: "stufe", k, E, el: E.el, kam: E.kam, sTop, sZahl, zahlE: Z.zahlCap / CAP, xL: sp.XL, nameX: sp.XL + Z.nameX, nameR: Z.nameR, satzR: Z.satzR, sSatz: sZahl - Z.satzAb, sUnten: Z.unten,
+      typ: "stufe", k, E, el: E.el, kam: E.kam, sTop, sZahl, zahlE: Z.zahlCap / CAP, xL: sp.XL, nameX: sp.XL + Z.nameX, nameR: Z.nameR, satzR: Z.satzR, sSatz: Z.satzKante ? Math.min(sZahl - Z.satzAb, E.s(E.bild([0, k * H, ZB])[1] + Z.satzKante)) : sZahl - Z.satzAb, sUnten: Z.unten,
       box: [[X0, (k - 1) * H, zf(f, k) - 1.1], [X1, k * H + sTop * Math.cos(rad(E.el)), zf(f, k)]]
     };
   }
