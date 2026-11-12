@@ -5,7 +5,8 @@
 //    Artikelnummern ein; danach zeigt die Textur die Doppelseite 46–47 mit Kringel (wechselt in der Ruhe am Halt).
 //  - Flachbildschirm: die Textur zeigt vom ersten Zeichnen an die Produktseite (dort landen am Halt mit die Stücke); in der Fahrt zum Halt neu blendet sie zur Katalogseite, am Halt neu tippt der Zeiger im HTML
 //    die Artikelnummer, die Produktseite blendet ein, die Zeile Blau wird hervorgehoben; danach bleibt die Produktseite.
-// Zeiten: Anteile des Ereignisses des Halts (alt 5,5 s, neu 5 s, migration-raum-masse.js EREIGNIS_SEK); der Flug der Stücke (mit) läuft über den Bauzustand b des Ereignisses (fensterHalt("mit")).
+// Zeiten wie die alte Fassung (migration-schirme.js, ZEIT): Anteile des Ereignisses des Halts (alt 6,5 s, neu 6 s, migration-raum-masse.js EREIGNIS_SEK); der Röhrenmonitor klappt im Ereignis alt auf (e 0 … .3),
+// das HTML blendet dabei ein (auf); der Flug der Stücke (mit) läuft über den Bauzustand b des Ereignisses (fenster: b1, e).
 import { bildschirm, bildBereit } from "./bildschirm.js";
 import { ALT, NEU, FELDER, STUECKE, altLage, altLayout, altKringel, neuLayout, neuZiele, feldPx, kringel, KRINGEL, altBar, neuBar, malen } from "./migration-schirme.js";
 import { SCHIRM as SC, BILDER } from "./inhalt/migration.js";
@@ -15,7 +16,7 @@ const ss = x => { x = cl(x); return x * x * (3 - 2 * x); };
 const teil = (e, a, b) => ss((e - a) / (b - a));
 const mix = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
 export const ZEIT = {
-  alt: { blatt1: [.10, .24], blatt2: [.32, .46], zoom: [.52, .68], zeiger: [.56, .60], zuKringel: [.60, .70], kringel: [.70, .92] },
+  alt: { auf: [.06, .14], blatt1: [.26, .36], blatt2: [.42, .52], zoom: [.56, .7], zeiger: [.62, .66], zuKringel: [.66, .74], kringel: [.74, .92] },
   neu: { zeiger: [.02, .06], zuSuche: [.06, .2], klick: [.2, .25], tipp: [.24, .44], blend: [.5, .6], zuZeile: [.58, .68], mark: [.62, .72] }
 };
 // Alle Bilder der Szene in diesem Format (Seiten des Katalogs, Produkt- und Katalogseite): vor dem Bau laden (migration-raum.js wartet darauf, höchstens 4 s)
@@ -55,7 +56,7 @@ export function schirme(K, o) {
     c.x = p.x; c.y = p.y;
     return { zoom: +zoom.toFixed(3), cur: c };
   };
-  const altSicht = () => { const e = ev("alt"), fm = fahrt("mit"); if (e === -1) return 0; if (e !== 2) return 1; if (fm === -1) return 1; if (fm === 2) return 0; return 1 - teil(fm, .13, .26); };
+  const altSicht = () => { const e = ev("alt"), fm = fahrt("mit"); if (e === -1) return 0; if (e !== 2) return teil(e, ...Z.alt.auf); if (fm === -1) return 1; if (fm === 2) return 0; return 1 - teil(fm, .13, .26); };
   const altH = bildschirm(K, { name: "migration-raum-katalog", W: A.W, H: A.H, w: o.alt.w, h: o.alt.h, layout: z => altLayout(z, fmt), zustand: altZ, sicht: altSicht,
     aufsetzen: pr => K.onPanel(o.alt.nd, pr, o.alt.u, o.alt.v, -1, null, .022) });
   altH.pr.sched = () => 0;
