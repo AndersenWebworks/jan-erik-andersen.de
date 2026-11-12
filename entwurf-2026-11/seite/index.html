@@ -211,6 +211,8 @@ body:has(#hint:not(.off)) .controls, body:has(#hint:not(.off)) .fortschritt.an {
   background: linear-gradient(to top, var(--rand) 0, var(--rand) 56%, color-mix(in srgb, var(--rand) 88%, transparent) 68%, color-mix(in srgb, var(--rand) 60%, transparent) 80%, color-mix(in srgb, var(--rand) 26%, transparent) 91%, color-mix(in srgb, var(--rand) 0%, transparent) 100%); }
 .rand.an { opacity: 1; }
 .nogl .rand { display: none; }
+/* Erik, 12.11.2026: kein weißer Verlauf unten („find ich nicht schick“); der Rand bleibt im Code, ist aber ausgeschaltet */
+.rand { display: none !important; }
 @media (max-aspect-ratio: 1/1) { .rand { height: clamp(170px, 24vh, 210px); } }
 
 /* Fortschrittsbalken (10.11.2026, Fundament): ersetzt Punkte-Leiste und Seitenlinie (.bar). Unten über die ganze Breite, je Szene ein Abschnitt (Linie 2 px, Trefferfläche 16 px),
