@@ -103,17 +103,17 @@ const ZEILEN = { d: { satz: 4, alt: 6, mit: 6, neu: 5 }, n: {} };
 //   und Abstand 15,5 statt 14,46: die Spalte steht rechts neben dem Flachbildschirm, Scharnier (z −.8) hinter der Ausfahrt des Punktes (z −.35).
 // Hochkant (nur „lädt und zeigt alle Texte“): Stellungen der alten Szene, Kopf und Text oben im Bild über dem Gerät; das Plakat links der Gasse des Weges (x −2,4).
 export const KAM = {
-  d: { satz: { zx: -17, az: null, L: 15.5, el: 30, g: 655 }, alt: { zx: -4.3, az: 1.9, L: 10, el: 12, g: 620 }, mit: { zx: -1.1, az: 1.9, L: 20.4, el: 18, g: 610 }, neu: { zx: 6.9, az: -.8, L: 15.5, el: 28, g: 640 } },
+  d: { satz: { zx: -17, az: null, L: 15.5, el: 30, g: 655 }, alt: { zx: -4.3, az: 1.9, L: 10, el: 12, g: 620 }, mit: { zx: -0.7, az: 1.9, L: 20.4, el: 18, g: 610 }, neu: { zx: 6.9, az: -.8, L: 15.5, el: 28, g: 640 } },
   n: { satz: { zx: -6.5, az: 12.0, L: 9.46, el: 58, g: 700 }, alt: { zx: 0, az: -5.8, L: 10.82, el: 32, g: 680 }, mit: { zx: 0, az: -5.8, L: 21.56, el: 55, g: 640 }, neu: { zx: 0, az: 4.6, L: 11.57, el: 26, g: 780 } }
 };
 // BLOCK: Bildpunkte des Bezugsfensters. kopf { x linke Kante, breite (die breiteste Zeile füllt sie höchstens), px größte Schrifthöhe, ab Abstand der untersten Kopfzeile über dem Text },
 // satz { x, breite, px Schriftgröße, ab Abstand der letzten Grundlinie über der Linie g }
 export const BLOCK = {
   d: {
-    satz: { kopf: { x: 225, breite: 990, px: 116, ab: 30 }, satz: { x: 225, breite: 600, px: 18, ab: 36 } },
-    alt: { kopf: { x: 190, breite: 440, px: 72, ab: 22 }, satz: { x: 190, breite: 440, px: 17, ab: 52 } },
+    satz: { kopf: { x: 225, breite: 990, px: 116, ab: 30 }, satz: { x: 225, breite: 600, px: 18, ab: 90 } },
+    alt: { kopf: { x: 190, breite: 440, px: 72, ab: 22 }, satz: { x: 190, breite: 440, px: 17, ab: 112 } },
     mit: { kopf: { x: 80, breite: 330, px: 60, ab: 22 }, satz: { x: 80, breite: 330, px: 17, ab: 50 } },
-    neu: { kopf: { x: 770, breite: 440, px: 72, ab: 22 }, satz: { x: 770, breite: 440, px: 17, ab: 40 } }
+    neu: { kopf: { x: 770, breite: 440, px: 72, ab: 22 }, satz: { x: 770, breite: 440, px: 17, ab: 51 } }
   },
   n: {
     satz: { kopf: { x: 24, breite: 342, px: 44, ab: 24 }, satz: { x: 24, breite: 342, px: 15.5, ab: 30 } },
