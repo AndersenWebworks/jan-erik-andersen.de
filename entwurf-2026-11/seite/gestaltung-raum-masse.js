@@ -82,14 +82,14 @@ export const FAHRT_SEK = { d: [4.2, 1.5, 1.5, 1.5, 4.2], n: [3.2, 1.5, 1.5, 1.5,
 // Breitbild: Der Blickpunkt wird nicht gesetzt, sondern gerechnet (halt()): ecke = Bildpunkt, an dem die linke obere Ecke der Tafeln stehen soll. Diese Ecke ist der Ursprung des Rasters:
 //   über ihr die große Zeile, links von ihr die Lesespalte. Das Bild aller vier Halte ist dasselbe: die Wand ist der Grund (ihr linkes Ende steht knapp links der Lesespalte), davor die Lesespalte,
 //   die Staffelei, rechts das Fenster mit dem Baum. Die Kamera steht dafür etwas rechts (az 6 bis 8 statt −4 bis 3), damit zwischen Tafelkante und Fensterlaibung Luft bleibt, und im ersten Halt
-//   näher als bisher (10,4 statt 13,1), damit links der Tafel eine Spalte Platz hat. Der Schwenk von Halt zu Halt bleibt klein (bisher 3°, jetzt 1°; Halt staffelei az 7, die Werkhalte 5, 6, 7).
+//   näher als bisher (10,4 statt 13,1), damit links der Tafel eine Spalte Platz hat. Der Schwenk von Halt zu Halt bleibt klein (bisher 3°, jetzt 1°; Halt staffelei az 7, die Werkhalte 3, 4, 5: bei 5, 6, 7 schnitt der rechte Bildrand den Fensterrahmen an den Halten audi und plakat).
 // Hochkant (nicht gestaltet): eine weite Stellung für alle vier Halte mit festem Blickpunkt, die Staffelei in der unteren Bildhälfte, die Schrift darüber.
 export const KAM = {
   d: {
     staffelei: { L: 10.4, el: 6, az: 7, ecke: [495, 252] },
-    novum: { L: 9.6, el: 5, az: 5, ecke: [495, 252] },
-    audi: { L: 9.6, el: 5, az: 6, ecke: [495, 252] },
-    plakat: { L: 9.6, el: 5, az: 7, ecke: [495, 252] }
+    novum: { L: 9.6, el: 5, az: 3, ecke: [495, 252] },
+    audi: { L: 9.6, el: 5, az: 4, ecke: [495, 252] },
+    plakat: { L: 9.6, el: 5, az: 5, ecke: [495, 252] }
   },
   n: {
     staffelei: { ziel: [0, 5.3, 1.1], L: 15.4, el: 6, az: -4 },
