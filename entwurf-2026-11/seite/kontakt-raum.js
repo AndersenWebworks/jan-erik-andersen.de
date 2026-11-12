@@ -16,6 +16,8 @@
 //   kreis:    UNVERÄNDERT (Commits 5aad989, 6569aab): alle Schrift vergeht am Anfang der Fahrt, der Punkt läuft um die Tafel zum Ausgang und über die Rückfahrt (heimWeg unten) zur Eröffnung: mit
 //            gefaltetem Blatt als Flug des Papierfliegers über die Mitte des Blatts, ohne Blatt (hochkant) als S-Bogen am Boden, dann der Anlauf auf das Podest; Stellung des Halts „start“ der Eröffnung
 //            (E.szene), Ereignis 1,5 s, dotEnd.
+// Korrekturrunde (12.11.2026): Tafel auf 72 % verkleinert (sie ist leer; die Schrift bleibt gleich groß; Abstand der Schrift zum Punkt und zur roten Linie 0,30 statt 0,07, siehe STELL in der Masse-Datei);
+// Rückflug: der Papierflieger bekommt eine Haarlinie in Tinte und wächst mit dem Abstand zur Kamera (FERN), die Kamera der Rückfahrt steht hoch über dem Blatt und folgt ihm (Rezept: HEIM_FAHRT, via).
 // Weg des Punktes (Tron, kontakt-raum-masse.js weg): der Weg der alten Szene; nur die Marke des Halts links liegt jetzt auf dem rechten Rand (bisher zweimal „geht“), und der Weg endet an der Marke
 // „ausgang“, an die mitHeim die Rückfahrt hängt. Hochkant (nicht gestaltet): die Schrift steht gestapelt über der Tafel, dieselben Schritte.
 import { tronWeg } from "./tron.js";
@@ -165,9 +167,15 @@ export default function* (K) {
   const flieger = (() => {
     const g = new THREE.BufferGeometry(), N = [0, 0, .9], C = [0, 0, -.7], L = [.55, .13, -.72], R = [-.55, .13, -.72], K0 = [0, -.24, -.55], K1 = [0, -.02, -.72];
     g.setAttribute("position", new THREE.Float32BufferAttribute([...N, ...L, ...C, ...N, ...C, ...R, ...N, ...K1, ...K0, ...N, ...K0, ...K1], 3)); g.computeVertexNormals();
-    const m = new THREE.Mesh(g, K.paperMaterial("#f5f8fd")); m.material.side = THREE.DoubleSide; m.frustumCulled = false; m.visible = false; return K.add(m);
+    const m = new THREE.Mesh(g, K.paperMaterial("#f5f8fd")); m.material.side = THREE.DoubleSide; m.frustumCulled = false; m.visible = false;
+    // Haarlinie an allen Kanten (Tinte): das weiße Papier steht sonst weder vor dem Himmel noch im Dunst (Korrekturrunde 12.11.2026: der Flieger war auf dem Dunst nicht zu sehen)
+    const ka = new THREE.LineSegments(new THREE.EdgesGeometry(g, 1), new THREE.LineBasicMaterial({ color: INK, transparent: true, opacity: .85, depthWrite: false })); ka.frustumCulled = false; m.add(ka);
+    return K.add(m);
   })();
-  const FALT = 6, _f0 = new THREE.Vector3(), _ft = new THREE.Vector3(), _fm = new THREE.Matrix4(), UP = new THREE.Vector3(0, 1, 0);
+  // Größe nach Abstand: der Flieger fliegt eine Runde über das ganze Blatt, die Kamera bleibt am Rand und sieht ihn bis auf rund 95 Einheiten; ab FERN.ab Einheiten Abstand wächst er mit dem Abstand (höchstens
+  // FERN.max), damit er im Bild gleich groß bleibt (rund 55 bis 80 px Spannweite statt 20)
+  const FERN = { ab: 22, max: 4.2 };
+  const FALT = 6, _f0 = new THREE.Vector3(), _ft = new THREE.Vector3(), _fm = new THREE.Matrix4(), _fw = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
   K.anim(() => {
     const S = heimSpur, s = K.dotS;
     if (!S || s === undefined || s < S.s0 || s > S.s1 || !K.dotL) { flieger.visible = false; return; }
@@ -180,7 +188,9 @@ export default function* (K) {
     flieger.visible = gr > .01; if (!flieger.visible) return;
     // Ausrichtung in Szenenkoordinaten (nicht Object3D.lookAt: das rechnet in Weltkoordinaten, die Gruppe der Szene ist gedreht): +z des Fliegers = Flugrichtung, dann Querneigung um die Längsachse
     flieger.position.copy(K.dotL); _fm.lookAt(_ft, _f0, UP); flieger.quaternion.setFromRotationMatrix(_fm);
-    flieger.rotateZ(Math.max(-.6, Math.min(.6, -dh * 2.2))); flieger.scale.setScalar(gr); flieger.updateMatrix();
+    flieger.rotateZ(Math.max(-.6, Math.min(.6, -dh * 2.2)));
+    _fw.copy(K.dotL); if (flieger.parent) _fw.applyMatrix4(flieger.parent.matrixWorld);
+    flieger.scale.setScalar(gr * Math.min(FERN.max, Math.max(1, K.camera.position.distanceTo(_fw) / FERN.ab))); flieger.updateMatrix();
   });
   // Bauzustände der Haltepunkte prüfen (Rezept und kontakt-raum-masse.js müssen gleich sein)
   K.post(() => { if (K.__krGeprueft || !K.hz) return; K.__krGeprueft = true; for (const q of K.hz.stops) if (BAU[q.name] !== undefined && Math.abs(BAU[q.name] - q.b) > 1e-6) console.error(`[kontakt-raum] Bauzustand ${q.name}: Rezept ${q.b}, Szene ${BAU[q.name]}`); });

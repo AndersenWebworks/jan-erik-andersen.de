@@ -17,7 +17,7 @@
 // Zum Schluss die Rückfahrt (HEIM_SEK unten: 9,6 s Breitbild, 2,4 s hochkant; blick/folgen/bogen wie die alte Fassung). t von eingang, kontakt, links wie die alte Fassung; kreis liegt am Ende
 // der Szene, t = LEN (kontakt-raum-masse.js: Breitbild 510 vh, hochkant 360 vh).
 import { masse, inselLage, INSEL, BAU, EREIGNIS_SEK, FAHRT_SEK, FOV, T, LEN } from "../../kontakt-raum-masse.js";
-import { ASPEKT as RASPEKT } from "../rahmen.mjs";
+import { ASPEKT as RASPEKT, rahmen } from "../rahmen.mjs";
 
 // Schluss: Stellung und Motiv stehen in der Eröffnung (Koordinaten der Szene eroeffnung; Motiv wie Halt „start“ in haltepunkte/eroeffnung.mjs: Startbild, nur die Wortmarke; aus kontakt.mjs übernommen)
 const NAME = { d: [[-3.73, 1.01, 7.85], [3.73, 2.32, 7.95]], n: [[-2.15, 1.6, 11.4], [2.18, 4.14, 12.55]] };
@@ -29,6 +29,30 @@ const NAME = { d: [[-3.73, 1.01, 7.85], [3.73, 2.32, 7.95]], n: [[-2.15, 1.6, 11
 // das Doppelte jedes Flugs der Seite; die flache Schleife läuft mit derselben Zahl 51 Einheiten in 9,6 s, also im Tempo der Fahrten in der Szene, rund 5 Einheiten/s wie kontakt → links).
 // Hochkant: 58 / 24,7 = 2,35 s, auf den Boden der Überflüge TR_MIN 2,4 s gehoben. Das Ereignis des Halts kreis (EREIGNIS_SEK.kreis 1,5 s, Ausklang mindestens rund 1 s) bleibt.
 const HEIM_SEK = { d: 9.6, n: 2.4 };
+// Kamera der Rückfahrt (Breitbild, Korrekturrunde 12.11.2026): vorher lief die Kamera gerade von der Stellung links zur Startstellung der Eröffnung, der Papierflieger war in keinem Bild (Bild x 928 bis 2691,
+// y −210 bis 64), und bei Fahrt 0,9 lag die Kamera 0,89 unter dem Papier des Kontakt-Felds (y 8,51 gegen 9,40), davor mitten in der Tafel. Jetzt gleitet sie durch eine Zwischenstellung (via) hoch über dem
+// Blatt: vom Halt links steigt sie über die Tafel und die Feldkante des Kontakt-Felds (Papier 9,6, die Kante liegt bei x −22 bis −25) hinaus auf rund 46 Einheiten Höhe (Blick von oben auf die Schale des
+// Blatts), der Blick (blick 1) folgt dem Flieger die ganze Runde, danach sinkt sie hinter der Feldkante (ab x −23) zur Startstellung der Eröffnung. Gerechnet (tmp/korrektur-kontakt/sim.mjs, Nachbau von
+// haltDesired in kern.js, mit Läufen im Browser verglichen; opt.mjs suchte die Zwischenstellung): der Flieger bleibt im Bild (x 290 bis 1230, y 240 bis 570 von 1440 × 900), die Kamera nie unter dem
+// Papier (mindestens 3 darüber bis zur Kante) und nie in der Tafel, und die Sichtlinie zum Flieger liegt nirgends im Papier (der Flieger verschwindet nicht hinter der Feldkante; eine erste Fassung mit
+// niedrigerer Kamera hatte ihn bei Fahrt 0,88 dahinter verloren). Der Flieger wächst mit dem Abstand (kontakt-raum.js FERN), damit er aus 90 Einheiten noch zu sehen ist. Die Zwischenstellung steht hier
+// in Weltkoordinaten und wird in Szenenkoordinaten umgerechnet mit der Lage der Szene kontakt in der Schleife (WELT_KONTAKT: Ursprung der Szene, gemessen mit I.M4 im Browser: Szenen-x = Welt-z − oz,
+// Szenen-y = Welt-y − oy, Szenen-z = −(Welt-x − ox)). Ändert sich die Karte (INSEL, SCHLEIFE, BLATT) oder die Lage des Inhalts der Szene, ist die Zwischenstellung neu zu messen.
+const WELT_KONTAKT = { ox: -48.3014, oy: 9.6, oz: -17.49968 };
+const szene = w => [w[2] - WELT_KONTAKT.oz, w[1] - WELT_KONTAKT.oy, -(w[0] - WELT_KONTAKT.ox)].map(v => +v.toFixed(3));
+const VIA_WELT = { c: [-28.68, 36.12, -6.34], t: [-20.04, 2.29, 3.01], x: 0.6305, u: 0.716, v: 0.25 };
+// Zwischenstellung für das Werkzeug (das rechnet eine via aus einem Rahmen): ein kleiner Würfel um den Blickpunkt, Richtung (az, el) und Abstand so gelegt, dass rahmen() genau Ort c und Ziel t liefert
+function viaStellung(f, q) {
+  const c = szene(q.c), t = szene(q.t), d = c.map((v, i) => v - t[i]), L = Math.hypot(...d), R = Math.PI / 180, h = .05;
+  const el = Math.asin(d[1] / L) / R, az = Math.atan2(d[0], d[2]) / R, tv = Math.tan(FOV[f] / 2 * R), th = tv * RASPEKT[f], box = [t.map(v => +(v - h).toFixed(4)), t.map(v => +(v + h).toFixed(4))];
+  let mb = h / (L * th);
+  for (let i = 0; i < 12; i++) { const k = rahmen({ box: { min: box[0], max: box[1] }, anteil: .5, az, el, fov: FOV[f], aspekt: RASPEKT[f], maxBreite: mb, versatz: [0, 0] }); mb *= k.dist / L; }
+  return { rahmen: { box, anteil: .5, az: +az.toFixed(6), el: +el.toFixed(6), maxBreite: +mb.toFixed(9), versatz: [0, 0] }, x: q.x, u: q.u, v: q.v };
+}
+const HEIM_FAHRT = {
+  d: { blick: 1, folgen: 0, kamera: [0, 1], via: viaStellung("d", VIA_WELT) },
+  n: { blick: .55, folgen: .35, bogen: 18, kamera: [0, 1] }                                       // hochkant (ohne Blatt, S-Bogen am Boden) unverändert
+};
 const r3 = v => +v.toFixed(3);
 const box = b => [b[0].map(r3), b[1].map(r3)];
 // Anordnung beim Lauf des Werkzeugs in die Konsole (Szenenkoordinaten; Bild = Bildpunkte des Bezugsfensters [x0, y0, x1, y1] am eigenen Halt)
@@ -58,7 +82,7 @@ function fmt(f) {
     fahrten: [
       { sek: S[0], blick: .3, folgen: .1 },                                                         // vom Eingang am Boden zur Tafel und den linken Pfosten hinauf; Anrede und Kopf erscheinen
       { sek: S[1] },                                                                                // durch die Karte und über den Rand der Tafel zum rechten Rand; die Kontaktwege erscheinen
-      { sek: HEIM_SEK[f], blick: .55, folgen: .35, bogen: 18, kamera: [0, 1] }                      // Rückfahrt zum Namen (Dauer: HEIM_SEK oben), Kamera endet im Startbild
+      { sek: HEIM_SEK[f], ...HEIM_FAHRT[f] }                                                          // Rückfahrt zum Namen (Dauer: HEIM_SEK, Kamera: HEIM_FAHRT oben), endet im Startbild
     ]
   };
 }

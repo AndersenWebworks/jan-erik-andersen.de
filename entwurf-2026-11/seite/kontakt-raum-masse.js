@@ -30,9 +30,12 @@ export const ROT = "#d40235";                                        // Rot der 
 // fetten Zeile (in Schrifthöhen der fetten Zeile), luft Abstand „geht“ → Punkt, gap Abstand Tafel → Kontaktwege, eWert Schrifthöhe der Werte (Einheiten), artF Art zu Wert, zeile Abstand der
 // Wert-Grundlinien, artLh Grundlinie der Art über der des Werts (in eWert), satzWt Gewicht von Satz und Ort, linie Höhe der Unterstreichung (Einheiten), linieAb Abstand unter der Grundlinie (in eWert)
 export const STELL = {
-  // zeile 1,0 = halbe Kartenhöhe: die Wert-Grundlinien liegen auf Kartenoberkante, Kartenmitte (Punkt) und Kartenunterkante; Art so groß wie der Wert (dünn über fett), 18 px Luft zur Unterstreichung darüber
-  d: { el: 4, yRef: 2.45, rand: 1.2, lh: 1.12, luft: .07, gap: .35, eWert: .40, artF: 1.0, zeile: 1.0, artLh: 1.05, satzWt: 300, linie: .024, linieAb: .16 },
-  n: { el: 4, yRef: 2.45, rand: 1.0, lh: 1.1, luft: .07, gap: .35, eWert: .30, artF: 1.15, zeile: .7, artLh: 1.0, satzWt: 300, linie: .02, linieAb: .16, oben: .5, satzLh: 1.35 }
+  // Korrekturrunde 12.11.2026: tafel .72 = die Tafel (Pfosten, Fläche, Karte, Weg) ist auf 72 % verkleinert (sie ist leer und stand als großer Kasten im Bild), die Schrift bleibt so groß wie vorher: tH = Höhe von
+  // der Kartenmitte bis zur Tafeloberkante im Bestand (1,45) bestimmt die Schriftgröße, nicht mehr die verkleinerte Tafel; yRef = Kartenmitte der verkleinerten Tafel (2,45 · .72), ortAb = Abstand der Grundlinie
+  // des Orts unter der Grundlinie der untersten Zeile (vorher durch den Tafelfuß gegeben). luft .30 statt .07: Abstand der Schrift zum Punkt und zur roten Linie am Pfosten (Satz stand 11 px davor).
+  // zeile 1,0 (halbe Kartenhöhe des Bestands): die Wert-Grundlinien liegen im Abstand 1,0 um die Kartenmitte (die mittlere ist die Linie des Punktes); Art so groß wie der Wert (dünn über fett), 18 px Luft zur Unterstreichung darüber
+  d: { el: 4, yRef: 1.764, tafel: .72, tH: 1.45, ortAb: .45, rand: 1.2, lh: 1.12, luft: .30, gap: .35, eWert: .40, artF: 1.0, zeile: 1.0, artLh: 1.05, satzWt: 300, linie: .024, linieAb: .16 },
+  n: { el: 4, yRef: 2.45, tafel: 1, rand: 1.0, lh: 1.1, luft: .07, gap: .35, eWert: .30, artF: 1.15, zeile: .7, artLh: 1.0, satzWt: 300, linie: .02, linieAb: .16, oben: .5, satzLh: 1.35 }
 };
 // Radien des Wegs (alte Szene): Boden RB, Kehle Boden → Tafel RH, auf der Tafel RT, Stecker in der Karte RK
 export const RADIEN = { RB: .35, RH: .15, RT: .1, RK: .05 };
@@ -93,8 +96,17 @@ function ebene(f) {
 // ---------- Maße ----------
 // Teil (ein Druck): id, wort (Schlüssel in WORTE), zeilen, wt, e (Schrifthöhe; satz/ort: Obergrenze, die Szene passt in W ein), W (Breite, in die der Druck passen muss), B (linker Punkt der
 // Grundlinie der letzten Zeile), lh, hi (Texturauflösung), i (Zeile der Kontaktwege), href (Link), bild [x0, y0, x1, y1] (Bildpunkte des Bezugsfensters am eigenen Halt)
+// Tafel verkleinert (STELL.tafel): alle Längen der Tafel um den Faktor s um x = 0 (Mitte) und y = 0 (Boden); Ausgangsbogen xa bleibt .65 hinter der Tafelkante
+function tafelKlein(G, s) {
+  if (s === 1) return G;
+  const o = { ...G };
+  for (const k of ["cw", "ch", "kx0", "kx1", "ky0", "ky1", "bw", "bx0", "bx1", "by1", "xl", "xr", "falzX", "falzY"]) if (typeof G[k] === "number") o[k] = G[k] * s;
+  o.xa = o.bx1 + .65; o.M = { ...G.M, pfosten: G.M.pfosten * s, fuss: G.M.fuss * s };
+  return o;
+}
 export function masse(f) {
-  const N = f === "n", G = geo(f), M = G.M, S = STELL[f], E = ebene(f), R = RADIEN, zf = E.zf;
+  const N = f === "n", S = STELL[f], G = tafelKlein(geo(f), S.tafel), M = G.M, E = ebene(f), R = RADIEN, zf = E.zf;
+  if (S.tafel !== 1 && Math.abs(S.yRef - (G.ky0 + G.ky1) / 2) > 1e-6) console.warn("[kontakt-raum-masse] yRef " + S.yRef + " ist nicht die Kartenmitte " + (G.ky0 + G.ky1) / 2);
   const tv = Math.tan(FOV[f] / 2 * RAD), A = FENSTER[f].w / FENSTER[f].h;
   // Der Punkt am Halt kontakt: Marke „geht“ an der Ecke (xl, yP) des Wegs (Radius RT), der Punkt steht in der Mitte des Bogens; seine Mitte liegt auf yRef
   const q = 1 - Math.SQRT1_2, dotX = G.xl + q * R.RT, yP = S.yRef + q * R.RT;
@@ -109,7 +121,7 @@ export function masse(f) {
     let x0 = 0, Wk = 0, e1 = 0, e2 = 0, base2 = 0, base1 = 0;
     for (let pass = 0; pass < 2; pass++) {
       base2 = S.yRef - dotR;                                                  // Grundlinie der fetten Zeile = Unterkante des Punktes
-      e2 = (G.by1 - base2) / (S.lh + CAP);                                    // Oberkante der Anrede auf der Tafeloberkante
+      e2 = (S.tH + dotR) / (S.lh + CAP);                                      // Schriftgröße wie im Bestand (tH über der Kartenmitte; die Oberkante der Anrede liegt über der verkleinerten Tafel)
       e1 = e2 * em(900, K2) / em(100, K1);                                    // gleich breit
       Wk = em(900, K2) * e2; base1 = base2 + S.lh * e2;
       const xR = dotX - dotR - S.luft; x0 = xR - Wk;
@@ -130,7 +142,7 @@ export function masse(f) {
       teil({ id: "art" + i, wort: "art" + i, halt: "links", i, zeilen: [W[i].art], wt: 100, e: eA, W: Wb, B: E.punkt(xL0, yW + S.artLh * eW), hi: 2 });
       teil({ id: "wert" + i, wort: "wert" + i, halt: "links", i, zeilen: [W[i].wert], wt: 700, e: eW, W: Wb, B: E.punkt(xL0, yW), hi: 2, href: W[i].href, linie: { y: yW - S.linieAb * eW, h: S.linie } });
     }
-    teil({ id: "ort", wort: "ort", halt: "links", zeilen: [TEXTE.ort], wt: S.satzWt, e: eS, W: Wb, einpassen: true, B: E.punkt(xL0, M.fuss), hi: 2 });
+    teil({ id: "ort", wort: "ort", halt: "links", zeilen: [TEXTE.ort], wt: S.satzWt, e: eS, W: Wb, einpassen: true, B: E.punkt(xL0, S.yRef - S.zeile - S.ortAb), hi: 2 });
     const zielL = [(G.bx0 + xL0 + Wb) / 2, S.yRef, zf];
     halte.links = { kam: kamera(f, zielL, L), x0: G.bx0, x1: xL0 + Wb, W: Wb, yL: S.yRef, dotX: G.xr };
   } else {
