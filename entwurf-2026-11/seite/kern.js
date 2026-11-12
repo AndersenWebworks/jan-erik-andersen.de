@@ -1407,14 +1407,15 @@ export function seite(renderer, SEQ, opt = {}) {
     const last = S.length - 1, sEnd = R.len;
     // Fahrt mit Aufbau (04.11.2026, Erik: kein Halt nach dem Tischaufbau): fahrten[j - 1].aufbau = [x0, x1] legt den Bauzustand von b(j - 1) nach b(j) in die Fahrt (Uhr x der Fahrt, wie `kamera`), das
     // Ereignis des Haltepunkts j baut dann nichts mehr (mit drittem Wert [x0, x1, bZiel]: die Fahrt baut nur bis bZiel, das Ereignis von bZiel bis b(j)); fahrten[j - 1].lauf = x läuft der Punkt erst ab Uhr x los (er wartet, bis der Tisch steht). x ist die Uhr, t = ru + (an − ru) · haltEase(x): die Umkehrung aus einer Tabelle.
-    const FAH = D.fahrten || [], WT = new Float64Array(257); for (let i = 0; i <= 256; i++) WT[i] = haltEase(i / 256);
-    const xOfW = w => { if (w <= 0) return 0; if (w >= 1) return 1; let a = 0, b = 256; while (b - a > 1) { const m = (a + b) >> 1; if (WT[m] <= w) a = m; else b = m; } return (a + (w - WT[a]) / Math.max(1e-12, WT[b] - WT[a])) / 256; };
+    const FAH = D.fahrten || [], WTJ = [];                                   // Umkehrtabelle der Fahrtkurve je Abschnitt (Durchgangsmarken: fahrtEase)
+    const tabelle = j => WTJ[j] || (WTJ[j] = Float64Array.from({ length: 257 }, (_, i) => fahrtEase(D.stops, j, i / 256)));
+    const xOfW = (w, j) => { if (w <= 0) return 0; if (w >= 1) return 1; const WT = tabelle(j); let a = 0, b = 256; while (b - a > 1) { const m = (a + b) >> 1; if (WT[m] <= w) a = m; else b = m; } return (a + (w - WT[a]) / Math.max(1e-12, WT[b] - WT[a])) / 256; };
     const sAt = t => {
       if (t <= S[0].ru) return S[0].s;
       for (let j = 1; j <= last; j++) {
         if (t <= S[j].an) {
           const x = (t - S[j - 1].ru) / Math.max(1e-6, S[j].an - S[j - 1].ru), fa = FAH[j - 1], lauf = fa && typeof fa.lauf === "number" ? fa.lauf : 0;
-          const f = lauf > 0 ? haltEase(clamp((xOfW(clamp(x, 0, 1)) - lauf) / Math.max(1e-6, 1 - lauf), 0, 1)) : clamp(x, 0, 1);
+          const f = lauf > 0 ? haltEase(clamp((xOfW(clamp(x, 0, 1), j - 1) - lauf) / Math.max(1e-6, 1 - lauf), 0, 1)) : clamp(x, 0, 1);
           return S[j - 1].s + (S[j].s - S[j - 1].s) * f;
         }
         if (t <= S[j].ru) return S[j].s;
@@ -1428,7 +1429,7 @@ export function seite(renderer, SEQ, opt = {}) {
         const au = FAH[j - 1] && FAH[j - 1].aufbau;
         if (t <= S[j].an) {
           if (!au) return S[j - 1].b;
-          const x = xOfW(clamp((t - S[j - 1].ru) / Math.max(1e-6, S[j].an - S[j - 1].ru), 0, 1));
+          const x = xOfW(clamp((t - S[j - 1].ru) / Math.max(1e-6, S[j].an - S[j - 1].ru), 0, 1), j - 1);
           return S[j - 1].b + ((au[2] !== undefined ? au[2] : S[j].b) - S[j - 1].b) * clamp((x - au[0]) / Math.max(1e-6, au[1] - au[0]), 0, 1);       // au[2]: Zwischenziel, den Rest baut das Ereignis des Haltepunkts
         }
         if (t <= S[j].ru) return au ? (au[2] !== undefined ? au[2] + (S[j].b - au[2]) * clamp((t - S[j].an) / Math.max(1e-6, S[j].ru - S[j].an), 0, 1) : S[j].b) : S[j - 1].b + (S[j].b - S[j - 1].b) * clamp((t - S[j].an) / Math.max(1e-6, S[j].ru - S[j].an), 0, 1);
@@ -2474,6 +2475,13 @@ export function seite(renderer, SEQ, opt = {}) {
   const MAG_FOLLOW = .25;                                                 // s: Feder, durch die der Punkt für die Folgekamera läuft (vorher ungefiltert; .35 und mehr verlor den Punkt im Hochformat aus dem Bild)
   const MAG_EASE = 1, MAG_KIPP = .12;                                                   // Fahrtkurve (04.11.2026, Erik: „reaktionsfreudiger“): Quintik, deren Zeit um MAG_KIPP·x(1−x) nach vorn gezogen ist = schneller Anlauf, Spitze bei 45 % (vorher Quintik auf x^1,2: Spitze bei 58 %), weiches Ankommen
   const haltEase = x => { x = clamp(x, 0, 1); return smoother(Math.pow(x + MAG_KIPP * x * (1 - x), MAG_EASE)); };
+  // Durchgangsmarken (Erik, 12.11.2026: „gibts keine haltepunkte mehr beim verlassen oder betreten einer szene? die wirkten unnötig“): an einer Marke mit durch: true (eingang, ausgang der Raumfassungen,
+  // ohne Text) wird weder angehalten noch abgebremst noch eingerastet. Die Fahrtkurve eines Abschnitts hat auf der Seite einer Durchgangsmarke keine Ruhe: beide Seiten durch → linear, Start durch →
+  // 1 − (1 − x)², Ziel durch → x², sonst wie bisher haltEase. Gilt für die Uhr (haltAt), den Zeitplan (haltTimeline: xOfW je Abschnitt), die Spur des Punktes (dotSpur) und die Kamera (haltDesired, dort
+  // statt smoother); der Magnet nimmt eine Durchgangsmarke nur als Ziel, wenn der Scrollweg schon hinter ihr liegt (haltGoal), und läuft dann ohne Bremsweg durch sie in die Schiene (magnetStep).
+  // Die Marken bleiben als Wegpunkte (Stellung der Schiene am Übergang, Nahtstelle ohne Sprung).
+  const fahrtEase = (stops, j, x) => { x = clamp(x, 0, 1); const a = !!(stops[j] && stops[j].durch), b = !!(stops[j + 1] && stops[j + 1].durch); return a && b ? x : a ? 1 - (1 - x) * (1 - x) : b ? x * x : haltEase(x); };
+  const fahrtDurch = (stops, j) => !!((stops[j] && stops[j].durch) || (stops[j + 1] && stops[j + 1].durch));
   const MAG_TEMPO = 1.06;                                                 // Uhr läuft in der Fahrt um 10 % schneller (die Ereignisse nach der Ankunft behalten ihre Sekunden)
   const MAG_VEL = .3;                                                     // s: Glättung der Laufgeschwindigkeit des Punktes für den Vorlauf (wie zuvor)
   const _dF = V(), _dFv = V();
@@ -2506,7 +2514,7 @@ export function seite(renderer, SEQ, opt = {}) {
     if (c < H.C[0] - 1e-9) { const y = clamp(c / H.C[0], 0, 1), ye = y + .35 * (sm(y) - y); return { j: 0, t: H.an[0] + (H.ru[0] - H.an[0]) * ye, w: 0, x: 0, fahrt: false }; }
     let j = 0; while (j < H.N - 2 && c > H.C[j + 1]) j++;
     const TA = H.D.fahrten[j].sek, TB = H.D.stops[j + 1].ereignis, u = c - H.C[j];
-    if (u <= TA || TB <= 0) { const x = clamp(u / Math.max(1e-6, TA), 0, 1), e = haltEase(x); return { j, t: H.ru[j] + (H.an[j + 1] - H.ru[j]) * e, w: e, x, fahrt: true }; }
+    if (u <= TA || TB <= 0) { const x = clamp(u / Math.max(1e-6, TA), 0, 1), e = fahrtEase(H.D.stops, j, x); return { j, t: H.ru[j] + (H.an[j + 1] - H.ru[j]) * e, w: e, x, fahrt: true }; }
     const y = clamp((u - TA) / TB, 0, 1), ye = y + .35 * (sm(y) - y);
     return { j, t: H.an[j + 1] + (H.ru[j + 1] - H.an[j + 1]) * ye, w: 1, x: 1, fahrt: false };
   }
@@ -2543,6 +2551,8 @@ export function seite(renderer, SEQ, opt = {}) {
       g = dir > 0 ? (f >= .2 ? j + 1 : j) : (f <= .8 ? j : j + 1);
     }
     if (g === 0 && H.N > 1 && H.D.stops[0].durch && sv >= -2) g = 1;
+    // Durchgangsmarke am Ende (ausgang): Ziel erst, wenn der Scrollweg hinter ihr liegt (dann läuft die Uhr ohne Bremsweg durch sie in die Schiene); sonst hält der letzte Inhaltshalt
+    if (g === last && last > 0 && H.D.stops[last].durch && sv <= R[last] + 2) g = letzterInhalt(H);
     return g;
   }
   const istDurch = (H, j) => !!(H && H.D.stops[j] && H.D.stops[j].durch);
@@ -2574,7 +2584,7 @@ export function seite(renderer, SEQ, opt = {}) {
     if (!H.spur) H.spur = [];
     if (H.spur[j]) return H.spur[j];
     const raw = new Float64Array(3 * (SPUR_N + 1)), D = V();
-    for (let k = 0; k <= SPUR_N; k++) { const t = H.ru[j] + (H.an[j + 1] - H.ru[j]) * haltEase(k / SPUR_N); if (!dotAt(H.v0 + t, D)) D.set(0, 0, 0); raw[3 * k] = D.x; raw[3 * k + 1] = D.y; raw[3 * k + 2] = D.z; }
+    for (let k = 0; k <= SPUR_N; k++) { const t = H.ru[j] + (H.an[j + 1] - H.ru[j]) * fahrtEase(H.D.stops, j, k / SPUR_N); if (!dotAt(H.v0 + t, D)) D.set(0, 0, 0); raw[3 * k] = D.x; raw[3 * k + 1] = D.y; raw[3 * k + 2] = D.z; }
     const out = new Float64Array(raw.length), r = Math.ceil(3 * SPUR_S * SPUR_N);
     for (let k = 0; k <= SPUR_N; k++) for (let c = 0; c < 3; c++) { let a = 0, w = 0; for (let q = -r; q <= r; q++) { const i = clamp(k + q, 0, SPUR_N), g = Math.exp(-(q * q) / (2 * Math.pow(SPUR_S * SPUR_N, 2))); a += raw[3 * i + c] * g; w += g; } out[3 * k + c] = a / w; }
     // Enden festhalten: die Spur beginnt und endet genau an den Punkten der beiden Haltepunkte (sonst stünde die Kamera dort nicht still)
@@ -2601,7 +2611,7 @@ export function seite(renderer, SEQ, opt = {}) {
     const j = stt.j, fa = H.D.fahrten[j], pb = haltPose(H, j + 1);
     if (!stt.fahrt) { outC.copy(pb.c); outT.copy(pb.t); }
     else {
-      const pa = haltPose(H, j), kw = fa.kamera || [0, 1], w = stt.w, wc = smoother(clamp((stt.x - kw[0]) / Math.max(1e-6, kw[1] - kw[0]), 0, 1));     // Kamera: EINE Minimal-Ruck-Kurve über die Uhr der Fahrt (nicht über die schon geformte Kurve des Punktes)
+      const pa = haltPose(H, j), kw = fa.kamera || [0, 1], w = stt.w, xk = clamp((stt.x - kw[0]) / Math.max(1e-6, kw[1] - kw[0]), 0, 1), wc = fahrtDurch(H.D.stops, j) ? fahrtEase(H.D.stops, j, xk) : smoother(xk);     // Kamera: EINE Minimal-Ruck-Kurve über die Uhr der Fahrt (nicht über die schon geformte Kurve des Punktes); an einer Durchgangsmarke ohne Ruhe (fahrtEase)
       if (fa.via) {
         // Zwischenstellung (via): die Kamera gleitet durch eine zweite Stellung, ohne dort zu halten (Aufbau des Tisches im Vorbeifahren). Stellung = Parabel durch pa (u 0), via (u = via.u) und pb (u 1),
         // Zeit: u(x) aus zwei Quintik-Stücken mit Geschwindigkeit via.v (Vielfaches der mittleren) bei x = via.x, Beschleunigung 0 an den Nahtstellen: kein Halt, kein Ruck an der Naht
@@ -2681,7 +2691,8 @@ export function seite(renderer, SEQ, opt = {}) {
     let sp = 0;
     if (Math.abs(dist) > 1e-3) {
       let far = 0; for (let j = 0; j < H.N; j++) if (Math.abs(H.C[j] - MAG.c) < Math.abs(dist) - 1e-6 && (H.C[j] - MAG.c) * dist > 0) far++;
-      sp = Math.sign(dist) * clamp(Math.abs(dist) * MAG_BREMS, .1, (far >= 1 ? 1.5 : 1) * (haltAt(H, MAG.c).fahrt ? MAG_TEMPO : 1));
+      const vmaxU = (far >= 1 ? 1.5 : 1) * (haltAt(H, MAG.c).fahrt ? MAG_TEMPO : 1);
+      sp = Math.sign(dist) * (istDurch(H, goal) ? vmaxU : clamp(Math.abs(dist) * MAG_BREMS, .1, vmaxU));          // Durchgangsmarke: volles Tempo bis zur Übergabe an die Schiene
     }
     // Rate als kritisch gedämpfte Feder 2. Ordnung (03.11.2026; vorher 1. Ordnung: der Knick im Anlauf kam als Ruckspitze in der Kamera an), Anlauf kurz, Umkehr etwas weicher
     { const tau = sp * MAG.rate < 0 ? MAG_UMKEHR : MAG_ANLAUF, om = 2 / tau, x = om * dt, ex = 1 / (1 + x + .48 * x * x + .235 * x * x * x), ch = MAG.rate - sp, tm = (MAG.rv + om * ch) * dt;
