@@ -95,8 +95,10 @@ const bildKasten = (T, k) => { const r = { x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 
 // ---------- Kamera je Halt und Format (frontal, az 0; Ausgangspunkt haltepunkte/betreuung.js, verändert, wo die freie Schrift es verlangt) ----------
 // titel d: näher und nach links versetzt (alt: Ziel x −2, L 15,79): links die Spalte aus Kopf und Sätzen, rechts der Bildschirm. uhr/kalender d: näher, Blickpunkt leicht rechts der Mitte,
 // damit Bildschirm bzw. Uhr aus dem Bild fallen. beleg d: näher (alt L 8,33), Blickpunkt die Mitte der vier Plätze. Hochkant: die Stellungen der alten Szene.
+// Korrekturrunde 12.11.2026: uhr und kalender d weiter weg (L 6,6 und 6,4 statt 5,5 und 5,6) und tiefer gezielt, damit Stapel und Modell ganz über dem ruhigen Rand (Bildzeile 700) stehen, Unterkante rund 690 statt 800 bzw. 770, Oberkante des Stapels rund 107 unter der Kopfleiste;
+// kalender el 12 statt 18 (die ferne Haarlinie bei z −10,2 lief durch die fette Zeile, jetzt hinter dem Kalender), Blickpunkt x 8,5 (die Ecke der Linie am Uhrausgang liegt links außerhalb), uhr x 3,8 (Bildschirm links und Kalenderzelt rechts nur als Rand).
 export const KAM = {
-  d: { titel: { ziel: [-4.45, 1.55, -1.3], L: 12.4, el: 30 }, uhr: { ziel: [3.95, 1.16, -.05], L: 5.5, el: 12 }, kalender: { ziel: [8.15, .9, 1.0], L: 5.6, el: 18 }, beleg: { ziel: [9.405, .3, 5.7], L: 6.4, el: 55 } },
+  d: { titel: { ziel: [-4.45, 1.55, -1.3], L: 12.4, el: 30 }, uhr: { ziel: [3.8, .92, -.05], L: 6.6, el: 12 }, kalender: { ziel: [8.5, .742, 1.0], L: 6.4, el: 12 }, beleg: { ziel: [9.405, .3, 5.7], L: 6.4, el: 55 } },
   n: { titel: { ziel: [-1.9, .112, 5.62], L: 13.73, el: 60 }, update: { ziel: [-1.8, 2.328, -1.595], L: 11.34, el: 10 }, uhr: { ziel: [3.65, 1.007, .018], L: 7.3, el: 12 }, kalender: { ziel: [7.5, .696, .956], L: 8.38, el: 18 }, beleg: { ziel: [8.6, .351, 4.9], L: 11.75, el: 58 } }
 };
 
@@ -109,14 +111,14 @@ const EM = {
   "beginnen die ersten Angriffe oft": 13.229, "beginnen die ersten": 8.0, "Angriffe oft": 5.3, "noch am selben Tag.": 10.413, "noch am": 3.95, "selben Tag.": 6.5,
   "Warten ist riskant, blindes Aktualisieren auch.": 21.303, "Warten ist riskant,": 8.6, "blindes Aktualisieren auch.": 12.8,
   "Deshalb steht Ihre Seite": 10.543, "Deshalb steht": 5.9, "Ihre Seite": 4.7, "bei mir im Kalender.": 9.909, "bei mir im": 4.9, "Kalender.": 5.1, "Sie müssen nicht daran denken.": 13.247, "Sie müssen nicht": 7.1, "daran denken.": 6.2,
-  "laufend betreut": 7.622, "laufend": 3.9, "betreut": 3.8, "Gerwing,": 4.135, "seit 2023": 3.883, "Woodshed Studio,": 8.442, "Dark Fortress,": 6.492, "seit 2018": 3.706, "und viele mehr": 6.133,
+  "laufend betreut": 7.622, "laufend": 3.9, "betreut": 3.8, "Gerwing,": 4.135, "seit 2023": 4.11, "Woodshed Studio,": 8.442, "Dark Fortress,": 6.492, "seit 2018": 3.82, "und viele mehr": 6.133,
   "Bei diesen Seiten fällt niemandem auf,": 16.949, "dass jemand nachsieht. Genau so soll es sein.": 20.355, "Bei diesen Seiten fällt": 10.2, "niemandem auf, dass jemand": 12.2, "nachsieht. Genau so soll es sein.": 14.5
 };
 export const emVon = z => EM[z] !== undefined ? EM[z] : z.length * .55;
 // Höhe eines Drucks mit z Zeilen in em (kern.js printTex: Rand .1 em oben und unten, letzte Zeile 1,18 em)
 export const druckH = (e, z, lh) => e * (.2 + lh * (z - 1) + 1.18);
 // Beschriftung der Schildchen: Name bis zum Komma fett, „seit …“ dünn; ohne Komma eine dünne Zeile
-export const labelZeilen = s => { const i = s.indexOf(","); return i < 0 ? [{ z: s, wt: 200 }] : [{ z: s.slice(0, i + 1), wt: 700 }, { z: s.slice(i + 1).trim(), wt: 200 }]; };
+export const labelZeilen = s => { const i = s.indexOf(","); return i < 0 ? [{ z: s, wt: 200 }] : [{ z: s.slice(0, i + 1), wt: 700 }, { z: s.slice(i + 1).trim(), wt: 400 }]; };
 
 // ---------- Zeilen je Halt (Lesefolge; zusammengesetzt wörtlich der Text aus inhalt/betreuung.js, Prüfung in der Szene) ----------
 // Felder: id, zeilen, wt, hi, lh; Lage in Bildpunkten des Bezugsfensters: x linke Kante der Grundlinie, y Grundlinie (letzte Zeile), s Schriftgröße (px). stehend: Lettern aus dem Bogen (K.word)
@@ -286,7 +288,7 @@ export function inselLage(f, M = masse(f)) {
 
 // ---------- Tron-Weg (betreuung.js WEG; neu nur der Anfang: vom Eingang der Insel auf die Linie der Kopftafel, auf ihr nach rechts bis vortitel, dann vor zur Treppe) ----------
 export function weg(f, out, inn, M = masse(f)) {
-  const G = M.G, Ti = M.halte.titel, c0 = .035;
+  const G = M.G, N = M.N, Ti = M.halte.titel, c0 = .035;
   const w = (x, z, o = {}) => ({ p: [x, c0, z], ...o });
   const { MX, FW, ZFB, NH, CX0, CZ0, CLK, KX0, KZ, KXM, ZL } = G, TW = CLK.W;
   const ZFN = ZFB + NH, zE = ZFB + NH / 2, xA = MX + FW / 2 + .03;
@@ -300,8 +302,12 @@ export function weg(f, out, inn, M = masse(f)) {
   const xU = CX0 + TW / 2, zU = CZ0 - .35;
   const Bw = [w(-.2, zE, { r: .4 }), w(-.2, 1.0, { r: .4 }), w(xU, 1.0, { r: .4 }), w(xU, CZ0, { name: "uhr_in", aus: true }), w(xU, zU, { r: .15 }), w(CX0 + TW + .03, zU, { name: "uhr_aus", an: true })];
   const xK0 = KX0 + .15, xK1 = KX0 + .45;
-  const C = [w(5.3, zU, { r: .3 }), w(5.3, 3.0, { r: .3 }), w(5.95, 3.0, { r: .3 }), w(5.95, 2.3, { r: .25 }), w(xK0, 2.3, { r: .25 }),
-    w(xK0, KZ, { name: "kalender_in", aus: true }), w(xK0, KZ - .32, { r: .15 }), w(xK1, KZ - .32, { r: .15 }), w(xK1, KZ, { name: "kalender_aus", an: true })];
-  const D = [w(xK1, ZL, { r: .3 }), w(KXM, ZL, { name: "beleg" }), w(out[0], ZL, { r: .5 }), w(out[0], out[1], { name: "ende" })];
+  // Breitbild (Korrekturrunde, 12.11.2026): die Linie vom Uhrausgang zum Kalender liegt am Halt kalender links außerhalb des Bildes (Ecke bei x 5,0 statt 5,3: der kleine Bogen ragte ins Bild),
+  // und vom Kalender zu den Schildchen läuft sie nicht mehr im Bild schräg nach vorn, sondern erst hinter dem Kalender nach links aus dem Bild und dort nach vorn (x 5,3 liegt am Halt beleg
+  // links neben dem Bild); sie kommt von links in die Laufbahn vor den Schildchen (die Schräge lief oben links durch die Kopfleiste und über die Marke). Hochkant wie bisher.
+  const C = N ? [w(5.3, zU, { r: .3 }), w(5.3, 3.0, { r: .3 }), w(5.95, 3.0, { r: .3 }), w(5.95, 2.3, { r: .25 }), w(xK0, 2.3, { r: .25 })]
+    : [w(5.0, zU, { r: .25 }), w(5.0, 2.05, { r: .25 }), w(xK0, 2.05, { r: .25 })];
+  C.push(w(xK0, KZ, { name: "kalender_in", aus: true }), w(xK0, KZ - .32, { r: .15 }), w(xK1, KZ - .32, { r: .15 }), w(xK1, KZ, { name: "kalender_aus", an: true }));
+  const D = [...(N ? [] : [w(xK1, 2.35, { r: .3 }), w(5.3, 2.35, { r: .3 })]), w(N ? xK1 : 5.3, ZL, { r: .3 }), w(KXM, ZL, { name: "beleg" }), w(out[0], ZL, { r: .5 }), w(out[0], out[1], { name: "ende" })];
   return [...A, ...Tr, ...Bw, ...C, ...D];
 }
