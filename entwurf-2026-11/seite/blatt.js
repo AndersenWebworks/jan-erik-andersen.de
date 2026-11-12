@@ -4,8 +4,10 @@
 // Aufbau: Jeder Falz ist eine gerade Linie vom Ring (Radius RING um die Mitte P) bis zum Blattrand. Eine Rampe liegt zwischen zwei parallelen Falzen (damit ist sie eben), die Treppe besteht aus
 // parallelen Setzstufen (senkrecht) mit waagerechten Tritten dazwischen. Zwischen zwei Falzen liegt ein Feld (ebenes Vieleck bis zum Blattrand); innen fallen Böschungen vom Ring zum Mittelfeld
 // (der Ring, um die Mitte verkleinert), unter einem ebenen Feld als ebenes Viereck, unter einer Rampe als zwei Dreiecke. Höhe = Stufen · STUFE, bezogen auf die Ebene der Szene im Feld.
+// Lesbarkeit (12.11.2026): Tonstufen je Fläche (Vertexfarbe aTon, Licht aus fester Richtung), weiche Schatten am Fuß von Setzstufen, Schnitt und Rampenknick, Haarlinie an den Papierkanten (Blattrand, Schnitt, Oberkante der Setzstufen); die gestrichelten Falzlinien sind aus (BASTELLINIEN).
 // Reine Rechnung ohne three.js (die Prüfskripte in tmp/schleife laden diese Datei in Node); die Netze baut blattBauen() mit dem THREE des Kerns.
 const RAD = Math.PI / 180;
+const BASTELLINIEN = false;       // gestrichelte Falzlinien (Talfalte) und Strich–Punkt (Bergfalte): seit 12.11.2026 aus (Erik: Landschaft über Tonstufen und Kantenschatten lesbar machen); true zeichnet sie wieder
 
 export function blattModell(T) {
   const ST = T.STUFE, P = T.P, [X0, X1, Z0, Z1] = T.RECHT, RI = T.RING, SM = T.MITTE.r / RI, HM = T.MITTE.h * ST;
@@ -30,7 +32,7 @@ export function blattModell(T) {
     if (f.art === "schnitt") L.push({ ...falz(Q, u), art: "schnitt", hv: h * ST, hn: f.h * ST });
     else if (f.art === "treppe") {
       const t = f.b / (f.n - 1), k = (f.h - h) / f.n * ST;
-      for (let j = 0; j < f.n; j++) L.push({ ...falz(ab(j * t), u), art: "stufe", hv: h * ST + j * k, hn: h * ST + (j + 1) * k });
+      for (let j = 0; j < f.n; j++) L.push({ ...falz(ab(j * t), u), art: "stufe", t, hv: h * ST + j * k, hn: h * ST + (j + 1) * k });
       treppen.push({ Q, u, n, t, k, y0: h * ST, bis: (f.n - 1) * t, A: L[L.length - f.n].A });
     } else {
       const auf = f.h > h ? 1 : 0;
@@ -54,16 +56,16 @@ export function blattModell(T) {
     FELD.push({ g, e, y, eben: Math.abs(dy) < 1e-9, rand: [g.B, ...ecken(g.B, e.B), e.B], ring: [g.A, ...zus, e.A] });
   }
   // Flächen (ebene Vielecke im Raum, [x, y, z] im Umlauf): Felder, Böschungen, Mittelfeld. Sie tragen auch die Höhenfunktion.
-  const V3 = (p, y) => [p[0], y, p[1]], FL = [], mitte = [];
-  for (const F of FELD) {
-    FL.push([...F.rand, ...F.ring.slice().reverse()].map(p => V3(p, F.y(p))));
+  const V3 = (p, y) => [p[0], y, p[1]], FL = [], FLK = [], mitte = [];       // FLK: Nummer des Felds je Fläche (-1 Mittelfeld), für die Tonstufen
+  FELD.forEach((F, k) => {
+    FL.push([...F.rand, ...F.ring.slice().reverse()].map(p => V3(p, F.y(p)))); FLK.push(k);
     for (let i = 0; i + 1 < F.ring.length; i++) {
       const a = F.ring[i], b = F.ring[i + 1], ya = F.y(a), yb = F.y(b), ma = V3(innen(a), HM), mb = V3(innen(b), HM);
-      if (Math.abs(ya - yb) < 1e-9) FL.push([V3(a, ya), V3(b, yb), mb, ma]); else FL.push([V3(a, ya), V3(b, yb), mb], [V3(a, ya), mb, ma]);
+      if (Math.abs(ya - yb) < 1e-9) { FL.push([V3(a, ya), V3(b, yb), mb, ma]); FLK.push(k); } else { FL.push([V3(a, ya), V3(b, yb), mb], [V3(a, ya), mb, ma]); FLK.push(k, k); }
       mitte.push(ma);
     }
-  }
-  FL.push(mitte);
+  });
+  FL.push(mitte); FLK.push(-1);
   // Lage je Fläche: Grundriss, Umgrenzung und Ebene y = e0 + e1·x + e2·z (Normale nach Newell)
   const LAGE = FL.map(q => {
     let nx = 0, ny = 0, nz = 0;
@@ -134,31 +136,73 @@ export function blattModell(T) {
     for (let i = 1; i + 1 < idx.length; i++) out.push([idx[0], idx[i], idx[i + 1]]);
     return out;
   }
-  // dicke: Papierdicke an den freien Kanten (Blattrand, Schnitt). Ergebnis: pos (Dreiecke), kante (Haarlinie der freien Kanten, Punktpaare),
-  // linie { pos, s, t } (Bastellinien, Punktpaare: s Weg entlang der Linie, t 0 Talfalte, 1 Bergfalte)
+  // ---------- Tonstufen und Kantenschatten (Erik, 12.11.2026: „nur schwer erkennbar die Landschaft“; Beides, sparsam) ----------
+  // Jede Fläche trägt einen Ton als Faktor auf die Papierfarbe (Vertexfarbe aTon, keine zusätzliche Fläche): Papierfarbe je Feld ein wenig warm oder kühl und heller oder dunkler, höhere Felder
+  // etwas heller, das tiefe Mittelfeld dunkler, dazu ein weiches Licht aus fester Richtung (Lambert, wie PAL.light im Kern): Rampen, Böschungen und Setzstufen, die vom Licht abgewandt liegen,
+  // werden dunkler, zugewandte eine Spur heller. Die Faktoren sind in sRGB gedacht (TON.gamma rechnet auf das lineare Papier um). Die Wand einer Setzstufe zeigt zur tiefen Seite.
+  const TON = { basis: .985, licht: .4, hell: 1.025, flach: .975, steil: .95, hoehe: .0035, gamma: 2.2, arten: [[1.006, 1, .99, 1], [.988, .997, 1.008, .97], [1.004, 1, .993, .988], [.99, .998, 1.006, .958]], mitte: [.99, .998, 1.004, .95] };
+  const LI = (() => { const l = [-.45, .8, .5], n = Math.hypot(...l); return l.map(v => v / n); })();
+  const einheit = v => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+  const normale = q => { let nx = 0, ny = 0, nz = 0; for (let i = 0; i < q.length; i++) { const a = q[i], b = q[(i + 1) % q.length]; nx += (a[1] - b[1]) * (a[2] + b[2]); ny += (a[2] - b[2]) * (a[0] + b[0]); nz += (a[0] - b[0]) * (a[1] + b[1]); } return einheit([nx, ny, nz]); };
+  // Ton [r, g, b] (linear) einer Fläche mit Normale nrm (Einheit), Feld k, mittlerer Höhe y
+  const ton = (nrm, k, y) => {
+    const f = k < 0 ? TON.mitte : TON.arten[k % TON.arten.length], d = nrm[0] * LI[0] + nrm[1] * LI[1] + nrm[2] * LI[2];
+    const lo = TON.steil + (TON.flach - TON.steil) * Math.max(0, Math.min(1, (nrm[1] - .8) / .2));
+    const lam = Math.max(lo, Math.min(TON.hell, 1 + TON.licht * (d - LI[1]))), s = TON.basis * lam * (1 + (f[3] - 1) * Math.max(0, Math.min(1, (nrm[1] - .9) / .1))) * (1 + TON.hoehe * y / ST);      // die Helligkeitsstufe des Felds gilt nur für ebene Flächen (sonst addiert sie sich zum Licht)
+    return [0, 1, 2].map(i => Math.pow(Math.min(1.2, s * f[i]), TON.gamma));
+  };
+  // Weicher Schatten der Papierdicke auf dem tieferen Feld: Streifen neben dem Fuß einer Setzstufe und des Schnitts (Breite w, Stärke st am Fuß, nach außen auf 0), schwächer im Knick einer Rampe (Talfalte)
+  function streifen(out, g, seite, w, st) {
+    const k = L.indexOf(g), F = FELD[seite > 0 ? k : (k + NL - 1) % NL], s = seite > 0 ? 1 : -1;
+    const A = g.A, B = g.B, A2 = [A[0] + s * g.n[0] * w, A[1] + s * g.n[1] * w], B2 = [Math.max(X0, Math.min(X1, B[0] + s * g.n[0] * w)), Math.max(Z0, Math.min(Z1, B[1] + s * g.n[1] * w))];
+    const v = (p, a) => ({ p: V3(p, F.y(p)), a });
+    const [a, b, a2, b2] = [v(A, st), v(B, st), v(A2, 0), v(B2, 0)];
+    for (const t of [a, b, b2, a, b2, a2]) out.pos.push(...t.p), out.a.push(t.a);
+  }
+
+  // dicke: Papierdicke an den freien Kanten (Blattrand, Schnitt). Ergebnis: pos (Dreiecke) mit ton (Farbfaktor je Ecke), kante (Haarlinie der Papierkanten, Punktpaare), schatten { pos, a } (Streifen),
+  // linie { pos, s, t } (Bastellinien, Punktpaare: s Weg entlang der Linie, t 0 Talfalte, 1 Bergfalte; seit 12.11.2026 nicht mehr gezeichnet, siehe BASTELLINIEN)
   function netz(dicke) {
-    const tri = [], kante = [], lp = [], ls = [], lt = [];
-    for (const q of FL) for (const [a, b, c] of ohren(q)) tri.push(q[a], q[b], q[c]);
-    const wand = (a, b, c, d) => tri.push(a, b, c, a, c, d);
+    const tri = [], tn = [], kante = [], lp = [], ls = [], lt = [], sch = { pos: [], a: [] };
+    const dreieck = (a, b, c, t) => { tri.push(a, b, c); tn.push(t, t, t); };
+    FL.forEach((q, qi) => { const nr = normale(q), y = q.reduce((m, p) => m + p[1], 0) / q.length; if (nr[1] < 0) nr.forEach((v, i) => nr[i] = -v); const t = ton(nr, FLK[qi], y); for (const [a, b, c] of ohren(q)) dreieck(q[a], q[b], q[c], t); });
+    // senkrechte Fläche (Wand einer Setzstufe, Zwickel): Normale waagerecht, zur Seite `zu` (Richtung im Grundriss)
+    const wandTon = (pts, zu, k, y) => { const nr = normale(pts); if (nr[0] * zu[0] + nr[2] * zu[1] < 0) nr.forEach((v, i) => nr[i] = -v); return ton(nr, k, y); };
+    const wand = (a, b, c, d, t) => { dreieck(a, b, c, t); dreieck(a, c, d, t); };
     const linie = (pts, art) => { let s = 0; for (let i = 0; i + 1 < pts.length; i++) { const a = pts[i], b = pts[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]); lp.push(...a, ...b); ls.push(s, s + l); lt.push(art, art); s += l; } };
-    // freie Kante a → b: Streifen der Papierdicke nach unten, Haarlinie oben und unten
-    const frei = (a, b) => { const a2 = [a[0], a[1] - dicke, a[2]], b2 = [b[0], b[1] - dicke, b[2]]; wand(a, b, b2, a2); kante.push(...a, ...b, ...a2, ...b2); };
-    for (const F of FELD) {
-      for (let i = 0; i + 1 < F.rand.length; i++) frei(V3(F.rand[i], F.y(F.rand[i])), V3(F.rand[i + 1], F.y(F.rand[i + 1])));
+    // freie Kante a → b: Streifen der Papierdicke nach unten (Ton wie die Oberseite des Felds), Haarlinie oben und unten
+    const frei = (a, b, t0) => { const t = t0.map(v => v * .85), a2 = [a[0], a[1] - dicke, a[2]], b2 = [b[0], b[1] - dicke, b[2]]; wand(a, b, b2, a2, t); kante.push(...a, ...b, ...a2, ...b2); };
+    FELD.forEach((F, k) => {
+      const tf = ton([0, 1, 0], k, F.y(F.ring[0]));
+      for (let i = 0; i + 1 < F.rand.length; i++) frei(V3(F.rand[i], F.y(F.rand[i])), V3(F.rand[i + 1], F.y(F.rand[i + 1])), tf);
       // Bastellinien: Kante des Felds am Ring (Bergfalte), Kante des Mittelfelds (Talfalte), Falten der Böschung an den zusätzlichen Ecken (Talfalte)
-      linie(F.ring.map(p => V3(p, F.y(p))), 1); linie(F.ring.map(p => V3(innen(p), HM)), 0);
-      for (const p of F.ring.slice(1, -1)) linie([V3(p, F.y(p)), V3(innen(p), HM)], 0);
-    }
-    for (const f of L) {
-      const M = V3(innen(f.A), HM), Av = V3(f.A, f.hv), An = V3(f.A, f.hn), Bv = V3(f.B, f.hv), Bn = V3(f.B, f.hn);
-      if (f.art === "schnitt") { frei(Av, Bv); frei(Bn, An); frei(M, Av); frei(An, M); kante.push(...Bv, Bv[0], Bv[1] - dicke, Bv[2], ...Bn, Bn[0], Bn[1] - dicke, Bn[2]); }
-      else if (f.art === "stufe") {
-        // Setzstufe: senkrechte Wand vom Blattrand bis zum Ring, darunter ein senkrechter Zwickel zwischen den beiden Böschungen; oben Berg-, unten Talfalte
-        wand(Bv, Av, An, Bn); tri.push(Av, An, M); kante.push(...Bv, ...Bn);
-        linie([Bn, An, M], f.hn > f.hv ? 1 : 0); linie([Bv, Av, M], f.hn > f.hv ? 0 : 1);
-      } else linie([Bv, Av, M], f.falte);
-    }
-    return { pos: new Float32Array(tri.flat()), kante: new Float32Array(kante), linie: { pos: new Float32Array(lp), s: new Float32Array(ls), t: new Float32Array(lt) } };
+      if (BASTELLINIEN) {
+        linie(F.ring.map(p => V3(p, F.y(p))), 1); linie(F.ring.map(p => V3(innen(p), HM)), 0);
+        for (const p of F.ring.slice(1, -1)) linie([V3(p, F.y(p)), V3(innen(p), HM)], 0);
+      }
+    });
+    L.forEach((f, k) => {
+      const M = V3(innen(f.A), HM), Av = V3(f.A, f.hv), An = V3(f.A, f.hn), Bv = V3(f.B, f.hv), Bn = V3(f.B, f.hn), hoch = Math.max(f.hv, f.hn), zuTief = f.hn > f.hv ? [-f.n[0], -f.n[1]] : [f.n[0], f.n[1]];
+      if (f.art === "schnitt") {
+        const th = ton([0, 1, 0], FELD.length - 1, f.hv), tt = ton([0, 1, 0], 0, f.hn);
+        frei(Av, Bv, th); frei(Bn, An, tt); frei(M, Av, th); frei(An, M, tt); kante.push(...Bv, Bv[0], Bv[1] - dicke, Bv[2], ...Bn, Bn[0], Bn[1] - dicke, Bn[2]);
+        streifen(sch, f, f.hn < f.hv ? 1 : -1, 3, 1);
+      } else if (f.art === "stufe") {
+        // Setzstufe: senkrechte Wand vom Blattrand bis zum Ring, darunter ein senkrechter Zwickel zwischen den beiden Böschungen; Haarlinie an der oberen Kante (Papierkante des Tritts), weicher Schatten am Fuß
+        wand(Bv, Av, An, Bn, wandTon([Bv, Av, An, Bn], zuTief, k, hoch)); dreieck(Av, An, M, wandTon([Av, An, M], zuTief, k, hoch));
+        kante.push(...(f.hn > f.hv ? [...Bn, ...An] : [...Bv, ...Av]));
+        streifen(sch, f, f.hn > f.hv ? -1 : 1, Math.min(1.4, f.t * .55), .9);
+        if (BASTELLINIEN) { linie([Bn, An, M], f.hn > f.hv ? 1 : 0); linie([Bv, Av, M], f.hn > f.hv ? 0 : 1); }
+      } else {
+        if (BASTELLINIEN) linie([Bv, Av, M], f.falte);
+        // Talfalte einer Rampe: weicher Knick auf dem ebenen Feld daneben (steile Klappe stärker)
+        if (f.falte === 0) {
+          const vor = FELD[(k + NL - 1) % NL], nach = FELD[k];
+          if (vor.eben !== nach.eben) { const r = nach.eben ? vor : nach, klappe = Math.abs(r.e.hv - r.g.hn) >= 4 * ST; streifen(sch, f, nach.eben ? 1 : -1, klappe ? 2.4 : 1.8, klappe ? .6 : .32); }
+        }
+      }
+    });
+    return { pos: new Float32Array(tri.flat()), ton: new Float32Array(tn.flat()), kante: new Float32Array(kante), schatten: { pos: new Float32Array(sch.pos), a: new Float32Array(sch.a) }, linie: { pos: new Float32Array(lp), s: new Float32Array(ls), t: new Float32Array(lt) } };
   }
   return { hoehe, spur, kreuze, netz, falze: L, felder: FELD, flaechen: FL, tiefe: HM };
 }
@@ -205,14 +249,50 @@ export function blattKantenMaterial(THREE, farbe, far, deck) {
     transparent: true, depthWrite: false
   });
 }
-// Netze des Blatts in eine Gruppe: Papierfläche, Haarlinie der freien Kanten, Bastellinien
+// Material der weichen Kantenschatten (Streifen auf dem tieferen Feld neben dem Fuß einer Setzstufe, des Schnitts und im Knick einer Rampe): Farbe uCol, Deckkraft uMax am Fuß der Wand (Attribut aA 0 … 1,
+// nach außen weich auf 0); läuft wie das Papier mit der Tiefe in den Dunst aus (far) und ist am Startbild aus (bk: uBK des Papiers, 0 weiß … 1). Liegt ein Haar über dem Papier (Polygonversatz hilft hier nicht: der Versatz
+// des Papiers geht in die Gegenrichtung), mit der Entfernung etwas mehr.
+export function blattSchattenMaterial(THREE, farbe, far, bk, deck) {
+  return new THREE.ShaderMaterial({
+    uniforms: { uCol: { value: new THREE.Color(farbe) }, uFar: far, uBK: bk, uMax: { value: deck } },
+    vertexShader: `attribute float aA; varying float vA; varying float vDepth;
+      void main() {
+        vA = aA;
+        vec4 wp = modelMatrix * vec4(position, 1.0); vDepth = -(viewMatrix * wp).z;
+        wp.y += .012 + .0008 * vDepth;
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }`,
+    fragmentShader: `uniform vec3 uCol; uniform vec2 uFar; uniform float uBK; uniform float uMax; varying float vA; varying float vDepth;
+      void main() {
+        float w = clamp(vA, 0.0, 1.0); w = w * w * (3.0 - 2.0 * w);
+        float a = uMax * uBK * w * (1.0 - smoothstep(uFar.x, uFar.y, vDepth));
+        if (a < .004) discard;
+        gl_FragColor = vec4(uCol, a);
+        #include <colorspace_fragment>
+      }`,
+    transparent: true, depthWrite: false
+  });
+}
+// Papier des Blatts auf Tonstufen umstellen: Vertexfarbe aTon (Faktor auf die Papierfarbe uCol, siehe netz). Ohne die erwartete Stelle im Shader bleibt das Papier einfarbig.
+function papierTon(papier) {
+  if (papier.userData.tonstufen || papier.vertexShader.indexOf("vCol = uCol;") < 0) return;
+  papier.vertexShader = "attribute vec3 aTon;\n" + papier.vertexShader.replace("vCol = uCol;", "vCol = uCol * aTon;");
+  // das eingebaute Licht des Papiers (sh, bis zu 14 % dunkler auf abgewandten Flächen) würde das Licht der Tonstufen verdoppeln: auf zwei Drittel zum ebenen Wert (.967) gedämpft
+  papier.fragmentShader = papier.fragmentShader.replace("vCol * sh, uBK", "vCol * mix(sh, .967, .65), uBK");
+  papier.userData.tonstufen = true; papier.needsUpdate = true;
+}
+// Netze des Blatts in eine Gruppe: Papierfläche (mit Tonstufen), Haarlinie der Papierkanten, weiche Kantenschatten (Bastellinien nur mit BASTELLINIEN; linieMat bleibt für den Kern)
 export function blattBauen(THREE, N, papier, kanteMat, linieMat) {
-  const gr = new THREE.Group(), g1 = new THREE.BufferGeometry(), g2 = new THREE.BufferGeometry(), g3 = new THREE.BufferGeometry();
-  g1.setAttribute("position", new THREE.BufferAttribute(N.pos, 3));
+  const gr = new THREE.Group(), g1 = new THREE.BufferGeometry(), g2 = new THREE.BufferGeometry(), g3 = new THREE.BufferGeometry(), g4 = new THREE.BufferGeometry();
+  g1.setAttribute("position", new THREE.BufferAttribute(N.pos, 3)); g1.setAttribute("aTon", new THREE.BufferAttribute(N.ton, 3));
   g2.setAttribute("position", new THREE.BufferAttribute(N.kante, 3));
   g3.setAttribute("position", new THREE.BufferAttribute(N.linie.pos, 3)); g3.setAttribute("aS", new THREE.BufferAttribute(N.linie.s, 1)); g3.setAttribute("aT", new THREE.BufferAttribute(N.linie.t, 1));
-  const fl = new THREE.Mesh(g1, papier), ka = new THREE.LineSegments(g2, kanteMat), li = new THREE.LineSegments(g3, linieMat);
-  fl.frustumCulled = false; fl.renderOrder = -3; ka.frustumCulled = false; li.frustumCulled = false; li.renderOrder = 1;
-  gr.add(fl, ka, li);
-  return { gr, geos: [g1, g2, g3] };
+  g4.setAttribute("position", new THREE.BufferAttribute(N.schatten.pos, 3)); g4.setAttribute("aA", new THREE.BufferAttribute(N.schatten.a, 1));
+  papierTon(papier);
+  const schMat = blattSchattenMaterial(THREE, "#6b7c93", kanteMat.uniforms.uFar, papier.uniforms.uBK || { value: 1 }, .3);
+  const fl = new THREE.Mesh(g1, papier), ka = new THREE.LineSegments(g2, kanteMat), sc = new THREE.Mesh(g4, schMat);
+  fl.frustumCulled = false; fl.renderOrder = -3; ka.frustumCulled = false; sc.frustumCulled = false; sc.renderOrder = -2;
+  gr.add(fl, ka, sc);
+  if (BASTELLINIEN) { const li = new THREE.LineSegments(g3, linieMat); li.frustumCulled = false; li.renderOrder = 1; gr.add(li); }
+  return { gr, geos: [g1, g2, g3, g4], schatten: schMat };
 }
