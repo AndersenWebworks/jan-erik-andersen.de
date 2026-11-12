@@ -106,7 +106,6 @@ export default function* (K) {
     } else if (kopfText + " " + zeilen.join(" ") !== TEXTE[nm].text) warn(`Wortlaut ${nm} weicht ab`);
     // braucht der Text mehr oder weniger Zeilen als gerechnet, rückt der Kopf entsprechend (seine Grundlinien liegen auf demselben Bogen über demselben Scharnier)
     const mehr = (zeilen.length - H.satz.zeilen) * TITEL.satzLh * H.satz.e;
-    if (zeilen.length !== H.satz.zeilen) warn(`Text ${nm}: ${zeilen.length} Zeilen, gerechnet ${H.satz.zeilen} (${fmt}); der Kopf rückt mit`);
     const satz = frei(K.print(zeilen, H.satz.e, Z.satz.on, { ...oS, fade: Z.satz.fade, grp }), H.satz.B, H.satz.e, H.el);
     satz.sched = b => sm((b - Z.satz.on) / Z.satz.fade) * bleibt(nm, b);
     rt(satz, { halte: [nm] });

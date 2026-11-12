@@ -89,6 +89,9 @@ export const TEXT = { satz: TEXTE.satz.text, alt: REST.alt, mit: REST.mit, neu: 
 const EM = { "Modernisierung und": 8.536, Migration: 4.661, Der: 1.509, Katalog: 3.741, Abtippen: 4.466, "kam nicht in Frage.": 8.078, "Im neuen": 3.918, Onlinekatalog: 6.765, Modernisierung: 6.65, "und Migration": 6.32 };
 const emZeile = s => EM[s] !== undefined ? EM[s] : s.length * .5;
 const EM_SATZ = .5;                // mittlere Zeichenbreite des Texts in em (Schätzung der Zeilenzahl; die Szene bricht mit der echten Schrift um)
+// Zeilenzahl der Texte im Breitbild, wie die Szene sie in der geladenen Schrift umbricht (Ansehen 12.11.2026); fehlt ein Wert (hochkant), gilt die Schätzung. Weicht der Umbruch ab,
+// rückt die Szene den Kopf um die Differenz (migration-raum.js, mehr).
+const ZEILEN = { d: { satz: 4, alt: 6, mit: 6, neu: 5 }, n: {} };
 
 // ---------- Kamera und Blöcke je Halt ----------
 // KAM: zx Blickpunkt x; az Linie am Boden (Scharnier des Kopfs, Fuß des Bogens der Schrift); L Abstand, el Höhe (Grad); g Bildzeile (px) der Linie az. Der Blickpunkt liegt auf dem Bogen
@@ -139,7 +142,7 @@ function halt(f, nm, G) {
   const kam = kamera(f, { ziel: [K0.zx, s0 * ce, az - s0 * se], L: K0.L, el: K0.el }), T = tafel(f, kam, [K0.zx, 0, az]);
   const Bk = BLOCK[f][nm], lh = TITEL.satzLh, H = { name: nm, kam, tafel: T, el: K0.el, az, g: K0.g, ppu: T.ppu };
   // Text: letzte Grundlinie ab über der Linie, Zeilenzahl geschätzt
-  const s = Bk.satz, text = TEXT[nm], maxEm = s.breite / s.px, zeilen = Math.ceil(text.length * EM_SATZ / maxEm * 1.06), yS = K0.g - s.ab;
+  const s = Bk.satz, text = TEXT[nm], maxEm = s.breite / s.px, zeilen = ZEILEN[f][nm] || Math.ceil(text.length * EM_SATZ / maxEm * 1.06), yS = K0.g - s.ab;
   H.satz = { text, e: s.px / T.ppu, px: s.px, maxEm, zeilen, B: T.punkt(s.x, yS), bild: [s.x, yS - ((zeilen - 1) * lh + .76) * s.px, s.x + s.breite, yS + .24 * s.px] };
   // Kopf: Zeilen untereinander (TITEL.lh), die unterste ab über der Oberkante des Texts; stehende Lettern mit Scharnier auf der Linie az (zb) und Grundlinie base darüber (entlang der Tafel)
   const k = Bk.kopf, zl = kopfVon(nm, f), n = zl.length, em = Math.max(...zl.map(z => emZeile(z[0]))), px = Math.min(k.px, k.breite / em), yK = H.satz.bild[1] - k.ab - .3 * px;
