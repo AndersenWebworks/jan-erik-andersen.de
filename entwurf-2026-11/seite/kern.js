@@ -1236,7 +1236,10 @@ export function seite(renderer, SEQ, opt = {}) {
     // Lage des gedruckten Schlusspunkts im Bauzustand der Rückfahrt (bHead): Bezug für heimDelta (der Punkt folgt dem Podest, wenn es sich im Rückbau senkt)
     const dp = E.prints.find(q => q.disc);
     if (dp) { E.M.update(E.def.dotStart && E.def.dotStart.bHead !== undefined ? E.def.dotStart.bHead : E.bMax, 1e9); E.group.updateMatrixWorld(true); HEIM_REF = dp.mesh.getWorldPosition(V()); E.M.update(E.b0, 0); E.group.updateMatrixWorld(true); }
-    return { M: Array.from(M.elements), name: p.toArray() };
+    // Gefaltetes Blatt (BLATT_AN, 12.11.2026): der Rückflug (kontakt-raum.js heimWeg) braucht die Mitte des Blatts (BLATT.P) und die Höhe des Papiers, beides in den Szenenkoordinaten von I
+    // (Höhe bezogen auf die Ebene der Szene I); ohne Blatt fehlen die Felder und die Rückfahrt läuft am Boden
+    const bl = blatt ? (() => { const inv = new THREE.Matrix4().copy(I.M4).invert(), pm = V(BLATT.P[0], 0, BLATT.P[1]).applyMatrix4(inv), q = V(); return { mitte: [pm.x, pm.z], ring: BLATT.RING, hoehe: (x, z) => { q.set(x, 0, z).applyMatrix4(I.M4); return blatt.hoehe(q.x, q.z) - I.O.y; } }; })() : {};
+    return { M: Array.from(M.elements), name: p.toArray(), ...bl };
   }
   let HEIM_REF = null;
   // Verschiebung des gedruckten Schlusspunkts der Eröffnung gegen seine Lage bei fertigem Podest (null, solange sie 0 ist)
