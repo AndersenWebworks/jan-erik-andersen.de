@@ -1,46 +1,60 @@
-// Haltepunkte der Raumfassung der Szene „shops“ (Beleg Gerwing; 12.11.2026; Szene shops-raum.js, Maße shops-raum-masse.js; Muster: neuewebsite-raum.mjs). Die Datei haltepunkte/shops-raum.js wird ERZEUGT:
-//   node werkzeug/haltepunkte-bauen.mjs shops --rezept werkzeug/haltepunkte/shops-raum.mjs --aus haltepunkte/shops-raum.js --ohne-register     (im Seitenordner; folge.js wählt die Datei über den Schalter raum-schalter.js)
-// Halte wie die alte Fassung (gerwing.js): eingang (Durchflug), wand, laptop, palette, hallen, ausgang (Durchflug); Bauzustände b aus shops-raum-masse.js (BAU).
-// Halt wand: Plakat „Fläche“ im Raum. Die Kamera steht frontal (az 0) unter el wand so, dass die Plakatbreite das Bezugsfenster (FENSTER, 1440 × 900 bzw. Handy) bis auf den Rand von plakatFit() füllt; das Rezept gibt
-// die fertige Stellung der Masse weiter (Blickpunkt in der Plakatmitte, Abstand L; rahmen() bekommt nur die Strecke der Plakatbreite, maxBreite gleicht die Bezugsform von rahmen.mjs aus, wie im Muster).
-// Halte der Posten: Kamera frontal vor der Gruppe aus Geräten (bzw. Stapel), Zahlenpaar und Satz; Kamerahöhe el geraet (24° / 28°), Boxen aus shops-raum-masse.js (boxen).
-// Fahrten: vor dem Halt wand stehen Kennzeile, „Pflaster nach“ und „Fläche“ auf (FAHRT_BAU.wand), Laptop, Handy und Stapel entstehen dabei schon (GERAET_FRUEH); vor jedem Posten stellt sich das Zahlenpaar auf
-// (FAHRT_BAU.geraet); das Ereignis am Halt blendet Leistungssatz und „bestellen“ (wand, 2,0 s) bzw. Notiz und Satz (Posten, 1,2 s) ein.
-import { masse, INSEL, BAU, FAHRT_BAU, EREIGNIS_SEK, FAHRT_SEK, FOV, NAMEN } from "../../shops-raum-masse.js";
+// Haltepunkte der Raumfassung der Szene „shops“ (Beleg Gerwing; zweite Runde, 12.11.2026: die alte Szene gerwing.js ist die Grundlage, nur die Schrift steht frei im Raum).
+// Szene shops-raum.js, Maße shops-raum-masse.js, altes Rezept shops.mjs. Die Datei haltepunkte/shops-raum.js wird ERZEUGT (im Seitenordner):
+//   node --import 'data:text/javascript,globalThis.window={RAUM_SZENEN:["shops"]}' werkzeug/haltepunkte-bauen.mjs shops --rezept werkzeug/haltepunkte/shops-raum.mjs --aus haltepunkte/shops-raum.js --ohne-register
+//   (folge.js wählt die Datei über den Schalter raum-schalter.js; das --import schaltet die Raumfassung in Node ein, damit stationen.js die Insel dieser Fassung nimmt)
+// Halte und Bauzustände wie die alte Szene: eingang (Durchflug), wand, laptop, palette, hallen (Punkt an der Marke „haus“), ausgang (Durchflug); b aus shops-raum-masse.js (BAU).
+// Kamera: jeder Inhaltshalt gibt die fertige Stellung der Masse-Datei weiter (Blickpunkt, Abstand, Höhe, frontal az 0), weil die freie Schrift für genau diese Stellung gerechnet ist
+// (Plakat: plakat(); Halte laptop, palette, hallen: KAM und TAFEL). rahmen() bekommt dazu nur eine waagerechte Strecke durch den Blickpunkt, deren Bildbreite den Abstand festlegt (Ew, Eh).
+//   wand     neu: frontal vor dem Plakat „Fläche“ (bisher frontal vor der Giebelwand)
+//   laptop   Stellung der alten Szene
+//   palette  wie die alte Szene, aber frontal (bisher 9° von links), Blickpunkt zwischen Lieferschein und Stapel
+//   hallen   wie die alte Szene, Blickpunkt 1,7 nach links und Abstand 13,3 statt 12,39 (links neben dem Haus steht die Spalte aus Satz und Zahlenpaar)
+// Fahrten: zur Wand stehen Kennzeile, „Pflaster nach“ und „Fläche“ auf (aufbau bis ZEIT.plakat.fahrt; Breitbild über eine Zwischenstellung von links: man sieht die Zeilen hintereinander im Raum
+// stehen), das Ereignis (2,0 s) blendet den Satz und „bestellen“ ein. Die übrigen Fahrten wie shops.mjs: zum Halt hallen bauen sich Hallen und Haus in der ersten Hälfte auf, das Tor fährt hoch,
+// dann läuft der Punkt los (lauf), die Kamera zieht über die Zwischenstellung vor den Hallen mit. Ereignisse laptop 3 s, palette 2,5 s, hallen 4,5 s wie bisher.
+// t: Halt wand bei 130 statt 100 (längerer Weg am Plakat entlang), die folgenden Halte um dieselben 30 vh später; Szenenlänge 650 wie bisher.
+import { masse, inselLage, INSEL, BAU, ZEIT, EREIGNIS_SEK, FAHRT_SEK, FOV, NAMEN } from "../../shops-raum-masse.js";
 import { ASPEKT as RASPEKT } from "../rahmen.mjs";
 
 const r3 = v => +v.toFixed(3);
 const box = b => [b[0].map(r3), b[1].map(r3)];
+// Zwischenstellung der Fahrt palette → hallen (aus shops.mjs): vor den drei Hallen, etwas von oben
+const VIA_HALLEN = {
+  d: { rahmen: { box: [[9.3, 0, -2.6], [18, 1.0, -.4]], anteil: .9, az: 0, el: 30, maxBreite: .9 }, x: .5, u: .5, v: 1 },
+  n: { rahmen: { box: [[10.4, 0, -1.9], [19.5, 1.2, .35]], anteil: .9, az: 0, el: 34, maxBreite: .9 }, x: .55, u: .5, v: 1 }
+};
+// Anordnung beim Lauf des Werkzeugs in die Konsole (Szenenkoordinaten; Bild = Bildpunkte des Bezugsfensters [x0, y0, x1, y1])
 function anordnung(f, M) {
-  const a = v => +v.toFixed(2), W = M.wand, k = W.kam;
-  console.log(f, "Plakat: Breite", a(W.fit.breite * 100) + " % des Bezugsfensters, oberste Zeile", a(W.fit.obenPx), "px vom oberen, unterste", a(W.fit.untenPx), "px vom unteren Rand | Kamera", k.pos.map(a).join(", "), "→", k.ziel.map(a).join(", "), "| el", W.el, "| Kamerahöhe", a(W.h), "| Linie x", a(W.xL), "…", a(W.dot), "| Eingang x", a(W.einX), "| Boden am unteren Bildrand z", a(W.bildUnten));
-  for (const t of W.teile) console.log(f, ("  " + t.id).padEnd(14), "d", String(a(t.d)).padStart(6), "e", String(a(t.e)).padStart(5), "B", t.B.map(a).join(", ").padEnd(22), t.stehend ? "steht: Scharnier z " + a(t.zb) : "frei");
-  console.log(f, "Plakat: x", a(W.x0), "…", a(W.x1), "z", a(W.zMin), "…", a(W.zMax), "Höhe bis", a(W.top), "| Eingang z", a(M.zugang));
-  for (const G of M.gruppen) console.log(f, ("Anordnung " + G.p.id + ":").padEnd(20), "Punkt x", a(G.gx), "| Geräte z", a(G.dev.z), "Breite", a(G.dev.W), "| Paar x", a(G.gx + G.titel.x), "z", a(G.titel.z), "| Satz z", a(G.satz.z), "| Breite", a(G.x1 - G.x0));
-  console.log(f, "Inhalt x", a(M.inhalt.x0), "…", a(M.inhalt.x1), "z", a(M.inhalt.z0), "…", a(M.inhalt.z1), "| Ausgang-Flucht x", a(M.xExit), "| Insel", JSON.stringify(INSEL.R), JSON.stringify(INSEL[f]));
+  const a = v => +v.toFixed(2), r = v => Math.round(v), W = M.wand, I = inselLage(f, M);
+  console.log(f, "Plakat:", a(W.fit.breite * 100) + " % des Bezugsfensters | Kamera", W.kam.pos.map(a).join(", "), "→", W.kam.ziel.map(a).join(", "), "| el", W.el, "| Linie x", a(W.xL), "…", a(W.dot), "z", a(W.zLinie), "| x", a(W.x0), "…", a(W.x1), "z", a(W.zMin), "…", a(W.zMax));
+  for (const nm of NAMEN) { const H = M.halte[nm]; console.log(f, (nm + ":").padEnd(9), "Kamera", H.kam.pos.map(a).join(", "), "→", H.kam.ziel.map(a).join(", "), "| el", H.el, "| Paar", H.paar ? a(H.paar.px) + " px, Bild " + H.paar.bild.map(r).join(" ") : "–", "| Satz", H.satz.px, "px, Bild", H.satz.bild.map(r).join(" ")); }
+  console.log(f, "Inhalt x", a(M.inhalt.x0), "…", a(M.inhalt.x1), "z", a(M.inhalt.z0), "…", a(M.inhalt.z1), "| fernste Ecke", a(I.far), "von R", I.R, "| Eingang", I.inn.map(a).join(", "), "| Ausgang", I.out.map(a).join(", "), "| Insel", JSON.stringify(INSEL[f]));
 }
 function fmt(f) {
-  const M = masse(f), Q = M.Q, K = Q.kamera, Wd = M.wand;
+  const M = masse(f), Wd = M.wand, B = M.boxen, tv = Math.tan(FOV[f] / 2 * Math.PI / 180);
   anordnung(f, M);
-  const E = (b, el) => ({ rahmen: { box: box(b), anteil: K.anteil, az: 0, el, maxBreite: K.maxBreite, versatz: K.versatz } });
-  const W = Wd.kam, mb = W.hx / (W.L * Math.tan(FOV[f] / 2 * Math.PI / 180) * RASPEKT[f]);
-  const Ew = { rahmen: { box: [[W.ziel[0] - W.hx, W.ziel[1], W.ziel[2]], [W.ziel[0] + W.hx, W.ziel[1], W.ziel[2]]].map(p => p.map(r3)), anteil: .5, az: 0, el: Q.el.wand, maxBreite: +mb.toFixed(6), versatz: [0, 0] } };
-  // Zwischenstellung der Eintrittsfahrt (Breitbild): Blick von links und etwas von oben quer über das ganze Plakat (die Zeilen stehen weit hintereinander); Box fasst alle Teile (kein Anschnitt, kern.js textFactor)
+  // Fertige Stellung weitergeben: waagerechte Strecke der halben Breite hx durch den Blickpunkt; sie füllt im Abstand L den Anteil hx / (L · tan(FOV/2) · Seitenverhältnis) der Bildbreite
+  const strecke = (k, hx, el) => ({ rahmen: { box: [[k.ziel[0] - hx, k.ziel[1], k.ziel[2]], [k.ziel[0] + hx, k.ziel[1], k.ziel[2]]].map(p => p.map(r3)), anteil: .5, az: 0, el, maxBreite: +(hx / (k.L * tv * RASPEKT[f])).toFixed(6), versatz: [0, 0] } });
+  const Ew = strecke(Wd.kam, Wd.kam.hx, Wd.el);                     // Plakat: die Strecke ist die Plakatbreite
+  const Eh = nm => { const k = M.halte[nm].kam; return strecke(k, k.hx * .5, k.el); };   // Halte: die halbe Bildbreite am Blickpunkt
+  // Zwischenstellung der Eintrittsfahrt (Breitbild): Blick von links und etwas von oben quer über das ganze Plakat; die Box fasst alle Teile (kein Anschnitt, kern.js textFactor)
   const via = { rahmen: { box: box([[Wd.x0 - .5, 0, Wd.zMin - .5], [Wd.x1 + .5, Wd.top + .3, Wd.zMax + .5]]), anteil: .62, az: -58, el: 13, maxBreite: .86, versatz: [0, 0] }, x: .5, u: .5, v: .9 };
-  const B = M.boxen, eg = Q.el.geraet, sekG = EREIGNIS_SEK.geraet, T = [130, 250, 370, 490];
+  const S = FAHRT_SEK[f];
   return {
     stops: [
-      { name: "eingang", t: 0, punkt: "eingang", b: BAU.eingang, ereignis: 0, E: { schiene: {} }, motiv: null },
-      { name: "wand", t: T[0], punkt: "wand", b: BAU.wand, ereignis: EREIGNIS_SEK.wand, E: Ew, motiv: box(B.wand) },
-      ...NAMEN.map((nm, i) => ({ name: nm, t: T[i + 1], punkt: nm, b: BAU[nm], ereignis: sekG, E: E(B[nm], eg), motiv: box(B[nm]) })),
-      { name: "ausgang", t: 580, punkt: "ende", b: BAU.ausgang, ereignis: 0, E: { schiene: {} }, motiv: null }
+      { name: "eingang", t: 0, punkt: "anfang", b: BAU.eingang, ereignis: 0, E: { schiene: {} }, motiv: null },
+      { name: "wand", t: 130, punkt: "wand", b: BAU.wand, ereignis: EREIGNIS_SEK.wand, E: Ew, motiv: box(B.wand) },
+      { name: "laptop", t: 250, punkt: "laptop", b: BAU.laptop, ereignis: EREIGNIS_SEK.laptop, E: Eh("laptop"), motiv: box(B.laptop) },
+      { name: "palette", t: 370, punkt: "palette", b: BAU.palette, ereignis: EREIGNIS_SEK.palette, E: Eh("palette"), motiv: box(B.palette) },
+      { name: "hallen", t: 530, punkt: "haus", b: BAU.hallen, ereignis: EREIGNIS_SEK.hallen, E: Eh("hallen"), motiv: box(B.hallen) },
+      { name: "ausgang", t: 630, punkt: "ende", b: BAU.ausgang, ereignis: 0, E: { schiene: {} }, motiv: null }
     ],
     fahrten: [
-      f === "d" ? { sek: FAHRT_SEK[0], blick: .3, via, aufbau: [.04, .6, FAHRT_BAU.wand] } : { sek: FAHRT_SEK[0], blick: .3, bogen: .6, aufbau: [.04, .9, FAHRT_BAU.wand] },
-      { sek: FAHRT_SEK[1], blick: .2, aufbau: [.05, .9, BAU.wand + FAHRT_BAU.geraet] },
-      { sek: FAHRT_SEK[2], blick: .2, aufbau: [.05, .9, BAU.laptop + FAHRT_BAU.geraet] },
-      { sek: FAHRT_SEK[3], blick: .2, aufbau: [.05, .9, BAU.palette + FAHRT_BAU.geraet] },
-      { sek: FAHRT_SEK[4], blick: .3 }
+      f === "d" ? { sek: S[0], blick: .3, via, aufbau: [.04, .6, ZEIT.plakat.fahrt] } : { sek: S[0], blick: .3, bogen: .6, aufbau: [.04, .9, ZEIT.plakat.fahrt] },   // der Kopf des Plakats steht auf
+      { sek: S[1], blick: .4 },                                                                       // vom Linienende des Plakats auf der Lauflinie zum Laptop
+      { sek: S[2], blick: .4 },                                                                       // an Handy und Lieferschein entlang zur Palette
+      { sek: S[3], via: VIA_HALLEN[f], aufbau: [0, .42], lauf: .3, zug: [.3, 1], blick: .2 },         // Hallen und Haus bauen sich auf, Tor fährt hoch, dann läuft der Punkt durch die Halle
+      { sek: S[4], blick: .3, bogen: 6 }                                                              // vom Haus rechts hinaus
     ]
   };
 }
