@@ -37,9 +37,8 @@ try {
 const IMPRINT = { fill: "#edeff5", col: "#c9cbd1", line: 2.2 };
 
 // Bilder (ImageBitmap) aus bilder/staffelei-bilder.js (eingebettet; die Vorschau-Sandbox sperrt Nachladungen). Fehlt ein Bild, bleibt die typografische Tafel.
-// ZEIGE: welche Bilddatei gezeigt wird (Stand wie staffelei.js). NOVUM und Audi stehen in TEXTE-ABNAHME (10.11.2026) als „Bild noch nicht vorhanden“; die Dateien staffelei-novum.jpg und
-// staffelei-audi.jpg aus dem Bestand bleiben liegen und werden erst gezeigt, wenn Erik sie bestätigt: dann hier auf true setzen, sonst nichts zu ändern.
-const ZEIGE = { plakat: true, novum: false, audi: false };
+// ZEIGE: welche Bilddatei gezeigt wird (Stand wie staffelei.js). NOVUM und Audi sind seit 12.11.2026 auf Eriks Ansage eingeschaltet (staffelei-novum.jpg, staffelei-audi.jpg aus dem Bestand).
+const ZEIGE = { plakat: true, novum: true, audi: true };
 const BMP = {};
 const ladeBilder = async pfad => {
   try {
