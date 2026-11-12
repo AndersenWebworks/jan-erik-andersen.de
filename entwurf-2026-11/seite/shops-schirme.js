@@ -106,10 +106,10 @@ export function lieferscheinLayout(L, ps) {
 // ---------- Lieferschein als Beleg (Raumfassung shops-raum.js; 13.11.2026) ----------
 // Nur Inter (vorher Serifen-Überschrift, Schreibmaschine, Inter), keine Kästchen um die Werte, je Zeile eine Haarlinie darunter, Ziffern in fester Breite und rechtsbündig
 // (jede Ziffer in einer Zelle von der Breite der breitesten Ziffer: wie font-variant-numeric tabular-nums, aber auch in der Textur des Bildschirms, die kein tnum kennt).
-// Spalten: Bezeichnung links; Zahl rechtsbündig bei xN, Einheit linksbündig daneben; Häkchen (rot) am rechten Rand. Kleinste Schrift 22 Entwurfs-px, Werte 25: am Halt hallen
+// Spalten: Bezeichnung links; Zahl und Einheit als ein rechtsbündiger Block an der rechten Kante (13.11.2026, Nachbesserung), Häkchen (rot) bündig daneben; Zeilenabstand der zweiten Zeile 28 Entwurfs-px (1,25), Luft von der Grundlinie zur Haarlinie 11 px. Kleinste Schrift 22 Entwurfs-px, Werte 25: am Halt hallen
 // (Lieferschein rund 0,64 Bildpunkte je Entwurfs-px im Breitbild 1440 × 900) 13,8 px, Werte 15,7 px. Die Weltbreite bleibt (1,66), die Höhe wächst mit dem Inhalt (scheinHB).
 // Die Fracht-Zeile bricht ihre Bezeichnung um (zweite Zeile unter der ersten), „ganze Steine“ und „Gewicht“ tragen die Anmerkung. Elementfolge in jedem Zustand gleich.
-export const BELEG = { W: 344, pad: 18, kopf: 58, zeile: 42, notiz: 22, unten: 10, labelBreit: 150, welt: { d: 1.66, n: 1.62 },
+export const BELEG = { W: 344, pad: 18, kopf: 56, zeile: 40, notiz: 28, unten: 8, labelBreit: 150, welt: { d: 1.66, n: 1.62 },
   z: { titel: 28, hinweis: 22, label: 22, wert: 25, einheit: 25, notiz: 22 } };
 const trenne = v => { const i = v.indexOf(" "); return i < 0 ? [v, ""] : [v.slice(0, i), v.slice(i + 1)]; };
 function belegSatz(L) {
@@ -122,14 +122,13 @@ function belegSatz(L) {
 export const scheinHB = L => BELEG.kopf + belegSatz(L).reduce((a, q) => a + q.h, 0) + BELEG.unten;
 export function lieferscheinBeleg(L, ps) {
   const { W, pad } = BELEG, z = BELEG.z, H = scheinHB(L), rows = belegSatz(L), out = [];
-  const einhB = Math.max(...rows.map(q => q.einh ? breite(q.einh, z.einheit, 500, "inter") : 0)), xN = W - pad - einhB - 8;
   const zelle = Math.max(...[..."0123456789"].map(d => breite(d, z.wert, 600, "inter")));
-  out.push({ t: "x", x: pad, y: 40, z: z.titel, wt: 700, ff: "inter", c: INK(.94), s: L.titel, tr: -.01 });
-  out.push({ t: "x", x: W - pad, y: 40, z: z.hinweis, wt: 600, ff: "inter", tr: .08, c: INK(.55), s: L.hinweis.toLocaleUpperCase("de-DE"), al: "r" });
-  out.push({ t: "r", x: pad, y: 52, w: W - 2 * pad, h: 2, f: INK(.85) });
+  out.push({ t: "x", x: pad, y: 38, z: z.titel, wt: 700, ff: "inter", c: INK(.94), s: L.titel, tr: -.01 });
+  out.push({ t: "x", x: W - pad, y: 38, z: z.hinweis, wt: 600, ff: "inter", tr: .08, c: INK(.55), s: L.hinweis.toLocaleUpperCase("de-DE"), al: "r" });
+  out.push({ t: "r", x: pad, y: 50, w: W - 2 * pad, h: 2, f: INK(.85) });
   let y = BELEG.kopf;
   rows.forEach((q, i) => {
-    const r = q.r, p = ps[i] || 0, yb = y + 30, al = Math.min(1, p * 3.2), ink = INK(.92);
+    const r = q.r, p = ps[i] || 0, yb = y + 29, al = Math.min(1, p * 3.2), ink = INK(.92);
     q.lab.forEach((t, k) => out.push({ t: "x", x: pad, y: yb + k * BELEG.notiz, z: z.label, wt: 500, ff: "inter", c: INK(p > 0 ? .84 : .62), s: t }));
     // Platzhalter rechts (feine Linie), verschwindet beim Stempeln
     out.push({ t: "r", x: W - pad - (r.chk ? 24 : 64), y: yb - 2, w: r.chk ? 24 : 64, h: 1.5, f: INK(.28), o: 1 - Math.min(1, p * 2.5) });
@@ -137,13 +136,14 @@ export function lieferscheinBeleg(L, ps) {
       const cx = W - pad - 14, cy = yb - 8;
       out.push({ t: "p", d: `M${cx - 11} ${cy + 1} L${cx - 3} ${cy + 9} L${cx + 12} ${cy - 9}`, len: 36, p: Math.min(1, p / .55), s: ROT, sw: 4, o: al });
     } else {
-      // Zahl: jede Ziffer mittig in einer Zelle gleicher Breite, rechtsbündig bei xN; Einheit linksbündig dahinter
-      let xr = xN;
+      // Block aus Zahl und Einheit rechtsbündig an der rechten Kante (bündig mit dem Häkchen): Einheit zuletzt, davor die Zahl, jede Ziffer mittig in einer Zelle gleicher Breite
+      const xE = W - pad - breite(q.einh, z.einheit, 500, "inter");
+      let xr = xE - 8;
       for (let k = q.num.length - 1; k >= 0; k--) {
         const ch = q.num[k], w = /\d/.test(ch) ? zelle : breite(ch, z.wert, 600, "inter");
         out.push({ t: "x", x: xr - w / 2, y: yb, z: z.wert, wt: 600, ff: "inter", c: ink, s: ch, al: "c", o: al }); xr -= w;
       }
-      out.push({ t: "x", x: xN + 8, y: yb, z: z.einheit, wt: 500, ff: "inter", c: INK(.78), s: q.einh, o: al });
+      out.push({ t: "x", x: xE, y: yb, z: z.einheit, wt: 500, ff: "inter", c: INK(.78), s: q.einh, o: al });
     }
     if (r.n) out.push({ t: "x", x: pad, y: yb + BELEG.notiz, z: z.notiz, wt: 400, ff: "inter", c: INK(.6), s: r.n, o: Math.min(1, Math.max(0, (p - .5) * 3)) });
     out.push({ t: "r", x: pad, y: y + q.h - .75, w: W - 2 * pad, h: 1.5, f: INK(.16) });

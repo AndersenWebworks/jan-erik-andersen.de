@@ -39,8 +39,8 @@ export const LAGE = {
 };
 // Höhe der Hauswand. In gerwing.js ergab sie sich aus dem Schriftzug über den Türen (rund 4,4 im Breitbild, 8,6 hochkant); ohne Schriftzug: Fenster bis 2,65, darüber ein Streifen Wand
 export const HAUS_H = { d: 3.1, n: 3.1 };
-// Lieferschein: Entwurfsmaß (shops-schirme.js BELEG.W und scheinHB(L), der Beleg mit sechs Zeilen: 344 × 386, vorher 344 × 376 mit kleinerer Schrift) und Breite im Raum; die Szene prüft beim Bau, dass die Zahlen noch stimmen
-export const SCHEIN_MASS = { W: 344, H: 386, welt: { d: 1.66, n: 1.62 }, kipp: .1, tief: .16 };
+// Lieferschein: Entwurfsmaß (shops-schirme.js BELEG.W und scheinHB(L), der Beleg mit sechs Zeilen: 344 × 388, vorher 344 × 376 mit kleinerer Schrift) und Breite im Raum; die Szene prüft beim Bau, dass die Zahlen noch stimmen
+export const SCHEIN_MASS = { W: 344, H: 388, welt: { d: 1.66, n: 1.62 }, kipp: .1, tief: .16 };
 export function lage(f) {
   const N = f === "n", LG = LAGE[f];
   const CW = .6, RH = .3, NC = LG.NC, NR = LG.NR, PX0 = LG.PX0, PX1 = PX0 + NC * CW, SH = .12, G = .012;
