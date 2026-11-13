@@ -25,7 +25,9 @@
 import { tronWeg } from "./tron.js";
 import { bildBereit } from "./bildschirm.js";
 import { raumtext, typo } from "./raumtext.js";
-import { ALT, NEU } from "./migration-schirme.js";
+import { ALT } from "./migration-schirme.js";
+import { NEU_R } from "./migration-raum-layout.js";
+import { monitor } from "./monitor.js";
 import { TEXTE } from "./inhalt/migration.js";
 import { schirme, stueckeFliegen, BILD_LISTE } from "./migration-raum-schirme.js";
 import { masse, weg as wegPunkte, BZ, BAU, HALTE, ZEIT, TITEL, e2b } from "./migration-raum-masse.js";
@@ -160,29 +162,21 @@ export default function* (K) {
   crt.fr.dn = { t0: DN + DD * 1.1, d: DD * 1.5 };
   yield "crt";
 
-  // ---------- Flachbildschirm (ALT, aus migration.js): Fuß, Hals, Schirm (Halt mit, e 0 … .2) ----------
+  // ---------- Flachbildschirm: der gemeinsame Monitor (monitor.js) steht im Halt mit auf (e 0 … .2) ----------
+  // Wie in der Eröffnung (Fuß, Hals, Bildschirm, Rahmen); Maße aus migration-raum-masse.js lage(): Anzeige 16:10 (hochkant hochformatig), Maße des Monitors mit der Breite skaliert.
   F.part("neu", .03, .05);
-  const foot = K.slab(R, XN - FW / 2, XN + FW / 2, ZFB + NH, ZFB, .04, b3(0), b3(.08) - b3(0), { col: METAL, top: METAL, walls: "lrb" });
-  const neck = K.panel(foot, [XN - NW / 2, ZFB], [XN + NW / 2, ZFB], [0, 1], b3(.03), b3(.12) - b3(.03), Q, { over: .04 });
-  K.P(neck, [[0, 0], [NW, 0], [NW, NH], [0, NH]], METAL, [.5, .5, 0, .5]);
-  const scr = K.panel(neck, neck.uv(0, NH), neck.uv(NW, NH), [0, 1], b3(.08), b3(.2) - b3(.08), LEAN, { own: R, over: .3 });
-  const uL = -SW / 2 + NW / 2, uR = SW / 2 + NW / 2;
-  K.P(scr, [[uL, 0], [0, 0], [NW, 0], [uR, 0], [uR, SL], [uL, SL]], FACE, [.5, 0, .5, .5, .5, .5]);
-  const bezel = K.decal(Math.round(SW * PX), Math.round(SL * PX), (x, W, H) => {
-    const k = W / SW, bz = BZB * k, X = (SW - DX) / 2 * k, Y = (SL - CH - DY) * k, w = DX * k, h = DY * k;
-    x.fillStyle = ink(.84); rr(x, X - bz, Y - bz, w + 2 * bz, h + 2 * bz, bz * .5); x.fill();
-    x.fillStyle = "#ffffff"; x.fillRect(X, Y, w, h);
-  }, SW, SL, b3(.14), .03);
-  K.onPanel(scr, bezel, U(0), SL / 2, -1);
+  const MON = monitor(K, { par: R, x: XN, z: ZFB, breite: DX, hoehe: DY, kinn: CH, hals: NH, halsBreite: NW, fuss: FW, fussTiefe: NH, rand: M.G.rand, rahmen: BZB, neigung: LEAN, px: N ? PX : 260,
+    zeit: { fuss: [b3(0), b3(.08) - b3(0)], hals: [b3(.03), b3(.12) - b3(.03)], schirm: [b3(.08), b3(.2) - b3(.08)], rahmen: [b3(.14), .03] } });
+  const { scr } = MON;
   yield "flach";
 
   // ---------- Bildschirme: HTML am Halt, Textur unterwegs (migration-raum-schirme.js; ALT: Ablauf wie migration-schirme.js) ----------
-  const kA = DW / ALT[fmt].W, kN = DX / NEU[fmt].W;
+  const kA = DW / ALT[fmt].W, kN = DX / NEU_R[fmt].W;
   const uvAlt = (px, py) => [ISX + px * kA, CHIN + DH - py * kA], uvNeu = (px, py) => [U(-DX / 2 + px * kN), CH + DY - py * kN];
   const S = schirme(K, {
     alt: { nd: crt.fr, u: ISX + DW / 2, v: CHIN + DH / 2, w: DW, h: DH },
     neu: { nd: scr, u: U(0), v: CH + DY / 2, w: DX, h: DY },
-    plugAlt: 0, plugNeu: NEU[fmt].W / 2,
+    plugAlt: 0, plugNeu: NEU_R[fmt].W / 2,
     an: { alt: [bAlt(0), bAlt(.1)], neu: [b3(.1), b3(.16)] }, textur: 1.5
   });
   yield "schirme";

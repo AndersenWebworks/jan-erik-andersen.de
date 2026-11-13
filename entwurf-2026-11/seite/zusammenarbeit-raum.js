@@ -24,6 +24,7 @@ import { dtTastatur, dtMaus, dtTasse, dtBecher, dtPflanze, dtLampe } from "./sch
 import { tronWeg } from "./tron.js";
 import { SAETZE } from "./inhalt/zusammenarbeit.js";
 import { raumtext, typo } from "./raumtext.js";
+import { monitor as monitorBau } from "./monitor.js";
 import { masse, weg as wegPunkte, BAU, B_FAHRT, NAMEN, ZEIT, bVonE, HELD, HABE, KLEIN, SATZ, NAME, SATZ2, SATZ1, BALKEN } from "./zusammenarbeit-raum-masse.js";
 
 // Inter (variabel) aus fonts/ der Seite als „Inter Plakat“ (wie das Muster; der Bau der Drucke und das Messen brauchen die geladene Schrift: Wartepunkt auf oberster Ebene)
@@ -72,13 +73,6 @@ function matDraw(kb) {
     x.strokeStyle = ink(.2); x.lineWidth = H * .007;
     for (let r = 1; r < 4; r++) { x.beginPath(); x.moveTo(kx, ky + kh * r / 4); x.lineTo(kx + kw, ky + kh * r / 4); x.stroke(); }
     for (let c = 1; c < 14; c++) { x.beginPath(); x.moveTo(kx + kw * c / 14, ky); x.lineTo(kx + kw * c / 14, ky + kh); x.stroke(); }
-  };
-}
-function monDraw(scrFrac, screen = themeDraw) {
-  return (x, W, H) => {
-    const bz = W * .035, sh = H * scrFrac;
-    x.fillStyle = ink(.86); rr(x, 0, 0, W, sh, bz * .6); x.fill();
-    x.save(); x.beginPath(); x.rect(bz, bz, W - 2 * bz, sh - 2 * bz); x.clip(); x.translate(bz, bz); screen(x, W - 2 * bz, sh - 2 * bz); x.restore();
   };
 }
 // Bildschirme der drei Plätze, je nach Spalte (nur Formen, keine Namen, Zahlen oder Kundendaten): Agentur = Editor mit Projektdateien und Code, Unternehmen = Entwurf der Website (themeDraw),
@@ -235,8 +229,8 @@ export default function* (K) {          // Generator: zwischen Band, Schrift, Ti
   // =====================================================================================================
   const spalten = [];
   {
-    const { OX, HT, ZF, ZB, MW, MZ } = T, LW = .18, AP = .5, X0 = OX - T.TW, X1 = OX + T.TW;
-    const KM = T.k, NK = .42 * KM, CHN = .26 * KM, SHT = .8 * KM, MH = NK + CHN + SHT;      // Monitor: Maße der alten Szene mal KM (T.k, zusammenarbeit-raum-masse.js ARBEITSPLATZ)
+    const { OX, HT, ZF, ZB, MZ } = T, LW = .18, AP = .5, X0 = OX - T.TW, X1 = OX + T.TW;
+    const DXM = N ? 1.4 : 2.0;                                  // Breite der Anzeige der Monitore (alt: Blatt MW = 1,5 mal T.k breit mit gestreckter Anzeige; T.k, zusammenarbeit-raum-masse.js ARBEITSPLATZ)
     const down = { own: R, over: .035 };
     // Teamtisch: drei Plätze, Zarge leer (Bauzeiten aus abschluss.js, um .3 vorgezogen: alles steht, bevor der Punkt ankommt)
     F.part("tisch", .06, .05);
@@ -254,19 +248,17 @@ export default function* (K) {          // Generator: zwischen Band, Schrift, Ti
     const apron = K.panel(top, [X0 + LW, ZF], [X1 - LW, ZF], [0, 1], lt + .01, .075, -Q, down);
     K.rect(apron, 0, 0, X1 - X0 - 2 * LW, AP, LEG);
 
-    // drei Arbeitsplätze: Monitor mit Seite, Platzset
-    function monitor(xk, t0) {
-      const m = K.panel(top, [xk - MW / 2, MZ], [xk + MW / 2, MZ], [0, -1], t0, .07, Q, { over: .05 });
-      K.P(m, [[MW / 2 - .16 * KM, 0], [MW / 2 + .16 * KM, 0], [MW / 2 + .16 * KM, NK], [MW / 2 - .16 * KM, NK]], METAL, [.5, .5, 0, .5]);
-      K.P(m, [[0, NK], [MW, NK], [MW, MH], [0, MH]], LIGHT);
-      return m;
+    // drei Arbeitsplätze: der gemeinsame Monitor (monitor.js, Maße der Eröffnung auf die Breite DXM skaliert, Anzeige 16:10 statt 2:1 gestreckt) mit der Seite des Platzes, Platzset.
+    // Die Seiten (SCREENS) sind in 1000 × 625 gezeichnet und füllen die Anzeige unverzerrt; sie werden in den Rahmendruck gemalt (kein zusätzlicher Zeichenaufruf). Der Fuß steht von MZ − .1 nach vorn.
+    function monitor(xk, t0, i) {
+      return monitorBau(K, { par: top, x: xk, z: MZ - .1, breite: DXM, neigung: .1, px: 400, inhalt: SCREENS[i],
+        zeit: { fuss: [t0 - .03, .05], hals: [t0 - .01, .07], schirm: [t0 + .04, .07], rahmen: [t0 + .06, .03] } });
     }
-    const monDecal = (m, on, i) => K.onPanel(m, K.decal(Math.round(MW * 400), Math.round((CHN + SHT) * 400), monDraw(SHT / (CHN + SHT), SCREENS[i]), MW, CHN + SHT, on, .02), MW / 2, NK + (CHN + SHT) / 2, 1);
     const matDecal = (xk, on, kb) => K.onFlat(top, K.decal(Math.round(1.9 * 400), Math.round(.9 * 400), matDraw(kb), 1.9, .9, on, .02), xk, .78);
     const PL = T.platz;                         // je Spalte ein Platz darunter (die äußeren zur Mitte gerückt, ARBEITSPLATZ.innen)
     F.part("monitore", .07, .05);
     // Tastaturen an Platz 1 und 3, der mittlere Platz hat nur eine aufgezeichnete (Breitbild liegen die Knöpfe der Bedienung vor dem mittleren Platz; eine Tastatur dort stand dahinter)
-    PL.forEach((xk, i) => { const m = monitor(xk, .17 + .008 * i); monDecal(m, .20 + .01 * i, i); matDecal(xk, .20 + .01 * i, i === 1); });
+    PL.forEach((xk, i) => { monitor(xk, .17 + .008 * i, i); matDecal(xk, .20 + .01 * i, i === 1); });
     yield "tisch";
 
     // Schreibtischdinge (Bauteile aus schreibtisch.js, helle Papiertöne, kein Text): je Platz eine andere Mischung

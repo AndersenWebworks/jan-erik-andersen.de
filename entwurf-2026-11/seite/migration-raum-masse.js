@@ -15,8 +15,9 @@
 //   weg(f, out, inn)   Wegpunkte des Tron-Weges (tron.js rechnet die Linie): der Weg der alten Szene, vorn um das Plakat verlängert
 //   INSEL              R, door, ctr unverändert die Werte der ersten Runde (stationen.js: SCHLEIFE und BLATT sind damit gerechnet); len neu (765 statt 580)
 import { TEXTE } from "./inhalt/migration.js";
+import { monitorMass } from "./monitor.js";
 // Entwurfsflächen der beiden Bildschirme (CSS-px), Kopie aus migration-schirme.js (ALT, NEU; dort nicht einführbar: die Datei lädt bildschirm.js und damit das DOM): nur das Seitenverhältnis zählt
-const ALT = { d: { W: 470, H: 325 }, n: { W: 250, H: 268 } }, NEU = { d: { W: 520, H: 470 }, n: { W: 240, H: 521 } };
+const ALT = { d: { W: 470, H: 325 }, n: { W: 250, H: 268 } }, NEU = { d: { W: 640, H: 400 }, n: { W: 240, H: 521 } };
 
 const RAD = Math.PI / 180;
 const PAD = 1.2;                   // Rand der Parzelle um den Inhalt (kern.js)
@@ -32,16 +33,17 @@ export function lage(f) {
   // Röhrenmonitor: Keilgehäuse (vorn hoch, hinten niedrig), Frontwand = Bildschirm mit Kinn; hochkant hochformatig
   const CW = N ? 3.2 : 3.5, ISX = N ? .3 : .36, TOPI = .22, CHIN = N ? .8 : .76, DW = CW - 2 * ISX, DH = DW * ALT[f].H / ALT[f].W, CHT = TOPI + DH + CHIN, HB = N ? 1.6 : 1.5, DEP = N ? 2.4 : 1.8;
   const CX = N ? 0 : -2.6, X0 = CX - CW / 2, X1 = CX + CW / 2, ZF = N ? -2.6 : 1.2;
-  // Flachbildschirm: Fuß, Hals, Schirm mit Kinn, zurückgeneigt (LEAN)
-  const XN = N ? 0 : 4.7, ZFB = N ? 3.2 : .25, NH = .8, NW = .34, FW = 1.5, DX = N ? 2.3 : 4.0, DY = DX * NEU[f].H / NEU[f].W, CH = N ? .45 : .5, BZB = .05, SW = DX + .2, SL = CH + DY + .08;
-  const LEAN = N ? .5 : .35;
+  // Flachbildschirm: der gemeinsame Monitor (monitor.js, Maße der Eröffnung mit der Breite skaliert), Anzeige 16:10 (hochkant hochformatig wie das Bildschirmfoto), zurückgeneigt (LEAN)
+  const XN = N ? 0 : 4.7, ZFB = N ? 3.2 : .25;
+  const MM = N ? monitorMass({ breite: 2.3, hoehe: 2.3 * NEU.n.H / NEU.n.W, kinn: .45, hals: .8, halsBreite: .34, fuss: 1.5, rand: { x: .1, y: .08 }, rahmen: .05, neigung: .5 }) : monitorMass({ breite: 4.2, neigung: .35 });
+  const { NH, NW, FW, DX, DY, CH, SW, SL, rand } = MM, BZB = MM.rahmen, LEAN = MM.neigung;
   // Weg des Punktes: Lauflinie zL knapp vor der Frontwand, Stecker an der linken unteren Ecke der Frontwand
   const c0 = .035, zL = ZF + c0, crtPlugX = X0 - .06, yIn = .3;
   const TOPL = Math.hypot(DEP, CHT - HB);
   // Umrisse: stehend und liegend (die Wände des Röhrenmonitors liegen vor dem Aufklappen nach außen geklappt, der Schirm nach vorn)
   const crt = { x0: X0, x1: X1, z0: ZF - DEP, z1: ZF, y1: CHT, liegt: { x0: X0 - CHT, x1: X1 + CHT, z0: ZF - DEP - Math.max(HB, TOPL), z1: ZF + CHT } };
   const flach = { x0: XN - SW / 2, x1: XN + SW / 2, z0: ZFB - SL * Math.sin(LEAN), z1: ZFB + NH, y1: NH + SL * Math.cos(LEAN), liegt: { x0: XN - SW / 2, x1: XN + SW / 2, z0: ZFB, z1: ZFB + NH + SL } };
-  return { N, CW, ISX, TOPI, CHIN, DW, DH, CHT, HB, DEP, CX, X0, X1, ZF, XN, ZFB, NH, NW, FW, DX, DY, CH, BZB, SW, SL, LEAN, c0, zL, crtPlugX, yIn, crt, flach };
+  return { N, CW, ISX, TOPI, CHIN, DW, DH, CHT, HB, DEP, CX, X0, X1, ZF, XN, ZFB, NH, NW, FW, DX, DY, CH, BZB, SW, SL, LEAN, rand, c0, zL, crtPlugX, yIn, crt, flach };
 }
 
 // ---------- Bauzustand und Zeitfenster ----------

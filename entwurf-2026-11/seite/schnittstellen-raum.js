@@ -20,6 +20,7 @@
 import { tronWeg } from "./tron.js";
 import { bildschirm } from "./bildschirm.js";
 import { raumtext, typo } from "./raumtext.js";
+import { monitor as monitorBau } from "./monitor.js";
 import { WEBSITE, websiteLayout, PORTALF, portalLayout, LOGIN, loginLayout } from "./schnittstellen-schirme.js";
 import { SEITEN } from "./inhalt/schnittstellen.js";
 import { masse, weg as wegPunkte, BAU, NAMEN, ORD, ZEIT, bS, TITEL, INK, GRAU, SATZ, KOPF, BELEG, GROSS, GERAETE, SCHILD } from "./schnittstellen-raum-masse.js";
@@ -137,22 +138,15 @@ export default function* (K) {
   const oSch = { fam: PLAKAT_FAM, wt: SCHILD[fmt].wt, track: 0, col: INK, lh: 1.2, hi: 2 };
   const oG = { fam: PLAKAT_FAM, wt: TITEL.fett, track: -.01, col: INK, lh: 1.2, hi: 2 };
 
-  // ---------- Bildschirm (Fuß, Hals, Schirm; Kinn ohne Text) ----------
+  // ---------- Bildschirm: der gemeinsame Monitor (monitor.js; Fuß, Hals, Schirm, Kinn ohne Text) ----------
+  // Aufbau wie in der Eröffnung: der Hals liegt auf dem Fuß und steht an dessen Hinterkante (z = zh) auf (vorher lag er hinter dem Fuß und kippte von hinten hoch, mit trapezförmigem Hals).
+  // Maße unverändert: Anzeige DX × DY, Rand .2 seitlich und .1 oben, Kinn .58, Fuß 1,5 × FD, Hals .34 × .75.
   function monitor(cx, zh, T, name, par, DX, DY) {
     F.part(name, T.line[0], T.line[1]);
-    const SW = DX + .4, NW = .34, NH = .75, CH = .58, SL = CH + DY + .1, PXU = 300;
-    K.slab(par, cx - FW / 2, cx + FW / 2, zh + FD, zh, .04, T.foot[0], T.foot[1], { col: METAL, top: METAL, walls: "flr" });
-    const neck = K.panel(par, [cx - FW / 2, zh], [cx + FW / 2, zh], [0, -1], T.neck[0], T.neck[1], Q, { over: .04 });
-    K.P(neck, [[0, 0], [FW, 0], [FW / 2 + NW / 2, NH], [FW / 2 - NW / 2, NH]], METAL, [.5, .5, 0, .5]);
-    const scr = K.panel(neck, neck.uv(FW / 2 - NW / 2, NH), neck.uv(FW / 2 + NW / 2, NH), [0, -1], T.scr[0], T.scr[1], -.1, { over: .25 });
-    const uL = -(SW - NW) / 2, uR = NW + (SW - NW) / 2;
-    K.P(scr, [[uL, 0], [0, 0], [NW, 0], [uR, 0], [uR, SL], [uL, SL]], FACE, [.5, 0, .5, .5, .5, .5]);
-    K.onPanel(scr, K.decal(SW * PXU, SL * PXU, (x, W, H) => {
-      const bz = .04 * PXU, dx = (SW - DX) / 2 * PXU, dy = (SL - CH - DY) * PXU;
-      x.fillStyle = ink(.84); rr(x, dx - bz, dy - bz, DX * PXU + 2 * bz, DY * PXU + 2 * bz, bz * .5); x.fill();
-      x.fillStyle = "#ffffff"; x.fillRect(dx, dy, DX * PXU, DY * PXU);
-    }, SW, SL, T.scr[0] + T.scr[1] * .6, .03), NW / 2, SL / 2, 1);
-    return { neck, scr, cx, zh, NW, CH, DX, DY, SL };
+    const mo = monitorBau(K, { par, x: cx, z: zh, breite: DX, hoehe: DY, kinn: .58, hals: .75, halsBreite: .34, fuss: FW, fussTiefe: FD, rand: { x: .2, y: .1 }, rahmen: .04, neigung: .1, px: 300,
+      zeit: { fuss: T.foot, hals: T.neck, schirm: T.scr, rahmen: [T.scr[0] + T.scr[1] * .6, .03] } });
+    const SW = DX + .4, NW = .34, CH = .58, SL = CH + DY + .1;
+    return { neck: mo.neck, scr: mo.scr, cx, zh, NW, CH, DX, DY, SL };
   }
   const flaeche = (nd, u, v, side, q) => pr => K.onPanel(nd, pr, u, v, side, q, .012);
 
@@ -354,7 +348,7 @@ export default function* (K) {
   // ---------- Bildschirme (bildschirm.js): Website, Portal, Login-Tafel ----------
   const schirme = {};
   const TEX = 1.25;
-  const DA = m => ({ w: m.DX, h: m.DY, aufsetzen: flaeche(m.scr, m.NW / 2, m.CH + m.DY / 2, 1, null) });
+  const DA = m => ({ w: m.DX, h: m.DY, aufsetzen: flaeche(m.scr, m.NW / 2, m.CH + m.DY / 2, -1, null) });
   yield "website";
   schirme.website = bildschirm(K, { name: "schnittstellen-website", W: WEBSITE[fmt].W, H: WEBSITE[fmt].H, textur: TEX, ...DA(m1), layout: z => websiteLayout(z, fmt), zustand: () => ({}), sicht: () => amHalt("geraete") });
   yield "portal";

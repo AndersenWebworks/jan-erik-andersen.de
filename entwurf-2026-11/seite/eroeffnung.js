@@ -19,6 +19,7 @@ import { tronWeg } from "./tron.js";
 import { schirme } from "./schirme.js";
 import { POST } from "./posteingang.js";
 import { raumtext } from "./raumtext.js";
+import { monitor } from "./monitor.js";
 
 const ink = a => `rgba(48,48,51,${a})`;
 const RED = "#d40235";
@@ -227,30 +228,18 @@ export default function (K) {
   // Handy (04.11.2026, Erik: Monitor am Handy „plump“): der Monitor steht hochkant (Anzeige 1,6 × 1,85, Seitenverhältnis wie die Entwurfsfläche 320 × 370 in karte.js). Er füllt das Hochkantbild besser als das
   // Querformat, das nur ein Drittel der Bildhöhe nutzte; das Blatt (Länge SL) reicht bis z 1,55, die Tischkante liegt bei 1,7
   const FW = 1.5, ZFB = -1.78, NH = .8, NW = .34, CH = .58, DX = N ? 1.6 : 3.2, DY = N ? 1.85 : DX / 1.6, SW = DX + .3, SL = CH + DY + .1;
-  // Fuß: flache Platte ohne Vorderwand (dort liegt in Ruhe das Bildschirmblatt an)
-  const foot = K.slab(top, MX - FW / 2, MX + FW / 2, ZFB + NH, ZFB, .04, .345, .04, { col: METAL, top: METAL, walls: "lrb" });
-  // Hals: liegt auf dem Fuß, steht an dessen Hinterkante auf; seine Oberkante geht nahtlos in den Bildschirm über
-  const neck = K.panel(foot, [MX - NW / 2, ZFB], [MX + NW / 2, ZFB], [0, 1], .37, .07, Q, { over: .04 });
-  K.P(neck, [[0, 0], [NW, 0], [NW, NH], [0, NH]], METAL, [.5, .5, 0, .5]);
-  const scr = K.panel(neck, neck.uv(0, NH), neck.uv(NW, NH), [0, 1], .435, .04, .1, { own: top, over: .3 });
-  const uL = -SW / 2 + NW / 2, uR = SW / 2 + NW / 2, U = x => x + NW / 2;
-  K.P(scr, [[uL, 0], [0, 0], [NW, 0], [uR, 0], [uR, SL], [uL, SL]], FACE, [.5, 0, .5, .5, .5, .5]);
+  // Der Monitor ist das gemeinsame Teil monitor.js (Fuß, Hals, Bildschirm, Rahmen; alle Szenen bauen ihn so, Erik 13.11.2026: „ein Monitor für alle“); hier nur Maße und Zeiten.
+  // Hals: liegt auf dem Fuß, steht an dessen Hinterkante auf; seine Oberkante geht nahtlos in den Bildschirm über. Rand des Monitors .04 (vorher .055): dünner, passend zum feinen Rand des Tabletts (schreibtisch.js, RX .04), 09.11.2026
+  // Breitbild: die Anzeige trägt der Bildschirm „website“ (schirme.js: Textur und scharfes HTML), im Rahmen steht nur die helle Fläche darunter; hochkant trägt das Smartphone den Text, der Monitor zeigt dort keine Schrift
+  const MON = monitor(K, { par: top, x: MX, z: ZFB, breite: DX, hoehe: DY, kinn: CH, hals: NH, halsBreite: NW, fuss: FW, fussTiefe: NH, rand: { x: (SW - DX) / 2, y: SL - CH - DY }, rahmen: .04, neigung: .1, px: 500,
+    zeit: { fuss: [.345, .04], hals: [.37, .07], schirm: [.435, .04], rahmen: [.405, .05] } });
+  const { foot, neck, scr, U } = MON;
   // Skizze liegt lesbar von vorn auf dem Blatt (Seitenkopf hinten), zeichnet sich in Phase 1, geht beim Aufstehen
   const D0 = CH;
   const P = (x, y) => scr.uv(U(-DX / 2 + DX * x / 1000), D0 + DY * y / 625);
   // dy .004: Abstand zum Papier größer als dessen Tiefenversatz, sonst scheint die Skizze beim Aufstehen kopfüber nach vorn durch;
   // sie verblasst, bevor die Vorderseite zur Kamera dreht (rund 30° Aufstellwinkel)
   F.sketch(scr, sketchSegs(P), .08, .1, { a: .58, dy: .004, fade: b => 1 - sm((b - .365) / .03) });
-  // Bildschirmseite (Unterseite, nach dem Aufstehen vorn): Rahmen und fertige Website, im Kinn Satzteil 1
-  const PXU = 500;
-  K.onPanel(scr, K.decal(SW * PXU, SL * PXU, (x, W, H) => {
-    // Rand des Monitors .04 (vorher .055): dünner, passend zum feinen Rand des Tabletts (schreibtisch.js, RX .04), 09.11.2026
-    const bz = .04 * PXU, dx = (SW - DX) / 2 * PXU, dy = (SL - CH - DY) * PXU;
-    x.fillStyle = ink(.84); rr(x, dx - bz, dy - bz, DX * PXU + 2 * bz, DY * PXU + 2 * bz, bz * .5); x.fill();
-    // Breitbild: das Mockup der Website (Kopfzeile, Menü, Ortszeile, Kernsatz, Button, drei Karten); hochkant trägt das Smartphone den Text, der Monitor zeigt dort keine Schrift
-    // die Anzeige selbst trägt der Bildschirm „website“ (schirme.js: Textur und scharfes HTML), hier nur die helle Fläche darunter
-    x.fillStyle = "#ffffff"; x.fillRect(dx, dy, DX * PXU, DY * PXU);
-  }, SW, SL, .405, .05), U(0), SL / 2, -1);
   // Das Kinn bleibt leer (der Kernsatz steht ganz auf dem Podest)
 
   // ---------- Rechner: Mini-Tower neben dem Tisch auf dem Bogen ----------

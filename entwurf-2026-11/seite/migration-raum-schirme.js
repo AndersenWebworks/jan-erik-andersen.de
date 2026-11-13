@@ -1,5 +1,5 @@
 // Bildschirme und Flug der Stücke in der Raumfassung der Szene migration (12.11.2026; Szene migration-raum.js). Zeichnet nichts selbst: Layouts, Maße, Felder und Stücke kommen aus migration-schirme.js
-// (altLayout, neuLayout, ALT, NEU, FELDER, STUECKE, altLage, feldPx, kringel, KRINGEL, altBar, neuBar, malen); hier stehen nur die Zeiten und Zustände der Raumfassung.
+// (ALT, STUECKE, altLage, kringel, KRINGEL, altBar, malen) und aus migration-raum-layout.js (Flachbildschirm 16:10 mit verbreiterten Fotos, Zoom des Röhrenmonitors ohne Abschnitt); hier stehen nur die Zeiten und Zustände der Raumfassung.
 // Anders als in der alten Fassung zeigt kein Bildschirm je eine leere oder dunkle Fläche (Auftrag: Bildschirmfotos früh und dauerhaft):
 //  - Röhrenmonitor: die Textur zeigt vom ersten Zeichnen an den Umschlag des Katalogs (Seite 1 von 80); am Halt alt blättert das HTML zweimal (6–7, 46–47), zoomt auf den Block „Blau“ und kringelt die drei
 //    Artikelnummern ein; danach zeigt die Textur die Doppelseite 46–47 mit Kringel (wechselt in der Ruhe am Halt).
@@ -8,7 +8,8 @@
 // Zeiten wie die alte Fassung (migration-schirme.js, ZEIT): Anteile des Ereignisses des Halts (alt 6,5 s, neu 6 s, migration-raum-masse.js EREIGNIS_SEK); der Röhrenmonitor klappt im Ereignis alt auf (e 0 … .3),
 // das HTML blendet dabei ein (auf); der Flug der Stücke (mit) läuft über den Bauzustand b des Ereignisses (fenster: b1, e).
 import { bildschirm, bildBereit } from "./bildschirm.js";
-import { ALT, NEU, FELDER, STUECKE, altLage, altLayout, altKringel, neuLayout, neuZiele, feldPx, kringel, KRINGEL, altBar, neuBar, malen } from "./migration-schirme.js";
+import { ALT, STUECKE, altLage, kringel, KRINGEL, altBar, malen } from "./migration-schirme.js";
+import { altLayout, altKringel, neuLayoutR, neuZieleR, feldPxR, neuBarR, NEU_R, FELDER_R, BILD_NEU } from "./migration-raum-layout.js";
 import { SCHIRM as SC, BILDER } from "./inhalt/migration.js";
 
 const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -20,11 +21,11 @@ export const ZEIT = {
   neu: { zeiger: [.02, .06], zuSuche: [.06, .2], klick: [.2, .25], tipp: [.24, .44], blend: [.5, .6], zuZeile: [.58, .68], mark: [.62, .72] }
 };
 // Alle Bilder der Szene in diesem Format (Seiten des Katalogs, Produkt- und Katalogseite): vor dem Bau laden (migration-raum.js wartet darauf, höchstens 4 s)
-export const BILD_LISTE = fmt => [...Object.values(BILDER.seiten), BILDER.produkt[fmt], BILDER.katalog[fmt]];
+export const BILD_LISTE = fmt => [...Object.values(BILDER.seiten), BILD_NEU.produkt[fmt], BILD_NEU.katalog[fmt]];
 
 // o: { alt: { nd, u, v, w, h }, neu: { nd, u, v, w, h } (Anzeigeflächen, Druck auf side −1), plugAlt / plugNeu (Entwurfs-px am unteren Rand: Eintritt des Zeigers), an: { alt: [b0, b1], neu: [b0, b1] } (Fenster in b, in dem das Gerät samt Bild entsteht), textur }
 export function schirme(K, o) {
-  const fmt = K.narrow ? "n" : "d", A = ALT[fmt], N = NEU[fmt], Z = ZEIT, sm = K.sm;
+  const fmt = K.narrow ? "n" : "d", A = ALT[fmt], N = NEU_R[fmt], Z = ZEIT, sm = K.sm;
   const hp = name => K.hz && K.hz.stops.find(q => q.name === name);
   // Fortschritt e im Ereignis des Halts (0 … 1), −1 davor, 2 danach; Fahrt dorthin x (0 … 1), −1 davor, 2 danach
   const ev = name => { const q = hp(name), t = K.szT; if (!q || t === undefined) return -1; return t < q.an ? -1 : t > q.ru ? 2 : (t - q.an) / Math.max(1e-6, q.ru - q.an); };
@@ -63,16 +64,16 @@ export function schirme(K, o) {
 
   // ---------- Flachbildschirm ----------
   // zwei statische Texturen (Produktseite, Katalogseite), nach Deckkraft überblendet, nie nachgezeichnet
-  const neuTP = bildschirm(K, { name: "migration-raum-produkt-textur", W: N.W, H: N.H, w: o.neu.w, h: o.neu.h, layout: z => neuLayout(z, fmt), zustand: () => ({ seite: "produkt" }), sicht: () => 0, textur: o.textur,
+  const neuTP = bildschirm(K, { name: "migration-raum-produkt-textur", W: N.W, H: N.H, w: o.neu.w, h: o.neu.h, layout: z => neuLayoutR(z, fmt), zustand: () => ({ seite: "produkt" }), sicht: () => 0, textur: o.textur,
     aufsetzen: pr => K.onPanel(o.neu.nd, pr, o.neu.u, o.neu.v, -1, null, .02) });
-  const neuTK = bildschirm(K, { name: "migration-raum-katalogseite-textur", W: N.W, H: N.H, w: o.neu.w, h: o.neu.h, layout: z => neuLayout(z, fmt), zustand: () => ({ seite: "katalog" }), sicht: () => 0, textur: o.textur,
+  const neuTK = bildschirm(K, { name: "migration-raum-katalogseite-textur", W: N.W, H: N.H, w: o.neu.w, h: o.neu.h, layout: z => neuLayoutR(z, fmt), zustand: () => ({ seite: "katalog" }), sicht: () => 0, textur: o.textur,
     aufsetzen: pr => K.onPanel(o.neu.nd, pr, o.neu.u, o.neu.v, -1, null, .021) });
   // Produktseite vom ersten Bild an; in der Fahrt zum Halt neu zur Katalogseite, im Ereignis neu zurück zur Produktseite (Suche), danach bleibt sie
   const blendT = () => { const fn = fahrt("neu"), e = ev("neu"); if (fn === -1 && e === -1) return 1; if (e === -1) return 1 - teil(e01(fn), .3, .6); return e === 2 ? 1 : teil(e, ...Z.neu.blend); };
   neuTP.pr.sched = b => da(b, o.an.neu) * blendT();
   neuTK.pr.sched = b => da(b, o.an.neu) * (1 - blendT());
   // HTML am Halt neu: Zeiger zum Suchfeld, tippt die Artikelnummer, Produktseite blendet ein, Zeile Blau; blendet in der Fahrt zum Ausgang aus
-  const einN = { x: o.plugNeu, y: N.H }, ZI = neuZiele(fmt);
+  const einN = { x: o.plugNeu, y: N.H }, ZI = neuZieleR(fmt);
   const neuZ = () => {
     const e = ev("neu"), fn = fahrt("neu"), c = { blend: +blendT().toFixed(3), tipp: 0, mark: 0, x: einN.x, y: einN.y, o: 0, klick: 0 };
     if (e === -1) return { cur: c };
@@ -88,7 +89,7 @@ export function schirme(K, o) {
     return { cur: c };
   };
   const neuSicht = () => { const fn = fahrt("neu"), e = ev("neu"), fa = fahrt("ausgang"); if (fn === -1 && e === -1) return 0; if (e === -1) return teil(e01(fn), .8, 1); if (e !== 2) return 1; return fa === -1 ? 1 : fa === 2 ? 0 : 1 - teil(fa, .02, .2); };
-  const neuH = bildschirm(K, { name: "migration-raum-onlinekatalog", W: N.W, H: N.H, w: o.neu.w, h: o.neu.h, layout: z => neuLayout(z, fmt), zustand: neuZ, sicht: neuSicht,
+  const neuH = bildschirm(K, { name: "migration-raum-onlinekatalog", W: N.W, H: N.H, w: o.neu.w, h: o.neu.h, layout: z => neuLayoutR(z, fmt), zustand: neuZ, sicht: neuSicht,
     aufsetzen: pr => K.onPanel(o.neu.nd, pr, o.neu.u, o.neu.v, -1, null, .022) });
   neuH.pr.sched = () => 0;
   return { altT, altH, neuTP, neuTK, neuH, ev, fahrt };
@@ -117,14 +118,14 @@ export function stueckeFliegen(K, o) {
   for (const st of stuecke) {
     let A, B, rA, rB;
     if (st.key === "bar") {
-      rA = { x: 0, y: 0, w: ALT[fmt].W, h: ALT[fmt].bar }; rB = { x: 0, y: 0, w: NEU[fmt].W, h: NEU[fmt].bar };
+      rA = { x: 0, y: 0, w: ALT[fmt].W, h: ALT[fmt].bar }; rB = { x: 0, y: 0, w: NEU_R[fmt].W, h: NEU_R[fmt].bar };
       const sc = 3, lab = SC.pdfSeite[fmt][2];
       A = K.decal(Math.round(rA.w * sc), Math.round(rA.h * sc), (x, W, H) => { x.save(); x.scale(W / rA.w, H / rA.h); malen(x, altBar(fmt, lab)); x.restore(); }, rA.w * kA, rA.h * kA, -1);
-      B = K.decal(Math.round(rB.w * sc), Math.round(rB.h * sc), (x, W, H) => { x.save(); x.scale(W / rB.w, H / rB.h); malen(x, neuBar(fmt)); x.restore(); }, rB.w * kN, rB.h * kN, -1);
+      B = K.decal(Math.round(rB.w * sc), Math.round(rB.h * sc), (x, W, H) => { x.save(); x.scale(W / rB.w, H / rB.h); malen(x, neuBarR(fmt)); x.restore(); }, rB.w * kN, rB.h * kN, -1);
     } else {
       const R0 = seiteRect(st.seite), v = st.von;
       rA = { x: R0.x + v[0] * R0.w, y: R0.y + v[1] * R0.h, w: (v[2] - v[0]) * R0.w, h: (v[3] - v[1]) * R0.h };
-      rB = feldPx(fmt, st.key);
+      rB = feldPxR(fmt, st.key);
       let imA = null, imB = null;
       const zeichne = st.key === "blau" ? (x, W, H) => {
         const k = kringel((KRINGEL.cx - v[0]) / (v[2] - v[0]) * W, (KRINGEL.cy - v[1]) / (v[3] - v[1]) * H, KRINGEL.rx / (v[2] - v[0]) * W, KRINGEL.ry / (v[3] - v[1]) * H, 2);
@@ -135,12 +136,12 @@ export function stueckeFliegen(K, o) {
         if (geladen(im)) { const nw = im.naturalWidth, nh = im.naturalHeight; x.imageSmoothingQuality = "high"; x.drawImage(im, v[0] * nw, v[1] * nh, (v[2] - v[0]) * nw, (v[3] - v[1]) * nh, 0, 0, W, H); } else { x.fillStyle = "#f3f1ea"; x.fillRect(0, 0, W, H); }
         if (zeichne) zeichne(x, W, H);
       }, rA.w * kA, rA.h * kA, -1);
-      const Fr = FELDER[fmt][st.key];
+      const Fr = FELDER_R[fmt][st.key];
       B = K.decal(Math.round(Math.max(64, Math.min(1024, Fr[2] - Fr[0]))), Math.round(Math.max(64, Math.min(1024, Fr[3] - Fr[1]))), (x, W, H) => {
         const im = imB && imB();
         if (geladen(im)) { x.imageSmoothingQuality = "high"; x.drawImage(im, Fr[0], Fr[1], Fr[2] - Fr[0], Fr[3] - Fr[1], 0, 0, W, H); } else { x.fillStyle = "#f6f6f4"; x.fillRect(0, 0, W, H); }
       }, rB.w * kN, rB.h * kN, -1);
-      imA = bildMit(BILDER.seiten[st.seite], () => neuZeichnen(A)); imB = bildMit(BILDER.produkt[fmt], () => neuZeichnen(B));
+      imA = bildMit(BILDER.seiten[st.seite], () => neuZeichnen(A)); imB = bildMit(BILD_NEU.produkt[fmt], () => neuZeichnen(B));
     }
     const g = new THREE.Group();
     A.mesh.position.z = .004; B.mesh.rotation.y = Math.PI; B.mesh.position.z = -.004;
