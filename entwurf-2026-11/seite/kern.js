@@ -25,6 +25,7 @@ import { blattModell, blattLinienMaterial, blattKantenMaterial, blattBauen } fro
 import { ladeMock } from "./mockup.js";
 import { tronWeg } from "./tron.js";
 import { fortschritt } from "./fortschritt.js";
+import { schrittAnbinden } from "./schritt.js";       // Schrittmodus der Testdatei direkt.html (jede Scroll-Eingabe = ein Schritt zum nächsten Halt), siehe schritt.js
 import { Model, kit, paperMaterial, edgeMaterial, rissMaterial, geruestMaterial, gridOn, frameOn, FAR, COL, PI, Q, EPS, clamp, sm, mech, bounce } from "./falt.js";
 import { EffectComposer, RenderPass, ShaderPass, OutputPass, SMAAPass, Pass, FullScreenQuad } from "three";   // aus dem Bündel vendor/three.min.js (Bau: vendor/three-eintrag.js)
 
@@ -4147,6 +4148,13 @@ export function seite(renderer, SEQ, opt = {}) {
     flugSprung(anchorP(a) + 1e-6, a);
   });
   // Sprung über Karte, Menü und Wortmarke (Erik, 04.11.2026: weiches Scrollen über die ganze Seite dauerte rund 8 s): kurz abblenden, sofort springen, aufblenden.
+  // Schrittmodus (schritt.js, Testregler in direkt.html): je Bild liefert SCH.frame das Ziel von p aus der Fahrt zum nächsten Halt (null = aus, dann gilt der Direktmodus wie bisher); sync setzt die Grenze am Halt
+  // und den Magneten zurück, damit der Scrollstand, den der Schrittmodus mitführt, nicht als Eingabe zählt
+  const SCH = DIREKT ? schrittAnbinden({
+    p: () => p, total: () => TOTAL, ms: maxScroll, INST: () => INST, stateAt, haltSetup, haltAt, haltCt, istDurch, ensure, wake: () => wake(),
+    busy: () => pendingJump !== null || !startOffen,
+    sync() { GR.on = false; GR.in = -1e9; GR.touch = false; GR.y = clamp(scrollY, 0, maxScroll()); EM.on = false; EM.ys = -1; }
+  }) : null;
   // Bis der Sprungflug über die Speichen gebaut ist (konzept/netz/DREHBUCH-NETZ.md), ist das der schnelle Weg.
   function blendSprung(pp, an) {
     const c = canvas; c.style.transition = "opacity .16s ease-out"; c.style.opacity = "0";
@@ -4396,10 +4404,11 @@ export function seite(renderer, SEQ, opt = {}) {
     // Etwas Weichheit (Erik, 11.11.2026): p läuft dem Scrollstand mit Rate DIREKT_WERTE.w nach, höchstens DIREKT_WERTE.vmax Bildschirmhöhen je Sekunde, und rastet unter der Schwelle auf den Scrollstand.
     // Liegt der Scrollstand weiter als DIREKT_WERTE.weit Bildschirmhöhen voraus (Scrollbalken gezogen, Ende-Taste), wächst der Deckel mit dem Abstand, damit die Fahrt nicht sekundenlang nachläuft.
     if (DIREKT) {
-      target = pendingJump !== null ? 0 : direktZiel(now); pVel = 0; navFahrt = false;       // Grenze am Halt: direktZiel (statt Scrollstand / maxScroll)
-      if (pendingJump === null) { const em = ereignisMagnet(now); if (em !== null) target = em; }       // Magnet auf das Ende des Ereignisses (siehe ereignisMagnet)
+      const sz = pendingJump === null && SCH ? SCH.frame(now) : null;       // Schrittmodus (schritt.js): Ziel aus der Fahrt zum nächsten Halt, null = aus
+      target = pendingJump !== null ? 0 : sz !== null ? sz : direktZiel(now); pVel = 0; navFahrt = false;       // Grenze am Halt: direktZiel (statt Scrollstand / maxScroll)
+      if (pendingJump === null && sz === null) { const em = ereignisMagnet(now); if (em !== null) target = em; }       // Magnet auf das Ende des Ereignisses (siehe ereignisMagnet)
       const hD = innerHeight / maxScroll(), dD = target - p, aD = Math.abs(dD), W = DIREKT_WERTE;
-      if (first || pendingJump !== null || aD < 1e-5) p = target;
+      if (first || pendingJump !== null || aD < 1e-5 || (sz !== null && SCH.exakt)) p = target;       // Schrittmodus: p ist das Ziel der Fahrt, kein Nachlauf
       else {
         const weit = Math.max(1, aD / (W.weit * hD)), nach = 1 - Math.exp(-dtRoh * W.w);
         let schritt = Math.min(aD * nach, W.vmax * weit * hD * dtRoh);
