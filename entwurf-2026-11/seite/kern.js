@@ -2111,6 +2111,116 @@ export function seite(renderer, SEQ, opt = {}) {
     tgt.copy(cam).addScaledVector(g, L);
   }
 
+  // ---------- Filmkamera-Prinzip für die Regel „Der Punkt ist immer im Bild“ (Erik, 13.11.2026: „die schnellen, hakeligen Kameraschwenks“) ----------
+  // punktHalten richtete den Blick in jedem Bild direkt auf den Punkt: bei engen Kurven und Zickzack der Linie zuckte die Kamera jede Ecke mit. Jetzt geht der Kamera eine weiche Führung nach Art einer
+  // Filmkamera (Cinemachine) voraus, als reine Funktion des Scrollwegs (Tabelle je vh, kein Zeitzustand, umkehrbar, kein Nachschwingen):
+  //  1. Blickziel ist nicht der Punkt, sondern ein geglätteter Punkt S: Mittel der Linienpositionen im Fenster um den Linienstand, gewichtet mit einer Gaußglocke über die Bogenlänge (sigma Welteinheiten):
+  //     Zickzack mittelt sich heraus, Stillstand (Halt) ändert nichts.
+  //  2. Totzone: Liegt S im Bild der Sollstellung (ohne Regel) innerhalb des inneren Rahmens (ix, iy), gibt es keine Führung; zwischen innerem Rahmen und dem Sicherheitsrahmen (Rand 8 %, Kopfzeile
+  //     110 px, Fußzeile 120 px, wie bisher) setzt sie stetig ein (pkSoft: Tangens hyperbolicus, Anstieg 0 an der Grenze, nie über den Sicherheitsrahmen hinaus).
+  //  3. Drehgeschwindigkeit: Die Führung (Winkel gegen die Sollstellung, einschließlich der harten Forderung des Punktes) wird über den Scrollweg auf höchstens rate Bogenmaß je vh begrenzt: Mittel aus einem vorwärts und einem rückwärts über den Scrollweg
+  //     geführten Begrenzer (je Anstieg höchstens rate plus die Drehung der Sollstellung, bei sprunghafter Forderung beginnt die Drehung vor der Ecke und endet hinter ihr, ohne Überschwingen).
+  // Zur Laufzeit gilt der Tabellenwert mal w (haltRuheW: Ruhe der Halte, lange Rampen an Abfahrten); danach bleibt punktHalten das Sicherheitsnetz: Er hält den Punkt im Sicherheitsrahmen (harte Forderung)
+  // und greift nur noch, wo die Führung zu langsam war (Sprünge der Sollstellung selbst, Eintritt in eine Szene). Die Tabelle entsteht in Blöcken, nahe der Kamera zuerst, mit höchstens PK.budget ms
+  // je Bild (frameStep); solange ein Block fehlt, gilt punktHalten allein. Hochformat (narrow): unverändert, dort gilt punktHalten allein (Auftrag: Hochformat nicht gestalten).
+  const PK = { sigma: 2.5, fenster: 120, kegel: 60, rate: 1.5 * PI / 180, ix: .55, iy: .5, blk: 400, budget: 3 };
+  const PKT = { key: "", n: 0, ok: null, vis: null, D: null, C: null, T: null, rq: null, des: null, off: null, offOk: null, bm: "" };
+  // Verschiebung (NDC), um die der Blick den Punkt von n gegen den Sicherheitsrahmen [sl, sh] bewegen soll, wenn er außerhalb des inneren Rahmens [il, ih] liegt (0 innen, Anstieg 0 an der Grenze, nie über sh)
+  const pkSoft = (n, il, ih, sl, sh) => n > ih ? (n - ih) - (sh - ih) * Math.tanh((n - ih) / Math.max(1e-6, sh - ih)) : n < il ? -((il - n) - (il - sl) * Math.tanh((il - n) / Math.max(1e-6, il - sl))) : 0;
+  const _pk0 = V(), _pk1 = V(), _pk2 = V(), _pk3 = V(), _pk4 = V();
+  function pkReset() {
+    const n = Math.ceil(TOTAL) + 2, key = [n, narrow ? 1 : 0, aspect.toFixed(3), VH()].join(":");
+    if (PKT.key === key && PKT.ok) return;
+    Object.assign(PKT, { key, n, ok: new Uint8Array(n), vis: new Uint8Array(n), D: new Float32Array(3 * n), C: new Float32Array(3 * n), T: new Float32Array(3 * n), rq: new Float32Array(2 * n), des: new Float32Array(2 * n), off: new Float32Array(2 * n), offOk: new Uint8Array(Math.ceil(n / PK.blk) + 1), bm: "" });
+  }
+  // gebaute Szenen geändert: die Proben im Bereich der Szene und ihrer Nachbarn (Punkt, Schiene) neu rechnen
+  function pkGebaut() {
+    const bm = INST.map(I => I.built ? 1 : 0).join(""); if (bm === PKT.bm) return;
+    const alt = PKT.bm, tri = (b, s) => (b[s - 1] || "0") + (b[s] || "0") + (b[s + 1] || "0"); PKT.bm = bm;
+    for (let s = 0; s < INST.length; s++) {
+      if (alt && tri(bm, s) === tri(alt, s)) continue;
+      let a = 1e9, b = -1; for (const sg of SEGS) if (sg.i >= s - 1 && sg.i <= s + 1) { a = Math.min(a, sg.v0); b = Math.max(b, sg.v1); }
+      for (let i = Math.max(0, Math.floor(a) - 2); i <= Math.min(PKT.n - 1, Math.ceil(b) + 2); i++) PKT.ok[i] = 0;
+      for (let k = Math.max(0, Math.floor((a - PK.fenster - PK.kegel) / PK.blk)); k <= Math.min(PKT.offOk.length - 1, Math.floor((b + PK.fenster + PK.kegel) / PK.blk)); k++) PKT.offOk[k] = 0;
+    }
+  }
+  // Probe i (Scrollweg v = i): Punkt, Sollstellung ohne Regel, die harte Forderung des Punktes (Winkel gegen die Sollstellung, bisheriger punktHalten ohne Rampe)
+  function pkProbe(i) {
+    const D = _pk0, c = _pk1, t = _pk2, d = dotAt(i, D); PKT.vis[i] = d && d.vis ? 1 : 0;
+    if (!sollKameraRoh(i, c, t)) return false;
+    PKT.D[3 * i] = D.x; PKT.D[3 * i + 1] = D.y; PKT.D[3 * i + 2] = D.z; PKT.C[3 * i] = c.x; PKT.C[3 * i + 1] = c.y; PKT.C[3 * i + 2] = c.z; PKT.T[3 * i] = t.x; PKT.T[3 * i + 1] = t.y; PKT.T[3 * i + 2] = t.z;
+    PKT.rq[2 * i] = 0; PKT.rq[2 * i + 1] = 0;
+    if (PKT.vis[i]) {
+      const f0 = _pk3.subVectors(t, c), y0 = yawOf(f0), p0 = pitchOf(f0), tg = _pk4.copy(t); punktHalten(c, tg, D, 1);
+      const f1 = _pk3.subVectors(tg, c); PKT.rq[2 * i] = wrapPi(yawOf(f1) - y0); PKT.rq[2 * i + 1] = pitchOf(f1) - p0;
+    }
+    PKT.ok[i] = 1; return true;
+  }
+  // Block k der Tabelle (Scrollweg k·blk … (k+1)·blk): S, Totzone, Kegelfilter; false, solange Proben fehlen (Zeit ms ist um)
+  function pkBlock(k, ms) {
+    const lo = k * PK.blk, hi = Math.min(PKT.n - 1, lo + PK.blk - 1), mar = PK.fenster + PK.kegel, a = Math.max(0, lo - mar), b = Math.min(PKT.n - 1, hi + mar);
+    for (let i = a; i <= b; i++) { if (PKT.ok[i]) continue; if (performance.now() > ms || !pkProbe(i)) return false; }
+    const m = b - a + 1, Lc = new Float64Array(m);                                       // Bogenlänge der Linie über die sichtbaren Proben
+    for (let j = 1; j < m; j++) { const i = a + j; Lc[j] = Lc[j - 1] + (PKT.vis[i] && PKT.vis[i - 1] ? Math.hypot(PKT.D[3 * i] - PKT.D[3 * i - 3], PKT.D[3 * i + 1] - PKT.D[3 * i - 2], PKT.D[3 * i + 2] - PKT.D[3 * i - 1]) : 0); }
+    const R = punktRahmen(), tanV = Math.tan(FOVC() * PI / 360), tanH = tanV * aspect, jl = Math.max(R.y0 + .05, -PK.iy), jh = Math.min(R.y1 - .05, PK.iy);
+    const wy = new Float64Array(m), wp = new Float64Array(m);                               // Führung (Gier, Neigung) je Probe vor dem Begrenzer
+    _kc.fov = FOVC(); _kc.aspect = aspect; _kc.updateProjectionMatrix();
+    for (let j = 0; j < m; j++) {
+      const i = a + j; if (!PKT.vis[i]) continue;
+      let sx = 0, sy = 0, sz = 0, sw = 0;                                                  // geglätteter Punkt S
+      for (let q = Math.max(0, j - PK.fenster); q <= Math.min(m - 1, j + PK.fenster); q++) {
+        if (!PKT.vis[a + q]) continue;
+        const e = Lc[q] - Lc[j], g = Math.exp(-(e * e) / (2 * PK.sigma * PK.sigma)) * ((q ? Lc[q] - Lc[q - 1] : 0) + 1e-4), o = 3 * (a + q);
+        sx += g * PKT.D[o]; sy += g * PKT.D[o + 1]; sz += g * PKT.D[o + 2]; sw += g;
+      }
+      const S = sw > 1e-12 ? _pk0.set(sx / sw, sy / sw, sz / sw) : _pk0.set(PKT.D[3 * i], PKT.D[3 * i + 1], PKT.D[3 * i + 2]);
+      // Sollstellung mit der harten Forderung des Punktes (ry, rp) angewandt; darin liegt S im Bild? Daraus die weiche Zugabe (Totzone, pkSoft), sofern der Punkt selbst im Sicherheitsrahmen bleibt
+      const c = _pk1.set(PKT.C[3 * i], PKT.C[3 * i + 1], PKT.C[3 * i + 2]), f = _pk2.set(PKT.T[3 * i] - c.x, PKT.T[3 * i + 1] - c.y, PKT.T[3 * i + 2] - c.z), L = f.length(), y0 = yawOf(f), p0 = pitchOf(f), ry = PKT.rq[2 * i], rp = PKT.rq[2 * i + 1];
+      const at = (dy, dp, X) => { _kc.position.copy(c); _kc.lookAt(_pk3.copy(c).addScaledVector(dirAng(y0 + dy, p0 + dp, _pk4), L)); _kc.updateMatrixWorld(); return _pk4.copy(X).applyMatrix4(_kc.matrixWorldInverse); };
+      let ey = 0, ep = 0;
+      const q = at(ry, rp, S);
+      if (q.z < -.3) {
+        const nx = q.x / (-q.z * tanH), ny = q.y / (-q.z * tanV), sx2 = pkSoft(nx, -PK.ix, PK.ix, -R.lx, R.lx), sy2 = pkSoft(ny, jl, jh, R.y0, R.y1);
+        ey = Math.atan(nx * tanH) - Math.atan((nx - sx2) * tanH); ep = -(Math.atan(ny * tanV) - Math.atan((ny - sy2) * tanV));
+        const Dv = _pk0.set(PKT.D[3 * i], PKT.D[3 * i + 1], PKT.D[3 * i + 2]), qd = at(ry + ey, rp + ep, Dv), dx = qd.x / (-qd.z * tanH), dyy = qd.y / (-qd.z * tanV);
+        if (qd.z > -.3 || Math.abs(dx) > R.lx || dyy < R.y0 || dyy > R.y1) { ey = 0; ep = 0; }        // der Punkt selbst bliebe nicht im Rahmen: keine Zugabe
+      }
+      wy[j] = ry + ey; wp[j] = rp + ep; PKT.des[2 * i] = wy[j]; PKT.des[2 * i + 1] = wp[j];
+    }
+    // Begrenzer: Mittel aus Vorwärts- und Rückwärtslauf. Anstieg je Probe höchstens rate plus die Drehung der Sollstellung selbst in dieser Probe: Wo die Kamera ohnehin schwenkt (Fahrt zwischen Haltekompositionen),
+    // darf die Führung diese Drehung ausgleichen, sonst bliebe die Kamera hinter dem Punkt zurück; wo sie ruht, gilt rate.
+    const rr = new Float64Array(m), dirB = i => { const x = PKT.T[3 * i] - PKT.C[3 * i], y = PKT.T[3 * i + 1] - PKT.C[3 * i + 1], z = PKT.T[3 * i + 2] - PKT.C[3 * i + 2], l = Math.hypot(x, y, z) || 1; return [x / l, y / l, z / l]; };
+    for (let j = 0; j < m; j++) { rr[j] = PK.rate; if (j) { const u = dirB(a + j - 1), v = dirB(a + j); rr[j] += Math.acos(clamp(u[0] * v[0] + u[1] * v[1] + u[2] * v[2], -1, 1)); } }
+    const lim = (x, out) => {
+      const f = new Float64Array(m), g = new Float64Array(m); f[0] = x[0]; g[m - 1] = x[m - 1];
+      for (let j = 1; j < m; j++) f[j] = clamp(x[j], f[j - 1] - rr[j], f[j - 1] + rr[j]);
+      for (let j = m - 2; j >= 0; j--) g[j] = clamp(x[j], g[j + 1] - rr[j + 1], g[j + 1] + rr[j + 1]);
+      for (let j = 0; j < m; j++) out[j] = .5 * (f[j] + g[j]);
+    };
+    const oy = new Float64Array(m), op = new Float64Array(m); lim(wy, oy); lim(wp, op);
+    for (let i = lo; i <= hi; i++) { PKT.off[2 * i] = oy[i - a]; PKT.off[2 * i + 1] = op[i - a]; }
+    PKT.offOk[k] = 1; return true;
+  }
+  // Tabellenwert bei Scrollweg v (Gier, Neigung in Bogenmaß); false, solange der Block fehlt
+  function pkOffset(v, out) {
+    if (!PKT.ok) return false;
+    v = clamp(v, 0, PKT.n - 2); const i = Math.floor(v), k = Math.floor(i / PK.blk), f = v - i;
+    if (!PKT.offOk[k] || (f > 0 && !PKT.offOk[Math.floor((i + 1) / PK.blk)])) return false;
+    out.y = PKT.off[2 * i] + (PKT.off[2 * i + 2] - PKT.off[2 * i]) * f; out.p = PKT.off[2 * i + 1] + (PKT.off[2 * i + 3] - PKT.off[2 * i + 1]) * f; return true;
+  }
+  // je Bild: Tabelle weiterrechnen (nahe der Kamera zuerst), höchstens PK.budget ms; alles = Prüfhilfe (ohne Zeitgrenze); true, wenn die Tabelle fertig ist
+  function pkFill(vNow, alles) {
+    pkReset(); pkGebaut();
+    const ende = alles ? 1e18 : performance.now() + PK.budget, nb = PKT.offOk.length - 1, k0 = clamp(Math.floor(vNow / PK.blk), 0, nb - 1);
+    let fertig = true;
+    for (let d = 0; d <= nb; d++) for (const k of d ? [k0 + d, k0 - d] : [k0]) {
+      if (k < 0 || k >= nb || PKT.offOk[k]) continue;
+      if (!pkBlock(k, ende)) fertig = false;
+      if (performance.now() > ende) return false;
+    }
+    return fertig;
+  }
+
   // ---------- Kamerabahn aus Stützstellen ----------
   // Je Szene eine Datei kamera/<szene>.js: Ort und Blickziel der Kamera RELATIV ZUM PUNKT, in Blickrichtung der Szene, über der Szenenzeit u. Eine glatte Kurve (pchip je Wert)
   // läuft durch diese Stützstellen; weil die Werte auf den Punkt bezogen sind, hält die Kamera nie an: auch beim Lesen schwimmt sie mit dem langsamen Punkt mit.
@@ -2594,8 +2704,18 @@ export function seite(renderer, SEQ, opt = {}) {
     return smoother(um);
   }
   const _pd = V();
+  const PK_AUS = fq.get("film") === "aus";                                  // Prüfhilfe: #film=aus schaltet die Filmkamera (Tabelle) ab, es gilt der bisherige punktHalten
   const KORR_AUS = fq.get("punkt") === "aus";                              // Prüfhilfe: #punkt=aus schaltet die Regel „Punkt im Bild“ ab (Vergleich vorher/nachher)
-  function punktKorrektur(st, v, cam, tgt) { if (KORR_AUS) return; const d = dotAt(v, _pd); if (d && d.vis) punktHalten(cam, tgt, _pd, haltRuheW(st, v)); }
+  const _pko = { y: 0, p: 0 }, _pkf = V();
+  function punktKorrektur(st, v, cam, tgt) {
+    if (KORR_AUS) return;
+    const w = haltRuheW(st, v);
+    if (w > 1e-4 && !PK_AUS && !narrow && pkOffset(v, _pko)) {        // Filmkamera: Tabellenwert über den Scrollweg (pkBlock), gewichtet mit w; auch dort, wo der Punkt (noch) nicht sichtbar ist (Ein- und Ausklang)
+      const f = _pkf.subVectors(tgt, cam), L = f.length();
+      if (L > 1e-6) { dirAng(yawOf(f) + _pko.y * w, pitchOf(f) + _pko.p * w, f); tgt.copy(cam).addScaledVector(f, L); }
+    }
+    const d = dotAt(v, _pd); if (d && d.vis) punktHalten(cam, tgt, _pd, w);        // Sicherheitsnetz (ohne Tabelle: die bisherige Regel allein)
+  }
 
   // ---------- Haltepunkte, Folgekamera und weicher Magnet (31.10.2026, Erik; Szene eroeffnung, cfg.halt aus haltepunkte/<szene>.js) ----------
   // Prinzip HALTEPUNKTE ZUERST: Die Szene hat wenige feste Orte (Haltepunkte), an denen der Punkt steht; zu jedem gehört eine feste Kamerastellung (Bildfeld), Text und Motiv sind
@@ -2886,11 +3006,12 @@ export function seite(renderer, SEQ, opt = {}) {
     if (!DIREKT && !active && !bew) { MAG.f = null; MAG.use = false; }                                  // Schiene eingeholt: der Filter gibt die Kamera frei
   }
   // Sollstellung der Kamera bei Scrollweg v im Direktmodus (wie magnetStep und magnetCamera, ohne Dämpfung): an den Halten die Stellung der Haltepunkte, sonst die Schiene
-  function sollKamera(v, outC, outT) {
+  function sollKameraRoh(v, outC, outT) {
     const st = stateAt(clamp(v / TOTAL, 0, 1)), Hn = haltSzene(st), svD = Hn ? v - Hn.v0 : 0;
-    if (Hn && svD <= Hn.ru[Hn.N - 1]) haltDesired(Hn, haltAt(Hn, haltCt(Hn, svD)), 0, outC, outT); else trackAt(v, outC, outT);
-    punktKorrektur(st, v, outC, outT);
+    if (Hn && svD <= Hn.ru[Hn.N - 1]) haltDesired(Hn, haltAt(Hn, haltCt(Hn, svD)), 0, outC, outT); else if (!trackAt(v, outC, outT)) return null;
+    return st;
   }
+  function sollKamera(v, outC, outT) { const st = sollKameraRoh(v, outC, outT); if (st) punktKorrektur(st, v, outC, outT); }
   function schleife() {
     const q = GST.queue;
     target = p = 0; pVel = 0; hold = false; inPos = null; fling = 0;
@@ -4319,6 +4440,7 @@ export function seite(renderer, SEQ, opt = {}) {
     }
     { const pg = pGrenze(); if (p > pg) { p = pg; pVel = 0; } }                // Modul der nächsten Szene noch nicht da: Kamera hält an der Grenze
     const st = stateAt(p);
+    if (!PK_AUS && !narrow) pkFill(p * TOTAL);                                     // Filmkamera: Tabelle weiterrechnen (pkFill)
     { const need = bauBedarf(st); if (need !== BG.need || st.i !== BG.cur || st.kind !== BG.kind || (BG.q <= .3) !== (st.q <= .3)) { BG.need = need; BG.cur = st.i; BG.kind = st.kind; BG.q = st.q; if (BG.ab) bgKick(); } else BG.q = st.q; }
     magnetCamera(magA, st, dtRoh);
     hint && hint.classList.toggle("off", p > .004);
@@ -4426,6 +4548,8 @@ export function seite(renderer, SEQ, opt = {}) {
       return { szene: X ? X.name : null, aktiv: MAG.active && mine, c: MAG.c, rate: MAG.rate, ziel: MAG.goal, dir: MAG.dir, st: MAG.st, an: H && H.an, ru: H && H.ru, C: H && H.C, D: H && H.D, cam: camera.position.toArray(), tgt: _t.toArray(), p, target, moving: MAG.moving }; },
     free(sceneName, camLocal, tgtLocal) { wake(); if (!sceneName) { FREE = null; return; } const I = INST.find(q => q.name === sceneName); FREE = { cam: V(...camLocal).applyMatrix4(I.M4), tgt: V(...tgtLocal).applyMatrix4(I.M4) }; },
     // Sollstellung der Kamera bei Scrollweg v (Direktmodus, ohne Dämpfung) und Lage des Punktes im Bild (NDC, Breite/Höhe -1 … 1); Prüfhilfe der Kamera-Regel „Punkt immer im Bild“
+    pkInfo: v => { const o = { y: 0, p: 0 }, ok = pkOffset(v, o), i = Math.round(v); return { ok, y: o.y * 180 / PI, p: o.p * 180 / PI, offOk: PKT.offOk ? [...PKT.offOk].join("") : null, des: PKT.des ? [PKT.des[2 * i] * 180 / PI, PKT.des[2 * i + 1] * 180 / PI] : null, rq: PKT.rq ? [PKT.rq[2 * i] * 180 / PI, PKT.rq[2 * i + 1] * 180 / PI] : null }; },
+    pkAlle: neu => { if (neu && PKT.ok) { PKT.ok.fill(0); PKT.offOk.fill(0); } const t0 = performance.now(), ok = pkFill(0, true); return { ok, ms: performance.now() - t0, bloecke: PKT.offOk.length - 1 }; },
     kamPunkt: v => { v = clamp(v, 0, TOTAL); const c = V(), t = V(); sollKamera(v, c, t); const D = V(), d = dotAt(v, D); if (!d) return { c: c.toArray(), t: t.toArray() }; const q = punktNdc(c, t, D); return { c: c.toArray(), t: t.toArray(), d: D.toArray(), vis: d.vis, kind: d.kind, nx: q.x, ny: q.y, z: q.z }; },
     dot: v => { const D = V(), d = dotAt(clamp(v, 0, TOTAL), D); return d ? { p: D.toArray(), vis: d.vis, kind: d.kind } : null; },
     // Bezugspunkt der Kamera-Stützstellen (wie dot, in der Eröffnung vor dem Statuspunkt der Anfang des Laufs am Statuspunkt)
