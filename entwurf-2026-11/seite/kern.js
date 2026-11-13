@@ -2130,7 +2130,7 @@ export function seite(renderer, SEQ, opt = {}) {
   const pkSoft = (n, il, ih, sl, sh) => n > ih ? (n - ih) - (sh - ih) * Math.tanh((n - ih) / Math.max(1e-6, sh - ih)) : n < il ? -((il - n) - (il - sl) * Math.tanh((il - n) / Math.max(1e-6, il - sl))) : 0;
   const _pk0 = V(), _pk1 = V(), _pk2 = V(), _pk3 = V(), _pk4 = V();
   function pkReset() {
-    const n = Math.ceil(TOTAL) + 2, key = [n, narrow ? 1 : 0, aspect.toFixed(3), VH()].join(":");
+    const n = Math.ceil(TOTAL) + 2, key = [n, narrow ? 1 : 0, aspect.toFixed(3), VH(), KB.ready ? 1 : 0].join(":");
     if (PKT.key === key && PKT.ok) return;
     Object.assign(PKT, { key, n, ok: new Uint8Array(n), vis: new Uint8Array(n), D: new Float32Array(3 * n), C: new Float32Array(3 * n), T: new Float32Array(3 * n), rq: new Float32Array(2 * n), des: new Float32Array(2 * n), off: new Float32Array(2 * n), offOk: new Uint8Array(Math.ceil(n / PK.blk) + 1), bm: "" });
   }
@@ -2996,6 +2996,7 @@ export function seite(renderer, SEQ, opt = {}) {
     if (active && TR) ueberflugKamera(dC, dT);
     else if (active && MAG.st) haltDesired(H, MAG.st, dt, dC, dT);
     else { const v = st.sg.v0 + clamp(st.q, 0, 1) * (st.sg.v1 - st.sg.v0); trackAt(v, dC, dT); MAG.dPrevOk = false; }
+    if (DIREKT && KB.ready && !TR) bahnAt(p * TOTAL, dC, dT);                                          // Kamerabahn zwischen den Halten (siehe KB)
     if (!MAG.f || MAG.snap) { MAG.f = { c: dC.clone(), t: dT.clone(), cv: V(), tv: V() }; MAG.snap = false; }
     else if (DIREKT) { const k = 1 - Math.exp(-dt * 5); MAG.f.c.lerp(dC, k); MAG.f.t.lerp(dT, k); }          // Direktmodus: nur kleine Dämpfung wie uKam im Probestück, keine Feder
     else { haltFeder(MAG.f.c, MAG.f.cv, dC, dt, MAG_SMOOTH); haltFeder(MAG.f.t, MAG.f.tv, dT, dt, MAG_SMOOTH); }
@@ -3007,10 +3008,115 @@ export function seite(renderer, SEQ, opt = {}) {
     if (!DIREKT && !active && !bew) { MAG.f = null; MAG.use = false; }                                  // Schiene eingeholt: der Filter gibt die Kamera frei
   }
   // Sollstellung der Kamera bei Scrollweg v im Direktmodus (wie magnetStep und magnetCamera, ohne Dämpfung): an den Halten die Stellung der Haltepunkte, sonst die Schiene
-  function sollKameraRoh(v, outC, outT) {
+  function sollKameraRoh0(v, outC, outT) {
     const st = stateAt(clamp(v / TOTAL, 0, 1)), Hn = haltSzene(st), svD = Hn ? v - Hn.v0 : 0;
     if (Hn && svD <= Hn.ru[Hn.N - 1]) haltDesired(Hn, haltAt(Hn, haltCt(Hn, svD)), 0, outC, outT); else if (!trackAt(v, outC, outT)) return null;
     return st;
+  }
+  // mit Kamerabahn (KB, unten): zwischen den Halten die geglättete Bahn, sonst die Stellung wie gerechnet
+  function sollKameraRoh(v, outC, outT) {
+    if (KB.ready && bahnAt(v, outC, outT)) return stateAt(clamp(v / TOTAL, 0, 1));
+    return sollKameraRoh0(v, outC, outT);
+  }
+
+  // ---------- Kamerabahn zwischen den Halten (Erik, 13.11.2026: „wir haben immernoch probleme mit ruckeliger kamera“) ----------
+  // Die Stellung der Kamera ist zwischen zwei Halten mit Text (Ruhe des einen bis Ankunft am nächsten, auch über Szenengrenzen: Ausgang, Fluss, Eingang) aus mehreren Quellen gerechnet (Mischung der beiden
+  // Haltestellungen über die Uhr, Zug des Punktes, Schiene, Fahrtkamera) und hatte als Funktion des Scrollwegs Knicke (an Ankünften: die Uhr kehrt die Kurve um, x ist dort in v unendlich steil, Blick und Ort
+  // fuhren mit endlicher Geschwindigkeit an und standen dann), Rücksprünge der Gierrichtung (Zickzack der Linie) und Ecken an den Übergängen der Quellen. Jetzt gilt je Intervall eine stetige, knickfreie Bahn:
+  //  1. Die gerechnete Stellung (Ort, Gier, Neigung, Abstand zum Blickpunkt logarithmisch) wird an Stützpunkten je Scrollweg abgetastet und mit einer Gaußglocke (sigma) über den Scrollweg geglättet; vor Anfang
+  //     und hinter Ende gilt der Endwert.
+  //  2. Die Geschwindigkeit der geglätteten Bahn wird an beiden Enden weich auf 0 gebracht (Glockenfenster über taper vh, glatter Anstieg) und die dadurch fehlende Strecke gleichmäßig nach dem Fenster verteilt:
+  //     Anfang und Ende der Bahn sind genau die Haltestellungen (Haltekompositionen unverändert), Geschwindigkeit an den Halten 0, Beschleunigung stetig.
+  //  Innerhalb der Haltefenster (Ereignis, Ruhe) bleibt die Stellung unverändert. Hochformat und Folgekamera ohne Haltepunkte: unverändert. #bahn=aus schaltet sie ab (Vergleich).
+  // Aufgebaut wird sie erst, wenn alle Szenen stehen (je Bild höchstens KB.budget ms), erst dann gilt sie; die Tabelle der Regel „Punkt im Bild“ wird dann neu gerechnet (Schlüssel in pkReset).
+  const KB_AUS = fq.get("bahn") === "aus";
+  const KB = { sigma: 36, sigmaMin: 4, sigmaTeil: 10, taper: 45, taperMin: 18, taperTeil: .1, budget: 3, ready: false, iv: null, k: 0, bm: "", pend: false, ok: !KB_AUS && DIREKT };
+  const _kbC = V(), _kbT = V(), _kbF = V(), _kbD = V();
+  const crS = (a, b, c, d, u) => b + .5 * u * (c - a + u * (2 * a - 5 * b + 4 * c - d + u * (3 * (b - c) + d - a)));
+  function kbAnker() {
+    const A = [];
+    for (const I of INST) { const H = haltSetup(I); if (!H) continue; for (let j = 0; j < H.N; j++) if (!istDurch(H, j)) A.push({ an: H.v0 + H.an[j], ru: H.v0 + H.ru[j] }); }
+    return A.sort((x, y) => x.ru - y.ru);
+  }
+  // Intervall a … b: Stützpunkte (Ort xyz, Gier, Neigung, log Abstand), roh, geglättet, am Ende verteilt
+  function kbBauen(a, b) {
+    const N = Math.max(4, Math.ceil(b - a)), h = (b - a) / N, R = new Float64Array(6 * (N + 1));
+    let yPrev = 0;
+    for (let i = 0; i <= N; i++) {
+      const v = i === 0 ? a : i === N ? b : a + i * h;
+      if (!sollKameraRoh0(v, _kbC, _kbT)) return null;
+      const f = _kbF.subVectors(_kbT, _kbC); let y = yawOf(f); if (i) y = yPrev + wrapPi(y - yPrev); yPrev = y;
+      R.set([_kbC.x, _kbC.y, _kbC.z, y, pitchOf(f), Math.log(Math.max(.05, f.length()))], 6 * i);
+    }
+    const Lb = b - a, sg = Math.max(.3, clamp(N / KB.sigmaTeil, KB.sigmaMin, KB.sigma) / h), wd = Math.ceil(3 * sg), g = []; for (let k = -wd; k <= wd; k++) g.push(Math.exp(-(k * k) / (2 * sg * sg)));
+    const D = Math.min(clamp(Lb * KB.taperTeil, KB.taperMin, KB.taper), .4 * Lb), m = new Float64Array(N + 1);
+    for (let i = 0; i <= N; i++) m[i] = smoother(i * h / D) * smoother((Lb - i * h) / D);
+    const Lam = new Float64Array(N + 1); for (let i = 1; i <= N; i++) Lam[i] = Lam[i - 1] + .5 * (m[i] + m[i - 1]);
+    const Mt = Lam[N] || 1; for (let i = 0; i <= N; i++) Lam[i] /= Mt;
+    const S = new Float32Array(6 * (N + 1)), s0 = new Float64Array(N + 1), Iarr = new Float64Array(N + 1);
+    for (let c = 0; c < 6; c++) {
+      for (let i = 0; i <= N; i++) { let sw = 0, sv = 0; for (let k = -wd; k <= wd; k++) { const j = clamp(i + k, 0, N), w = g[k + wd]; sw += w; sv += w * R[6 * j + c]; } s0[i] = sv / sw; }
+      let I = 0, prev = 0;
+      for (let i = 0; i <= N; i++) { const i0 = Math.max(0, i - 1), i1 = Math.min(N, i + 1), u = ((s0[i1] - s0[i0]) / ((i1 - i0) * h)) * m[i]; if (i) I += .5 * (u + prev) * h; prev = u; Iarr[i] = I; }
+      const r0 = R[c], rN = R[6 * N + c], fix = rN - r0 - Iarr[N];
+      for (let i = 0; i <= N; i++) S[6 * i + c] = r0 + Iarr[i] + fix * Lam[i];
+    }
+    return { a, b, N, h, S };
+  }
+  function kbSchritt(ms) {
+    if (!KB.ok || narrow) return;
+    const bm = INST.map(I => I.built ? 1 : 0).join("");
+    if (bm !== KB.bm) { KB.bm = bm; KB.ready = false; KB.pend = false; KB.iv = null; KB.k = 0; }
+    if (KB.ready || KB.pend || !INST.every(I => I.built)) return;
+    const A = kbAnker(), t0 = performance.now();
+    if (!KB.iv) { KB.iv = []; KB.k = 0; }
+    while (KB.k < A.length - 1) {
+      const a = A[KB.k].ru, b = A[KB.k + 1].an; KB.k++;
+      if (b - a < 2) continue;
+      const q = kbBauen(a, b); if (!q) { KB.iv = null; return; }
+      KB.iv.push(q);
+      if (performance.now() - t0 > ms) return;
+    }
+    KB.pend = true;
+  }
+  // Einschalten nur in Ruhe oder in einem Haltefenster (dort ist die Stellung gleich): kein Sprung der Kamera
+  function kbEin(stillstand) {
+    if (!KB.pend || KB.ready) return;
+    if (!stillstand && !imHaltefenster(p * TOTAL)) return;
+    KB.ready = true; KB.pend = false;
+  }
+  // Scrollweg v liegt im Haltefenster (Ereignis bis Ruhe) eines Halts mit Text: die Kamera steht dort
+  function imHaltefenster(v) { for (const x of kbAnker()) if (v >= x.an - 1e-6 && v <= x.ru + 1e-6) return true; return false; }
+  function bahnAt(v, outC, outT) {
+    const iv = KB.iv; if (!iv) return false;
+    let q = null; for (let k = 0; k < iv.length; k++) if (v >= iv[k].a && v <= iv[k].b) { q = iv[k]; break; }
+    if (!q) return false;
+    const u = (v - q.a) / q.h, i = Math.min(q.N - 1, Math.floor(u)), f = u - i, S = q.S, o = j => 6 * clamp(j, 0, q.N);
+    const ch = c => crS(S[o(i - 1) + c], S[o(i) + c], S[o(i + 1) + c], S[o(i + 2) + c], f);
+    outC.set(ch(0), ch(1), ch(2));
+    dirAng(ch(3), ch(4), _kbD); outT.copy(outC).addScaledVector(_kbD, Math.exp(ch(5)));
+    return true;
+  }
+  // Maß der fertigen Kamera (Ort in Welteinheiten, Blickdrehung in Grad) je Scrollweg v: Tabelle KM aus sollKamera (mit der Regel „Punkt im Bild“), für die Zeit der Fahrten im Schrittmodus (schritt.js)
+  const KM = { key: "", n: 0, i: 0, c: null, d: null, l: null, a: null, ok: false };
+  function kmFill(ms) {
+    const n = Math.ceil(TOTAL) + 2, key = [n, KB.ready ? 1 : 0, aspect.toFixed(3), VH()].join(":");
+    if (KM.key !== key) Object.assign(KM, { key, n, i: 0, c: new Float32Array(3 * n), d: new Float32Array(3 * n), l: new Float32Array(n), a: new Float32Array(n), ok: false });
+    if (KM.ok) return true;
+    const t0 = performance.now(), c = V(), t = V(), f = V();
+    while (KM.i < n) {
+      const i = KM.i++; sollKamera(Math.min(i, TOTAL), c, t); f.subVectors(t, c).normalize();
+      KM.c.set([c.x, c.y, c.z], 3 * i); KM.d.set([f.x, f.y, f.z], 3 * i);
+      if (performance.now() - t0 > ms && KM.i < n) return false;
+    }
+    for (let i = 0; i < n - 1; i++) { KM.l[i] = Math.hypot(KM.c[3 * i + 3] - KM.c[3 * i], KM.c[3 * i + 4] - KM.c[3 * i + 1], KM.c[3 * i + 5] - KM.c[3 * i + 2]); KM.a[i] = Math.acos(clamp(KM.d[3 * i] * KM.d[3 * i + 3] + KM.d[3 * i + 1] * KM.d[3 * i + 4] + KM.d[3 * i + 2] * KM.d[3 * i + 5], -1, 1)) * 180 / PI; }
+    KM.ok = true; return true;
+  }
+  // { l: Welteinheiten je vh, a: Grad je vh } der Kamera bei Scrollweg v; füllt die Tabelle bei Bedarf sofort
+  function kamMass(v) {
+    if (!KM.ok || KM.key.split(":")[1] !== (KB.ready ? "1" : "0")) { if (!PK_AUS && !narrow) pkFill(0, true); kbSchritt(1e9); kbEin(true); if (!PK_AUS && !narrow) pkFill(0, true); kmFill(1e18); }
+    v = clamp(v, 0, KM.n - 2); const i = Math.floor(v), f = v - i;
+    return { l: KM.l[i] + (KM.l[i + 1] - KM.l[i]) * f, a: KM.a[i] + (KM.a[i + 1] - KM.a[i]) * f };
   }
   function sollKamera(v, outC, outT) { const st = sollKameraRoh(v, outC, outT); if (st) punktKorrektur(st, v, outC, outT); }
   function schleife() {
@@ -3049,7 +3155,7 @@ export function seite(renderer, SEQ, opt = {}) {
   // - "sprung": Menü, Karte, Wortmarke, Fortschrittsbalken. Die Kamera fliegt auf einem Bogen über das Gelände direkt zur Stellung des Ziel-Halts (TR_SPRUNG s).
   // Beide enden genau an der Ankunft des Ziel-Halts (an); von dort läuft die Uhr der Szene weiter, das Ereignis spielt wie bei normaler Ankunft.
   // Tempo der "fahrt": das natürliche Tempo der Abschnitte (Fahrtsekunden der Haltepunkte, auf der Schiene TR_SCHIENE vh/s), zusammen auf TR_K gestaucht und auf [TR_MIN, TR_MAX] begrenzt.
-  const TR_SCHIENE = 90, TR_K = .62, TR_MIN = 2.4, TR_MAX = 4.2, TR_SPRUNG = 2.1;
+  const TR_SCHIENE = 90, TR_K = .62, TR_MIN = 2.4, TR_MAX = 4.2, TR_SPRUNG = 2.1, TR_SPRUNG_MAX = 6, TR_VMEAN = 10.5;   // TR_K und TR_MAX gelten nicht mehr (Dauer aus dem Weg der Kamera, TR_VMEAN)
   let TR = null;
   // erster bzw. letzter Inhaltshalt einer Szene (ohne Durchflug-Halte)
   const ersterInhalt = H => { for (let j = 0; j < H.N; j++) if (!istDurch(H, j)) return j; return 0; };
@@ -3100,11 +3206,29 @@ export function seite(renderer, SEQ, opt = {}) {
     const v0 = p * TOTAL, v1 = H.v0 + H.an[j];
     if (Math.abs(v1 - v0) < .5) return false;
     // Tabelle: natürliche Zeit über den Scrollweg (1 vh Schritt)
-    const n = Math.max(2, Math.ceil(Math.abs(v1 - v0))), cum = new Float64Array(n + 1);
-    // Sprung: der Punkt läuft gleichmäßig über den Weg (die Linie zieht vor der Kamera über das Gelände zum Ziel); Fahrt: natürliches Tempo der Abschnitte
-    for (let k = 1; k <= n; k++) cum[k] = cum[k - 1] + (kind === "sprung" ? 1 / TR_SCHIENE : trGewicht(v0 + (v1 - v0) * (k - .5) / n)) * Math.abs(v1 - v0) / n;
-    const nat = cum[n], dur = kind === "sprung" ? TR_SPRUNG : clamp(nat * TR_K, TR_MIN, TR_MAX);
+    // Sprung: der Punkt läuft gleichmäßig über den Weg (die Linie zieht vor der Kamera über das Gelände zum Ziel); Fahrt: der Fortschritt folgt dem Weg der Kamera (Welteinheiten, dazu ein kleiner Anteil des natürlichen
+    // Tempos der Abschnitte als Boden), damit die Kamera überall gleich schnell fährt, egal wie lang der Abschnitt ist (Erik, 13.11.2026)
+    const n = kind === "sprung" ? Math.max(2, Math.ceil(Math.abs(v1 - v0))) : clamp(Math.ceil(Math.abs(v1 - v0) / 2), 2, 400), cum = new Float64Array(n + 1);
+    let Lkam = 0;
+    if (kind === "sprung") for (let k = 1; k <= n; k++) cum[k] = cum[k - 1] + (1 / TR_SCHIENE) * Math.abs(v1 - v0) / n;
+    else {
+      const ca = V(), cb = V(), tt = V(); kameraBei(v0, ca, tt);
+      for (let k = 1; k <= n; k++) { const vm = v0 + (v1 - v0) * k / n; kameraBei(vm, cb, tt); const dl = ca.distanceTo(cb); Lkam += dl; ca.copy(cb); cum[k] = cum[k - 1] + dl / TR_VMEAN + .15 * trGewicht(vm - (v1 - v0) / (2 * n)) * Math.abs(v1 - v0) / n; }
+    }
+    const nat = cum[n];
     const c0 = MAG.f ? MAG.f.c.clone() : camera.position.clone(), t0 = MAG.f ? MAG.f.t.clone() : _t.clone();
+    // Dauer aus dem Weg der Kamera (Erik, 13.11.2026: „der speed darf nicht an länge liegen“): mittleres Tempo TR_VMEAN Welteinheiten je s (Spitze der Kurve smoother rund 1,9-mal), keine Obergrenze;
+    // TR_MIN bzw. TR_SPRUNG nur als Untergrenze für kurze Wege (dann langsamer, nie schneller)
+    let dur;
+    if (kind === "sprung") {
+      const c1s = V(), t1s = V(); haltDesired(H, { j: j - 1, fahrt: false }, 0, c1s, t1s);
+      const d = c0.distanceTo(c1s), P1 = V().copy(c1s).addScaledVector(V().subVectors(c1s, t1s).normalize(), .45 * d), len = (2 * d + c0.distanceTo(P1) + P1.distanceTo(c1s)) / 3 + clamp(.22 * d, 1.5, 16) * .5;
+      dur = Math.max(TR_SPRUNG, len / TR_VMEAN);
+      if (dur > TR_SPRUNG_MAX) return false;                       // zu weit für einen Flug in begrenztem Tempo: der Aufrufer überblendet (jumpAny), statt zu rasen oder minutenlang zu fliegen
+    } else {
+      dur = Math.max(TR_MIN, Lkam / TR_VMEAN);
+    }
+
     if (!MAG.f) MAG.f = { c: c0.clone(), t: t0.clone(), cv: V(), tv: V() };
     MAG.snap = false;
     const c1 = V(), t1 = V(); haltDesired(H, { j: j - 1, fahrt: false }, 0, c1, t1);
@@ -3481,7 +3605,7 @@ export function seite(renderer, SEQ, opt = {}) {
   const TM = 5.5;
   let table = null;
   const revealN = 99;
-  let lowRatio = false;
+  let lowRatio = false, ratioPend = false;                     // ratioPend: Pixeldichte ist zu senken, aber erst im Stillstand (nicht mitten in der Fahrt: Neuaufbau der Puffer, sichtbarer Sprung)
   // Fläche des Bodens aus den Plätzen aller Szenen
   function tableRect() {
     let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, h = 0;
@@ -4449,7 +4573,10 @@ export function seite(renderer, SEQ, opt = {}) {
     }
     { const pg = pGrenze(); if (p > pg) { p = pg; pVel = 0; } }                // Modul der nächsten Szene noch nicht da: Kamera hält an der Grenze
     const st = stateAt(p);
-    if (!PK_AUS && !narrow) pkFill(p * TOTAL);                                     // Filmkamera: Tabelle weiterrechnen (pkFill)
+    if (ratioPend && (p === p0 || imHaltefenster(p * TOTAL)) && !MAG.moving) { ratioPend = false; applyRatio(); }       // Pixeldichte erst im Stillstand oder im Haltefenster ändern
+    kbSchritt(KB.budget); kbEin(p === p0);                                          // Kamerabahn zwischen den Halten aufbauen und einschalten (KB)
+    const pkOk = PK_AUS || narrow ? true : pkFill(p * TOTAL);                       // Filmkamera: Tabelle weiterrechnen (pkFill)
+    if (pkOk && DIREKT) kmFill(2);                                                  // Maß der Kamera für die Fahrtzeit des Schrittmodus
     { const need = bauBedarf(st); if (need !== BG.need || st.i !== BG.cur || st.kind !== BG.kind || (BG.q <= .3) !== (st.q <= .3)) { BG.need = need; BG.cur = st.i; BG.kind = st.kind; BG.q = st.q; if (BG.ab) bgKick(); } else BG.q = st.q; }
     magnetCamera(magA, st, dtRoh);
     hint && hint.classList.toggle("off", p > .004);
@@ -4489,7 +4616,7 @@ export function seite(renderer, SEQ, opt = {}) {
     if (!settled) {
       if (now - perfT < 1000 && !lowRatio && fq.get("ratio") !== "fest" && INST.every(I => I.built)) {
         perfSum += now - perfT; perfN++;
-        if (perfSum >= 3000) { if (perfSum / perfN > 25) { lowRatio = true; dbg("Bildzeit " + (perfSum / perfN).toFixed(1) + " ms: Pixeldichte gesenkt"); applyRatio(); } perfSum = perfN = 0; }
+        if (perfSum >= 3000) { if (perfSum / perfN > 25) { lowRatio = true; ratioPend = true; dbg("Bildzeit " + (perfSum / perfN).toFixed(1) + " ms: Pixeldichte wird gesenkt (im Stillstand)"); } perfSum = perfN = 0; }
       } else perfSum = perfN = 0;
       perfT = now;
     } else perfT = -1e9;
@@ -4558,6 +4685,8 @@ export function seite(renderer, SEQ, opt = {}) {
     free(sceneName, camLocal, tgtLocal) { wake(); if (!sceneName) { FREE = null; return; } const I = INST.find(q => q.name === sceneName); FREE = { cam: V(...camLocal).applyMatrix4(I.M4), tgt: V(...tgtLocal).applyMatrix4(I.M4) }; },
     // Sollstellung der Kamera bei Scrollweg v (Direktmodus, ohne Dämpfung) und Lage des Punktes im Bild (NDC, Breite/Höhe -1 … 1); Prüfhilfe der Kamera-Regel „Punkt immer im Bild“
     pkInfo: v => { const o = { y: 0, p: 0 }, ok = pkOffset(v, o), i = Math.round(v); return { ok, y: o.y * 180 / PI, p: o.p * 180 / PI, offOk: PKT.offOk ? [...PKT.offOk].join("") : null, des: PKT.des ? [PKT.des[2 * i] * 180 / PI, PKT.des[2 * i + 1] * 180 / PI] : null, rq: PKT.rq ? [PKT.rq[2 * i] * 180 / PI, PKT.rq[2 * i + 1] * 180 / PI] : null }; },
+    kbInfo: v => { const c0 = V(), t0 = V(), c1 = V(), t1 = V(), f = V(); sollKameraRoh0(v, c0, t0); const ok = bahnAt(v, c1, t1); const g = (c, t) => { f.subVectors(t, c); return [+(yawOf(f) * 180 / PI).toFixed(1), +(pitchOf(f) * 180 / PI).toFixed(1)]; }; return { roh: g(c0, t0), glatt: ok ? g(c1, t1) : null, c0: c0.toArray(), c1: ok ? c1.toArray() : null }; },
+    kb: () => ({ ready: KB.ready, pend: KB.pend, n: KB.iv ? KB.iv.length : 0, km: KM.ok }), kamMass,
     pkAlle: neu => { if (neu && PKT.ok) { PKT.ok.fill(0); PKT.offOk.fill(0); } const t0 = performance.now(), ok = pkFill(0, true); return { ok, ms: performance.now() - t0, bloecke: PKT.offOk.length - 1 }; },
     kamPunkt: v => { v = clamp(v, 0, TOTAL); const c = V(), t = V(); sollKamera(v, c, t); const D = V(), d = dotAt(v, D); if (!d) return { c: c.toArray(), t: t.toArray() }; const q = punktNdc(c, t, D); return { c: c.toArray(), t: t.toArray(), d: D.toArray(), vis: d.vis, kind: d.kind, nx: q.x, ny: q.y, z: q.z }; },
     dot: v => { const D = V(), d = dotAt(clamp(v, 0, TOTAL), D); return d ? { p: D.toArray(), vis: d.vis, kind: d.kind } : null; },
@@ -4572,5 +4701,6 @@ export function seite(renderer, SEQ, opt = {}) {
     direkt: () => ({ scroll: clamp(scrollY / maxScroll(), 0, 1), ziel: target, fahrt: p, zaehlt: GR.on, grenze: GR.on ? GR.lim : null, fehler: frameErrors, fehlerText: frameErrText })
   };
   window.__seite = api;
+  window.FAHRT_KAMERA = { mass: kamMass };                  // Maß der fertigen Kamera je Scrollweg (Welteinheiten und Grad je vh) für die Fahrtzeit des Schrittmodus (schritt.js)
   return api;
 }

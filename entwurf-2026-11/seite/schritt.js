@@ -2,7 +2,7 @@
 // wird wie ein trigger für einen sanften move zum nächsten haltepunkt oder zurück, aber kein echtes scrollen mehr“).
 //
 // Jede Scroll-Eingabe (Mausrad, Trackpad, Pfeil-, Bild- und Leertaste, Wischen) ist nur ein Auslöser mit Richtung: vorwärts = zum nächsten Halt mit Text, rückwärts = zum vorigen (Durchgangsmarken wie
-// eingang, ausgang, rechner sind nie Ziel). Die Fahrt läuft dann von selbst: erst die Fahrt bis zur Ankunft am Ziel-Halt (ein Zug mit weichem Anfang und Ende, Dauer aus den Fahrtsekunden des Rezepts),
+// eingang, ausgang, rechner sind nie Ziel). Die Fahrt läuft dann von selbst: erst die Fahrt bis zur Ankunft am Ziel-Halt (ein Zug mit weichem Anfang und Ende; die Dauer folgt aus dem Weg der Kamera bei gleichbleibender Höchstgeschwindigkeit, siehe VC und WR unten),
 // dann das Ereignis am Ziel-Halt in den Sekunden des Rezepts (Uhr des Halts, Pacing-Regel in werkzeug/README.md, nichts wird verkürzt). Rückwärts läuft kein Ereignis, der frühere Halt steht fertig da.
 // - Eine Geste (Trackpad: viele Wheel-Ereignisse; Mausrad-Schub; Taste; Wischen) ist ein Schritt: sie endet nach GESTE_RUHE ms ohne Ereignis, mit Richtungswechsel oder (Trackpad) mit einem neuen kräftigen
 //   Schub nach abgeklungenem Schwung. Während einer Fahrt werden Eingaben derselben Richtung nicht gestapelt; ab VORMERKEN_AB der Fahrt (samt Ereignis) merkt eine neue Geste genau einen weiteren Schritt vor.
@@ -14,16 +14,18 @@
 // - Tempo-Regler (Reglerfeld der direkt.html, Adresse #fahrt=…&wechsel=…&aufbau=…&weich=…): Fahrtdauer, Szenenwechsel, Aufbau am Halt, Weichheit; sie gelten ab dem nächsten Schritt (siehe tempo()).
 // Schnittstelle zu kern.js (schrittAnbinden, in kern.js einmal aufgerufen): frame(now) liefert je Bild das Ziel von p (Zahl) oder null (Schrittmodus aus); exakt = p ist das Ziel (kein Nachlauf).
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
-// Weichheit der Fahrt (Regler „Weichheit“): x^a / (x^a + (1 − x)^a); a = 1 gleichmäßig, je größer, desto sanfter Anfahren und Bremsen (und desto zügiger die Mitte); a = 2 entspricht grob einem Smoothstep
-const weichEase = (x, a) => { x = clamp(x, 0, 1); if (a <= 1.001) return x; const u = Math.pow(x, a), w = Math.pow(1 - x, a); return u / (u + w); };
-
 // Zeiten (Sekunden) und Schwellen; alles Prüfwerte, die sich am Gefühl ausrichten
 const FLUSS = 90;                  // v/s: Tempo der Schiene zwischen den Szenen (wie TR_SCHIENE in kern.js)
 const EREIGNIS_VOR = 3;            // ein beim Zurückfahren oder Überfahren durchlaufenes Ereignis läuft so viel schneller als in seinen Rezept-Sekunden
-const FAHRT_K = .7, FAHRT_KNICK = 2.5, FAHRT_LANG = .5;        // Fahrtdauer = 0,7 × Fahrtsekunden des Rezepts; was über 2,5 s hinausgeht, zählt nur zur Hälfte (lange Fahrten werden nicht zäh, aber auch nicht gedrängt)
-const FAHRT_MIN = 1.2, FAHRT_MIN_SZENE = 2.8, FAHRT_MAX = 4.0; // Untergrenze innerhalb einer Szene bzw. über eine Szenengrenze, Obergrenze
+const FAHRT_K = .7, FAHRT_KNICK = 2.5, FAHRT_LANG = .5;        // nur noch die Untergrenze aus den Fahrtsekunden des Rezepts (0,7 ×, was über 2,5 s hinausgeht zählt zur Hälfte), keine Obergrenze mehr
+const FAHRT_MIN = 1.2, FAHRT_MIN_SZENE = 2.8;                  // Untergrenze für sehr kurze Fahrten (dann langsamer, nie schneller) innerhalb einer Szene bzw. über eine Szenengrenze
+// Kamerageschwindigkeit (Erik, 13.11.2026: „das darf nie vorkommen, der speed darf nicht an länge liegen“): Die Fahrt läuft mit gleichbleibender Höchstgeschwindigkeit der Kamera, egal wie lang sie ist: VC Welteinheiten je s
+// Ort und WR Grad je s Blickdrehung bei Fahrtdauer-Regler 1,6 (der Regler ist ein Faktor auf die Zeit, also umgekehrt auf die Geschwindigkeit). Die Dauer folgt aus dem Weg der fertigen Kamera (kern.js, kamMass),
+// Anfahren und Bremsen in RAMPE s je Weichheits-Einheit mit stetiger Beschleunigung, dazwischen konstantes Tempo. REZ_ANTEIL: Anteil der Rezeptzeit, der als Mindestzeit je vh bleibt (steht die Kamera, läuft der Punkt trotzdem).
+const VC = 20, WR = 75, RAMPE = .45, REZ_ANTEIL = .3;
 const AUSLAUF = .25;               // s: das Ereignis läuft in seinen letzten 0,25 s auf Tempo 0 aus (kein Abbruch mit Restgeschwindigkeit)
 const GESTE_RUHE = 250, GESTE_TOT = 6, TOUCH_TOT = 24;          // ms Ruhe beendet eine Geste; Totzone (Pixel) für Rad und Wischen
+const UMKEHR_TAU = .25;            // s: Ausklingen der alten Geschwindigkeit bei Umkehr mitten in der Fahrt (Weg höchstens Geschwindigkeit × TAU / e)
 const VORMERKEN_AB = .6;           // Anteil der Fahrt samt Ereignis, ab dem eine neue Geste in Fahrtrichtung genau einen Schritt vormerkt
 const EXT_RUHE = 350;             // ms: steht der Scrollstand von außen so lange still, rastet die Seite ein
 const EPS = 1.5;                   // v (rund 13 Pixel): „steht am Halt“
@@ -35,9 +37,10 @@ const KEYDIR = { ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1 };
 
 export function schrittAnbinden(K) {
   const cfg = () => window.FAHRT_SCHRITT;
-  // Tempo-Faktoren: Fahrtdauer (× FAHRT_K samt Knick und Grenzen), Szenenwechsel (zusätzlich für Fahrten über eine Szenengrenze), Aufbau am Halt (× Dauer des Ereignisses, Rezept bleibt), Weichheit (Exponent der Ease-Kurve)
+  // Tempo-Faktoren: Fahrtdauer (Faktor auf die Zeit, also umgekehrt auf die Zielgeschwindigkeit der Kamera, Standard 1,6 = VC und WR), Szenenwechsel (zusätzlich für Fahrten über eine Szenengrenze), Aufbau am Halt (× Dauer des Ereignisses, Rezept bleibt), Weichheit (Länge von Anfahren und Bremsen: RAMPE × Weichheit s)
   const tempo = () => { const c = cfg() || {}, P = {}; for (const k in STANDARD) { const v = c[k]; P[k] = v != null && v !== "" && Number.isFinite(+v) ? clamp(+v, BEREICH[k][0], BEREICH[k][1]) : STANDARD[k]; } return P; };
   const ist = () => !!(cfg() && cfg().an);
+  let pLetzt = null, tLetzt = 0, pGeschw = 0;       // letztes Bild: p, Zeit und Geschwindigkeit (vh/s), für die Umkehr mitten in der Fahrt
   let aktiv = false, modus = "ruhe", route = null, pRest = 0, yErw = -1, queue = 0, extT = 0, extY = 0, ziel = "", halt = "", exakt = false;
 
   // ---------- Halte ----------
@@ -74,8 +77,17 @@ export function schrittAnbinden(K) {
     }
     return 1 / FLUSS;
   }
-  // Grunddauer wie bisher (K = 0,7, Knick, Grenzen); Fahrtdauer-Faktor skaliert alles zugleich (Knick und Grenzen laufen mit), Szenenwechsel kommt bei Fahrten über eine Szenengrenze dazu
-  function dauer(nat, kreuz, P) { let b = nat * FAHRT_K; if (b > FAHRT_KNICK) b = FAHRT_KNICK + (b - FAHRT_KNICK) * FAHRT_LANG; return clamp(b, kreuz ? FAHRT_MIN_SZENE : FAHRT_MIN, FAHRT_MAX) * P.fahrt * (kreuz ? P.wechsel : 1); }
+  // Kamera-Maß (Welteinheiten und Grad je vh) aus kern.js (window.FAHRT_KAMERA.mass); fehlt es, zählt nur das Rezept
+  const kamMass = v => { const F = window.FAHRT_KAMERA; return F && F.mass ? F.mass(v) : { l: 0, a: 0 }; };
+  // Fortschritt (0 … 1) der Fahrt zur Zeit s: Anfahren in Tr s (Beschleunigung stetig: Geschwindigkeit über smoother), konstantes Tempo, Bremsen in Tr s; G = Stammfunktion von smoother
+  const Gs = u => { u = clamp(u, 0, 1); const u2 = u * u; return u2 * u2 * (u2 - 3 * u + 2.5); };
+  function profil(s, T, Tr) {
+    if (s <= 0) return 0; if (s >= T) return 1;
+    const vp = 1 / (T - Tr);
+    if (s < Tr) return vp * Tr * Gs(s / Tr);
+    if (s > T - Tr) return 1 - vp * Tr * Gs((T - s) / Tr);
+    return vp * (s - Tr / 2);
+  }
   // Fahrt von vA zum Halt h in Richtung dir: vorwärts bis zur Ankunft (an), danach das Ereignis in Rezept-Sekunden; rückwärts bis zur Ruhe
   function bauen(vA, h, dir, now) {
     const P = tempo(), { H, j } = h, T = K.total(), rast = rastV(H, j), an = H.v0 + H.an[j];
@@ -86,16 +98,26 @@ export function schrittAnbinden(K) {
       if (R > .02) ev = { H, j, c0, c1: H.C[j], Te: R > .3 ? R + AUSLAUF / 2 : R, R };
     }
     const dv = v1 - vA, n = clamp(Math.ceil(Math.abs(dv)), 2, 1200), cum = new Float64Array(n + 1);
-    if (Math.abs(dv) > .5) for (let k = 1; k <= n; k++) cum[k] = cum[k - 1] + gewicht(vA + dv * (k - .5) / n) * Math.abs(dv) / n;
-    const nat = cum[n], kreuz = K.stateAt(clamp(vA / T, 0, 1)).i !== K.stateAt(clamp(v1 / T, 0, 1)).i;
-    const Tt = Math.abs(dv) <= .5 ? 0 : Math.abs(dv) < 3 ? .25 : dauer(nat, kreuz, P);
-    route = { H, j, dir, vA, v1, dv, n, cum, nat, Tt, ev, t0: now === undefined ? null : now, Te: ev ? ev.Te * P.aufbau : 0, aufbau: P.aufbau, weich: P.weich };
+    const kreuz = K.stateAt(clamp(vA / T, 0, 1)).i !== K.stateAt(clamp(v1 / T, 0, 1)).i, sk = P.fahrt / STANDARD.fahrt * (kreuz ? P.wechsel : 1), dk = Math.abs(dv) / n;
+    // Zeit je vh bei Höchsttempo: Kamera (Ort / VC, Drehung / WR, das größere) plus ein Anteil der Rezeptzeit; die Summe ist die Zeit bei Höchsttempo (nat), die Rezeptzeit allein (rez) die Untergrenze innerhalb einer Szene
+    let rez = 0;
+    if (Math.abs(dv) > .5) for (let k = 1; k <= n; k++) {
+      const v = vA + dv * (k - .5) / n, m = kamMass(v), g = gewicht(v);
+      cum[k] = cum[k - 1] + (Math.max(m.l / VC, m.a / WR) * sk + REZ_ANTEIL * g * FAHRT_K * P.fahrt) * dk; rez += g * dk;
+    }
+    const nat = cum[n];
+    let rezT = rez * FAHRT_K; if (rezT > FAHRT_KNICK) rezT = FAHRT_KNICK + (rezT - FAHRT_KNICK) * FAHRT_LANG; rezT *= P.fahrt;
+    const Tr0 = clamp(RAMPE * P.weich, .3, 3), Tmin = kreuz ? FAHRT_MIN_SZENE * P.fahrt * P.wechsel : Math.max(FAHRT_MIN * P.fahrt, rezT);
+    const Tg = Math.max(nat + Tr0, Tmin), Tt = Math.abs(dv) <= .5 ? 0 : Math.abs(dv) < 3 ? .25 : Tg, Tr = Math.min(Tr0, Tt / 2);
+    route = { H, j, dir, vA, v1, dv, n, cum, nat, Tt, Tr, ev, t0: now === undefined ? null : now, Te: ev ? ev.Te * P.aufbau : 0, aufbau: P.aufbau, weich: P.weich };
     ziel = benennung(h); modus = "fahrt";
   }
   function starte(dir, now) {
     const vA = K.p() * K.total(), h = naechster(dir, vA, EPS);
     if (!h) return false;
+    const alt = modus === "fahrt" && route ? pGeschw : 0;         // Umkehr: die Geschwindigkeit der alten Fahrt klingt aus (Bremsweg), kein Sprung auf Tempo 0
     bauen(vA, h, dir, null); queue = 0; yErw = -1; K.wake();
+    if (alt) route.vel0 = alt;
     return true;
   }
   const gesamt = r => r.Tt + r.Te;
@@ -104,10 +126,10 @@ export function schrittAnbinden(K) {
   function lauf(r, now) {
     const T = K.total(), s = (now - r.t0) / 1000;
     if (s < r.Tt) {
-      const tau = weichEase(s / r.Tt, r.weich) * r.nat; let lo = 0, hi = r.n;
+      const tau = profil(s, r.Tt, r.Tr) * r.nat; let lo = 0, hi = r.n;
       while (hi - lo > 1) { const m = (lo + hi) >> 1; if (r.cum[m] <= tau) lo = m; else hi = m; }
       const f = r.cum[hi] > r.cum[lo] ? (tau - r.cum[lo]) / (r.cum[hi] - r.cum[lo]) : 0;
-      return clamp((r.vA + r.dv * (lo + f) / r.n) / T, 0, 1);
+      return clamp((r.vA + r.dv * (lo + f) / r.n + (r.vel0 ? r.vel0 * s * Math.exp(-s / UMKEHR_TAU) : 0)) / T, 0, 1);
     }
     if (r.ev) {
       const e = r.ev, se = (s - r.Tt) / r.aufbau;       // Uhr des Ereignisses in Rezept-Sekunden; der Aufbau-Faktor dehnt oder staucht nur die Wanduhr
@@ -153,7 +175,11 @@ export function schrittAnbinden(K) {
     if (modus === "fahrt" && route) {
       if (route.t0 === null) route.t0 = now;
       const pp = lauf(route, now);
-      if (pp !== null) { scrollSetzen(pp, ms, false); return pp; }
+      if (pp !== null) {
+        const dtp = (now - tLetzt) / 1000; pGeschw = pLetzt !== null && dtp > .004 && dtp < .12 ? (pp - pLetzt) * K.total() / dtp : 0; pLetzt = pp; tLetzt = now;
+        scrollSetzen(pp, ms, false); return pp;
+      }
+      pGeschw = 0; pLetzt = null;
       halt = benennung(route);
       const pz = (route.H.v0 + route.H.ru[route.j]) / K.total();
       ruhe(pz, ms);
