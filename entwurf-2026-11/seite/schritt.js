@@ -11,10 +11,11 @@
 //   Fortschrittsbalken, Navigation und Anker weiter laufen. Wird der Scrollstand von außen verstellt (Scrollleiste ziehen, Sprung über Navigation, Anker), folgt p ihm wie im Direktmodus; steht er
 //   EXT_RUHE ms still, rastet die Seite auf den nächsten Halt mit Text ein (Fahrt dorthin, bei einer Stelle mitten im Ereignis läuft es zu Ende).
 // - Schalter: window.FAHRT_SCHRITT.an (Checkbox „Schrittmodus“ im Reglerfeld der direkt.html, Voreinstellung an; #schritt=aus / #schritt=an in der Adresse). Aus: alles wie im Direktmodus.
+// - Tempo-Regler (Reglerfeld der direkt.html, Adresse #fahrt=…&wechsel=…&aufbau=…&weich=…): Fahrtdauer, Szenenwechsel, Aufbau am Halt, Weichheit; sie gelten ab dem nächsten Schritt (siehe tempo()).
 // Schnittstelle zu kern.js (schrittAnbinden, in kern.js einmal aufgerufen): frame(now) liefert je Bild das Ziel von p (Zahl) oder null (Schrittmodus aus); exakt = p ist das Ziel (kein Nachlauf).
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
-const smoother = x => { x = clamp(x, 0, 1); return x * x * x * (x * (x * 6 - 15) + 10); };
-const haltEase = x => { x = clamp(x, 0, 1); return smoother(x + .12 * x * (1 - x)); };       // wie kern.js: schneller Anlauf, weiches Ankommen
+// Weichheit der Fahrt (Regler „Weichheit“): x^a / (x^a + (1 − x)^a); a = 1 gleichmäßig, je größer, desto sanfter Anfahren und Bremsen (und desto zügiger die Mitte); a = 2 entspricht grob einem Smoothstep
+const weichEase = (x, a) => { x = clamp(x, 0, 1); if (a <= 1.001) return x; const u = Math.pow(x, a), w = Math.pow(1 - x, a); return u / (u + w); };
 
 // Zeiten (Sekunden) und Schwellen; alles Prüfwerte, die sich am Gefühl ausrichten
 const FLUSS = 90;                  // v/s: Tempo der Schiene zwischen den Szenen (wie TR_SCHIENE in kern.js)
@@ -26,10 +27,16 @@ const GESTE_RUHE = 250, GESTE_TOT = 6, TOUCH_TOT = 24;          // ms Ruhe beend
 const VORMERKEN_AB = .6;           // Anteil der Fahrt samt Ereignis, ab dem eine neue Geste in Fahrtrichtung genau einen Schritt vormerkt
 const EXT_RUHE = 350;             // ms: steht der Scrollstand von außen so lange still, rastet die Seite ein
 const EPS = 1.5;                   // v (rund 13 Pixel): „steht am Halt“
+// Tempo-Regler (direkt.html, Reglerfeld; Adresse #fahrt=1.6&wechsel=1.4&aufbau=1&weich=2.8): window.FAHRT_SCHRITT.fahrt / wechsel / aufbau / weich, gelesen beim Start jeder Fahrt (ein laufender Schritt behält seine Werte).
+// Die Standardwerte stehen auch in direkt.html (Reglerfeld); fehlt ein Wert, gelten diese:
+const STANDARD = { fahrt: 1.6, wechsel: 1.4, aufbau: 1, weich: 2.8 };
+const BEREICH = { fahrt: [.2, 6], wechsel: [.2, 6], aufbau: [.25, 4], weich: [1, 8] };
 const KEYDIR = { ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1 };
 
 export function schrittAnbinden(K) {
   const cfg = () => window.FAHRT_SCHRITT;
+  // Tempo-Faktoren: Fahrtdauer (× FAHRT_K samt Knick und Grenzen), Szenenwechsel (zusätzlich für Fahrten über eine Szenengrenze), Aufbau am Halt (× Dauer des Ereignisses, Rezept bleibt), Weichheit (Exponent der Ease-Kurve)
+  const tempo = () => { const c = cfg() || {}, P = {}; for (const k in STANDARD) { const v = c[k]; P[k] = v != null && v !== "" && Number.isFinite(+v) ? clamp(+v, BEREICH[k][0], BEREICH[k][1]) : STANDARD[k]; } return P; };
   const ist = () => !!(cfg() && cfg().an);
   let aktiv = false, modus = "ruhe", route = null, pRest = 0, yErw = -1, queue = 0, extT = 0, extY = 0, ziel = "", halt = "", exakt = false;
 
@@ -67,10 +74,11 @@ export function schrittAnbinden(K) {
     }
     return 1 / FLUSS;
   }
-  function dauer(nat, kreuz) { let b = nat * FAHRT_K; if (b > FAHRT_KNICK) b = FAHRT_KNICK + (b - FAHRT_KNICK) * FAHRT_LANG; return clamp(b, kreuz ? FAHRT_MIN_SZENE : FAHRT_MIN, FAHRT_MAX); }
+  // Grunddauer wie bisher (K = 0,7, Knick, Grenzen); Fahrtdauer-Faktor skaliert alles zugleich (Knick und Grenzen laufen mit), Szenenwechsel kommt bei Fahrten über eine Szenengrenze dazu
+  function dauer(nat, kreuz, P) { let b = nat * FAHRT_K; if (b > FAHRT_KNICK) b = FAHRT_KNICK + (b - FAHRT_KNICK) * FAHRT_LANG; return clamp(b, kreuz ? FAHRT_MIN_SZENE : FAHRT_MIN, FAHRT_MAX) * P.fahrt * (kreuz ? P.wechsel : 1); }
   // Fahrt von vA zum Halt h in Richtung dir: vorwärts bis zur Ankunft (an), danach das Ereignis in Rezept-Sekunden; rückwärts bis zur Ruhe
   function bauen(vA, h, dir, now) {
-    const { H, j } = h, T = K.total(), rast = rastV(H, j), an = H.v0 + H.an[j];
+    const P = tempo(), { H, j } = h, T = K.total(), rast = rastV(H, j), an = H.v0 + H.an[j];
     const v1 = dir > 0 ? Math.max(vA, Math.min(rast, an)) : rast;
     let ev = null;
     if (dir > 0) {
@@ -80,8 +88,8 @@ export function schrittAnbinden(K) {
     const dv = v1 - vA, n = clamp(Math.ceil(Math.abs(dv)), 2, 1200), cum = new Float64Array(n + 1);
     if (Math.abs(dv) > .5) for (let k = 1; k <= n; k++) cum[k] = cum[k - 1] + gewicht(vA + dv * (k - .5) / n) * Math.abs(dv) / n;
     const nat = cum[n], kreuz = K.stateAt(clamp(vA / T, 0, 1)).i !== K.stateAt(clamp(v1 / T, 0, 1)).i;
-    const Tt = Math.abs(dv) <= .5 ? 0 : Math.abs(dv) < 3 ? .25 : dauer(nat, kreuz);
-    route = { H, j, dir, vA, v1, dv, n, cum, nat, Tt, ev, t0: now === undefined ? null : now, Te: ev ? ev.Te : 0 };
+    const Tt = Math.abs(dv) <= .5 ? 0 : Math.abs(dv) < 3 ? .25 : dauer(nat, kreuz, P);
+    route = { H, j, dir, vA, v1, dv, n, cum, nat, Tt, ev, t0: now === undefined ? null : now, Te: ev ? ev.Te * P.aufbau : 0, aufbau: P.aufbau, weich: P.weich };
     ziel = benennung(h); modus = "fahrt";
   }
   function starte(dir, now) {
@@ -96,13 +104,13 @@ export function schrittAnbinden(K) {
   function lauf(r, now) {
     const T = K.total(), s = (now - r.t0) / 1000;
     if (s < r.Tt) {
-      const tau = haltEase(s / r.Tt) * r.nat; let lo = 0, hi = r.n;
+      const tau = weichEase(s / r.Tt, r.weich) * r.nat; let lo = 0, hi = r.n;
       while (hi - lo > 1) { const m = (lo + hi) >> 1; if (r.cum[m] <= tau) lo = m; else hi = m; }
       const f = r.cum[hi] > r.cum[lo] ? (tau - r.cum[lo]) / (r.cum[hi] - r.cum[lo]) : 0;
       return clamp((r.vA + r.dv * (lo + f) / r.n) / T, 0, 1);
     }
     if (r.ev) {
-      const e = r.ev, se = s - r.Tt;
+      const e = r.ev, se = (s - r.Tt) / r.aufbau;       // Uhr des Ereignisses in Rezept-Sekunden; der Aufbau-Faktor dehnt oder staucht nur die Wanduhr
       if (se < e.Te) {
         const lin = e.R > .3 ? e.R - AUSLAUF / 2 : e.R;                                     // bis hierher Tempo 1; danach läuft die Uhr in AUSLAUF s auf 0 aus (legt AUSLAUF / 2 zurück)
         const d = se - lin, c = e.R > .3 && d > 0 ? e.c0 + lin + d - d * d / (2 * AUSLAUF) : e.c0 + se;
