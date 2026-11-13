@@ -27,9 +27,9 @@ const GESTE_RUHE = 250, GESTE_TOT = 6, TOUCH_TOT = 24;          // ms Ruhe beend
 const VORMERKEN_AB = .6;           // Anteil der Fahrt samt Ereignis, ab dem eine neue Geste in Fahrtrichtung genau einen Schritt vormerkt
 const EXT_RUHE = 350;             // ms: steht der Scrollstand von außen so lange still, rastet die Seite ein
 const EPS = 1.5;                   // v (rund 13 Pixel): „steht am Halt“
-// Tempo-Regler (direkt.html, Reglerfeld; Adresse #fahrt=1.6&wechsel=1.4&aufbau=1&weich=2.8): window.FAHRT_SCHRITT.fahrt / wechsel / aufbau / weich, gelesen beim Start jeder Fahrt (ein laufender Schritt behält seine Werte).
+// Tempo-Regler (direkt.html, Reglerfeld; Adresse #fahrt=1.6&wechsel=1&aufbau=1&weich=2.8): window.FAHRT_SCHRITT.fahrt / wechsel / aufbau / weich, gelesen beim Start jeder Fahrt (ein laufender Schritt behält seine Werte).
 // Die Standardwerte stehen auch in direkt.html (Reglerfeld); fehlt ein Wert, gelten diese:
-const STANDARD = { fahrt: 1.6, wechsel: 1.4, aufbau: 1, weich: 2.8 };
+const STANDARD = { fahrt: 1.6, wechsel: 1, aufbau: 1, weich: 2.8 };
 const BEREICH = { fahrt: [.2, 6], wechsel: [.2, 6], aufbau: [.25, 4], weich: [1, 8] };
 const KEYDIR = { ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1 };
 

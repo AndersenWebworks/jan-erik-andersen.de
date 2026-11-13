@@ -771,7 +771,7 @@ body:has(#hint:not(.off)) .controls, body:has(#hint:not(.off)) .fortschritt.an {
   <button id="dr-aus" type="button" style="float:right;margin:-4px -4px 2px 10px;font:inherit;color:inherit;background:none;border:1px solid #303033;padding:0 6px;cursor:pointer">Ausblenden</button>
   <!-- Schrittmodus (Erik, 13.11.2026): jede Scroll-Eingabe ist nur ein Auslöser für die Fahrt zum nächsten Halt mit Text oder zurück (schritt.js), kein echtes Scrollen; aus = Direktmodus mit den Reglern darunter. Adresse: #schritt=aus / #schritt=an -->
   <label style="display:block;margin-bottom:4px"><input id="dr-schritt" type="checkbox" style="margin:0 6px 0 0;vertical-align:-2px"><b>Schrittmodus</b> (Scrollen = ein Schritt zum nächsten Halt)</label>
-  <!-- Tempo des Schrittmodus (Erik, 13.11.2026: „der ist sehr flott aktuell“): nur sichtbar, solange der Schrittmodus an ist; wirkt ab dem nächsten Schritt, ohne Neuladen. Werte in localStorage, Adresse übersteuert: #fahrt=1.6&wechsel=1.4&aufbau=1&weich=2.8 -->
+  <!-- Tempo des Schrittmodus (Erik, 13.11.2026: „der ist sehr flott aktuell“): nur sichtbar, solange der Schrittmodus an ist; wirkt ab dem nächsten Schritt, ohne Neuladen. Werte in localStorage, Adresse übersteuert: #fahrt=1.6&wechsel=1&aufbau=1&weich=2.8 -->
   <div id="dr-tempo" style="margin:2px 0 6px;padding:4px 0 6px;border-bottom:1px solid rgba(48,48,51,.25)">
     <label style="display:block">Fahrtdauer <b id="dr-fahrt-z"></b><br><input id="dr-fahrt" type="range" min="0.5" max="3" step="0.1" style="width:180px"></label>
     <label style="display:block">Szenenwechsel (zusätzlich) <b id="dr-wechsel-z"></b><br><input id="dr-wechsel" type="range" min="0.5" max="3" step="0.1" style="width:180px"></label>
@@ -814,8 +814,8 @@ body:has(#hint:not(.off)) .controls, body:has(#hint:not(.off)) .fortschritt.an {
   }
   {
     // Tempo des Schrittmodus (schritt.js liest window.FAHRT_SCHRITT.fahrt / wechsel / aufbau / weich beim Start jeder Fahrt). Rangfolge: Adresse > localStorage > Standard.
-    // Standardwerte auch in schritt.js (STANDARD); Fahrtdauer 1,6 = 60 % länger als die erste Fassung des Schrittmodus, Szenenwechsel 1,4 zusätzlich für Fahrten über eine Szenengrenze.
-    const S = window.FAHRT_SCHRITT, STD = { fahrt: 1.6, wechsel: 1.4, aufbau: 1, weich: 2.8 }, KEY = "schrittTempo", fmt = v => String(Math.round(v * 100) / 100).replace(".", ",");
+    // Standardwerte auch in schritt.js (STANDARD); Fahrtdauer 1,6 = 60 % länger als die erste Fassung des Schrittmodus, Szenenwechsel 1 (Erik 13.11.2026 nach Messung: 1,4 ergab rund 9 s je Szenenwechsel) für Fahrten über eine Szenengrenze.
+    const S = window.FAHRT_SCHRITT, STD = { fahrt: 1.6, wechsel: 1, aufbau: 1, weich: 2.8 }, KEY = "schrittTempo", fmt = v => String(Math.round(v * 100) / 100).replace(".", ",");
     const EIN = { fahrt: " ×", wechsel: " ×", aufbau: " × (Dauer des Aufbaus)", weich: " (1 = gleichmäßig, hoch = sanft)" };
     let gespeichert = {}; try { gespeichert = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { }
     const ok = v => typeof v === "number" && isFinite(v);
