@@ -146,7 +146,7 @@ function makePost(renderer, scene, camera, W, H, pr, samples = 0) {
   const full = [ao, grade];
   let lastMode = "";
   return {
-    composer, samples: rt.samples,
+    composer, samples: rt.samples, grade,
     resize(w, h, ratio) { composer.setPixelRatio(ratio); composer.setSize(w, h); },
     // mode: "voll" | "leicht"
     draw(mode) {
@@ -277,7 +277,29 @@ export function seite(renderer, SEQ, opt = {}) {
   // Himmel: Kugel um die Kamera, am Horizont die Dunstfarbe (nahtlos zum Boden), nach oben ein kühles helles Blau, dazu ein weicher Lichtfleck tief über dem Horizont in der Richtung des Lichts (PAL.light).
   const BOGEN = { h: .16, rand: 1.5, korn: .07, kante: .22, wurf: .35, weich: 1.1, schatten: "#8ea2bc", deck: .3 };
   const HIMMEL = { oben: "#b9d3ee", licht: "#fff6e6", dir: [-.62, .2, .69] };
-  const UBS = { value: 0 }, UKA = { value: 0 };                             // UBS: Deckkraft der Bogenschatten, UKA: Deckkraft der Haarlinie an Papierkanten (Bögen der Szenen und Blatt; Material blattKantenMaterial, läuft mit dem Papier in den Dunst)
+  // ---------- Licht-Probe (Erik, 13.11.2026, Brainstorming nach „Race the Sun“; Test, nur mit #licht=tag in der Adresse und WELT_SCHLICHT, sonst ändert sich nichts) ----------
+  // Farbe nur im Licht, nie auf den Dingen (Erik, 13.11.2026, Bilder aus Mirror's Edge): fester, klarer, kühler Tag über die ganze Fahrt bis zum Schluss (TAG: sattes Himmelsblau, Dunst zum Horizont fast weiß, deutlich blaue
+  // Schatten). Die Tabelle LICHT (p = Szenennummer, dazwischen fließend) trägt weitere Stände, falls später einer dazukommt.
+  // Verändert werden nur Dunst und Hintergrund (near, far), Himmel (oben, licht, dir), Schattenfarbe (shadow) und die Abstimmung des Gesamtbilds (tint). Die Richtung der Schatten bleibt (LIGHT_DIR):
+  // Die Schattenkarte hängt nur an Modell und Auswahl der Szenen und wird nicht je Bild neu gezeichnet; eine wandernde Sonne käme erst im zweiten Schritt, mit Neuzeichnung.
+  const LICHT_TAG = new URLSearchParams((location.hash || "").replace(/^#/, "")).get("licht") === "tag";      // fq steht erst weiter unten
+  const TAG = { near: "#eef5fc", far: "#dbe9f8", oben: "#7fb0ea", licht: "#fffaf0", dir: HIMMEL.dir, shadow: "#bdd0ec", tint: [.985, 1.0, 1.03] };
+  const LICHT = [{ p: 0, ...TAG }, { p: 9, ...TAG }];      // Erik, 13.11.2026: „der abend ab kontakt nicht, wir bleiben im blau“: bis zum Ende derselbe Tag
+  const _lc = new THREE.Color(), _ls = new THREE.Color(), _lv = V(), LS = { k: 0, a: LICHT[0], b: LICHT[1] };
+  // Stand des Lichts bei p: Dunst, Hintergrund, Schattenfarbe und Abstimmung setzen (der Himmel in lichtHimmel, sobald er gebaut ist)
+  function lichtSetzen(p, grade) {
+    let j = 0; while (j < LICHT.length - 2 && p > LICHT[j + 1].p) j++;
+    const a = LICHT[j], b = LICHT[j + 1], k = smoother(clamp((p - a.p) / (b.p - a.p), 0, 1)); LS.a = a; LS.b = b; LS.k = k;
+    hazeN.set(a.near).lerp(_lc.set(b.near), k); hazeF.set(a.far).lerp(_lc.set(b.far), k);
+    _ls.set(a.shadow).lerp(_lc.set(b.shadow), k); U.shc.value.set(_ls.r, _ls.g, _ls.b);
+    if (grade) grade.uniforms.uTint.value.set(a.tint[0] + (b.tint[0] - a.tint[0]) * k, a.tint[1] + (b.tint[1] - a.tint[1]) * k, a.tint[2] + (b.tint[2] - a.tint[2]) * k);
+  }
+  function lichtHimmel(u) {
+    const { a, b, k } = LS;
+    u.uOben.value.set(a.oben).lerp(_lc.set(b.oben), k); u.uLicht.value.set(a.licht).lerp(_lc.set(b.licht), k);
+    u.uLD.value.set(a.dir[0] + (b.dir[0] - a.dir[0]) * k, a.dir[1] + (b.dir[1] - a.dir[1]) * k, a.dir[2] + (b.dir[2] - a.dir[2]) * k).normalize();
+  }
+  const UBS = { value: 0 }, UKA = { value: 0 };                           // UBS: Deckkraft der Bogenschatten, UKA: Deckkraft der Haarlinie an Papierkanten (Bögen der Szenen und Blatt; Material blattKantenMaterial, läuft mit dem Papier in den Dunst)
   let himmel = null;
   function bogenSchatten(w, d) {
     const s = BOGEN.weich * 1.6;
@@ -3822,6 +3844,7 @@ export function seite(renderer, SEQ, opt = {}) {
     const FRN = blattNetz ? [_dw.x, _dw.y] : FOREIGN, FRN_S = blattNetz ? FRN : FOREIGN_S;
     // Dunstfarbe: am Startbild weiß (wie das HTML-Vorbild), mit den ersten Scrollschritten zu den Farben der Palette (PAL); die Ferne ist zugleich die Hintergrundfarbe
     { const hk = (st.kind === "b" && st.i === 0 ? smoother(win(st.q, .02, .25)) : 1) * (1 - smoother(ausklang(st)));
+      if (LICHT_TAG && WELT_SCHLICHT) lichtSetzen(st.kind === "t" ? st.i - 1 + st.q : st.i, post && post.grade);      // Licht-Probe: Farben des Lichts nach Stelle der Fahrt
       hazeC.copy(WHITE).lerp(hazeN, hk); hazeCF.copy(WHITE).lerp(hazeF, hk);
       U.haze.value.set(hazeC.r, hazeC.g, hazeC.b); U.hazeF.value.set(hazeCF.r, hazeCF.g, hazeCF.b); renderer.setClearColor(hazeCF, 1);
       // Startbild: auch der Boden ist weiß (breite Fenster zeigen sonst den blauen Boden neben dem Boden der Parzelle: im Startbild steht nur der Name)
@@ -3832,6 +3855,7 @@ export function seite(renderer, SEQ, opt = {}) {
         if (blattNetz) { blattNetz.papier.uniforms.uBK.value = hk; blattNetz.linie.uniforms.uA.value = BLATT.LINIE * hk; }      // gefaltetes Blatt: am Startbild weiß und ohne Bastellinien
         if (!himmel) himmel = bauHimmel();
         himmel.position.copy(camera.position); himmel.material.uniforms.uK.value = hk;
+        if (LICHT_TAG) lichtHimmel(himmel.material.uniforms);
       } }
     const nearV = .1;
     if (camera.fov !== fov || camera.near !== nearV || camera.far !== 1500) { camera.fov = fov; camera.near = nearV; camera.far = 1500; camera.updateProjectionMatrix(); }
@@ -4246,6 +4270,13 @@ export function seite(renderer, SEQ, opt = {}) {
       if (ev.key === "ArrowDown" || ev.key === "ArrowUp" || ev.key === "PageDown" || ev.key === "PageUp" || ev.key === " " || ev.code === "Space") GR.in = performance.now();
     }, { passive: true });
   }
+  // Schrittmodus (schritt.js, Testregler in direkt.html): je Bild liefert SCH.frame das Ziel von p aus der Fahrt zum nächsten Halt (null = aus, dann gilt der Direktmodus wie bisher); sync setzt die Grenze am Halt
+  // und den Magneten zurück, damit der Scrollstand, den der Schrittmodus mitführt, nicht als Eingabe zählt
+  const SCH = DIREKT ? schrittAnbinden({
+    p: () => p, total: () => TOTAL, ms: maxScroll, INST: () => INST, stateAt, haltSetup, haltAt, haltCt, istDurch, ensure, wake: () => wake(),
+    busy: () => pendingJump !== null || !startOffen,
+    sync() { GR.on = false; GR.in = -1e9; GR.touch = false; GR.y = clamp(scrollY, 0, maxScroll()); EM.on = false; EM.ys = -1; }
+  }) : null;
   // Vor/Zurück und Navigation: normales (weiches) Scrollen zum Ziel, kein Einrasten
   function scrollToP(pp) { hold = false; navFahrt = true; navZiel = clamp(pp, 0, 1); if (DIREKT) { GR.on = false; GR.in = -1e9; } scrollTo({ top: navZiel * maxScroll(), behavior: "smooth" }); }       // DIREKT: gewollter Sprung, ohne Grenze
   // Vor/Zurück gehen von Haltepunkt zu Haltepunkt (Erik, 04.11.2026), in Szenen ohne Haltepunkte weiter zum Szenenanfang. Ziel eines Haltepunkts: seine Ruhe
@@ -4272,13 +4303,6 @@ export function seite(renderer, SEQ, opt = {}) {
     flugSprung(anchorP(a) + 1e-6, a);
   });
   // Sprung über Karte, Menü und Wortmarke (Erik, 04.11.2026: weiches Scrollen über die ganze Seite dauerte rund 8 s): kurz abblenden, sofort springen, aufblenden.
-  // Schrittmodus (schritt.js, Testregler in direkt.html): je Bild liefert SCH.frame das Ziel von p aus der Fahrt zum nächsten Halt (null = aus, dann gilt der Direktmodus wie bisher); sync setzt die Grenze am Halt
-  // und den Magneten zurück, damit der Scrollstand, den der Schrittmodus mitführt, nicht als Eingabe zählt
-  const SCH = DIREKT ? schrittAnbinden({
-    p: () => p, total: () => TOTAL, ms: maxScroll, INST: () => INST, stateAt, haltSetup, haltAt, haltCt, istDurch, ensure, wake: () => wake(),
-    busy: () => pendingJump !== null || !startOffen,
-    sync() { GR.on = false; GR.in = -1e9; GR.touch = false; GR.y = clamp(scrollY, 0, maxScroll()); EM.on = false; EM.ys = -1; }
-  }) : null;
   // Bis der Sprungflug über die Speichen gebaut ist (konzept/netz/DREHBUCH-NETZ.md), ist das der schnelle Weg.
   function blendSprung(pp, an) {
     const c = canvas; c.style.transition = "opacity .16s ease-out"; c.style.opacity = "0";
@@ -4346,6 +4370,12 @@ export function seite(renderer, SEQ, opt = {}) {
   let ersterAufbau = START_FULL && !fq.get("sync0") && scrollY < innerHeight * .1;
   init();
   ersterAufbau = false;
+  // Quaderstadt um und unter dem Blatt (stadt-welt.js, Erik, 13.11.2026, Test): nur mit #stadt=an (optional #n=5000) und gefaltetem Blatt; ohne den Schalter wird nichts importiert. Parzellen der Szenen aus dem Layout (I.fp ist erst nach dem Bau der Szene gesetzt)
+  // #stadt=haus: statt der Stützen unter dem Blatt steht unter jeder Szene ein Haus (Dach auf der früheren Blatthöhe), das gefaltete Blatt (blattNetz.gr) wird ausgeblendet
+  if (fq.get("stadt") === "an" || fq.get("stadt") === "haus") {
+    if (WELT_SCHLICHT && blatt) import("./stadt-welt.js").then(m => m.stadtBauen({ THREE, scene, U, blatt, BLATT, modus: fq.get("stadt"), blattGr: blattNetz && blattNetz.gr, n: +fq.get("n") || 10000, y0: -.04 - BOGEN.h, wake: () => wake(), parzellen: layoutOf().isl.map(s => [s.C.x - s.R, s.C.x + s.R, s.C.z - s.R, s.C.z + s.R]) })).catch(e => console.warn("Stadt:", e));
+    else console.info("Stadt: nur mit Welt schlicht und gefaltetem Blatt (direkt.html, Breitbild)");
+  }
   const beiGroesse = () => {
     const n = VW() / VH() < 1;
     if (n !== narrow) { const keep = target; init(); jumpTo(keep); } else resize();

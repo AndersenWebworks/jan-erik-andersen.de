@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Teststadt (nicht Teil der Website)</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #dbe9f8; }
+  canvas { display: block; width: 100vw; height: 100vh; touch-action: none; cursor: grab; }
+  canvas:active { cursor: grabbing; }
+  #hud { position: fixed; left: 10px; top: 10px; padding: 8px 10px; border-radius: 4px; background: rgba(255, 255, 255, .72);
+    color: #24324a; font: 11px/1.55 ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace; user-select: none; max-width: 330px; }
+  #hud .t { font-weight: 700; margin-bottom: 2px; }
+  #hud .k { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 4px; }
+  #hud .h { margin-top: 6px; color: #5b6b86; }
+  #hud button { font: inherit; color: inherit; padding: 2px 7px; border: 1px solid #9db6d8; border-radius: 3px; background: rgba(255, 255, 255, .6); cursor: pointer; }
+  #hud button:hover { background: #fff; }
+  #hud button.an { background: #7fb0ea; border-color: #5f93d2; color: #fff; }
+</style>
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud">
+  <div class="t">Teststadt, nicht Teil der Website</div>
+  <div>Instanzen <span id="hI">–</span></div>
+  <div>Draw Calls <span id="hC">–</span> · Dreiecke <span id="hD">–</span></div>
+  <div>Bild <span id="hB">–</span> · <span id="hF">–</span> · CPU <span id="hP">–</span></div>
+  <div id="hS">Ruhe (kein Rendern)</div>
+  <div class="k" id="anz">
+    <button data-n="2000">2k</button><button data-n="5000">5k</button><button data-n="10000">10k</button><button data-n="20000">20k</button>
+  </div>
+  <div class="k">
+    <button id="bLinien">Fassadenlinien</button><button id="bDunst">Dunst</button><button id="bFlug">Flug</button>
+  </div>
+  <div class="h">Ziehen: Orbit · Rad: Zoom · W/S: Höhe</div>
+</div>
+<script type="module" src="./stadt.js"></script>
+</body>
+</html>
