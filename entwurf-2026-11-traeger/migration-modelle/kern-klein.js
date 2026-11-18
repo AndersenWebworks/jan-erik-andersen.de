@@ -4,7 +4,7 @@
 // die Seitenfarbe hat (LICHT unten: nach oben 1, Wände dunkler), damit liegende Bastelpläne ohne Kante in die Seite übergehen.
 // Reihenfolge je Zeichnen (wie kern.js): Faltmodell rechnen (update), Bastelspur (uB), Anzeigen der Szene (anims), Matrizen, Deckkraft der Drucke, Zeichnen, dann HTML über den Bildschirmen (posts).
 import * as THREE from "three";
-import { Model, kit, paperMaterial, edgeMaterial, rissMaterial, COL, PI, Q, EPS, clamp, sm, mech } from "../../entwurf-2026-11/seite/falt.js";
+import { Model, kit, paperMaterial, edgeMaterial, rissMaterial, COL, PI, Q, EPS, clamp, sm, mech } from "./falt.js";
 
 const win = (b, t0, d) => clamp((b - t0) / d, 0, 1);
 // Beleuchtung des Papiers (falt.js: sh = .86 + .14 · max(dif, 0) − .11 · max(−dif, 0), dif = Normale · uL, hier nicht normiert): nach oben dif = 1 (volle Seitenfarbe), vorn .7, rechts .5, links −.5

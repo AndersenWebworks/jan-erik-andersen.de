@@ -9,7 +9,7 @@
 //     Abstand beachten: die Bastelspur beider Geräte (flach liegender Plan) darf sich nicht überlagern; der Röhrenmonitor steht darum hinter dem Flachbildschirm (z kleiner).
 //   - Ausschnitt: KAMERA (Höhe in Grad, Sichtfeld) und BUEHNE (welcher Teil der Bühne die Geräte füllen sollen). Die Kamera wird auf diesen Ausschnitt gerechnet (szene.js, passen()).
 //   - Scrollweg: EREIGNIS (wann ein Ereignis beginnt und endet) und die Höhen der Abschnitte (--weg in index.html).
-import { monitorMass } from "../../entwurf-2026-11/seite/monitor.js";
+import { monitorMass } from "./monitor.js";
 
 // Stellung der Geräte je Format (d Breitbild, n hochkant). Breitbild: Röhrenmonitor hinten links, Flachbildschirm vorn rechts (Treppe), hochkant die Stellung der Szene.
 export const GERAETE = {

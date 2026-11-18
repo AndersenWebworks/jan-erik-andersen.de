@@ -9,7 +9,7 @@ import { kern } from "./kern-klein.js";
 import { modelle } from "./modelle.js";
 import { HZ, bVon } from "./ablauf.js";
 import { KAMERA, fassung, wegPunkte } from "./lage.js";
-import { tronWeg } from "../../entwurf-2026-11/seite/tron.js";
+import { tronWeg } from "./tron.js";
 
 const RAD = Math.PI / 180;
 

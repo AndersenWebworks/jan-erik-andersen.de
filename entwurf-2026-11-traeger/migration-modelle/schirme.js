@@ -1,17 +1,17 @@
 // Bildschirme und Flug der Stücke (Transfer) der Szene Migration, Beispiel „Modelle frei auf der Seite“.
 // Kopie von entwurf-2026-11/seite/migration-raum-schirme.js (Stand 18.11.2026), Abläufe und Zeiten unverändert; Layouts, Maße, Felder und Stücke kommen weiter aus migration-schirme.js und migration-raum-layout.js
 // der Szene (Importe unten). Angepasst ist nur: die Bildschirm-HTML-Flächen bekommen ton = Weiß (bildschirm.js tönt sie sonst an die Nachbearbeitung des 3D-Bildes an; hier gibt es keine,
-// Textur und HTML sind also gleich hell). Die Bilder lädt bildschirm.js aus entwurf-2026-11/seite/bilder/.
+// Textur und HTML sind also gleich hell). Die Bilder lädt bildschirm.js aus bilder/.
 //  - Röhrenmonitor: die Textur zeigt vom ersten Zeichnen an den Umschlag des Katalogs (Seite 1 von 80); im Ereignis alt blättert das HTML zweimal (6–7, 46–47), zoomt auf den Block „Blau“ und kringelt die
 //    drei Artikelnummern ein; danach zeigt die Textur die Doppelseite 46–47 mit Kringel.
 //  - Flachbildschirm: die Textur zeigt vom ersten Zeichnen an die Produktseite (dort landen im Ereignis mit die Stücke); vor dem Ereignis neu blendet sie zur Katalogseite, im Ereignis neu tippt der Zeiger im HTML
 //    die Artikelnummer, die Produktseite blendet ein, die Zeile Blau wird hervorgehoben.
 // Der Flug der Stücke (stueckeFliegen) läuft über den Bauzustand b des Ereignisses mit (fenster: b1, e): sechs Stücke und die Leiste lösen sich von der Druckseite, wenden sich (vorn Druck, hinten Onlinekatalog),
 // wandern hinüber und rasten in ihren Feldern ein.
-import { bildschirm, bildBereit } from "../../entwurf-2026-11/seite/bildschirm.js";
-import { ALT, STUECKE, altLage, kringel, KRINGEL, altBar, malen } from "../../entwurf-2026-11/seite/migration-schirme.js";
-import { altLayout, altKringel, neuLayoutR, neuZieleR, feldPxR, neuBarR, NEU_R, FELDER_R, BILD_NEU } from "../../entwurf-2026-11/seite/migration-raum-layout.js";
-import { SCHIRM as SC, BILDER } from "../../entwurf-2026-11/seite/inhalt/migration.js";
+import { bildschirm, bildBereit } from "./bildschirm.js";
+import { ALT, STUECKE, altLage, kringel, KRINGEL, altBar, malen } from "./migration-schirme.js";
+import { altLayout, altKringel, neuLayoutR, neuZieleR, feldPxR, neuBarR, NEU_R, FELDER_R, BILD_NEU } from "./migration-raum-layout.js";
+import { SCHIRM as SC, BILDER } from "./inhalt/migration.js";
 
 const TON_WEISS = [255, 255, 255];
 const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));

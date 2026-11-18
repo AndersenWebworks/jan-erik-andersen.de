@@ -3,10 +3,10 @@
 // Aus migration-raum.js der Szene (entwurf-2026-11/seite/) übernommen: Gehäuse, Gläser, Rückklappen, Monitor, Bildschirme, Stücke und Bleistiftspur unverändert, Bauzustände wie dort (ablauf.js).
 // Weggelassen: Schrift im Raum (der Text steht als HTML in der Seite), Bogen, Raster, Weg des Punktes (die rote Linie ist in der Seite gezeichnet, szene.js rechnet sie aus lage.js).
 // Neu: weicher Schatten unter jedem Gerät, solange es steht. Maße und Stellung der Geräte: lage.js.
-import { monitor } from "../../entwurf-2026-11/seite/monitor.js";
-import { bildBereit } from "../../entwurf-2026-11/seite/bildschirm.js";
-import { ALT } from "../../entwurf-2026-11/seite/migration-schirme.js";
-import { NEU_R } from "../../entwurf-2026-11/seite/migration-raum-layout.js";
+import { monitor } from "./monitor.js";
+import { bildBereit } from "./bildschirm.js";
+import { ALT } from "./migration-schirme.js";
+import { NEU_R } from "./migration-raum-layout.js";
 import { schirme, stueckeFliegen, BILD_LISTE } from "./schirme.js";
 import { BZ, e2b } from "./ablauf.js";
 import { geraete } from "./lage.js";
