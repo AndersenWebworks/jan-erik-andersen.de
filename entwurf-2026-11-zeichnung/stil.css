@@ -1,0 +1,69 @@
+/* Probe „Zeichnung“. Maße auf der Textebene in Welteinheiten: 1 Einheit = var(--e). */
+@font-face { font-family: "Inter Plakat"; src: url("fonts/Inter.ttf") format("truetype"); font-weight: 100 900; font-style: normal; font-display: swap; }
+@font-face { font-family: "Newsreader N4"; src: url("fonts/NewsreaderN4.woff2") format("woff2"); font-weight: 200 800; font-style: normal; font-display: swap; }
+@font-face { font-family: "Newsreader N4"; src: url("fonts/NewsreaderN4-Italic.woff2") format("woff2"); font-weight: 200 800; font-style: italic; font-display: swap; }
+
+:root {
+  --e: 200px;
+  --tinte: #303033;
+  --papier: #fbfcfe;
+  --boden: #dfe9f5;
+  --rot: #d40235;
+  --sans: "Inter Plakat", system-ui, sans-serif;
+  --serif: "Newsreader N4", Georgia, serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--boden); color: var(--tinte); }
+body { font-family: var(--sans); -webkit-font-smoothing: antialiased; }
+
+#strecke { position: relative; }               /* Höhe setzt zeichnung.js aus der letzten Station */
+#buehne { position: sticky; top: 0; height: 100vh; overflow: hidden; background: linear-gradient(#eef3f9, var(--boden) 70%); }
+#buehne canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#spur { pointer-events: none; }
+/* Papierkorn über allem, steht still */
+#buehne::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .07;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='k'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .2  0 0 0 0 .25  0 0 0 0 .35  0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23k)'/%3E%3C/svg%3E"); }
+
+/* Textebene: liegt in Welteinheiten auf dem Blatt und fährt mit */
+#blatt { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; pointer-events: none; }
+.flaeche { position: absolute; overflow: hidden; }
+.flaeche a { pointer-events: auto; color: inherit; }
+
+/* Bildschirm im Büro: die Mail */
+.post { background: #fff; font-size: calc(var(--e) * .082); line-height: 1.38; }
+.post-kopf { height: calc(var(--e) * .2); padding: 0 calc(var(--e) * .1); display: flex; align-items: center; font-weight: 700; font-size: calc(var(--e) * .075); letter-spacing: .04em; border-bottom: 1px solid #dfe6f0; background: #f4f7fb; }
+.post-mail { padding: calc(var(--e) * .09) calc(var(--e) * .1) 0; }
+.post-von { font-size: calc(var(--e) * .068); color: #66666a; }
+.post-von b { color: var(--tinte); font-weight: 600; }
+.post-betreff { margin: calc(var(--e) * .02) 0 calc(var(--e) * .05); font-size: calc(var(--e) * .118); font-weight: 750; letter-spacing: -.01em; line-height: 1.15; }
+.post-text { margin: 0; font-family: var(--serif); font-size: calc(var(--e) * .095); max-width: calc(var(--e) * 2.7); }
+.karte { background: var(--papier); border: 1px solid rgba(48, 48, 51, .5); display: flex; align-items: center; padding: 0 calc(var(--e) * .26) 0 calc(var(--e) * .09); font-family: var(--serif); font-size: calc(var(--e) * .1); line-height: 1.25; box-shadow: calc(var(--e) * .02) calc(var(--e) * .025) 0 rgba(169, 198, 234, .7); }
+
+/* Name an der Hauswand */
+.hausname { display: flex; flex-direction: column; justify-content: center; padding-left: calc(var(--e) * 1.4); }
+.hausname b { font-size: calc(var(--e) * 2.5); font-weight: 850; letter-spacing: -.035em; line-height: .95; white-space: nowrap; }
+.hausname span { margin-top: calc(var(--e) * .35); font-size: calc(var(--e) * .92); font-weight: 300; letter-spacing: -.01em; white-space: nowrap; }
+
+/* Plakat an der Rückwand von Haus 1 */
+.plakat h2, .plakat p { margin: 0; }
+.plakat .neue { position: absolute; left: calc(var(--e) * .72); top: calc(var(--e) * .3); font-size: calc(var(--e) * .62); font-weight: 100; letter-spacing: .01em; line-height: 1; }
+.plakat .website { position: absolute; left: calc(var(--e) * .62); top: calc(var(--e) * .82); font-size: calc(var(--e) * 2.7); font-weight: 900; letter-spacing: -.045em; line-height: .86; white-space: nowrap; }
+.plakat .spalten { position: absolute; left: calc(var(--e) * .72); right: calc(var(--e) * .72); top: calc(var(--e) * 3.65); display: grid; grid-template-columns: 1.15fr 1fr .8fr; gap: calc(var(--e) * .55); font-size: calc(var(--e) * .235); line-height: 1.32; }
+.plakat .spalten p { font-weight: 200; }
+.plakat .spalten .mitte { font-weight: 700; }
+.plakat .spalten .mitte b { font-weight: 900; }
+
+/* Bildschirme mit Projektbild */
+.schirm a { display: block; width: 100%; height: 100%; }
+.schirm img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.schirm.handy { border-radius: calc(var(--e) * .09); }
+
+/* Blatt neben dem Gerät */
+.blatt { padding: calc(var(--e) * .26) calc(var(--e) * .24); }
+.blatt h3 { margin: 0 0 calc(var(--e) * .2); font-size: calc(var(--e) * .5); line-height: 1.02; letter-spacing: -.03em; font-weight: 100; }
+.blatt h3 b { display: block; font-weight: 900; }
+.blatt p { margin: 0 0 calc(var(--e) * .16); font-size: calc(var(--e) * .185); line-height: 1.4; font-weight: 300; }
+.blatt a { font-size: calc(var(--e) * .2); font-weight: 700; text-decoration: none; border-bottom: 1px solid currentColor; }
+.blatt a:hover, .blatt a:focus-visible { border-bottom-width: 3px; }
+
+@media print { #strecke { height: auto !important; } }
