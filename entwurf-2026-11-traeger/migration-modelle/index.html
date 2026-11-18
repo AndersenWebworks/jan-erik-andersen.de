@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Modernisierung und Migration · Beispiel mit Modellen auf der Seite</title>
+<script>document.documentElement.classList.add("js")</script>
+<link rel="preload" href="fonts/Inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/NewsreaderN4.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="stil.css">
+<!-- three.js (Bündel der Seite) wird erst geladen, wenn der Abschnitt naht (seite.js → szene.js); die Importmap steht nur hier -->
+<script type="importmap">{ "imports": { "three": "../../entwurf-2026-11/seite/vendor/three.min.js" } }</script>
+</head>
+<body>
+<!-- Beispielseite „Modelle frei auf der Seite“: normale Scrollseite im Stil von entwurf-2026-11-einfach. Die Papiermodelle der Szene Migration (Röhrenmonitor, Flachbildschirm, Transfer der Stücke)
+     sind keine Bilder, sondern laufen als 3D neben dem Text und bauen sich beim Scrollen auf, vorwärts wie rückwärts (seite.js, szene.js). Die Texte stehen hier als HTML,
+     wörtlich aus entwurf-2026-11/seite/inhalt/migration.js (Leistungssatz und die drei Halte alt, mit, neu). -->
+
+<header class="kopf">
+  <h1 class="marke">Jan-Erik <em>Andersen</em><span class="punkt" aria-hidden="true"></span></h1>
+</header>
+
+<main>
+  <section class="migration" aria-labelledby="t-migration">
+    <div class="auftakt">
+      <span class="lande" aria-hidden="true"></span>
+      <h2 id="t-migration"><span>Modernisierung</span> <b>und Migration</b></h2>
+      <p class="zeile">Alles zieht mit um</p>
+      <div class="saetze">
+        <p>Ihre Website braucht ein neues Zuhause: anderes System, anderer Server, anderer Shop.</p>
+        <p>Ich nehme mit, was Sie sich aufgebaut haben: Ihre Inhalte, Ihre Adressen, alles, was Google schon kennt.</p>
+        <p>Danach läuft sie mit der Technik von heute.</p>
+      </div>
+    </div>
+
+    <div class="gang">
+      <!-- Bühne: steht kurz fest, während die Texte daneben vorbeiziehen. Ein Renderer mit durchsichtigem Hintergrund, darüber die rote Linie. -->
+      <div class="buehne" aria-hidden="true">
+        <canvas></canvas>
+        <svg class="b-faden" focusable="false">
+          <path class="b-linie b-a"/><path class="b-linie b-b"/><path class="b-linie b-c"/>
+          <circle class="b-dock b-d1" r="6"/><circle class="b-dock b-d2" r="6"/>
+          <circle class="b-kugel" r="7"/>
+        </svg>
+      </div>
+
+      <div class="schritte">
+        <article class="halt" data-halt="alt" style="--weg: 100vh">
+          <div class="text">
+            <p><strong class="kopf2"><span>Der</span> <b>Katalog</b></strong> von CASARO Textil, Sansibar-Heimtextilien für den Fachhandel, war ein gedruckter: 80 Seiten A5, von Hand gesetzt, zuletzt nur noch als PDF. Wer etwas suchte, blätterte. Über die Jahre waren Kleinigkeiten hineingerutscht, zum Beispiel eine Artikelnummer, die zum Nachbarprodukt gehört.</p>
+          </div>
+        </article>
+        <article class="halt" data-halt="mit" style="--weg: 130vh">
+          <div class="text">
+            <p><strong class="kopf2"><span>Abtippen</span> <b>kam nicht in Frage.</b></strong> Ein kleines Programm hat die Seiten ausgelesen. Beim Durchgehen habe ich verfälschte Größen und falsche Nummern berichtigt und Artikel ergänzt, die zuletzt fehlten. Bei einem Umzug kommt alles mit, sonst wäre es ein Neubau.</p>
+          </div>
+        </article>
+        <article class="halt" data-halt="neu" style="--weg: 100vh">
+          <div class="text">
+            <p><strong class="kopf2"><span>Im neuen</span> <b>Onlinekatalog</b></strong> tippen Händler eine Artikelnummer ein und sind da. Oder sie filtern nach Farbe, Größe und Design, bis nur übrig ist, was sie suchen. Rund 400 Artikel in rund 50 Produktfamilien, und wer angemeldet ist, sieht gleich den Händlerpreis. Domain, Logo und der PDF-Download sind geblieben.</p>
+          </div>
+        </article>
+      </div>
+    </div>
+
+    <div class="auslauf" aria-hidden="true"></div>
+  </section>
+</main>
+
+<!-- Rote Linie, Punkt und Flieger der Seite: ein SVG über der ganzen Seite, der Weg wird in seite.js aus der Lage der Elemente gerechnet (bis zur Bühne; dort zeichnet die Bühne weiter) -->
+<svg class="faden roh" aria-hidden="true" focusable="false">
+  <path class="linie" fill="none"/>
+  <polygon class="fl-schatten" points="0,0 -88,-31 -72,0 -88,31"/>
+  <g class="flieger">
+    <polygon class="fl-a" points="0,0 -88,-31 -72,0"/>
+    <polygon class="fl-b" points="0,0 -72,0 -88,31"/>
+    <polygon class="fl-kiel" points="0,0 -79,-7 -72,0 -79,7"/>
+  </g>
+  <circle class="kugel" r="7"/>
+</svg>
+
+<script type="module" src="seite.js"></script>
+</body>
+</html>
