@@ -1,0 +1,113 @@
+/* Einfache Fassung, Beispielabschnitt: eine normale Scrollseite. Die 3D-Welt liefert nur die Bilder. */
+
+@font-face { font-family: "Inter"; src: url("fonts/Inter.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
+@font-face { font-family: "Newsreader N4"; src: url("fonts/NewsreaderN4.woff2") format("woff2"); font-weight: 200 800; font-style: normal; font-display: swap; }
+@font-face { font-family: "Newsreader N4"; src: url("fonts/NewsreaderN4-Italic.woff2") format("woff2"); font-weight: 200 800; font-style: italic; font-display: swap; }
+
+:root {
+  --licht: #f8fafd;
+  --blass: #eef3fa;
+  --boden: #dfe9f5;
+  --schatten: #a9c6ea;
+  --himmel: #dae7f8;
+  --papier: #fbfcfe;
+  --tinte: #303033;
+  --rot: #d6002f;                       /* nur Punkt und Linie */
+  --rand: clamp(22px, 8vw, 150px);
+  --serif: "Newsreader N4", Georgia, "Times New Roman", serif;
+  --sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--licht); color: var(--tinte); font: 300 1rem/1.55 var(--sans); overflow-x: hidden; position: relative; -webkit-font-smoothing: antialiased; }
+img { display: block; max-width: 100%; height: auto; }
+h1, h2, h3, p { margin: 0; }
+
+/* ---------- Kopf ---------- */
+.kopf { position: relative; padding-top: clamp(40px, 6.2vw, 110px); background: linear-gradient(var(--himmel) 0, var(--himmel) 56%, var(--licht) 100%); overflow: hidden; }
+.marke { position: absolute; z-index: 2; left: var(--rand); top: clamp(26px, 6.4vh, 70px); font: 400 clamp(2.1rem, 8.4vw, 9rem)/1 var(--serif); letter-spacing: -.022em; white-space: nowrap; }
+.marke em { font-style: italic; }
+.punkt { display: inline-block; width: .115em; height: .115em; margin-left: .035em; border-radius: 50%; background: var(--rot); }
+.js .punkt { visibility: hidden; }      /* den Punkt zeichnet dann das SVG, er fliegt los */
+.stadt { aspect-ratio: 2 / 1; }
+.stadt img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0;
+  -webkit-mask-image: linear-gradient(#000 0, #000 76%, transparent 100%); mask-image: linear-gradient(#000 0, #000 76%, transparent 100%); }
+
+/* ---------- Haus 1 ---------- */
+.haus { padding: clamp(64px, 12vh, 140px) var(--rand) 0; }
+.auftakt { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(28px, 5vw, 96px); align-items: center; }
+.lande { display: block; height: clamp(40px, 4.4vw, 64px); }
+.haus h2, .naechstes h2 { font: 200 clamp(3.2rem, 8.1vw, 9rem)/.9 var(--sans); letter-spacing: -.05em; margin-left: -.045em; }
+.haus h2 span, .haus h2 b, .naechstes h2 span, .naechstes h2 b { display: block; }
+.haus h2 b, .naechstes h2 b { font-weight: 800; }
+.zeile { margin-top: .85em; font: italic 400 clamp(1.3rem, 2.15vw, 2.05rem)/1.2 var(--serif); letter-spacing: -.005em; }
+.saetze { margin-top: clamp(26px, 3.4vw, 52px); max-width: 27em; font-size: clamp(1.06rem, 1.42vw, 1.36rem); line-height: 1.5; }
+.saetze p + p { margin-top: .75em; }
+
+/* Bühne: Wand, Boden, drei Geräte aus Papier (läuft rechts bis an den Rand) */
+.buehne { position: relative; height: clamp(330px, 47vw, 720px); margin-right: calc(var(--rand) * -1); overflow: hidden; border-radius: 4px 0 0 4px;
+  background:
+    radial-gradient(120% 90% at 12% 0, rgba(255, 255, 255, .85) 0, rgba(255, 255, 255, 0) 60%),
+    linear-gradient(var(--blass) 0, var(--blass) 69%, #d3e1f2 69%, var(--boden) 69.4%, #ecf2f9 100%); }
+.geraet { position: absolute; will-change: transform; }
+.schirm { background: var(--papier); box-shadow: 0 0 0 1px rgba(48, 48, 51, .3), 0 34px 44px -26px rgba(95, 140, 200, .6); }
+.schirm img { width: 100%; object-fit: cover; object-position: 50% 0; border-radius: 2px; box-shadow: 0 0 0 1px rgba(48, 48, 51, .12); }
+.monitor { left: 6%; bottom: 27%; width: 63%; }
+.monitor .schirm { padding: 2.3%; border-radius: 10px; }
+.monitor .schirm img { aspect-ratio: 16 / 10; }
+.hals { display: block; width: 11%; aspect-ratio: 5 / 3; margin: 0 auto; background: linear-gradient(90deg, #e3ecf8, var(--papier) 45%, #eaf1fa); box-shadow: 0 0 0 1px rgba(48, 48, 51, .22); }
+.fuss { display: block; width: 33%; height: 10px; margin: 0 auto; border-radius: 7px 7px 2px 2px; background: var(--papier); box-shadow: 0 0 0 1px rgba(48, 48, 51, .26), 0 12px 20px rgba(95, 140, 200, .55); }
+.laptop { right: 12%; bottom: 14.5%; width: 41%; }
+.laptop .schirm { padding: 2.4% 2.4% 3%; border-radius: 9px 9px 0 0; }
+.laptop .schirm img { aspect-ratio: 16 / 10; }
+.basis { display: block; width: 118%; height: 11px; margin-left: -9%; border-radius: 2px 2px 13px 13px; background: linear-gradient(var(--papier), #e9f0fa); box-shadow: 0 0 0 1px rgba(48, 48, 51, .28), 0 16px 22px -4px rgba(95, 140, 200, .6); }
+.handy { right: 3.5%; bottom: 6.5%; width: 13%; }
+.handy .schirm { padding: 5.5%; border-radius: 15% / 7%; box-shadow: 0 0 0 1px rgba(48, 48, 51, .32), 0 18px 22px -6px rgba(95, 140, 200, .6); }
+.handy .schirm img { aspect-ratio: 9 / 19.5; border-radius: 11% / 5%; }
+
+/* Die drei Projekte: kleine Reihe unter der Linie */
+.reihe { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(22px, 3.6vw, 60px); margin-top: clamp(70px, 13vh, 150px); padding-top: clamp(34px, 3.6vw, 52px); }
+.projekt img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; object-position: 50% 0; border-radius: 3px; box-shadow: 0 0 0 1px rgba(48, 48, 51, .16), 0 22px 32px -22px rgba(95, 140, 200, .7); }
+.projekt h3 { margin-top: 1.05em; font: 200 clamp(1.45rem, 2.1vw, 2rem)/1.05 var(--sans); letter-spacing: -.035em; }
+.projekt h3 b { font-weight: 800; }
+.projekt p { margin-top: .7em; max-width: 30em; }
+.projekt a { display: inline-block; margin-top: .9em; color: var(--tinte); font-weight: 600; text-decoration: underline; text-decoration-color: var(--schatten); text-decoration-thickness: 2px; text-underline-offset: .24em; }
+.projekt a::after { content: "\2197"; display: inline-block; margin-left: .35em; font-weight: 400; transition: transform .2s; }
+.projekt a:hover { text-decoration-color: var(--tinte); }
+.projekt a:hover::after { transform: translate(2px, -2px); }
+.projekt a:focus-visible { outline: 2px solid var(--tinte); outline-offset: 4px; border-radius: 2px; }
+/* erscheinen, wenn der Punkt ankommt (nur mit Skript) */
+.js .projekt { opacity: 0; transform: translateY(18px); transition: opacity .7s ease, transform .7s cubic-bezier(.2, .7, .2, 1); }
+.js .projekt.an { opacity: 1; transform: none; }
+
+/* ---------- Ansatz von Haus 2 ---------- */
+.naechstes { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: clamp(24px, 4vw, 70px); align-items: start; margin-top: clamp(80px, 15vh, 170px); padding: clamp(40px, 5vw, 76px) var(--rand) 0; height: clamp(360px, 62vh, 620px); overflow: hidden;
+  -webkit-mask-image: linear-gradient(#000 0, #000 52%, transparent 96%); mask-image: linear-gradient(#000 0, #000 52%, transparent 96%); }
+.naechstes h2 { font-size: clamp(2.4rem, 6vw, 6.6rem); }
+.n-bild img { width: 100%; max-width: 560px; margin-left: auto;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 14%, #000 86%, transparent 100%); mask-image: linear-gradient(90deg, transparent 0, #000 14%, #000 86%, transparent 100%); }
+
+/* ---------- Linie, Punkt, Flieger ---------- */
+.faden { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 5; pointer-events: none; overflow: visible; }
+.linie { stroke: var(--rot); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.kugel { fill: var(--rot); }
+.knoten circle { fill: var(--licht); stroke: rgba(48, 48, 51, .4); stroke-width: 1.2; transition: stroke .3s; }
+.knoten circle.an { stroke: var(--rot); stroke-width: 2.5; }
+.fl-schatten { fill: rgba(95, 140, 200, .34); }
+.flieger polygon { stroke: var(--tinte); stroke-width: .9; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.fl-a { fill: var(--papier); }
+.fl-b { fill: #e8eff9; }
+.fl-kiel { fill: #d9e5f4; }
+.faden.roh { visibility: hidden; }      /* bis der Weg gerechnet ist */
+
+/* ---------- schmal: einfach untereinander ---------- */
+@media (max-width: 860px) {
+  .auftakt { grid-template-columns: minmax(0, 1fr); }
+  .buehne { height: clamp(300px, 78vw, 520px); margin-top: 10px; }
+  .reihe { grid-template-columns: minmax(0, 1fr); gap: 54px; padding-top: 0; }
+  .naechstes { grid-template-columns: minmax(0, 1fr); height: auto; max-height: 560px; }
+  .n-bild img { margin: 0 auto; }
+  .stadt { aspect-ratio: 4 / 3; }
+  .stadt img { object-position: 78% 0; }
+}
