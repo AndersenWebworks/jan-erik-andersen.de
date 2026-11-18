@@ -1,0 +1,104 @@
+/* Beispiel „Fenster ins Haus“: einfache Scrollseite als Träger, der 3D-Raum „Neue Website“ als aufgenommene Bildfolge hinter einem Fenster.
+   Licht bleibt im Blau, Rot nur für Punkt und Linie, Tinte #303033, Schriften Inter und Newsreader. Keine Bibliothek. */
+@font-face { font-family: "Inter"; src: url("fonts/Inter.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
+@font-face { font-family: "Newsreader N4"; src: url("fonts/NewsreaderN4.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Newsreader N4"; src: url("fonts/NewsreaderN4-Italic.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
+
+:root {
+  --licht: #f8fafd; --blass: #eef3fa; --schatten: #a9c6ea; --himmel: #dae7f8; --papier: #fbfcfe; --tinte: #303033; --rot: #d6002f;
+  --rand: clamp(22px, 8vw, 150px);
+  --serif: "Newsreader N4", Georgia, "Times New Roman", serif;
+  --sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --stadt-x: .5;      /* waagerechte Lage des Stadtbilds (object-position); fenster.js rechnet damit die Stelle des Hauses */
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--licht); color: var(--tinte); font: 300 1rem/1.55 var(--sans); overflow-x: hidden; -webkit-font-smoothing: antialiased; }
+h1, h2, h3, p { margin: 0; }
+img, canvas { display: block; }
+.vorlesen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Bühne: steht, solange der Gang dauert (die Höhe des Gangs setzt fenster.js aus dem Scrollweg der Bildfolge) */
+.gang { position: relative; }
+.buehne { position: relative; height: 100vh; overflow: hidden; background: var(--himmel); }
+.js .gang { height: 560vh; }
+.js .buehne { position: sticky; top: 0; }
+
+/* Kopf: Name und Stadt */
+.kopf { position: absolute; inset: 0; z-index: 1; }
+.marke { position: absolute; z-index: 2; left: var(--rand); top: clamp(26px, 6.4vh, 70px); font: 400 clamp(2.1rem, 8.4vw, 9rem)/1 var(--serif); letter-spacing: -.022em; white-space: nowrap; }
+.marke em { font-style: italic; }
+.punkt { display: inline-block; width: .115em; height: .115em; margin-left: .035em; border-radius: 50%; background: var(--rot); }
+.js .punkt { visibility: hidden; }      /* den Punkt zeichnet dann das SVG, er fliegt los */
+.stadt { position: absolute; inset: 0; }
+.stadt img { width: 100%; height: 100%; object-fit: cover; object-position: calc(var(--stadt-x) * 100%) 100%;
+  -webkit-mask-image: linear-gradient(transparent 6%, #000 44%); mask-image: linear-gradient(transparent 6%, #000 44%); }
+
+/* Rote Linie, Punkt und Flieger */
+.faden { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; overflow: visible; }
+.linie { stroke: var(--rot); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.kugel { fill: var(--rot); }
+.fl-schatten { fill: rgba(95, 140, 200, .34); }
+.flieger polygon { stroke: var(--tinte); stroke-width: .9; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.fl-a { fill: var(--papier); }
+.fl-b { fill: #e8eff9; }
+.fl-kiel { fill: #d9e5f4; }
+.faden.roh { visibility: hidden; }      /* bis der Weg gerechnet ist */
+
+/* Raum hinter dem Fenster: die Bildfolge füllt die Bühne (wie object-fit: cover), der Text sitzt im selben Rahmen und wächst mit */
+.raum { position: absolute; inset: 0; z-index: 3; overflow: hidden; background: var(--licht); }
+.js .raum { clip-path: inset(50%); }
+.bild { position: absolute; left: 50%; top: 50%; width: max(100vw, 160vh); height: max(100vh, 62.5vw); transform: translate(-50%, -50%); container-type: size; }
+.bild canvas { width: 100%; height: 100%;
+  -webkit-mask-image: linear-gradient(#000 84%, transparent 100%); mask-image: linear-gradient(#000 84%, transparent 100%); }
+.rahmen { position: absolute; z-index: 4; left: 0; top: 0; border: 1.5px solid rgba(48, 48, 51, .55); border-radius: 14px; opacity: 0; pointer-events: none; }
+
+.text { position: absolute; }
+.js .text { opacity: 0; visibility: hidden; transform: translateY(1.1cqw); transition: opacity .45s, transform .6s cubic-bezier(.2, .7, .2, 1), visibility 0s .45s; }
+.js .text.an { opacity: 1; visibility: visible; transform: none; transition: opacity .45s, transform .6s cubic-bezier(.2, .7, .2, 1); }
+
+/* Halt wand: die drei Sätze unter der Schrift, die im Raum steht */
+.wand { left: 16.6%; top: 52%; width: 62cqw; }
+.wand .s1 { font: 200 max(1.5rem, 3.05cqw)/1.1 var(--sans); letter-spacing: -.035em; max-width: 17.5em; }
+.wand .s2 { margin-top: 1.5em; font: 700 max(1rem, 1.42cqw)/1.35 var(--sans); letter-spacing: -.012em; max-width: 21em; }
+.wand .s3 { margin-top: .5em; font: italic 400 max(1.15rem, 1.9cqw)/1.25 var(--serif); }
+
+/* Projekte: Satz und Adresse unter dem Namen, der im Raum neben dem Gerät steht */
+.projekt { width: 33cqw; font-size: max(1rem, 1.32cqw); line-height: 1.5; }
+.p-onkologie { left: 44.2%; top: 49.5%; }
+.p-soundhealing { left: 42.7%; top: 42.5%; }
+.p-baeckerei { left: 35.5%; top: 46.5%; }
+.projekt a { display: inline-block; margin-top: .9em; color: var(--tinte); font-weight: 600; text-decoration: underline; text-decoration-color: var(--schatten); text-decoration-thickness: 2px; text-underline-offset: .24em; }
+.projekt a::after { content: "\2197"; display: inline-block; margin-left: .35em; font-weight: 400; transition: transform .2s; }
+.projekt a:hover { text-decoration-color: var(--tinte); }
+.projekt a:hover::after { transform: translate(2px, -2px); }
+.projekt a:focus-visible { outline: 2px solid var(--tinte); outline-offset: 4px; border-radius: 2px; }
+
+/* Ausklang */
+.ausklang { position: relative; padding: clamp(90px, 16vh, 190px) var(--rand) clamp(120px, 24vh, 260px) calc(var(--rand) + clamp(26px, 3.4vw, 56px)); }
+.strich { position: absolute; left: var(--rand); top: 0; width: 2.5px; height: calc(clamp(90px, 16vh, 190px) + 2.6em); background: var(--rot); transform-origin: 50% 0; }
+.js .strich { transform: scaleY(0); }
+.strich::after { content: ""; position: absolute; left: 50%; bottom: -7px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: var(--rot); }
+.vorspann { font: italic 400 clamp(1.15rem, 1.7vw, 1.6rem)/1.2 var(--serif); }
+.ausklang h2 { margin-top: .25em; font: 200 clamp(2.4rem, 6vw, 6.6rem)/.92 var(--sans); letter-spacing: -.05em; }
+.ausklang h2 b { font-weight: 800; }
+
+/* Ohne Skript: Stadt, dann der Text als gewöhnlicher Abschnitt */
+html:not(.js) .buehne { height: auto; overflow: visible; }
+html:not(.js) .kopf { position: relative; height: 70vh; }
+html:not(.js) .faden, html:not(.js) .rahmen, html:not(.js) canvas { display: none; }
+html:not(.js) .raum, html:not(.js) .bild, html:not(.js) .text { position: static; width: auto; height: auto; transform: none; }
+html:not(.js) .raum { padding: 60px var(--rand); }
+html:not(.js) .text { margin-top: 2em; }
+html:not(.js) .vorlesen { position: static; width: auto; height: auto; clip-path: none; font: 800 1.6rem/1.1 var(--sans); }
+
+/* Schmal: das Bild wird seitlich beschnitten, der Text steht deshalb unten in der Bühne statt an seiner Stelle im Bild */
+@media (max-width: 860px) {
+  :root { --stadt-x: .9; }
+  .bild { container-type: normal; }
+  .bild .text { position: fixed; left: var(--rand); right: var(--rand); top: auto; bottom: 9vh; width: auto; }
+  .wand .s1 { font-size: 1.5rem; }
+  .wand .s2 { font-size: 1rem; }
+  .wand .s3 { font-size: 1.15rem; }
+  .projekt { font-size: 1rem; }
+}
