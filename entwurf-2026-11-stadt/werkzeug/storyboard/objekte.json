@@ -1,0 +1,8 @@
+{
+  "_hinweis": "Zuordnung freier Objektnamen der Regie zu Boxen der Messung. Je Szene (oder \"*\" für alle): Name -> [Box-Indizes] | { \"boxen\": [Indizes] } | { \"box\": [[xmin,ymin,zmin],[xmax,ymax,zmax]] } in Szenenkoordinaten. Indizes zeigt `node werkzeug/storyboard-zeichner.mjs --liste <szene>`. Ohne Eintrag gelten die Motive der Beat-Datei (beats/<szene>.mjs), sonst die Gesamtbox der Szene.",
+  "shop": {
+    "regal": { "box": [[-4.1, 0, -1.4], [-0.5, 2.8, 0.1]] },
+    "karton": { "box": [[0.5, 0, -1.4], [4.1, 2.7, 0.1]] },
+    "paketstapel": { "box": [[3, 0, 0.3], [5.4, 1.4, 2.4]] }
+  }
+}

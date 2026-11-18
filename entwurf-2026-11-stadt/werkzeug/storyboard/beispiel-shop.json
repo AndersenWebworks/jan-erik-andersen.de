@@ -1,0 +1,29 @@
+{
+  "titel": "Beispiel: Szene shop",
+  "szenen": [
+    {
+      "name": "shop",
+      "erzaehlt": "Erst steht ein ganzer Shop-Raum da, dann zeigt der Punkt das Regal und den Karton mit den Paketen.",
+      "einstellungen": [
+        { "id": 1, "ereignis": "Überschrift über dem ganzen Raum", "objekt": "ueberschrift", "groesse": "Totale", "blickrichtung": "Augenhöhe", "von_vh": 4440, "bis_vh": 4560, "halt_vh": 4500, "begruendung": "Orientierung, Raum zeigen" },
+        { "id": 2, "ereignis": "Satz 1 auf der Blende des Regals", "objekt": "Regal", "groesse": "Halbtotale", "blickrichtung": "schräg rechts", "von_vh": 4560, "bis_vh": 4780, "halt_vh": [4640, 4720], "handy_anders": { "groesse": "Nah" } },
+        { "id": 3, "ereignis": "Sätze 2 und 3 auf dem Karton", "objekt": "Karton", "groesse": "Nah", "blickrichtung": "von oben schräg", "von_vh": 4780, "bis_vh": 5000, "halt_vh": 4880, "handy_anders": true },
+        { "id": 4, "ereignis": "Gebührenstapel rechts", "objekt": "Paketstapel", "groesse": "Detail", "blickrichtung": "Augenhöhe", "von_vh": 5000, "bis_vh": 5105 }
+      ],
+      "spuren": {
+        "kamera": [
+          { "von_vh": 4440, "bis_vh": 4560, "beschreibung": "Totale" },
+          { "von_vh": 4560, "bis_vh": 4780, "beschreibung": "Fahrt zum Regal" },
+          { "von_vh": 4780, "bis_vh": 5000, "beschreibung": "Fahrt zum Karton" }
+        ],
+        "objekte": [
+          { "von_vh": 4560, "bis_vh": 4700, "beschreibung": "Regal baut sich", "ort": "regal" },
+          { "von_vh": 4900, "bis_vh": 5100, "beschreibung": "Pakete bewegen sich", "ort": "karton" }
+        ],
+        "punkt": [ { "von_vh": 4620, "bis_vh": 4740, "beschreibung": "Punkt steht am Regal", "ort": "karton" } ],
+        "text": [ { "von_vh": 4620, "bis_vh": 4720, "beschreibung": "Satz 1" }, { "von_vh": 4800, "bis_vh": 4960, "beschreibung": "Sätze 2, 3" } ]
+      },
+      "aenderungen": [ "Beispielvorschlag: Satz 1 früher einblenden", { "Kamera": "weniger Schwenk" } ]
+    }
+  ]
+}

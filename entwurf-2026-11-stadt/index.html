@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jan-Erik Andersen · Webentwicklung, Raum Plau am See</title>
+<meta name="description" content="Jan-Erik Andersen entwickelt Websites und Onlineshops, bindet sie an andere Systeme an und betreut sie. Webentwicklung aus dem Raum Plau am See, remote.">
+<!-- Entwurf: noindex; weg-auf-main.sh setzt beim Veröffentlichen index, follow -->
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#f5f6f8">
+<link rel="canonical" href="https://jan-erik-andersen.de/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="de_DE">
+<meta property="og:site_name" content="Jan-Erik Andersen">
+<meta property="og:url" content="https://jan-erik-andersen.de/">
+<meta property="og:title" content="Jan-Erik Andersen · Webentwicklung, Raum Plau am See">
+<meta property="og:description" content="Jan-Erik Andersen entwickelt Websites und Onlineshops, bindet sie an andere Systeme an und betreut sie. Webentwicklung aus dem Raum Plau am See, remote.">
+<meta property="og:image" content="https://jan-erik-andersen.de/bilder/vorschau.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Jan-Erik Andersen, Webentwicklung, Raum Plau am See · remote">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Jan-Erik Andersen · Webentwicklung, Raum Plau am See">
+<meta name="twitter:description" content="Jan-Erik Andersen entwickelt Websites und Onlineshops, bindet sie an andere Systeme an und betreut sie. Webentwicklung aus dem Raum Plau am See, remote.">
+<meta name="twitter:image" content="https://jan-erik-andersen.de/bilder/vorschau.jpg">
+<meta name="twitter:image:alt" content="Jan-Erik Andersen, Webentwicklung, Raum Plau am See · remote">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="favicon-16.png" sizes="16x16" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<!-- Module der 3D-Seite vorab holen (Importmap steht davor, damit "three" aufgelöst wird): genau die Module, die das erste 3D-Bild braucht (start.js mit Kern, three-Bündel, Eröffnung, Schibsted,
+     Kamera), sonst entdeckt der Browser sie erst Ebene für Ebene beim Auswerten. Die übrigen Szenen (gerwing.js usw.) lädt kern.js nach dem ersten Bild. Keine preload-Zeilen für Schriften:
+     gemessen (Mobil- und Desktop-Emulation, 03.11.2026) verschoben preload für Inter und JetBrains Mono den ersten Paint um rund 100 ms (FCP 110 auf 215 ms am Desktop); die Schriften der
+     Bildschirme holt kern.js nach dem Auswerten der Module. Auch für die Marke N4 gilt: ohne preload, font-display: swap zeigt den Namen sofort. Ein preload für das Portrait (as=fetch) ließ
+     das fetch() in jedem zehnten Lauf hängen. -->
+<script type="importmap">{ "imports": { "three": "./vendor/three.min.js" } }</script>
+<link rel="modulepreload" href="./main.js">
+<link rel="modulepreload" href="./start.js">
+<link rel="modulepreload" href="./vendor/three.min.js">
+<link rel="modulepreload" href="./kern.js">
+<link rel="modulepreload" href="./falt.js">
+<link rel="modulepreload" href="./folge.js">
+<link rel="modulepreload" href="./stationen.js">
+<link rel="modulepreload" href="./kamera/routen.js">
+<link rel="modulepreload" href="./mockup.js">
+<link rel="modulepreload" href="./tron.js">
+<link rel="modulepreload" href="./eroeffnung.js">
+<link rel="modulepreload" href="./wortmarke.js">
+<link rel="modulepreload" href="./schreibtisch.js">
+<link rel="modulepreload" href="./schirme.js">
+<link rel="modulepreload" href="./bildschirm.js">
+<link rel="modulepreload" href="./posteingang.js">
+<link rel="modulepreload" href="./karte.js">
+<link rel="modulepreload" href="./haltepunkte/eroeffnung.js">
+<link rel="modulepreload" href="./haltepunkte/register.js">
+<link rel="modulepreload" href="./kamera/eroeffnung.js">
+<!-- szene:neuewebsite -->
+<link rel="modulepreload" href="./kamera/neuewebsite.js">
+<!-- /szene:neuewebsite -->
+<link rel="modulepreload" href="./fonts/schibsted.js">
+<style>
+@font-face { font-family: "Newsreader N4"; src: url("fonts/NewsreaderN4.woff2") format("woff2"); font-weight: 200 800; font-style: normal; font-display: swap; }
+@font-face { font-family: "Newsreader N4"; src: url("fonts/NewsreaderN4-Italic.woff2") format("woff2"); font-weight: 200 800; font-style: italic; font-display: swap; }
+:root {
+  --bg: #f5f6f8;
+  --ink: #303033;
+  --muted: #66666a;
+  --red: #d40235;
+  --serif: "Newsreader", Georgia, serif;
+  --sans: "Schibsted Grotesk", system-ui, sans-serif;
+  --pad: clamp(18px, 4vw, 56px);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { background: var(--bg); }
+body { background: var(--bg); color: var(--ink); font: 400 16px/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
+::selection { background: var(--red); color: #fff; }
+:focus-visible { outline: 2px solid var(--red); outline-offset: 3px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+main.sr:focus { outline: none; }
+/* Sprunglink: erstes fokussierbares Element, nur bei Fokus sichtbar */
+.skip { position: fixed; z-index: 10; left: var(--pad); top: 12px; transform: translateY(-200%); padding: 10px 14px; background: #fff; color: var(--ink); border: 1px solid var(--ink); border-radius: 2px; font: 500 14px/1 var(--sans); text-decoration: none; }
+.skip:focus { transform: none; }
+
+#stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+.track { height: 6000vh; }
+
+/* Kopfzeile (10.11.2026, Umbau Eröffnung; Erik: „Menü im Stil der alten Website“): Menüsprache der bisherigen jan-erik-andersen.de (css/header.css): Inter in Versalien mit Laufweite, weiche Pille beim
+   Überfahren, Aufklappmenü als Karte mit Titel und Unterzeile je Eintrag, „Kontakt“ als Akzentknopf, am Handy Menüknopf mit Blatt. Ohne Band und Rahmen, damit die Szene oben frei bleibt. Rot ist das Rot
+   dieser Seite (--red): Punkt der Marke, Linie und Balken sind schon darin. Trefferhöhe 44 px (Review B13). */
+.top { position: fixed; z-index: 2; inset: 0 0 auto 0; display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 14px var(--pad); font-family: "Inter", var(--sans); }
+/* Lichthof um Marke und Menü: Bauteile und Linien der Szenen laufen nie durch die Schrift (zwei weiche Lagen statt vier, Review B12: die Marke wirkte pixelig) */
+.top .mark, .top .mp { text-shadow: 0 0 2px var(--bg), 0 0 8px var(--bg), 0 0 14px var(--bg); }
+/* Marke N4: Newsreader 380, Andersen kursiv 340, roter Schlusspunkt, gestrichelte Falz (im Raum; in der Kopfzeile ohne Falz) */
+.n4 { position: relative; display: inline-block; font-family: "Newsreader N4", Georgia, serif; font-weight: 380; font-style: normal; letter-spacing: -.018em; line-height: 1; white-space: nowrap; padding-bottom: .14em; }
+.n4 i { font-weight: 340; }
+.n4 .dot { display: inline-block; width: .17em; height: .17em; margin-left: .01em; border-radius: 50%; background: var(--red); }
+.n4 .fold { position: absolute; left: -.06em; right: -.06em; top: .775em; border-bottom: .014em dashed #8f99a6; }
+/* Marke in der Kopfzeile: im Startbild steht der Name groß im Raum, die kleine Marke blendet erst mit dem Scrollen ein; unsichtbar ist sie kein Tab-Halt (visibility, Review B43) */
+.top .mark { color: var(--ink); text-decoration: none; opacity: 0; visibility: hidden; transition: opacity .6s, visibility 0s .6s; }
+.scrolled .top .mark { opacity: 1; visibility: visible; transition: opacity .6s; }
+.top .mark:hover, .top .mark:focus-visible { color: var(--red); }
+.top .n4 { font-size: 22px; padding-bottom: 0; }
+.top .n4 .dot { width: .19em; height: .19em; }
+.top .n4 .fold { display: none; }
+.top nav { display: flex; align-items: center; gap: 2px; }
+.top .mp { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 6px; background: none; color: var(--ink); font: 500 13.5px/1 "Inter", var(--sans); letter-spacing: .06em; text-transform: uppercase; text-decoration: none; cursor: pointer; transition: background-color .2s, color .2s; }
+.top .mp:hover, .top .mp:focus-visible, .top .mp[aria-expanded="true"] { background: rgba(48,48,51,.06); color: var(--red); }
+.top .kontaktknopf { color: var(--red); font-weight: 600; background: rgba(212,2,53,.07); }
+.top .kontaktknopf:hover, .top .kontaktknopf:focus-visible, .top .kontaktknopf[aria-expanded="true"] { background: rgba(212,2,53,.13); color: var(--red); }
+/* Aufklappmenü „Übersicht“: die neun Kapitel wie das Leistungen-Menü der bisherigen Website (Karte mit Schatten, je Eintrag Titel in Versalien und Unterzeile); offen beim Überfahren und bei Tastaturfokus.
+   Der Klick auf „Übersicht“ selbst führt zur Karte am Monitor; die Einträge springen mit data-scene (Flug des Kerns) auf den ersten Halt der Szene. */
+.top .menue { position: relative; }
+.top .kapitel { position: absolute; top: 100%; left: 0; display: none; flex-direction: column; gap: 1px; min-width: 312px; margin-top: 4px; padding: 6px; background: #fff; border: 1px solid rgba(48,48,51,.14); border-radius: 10px; box-shadow: 0 12px 32px rgba(48,48,51,.10), 0 2px 6px rgba(48,48,51,.04); }
+.top .kapitel::before { content: ""; position: absolute; left: 0; right: 0; top: -10px; height: 10px; }
+.top .menue:hover .kapitel, .top .menue:focus-within .kapitel { display: flex; }
+.top .kapitel a { display: flex; flex-direction: column; gap: 3px; padding: 8px 12px; border-radius: 6px; color: var(--ink); text-decoration: none; white-space: nowrap; transition: background-color .15s, color .15s; }
+.top .kapitel a span { font: 500 12.5px/1.2 "Inter", var(--sans); letter-spacing: .05em; text-transform: uppercase; }
+.top .kapitel a span b, .top .menueblatt a.sub b { display: inline-block; width: 1.8em; font: 500 11px/1 "JetBrains Mono", ui-monospace, monospace; color: var(--muted); letter-spacing: 0; }
+.top .kapitel a small { font: 400 12px/1.3 "Inter", var(--sans); color: var(--muted); }
+.top .kapitel a:hover, .top .kapitel a:focus-visible { background: rgba(48,48,51,.05); color: var(--red); outline: none; }
+.top .kapitel a:hover small, .top .kapitel a:focus-visible small { color: var(--ink); }
+/* Menüknopf und Blatt am Handy (wie die bisherige Website unter 480 px): Knopf mit feinem Rahmen, darunter ein weißes Blatt über die ganze Breite mit Übersicht, Kapiteln (eingerückt) und bisheriger Website */
+.top .hamburger { display: none; width: 44px; padding: 0; justify-content: center; border: 1px solid rgba(48,48,51,.25); border-radius: 8px; background: rgba(255,255,255,.7); }
+.top .hamburger svg { width: 22px; height: 22px; stroke: currentColor; }
+.top .hamburger[aria-expanded="true"] .auf, .top .hamburger[aria-expanded="false"] .zu { display: none; }
+.top .menueblatt { position: absolute; left: 0; right: 0; top: 100%; display: flex; flex-direction: column; padding: 6px var(--pad) 10px; background: #fff; border-top: 1px solid rgba(48,48,51,.14); border-bottom: 1px solid rgba(48,48,51,.14); box-shadow: 0 10px 28px rgba(48,48,51,.10); }
+.top .menueblatt[hidden] { display: none; }
+.top .menueblatt a { display: block; padding: 13px 6px; border-bottom: 1px solid rgba(48,48,51,.1); font: 500 13px/1.2 "Inter", var(--sans); letter-spacing: .05em; text-transform: uppercase; color: var(--ink); text-decoration: none; }
+.top .menueblatt a:last-child { border-bottom: 0; }
+.top .menueblatt a.sub { padding-left: 24px; font-size: 12px; color: var(--muted); }
+.top .menueblatt a:hover, .top .menueblatt a:focus-visible { color: var(--red); }
+@media (max-width: 760px) {
+  .top .menue, .top .alt { display: none; }
+  .top .hamburger { display: inline-flex; }
+  .top .mp { padding: 0 10px; font-size: 12.5px; }
+}
+@media (min-width: 761px) { .top .menueblatt { display: none !important; } }
+/* Kontaktblatt: kleines Papierblatt unter dem Menüpunkt, Mail, Telefon und LinkedIn */
+.kontaktblatt { position: fixed; z-index: 6; top: 70px; right: var(--pad); width: min(340px, calc(100vw - 2 * var(--pad))); padding: 18px 22px 16px; background: #f8fafd; border: 1px solid rgba(48,48,51,.5); border-radius: 2px; box-shadow: 0 10px 28px rgba(48,48,51,.14); }
+.kontaktblatt[hidden] { display: none; }
+.kontaktblatt h2 { font: 380 21px/1.15 "Newsreader N4", Georgia, serif; letter-spacing: -.012em; margin-bottom: 12px; }
+.kontaktblatt h2 i { font-weight: 340; }
+.kontaktblatt p { display: grid; grid-template-columns: 76px 1fr; align-items: baseline; padding: 6px 0; border-top: 1px solid rgba(48,48,51,.14); font: 500 15px/1.35 var(--sans); }
+.kontaktblatt p span { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.kontaktblatt a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--red); text-underline-offset: 3px; overflow-wrap: anywhere; }
+.kontaktblatt a:hover { color: var(--red); }
+/* Blatt „Bisherige Website“ (10.11.2026, Erik: „dass man die alte Webseite, wenn man will, halt sich auch komplett hier angucken kann“): die bisherige jan-erik-andersen.de in einem Rahmen über der
+   3D-Seite, mit schmaler Leiste (Titel, Link in neuem Tab, Schließen). Öffnet aus der Kopfzeile („Bisherige Website“), dem Menüblatt am Handy und den Menüpunkten auf dem Monitor der Eröffnung (karte.js);
+   die 3D-Seite bleibt dahinter stehen, Rad und Tasten im Blatt erreichen sie nicht. */
+.altseite { position: fixed; inset: 0; z-index: 8; display: flex; flex-direction: column; background: var(--bg); }
+.altseite[hidden] { display: none; }
+.altseite-kopf { display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 var(--pad); border-bottom: 1px solid rgba(48,48,51,.14); background: #fff; font: 500 12.5px/1 "Inter", var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--ink); }
+.altseite-kopf .altseite-titel { display: flex; align-items: center; gap: 10px; margin-right: auto; white-space: nowrap; }
+.altseite-kopf .altseite-titel::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--red); }
+.altseite-kopf .altseite-titel small { font-size: 11px; letter-spacing: .04em; text-transform: none; color: var(--muted); }
+.altseite-kopf a, .altseite-kopf button { display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px; border: 0; border-radius: 6px; background: none; color: var(--ink); font: inherit; letter-spacing: inherit; text-transform: inherit; text-decoration: none; cursor: pointer; }
+.altseite-kopf a:hover, .altseite-kopf button:hover, .altseite-kopf a:focus-visible, .altseite-kopf button:focus-visible { background: rgba(48,48,51,.06); color: var(--red); }
+.altseite-kopf .altseite-zu { color: var(--red); font-weight: 600; background: rgba(212,2,53,.07); }
+.altseite iframe { flex: 1 1 auto; width: 100%; border: 0; background: #fff; }
+@media (max-width: 560px) { .altseite-kopf .altseite-titel small, .altseite-kopf .altseite-tab { display: none; } }
+
+/* Vorbild: der Name steht sofort, bis die Lettern im Bild aufgestanden sind. Lage und Größe wie im Startbild (Stufenkante = Bildmitte = Grundlinie):
+   Schriftgröße am Desktop aus vorbild.js (--vf, gerechnet wie startD() in eroeffnung.js, Name höchstens 1000 px), am Handy 17vw (gerechnet:
+   0,1706 · Breite). Grundlinie = Unterkante des Zeilenkastens minus Unterlänge der Schrift (0,265 em), daher margin-bottom. Die Unterzeile
+   gehört nur dem Handy-Startbild (am Desktop liegt sie dort noch flach im Bogen und blendet erst mit dem Podest ein). */
+.vorbild { position: fixed; z-index: 1; left: 0; right: 0; top: 0; height: 50vh; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; pointer-events: none; transition: opacity .45s; }
+.vorbild .n4 { font-size: var(--vf, min(12.9vh, 9.1vw, 131px)); padding-bottom: 0; margin-bottom: -.265em; }
+.vorbild p { display: none; }
+.vorbild .zl { display: inline; }
+.vorbild.weg { opacity: 0; }
+.nogl .vorbild { display: none; }
+@media (max-aspect-ratio: 1/1) {
+  .vorbild .n4 { font-size: 17vw; line-height: 1.157; margin-bottom: -.3435em; text-align: center; white-space: normal; }
+  .vorbild .zl { display: block; }
+  .vorbild .zl:first-child { transform: translateX(-.2105em); }
+  .vorbild .zl:last-child { transform: translateX(.2105em); }
+  .vorbild p { display: block; position: absolute; top: 100%; margin-top: 7.82vw; transform: translateY(-50%); font: 500 3.41vw/1.45 var(--sans); letter-spacing: .05em; color: var(--muted); text-align: center; white-space: nowrap; }
+  .vorbild p span { display: block; }
+  .vorbild p .sep { display: none; }
+}
+
+/* Hinweis am Start (Review B4: nur ein Hinweis, der nach der ersten Bewegung verschwindet): „Scrollen“ mit feinem Strich dort, wo danach die Pfeile stehen; der Kern setzt .off, sobald gescrollt wurde.
+   Solange er steht, sind Pfeile und Fortschrittsbalken ausgeblendet, sie kommen mit der ersten Bewegung. Am Schluss der Seite steht er wieder (Schleife): das Schlussbild gleicht dem Startbild. */
+.hint { position: fixed; z-index: 2; left: 50%; bottom: 60px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; font: 500 12px/1 "Inter", var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); transition: opacity .5s; pointer-events: none; white-space: nowrap; }
+.hint::after { content: ""; width: 1px; height: 26px; margin-top: 10px; background: var(--ink); opacity: .5; }
+.hint.off { opacity: 0; }
+.controls { transition: opacity .4s; }
+body:has(#hint:not(.off)) .controls, body:has(#hint:not(.off)) .fortschritt.an { opacity: 0; visibility: hidden; transition: opacity .35s, visibility 0s .35s; }
+
+/* Zurück und Weiter unten mittig (Erik, 04.11.2026): halbtransparent wie bei einer Slideshow, mit dem Daumen gut erreichbar; über der Zeile der Rechtslinks */
+.controls { position: fixed; z-index: 3; left: 50%; bottom: 46px; transform: translateX(-50%); display: flex; gap: 12px; }
+.controls button { appearance: none; width: 52px; height: 52px; display: grid; place-items: center; background: rgba(255,255,255,.55); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); border: 1px solid rgba(48,48,51,.22); border-radius: 50%; color: var(--ink); cursor: pointer; box-shadow: 0 2px 10px rgba(48,48,51,.08); transition: background .2s, color .2s, border-color .2s; }
+.controls button:hover, .controls button:focus-visible { background: rgba(255,255,255,.85); color: var(--red); border-color: var(--red); }
+.controls svg { width: 18px; height: 18px; }
+.controls button.an { color: var(--red); border-color: var(--red); }
+
+/* Halteleiste (Erik, 04.11.2026): ein Punkt je Halt der Szene, der aktuelle in Rot; nur in Szenen mit Haltepunkten, keine Bedienung */
+.halte { position: fixed; z-index: 3; left: 50%; bottom: 94px; transform: translateX(-50%); display: flex; gap: 9px; align-items: center; pointer-events: none; opacity: 0; transition: opacity .35s; }
+.halte.an { opacity: 1; }
+.halte i { display: block; width: 6px; height: 6px; border-radius: 50%; background: rgba(48,48,51,.3); transition: background .2s; }
+.halte i.on { background: var(--red); }
+.halte i.puls { animation: haltepuls .6s ease-out; }
+@keyframes haltepuls { 0% { transform: scale(1); } 35% { transform: scale(2); } 100% { transform: scale(1); } }
+
+/* Ruhiger Rand unten (10.11.2026, Fundament): ein weicher Verlauf in der Farbe des Bildes hinter Pfeilknöpfen, Fortschrittsbalken und Rechtszeile; die rote Linie der Szenen
+   läuft darunter durch, statt durch die Bedienung. Die Farbe misst kern.js (--rand) am fertigen Bild, Reihe knapp über dem Rand, Median aus fünf Stellen, damit keine Kante
+   zum Bild entsteht und jede Szene (auch eine dunkle) ihre eigene Farbe bekommt. Über dem Canvas, unter Raumtext, Kopfzeile und Bedienung, keine Mausereignisse. */
+.rand { --rand: rgb(235, 239, 246); position: fixed; z-index: 1; left: 0; right: 0; bottom: 0; height: clamp(150px, 22vh, 200px); pointer-events: none; opacity: 0; transition: opacity .35s;
+  background: linear-gradient(to top, var(--rand) 0, var(--rand) 56%, color-mix(in srgb, var(--rand) 88%, transparent) 68%, color-mix(in srgb, var(--rand) 60%, transparent) 80%, color-mix(in srgb, var(--rand) 26%, transparent) 91%, color-mix(in srgb, var(--rand) 0%, transparent) 100%); }
+.rand.an { opacity: 1; }
+.nogl .rand { display: none; }
+/* Erik, 12.11.2026: kein weißer Verlauf unten („find ich nicht schick“); der Rand bleibt im Code, ist aber ausgeschaltet */
+.rand { display: none !important; }
+@media (max-aspect-ratio: 1/1) { .rand { height: clamp(170px, 24vh, 210px); } }
+
+/* Fortschrittsbalken (10.11.2026, Fundament): ersetzt Punkte-Leiste und Seitenlinie (.bar). Unten über die ganze Breite, je Szene ein Abschnitt (Linie 2 px, Trefferfläche 16 px),
+   der aktuelle füllt sich Halt für Halt; rechts darüber klein Name der Szene und „k / n“. Abschnitte sind Knöpfe (data-scene: Sprungflug des Kerns). */
+.fortschritt { position: fixed; z-index: 3; left: var(--pad); right: var(--pad); bottom: 0; opacity: 0; visibility: hidden; transition: opacity .35s, visibility 0s .35s; pointer-events: none; }
+.fortschritt.an { opacity: 1; visibility: visible; transition: opacity .35s; }
+.fortschritt .fs-kopf { position: absolute; right: 0; bottom: 21px; display: flex; gap: 10px; align-items: center; font: 500 12px/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); white-space: nowrap; text-shadow: 0 0 3px var(--bg), 0 0 6px var(--bg); }
+.fortschritt .fs-name::before { content: ""; display: inline-block; width: 5px; height: 5px; margin-right: 7px; border-radius: 50%; background: var(--red); vertical-align: 1px; }
+.fortschritt .fs-zahl { font-variant-numeric: tabular-nums; letter-spacing: .04em; }
+.fortschritt .fs-reihe { display: flex; gap: 3px; }
+.fortschritt .fs-abschnitt { appearance: none; flex: 1 1 0; min-width: 0; height: 14px; padding: 0; margin: 0; border: 0; border-radius: 0; background: none; cursor: pointer; position: relative; display: block; pointer-events: auto; }
+.fortschritt .fs-abschnitt::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: rgba(48,48,51,.13); transition: background .2s; }
+.fortschritt .fs-abschnitt:hover::before { background: rgba(48,48,51,.3); }
+.fortschritt .fs-fuell { position: absolute; left: 0; bottom: 0; height: 2px; width: 0; background: var(--red); transition: width .35s ease; }
+.fortschritt .fs-abschnitt:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+.fortschritt .fs-wert { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.nogl .fortschritt { display: none; }
+.halte, .bar { display: none; }
+
+/* Hochkant (Handy): Pfeile und Halteleiste rechts unten statt mittig (09.11.2026, Phase 0). Die rote Linie läuft in Haltepunkten und Fahrten durch die Bildmitte nach unten (Kamera hinter dem Punkt, z. B. Halt „ausgang“);
+   mittig lag sie unter Pfeilen und Halteleiste. Rechts bleibt sie frei; die Halteleiste steht über den Pfeilen, gleich breit (zwei Knöpfe und ein Zwischenraum) und zentriert darüber. */
+@media (max-aspect-ratio: 1/1) {
+  .controls { left: auto; right: 14px; bottom: 50px; transform: none; }
+  .halte { left: auto; right: 14px; bottom: 86px; transform: none; width: 116px; justify-content: center; }
+  .fortschritt { left: 14px; right: 14px; }
+  .fortschritt .fs-kopf { right: auto; left: 0; bottom: 46px; }
+}
+
+.bar { position: fixed; z-index: 2; left: var(--pad); right: var(--pad); bottom: 0; height: 1px; background: rgba(48,48,51,.15); }
+.bar i { display: block; height: 100%; width: 0; background: var(--ink); }
+
+.draft { position: fixed; z-index: 3; left: var(--pad); bottom: 30px; display: flex; gap: 14px; align-items: center; font: 500 12px/1 var(--sans); color: var(--muted); }
+.draft b { font-weight: 500; letter-spacing: .08em; text-transform: uppercase; font-size: 11px; background: var(--ink); color: #fff; padding: 7px 10px; border-radius: 2px; }
+
+/* Ohne WebGL: der ganze Seitentext als normale Seite, Kontaktwege als Links */
+.nogl main.sr { position: static; width: auto; height: auto; overflow: visible; clip: auto; white-space: normal; padding: 16vh var(--pad) 2rem; max-width: 42em; }
+.nogl main.sr h1 { font: 380 clamp(40px, 7vw, 88px)/1.05 "Newsreader N4", Georgia, serif; letter-spacing: -.018em; }
+.nogl main.sr h1 i { font-weight: 340; }
+.nogl main.sr h2 { font: 400 clamp(30px, 4.6vw, 52px)/1.1 "Newsreader N4", Georgia, serif; margin: 2em 0 .5em; }
+.nogl main.sr h3 { font: 400 clamp(22px, 2.6vw, 28px)/1.2 "Newsreader N4", Georgia, serif; margin: 1.4em 0 .3em; }
+.nogl main.sr p, .nogl main.sr li, .nogl main.sr blockquote { font-size: 18px; margin-top: .7em; }
+.nogl main.sr .meta, .nogl main.sr cite, .nogl main.sr .y { display: block; font-size: 14px; color: var(--muted); font-style: normal; letter-spacing: .03em; }
+.nogl main.sr ol { list-style: none; }
+.nogl main.sr li small { display: block; font-size: 16px; }
+.nogl main.sr dt { font-size: 14px; color: var(--muted); letter-spacing: .03em; margin-top: .9em; }
+.nogl main.sr dd { font-size: 18px; margin: .1em 0 0; }
+.nogl main.sr footer { margin-top: 3em; font-size: 14px; color: var(--muted); }
+.nogl #stage, .nogl .controls, .nogl .halte, .nogl .hint, .nogl .track, .nogl .bar { display: none; }
+.nogl .draft { position: static; padding: 0 var(--pad) 2rem; }
+
+/* Rechtliche Links: dauerhaft, dezent am unteren Rand (3D-Ansicht), im Fallback am Ende der Seite */
+.rechtlich { position: fixed; z-index: 4; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; gap: 6px; align-items: center; font: 500 11px/1 var(--sans); letter-spacing: .04em; color: var(--muted); white-space: nowrap; text-shadow: 0 0 3px var(--bg), 0 0 6px var(--bg), 0 0 10px var(--bg); }
+.rechtlich a { color: var(--muted); text-decoration: none; padding: 7px 5px; }
+.rechtlich a:hover { color: var(--red); text-decoration: underline; text-underline-offset: 3px; }
+/* Schmale Bildschirme: die Zeile passt nicht ganz; Mail und Telefon stehen im Kontaktabschnitt, hier bleiben LinkedIn und die Rechtsseiten */
+@media (max-width: 600px) { html:not(.nogl) .rechtlich > :nth-child(-n+4) { display: none; } }
+.nogl .rechtlich { position: static; transform: none; padding: 0 var(--pad) 2rem; max-width: 42em; font-size: 14px; text-shadow: none; }
+.nogl .rechtlich a { padding: .35em 0; text-decoration: underline; text-underline-offset: 3px; }
+
+@media (max-width: 560px) {
+  .top { padding-top: 10px; padding-bottom: 10px; }
+  .draft b { display: none; }
+  .draft { gap: 10px; bottom: 100px; }
+}
+</style>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "WebSite",
+   "@id": "https://jan-erik-andersen.de/#website",
+   "url": "https://jan-erik-andersen.de/",
+   "name": "Jan-Erik Andersen",
+   "inLanguage": "de-DE",
+   "publisher": {
+    "@id": "https://jan-erik-andersen.de/#person"
+   }
+  },
+  {
+   "@type": "ProfilePage",
+   "@id": "https://jan-erik-andersen.de/#seite",
+   "url": "https://jan-erik-andersen.de/",
+   "name": "Jan-Erik Andersen · Webentwicklung, Raum Plau am See",
+   "inLanguage": "de-DE",
+   "isPartOf": {
+    "@id": "https://jan-erik-andersen.de/#website"
+   },
+   "about": {
+    "@id": "https://jan-erik-andersen.de/#person"
+   },
+   "mainEntity": {
+    "@id": "https://jan-erik-andersen.de/#person"
+   },
+   "description": "Jan-Erik Andersen entwickelt Websites und Onlineshops, bindet sie an andere Systeme an und betreut sie. Webentwicklung aus dem Raum Plau am See, remote.",
+   "primaryImageOfPage": {
+    "@type": "ImageObject",
+    "url": "https://jan-erik-andersen.de/bilder/vorschau.jpg",
+    "width": 1200,
+    "height": 630
+   }
+  },
+  {
+   "@type": "Person",
+   "@id": "https://jan-erik-andersen.de/#person",
+   "name": "Jan-Erik Andersen",
+   "givenName": "Jan-Erik",
+   "familyName": "Andersen",
+   "jobTitle": "Webentwickler",
+   "url": "https://jan-erik-andersen.de/",
+   "email": "mail@andersen-webworks.de",
+   "telephone": "+49 38733 270015",
+   "address": {
+    "@type": "PostalAddress",
+    "addressLocality": "Plau am See",
+    "addressRegion": "Mecklenburg-Vorpommern",
+    "addressCountry": "DE"
+   },
+   "sameAs": [
+    "https://www.linkedin.com/in/andersen-erik/"
+   ],
+   "knowsAbout": [
+    "WordPress",
+    "WooCommerce",
+    "YOOtheme Pro",
+    "Salesforce",
+    "Concludis",
+    "CRM-Systeme",
+    "ERP-Systeme",
+    "Umzug von Shopify zu WooCommerce",
+    "HTML",
+    "CSS",
+    "JavaScript",
+    "Kundenabstimmung",
+    "Projektorganisation",
+    "QA und Fehleranalyse"
+   ],
+   "knowsLanguage": [
+    "de",
+    "en"
+   ]
+  },
+  {
+   "@type": "ProfessionalService",
+   "@id": "https://jan-erik-andersen.de/#leistungen",
+   "name": "Jan-Erik Andersen · Webentwicklung",
+   "alternateName": "Andersen Webworks",
+   "url": "https://jan-erik-andersen.de/",
+   "description": "Ich entwickle Websites und Onlineshops, binde sie an Ihre übrigen Systeme an und betreue sie, solange sie laufen. Agenturen holen mich als Entwickler ins Projekt. Unternehmen arbeiten direkt mit mir. Auf Wunsch arbeite ich auch befristet im Team mit.",
+   "email": "mail@andersen-webworks.de",
+   "telephone": "+49 38733 270015",
+   "address": {
+    "@type": "PostalAddress",
+    "addressLocality": "Plau am See",
+    "addressRegion": "Mecklenburg-Vorpommern",
+    "addressCountry": "DE"
+   },
+   "founder": {
+    "@id": "https://jan-erik-andersen.de/#person"
+   },
+   "audience": {
+    "@type": "Audience",
+    "audienceType": "Agenturen und Unternehmen"
+   },
+   "hasOfferCatalog": {
+    "@type": "OfferCatalog",
+    "name": "Leistungen",
+    "itemListElement": [
+     {
+      "@type": "Offer",
+      "itemOffered": {
+       "@type": "Service",
+       "name": "Betreuung und Absicherung",
+       "description": "Ich halte Ihre Seite laufend aktuell und sehe regelmäßig nach, ob sie sauber läuft."
+      }
+     },
+     {
+      "@type": "Offer",
+      "itemOffered": {
+       "@type": "Service",
+       "name": "Modernisierung",
+       "description": "Ich bringe WordPress-Seiten technisch und gestalterisch auf den heutigen Stand und achte darauf, dass Inhalte und Adressen erhalten bleiben."
+      }
+     },
+     {
+      "@type": "Offer",
+      "itemOffered": {
+       "@type": "Service",
+       "name": "Shops und Shop-Wechsel",
+       "description": "Ich baue WooCommerce-Shops für Produkte, die in kein Standardformular passen. Wer von Shopify zu WooCommerce wechseln will: Ich rechne vorher durch, ob sich das lohnt, und ziehe Produkte, Kunden und Bestellungen um."
+      }
+     },
+     {
+      "@type": "Offer",
+      "itemOffered": {
+       "@type": "Service",
+       "name": "Schnittstellen und eigene Werkzeuge",
+       "description": "Ich verbinde Websites und Shops mit CRM-, ERP- und Bewerbermanagementsystemen. Wo ein gekauftes Werkzeug nicht zu Ihren Abläufen passt, entwickle ich eines, das passt."
+      }
+     },
+     {
+      "@type": "Offer",
+      "itemOffered": {
+       "@type": "Service",
+       "name": "Gestaltung",
+       "description": "Ich entwerfe Erscheinungsbilder und Oberflächen selbst oder setze vorhandene Entwürfe sorgfältig um."
+      }
+     }
+    ]
+   }
+  }
+ ]
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#inhalt">Zum Inhalt springen</a>
+<canvas id="stage" aria-hidden="true"></canvas>
+<div class="rand" id="rand" aria-hidden="true"></div>
+<!-- Kopfzeile: Menüsprache der bisherigen Website (CSS oben). Die neun Kapitel stehen hier noch einmal (Name und zweite Zeile wie die Karte am Monitor, inhalt/eroeffnung.js KARTE.stationen): kein Bausystem, die
+     Kopfzeile steht vor jedem Skript. „Bisherige Website“ (data-alt, Pfad = ALT.basis in inhalt/eroeffnung.js) öffnet das Blatt unten. -->
+<header class="top">
+  <a class="mark n4" href="#start" data-scene="karte" aria-label="Jan-Erik Andersen, zur Übersicht"><span aria-hidden="true">Jan-Erik <i>Andersen</i><span class="dot"></span></span></a>
+  <nav aria-label="Hauptnavigation">
+    <div class="menue" id="menue">
+      <a class="mp" href="#start" data-scene="karte" aria-haspopup="true" aria-expanded="false" aria-controls="kapitel">Übersicht</a>
+      <div class="kapitel" id="kapitel">
+        <a href="#neuewebsite" data-scene="neuewebsite"><span><b>1</b>Neue Website</span><small>Von der ersten Idee bis zum Livegang</small></a>
+        <a href="#migration" data-scene="migration"><span><b>2</b>Migration</span><small>Alles zieht mit um</small></a>
+        <a href="#shops" data-scene="shops"><span><b>3</b>Shops</span><small>Wenn Standard nicht reicht</small></a>
+        <a href="#schnittstellen" data-scene="schnittstellen"><span><b>4</b>Schnittstellen</span><small>Systeme, die miteinander reden</small></a>
+        <a href="#gestaltung" data-scene="gestaltung"><span><b>5</b>Gestaltung</span><small>Entwurf und Bau aus einer Hand</small></a>
+        <a href="#betreuung" data-scene="betreuung"><span><b>6</b>Betreuung</span><small>Damit alles weiterläuft</small></a>
+        <a href="#werdegang" data-scene="werdegang"><span><b>7</b>Werdegang</span><small>Wer hier baut</small></a>
+        <a href="#zusammenarbeit" data-scene="zusammenarbeit"><span><b>8</b>Zusammenarbeit</span><small>So arbeiten wir zusammen</small></a>
+        <a href="#kontakt" data-scene="kontakt"><span><b>9</b>Kontakt</span><small>Hier erreichen Sie mich</small></a>
+      </div>
+    </div>
+    <a class="mp alt" href="../" data-alt>Bisherige Website</a>
+    <button type="button" class="mp kontaktknopf" id="kontaktknopf" aria-expanded="false" aria-controls="kontaktblatt">Kontakt</button>
+    <button type="button" class="mp hamburger" id="hamburger" aria-expanded="false" aria-controls="menueblatt" aria-label="Menü öffnen">
+      <svg class="auf" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+      <svg class="zu" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+  </nav>
+  <div class="menueblatt" id="menueblatt" hidden>
+    <a href="#start" data-scene="karte">Übersicht</a>
+    <a class="sub" href="#neuewebsite" data-scene="neuewebsite"><b>1</b>Neue Website</a>
+    <a class="sub" href="#migration" data-scene="migration"><b>2</b>Migration</a>
+    <a class="sub" href="#shops" data-scene="shops"><b>3</b>Shops</a>
+    <a class="sub" href="#schnittstellen" data-scene="schnittstellen"><b>4</b>Schnittstellen</a>
+    <a class="sub" href="#gestaltung" data-scene="gestaltung"><b>5</b>Gestaltung</a>
+    <a class="sub" href="#betreuung" data-scene="betreuung"><b>6</b>Betreuung</a>
+    <a class="sub" href="#werdegang" data-scene="werdegang"><b>7</b>Werdegang</a>
+    <a class="sub" href="#zusammenarbeit" data-scene="zusammenarbeit"><b>8</b>Zusammenarbeit</a>
+    <a class="sub" href="#kontakt" data-scene="kontakt"><b>9</b>Kontakt</a>
+    <a href="../" data-alt>Bisherige Website</a>
+  </div>
+</header>
+<div class="kontaktblatt" id="kontaktblatt" role="dialog" aria-modal="true" aria-labelledby="kontaktblatt-titel" hidden>
+  <h2 id="kontaktblatt-titel">Schreiben Sie mir, <i>worum es geht.</i></h2>
+  <p><span>Mail</span><a href="mailto:mail@andersen-webworks.de">mail@andersen-webworks.de</a></p>
+  <p><span>Telefon</span><a href="tel:+4938733270015">+49 38733 270015</a></p>
+  <p><span>LinkedIn</span><a href="https://www.linkedin.com/in/andersen-erik/" target="_blank" rel="noopener">andersen-erik</a></p>
+</div>
+<!-- Blatt „Bisherige Website“: die bisherige jan-erik-andersen.de (Bestand im Wurzelordner, Pfad ../) in einem Rahmen über der 3D-Seite; src wird erst beim Öffnen gesetzt -->
+<div class="altseite" id="altseite" role="dialog" aria-modal="true" aria-labelledby="altseite-titel" hidden>
+  <div class="altseite-kopf">
+    <span class="altseite-titel" id="altseite-titel">Bisherige Website <small>jan-erik-andersen.de</small></span>
+    <a class="altseite-tab" href="../" target="_blank" rel="noopener">In neuem Tab öffnen</a>
+    <button type="button" class="altseite-zu">Schließen</button>
+  </div>
+  <iframe title="Bisherige Website jan-erik-andersen.de" src="about:blank"></iframe>
+</div>
+<div class="vorbild" aria-hidden="true"><span class="n4"><span class="zl">Jan-Erik </span><span class="zl"><i>Andersen</i><span class="dot"></span></span></span><p><span>Websites, Shops und alles dazwischen</span><span class="sep"> · </span><span>Raum Plau am See · remote</span></p></div>
+<script>
+// Das HTML-Vorbild (Name und Unterzeile) gehört nur zum Startbild: Bei Einstieg mitten auf der Seite (Anker #p/#s oder
+// wiederhergestellte Scrollposition) sofort weg, noch bevor three.js geladen ist. Klassisches Skript, läuft synchron.
+(function () {
+  var v = document.querySelector(".vorbild"); if (!v) return;
+  var h = new URLSearchParams(location.hash.slice(1));
+  function mitten() { return (h.has("p") && +h.get("p") > .004) || h.has("s") || scrollY > innerHeight * .1; }
+  // Schriftgröße des Namens im Breitbild so, dass sie dem 3D-Startbild (eroeffnung.js, startD()) gleicht: Name höchstens 1000 px und 70 % der Breite,
+  // dazu die Perspektive der Lettern (gerechnet an 1024 × 768 bis 3440 × 1440, Abweichung unter 0,1 px); Schrift höchstens 15,87 % der Höhe.
+  // Am Handy (Hochformat) setzt index.html 17vw.
+  function groesse() {
+    var W = innerWidth, H = innerHeight;
+    if (W < H) { v.style.removeProperty("--vf"); return; }
+    var Wn = Math.min(.7 * W, 1000);
+    // 0,9817: gemessen (1440 × 900 und 2560 × 1440): die 3D-Marke steht um diesen Faktor kleiner als die Rechnung; so deckt das Vorbild die Marke bis auf 1 px
+    v.style.setProperty("--vf", (Math.min(1 / (7.389 / Wn + .3 / H), .1587 * H) * .9817).toFixed(2) + "px");
+  }
+  // am Handy gehört die Unterzeile (Ortszeile) nicht zum Startbild: beim Laden steht nur der Name, die Ortszeile kommt mit dem Scrollen auf dem Podest
+  var pz = v.querySelector("p"); if (pz) pz.style.display = "none";
+  groesse(); addEventListener("resize", groesse);
+  if (mitten()) v.classList.add("weg");
+  else addEventListener("load", function () { if (mitten()) v.classList.add("weg"); }, { once: true });
+})();
+</script>
+<script>
+// Kopfzeile und Kontaktblatt laufen sofort, unabhängig vom Laden der 3D-Ansicht (main.js): Menüpunkt „Kontakt“ öffnet ein kleines Blatt (Dialog) mit Mail, Telefon und LinkedIn. Beim Öffnen
+// springt der Fokus auf den ersten Link, Tab bleibt im Blatt, Esc schließt und gibt den Fokus an den Menüpunkt zurück; Klick daneben oder erneut auf den Menüpunkt schließt ebenfalls.
+// Sprunglink: setzt den Fokus in den Seitentext (ohne die Adresse zu ändern, damit die Kamera nicht reagiert). Ein Klick auf „Übersicht“ oder die Wortmarke (Ziel: Halt „karte“), bevor die 3D-Ansicht bereit ist,
+// wird gemerkt (window.__vorab); main.js fährt dann nach dem Start dorthin.
+(function () {
+  var knopf = document.getElementById("kontaktknopf"), blatt = document.getElementById("kontaktblatt");
+  if (knopf && blatt) {
+    var setze = function (auf) { blatt.hidden = !auf; knopf.setAttribute("aria-expanded", String(auf)); };
+    var links = function () { return Array.prototype.slice.call(blatt.querySelectorAll("a[href]")); };
+    knopf.addEventListener("click", function (ev) { ev.stopPropagation(); var auf = blatt.hidden; setze(auf); if (auf) { var l = links()[0]; if (l) l.focus(); } });
+    document.addEventListener("click", function (ev) { if (!blatt.hidden && !blatt.contains(ev.target)) setze(false); });
+    document.addEventListener("keydown", function (ev) {
+      if (blatt.hidden) return;
+      if (ev.key === "Escape") { setze(false); knopf.focus(); return; }
+      if (ev.key !== "Tab") return;
+      var l = links(); if (!l.length) return;
+      var erster = l[0], letzter = l[l.length - 1];
+      if (ev.shiftKey && document.activeElement === erster) { ev.preventDefault(); letzter.focus(); }
+      else if (!ev.shiftKey && document.activeElement === letzter) { ev.preventDefault(); erster.focus(); }
+      else if (!blatt.contains(document.activeElement)) { ev.preventDefault(); (ev.shiftKey ? letzter : erster).focus(); }
+    });
+  }
+  var skip = document.querySelector(".skip"), inhalt = document.getElementById("inhalt");
+  if (skip && inhalt) skip.addEventListener("click", function (ev) { ev.preventDefault(); inhalt.focus(); });
+  document.addEventListener("click", function (ev) {
+    if (window.__bereit || document.documentElement.classList.contains("nogl")) return;
+    var l = ev.target.closest && ev.target.closest("[data-scene]"); if (!l) return;
+    ev.preventDefault(); window.__vorab = l.getAttribute("data-scene");
+  });
+  // Aufklappmenü „Übersicht“: aria-expanded folgt Zeiger und Tastaturfokus (öffnen tut das CSS, :hover und :focus-within)
+  var menue = document.getElementById("menue"), kapitelKnopf = menue && menue.querySelector("[aria-controls=kapitel]");
+  if (menue && kapitelKnopf) {
+    var kap = function (auf) { kapitelKnopf.setAttribute("aria-expanded", String(auf)); };
+    menue.addEventListener("mouseenter", function () { kap(true); }); menue.addEventListener("mouseleave", function () { kap(false); });
+    menue.addEventListener("focusin", function () { kap(true); }); menue.addEventListener("focusout", function (ev) { if (!menue.contains(ev.relatedTarget)) kap(false); });
+  }
+  // Menüknopf am Handy: Blatt auf und zu; ein Eintrag, Esc oder ein Klick daneben schließt es
+  var ham = document.getElementById("hamburger"), blattM = document.getElementById("menueblatt");
+  if (ham && blattM) {
+    var setzeM = function (auf) { blattM.hidden = !auf; ham.setAttribute("aria-expanded", String(auf)); ham.setAttribute("aria-label", auf ? "Menü schließen" : "Menü öffnen"); };
+    ham.addEventListener("click", function (ev) { ev.stopPropagation(); setzeM(blattM.hidden); });
+    blattM.addEventListener("click", function (ev) { if (ev.target.closest("a")) setzeM(false); });
+    document.addEventListener("click", function (ev) { if (!blattM.hidden && !blattM.contains(ev.target)) setzeM(false); });
+    document.addEventListener("keydown", function (ev) { if (ev.key === "Escape" && !blattM.hidden) { setzeM(false); ham.focus(); } });
+  }
+  // Blatt „Bisherige Website“: öffnet für Links mit data-alt (Kopfzeile, Menüblatt, Seitentext) und für Links der Bildschirme (#bildschirme, Kopfzeile der Karte in karte.js), deren Adresse mit der
+  // der bisherigen Website beginnt (ALT_URL aus dem ersten data-alt-Link; derselbe Pfad wie ALT.basis in inhalt/eroeffnung.js). Beim Öffnen springt der Fokus auf „Schließen“, der Rest der Seite ist inert;
+  // Esc oder „Schließen“ gibt den Fokus zurück. Rad, Tasten und Wischen im Blatt bleiben im Blatt (der Kern hört auf window und scrollte sonst die Seite dahinter).
+  var alt = document.getElementById("altseite"), altRahmen = alt && alt.querySelector("iframe"), altZu = alt && alt.querySelector(".altseite-zu"), altTab = alt && alt.querySelector(".altseite-tab");
+  var altErster = document.querySelector("a[data-alt]"), ALT_URL = altErster ? new URL(altErster.getAttribute("href"), location.href).href : null, altVon = null;
+  var inertRest = function (an) { for (var i = 0; i < document.body.children.length; i++) { var k = document.body.children[i]; if (k !== alt && k.tagName !== "SCRIPT") k.inert = an; } };
+  var altOeffnen = function (url) {
+    if (!alt) { location.href = url; return; }
+    altVon = document.activeElement;
+    if (altRahmen.getAttribute("src") !== url) altRahmen.setAttribute("src", url);
+    if (altTab) altTab.href = url;
+    alt.hidden = false; inertRest(true); altZu.focus();
+  };
+  var altSchliessen = function () { if (!alt || alt.hidden) return; alt.hidden = true; inertRest(false); if (altVon && altVon.focus) altVon.focus(); };
+  document.addEventListener("click", function (ev) {
+    var a = ev.target.closest && ev.target.closest("a[href]"); if (!a || ev.defaultPrevented || ev.button !== 0 || ev.ctrlKey || ev.metaKey || ev.shiftKey || a.closest(".altseite")) return;
+    var istAlt = a.hasAttribute("data-alt") || (ALT_URL && a.closest("#bildschirme") && a.href.indexOf(ALT_URL) === 0);
+    if (!istAlt) return;
+    ev.preventDefault(); altOeffnen(a.href);
+  });
+  if (alt) {
+    altZu.addEventListener("click", altSchliessen);
+    alt.addEventListener("keydown", function (ev) { if (ev.key === "Escape") { ev.preventDefault(); altSchliessen(); } ev.stopPropagation(); });
+    ["wheel", "touchstart", "touchmove"].forEach(function (t) { alt.addEventListener(t, function (ev) { ev.stopPropagation(); }, { passive: true }); });
+  }
+})();
+</script>
+<main class="sr" id="inhalt" tabindex="-1">
+  <!-- szene:eroeffnung (Texte: TEXTE-ABNAHME-2026-11.md, Szene 0; Bildschirmtexte auch in inhalt/eroeffnung.js) -->
+  <section id="start">
+    <h1>Jan-Erik <i>Andersen</i></h1>
+    <p class="meta">Websites, Shops und alles dazwischen · Raum Plau am See · remote</p>
+    <p>Ich baue Websites und Onlineshops, verbinde sie mit dem, was bei Ihnen schon läuft, und bleibe dran, solange sie laufen.</p>
+    <h2>Posteingang</h2>
+    <dl>
+      <dt>Von: Agentur · Shopprojekt: wir brauchen Verstärkung</dt>
+      <dd>Unser Team ist voll ausgelastet, und der Kunde will im Frühjahr live gehen. Der Shop muss sich außerdem mit der Warenwirtschaft verstehen. Können Sie das übernehmen?</dd>
+      <dd>Antwort: Gern. Ich steige bei Ihnen ein.</dd>
+      <dt>Von: Unternehmen · Unsere Website ist in die Jahre gekommen</dt>
+      <dd>Die Texte sollen bleiben, und bei Google darf nichts verloren gehen. Und wer kümmert sich danach?</dd>
+      <dd>Antwort: Ich bringe sie auf den heutigen Stand und kümmere mich auch danach.</dd>
+      <dt>Von: Team · Hilfe im Webteam gesucht</dt>
+      <dd>Wir suchen jemanden, der ein paar Tage die Woche mitzieht, remote, für die nächsten Monate.</dd>
+      <dd>Antwort: Gern. Ab wann soll ich anfangen?</dd>
+    </dl>
+    <h2>Übersicht</h2>
+    <p>Eröffnung: Sie sind hier. Station wählen oder einfach weiterscrollen.</p>
+    <ol>
+      <li><a href="#neuewebsite" data-scene="neuewebsite">Neue Website</a><small>Von der ersten Idee bis zum Livegang</small></li>
+      <li><a href="#migration" data-scene="migration">Migration</a><small>Alles zieht mit um</small></li>
+      <li><a href="#shops" data-scene="shops">Shops</a><small>Wenn Standard nicht reicht</small></li>
+      <li><a href="#schnittstellen" data-scene="schnittstellen">Schnittstellen</a><small>Systeme, die miteinander reden</small></li>
+      <li><a href="#gestaltung" data-scene="gestaltung">Gestaltung</a><small>Entwurf und Bau aus einer Hand</small></li>
+      <li><a href="#betreuung" data-scene="betreuung">Betreuung</a><small>Damit alles weiterläuft</small></li>
+      <li><a href="#werdegang" data-scene="werdegang">Werdegang</a><small>Wer hier baut</small></li>
+      <li><a href="#zusammenarbeit" data-scene="zusammenarbeit">Zusammenarbeit</a><small>So arbeiten wir zusammen</small></li>
+      <li><a href="#kontakt" data-scene="kontakt">Kontakt</a><small>Hier erreichen Sie mich</small></li>
+    </ol>
+    <p><a href="../" data-alt>Bisherige Website</a></p>
+  </section>
+  <!-- /szene:eroeffnung -->
+
+  <!-- szene:neuewebsite -->
+  <section id="neuewebsite">
+    <h2>Neue Website</h2>
+    <p>Sie erzählen mir, was Sie vorhaben, und am Ende steht Ihre Website im Netz. Alles dazwischen mache ich selbst: Konzept, Gestaltung, Technik, Text. Danach bin ich weiter für Sie da.</p>
+    <ul>
+      <li><h3>Onkologie Laatzen</h3><p>Eine Praxis für Hämatologie und Onkologie braucht eine ruhige, klare Seite. In Laatzen habe ich sie gebaut, und ich betreue sie bis heute.</p><p><a href="https://onkolaatzen.de/" target="_blank" rel="noopener">onkolaatzen.de</a></p></li>
+      <li><h3>Soundhealing Hamburg</h3><p>Wer mit Klang arbeitet, braucht eine Seite mit Ruhe darin und einen Shop, der einfach funktioniert. Beides habe ich für Mindblossom und Soundhealing Hamburg gebaut und betreue es.</p><p><a href="https://soundhealing-hamburg.de/" target="_blank" rel="noopener">soundhealing-hamburg.de</a></p></li>
+      <li><h3>Bäckerei Behrens</h3><p>Die Bäckerei Behrens ist bei mir um die Ecke, in Plau am See. Die neue Website habe ich gebaut.</p><p><a href="https://baeckerei-behrens-plau.de/" target="_blank" rel="noopener">baeckerei-behrens-plau.de</a></p></li>
+    </ul>
+  </section>
+  <!-- /szene:neuewebsite -->
+
+  <!-- szene:migration -->
+  <section id="migration">
+    <h2>Modernisierung und Migration</h2>
+    <p>Ihre Website braucht ein neues Zuhause: anderes System, anderer Server, anderer Shop. Ich nehme mit, was Sie sich aufgebaut haben: Ihre Inhalte, Ihre Adressen, alles, was Google schon kennt. Danach läuft sie mit der Technik von heute.</p>
+    <h3>CASARO Textil</h3>
+    <p>Der Katalog von CASARO Textil, Sansibar-Heimtextilien für den Fachhandel, war ein gedruckter: 80 Seiten A5, von Hand gesetzt, zuletzt nur noch als PDF. Wer etwas suchte, blätterte. Über die Jahre waren Kleinigkeiten hineingerutscht, zum Beispiel eine Artikelnummer, die zum Nachbarprodukt gehört.</p>
+    <p>Abtippen kam nicht in Frage. Ein kleines Programm hat die Seiten ausgelesen. Beim Durchgehen habe ich verfälschte Größen und falsche Nummern berichtigt und Artikel ergänzt, die zuletzt fehlten. Bei einem Umzug kommt alles mit, sonst wäre es ein Neubau.</p>
+    <p>Im neuen Onlinekatalog tippen Händler eine Artikelnummer ein und sind da. Oder sie filtern nach Farbe, Größe und Design, bis nur übrig ist, was sie suchen. Rund 400 Artikel in rund 50 Produktfamilien, und wer angemeldet ist, sieht gleich den Händlerpreis. Domain, Logo und der PDF-Download sind geblieben.</p>
+  </section>
+  <!-- /szene:migration -->
+
+  <!-- szene:shops -->
+  <section id="shops">
+    <h2>Shops</h2>
+    <h3>Gerwing</h3>
+    <p class="meta">Gerwing · Onlineshop · seit 2023</p>
+    <h4>Pflaster nach Fläche bestellen</h4>
+    <p>Ein Shop soll so verkaufen, wie Ihre Kunden einkaufen. Für Gerwing habe ich 2023 einen gebaut, in dem man Pflastersteine, Terrassenplatten und Mauersteine nach Fläche bestellt, so wie man sie braucht.</p>
+    <p>Ihre Kunden tippen ein, wie viele Quadratmeter sie brauchen. Der Shop rechnet das in ganze Steine um, auf Wunsch gleich mit Verschnitt. Ein Standardformular kann das nicht.</p>
+    <p>Der Shop kennt das Gewicht der Steine und die Postleitzahl und nennt die Fracht, bevor jemand bestellt.</p>
+    <p>Die Bestellung geht an den nächsten Händler, und wer lieber selbst vorbeifährt, findet ihn über die Händlersuche. Sie verkaufen etwas, das in kein Standardformular passt? Dafür baue ich Ihnen den Shop.</p>
+  </section>
+  <!-- /szene:shops -->
+
+  <!-- szene:schnittstellen -->
+  <section id="schnittstellen">
+    <h2>Schnittstellen und eigene Werkzeuge</h2>
+    <p>Die Kundendaten stehen hier, die Bestellungen dort, und Ihre Website weiß von beidem nichts? Dann tippt jemand alles doppelt ein. Ich verbinde die Systeme, damit das aufhört.</p>
+    <ul>
+      <li>Kundendaten</li>
+      <li>Warenwirtschaft</li>
+      <li>Bewerbungen</li>
+    </ul>
+    <p>Passt der Stecker nicht, braucht es einen Adapter. Gibt es den nirgends zu kaufen, baue ich ihn. Und wo keine fertige Software passt, auch das Werkzeug dazu.</p>
+    <h3>WBG Pooling</h3>
+    <p class="meta">2023 bis 2025</p>
+    <p>Bei WBG Pooling, einem Anbieter von Mehrwegbehältern, drehen Kunden die Produkte am Bildschirm von allen Seiten, als hielten sie sie in der Hand. Dazu kam ein geschützter Bereich für den Vertrieb, in den nur kommt, wer dazugehört.</p>
+    <p>Anfragen von der Website landen direkt im Kundensystem der Firma, und offene Stellen holt sich die Seite selbst aus dem Bewerbersystem. Niemand pflegt etwas zweimal.</p>
+    <p class="meta">WebDeck · Salesforce · Concludis</p>
+  </section>
+  <!-- /szene:schnittstellen -->
+
+  <!-- szene:gestaltung -->
+  <section id="gestaltung">
+    <h2>Gestaltung</h2>
+    <p>Entwurf und Umsetzung bekommen Sie von mir aus einer Hand. Was ich Ihnen vorher zeige, steht hinterher genau so im Netz.</p>
+    <p>Angefangen hat es mit Print: Das Designmagazin NOVUM ließ Studierende je einen Buchstaben als Titel gestalten. Mein C lag gedruckt am Kiosk. (NOVUM, Cover, 2008)</p>
+    <p>Zum Jubiläum „100 Jahre Audi“ ließ Audi Hamburg uns Studierende zehn Epochen der Firmengeschichte gestalten. Von über 120 Arbeiten wurde mein Motiv für die 1940er ausgezeichnet. (100 Jahre Audi, Motiv 1940er, 2009)</p>
+    <p>Heute entwerfe ich ganze Erscheinungsbilder. Für das Musiktheaterstück „<span lang="en">Take the Gloves Off</span>“ habe ich Logo und Styleguide entworfen, ehrenamtlich. (<span lang="en">Take the Gloves Off</span>, Logo und Styleguide, ehrenamtlich)</p>
+  </section>
+  <!-- /szene:gestaltung -->
+
+  <!-- szene:betreuung -->
+  <section id="betreuung">
+    <h2>Betreuung und Absicherung</h2>
+    <p>Vor jedem Update sichere ich Ihre Seite, danach sehe ich nach, ob alles noch läuft. Hakt etwas, bringe ich es in Ordnung.</p>
+    <p>Auf dem Bildschirm: Update verfügbar. Es gab einen kritischen Fehler auf Ihrer Website. Wiederhergestellt.</p>
+    <p>Wird in einem WordPress-Plugin eine Lücke bekannt, beginnen die ersten Angriffe oft noch am selben Tag. Warten ist riskant, blindes Aktualisieren auch.</p>
+    <p>Deshalb steht Ihre Seite bei mir im Kalender. Sie müssen nicht daran denken.</p>
+    <h3>laufend betreut</h3>
+    <ul>
+      <li>Gerwing, seit 2023</li>
+      <li>Woodshed Studio, seit 2018</li>
+      <li>Dark Fortress, seit 2018</li>
+      <li>und viele mehr</li>
+    </ul>
+    <p>Bei diesen Seiten fällt niemandem auf, dass jemand nachsieht. Genau so soll es sein.</p>
+  </section>
+  <!-- /szene:betreuung -->
+
+  <!-- szene:werdegang -->
+  <section id="werdegang">
+    <h2>Werdegang</h2>
+    <ol>
+      <li>Pixel Arrays · HTK Hamburg<small>Angefangen habe ich mit Gestaltung. Mit Pixel Arrays war ich zum ersten Mal selbstständig und habe Websites und Fansites für Spiele gebaut. Dazu kam das Zertifikat in Multimedia Design an der HTK Hamburg.</small></li>
+      <li>Gamersunity · PahuPahu · Games<small>Dann kamen die Spiele. Bei Gamersunity habe ich Portale für Fansites gestaltet, Redaktion gemacht und ein Team geführt. Als PahuPahu habe ich eigene Spielprototypen gebaut. Später habe ich bei Goodgame Studios und Deep Silver FISHLABS Spiele getestet, bevor Spieler sie in die Finger bekamen.</small></li>
+      <li>MediaPunk · Commodule · YOOtheme<small>Danach kamen Kunden: Websites für Künstler und Entertainer (MediaPunk) und Onlineshops (Commodule). Kurz war ich im Support bei YOOtheme, deren Baukasten ich bis heute einsetze.</small></li>
+      <li>Tangram · 2017 bis 2023 · Andersen Webworks · seit 2018<small>Von 2017 bis 2023 habe ich bei der Werbeagentur Tangram gebaut, was Besucher auf den Seiten sehen, unter anderem für Nissen, EMPORE und den Shop von BIG Arbeitsschutz. Nebenher habe ich 2018 Andersen Webworks gegründet.</small></li>
+      <li>Runden Group · 2023 bis 2025<small>Zwei Jahre lang war ich freier Partner der Runden Group und habe viele Websites und Anwendungen der Firmengruppe umgesetzt.</small></li>
+    </ol>
+    <h3>Womit ich arbeite</h3>
+    <p>Fragen Sie mich ruhig, ob ich Ihr System kann. Die Antwort ist fast immer Ja. Auswendig konnte ich zwar nie alles, aber ich wusste immer, welches Werkzeug die Arbeit macht. Das stärkste davon ist heute KI: Sie schlägt schneller nach, als ich je geblättert habe. Die bessere Frage ist ohnehin, ob am Ende etwas Gutes herauskommt. Das entscheide weiter ich. Dafür übe ich seit 1998.</p>
+    <dl class="kenntnisse">
+      <dt>Websites und Shops</dt><dd>Auf dem System, das zur Aufgabe passt, oder auf dem, das schon da ist.</dd>
+      <dt>Anbindungen</dt><dd>Ihre Website spricht mit den Systemen, in denen Ihre Daten liegen.</dd>
+      <dt>Gestaltung</dt><dd>Ich entwerfe Oberflächen und baue sie genau so.</dd>
+      <dt>Spiele und Interaktives</dt><dd>Baue ich seit den Flash-Zeiten.</dd>
+      <dt>KI-native Arbeit</dt><dd>Ich arbeite jeden Tag mit KI. Deshalb gibt es kaum ein System, in das ich mich nicht schnell einarbeite.</dd>
+    </dl>
+    <p><small>Damit habe ich zuletzt gebaut:</small></p>
+    <p><small>WordPress · WooCommerce · YOOtheme Pro · Germanized · Shopify (Umzug) · HTML · CSS · JavaScript · three.js · SVG · Schema.org · JSON-LD · WCAG · statisches HTML · GitHub Pages · Salesforce (Web-to-Lead) · Concludis (Job-Board-API) · WebDeck (eigene Lösung) · WebRotate 360° · Figma-Entwürfe umsetzen · Flash · ActionScript 3 · Haxe · HaxeFlixel · Box2D · Flashpunk · Flixel · Playtomic · Claude und weitere KI-Werkzeuge · Deutsch (Muttersprache) · Englisch (verhandlungssicher)</small></p>
+  </section>
+  <!-- /szene:werdegang -->
+
+  <!-- szene:zusammenarbeit -->
+  <section id="zusammenarbeit">
+    <h2>Zusammenarbeit</h2>
+    <p id="arbeitsweise">Ich arbeite ganz remote und nehme KI-Werkzeuge dazu, wo sie mir Arbeit abnehmen. Was die KI vorschlägt, entscheide ich, und raus geht nur, was ich selbst geprüft habe.</p>
+    <h3 id="agenturen">Agentur</h3>
+    <p>Ich lese mich in Ihr bestehendes Projekt ein und arbeite mit Ihren Abläufen und Werkzeugen. Sie müssen nichts umstellen.</p>
+    <h3>Unternehmen</h3>
+    <p>Sie sprechen direkt mit mir. Ist das Vorhaben klar umrissen, bekommen Sie ein Angebot. Wird es größer, erarbeiten wir zuerst ein Konzept und, wo es hilft, einen Prototyp, an dem Sie sehen, wie Ihre Seite wird.</p>
+    <h3>Team</h3>
+    <p>Fehlt Ihrem Webteam eine Hand, arbeite ich mit: in Teilzeit, remote, gern auf Zeit, auch angestellt.</p>
+  </section>
+  <!-- /szene:zusammenarbeit -->
+
+  <!-- szene:kontakt -->
+  <section id="kontakt">
+    <h2>Schreiben Sie mir, <i>worum es geht.</i></h2>
+    <p>Derzeit habe ich Kapazität frei, Konditionen nenne ich Ihnen auf Anfrage.</p>
+    <p><a href="mailto:mail@andersen-webworks.de">Mail: mail@andersen-webworks.de</a></p>
+    <p><a href="tel:+4938733270015">Telefon: +49 38733 270015</a></p>
+    <p><a href="https://www.linkedin.com/in/andersen-erik/" target="_blank" rel="noopener">LinkedIn: andersen-erik</a></p>
+    <p>Ich sitze im Raum Plau am See.</p>
+  </section>
+  <!-- /szene:kontakt -->
+</main>
+<div class="track"></div>
+<div class="hint" id="hint" aria-hidden="true">Scrollen</div>
+<div class="controls">
+  <button id="prev" type="button" aria-label="Zurück"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M10 3 5 8l5 5"/></svg></button>
+  <button id="next" type="button" aria-label="Weiter"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="m6 3 5 5-5 5"/></svg></button>
+</div>
+<div class="halte" id="halte" aria-hidden="true"></div>
+<nav class="fortschritt" id="fortschritt" aria-label="Fortschritt"></nav>
+<div class="draft"><b>Entwurf Seite</b></div>
+<div class="bar"><i id="bar"></i></div>
+<footer class="rechtlich" aria-label="Kontakt und Rechtliches"><a href="mailto:mail@andersen-webworks.de">mail@andersen-webworks.de</a><span aria-hidden="true">·</span><a href="tel:+4938733270015">+49 38733 270015</a><span aria-hidden="true">·</span><a href="https://www.linkedin.com/in/andersen-erik/" target="_blank" rel="noopener">LinkedIn</a><span aria-hidden="true">·</span><a href="/de/impressum.html">Impressum</a><span aria-hidden="true">·</span><a href="/de/datenschutz.html">Datenschutz</a></footer>
+
+<script type="module" src="./main.js"></script>
+</body>
+</html>
