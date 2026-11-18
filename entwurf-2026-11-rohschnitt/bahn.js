@@ -89,7 +89,8 @@ export function bahnBauen(D) {
     h.T0 = tt; h.ein = i === 0 ? ZEIT.totale : tt + h.flug; h.aus = h.ein + h.raum; tt = h.aus;
     h.kap = h.ein + h.raum * (h.kapitel ?? ZEIT.kapitelAnteil);
     h.einR = h.tor?.ein ?? TOR.eingangR; h.ausR = h.tor?.aus ?? TOR.hintenR;
-    h.buehneR = RAEUME[h.raeume].ausflug === "hinten" ? h.einR + BUEHNE.versatzHinten : RAEUME[h.raeume].buehneR; h.theta = h.kurs * RAD; h.s = Math.round(Math.sin(h.theta)); h.c = Math.round(Math.cos(h.theta)); h.mir = h.ausgang === "links" ? 1 : -1;
+    h.buehneR = RAEUME[h.raeume].ausflug === "hinten" ? h.einR + BUEHNE.versatzHinten : RAEUME[h.raeume].buehneR;
+    h.buehneR += h.buehneDr || 0; h.theta = h.kurs * RAD; h.s = Math.round(Math.sin(h.theta)); h.c = Math.round(Math.cos(h.theta)); h.mir = h.ausgang === "links" ? 1 : -1;
   });
   const dauer = tt + ZEIT.rueckflug;
   // Hauskoordinaten [r, y, z] → Welt (Punkt) bzw. Richtung (ohne Verschiebung); r zur Ausgangsseite
@@ -138,7 +139,7 @@ export function bahnBauen(D) {
   // Tor-Verschiebung der Häuser: Eingang und Ausflug (hinten) weichen von der Vorgabe ab, die Flieger-Punkte wandern mit (linear über u)
   const raumFlieger = (h) => RAEUME[h.raeume].flieger.map(([u, r, y, z]) => {
     const g = klemme(u, 0, 1), dr = (h.einR - TOR.eingangR) * (1 - g) + (RAEUME[h.raeume].ausflug === "hinten" ? (h.ausR - TOR.hintenR) * g : 0);
-    return { t: wo(h, u), p: welt(h, [r + dr, y + (h.fliegerDy || 0), z]), name: `Haus ${h.nr} Raum u=${u}` };
+    return { t: wo(h, u), p: welt(h, [r + dr, y + (h.fliegerDy || 0) * Math.sin(Math.PI * klemme(u, 0, 1)), z]), name: `Haus ${h.nr} Raum u=${u}` };
   });
   const flugOpt = i => ({ ...FLUG.standard, ...(FLUG.nach[i] || {}) });
   const waagrecht = (a, b) => norm([b[0] - a[0], 0, b[2] - a[2]]);

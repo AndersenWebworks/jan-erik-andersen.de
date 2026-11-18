@@ -10,7 +10,9 @@ const PAL = {
   dunstVon: 30, dunstBis: 560,                         // Abstand zur Kamera, ab dem der Dunst einsetzt / bei dem alles im Himmel verschwindet
   licht: "#f8fafd", lichtSeite: "#eef3fa", schatten: "#a9c6ea",   // Dach, Seite zur Sonne, Seite von der Sonne abgewandt
   boden: "#dfe9f5",
-  haus: "#fcfdff", hausSeite: "#f4f7fc",               // Häuser: etwas heller als die Stadt
+  // Häuser (außen und innen): Papier-Tonwerte je Ausrichtung der Fläche, alle deutlich heller als der Himmel; dazu Haarlinien in Tinte an allen Kanten der Quader (Raumecken, Öffnungen)
+  hausBoden: "#fdfdff", hausDecke: "#e4ebf5", hausXp: "#eef2f9", hausXn: "#dde6f2", hausZp: "#f7f9fd", hausZn: "#d3deee",
+  hausKante: "#2a3a55", hausKanteAlpha: .8, hausKanteBlass: [90, 280],   // Kantenlinie: Deckkraft; Abstand zur Kamera, ab dem sie ausblendet / ganz weg ist
   motiv: "#c5c9d1", motivSeite: "#b3b8c2", motivSchatten: "#8c93a1",   // graue Kästen
   karte: "#fdfdff", kartenRahmen: "#9fb3d3",           // kleine leere Tafeln
   tafelPapier: "#fbfcfe", tafelRahmen: "#c9d5e8", tafelTinte: "#1d2a44",
@@ -29,7 +31,9 @@ const STADT = {
   hausRand: 2.5,                                                 // Abstand der Stadt zu den Häusern
   freiFlieger: [6, 4.5], freiKamera: [5, 4]                      // Luftraum: seitlicher Abstand, Höhenabstand unter dem Weg
 };
-const FLIEGER = { gross: 2, spurLaenge: 6, spurBreite: .22, spurPunkte: 28, spurHeck: 1.4 };   // Papierflieger: Größe (Faktor zur Vorlage), rote Spur
+// Papierflieger: Größe (Faktor zur Vorlage). Rote Spur: feine Linie mit fester Breite am Bildschirm (spurPixel bei 720 Zeilen), Länge = Flugweg einer Sekunde, höchstens spurMax Einheiten,
+// läuft zum Ende aus; sie endet vor spurNah Einheiten Abstand zur Kamera (reicht nie bis an die Kamera).
+const FLIEGER = { gross: 2, spurPixel: 2.5, spurSekunden: 1, spurMax: 8, spurMin: 2, spurPunkte: 24, spurHeck: 1.4, spurNah: 4 };
 const TAFEL = { px: 1536 };                                                                    // Breite der Tafel-Textur in Pixeln
 
 // ---------- Hilfen ----------
@@ -92,6 +96,39 @@ const FS_FLACH = HAZE + `
     gl_FragColor = vec4(c, 1.0);
     #include <colorspace_fragment>
   }`;
+// Haus: Tonwert nur nach der Ausrichtung der Fläche (Boden, Decke, vier Wandrichtungen), Haarlinie an allen Quaderkanten (feste Breite am Bildschirm, aus dem Abstand zur Kante)
+const VS_HAUS = `
+  varying vec3 vW; varying vec3 vN; varying vec3 vL; varying vec3 vS;
+  void main() {
+    vec4 p = vec4(position, 1.0); vec3 n = normal; vec3 s = vec3(1.0);
+    #ifdef USE_INSTANCING
+      p = instanceMatrix * p; n = mat3(instanceMatrix) * n;
+      s = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
+    #endif
+    vL = (position + vec3(.5, 0.0, .5)) * s; vS = s;   // Ort im Quader in Welteinheiten (Einheitsquader: x, z von −.5 bis .5, y von 0 bis 1)
+    vec4 w = modelMatrix * p; vW = w.xyz; vN = mat3(modelMatrix) * n;
+    gl_Position = projectionMatrix * viewMatrix * w;
+  }`;
+const FS_HAUS = HAZE + `
+  uniform vec3 uTY0; uniform vec3 uTY1; uniform vec3 uTXp; uniform vec3 uTXn; uniform vec3 uTZp; uniform vec3 uTZn; uniform vec3 uInk; uniform vec3 uKante;
+  varying vec3 vW; varying vec3 vN; varying vec3 vL; varying vec3 vS;
+  void main() {
+    vec3 n = normalize(vN), an = abs(n);
+    vec3 c = an.y > .5 ? (n.y > 0.0 ? uTY0 : uTY1) : (an.x > an.z ? (n.x > 0.0 ? uTXp : uTXn) : (n.z > 0.0 ? uTZp : uTZn));
+    vec3 d = min(vL, vS - vL);                                           // Abstand zu den beiden Gegenflächen je Achse
+    float e = an.x > .5 ? min(d.y, d.z) : (an.y > .5 ? min(d.x, d.z) : min(d.x, d.y));   // Abstand zur nächsten Kante dieser Fläche
+    float ep = e / max(fwidth(e), 1e-5);                                 // in Pixeln
+    float ln = (1.0 - smoothstep(.5, 1.5, ep)) * uKante.x * (1.0 - smoothstep(uKante.y, uKante.z, distance(vW, cameraPosition)));
+    c = mix(c, uInk, ln);
+    c = dunst(c, dunstAnteil(vW));
+    gl_FragColor = vec4(c, 1.0);
+    #include <colorspace_fragment>
+  }`;
+const hausMat = () => new THREE.ShaderMaterial({
+  vertexShader: VS_HAUS, fragmentShader: FS_HAUS,
+  uniforms: { ...HAZE_U(), uTY0: { value: farbe(PAL.hausBoden) }, uTY1: { value: farbe(PAL.hausDecke) }, uTXp: { value: farbe(PAL.hausXp) }, uTXn: { value: farbe(PAL.hausXn) }, uTZp: { value: farbe(PAL.hausZp) }, uTZn: { value: farbe(PAL.hausZn) },
+    uInk: { value: farbe(PAL.hausKante) }, uKante: { value: new THREE.Vector3(PAL.hausKanteAlpha, PAL.hausKanteBlass[0], PAL.hausKanteBlass[1]) } }
+});
 const HAZE_U = () => ({ uHazeN: U.hazeN, uHazeF: U.hazeF, uFog: U.fog, uDunst: U.dunst });
 
 // Papiermaterial. o: lit (Dach), side (Seite zur Sonne), shade (abgewandte Seite), ao (Verdeckungsstärke), linien (Fassadenlinien), var (Streuung), boden (Boden mit Straßenkanten)
@@ -244,7 +281,7 @@ export function weltBauen(B, D, renderer) {
 
   // Häuser: alle Hüllen (Turm, Wände mit Öffnungen, Decke) in einem InstancedMesh
   const huellen = []; H.forEach(h => h.huelle.forEach(a => huellen.push(aabbZuQuader(a))));
-  const hausMesh = mesheBauen(huellen, geo, papierMat({ lit: PAL.haus, side: PAL.hausSeite, ao: PAL.verdeckung, linien: true })); scene.add(hausMesh);
+  const hausMesh = mesheBauen(huellen, geo, hausMat()); scene.add(hausMesh);
 
   // Innenräume: Motiv (graue Quader), Tafel (Bildunterschrift), kleine leere Tafeln; nur sichtbar, solange sie im Bild sein können
   const motivMat = papierMat({ lit: PAL.motiv, side: PAL.motivSeite, shade: PAL.motivSchatten });
@@ -300,14 +337,23 @@ export function weltBauen(B, D, renderer) {
     Zv.set(...z.flieger.d).normalize(); X.crossVectors(UP, Zv).normalize(); Y.crossVectors(Zv, X);
     const c = Math.cos(z.flieger.roll), s = Math.sin(z.flieger.roll), x2 = X.clone().multiplyScalar(c).addScaledVector(Y, s), y2 = Y.clone().multiplyScalar(c).addScaledVector(X, -s);
     flieger.matrix.makeBasis(x2, y2, Zv).setPosition(z.flieger.p[0], z.flieger.p[1], z.flieger.p[2]); flieger.matrixWorldNeedsUpdate = true; flieger.updateMatrixWorld(true);
-    // Spur
-    const v = Math.max(1.5, B.fliegerTempo(t)), dt = FLIEGER.spurLaenge / NP / v, p = spurPos, kp = cam.position;
-    const pts = []; for (let k = 0; k < NP; k++) pts.push(B.fliegerOrt(t - (FLIEGER.spurHeck / v) - k * dt));
+    // Spur: Punkte im gleichen Bogenabstand hinter dem Flieger (rückwärts auf der Bahn abgelaufen), Breite am Bildschirm fest, endet vor der Kamera
+    const v = Math.max(1, B.fliegerTempo(t)), laenge = clamp(v * FLIEGER.spurSekunden, FLIEGER.spurMin, FLIEGER.spurMax), abst = laenge / (NP - 1), p = spurPos, kp = cam.position;
+    const pts = []; let tau = 0, ziel = FLIEGER.spurHeck, cum = 0, alt = B.fliegerOrt(t);   // erster Punkt am Heck des Fliegers
+    while (pts.length < NP && tau < 4) {
+      tau += .02; const q = B.fliegerOrt(t - tau); cum += Math.hypot(q[0] - alt[0], q[1] - alt[1], q[2] - alt[2]); alt = q;
+      if (cum >= ziel) { pts.push(q); ziel = cum + abst; }
+    }
+    if (!pts.length) pts.push(alt);
+    while (pts.length < NP) pts.push(pts[pts.length - 1]);
+    const hPx = renderer.getSize(new THREE.Vector2()).y, proPx = 2 * Math.tan(cam.fov * Math.PI / 360) / hPx, breitePx = FLIEGER.spurPixel * hPx / 720;
+    let abgeschnitten = false;
     for (let k = 0; k < NP; k++) {
       const a = pts[Math.max(0, k - 1)], b = pts[Math.min(NP - 1, k + 1)];
       Q.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]); P.set(pts[k][0] - kp.x, pts[k][1] - kp.y, pts[k][2] - kp.z); S.crossVectors(Q, P);
       const l = S.length(); if (l > 1e-9) S.multiplyScalar(1 / l); else S.set(0, 1, 0);
-      const w = FLIEGER.spurBreite * Math.pow(1 - k / NP, .8) / 2;
+      const d = P.length(); if (d < FLIEGER.spurNah) abgeschnitten = true;
+      const w = abgeschnitten ? 0 : breitePx * proPx * d * (1 - k / (NP - 1)) / 2;
       p[6 * k] = pts[k][0] + S.x * w; p[6 * k + 1] = pts[k][1] + S.y * w; p[6 * k + 2] = pts[k][2] + S.z * w;
       p[6 * k + 3] = pts[k][0] - S.x * w; p[6 * k + 4] = pts[k][1] - S.y * w; p[6 * k + 5] = pts[k][2] - S.z * w;
     }
