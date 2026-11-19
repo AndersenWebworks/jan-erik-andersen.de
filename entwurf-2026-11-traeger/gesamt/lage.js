@@ -453,6 +453,47 @@ export function fassungGes(G) {
   return P;
 }
 
+// ---------- Haus 7: Werdegang (Treppe mit fünf Stufen, älteste unten; je Stufe ein Zeichen: Pixelkachel, Steuerkreuz, Laptop, Tangram, zwei Browserfenster) ----------
+// Treppe und Zeichen aus der Szene (entwurf-2026-11/seite/werdegang.js, Maße werdegang-mass.js). Geändert: die Treppe steht von der Seite gesehen und steigt nach rechts oben (der Werdegang
+// liest sich als Zeitfolge von links unten nach rechts oben), ihre Breite geht in die Tiefe; schmaler und mit kürzerer oberster Trittfläche (dort lag in der Szene die Seite „Womit ich arbeite“,
+// hier steht sie als Text der Seite unter der Bühne). Feste Kamera ohne Fahrt (nach der Fahrt der Betreuung Ruhe), die ganze Treppe groß im Bild, sie steht beim Anrücken auf;
+// je Halt klettert der Punkt eine Stufe hinauf, dann steht das Zeichen der Stufe auf. Der Text steht links oben in der freien Ecke über der Treppe.
+// Koordinaten: x die Treppe hinauf (Setzstufe 1 bei x 0), y oben, z zum Betrachter (Vorderkante der Stufen bei z W/2).
+export const WER = {
+  // H Höhe einer Stufe, D Auftritt, W Breite (in die Tiefe), EXT Verlängerung der obersten Trittfläche hinter dem Zeichen der Stufe 5
+  treppe: { d: { H: .92, D: 1.74, W: 2.5, EXT: .6 }, n: { H: .92, D: 1.74, W: 2.5, EXT: .6 } },
+  // Zeichen: Maßstab gegenüber der Szene, Lage auf dem Auftritt (Anteil von der Setzstufe; Stufe 5: das Fensterpaar ist breiter), in der Tiefe (z der Mitte), Höhe ohne Maßstab (für den Ausschnitt)
+  zeichen: { sc: 1.34, x: [.5, .5, .5, .5, .62], z: .15, hoch: [.8, .62, .74, .82, .72] },
+  kamera: { el: 17, fov: { d: 16, n: 30 } },
+  // rote Linie: Mittellinie über der Fläche (c0), so weit hinter der Vorderkante der Stufen (hinten), Ecken an den Stufen (klein, px)
+  linie: { c0: .035, hinten: .16, klein: 10 },
+  // Ausschnitt (Breitbild): links ab dem Textrand der Seite + links px, rechts bis rechts px vor der Ecke der Linie am Ausgang, oben und unten Anteile der Höhe (die Treppe steht unten bündig)
+  buehne: { links: 90, rechts: 14, oben: .045, unten: .07, handy: { oben: .05, unten: .5, rand: 14 } },
+  halte: [
+    { name: "stufe1", weg: .55, oben: .12 },
+    { name: "stufe2", weg: .5, oben: .12 },
+    { name: "stufe3", weg: .45, oben: .12 },
+    { name: "stufe4", weg: .5, oben: .12 },
+    { name: "stufe5", weg: .45, oben: .12 }
+  ],
+  // Aufbau der Treppe beim Anrücken der Bühne (Fensterhöhen relativ zum Anschlag der Bühne): Gerüst, Stufe für Stufe hebt sich
+  aufbau: { von: -1.0, bis: -.08 },
+  // je Halt (Anteile seines Scrollwegs): an = der Punkt kommt vor dem Zeichen an (er klettert davor die Setzstufe hinauf), ev = [Anfang, Ende] des Ereignisses (das Zeichen steht auf); stufe5: ab = der Punkt läuft weiter
+  phase: { stufe1: { an: .3, ev: [.32, .8] }, stufe2: { an: .22, ev: [.25, .75] }, stufe3: { an: .22, ev: [.25, .75] }, stufe4: { an: .22, ev: [.25, .75] }, stufe5: { an: .24, ev: [.27, .75], ab: .88 } }
+};
+// Lage aller Teile: Setzstufe k bei s(k), Ende der obersten Trittfläche SB, Vorderkante ZF, Linie ZL, Zeichen je Stufe (x Mitte, z, Höhe mit Maßstab)
+export function lageWer(f) {
+  const T = WER.treppe[f], { H, D, W, EXT } = T, NS = 5, s = k => (k - 1) * D, SB = NS * D + EXT, ZF = W / 2, Z = WER.zeichen;
+  const zeichen = [1, 2, 3, 4, 5].map(k => ({ k, x: s(k) + D * Z.x[k - 1], z: Z.z, h: Z.hoch[k - 1] * Z.sc }));
+  return { N: f === "n", NS, H, D, W, EXT, s, SB, ZF, ZB: -W / 2, ZL: ZF - WER.linie.hinten, c0: WER.linie.c0, SC: Z.sc, zeichen, docks: zeichen.map(q => q.x) };
+}
+// Punkte, die im Ausschnitt stehen sollen (aufgebaut): Vorderkante unten (unten bündig), Setzstufe 1, oberste Trittfläche hinten, die Zeichen mit ihrer Höhe
+export function fassungWer(G) {
+  const P = [[0, 0, G.ZF], [G.SB, 0, G.ZF], [0, G.H, G.ZF], [G.s(G.NS), G.NS * G.H, G.ZB], [G.SB, G.NS * G.H, G.ZB]];
+  for (const q of G.zeichen) P.push([q.x, q.k * G.H + q.h, q.z]);
+  return P;
+}
+
 // ---------- Haus 9: Kontakt (Tafel mit Klappkarte, wie entwurf-2026-11/seite/kontakt.js und kontakt-mass.js) ----------
 // Die letzte Szene der Seite. Eine Tafel aus Papier (zwei Pfosten, Tafelfläche) steht aus dem Papier auf, darauf eine Klappkarte (Falz senkrecht in der Mitte); beim Aufbau klappt das Blatt zu,
 // am Halt karte klappt es auf. Überschrift, Satz und Kontaktwege stehen als HTML auf der Karte (Lage aus der Projektion der Kartenecken, seite.js ART.kon). Feste Kamera, frontal.

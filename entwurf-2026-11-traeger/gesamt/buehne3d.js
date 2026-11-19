@@ -1,4 +1,4 @@
-// 3D der Seite: EIN WebGL-Renderer mit durchsichtigem Hintergrund auf einem festen Canvas über dem ganzen Fenster, darin die Szenen Neue Website, Migration, Shops, Schnittstellen, Gestaltung, Betreuung und Kontakt (je ein Faltmodell, eigene Kamera).
+// 3D der Seite: EIN WebGL-Renderer mit durchsichtigem Hintergrund auf einem festen Canvas über dem ganzen Fenster, darin die Szenen Neue Website, Migration, Shops, Schnittstellen, Gestaltung, Betreuung, Werdegang und Kontakt (je ein Faltmodell, eigene Kamera).
 // seite.js lädt diese Datei erst, wenn der erste Abschnitt naht (dynamischer Import, damit auch three.js), und ruft dann nur noch auf:
 //  - start(canvas, dpr), groesse(cw, ch, dpr), leeren()        Renderer und Canvas
 //  - await neueWebsite({ narrow }) / await migration({ narrow }) / await shops({ narrow })   baut eine Szene; Ergebnis: passen(W, H, region), weg(railX, exitX), zeichne(zustand, lage), verbergen(), bewegt(ms)
@@ -17,8 +17,9 @@ import { modelle as modelleSst } from "./modelle-schnittstellen.js";
 import { modelle as modelleBet } from "./modelle-betreuung.js";
 import { modelle as modelleKon } from "./modelle-kontakt.js";
 import { modelle as modelleGes } from "./modelle-gestaltung.js";
-import { HZ, bVon, zeitVon, SHOP_B, SHOP_PUNKT, SHOP_HAKEN, SHOP_STEIN, shopKamBei, SST_B, sstPan, BET_B, betKamBei } from "./ablauf.js";
-import { NW, MIG, SHOP, SST, BET, fassungNW, linieNW, fassungMig, wegMig, fassungShop, wegShop, fassungSst, wegSst, fassungBet, wegBet, KON, fassungKon, GES, fassungGes } from "./lage.js";
+import { modelle as modelleWer } from "./modelle-werdegang.js";
+import { HZ, bVon, zeitVon, SHOP_B, SHOP_PUNKT, SHOP_HAKEN, SHOP_STEIN, shopKamBei, SST_B, sstPan, BET_B, betKamBei, WER_B } from "./ablauf.js";
+import { NW, MIG, SHOP, SST, BET, fassungNW, linieNW, fassungMig, wegMig, fassungShop, wegShop, fassungSst, wegSst, fassungBet, wegBet, KON, fassungKon, GES, fassungGes, WER, fassungWer } from "./lage.js";
 import { tronWeg } from "./tron.js";
 
 const RAD = Math.PI / 180, f1 = v => Math.round(v * 10) / 10;
@@ -410,6 +411,31 @@ export async function betreuung({ narrow }) {
       cam.fov = fov / RAD; cam.position.set(c.T[0], c.T[1] + c.L * se, c.T[2] + c.L * ce); cam.lookAt(c.T[0], c.T[1], c.T[2]);
       k.zeichne(zeitVon(t, BET_B), t, L);
     },
+    verbergen: k.verbergen, bewegt: k.bewegt
+  };
+}
+
+// ---------- Werdegang ----------
+// Feste Kamera, frontal (lage.js WER.kamera): die ganze Treppe im Ausschnitt, unten bündig (Vorderkante unten auf reg.y1). szT aus dem Scrollstand (seite.js ART.wer), b daraus (ablauf.js WER_B),
+// die Zeichen rechnen ihr Ereignis selbst aus szT. Die Linie baut seite.js aus punkte(): Höhe der Bodenlinie, je Stufe x der Setzstufe und y der Trittstufe (dort läuft die Linie knapp hinter
+// der Vorderkante), x der Zeichen (Halte), Ende der obersten Trittfläche, Oberkanten der Zeichen (Bühnenpixel).
+export async function werdegang({ narrow }) {
+  const fmt = narrow ? "n" : "d", k = kern(renderer, { narrow, name: "werdegang" }), K = k.K;
+  K.szT = -10;
+  const m = await modelleWer(K, fmt);
+  k.fertig();
+  const G = m.G;
+  const cam = kamera(k.camera, WER.kamera, fmt, fassungWer(G), [G.SB / 2, G.NS * G.H / 2, 0]);
+  return {
+    fmt, G,
+    passen(W, H, reg) { k.groesse(W, H); cam.passen(W, H, { ...reg, anker: "unten" }); },
+    punkte() {
+      const z = G.ZL, c0 = G.c0, xs = [], ys = [];
+      for (let i = 1; i <= G.NS; i++) { xs.push(cam.px(G.s(i) - c0, (i - .5) * G.H, z)[0]); ys.push(cam.px(G.s(i) + G.D / 2, i * G.H + c0, z)[1]); }
+      return { boden: cam.px(-.5, c0, z)[1], xs, ys, docks: G.zeichen.map(q => cam.px(q.x, q.k * G.H + c0, z)[0]), ende: cam.px(G.SB, G.NS * G.H, G.ZF)[0],
+        zeichen: G.zeichen.map(q => { const a = cam.px(q.x - .75 * G.SC, q.k * G.H + q.h, q.z), b = cam.px(q.x + .75 * G.SC, q.k * G.H + q.h, q.z); return { x0: a[0], x1: b[0], y0: Math.min(a[1], b[1]) }; }) };
+    },
+    zeichne(t, L) { k.zeichne(zeitVon(t, WER_B), t, L); },
     verbergen: k.verbergen, bewegt: k.bewegt
   };
 }

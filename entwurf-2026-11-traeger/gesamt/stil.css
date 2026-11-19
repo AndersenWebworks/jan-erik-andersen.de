@@ -130,6 +130,27 @@ h1, h2, h3, p { margin: 0; }
 .js .belege li { position: absolute; transform: translate(0, -50%); white-space: nowrap; opacity: 0; transition: opacity .45s ease; }
 .js .belege li.an { opacity: 1; }
 
+/* Werdegang: Auftakt rechts (wie Gestaltung, „Werdegang“ ist lang), in der Bühne die Stationen links oben über der Treppe (Liste; die Zählung 01 bis 05 hauchdünn, der Stationsname sehr fett,
+   Zeiträume dünn), unter der Bühne „Womit ich arbeite“ in drei Spalten (die Linie läuft rechts daran entlang: nichts reicht über den Rand der Seite hinaus) */
+#werdegang .vorlauf { padding-left: calc(100% - var(--rand) - max(var(--spalte-s), 41vw)); }
+.stationen { margin: 0; padding: 0; list-style: none; counter-reset: station; }
+.stationen > li { counter-increment: station; }
+.stationen > li::before { content: counter(station, decimal-leading-zero); display: block; margin: 0 0 .06em -.06em; font: 100 clamp(2.6rem, 4.6vw, 4.8rem)/.9 var(--sans); letter-spacing: -.04em; }
+.station { margin: 0 0 .6em -.03em; font: 800 clamp(1.6rem, 2.45vw, 2.6rem)/1.06 var(--sans); letter-spacing: -.035em; }
+.station b { font-weight: 800; }
+.station span { font-weight: 300; }
+.station b, .station span { white-space: nowrap; }   /* Umbruch nur an den Trennpunkten zwischen den Einträgen */
+.station i { font-style: normal; font-weight: 200; }
+#werdegang .halt p { font-size: clamp(1.02rem, 1.3vw, 1.28rem); }
+.nachlauf { padding: clamp(70px, 13vh, 150px) var(--rand) clamp(20px, 4vh, 50px); }
+.womit h3 { font: 800 clamp(2rem, 3.3vw, 3.5rem)/1 var(--sans); letter-spacing: -.045em; margin-left: -.04em; }
+.womit .spalten { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(26px, 3.6vw, 60px); margin-top: clamp(22px, 3vw, 44px); font-size: clamp(1rem, 1.16vw, 1.14rem); line-height: 1.55; }
+.felder { margin: 0; }
+.felder dt { font-weight: 700; }
+.felder dd { margin: 0 0 .85em; }
+.womit .leit { font-weight: 500; margin-bottom: .5em; }
+.womit .stack p:not(.leit) { color: var(--grau); }
+
 /* Kontakt: Tafel mit Klappkarte über die ganze Breite; Überschrift, Satz und Kontaktwege stehen als HTML AUF der Karte (darum liegt diese Tafel über dem Canvas der Modelle, z 4;
    Lage und --s = Bildpunkte je Entwurfs-px der Karte setzt seite.js ART.kon aus der Projektion). Überschrift in der Schrift der Marke, zweite Zeile kursiv, der Punkt der Seite als Schlusspunkt dahinter. */
 #kontakt .tafel { z-index: 4; }
@@ -208,8 +229,9 @@ html:not(.js) .buehne { display: none; }
   .faden, .b-faden { display: none; }
   .unterzeile { text-align: left; }
   .kernsatz span { display: inline; }
-  .js .tafel .text, .js #migration .tafel .text, .js #shops .tafel .text, .js #schnittstellen .tafel .text, .js #gestaltung .tafel .text, .js #betreuung .tafel .text, .js #kontakt .tafel .text { top: 53% !important; left: var(--rand); width: auto; right: var(--rand); }
-  #shops .vorlauf, #gestaltung .vorlauf { padding-left: var(--rand); }
+  .js .tafel .text, .js #migration .tafel .text, .js #shops .tafel .text, .js #schnittstellen .tafel .text, .js #gestaltung .tafel .text, .js #betreuung .tafel .text, .js #werdegang .tafel .text, .js #kontakt .tafel .text { top: 53% !important; left: var(--rand); width: auto; right: var(--rand); }
+  #shops .vorlauf, #gestaltung .vorlauf, #werdegang .vorlauf { padding-left: var(--rand); }
+  .womit .spalten { grid-template-columns: 1fr; }
   .halt p.paar { font-size: 2rem; }
   .js .tafel .text.auftakt { top: 50% !important; }
   .js .tafel .text.auftakt h2 { font-size: 2.6rem; }

@@ -27,9 +27,10 @@
 //    Bildausschnitt der Kamera, buehne3d.js pan). Muster: sst.
 //  - Fahrende Kamera mit eigenem Ausschnitt je Halt (Betreuung: Text links, je Halt ein Motiv groß rechts daneben): region(h) liefert zusätzlich Teilausschnitte je Haltname
 //    ({ …, titel: {…}, uhr: {…} }), die Baufunktion nimmt reg[halt] || reg. Muster: bet (dazu Namen der Belege als HTML in der Tafel, Lage aus der Projektion).
+//  - Feste Kamera mit einer Treppenfigur und Ecken verschiedener Größe (Werdegang): ecken(a, e, r) nimmt für r auch eine Liste (je Ecke). Muster: wer.
 //  - Sollen mehrere Texte zugleich stehen (Kontakt: Überschrift und Kontaktwege auf derselben Karte), liefert texteAn(h, y) je Text wahr/falsch statt textBei. Muster: kon.
-import { HZ, zeitVon, steigend, SHOP_SZ, SHOP_PUNKT, SST_SZ, BET_SZ, BET_PUNKT, KON_BZ, GES_BZ } from "./ablauf.js";
-import { NW, MIG, SHOP, SST, GES, BET, KON, LINIE, STADT, SCHMAL } from "./lage.js";
+import { HZ, zeitVon, steigend, SHOP_SZ, SHOP_PUNKT, SST_SZ, BET_SZ, BET_PUNKT, KON_BZ, GES_BZ, WER_BZ, WER_B } from "./ablauf.js";
+import { NW, MIG, SHOP, SST, GES, BET, WER, KON, LINIE, STADT, SCHMAL } from "./lage.js";
 
 const d = document, $ = (s, r = d) => r.querySelector(s);
 const klein = matchMedia(`(max-width: ${SCHMAL}px)`);
@@ -352,6 +353,65 @@ const ART = {
     // Text des Halts erst bei der Ankunft der Kamera (während einer Fahrt steht kein Text)
     textBei(h, y, i) { const q = h.M.halte[i], an = BET.phase[q.name][0]; return i > 0 && y < q.a + q.w * (an - .05) ? -1 : i; }
   },
+  // Haus 7: Werdegang. Feste Kamera, keine Fahrt: die Treppe steigt von links unten nach rechts oben, der Text steht links oben in der freien Ecke darüber. Eine Strecke: Schiene von oben,
+  // am Boden zur Setzstufe 1, dann als Treppenfigur (Setzstufe hinauf, auf der Trittstufe knapp hinter der Vorderkante nach rechts) von Halt zu Halt (vor dem Zeichen der Stufe),
+  // über die oberste Trittfläche hinaus, rechts hinunter. Ecken an den Stufen klein (WER.linie.klein), an Schiene und Ausgang LINIE.radius.
+  wer: {
+    cfg: WER, bau: "werdegang",
+    region(h) {
+      const M = h.M, B = WER.buehne;
+      h.texte.forEach(t => { t.style.top = ""; });
+      return { x0: V.rand + B.links, x1: V.exitX - LINIE.radius - LINIE.frei - B.rechts, y0: M.bh * B.oben, y1: M.bh * (1 - B.unten) };
+    },
+    // Scrollstand → szT (ablauf.js WER): Aufbau beim Anrücken −10 … 0, Halt i von 10 · i bis 10 · i + 10
+    zeit(h) {
+      const M = h.M, zt = [[M.gTop + WER.aufbau.von * M.bh, -10], [M.gTop + WER.aufbau.bis * M.bh, 0]];
+      M.halte.forEach((q, i) => zt.push([q.a, 10 * i], [q.e, 10 * i + 10]));
+      return steigend(zt);
+    },
+    // Texte über den Zeichen halten: reicht ein Text bis an ein Zeichen unter ihm, rücken die Texte hinauf (wie nw)
+    luft(h, P) {
+      const M = h.M, frei = 26;
+      let zuviel = 0;
+      for (const t of h.texte) {
+        const x0 = t.offsetLeft, x1 = x0 + t.offsetWidth, y1 = t.offsetTop + t.offsetHeight;
+        for (const z of P.zeichen) if (z.x1 > x0 && z.x0 < x1) zuviel = Math.max(zuviel, y1 + frei - z.y0);
+      }
+      if (zuviel > 0) h.texte.forEach(t => { t.style.top = Math.max(M.bh * .03, t.offsetTop - zuviel) + "px"; });
+    },
+    weg(h, r) {
+      const M = h.M, X = V.exitX;
+      if (!h.szene) return { d: [`M${f(V.sL)},-6L${f(V.sL)},${f(M.bh + 30)}`], knoten: [], exitX: V.sL };
+      const P = h.szene.punkte(), a = [V.sL, -6], k = WER.linie.klein;
+      this.luft(h, P);
+      // Ecken der Treppenfigur: an der Schiene, am Fuß der Setzstufe 1, dann je Stufe oben an der Setzstufe und am Fuß der nächsten
+      const E = [[V.sL, P.boden]], R = [r];
+      P.xs.forEach((x, i) => { E.push([x, i ? P.ys[i - 1] : P.boden], [x, P.ys[i]]); R.push(k, k); });
+      const dd = `M${f(a[0])},${f(a[1])}` + ecken(a, [...E, [X, P.ys[P.ys.length - 1]], [X, M.bh + 30]], [...R, r, 0]);
+      // Länge bis zu jedem Halt: Teilweg bis vor das Zeichen der Stufe i (auf dem geraden Stück der Trittstufe)
+      const p = h.pfade[0];
+      h.halte = P.docks.map((x, i) => {
+        const e = [...E.slice(0, 3 + 2 * i), [x, P.ys[i]]];
+        p.setAttribute("d", `M${f(a[0])},${f(a[1])}` + ecken(a, e, [...R.slice(0, 3 + 2 * i), 0]));
+        return { x, y: P.ys[i], l: p.getTotalLength() };
+      });
+      return { d: [dd], knoten: h.halte.map(q => [q.x, q.y]), exitX: X };
+    },
+    // Halt i: der Punkt klettert die Setzstufe hinauf, kommt bei an vor dem Zeichen an und steht bis zum Ende des Halts (stufe5: bis ab), danach über die oberste Trittfläche hinaus
+    strecken(h, s0) {
+      const M = h.M, P = WER.phase, l0 = h.weg.len[0], kn = [[s0, 0]];
+      if (!h.szene) return [{ el: h.pfade[0], len: l0, kn: steigend([[s0, 0], [M.gBot - LINIE.hoehe * V.vh, l0]]), kugel: h.kugel }];
+      M.halte.forEach((q, i) => { const ph = P[q.name], l = h.halte[i].l; kn.push([q.a + q.w * ph.an, l], [ph.ab ? q.a + q.w * ph.ab : q.e, l]); });
+      kn.push([M.gBot - LINIE.hoehe * V.vh, l0]);
+      return [{ el: h.pfade[0], len: l0, kn: steigend(kn), kugel: h.kugel }];
+    },
+    // Knoten vor den Zeichen; ein Knoten erscheint erst, wenn seine Stufe steht (sonst hinge er beim Aufbau in der Luft)
+    knoten(h) {
+      if (!h.szene) return;
+      const s = h.str[0], b = zeitVon(zeitVon(scrollY, h.M.zeit), WER_B);
+      h.halte.forEach((q, i) => { const c = h.weg.knoten[i]; if (!c) return; c.classList.toggle("an", s.l >= q.l - 1); c.style.display = b >= WER_BZ.B0 + (i + 1) * WER_BZ.S - .01 ? "" : "none"; });
+    }
+  },
   // Haus 9: Kontakt (letzte Szene). Feste Kamera, die Tafel mit der Klappkarte über die ganze Breite. Überschrift und Satz (Text karte) und Kontaktwege (Text wege) liegen als HTML auf den
   // beiden Hälften der Karte (Lage aus der Projektion der Kartenecken, Schriftgröße über --s = Bildpunkte je Entwurfs-px). A: Schiene von oben, am Boden zum linken Pfosten, davor hinauf und
   // auf der Höhe des Schlusspunkts in den linken Kartenrand (dort steckt der Punkt: er ist dann der rote Schlusspunkt hinter „geht“, .schlusspunkt). B: oben über dem Schlusspunkt aus der Karte,
@@ -508,13 +568,13 @@ const kurve = (p, a, z) => {
   }
   return s;
 };
-// rechtwinkliger Weg mit runden Ecken (ab dem Punkt a durch die Ecken e bis zum letzten Punkt)
+// rechtwinkliger Weg mit runden Ecken (ab dem Punkt a durch die Ecken e bis zum letzten Punkt); r: ein Radius für alle Ecken oder je Ecke (Liste wie e, Werdegang)
 const ecken = (a, e, r) => {
   let s = "", v = a;
   for (let i = 0; i < e.length; i++) {
     const c = e[i], n = e[i + 1];
     if (!n) { s += `L${f(c[0])},${f(c[1])}`; break; }
-    const d1 = Math.hypot(c[0] - v[0], c[1] - v[1]), d2 = Math.hypot(n[0] - c[0], n[1] - c[1]), rr = Math.min(r, d1 / 2, d2 / 2);
+    const d1 = Math.hypot(c[0] - v[0], c[1] - v[1]), d2 = Math.hypot(n[0] - c[0], n[1] - c[1]), rr = Math.min(Array.isArray(r) ? r[i] : r, d1 / 2, d2 / 2);
     const e1 = [c[0] - (c[0] - v[0]) / d1 * rr, c[1] - (c[1] - v[1]) / d1 * rr], e2 = [c[0] + (n[0] - c[0]) / d2 * rr, c[1] + (n[1] - c[1]) / d2 * rr];
     s += `L${f(e1[0])},${f(e1[1])}Q${f(c[0])},${f(c[1])} ${f(e2[0])},${f(e2[1])}`; v = c;
   }

@@ -131,6 +131,13 @@ export const BET_PUNKT = [[10, "monitor_in"], [20, "monitor_aus"], [30, "monitor
 export const GES_BZ = { aufbau: .34, staffelei: .52, novum: .63, audi: .74, plakat: .85,
   skizze: [.36, .028], schraffur: [.381, .019], baum: .40, fl: { deck: .535, novum: .645, audi: .755 }, fd: .05 };
 
+// ---------- Werdegang ----------
+// Zeit szT der Szene (seite.js rechnet sie aus dem Scrollstand: lage.js WER.halte, WER.aufbau): −10 … 0 Aufbau beim Anrücken der Bühne, Halt i (0 … 4) läuft von 10 · i bis 10 · i + 10.
+// Bauzustand b wie die Szene (werdegang.js): Raster und Bastellinien bis B0, Stufe k im Fenster [B0 + (k − 1) · S, B0 + k · S]; hier steht die ganze Treppe beim Anrücken auf (fertig),
+// an den Halten ändert sich b nicht mehr (die Zeichen rechnen ihr Ereignis aus szT und lage.js WER.phase).
+export const WER_BZ = { B0: .1, S: .17, fertig: .95 };
+export const WER_B = [[-10, 0], [0, WER_BZ.fertig]];
+
 // ---------- Kontakt ----------
 // Bauzustand b wie die Szene (entwurf-2026-11/seite/kontakt.js B): Bleistiftspur, Gerüst der Tafel, die Tafel steht auf, das Blatt der Klappkarte klappt zu (bis eingang, beim Anrücken der Bühne),
 // am Halt karte klappt es wieder auf (bis offen). seite.js rechnet b direkt aus dem Scrollstand (lage.js KON.aufbau, KON.phase).

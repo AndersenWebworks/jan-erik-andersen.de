@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Jan-Erik Andersen · Gesamtfassung: Eröffnung, Neue Website, Modernisierung und Migration, Shops, Schnittstellen, Gestaltung, Betreuung, Kontakt</title>
+<title>Jan-Erik Andersen · Gesamtfassung: Eröffnung, Neue Website, Modernisierung und Migration, Shops, Schnittstellen, Gestaltung, Betreuung, Werdegang, Kontakt</title>
 <script>document.documentElement.classList.add("js")</script>
 <link rel="preload" href="fonts/Inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/NewsreaderN4.woff2" as="font" type="font/woff2" crossorigin>
@@ -21,6 +21,7 @@
      Schnittstellen aus inhalt/schnittstellen.js (SEITEN, GERAETE; Zeile aus inhalt/eroeffnung.js; der letzte Satz der Seite 4 steht groß wie die große Zeile der Szene)
      Gestaltung aus inhalt/gestaltung.js (leistung, novum, audi, plakat; Zeile aus inhalt/eroeffnung.js)
      Betreuung aus inhalt/betreuung.js (Leistungssatz, uhr, kalender, beleg; Zeile aus inhalt/eroeffnung.js)
+     Werdegang aus inhalt/werdegang.js (STUFEN: stufe, satz; OBEN: titel, text, felder, leitzeile, stack; Zeile aus inhalt/eroeffnung.js)
      Kontakt aus inhalt/kontakt.js (kopf, satz, wege, ort; Zeile aus inhalt/eroeffnung.js, Station Kontakt)
      (alle entwurf-2026-11/seite/). Lage der Modelle: lage.js. -->
 
@@ -244,7 +245,62 @@
     </div>
   </section>
 
-  <!-- Weitere Szenen (Gestaltung vor #betreuung; Werdegang, Zusammenarbeit hier) als <section class="haus" data-haus="…"> VOR #kontakt einfügen: Kontakt bleibt die letzte Szene. -->
+  <!-- Haus 7: Werdegang. Auftakt rechts als normaler Abschnitt, danach steht die Bühne mit fester Kamera: die Treppe mit fünf Stufen steigt von links unten (älteste Station) nach rechts oben,
+       je Stufe ein Zeichen (Pixelkachel, Steuerkreuz, Laptop, Tangram, Browserfenster), links oben die Texte der Stationen (Liste, Zählung 01 bis 05). Der Punkt klettert von Stufe zu Stufe.
+       Unter der Bühne „Womit ich arbeite“ als Text der Seite (Text, Felder, Leitzeile mit Stack), die Linie läuft rechts daran entlang. Lage und Scrollweg: lage.js WER. -->
+  <section class="haus" id="werdegang" data-haus="wer" aria-labelledby="t-werdegang">
+    <div class="vorlauf">
+      <h2 id="t-werdegang"><b>Werdegang</b></h2>
+      <p class="zeile">Wer hier baut</p>
+    </div>
+    <div class="gang">
+      <ol class="tafel stationen">
+        <li class="text halt" data-halt="stufe1">
+          <h3 class="station"><b>Pixel Arrays</b> <b><i>·</i> HTK Hamburg</b></h3>
+          <p>Angefangen habe ich mit Gestaltung. Mit Pixel Arrays war ich zum ersten Mal selbstständig und habe Websites und Fansites für Spiele gebaut. Dazu kam das Zertifikat in Multimedia Design an der HTK Hamburg.</p>
+        </li>
+        <li class="text halt" data-halt="stufe2">
+          <h3 class="station"><b>Gamersunity</b> <b><i>·</i> PahuPahu</b> <b><i>·</i> Games</b></h3>
+          <p>Dann kamen die Spiele. Bei Gamersunity habe ich Portale für Fansites gestaltet, Redaktion gemacht und ein Team geführt. Als PahuPahu habe ich eigene Spielprototypen gebaut. Später habe ich bei Goodgame Studios und Deep Silver FISHLABS Spiele getestet, bevor Spieler sie in die Finger bekamen.</p>
+        </li>
+        <li class="text halt" data-halt="stufe3">
+          <h3 class="station"><b>MediaPunk</b> <b><i>·</i> Commodule</b> <b><i>·</i> YOOtheme</b></h3>
+          <p>Danach kamen Kunden: Websites für Künstler und Entertainer (MediaPunk) und Onlineshops (Commodule). Kurz war ich im Support bei YOOtheme, deren Baukasten ich bis heute einsetze.</p>
+        </li>
+        <li class="text halt" data-halt="stufe4">
+          <h3 class="station"><b>Tangram</b> <span><i>·</i> 2017 bis 2023</span> <b><i>·</i> Andersen Webworks</b> <span><i>·</i> seit 2018</span></h3>
+          <p>Von 2017 bis 2023 habe ich bei der Werbeagentur Tangram gebaut, was Besucher auf den Seiten sehen, unter anderem für Nissen, EMPORE und den Shop von BIG Arbeitsschutz. Nebenher habe ich 2018 Andersen Webworks gegründet.</p>
+        </li>
+        <li class="text halt" data-halt="stufe5">
+          <h3 class="station"><b>Runden Group</b> <span><i>·</i> 2023 bis 2025</span></h3>
+          <p>Zwei Jahre lang war ich freier Partner der Runden Group und habe viele Websites und Anwendungen der Firmengruppe umgesetzt.</p>
+        </li>
+      </ol>
+      <div class="buehne" aria-hidden="true">
+        <svg class="b-faden" focusable="false"><path class="b-linie b-1"/><g class="b-knoten"></g><circle class="b-kugel" r="7"/></svg>
+      </div>
+    </div>
+    <!-- Womit ich arbeite: Aufbau „Nach Aufgaben, Stack darunter“ (Entscheidung Erik), hier als drei Spalten: Text, die fünf Felder, Leitzeile mit Stack -->
+    <div class="nachlauf womit">
+      <h3>Womit ich arbeite</h3>
+      <div class="spalten">
+        <p>Fragen Sie mich ruhig, ob ich Ihr System kann. Die Antwort ist fast immer Ja. Auswendig konnte ich zwar nie alles, aber ich wusste immer, welches Werkzeug die Arbeit macht. Das stärkste davon ist heute KI: Sie schlägt schneller nach, als ich je geblättert habe. Die bessere Frage ist ohnehin, ob am Ende etwas Gutes herauskommt. Das entscheide weiter ich. Dafür übe ich seit 1998.</p>
+        <dl class="felder">
+          <dt>Websites und Shops</dt><dd>Auf dem System, das zur Aufgabe passt, oder auf dem, das schon da ist.</dd>
+          <dt>Anbindungen</dt><dd>Ihre Website spricht mit den Systemen, in denen Ihre Daten liegen.</dd>
+          <dt>Gestaltung</dt><dd>Ich entwerfe Oberflächen und baue sie genau so.</dd>
+          <dt>Spiele und Interaktives</dt><dd>Baue ich seit den Flash-Zeiten.</dd>
+          <dt>KI-native Arbeit</dt><dd>Ich arbeite jeden Tag mit KI. Deshalb gibt es kaum ein System, in das ich mich nicht schnell einarbeite.</dd>
+        </dl>
+        <div class="stack">
+          <p class="leit">Damit habe ich zuletzt gebaut:</p>
+          <p>WordPress · WooCommerce · YOOtheme Pro · Germanized · Shopify (Umzug) · HTML · CSS · JavaScript · three.js · SVG · Schema.org · JSON-LD · WCAG · statisches HTML · GitHub Pages · Salesforce (Web-to-Lead) · Concludis (Job-Board-API) · WebDeck (eigene Lösung) · WebRotate 360° · Figma-Entwürfe umsetzen · Flash · ActionScript 3 · Haxe · HaxeFlixel · Box2D · Flashpunk · Flixel · Playtomic · Claude und weitere KI-Werkzeuge · Deutsch (Muttersprache) · Englisch (verhandlungssicher)</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Weitere Szenen (Zusammenarbeit hier, nach #werdegang) als <section class="haus" data-haus="…"> VOR #kontakt einfügen: Kontakt bleibt die letzte Szene. -->
 
   <!-- Haus 9: Kontakt (Endstation). Auftakt links als normaler Abschnitt, danach steht die Bühne: eine Tafel mit Klappkarte über die ganze Breite. Überschrift, Satz und Kontaktwege stehen als HTML
        auf der Karte (Lage aus der Projektion, seite.js ART.kon); der Punkt steckt am linken Kartenrand ein und ist dann der Schlusspunkt hinter „geht“, löst sich danach oben aus der Karte,
