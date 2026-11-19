@@ -249,37 +249,40 @@
     </div>
   </section>
 
-  <!-- Haus 7: Werdegang. Auftakt rechts als normaler Abschnitt, danach steht die Bühne mit fester Kamera: die Treppe mit fünf Stufen steigt von links unten (älteste Station) nach rechts oben,
-       je Stufe ein Zeichen (Pixelkachel, Steuerkreuz, Laptop, Tangram, Browserfenster), links oben die Texte der Stationen (Liste, Zählung 01 bis 05). Der Punkt klettert von Stufe zu Stufe.
+  <!-- Haus 7: Werdegang. Die Bühne steht mit fester Kamera: die Treppe mit fünf Stufen steigt von links unten (älteste Station) nach rechts oben, je Stufe ein Zeichen (Pixelkachel,
+       Steuerkreuz, Laptop, Tangram, Browserfenster), links oben in der freien Ecke die Texte. Der Auftakt ist der erste Halt der Bühne (wie Shops): Überschrift und Zeile links oben, die Treppe
+       baut sich daneben auf, der Punkt läuft bis an den Fuß der ersten Stufe. Danach die Stationen (Liste, Zählung 01 bis 05), der Punkt klettert von Stufe zu Stufe.
        Unter der Bühne „Womit ich arbeite“ als Text der Seite (Text, Felder, Leitzeile mit Stack), die Linie läuft rechts daran entlang. Lage und Scrollweg: lage.js WER. -->
   <section class="haus" id="werdegang" data-haus="wer" aria-labelledby="t-werdegang">
-    <div class="vorlauf">
-      <h2 id="t-werdegang"><b>Werdegang</b></h2>
-      <p class="zeile">Wer hier baut</p>
-    </div>
     <div class="gang">
-      <ol class="tafel stationen">
-        <li class="text halt" data-halt="stufe1">
-          <h3 class="station"><b>Pixel Arrays</b> <b><i>·</i> HTK Hamburg</b></h3>
-          <p>Angefangen habe ich mit Gestaltung. Mit Pixel Arrays war ich zum ersten Mal selbstständig und habe Websites und Fansites für Spiele gebaut. Dazu kam das Zertifikat in Multimedia Design an der HTK Hamburg.</p>
-        </li>
-        <li class="text halt" data-halt="stufe2">
-          <h3 class="station"><b>Gamersunity</b> <b><i>·</i> PahuPahu</b> <b><i>·</i> Games</b></h3>
-          <p>Dann kamen die Spiele. Bei Gamersunity habe ich Portale für Fansites gestaltet, Redaktion gemacht und ein Team geführt. Als PahuPahu habe ich eigene Spielprototypen gebaut. Später habe ich bei Goodgame Studios und Deep Silver FISHLABS Spiele getestet, bevor Spieler sie in die Finger bekamen.</p>
-        </li>
-        <li class="text halt" data-halt="stufe3">
-          <h3 class="station"><b>MediaPunk</b> <b><i>·</i> Commodule</b> <b><i>·</i> YOOtheme</b></h3>
-          <p>Danach kamen Kunden: Websites für Künstler und Entertainer (MediaPunk) und Onlineshops (Commodule). Kurz war ich im Support bei YOOtheme, deren Baukasten ich bis heute einsetze.</p>
-        </li>
-        <li class="text halt" data-halt="stufe4">
-          <h3 class="station"><b>Tangram</b> <span><i>·</i> 2017 bis 2023</span> <b><i>·</i> Andersen Webworks</b> <span><i>·</i> seit 2018</span></h3>
-          <p>Von 2017 bis 2023 habe ich bei der Werbeagentur Tangram gebaut, was Besucher auf den Seiten sehen, unter anderem für Nissen, EMPORE und den Shop von BIG Arbeitsschutz. Nebenher habe ich 2018 Andersen Webworks gegründet.</p>
-        </li>
-        <li class="text halt" data-halt="stufe5">
-          <h3 class="station"><b>Runden Group</b> <span><i>·</i> 2023 bis 2025</span></h3>
-          <p>Zwei Jahre lang war ich freier Partner der Runden Group und habe viele Websites und Anwendungen der Firmengruppe umgesetzt.</p>
-        </li>
-      </ol>
+      <div class="tafel">
+        <div class="text auftakt" data-halt="vorspann">
+          <h2 id="t-werdegang"><b>Werdegang</b></h2>
+          <p class="zeile">Wer hier baut</p>
+        </div>
+        <ol class="stationen">
+          <li class="text halt" data-halt="stufe1">
+            <h3 class="station"><b>Pixel Arrays</b> <b><i>·</i> HTK Hamburg</b></h3>
+            <p>Angefangen habe ich mit Gestaltung. Mit Pixel Arrays war ich zum ersten Mal selbstständig und habe Websites und Fansites für Spiele gebaut. Dazu kam das Zertifikat in Multimedia Design an der HTK Hamburg.</p>
+          </li>
+          <li class="text halt" data-halt="stufe2">
+            <h3 class="station"><b>Gamersunity</b> <b><i>·</i> PahuPahu</b> <b><i>·</i> Games</b></h3>
+            <p>Dann kamen die Spiele. Bei Gamersunity habe ich Portale für Fansites gestaltet, Redaktion gemacht und ein Team geführt. Als PahuPahu habe ich eigene Spielprototypen gebaut. Später habe ich bei Goodgame Studios und Deep Silver FISHLABS Spiele getestet, bevor Spieler sie in die Finger bekamen.</p>
+          </li>
+          <li class="text halt" data-halt="stufe3">
+            <h3 class="station"><b>MediaPunk</b> <b><i>·</i> Commodule</b> <b><i>·</i> YOOtheme</b></h3>
+            <p>Danach kamen Kunden: Websites für Künstler und Entertainer (MediaPunk) und Onlineshops (Commodule). Kurz war ich im Support bei YOOtheme, deren Baukasten ich bis heute einsetze.</p>
+          </li>
+          <li class="text halt" data-halt="stufe4">
+            <h3 class="station"><b>Tangram</b> <span><i>·</i> 2017 bis 2023</span> <b><i>·</i> Andersen Webworks</b> <span><i>·</i> seit 2018</span></h3>
+            <p>Von 2017 bis 2023 habe ich bei der Werbeagentur Tangram gebaut, was Besucher auf den Seiten sehen, unter anderem für Nissen, EMPORE und den Shop von BIG Arbeitsschutz. Nebenher habe ich 2018 Andersen Webworks gegründet.</p>
+          </li>
+          <li class="text halt" data-halt="stufe5">
+            <h3 class="station"><b>Runden Group</b> <span><i>·</i> 2023 bis 2025</span></h3>
+            <p>Zwei Jahre lang war ich freier Partner der Runden Group und habe viele Websites und Anwendungen der Firmengruppe umgesetzt.</p>
+          </li>
+        </ol>
+      </div>
       <div class="buehne" aria-hidden="true">
         <svg class="b-faden" focusable="false"><path class="b-linie b-1"/><g class="b-knoten"></g><circle class="b-kugel" r="7"/></svg>
       </div>
@@ -304,16 +307,16 @@
     </div>
   </section>
 
-  <!-- Haus 8: Zusammenarbeit. Auftakt links als normaler Abschnitt, danach steht die Bühne: rechts oben die Texte, darunter über die ganze Breite erst die Prüfstrecke (Band mit Tor; die Karte fährt
-       hindurch und bekommt den Haken), dann schiebt sich das Bild zum Teamtisch mit drei Plätzen (Agentur, Unternehmen, Team); je Halt läuft der Punkt an den Platz und dessen Bildschirm geht an.
-       Lage und Scrollweg: lage.js ZUS. -->
+  <!-- Haus 8: Zusammenarbeit. Die Bühne steht: rechts oben die Texte, links daneben groß erst die Prüfstrecke (Band mit Tor; die Karte fährt hindurch und bekommt den Haken), dann schiebt
+       sich das Bild zum Teamtisch mit drei Plätzen (Agentur, Unternehmen, Team); je Halt läuft der Punkt an den Platz und dessen Bildschirm geht an. Der Auftakt ist der erste Halt der Bühne
+       (wie Shops): Überschrift und Zeile links oben über dem Band, das sich darunter aufbaut (der Blick dreht sich dabei ein), der Punkt läuft bis vor das Tor. Lage und Scrollweg: lage.js ZUS. -->
   <section class="haus" id="zusammenarbeit" data-haus="zus" aria-labelledby="t-zusammenarbeit">
-    <div class="vorlauf">
-      <h2 id="t-zusammenarbeit"><b>Zusammenarbeit</b></h2>
-      <p class="zeile">So arbeiten wir zusammen</p>
-    </div>
     <div class="gang">
       <div class="tafel">
+        <div class="text auftakt" data-halt="vorspann">
+          <h2 id="t-zusammenarbeit"><b>Zusammenarbeit</b></h2>
+          <p class="zeile">So arbeiten wir zusammen</p>
+        </div>
         <article class="text halt" data-halt="band">
           <p>Ich arbeite ganz remote und nehme KI-Werkzeuge dazu, wo sie mir Arbeit abnehmen.</p>
           <p class="pruefsatz">Was die KI vorschlägt, entscheide ich, und raus geht nur, was ich <b>selbst geprüft</b> habe.</p>
@@ -339,16 +342,17 @@
 
   <!-- Weitere Szenen als <section class="haus" data-haus="…"> VOR #kontakt einfügen: Kontakt bleibt die letzte Szene. -->
 
-  <!-- Haus 9: Kontakt (Endstation). Auftakt links als normaler Abschnitt, danach steht die Bühne: eine Tafel mit Klappkarte über die ganze Breite. Überschrift, Satz und Kontaktwege stehen als HTML
-       auf der Karte (Lage aus der Projektion, seite.js ART.kon); der Punkt steckt am linken Kartenrand ein und ist dann der Schlusspunkt hinter „geht“, löst sich danach oben aus der Karte,
-       läuft im Rand nach rechts, am rechten Pfosten hinunter und schließt den Kreis am Namen unten. Lage und Scrollweg: lage.js KON. -->
+  <!-- Haus 9: Kontakt (Endstation). Die Bühne steht: eine Tafel mit Klappkarte über die ganze Breite. Der Auftakt ist der erste Halt der Bühne (wie Shops): Überschrift und Zeile links oben,
+       die Tafel baut sich darunter auf (das Blatt klappt zu), der Punkt läuft bis an den linken Pfosten. Überschrift, Satz und Kontaktwege stehen als HTML auf der Karte (Lage aus der Projektion,
+       seite.js ART.kon); der Punkt steckt am linken Kartenrand ein und ist dann der Schlusspunkt hinter „geht“, löst sich danach oben aus der Karte, läuft im Rand nach rechts, am rechten Pfosten
+       hinunter und schließt den Kreis am Namen unten. Lage und Scrollweg: lage.js KON. -->
   <section class="haus" id="kontakt" data-haus="kon" aria-labelledby="t-kontakt">
-    <div class="vorlauf">
-      <h2 id="t-kontakt"><b>Kontakt</b></h2>
-      <p class="zeile">Hier erreichen Sie mich</p>
-    </div>
     <div class="gang">
       <div class="tafel">
+        <div class="text auftakt" data-halt="vorspann">
+          <h2 id="t-kontakt"><b>Kontakt</b></h2>
+          <p class="zeile">Hier erreichen Sie mich</p>
+        </div>
         <div class="text karte-kopf" data-halt="karte">
           <h3 class="kkopf"><span>Schreiben Sie mir,</span> <em>worum es geht<span class="schlusspunkt" aria-hidden="true"></span></em></h3>
           <p class="ksatz">Derzeit habe ich Kapazität frei, Konditionen nenne ich Ihnen auf Anfrage.</p>

@@ -140,9 +140,11 @@ h1, h2, h3, p { margin: 0; }
 .js .belege li { position: absolute; transform: translate(0, -50%); white-space: nowrap; opacity: 0; transition: opacity .45s ease; }
 .js .belege li.an { opacity: 1; }
 
-/* Werdegang: Auftakt rechts (wie Gestaltung, „Werdegang“ ist lang), in der Bühne die Stationen links oben über der Treppe (Liste; die Zählung 01 bis 05 hauchdünn, der Stationsname sehr fett,
-   Zeiträume dünn), unter der Bühne „Womit ich arbeite“ in drei Spalten (die Linie läuft rechts daran entlang: nichts reicht über den Rand der Seite hinaus) */
-#werdegang .vorlauf { padding-left: calc(100% - var(--rand) - max(var(--spalte-s), 41vw)); }
+/* Werdegang: der Auftakt ist der erste Halt der Bühne (wie Shops): Überschrift und Zeile links oben in der freien Ecke über der Treppe, so breit wie die Überschrift (seite.js ART.wer.luft
+   misst ihn mit); oben nur ein schmaler Abstand zur Betreuung, darin quert der Verbinder der Linie (lage.js LINIE.quer). Danach die Stationen links oben über der Treppe (Liste; die Zählung
+   01 bis 05 hauchdünn, der Stationsname sehr fett, Zeiträume dünn), unter der Bühne „Womit ich arbeite“ in drei Spalten (die Linie läuft rechts daran entlang: nichts reicht über den Rand der Seite hinaus) */
+#werdegang, #zusammenarbeit, #kontakt { padding-top: clamp(70px, 14vh, 150px); }
+.js #werdegang .tafel .text.auftakt, .js #zusammenarbeit .tafel .text.auftakt, .js #kontakt .tafel .text.auftakt { left: var(--rand); right: auto; width: max-content; }
 .stationen { margin: 0; padding: 0; list-style: none; counter-reset: station; }
 .stationen > li { counter-increment: station; }
 .stationen > li::before { content: counter(station, decimal-leading-zero); display: block; margin: 0 0 .06em -.06em; font: 100 clamp(2.6rem, 4.6vw, 4.8rem)/.9 var(--sans); letter-spacing: -.04em; }
@@ -161,7 +163,8 @@ h1, h2, h3, p { margin: 0; }
 .womit .leit { font-weight: 500; margin-bottom: .5em; }
 .womit .stack p:not(.leit) { color: var(--grau); }
 
-/* Zusammenarbeit: Auftakt links, in der Bühne die Texte rechts in einer Spalte (wie Gestaltung), links daneben groß je Motiv Prüfstrecke bzw. Teamtisch (Rhythmus nach dem Werdegang: Text links oben,
+/* Zusammenarbeit: der Auftakt ist der erste Halt der Bühne (wie Werdegang): Überschrift und Zeile links oben über dem Band (der Ausschnitt der Modelle beginnt darunter, seite.js ART.zus.region),
+   oben nur ein schmaler Abstand zum Werdegang, darin quert der Verbinder (nicht durch „Womit ich arbeite“). In der Bühne die Texte rechts in einer Spalte (wie Gestaltung), links daneben groß je Motiv Prüfstrecke bzw. Teamtisch (Rhythmus nach dem Werdegang: Text links oben,
    hier rechts). Halt band: Satz zur Arbeitsweise, darunter groß und hauchdünn der Satz zur Prüfung, „selbst geprüft“ sehr fett; Halte der Plätze: Name sehr fett, Satz.
    Die Linienebene trägt dieselbe Abbildung wie der Bildausschnitt der Modelle (seite.js ART.zus.vorher, --s = Maßstab): Ursprung oben links, Striche rechnen den Maßstab heraus */
 .js #zusammenarbeit .tafel .text { left: auto; right: var(--rand); width: var(--spalte-s); }
@@ -173,7 +176,8 @@ h1, h2, h3, p { margin: 0; }
 #zusammenarbeit .b-knoten circle { stroke-width: calc(1.2px / var(--s, 1)); }
 #zusammenarbeit .b-knoten circle.an { stroke-width: calc(2.5px / var(--s, 1)); }
 
-/* Kontakt: Tafel mit Klappkarte über die ganze Breite; Überschrift, Satz und Kontaktwege stehen als HTML AUF der Karte (darum liegt diese Tafel über dem Canvas der Modelle, z 4;
+/* Kontakt: der Auftakt ist der erste Halt der Bühne (wie Werdegang): Überschrift und Zeile links oben, die Tafel darunter (seite.js ART.kon.region), oben nur ein schmaler Abstand, darin quert der Verbinder.
+   Tafel mit Klappkarte über die ganze Breite; Überschrift, Satz und Kontaktwege stehen als HTML AUF der Karte (darum liegt diese Tafel über dem Canvas der Modelle, z 4;
    Lage und --s = Bildpunkte je Entwurfs-px der Karte setzt seite.js ART.kon aus der Projektion). Überschrift in der Schrift der Marke, zweite Zeile kursiv, der Punkt der Seite als Schlusspunkt dahinter. */
 #kontakt .tafel { z-index: 4; }
 .js #kontakt .tafel .text { width: auto; }
@@ -253,7 +257,8 @@ html:not(.js) .buehne { display: none; }
   .kernsatz span { display: inline; }
   .tisch { aspect-ratio: auto; height: 56vh; }
   .js .tafel .text, .js #migration .tafel .text, .js #shops .tafel .text, .js #schnittstellen .tafel .text, .js #gestaltung .tafel .text, .js #betreuung .tafel .text, .js #werdegang .tafel .text, .js #zusammenarbeit .tafel .text, .js #kontakt .tafel .text { top: 53% !important; left: var(--rand); width: auto; right: var(--rand); }
-  #gestaltung .vorlauf, #werdegang .vorlauf { padding-left: var(--rand); }
+  #gestaltung .vorlauf { padding-left: var(--rand); }
+  .js #werdegang .tafel .text.auftakt, .js #zusammenarbeit .tafel .text.auftakt, .js #kontakt .tafel .text.auftakt { right: var(--rand); width: auto; }
   .womit .spalten { grid-template-columns: 1fr; }
   .halt p.paar { font-size: 2rem; }
   .js .tafel .text.auftakt { top: 50% !important; }
