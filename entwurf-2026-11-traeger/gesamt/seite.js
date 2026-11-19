@@ -264,6 +264,8 @@ const ART = {
   },
   // Haus 4b: Gestaltung. Feste Kamera, keine Fahrt: links die Staffelei mit den vier Tafeln, dahinter die Wand mit Fenster und Baum, rechts die Texte (wie Shops). Eine Strecke: Schiene von oben, Bodenlinie vor den Füßen,
   // links neben der Ablage hinauf, auf der Ablage unter den Tafeln von Halt zu Halt (staffelei, novum, audi, plakat; der Punkt kommt an, dann klappt die Tafel), rechts hinunter, am Boden hinaus.
+  // Erster Halt vorspann (Überschrift und Zeile, wie shop; kein Vorlauf, der Verbinder quert im oberen Abstand des Abschnitts): die Staffelei baut sich daneben auf, der Punkt läuft bis auf
+  // den ersten Halt der Ablage; staffelei teilt sich diesen Halt (Halt der Ablage j = i − 1, vorspann 0).
   ges: {
     cfg: GES, bau: "gestaltung",
     region(h) {
@@ -275,7 +277,7 @@ const ART = {
       const M = h.M, P = GES.phase, Z = GES_BZ;
       const zt = [[M.gTop + GES.aufbau.von * M.bh, 0], [M.gTop + GES.aufbau.bis * M.bh, Z.aufbau]];
       let vor = Z.aufbau;
-      for (const q of M.halte) { const e = P[q.name].ev; zt.push([q.a + q.w * e[0], vor], [q.a + q.w * e[1], Z[q.name]]); vor = Z[q.name]; }
+      for (const q of M.halte) { const e = P[q.name].ev; if (!e) continue; zt.push([q.a + q.w * e[0], vor], [q.a + q.w * e[1], Z[q.name]]); vor = Z[q.name]; }
       return steigend(zt);
     },
     weg(h, r) {
@@ -293,7 +295,8 @@ const ART = {
     strecken(h, s0) {
       const M = h.M, P = GES.phase, l0 = h.weg.len[0], kn = [[s0, 0]];
       if (!h.szene) return [{ el: h.pfade[0], len: l0, kn: steigend([[s0, 0], [M.gBot - LINIE.hoehe * V.vh, l0]]), kugel: h.kugel }];
-      M.halte.forEach((q, i) => { const ph = P[q.name], l = h.halte[i].l; kn.push([q.a + q.w * ph.an, l], [ph.ab ? q.a + q.w * ph.ab : q.e, l]); });
+      const j0 = M.halte[0].name === "vorspann" ? 1 : 0;                              // vorspann und staffelei: derselbe Halt der Ablage
+      M.halte.forEach((q, i) => { const ph = P[q.name], l = h.halte[Math.max(0, i - j0)].l; kn.push([q.a + q.w * ph.an, l], [ph.ab ? q.a + q.w * ph.ab : q.e, l]); });
       kn.push([M.gBot - LINIE.hoehe * V.vh, l0]);
       return [{ el: h.pfade[0], len: l0, kn: steigend(kn), kugel: h.kugel }];
     },
@@ -302,6 +305,8 @@ const ART = {
   // Haus 5: Betreuung. Der Text steht links, die Kamera fährt von Motiv zu Motiv (Bildschirm, Uhr, Kalender, Schildchen; Muster shop), jedes Motiv füllt den Ausschnitt rechts der Textspalte. Die Linie wird je Bild neu projiziert (vorher): A Schiene und Bodenlinie in den Fuß des Bildschirms, B in den Fuß der Uhr, C in den Fuß
   // des Kalenders, D vor die Schildchen, E rechts hinaus. A und E in px (die Kamera steht, solange sie laufen), B bis D als Bogenlänge im Raum (sie laufen während der Fahrten).
   // Die Namen der Belege stehen als HTML (.belege li im Text beleg) rechts neben den Schildchen, Lage aus der Kamera des Halts beleg, Zeit aus b.
+  // Erster Halt vorspann (Überschrift und Zeile, wie shop; kein Vorlauf, der Verbinder quert im oberen Abstand des Abschnitts): die Kamera steht am Bildschirm, er baut sich daneben auf,
+  // A läuft in seinen Fuß (A endet im Halt vorspann bei szT BET_SZ.titel[1]).
   // Links der Schiene zeichnet die Bühne nichts (buehne3d.js linie: die Bodenlinie beginnt an der Ecke der Schiene, Knoten dort sind aus).
   bet: {
     cfg: BET, bau: "betreuung",
@@ -329,7 +334,7 @@ const ART = {
     },
     // Namen der Belege über die Schildchen legen (Bühnenpixel → Lage im Text beleg; Tafel und Bühne teilen dieselbe Rasterzelle)
     belege(h) {
-      const tb = h.texte[3], li = [...tb.querySelectorAll(".belege li")], P = h.szene.belege();
+      const tb = h.texte[h.cfg.halte.findIndex(q => q.name === "beleg")], li = [...tb.querySelectorAll(".belege li")], P = h.szene.belege();
       h.belegeLi = li.map((el, i) => {
         const q = P[i]; if (!q) return null;
         el.style.left = f(q.x - tb.offsetLeft) + "px"; el.style.top = f(q.y - tb.offsetTop) + "px";

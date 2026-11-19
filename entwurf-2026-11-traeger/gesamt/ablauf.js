@@ -119,11 +119,12 @@ export const BET_BZ = (() => {
   return { bau1, lettern1, schild, schild1, balken1, fehler1, heil, update: heil, uhrSatz, rasen1, uhr, blatt0, blatt1, kalender, karten0, karte: b(S.karte), beleg };
 })();
 // Zeit szT der Szene (seite.js rechnet sie aus dem Scrollstand: lage.js BET.halte, BET.aufbau, BET.phase). −10 … 0 Aufbau beim Anrücken der Bühne, dann je Halt Fahrt, Ereignis, Ruhe:
-//   titel     0–10 der Punkt läuft in den Fuß des Bildschirms (die Kamera steht), 10–20 Ereignis (Schild „Update verfügbar“, Balken, Fehlerbild, „Wiederhergestellt“), 20–30 Ruhe
+//   vorspann  0–10 der Punkt läuft in den Fuß des Bildschirms (die Kamera steht; Halt mit Überschrift und Zeile, die Zeiten der Szene bleiben, nur der Halt ist neu)
+//   titel    10–20 Ereignis (Schild „Update verfügbar“, Balken, Fehlerbild, „Wiederhergestellt“), 20–30 Ruhe
 //   uhr      30–40 Fahrt (Kamera und Punkt) zur Tischuhr, 40–50 Ereignis (die Zeiger rasen einen Tag durch), 50–60 Ruhe
 //   kalender 60–70 Fahrt zum Aufstellkalender, 70–80 Ereignis (fünf Blätter schlagen um, jedes mit Haken), 80–90 Ruhe
 //   beleg    90–100 Fahrt zu den drei Schildchen, 100–110 Ereignis (die Fotos der betreuten Seiten drucken sich darauf, die Namen erscheinen), 110–120 Ruhe; danach läuft die Linie hinaus
-export const BET_SZ = { aufbau: [-10, 0], titel: [0, 10, 20, 30], uhr: [30, 40, 50, 60], kalender: [60, 70, 80, 90], beleg: [90, 100, 110, 120] };
+export const BET_SZ = { aufbau: [-10, 0], vorspann: [0, 0, 10, 10], titel: [10, 10, 20, 30], uhr: [30, 40, 50, 60], kalender: [60, 70, 80, 90], beleg: [90, 100, 110, 120] };
 export const BET_B = (() => { const Z = BET_BZ; return [[-10, 0], [0, Z.bau1], [10, Z.schild], [20, Z.heil], [40, Z.heil], [50, Z.uhr], [70, Z.uhr], [80, Z.kalender], [100, Z.kalender], [110, Z.beleg]]; })();
 export const BET_KAM = [[30, "titel"], [40, "uhr"], [60, "uhr"], [70, "kalender"], [90, "kalender"], [100, "beleg"]];
 export const betKamBei = t => kamFolge(BET_KAM, t);
@@ -132,7 +133,8 @@ export const BET_PUNKT = [[10, "monitor_in"], [20, "monitor_aus"], [30, "monitor
 
 // ---------- Gestaltung ----------
 // Bauzustand b (staffelei.js bzw. gestaltung-raum-masse.js BAU, FL, AUF; ab dem Baum um .12 später, weil der Baum hier erst nach der Skizze aufsteht): Aufbau beim Anrücken bis .34
-// (Bleistiftplan, Gerüst, Staffelei, Tafeln, Wand mit Fenster .15 bis .22, Laibung und Fensterkreuz bis .27; das Modell dreht sich dabei aus lage.js GES.dreh in die Frontalansicht), Halt staffelei bis .52 (Skizze .36 bis .40, Baum .40 bis .50), novum bis .63 (Deckblatt klappt ab .535 nach hinten, Rückprall), audi bis .74,
+// (Bleistiftplan, Gerüst, Staffelei, Tafeln, Wand mit Fenster .15 bis .22, Laibung und Fensterkreuz bis .27; das Modell dreht sich dabei aus lage.js GES.dreh in die Frontalansicht; fertig im
+// Halt vorspann, dort ändert sich b nicht mehr, der Punkt läuft nur bis auf die Ablage), Halt staffelei bis .52 (Skizze .36 bis .40, Baum .40 bis .50), novum bis .63 (Deckblatt klappt ab .535 nach hinten, Rückprall), audi bis .74,
 // plakat bis .85. fl: Anfang des Wegklappens je Tafel, fd: Dauer bis zum Anschlag (danach Rückprall bis fd + .038).
 export const GES_BZ = { aufbau: .34, staffelei: .52, novum: .63, audi: .74, plakat: .85,
   skizze: [.36, .028], schraffur: [.381, .019], baum: .40, fl: { deck: .535, novum: .645, audi: .755 }, fd: .05 };
