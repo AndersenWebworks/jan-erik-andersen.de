@@ -97,6 +97,26 @@ h1, h2, h3, p { margin: 0; }
 .b-schilder text { font: 500 12.5px/1 var(--sans); letter-spacing: .1em; fill: var(--grau); text-anchor: middle; opacity: 0; transition: opacity .45s ease; }
 .b-schilder text.an { opacity: 1; }
 
+/* Betreuung: Texte links, die Kamera fährt rechts von Motiv zu Motiv (Rhythmus: links, volle Breite, rechts, darunter, links mit Fahrt). Leistungssatz in drei Stufen (vorher, nachher,
+   wenn es hakt), jede eine Stufe weiter eingerückt und fetter (wie die Raumfassung der Szene); die Kernzeilen von uhr, kalender, beleg sehr fett */
+#betreuung .halt p { font-size: clamp(1.04rem, 1.36vw, 1.3rem); }
+#betreuung .halt p.paar { margin: .3em 0 .35em -.04em; font-size: clamp(1.9rem, 2.85vw, 3.2rem); }
+#betreuung [data-halt="beleg"] p.paar { margin-top: 0; font-size: clamp(2.3rem, 4.1vw, 4.4rem); }
+#betreuung .halt p.stufen { font: 200 clamp(1.2rem, 1.6vw, 1.6rem)/1.32 var(--sans); letter-spacing: -.012em; }
+.stufen span { display: block; }
+.stufen span + span { margin-top: .45em; }
+.stufen span:nth-child(2) { padding-left: 1.2em; font-weight: 450; }
+.stufen span:nth-child(3) { padding-left: 2.4em; font-weight: 760; }
+.js #betreuung .tafel .text { width: var(--spalte-m); }
+/* Namen der Belege rechts neben den Schildchen (Lage aus der Kamera des Halts beleg, seite.js), sie erscheinen mit ihrem Foto */
+.belege { list-style: none; margin: 0; padding: 0; }
+.belege li { font-size: clamp(.95rem, 1.12vw, 1.08rem); line-height: 1.3; }
+.belege li b { display: block; font-weight: 700; }
+.belege li span { display: block; font-weight: 300; color: var(--grau); }
+.belege li.mehr { font: 200 clamp(1.3rem, 1.9vw, 1.8rem)/1.2 var(--sans); letter-spacing: -.01em; }
+.js .belege li { position: absolute; transform: translate(0, -50%); white-space: nowrap; opacity: 0; transition: opacity .45s ease; }
+.js .belege li.an { opacity: 1; }
+
 /* ---------- Gang: Bühne und Texte teilen sich eine Rasterzelle und stehen kurz fest (Höhe des Gangs: seite.js aus lage.js) ---------- */
 .js .gang { position: relative; display: grid; height: var(--gang, auto); }
 .js .tafel, .js .buehne { grid-area: 1 / 1; align-self: start; position: sticky; top: 0; height: var(--bh); }
@@ -146,11 +166,12 @@ html:not(.js) .buehne { display: none; }
   .faden, .b-faden { display: none; }
   .unterzeile { text-align: left; }
   .kernsatz span { display: inline; }
-  .js .tafel .text, .js #migration .tafel .text, .js #shops .tafel .text, .js #schnittstellen .tafel .text { top: 53% !important; left: var(--rand); width: auto; right: var(--rand); }
+  .js .tafel .text, .js #migration .tafel .text, .js #shops .tafel .text, .js #schnittstellen .tafel .text, .js #betreuung .tafel .text { top: 53% !important; left: var(--rand); width: auto; right: var(--rand); }
   #shops .vorlauf { padding-left: var(--rand); }
   .halt p.paar { font-size: 2rem; }
   .js .tafel .text.auftakt { top: 50% !important; }
   .js .tafel .text.auftakt h2 { font-size: 2.6rem; }
   .halt p, .projekt p { font-size: .98rem; }
   .kopf2, .projekt h3 { font-size: 1.6rem; }
+  .js .belege li, .js .belege li.mehr { position: static; transform: none; opacity: 1; text-align: left; margin-top: .5em; }
 }

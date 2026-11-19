@@ -22,8 +22,10 @@
 //    (welcher Text steht; −1 = keiner, etwa während einer Kamerafahrt). Muster: shop.
 //  - Schiebt sich nur das Bild als Ganzes (Schnittstellen: feste Kamera, breiter Fries), bleiben die Pfade fest: vorher(h) setzt dann nur transform auf .b-faden (gleich weit wie der
 //    Bildausschnitt der Kamera, buehne3d.js pan). Muster: sst.
-import { HZ, zeitVon, steigend, SHOP_SZ, SHOP_PUNKT, SST_SZ } from "./ablauf.js";
-import { NW, MIG, SHOP, SST, LINIE, STADT, SCHMAL } from "./lage.js";
+//  - Fahrende Kamera mit eigenem Ausschnitt je Halt (Betreuung: Text links, je Halt ein Motiv groß rechts daneben): region(h) liefert zusätzlich Teilausschnitte je Haltname
+//    ({ …, titel: {…}, uhr: {…} }), die Baufunktion nimmt reg[halt] || reg. Muster: bet (dazu Namen der Belege als HTML in der Tafel, Lage aus der Projektion).
+import { HZ, zeitVon, steigend, SHOP_SZ, SHOP_PUNKT, SST_SZ, BET_SZ, BET_PUNKT } from "./ablauf.js";
+import { NW, MIG, SHOP, SST, BET, LINIE, STADT, SCHMAL } from "./lage.js";
 
 const d = document, $ = (s, r = d) => r.querySelector(s);
 const klein = matchMedia(`(max-width: ${SCHMAL}px)`);
@@ -230,6 +232,84 @@ const ART = {
     },
     // Text eines Halts erst bei der Ankunft (in der Verschiebung steht kein Text)
     textBei(h, y, i) { const q = h.M.halte[i], an = SST.phase[q.name][0]; return i > 0 && y < q.a + q.w * (an - .05) ? -1 : i; }
+  },
+  // Haus 5: Betreuung. Der Text steht links, die Kamera fährt von Motiv zu Motiv (Bildschirm, Uhr, Kalender, Schildchen; Muster shop), jedes Motiv füllt den Ausschnitt rechts der Textspalte. Die Linie wird je Bild neu projiziert (vorher): A Schiene und Bodenlinie in den Fuß des Bildschirms, B in den Fuß der Uhr, C in den Fuß
+  // des Kalenders, D vor die Schildchen, E rechts hinaus. A und E in px (die Kamera steht, solange sie laufen), B bis D als Bogenlänge im Raum (sie laufen während der Fahrten).
+  // Die Namen der Belege stehen als HTML (.belege li im Text beleg) rechts neben den Schildchen, Lage aus der Kamera des Halts beleg, Zeit aus b.
+  // Links der Schiene zeichnet die Bühne nichts (buehne3d.js linie: die Bodenlinie beginnt an der Ecke der Schiene, Knoten dort sind aus).
+  bet: {
+    cfg: BET, bau: "betreuung",
+    region(h) {
+      const M = h.M, B = BET.buehne, y1 = Math.round(M.bh * (1 - B.unten));
+      const rechts = Math.max(...h.texte.map(t => t.offsetLeft + t.offsetWidth));
+      return { x0: rechts + B.spalte, x1: M.BW - B.rechts, y0: M.bh * B.oben, y1 };
+    },
+    // Scrollstand → szT (ablauf.js BET_SZ): Aufbau beim Anrücken, je Halt Ankunft, Ende des Ereignisses, Ende der Ruhe
+    zeit(h) {
+      const M = h.M, P = BET.phase, Z = BET_SZ, at = (q, u) => q.a + q.w * u;
+      const zt = [[M.gTop + BET.aufbau.von * M.bh, Z.aufbau[0]], [M.gTop + BET.aufbau.bis * M.bh, Z.aufbau[1]]];
+      M.halte.forEach(q => { const n = q.name, z = Z[n]; zt.push([at(q, P[n][0]), z[1]], [at(q, P[n][1]), z[2]], [q.e, z[3]]); });
+      steigend(zt);
+      M.inv = zt.map(([y, t]) => [t, y]);
+      return zt;
+    },
+    weg(h, r) {
+      if (!h.szene) return { d: [`M${f(V.sL)},-6L${f(V.sL)},${f(h.M.bh + 30)}`], knoten: [], exitX: V.sL };
+      h.wegS = h.szene.weg(V.sL, V.exitX, 22);
+      this.belege(h);
+      const g = h.szene.linie(zeitVon(scrollY, h.M.zeit));
+      // Ausgang: wie ihn die Kamera am letzten Halt zeigt (dort läuft E hinaus)
+      return { d: [g.A, g.B, g.C, g.D, g.E], knoten: g.knoten, exitX: h.szene.linie(BET_SZ.beleg[3]).exitX };
+    },
+    // Namen der Belege über die Schildchen legen (Bühnenpixel → Lage im Text beleg; Tafel und Bühne teilen dieselbe Rasterzelle)
+    belege(h) {
+      const tb = h.texte[3], li = [...tb.querySelectorAll(".belege li")], P = h.szene.belege();
+      h.belegeLi = li.map((el, i) => {
+        const q = P[i]; if (!q) return null;
+        el.style.left = f(q.x - tb.offsetLeft) + "px"; el.style.top = f(q.y - tb.offsetTop) + "px";
+        return { el, on: q.on, an: null };
+      }).filter(Boolean);
+    },
+    // Geometrie der Linie für die Kamera zur Zeit t in die Pfade schreiben; Ergebnis: aktuelle Längen
+    geo(h, t) {
+      const g = h.szene.linie(t), P = h.pfade, D = [g.A, g.B, g.C, g.D, g.E];
+      P.forEach((p, i) => p.setAttribute("d", D[i]));
+      h.geo = { g, len: P.map(p => p.getTotalLength()), t };
+      return h.geo;
+    },
+    strecken(h, s0) {
+      const M = h.M, P = h.pfade, k = h.kugel;
+      if (!h.szene) return [{ el: P[0], len: h.weg.len[0], kn: steigend([[s0, 0], [M.gBot - LINIE.hoehe * V.vh, h.weg.len[0]]]), kugel: k }];
+      const sv = t => zeitVon(t, M.inv), Z = BET_SZ, mk = h.wegS.marken;
+      // Marken des Punktes von a bis b (ablauf.js BET_PUNKT) als Scrollmarken [scrollY, Bogenlänge]
+      const folge = (a, b) => { const i = BET_PUNKT.findIndex(q => q[1] === a), j = BET_PUNKT.findIndex(q => q[1] === b); return steigend(BET_PUNKT.slice(i, j + 1).map(([t, n]) => [sv(t), mk[n]])); };
+      const lA = this.geo(h, Z.titel[1]).len[0];                                          // Kamera am Halt titel (steht, solange A läuft)
+      const lE = this.geo(h, Z.beleg[3]).len[4];                                          // Kamera am Halt beleg (steht, solange E läuft)
+      const L = this.geo(h, zeitVon(scrollY, M.zeit)).len;                                // Pfade und Längen für den jetzigen Scrollstand
+      return [
+        { el: P[0], dyn: 0, len: L[0], kn: steigend([[s0, 0], [sv(Z.titel[1]), lA]]), kugel: k, innen: true },
+        { el: P[1], dyn: 1, bogen: true, len: L[1], kn: folge("monitor_aus", "uhr_in"), kugel: k, innen: true },
+        { el: P[2], dyn: 2, bogen: true, len: L[2], kn: folge("uhr_aus", "kal_in"), kugel: k, innen: true },
+        { el: P[3], dyn: 3, bogen: true, len: L[3], kn: folge("kal_aus", "beleg"), kugel: k },
+        { el: P[4], dyn: 4, len: L[4], kn: steigend([[sv(Z.beleg[3]), 0], [M.gBot - LINIE.hoehe * V.vh, lE]]), kugel: k }
+      ];
+    },
+    // je Bild: Kamera folgt dem Scrollstand, die Linie wird neu projiziert, die Namen der Belege erscheinen mit ihren Fotos (nur, wenn die Bühne nahe ist)
+    vorher(h) {
+      if (!h.szene || !h.M || !h.str.length) return;
+      const y = scrollY; if (h.M.gTop - y > 2 * V.vh || y - h.M.gBot > V.vh) return;
+      const t = zeitVon(y, h.M.zeit), b = h.szene.bAt(t);
+      for (const q of h.belegeLi || []) { const an = b >= q.on; if (an !== q.an) { q.an = an; q.el.classList.toggle("an", an); } }
+      if (h.geo && h.geo.t === t) return;
+      const G = this.geo(h, t);
+      h.str.forEach((s, i) => { s.len = G.len[i]; s.ist = -2; });
+      G.g.knoten.forEach((p, j) => { const c = h.weg.knoten[j]; if (c) { c.setAttribute("cx", f(p[0])); c.setAttribute("cy", f(p[1])); c.style.display = p[0] < V.sL + LINIE.radius ? "none" : ""; } });
+    },
+    // gezeichnete Länge einer Strecke aus ihrem Fortschritt v (A, E: px; B, C, D: Bogenlänge im Raum)
+    laenge(h, s, v) { return s.bogen ? h.geo.g.len[s.dyn](v) : Math.min(v, s.len); },
+    knoten(h) { if (!h.szene) return; h.weg.knoten.forEach((c, j) => c.classList.toggle("an", h.str[j].l >= h.str[j].len - .5)); },
+    // Text des Halts erst bei der Ankunft der Kamera (während einer Fahrt steht kein Text)
+    textBei(h, y, i) { const q = h.M.halte[i], an = BET.phase[q.name][0]; return i > 0 && y < q.a + q.w * (an - .05) ? -1 : i; }
   }
 };
 

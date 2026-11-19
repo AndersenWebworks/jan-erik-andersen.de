@@ -321,3 +321,69 @@ export function wegSst(G, xs) {
     w(XG, yB, ZB2, { r: .2 }), w(XG, yB, ZG, { r: .2 }), w(LGX - .2, yB, ZG, { name: "login" }), w(B2X1 - .02, yB, ZG, { name: "ende" })
   ];
 }
+
+// ---------- Haus 5: Betreuung (Bildschirm mit der Plugin-Liste, Tischuhr, Aufstellkalender, drei Schildchen mit den Bildschirmfotos betreuter Seiten) ----------
+// Wie Shops fährt die Kamera von Halt zu Halt (titel, uhr, kalender, beleg), je Halt ein Motiv groß im Bild; der Text steht links (die Seite bekommt so Rhythmus: links, volle Breite, rechts,
+// darunter, links mit Fahrt). Am Halt beleg stehen die drei Schildchen als Säule hintereinander (die Kamera blickt steiler von oben), ihre Namen rechts daneben.
+// Gegenüber der Szene (entwurf-2026-11/seite/betreuung-raum-masse.js lage(), Maße der Modelle sonst unverändert): alle Motive in EINER Reihe, Vorderkanten auf derselben Linie z 0
+// (die rote Linie läuft auf einer Bodenlinie davor und steckt kurz in den Fuß jedes Geräts), weit auseinander (an jedem Halt liegt der Nachbar außerhalb des Fensters, nie unter dem Text);
+// die Schildchen breiter (cwk), hintereinander im Abstand dz statt nebeneinander (nebeneinander standen sie in voller Breite nur rund 280 px breit, darüber leeres Papier), ohne das vierte
+// Schildchen („und viele mehr“ steht als Schrift der Seite unter den Namen).
+export const BET = {
+  lage: {
+    d: { MX: 0, CX0: 7.6, KX0: 15.2, KX: 22.6, CWK: 1.7, DZ: 1.15 },
+    n: { MX: 0, CX0: 7.6, KX0: 15.2, KX: 22.6, CWK: 1.7, DZ: 1.15 }
+  },
+  // Kamera je Halt: Höhe el in Grad (Bildschirm und Kalender sind um rund 22° zurückgeneigt: so blickt die Kamera fast senkrecht darauf; beleg steil, damit die Schildchen der Säule
+  // übereinander frei stehen), Sichtfeld fov
+  kamera: { el: { titel: 20, uhr: 14, kalender: 18, beleg: 46 }, fov: { d: 30, n: 40 } },
+  // Luft links und rechts des Motivs (Einheiten), damit es nicht randvoll steht; namen: Platz rechts der Schildchen für ihre Namen
+  rahmen: { titel: .1, uhr: .35, kalender: .35, beleg: .1, namen: 1.05 },
+  // rote Linie: Bodenlinie so weit vor den Vorderkanten (Einheiten); Stecker so weit links/rechts der Mitte des Fußes, so tief hinein
+  linie: { vorn: .55, stecker: .32, tief: .3 },
+  // Ausschnitt (Breitbild): links ab der Textspalte + spalte px, rechts bis rechts px vor dem Rand, oben Anteil der Höhe; die Bodenlinie liegt bei (1 − unten) der Höhe, an allen Halten gleich.
+  // Hochkant: volle Breite, Text darunter (nur technisch).
+  buehne: { spalte: 56, rechts: 70, oben: .07, unten: .12, handy: { oben: .05, unten: .5, rand: 14 } },
+  halte: [
+    { name: "titel", weg: .65, oben: .24 },
+    { name: "uhr", weg: .55, oben: .24 },
+    { name: "kalender", weg: .55, oben: .24 },
+    { name: "beleg", weg: .6, oben: .24 }
+  ],
+  // Aufbau der Modelle beim Anrücken der Bühne (Fensterhöhen relativ zum Anschlag der Bühne)
+  aufbau: { von: -.95, bis: -.1 },
+  // je Halt: [Ende der Fahrt (Ankunft), Ende des Ereignisses] als Anteile seines Scrollwegs, danach Ruhe (titel: die Kamera steht, der Punkt läuft bis in den Fuß)
+  phase: { titel: [.14, .72], uhr: [.3, .72], kalender: [.3, .72], beleg: [.3, .68] }
+};
+const RAD_B = Math.PI / 180;
+// Lage aller Teile (Maße wie betreuung-raum-masse.js lage(), Stellung aus BET.lage)
+export function lageBet(f) {
+  const N = f === "n", P = BET.lage[f], DX = 3.6, DY = 2.25, ZF = 0;
+  const RAND = .1, MX = P.MX, FW = 1.6, NH = .8, ZFB = ZF - NH, NW = .34, CH = .58, SW = DX + 2 * RAND, SL = CH + DY + RAND, TILT = .4;
+  const CLK = { W: 2.1, D: .7, H: 1.6, cv: .92, r: .52 }, CX0 = P.CX0, CZ0 = ZF;
+  const KX0 = P.KX0, CW = 2.2, KZ = ZF, L = 1.65, AL = 68 * RAD_B, PL = 1.3, PU0 = .1, PWc = CW - .2;
+  const CWK = P.CWK, CAK = 68 * RAD_B, DZ = P.DZ, IW = CWK - .14, IH = IW / 2.5, CLK2 = IH + .14, KX = P.KX, TIEF = 2 * CLK2 * Math.cos(CAK);
+  const KPOS = [0, 1, 2].map(k => [KX, ZF - (2 - k) * DZ]);                           // k 0 hinten (oben im Bild) … 2 vorn
+  const KXM = KX + CWK / 2, ZL = ZF + BET.linie.vorn;
+  return { N, DX, DY, ZF, RAND, MX, FW, ZFB, NH, NW, CH, SW, SL, TILT, CLK, CX0, CZ0, KX0, CW, KZ, L, AL, PL, PU0, PWc, CWK, CAK, DZ, IW, IH, CLK2, KX, TIEF, KPOS, KXM, ZL, c0: .035,
+    kasten: {
+      monitor: [[MX - SW / 2, 0, ZFB - SL * Math.sin(TILT) - .05], [MX + SW / 2, NH + SL * Math.cos(TILT), ZF]],
+      uhr: [[CX0, 0, CZ0 - CLK.D], [CX0 + CLK.W, CLK.H, CZ0]],
+      kalender: [[KX0, 0, KZ - 2 * L * Math.cos(AL)], [KX0 + CW, L * Math.sin(AL), KZ]],
+      schildchen: [[KX, 0, KPOS[0][1] - TIEF], [KX + CWK, CLK2 * Math.sin(CAK), ZF]]
+    } };
+}
+// Punkte, die am Halt im Ausschnitt stehen sollen (aufgebaut): Kasten des Motivs mit Luft links und rechts, dazu die Bodenlinie davor (unten bündig im Ausschnitt)
+export function fassungBet(G) {
+  const R = BET.rahmen, K = G.kasten, box = ([a, b], l, r = l) => { const P = []; for (const x of [a[0] - l, b[0] + r]) for (const y of [a[1], b[1]]) for (const z of [a[2], b[2]]) P.push([x, y, z]); P.push([a[0] - l, 0, G.ZL], [b[0] + r, 0, G.ZL]); return P; };
+  return { titel: box(K.monitor, R.titel), uhr: box(K.uhr, R.uhr), kalender: box(K.kalender, R.kalender), beleg: box(K.schildchen, R.beleg, R.namen) };
+}
+// Weg der roten Linie (Tron, tron.js): von xs auf der Bodenlinie (dort kommt die Schiene der Seite an) je Gerät kurz nach hinten in die Mitte der Vorderkante seines Fußes (*_in, der Punkt ist
+// im Gerät), daneben wieder heraus (*_aus) und auf der Bodenlinie weiter: Bildschirm, Uhr, Kalender; vor der Mitte der Schildchen (beleg) und rechts hinaus (ende; von dort rechnet buehne3d.js in
+// der Ebene des Bildes weiter: rechts, hinunter).
+export function wegBet(G, xs) {
+  const { ZF, ZL, c0 } = G, S = BET.linie.stecker, zi = ZF - BET.linie.tief, w = (x, z, o = {}) => ({ p: [x, c0, z], ...o });
+  const stecker = (x, n) => [w(x - S, ZL, { r: .3 }), w(x - S, ZF, { name: n + "_in", aus: true }), w(x - S, zi, { r: .12 }), w(x + S, zi, { r: .12 }), w(x + S, ZF, { name: n + "_aus", an: true }), w(x + S, ZL, { r: .3 })];
+  return [w(xs, ZL, { name: "start" }), ...stecker(G.MX, "monitor"), ...stecker(G.CX0 + G.CLK.W / 2, "uhr"), ...stecker(G.KX0 + G.CW / 2, "kal"),
+    w(G.KXM, ZL, { name: "beleg" }), w(G.KX + G.CWK + BET.rahmen.namen, ZL, { name: "ende" })];
+}

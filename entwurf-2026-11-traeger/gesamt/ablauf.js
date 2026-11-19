@@ -52,13 +52,13 @@ export const SHOP_KAM = [[30, "laptop"], [40, "palette"], [60, "palette"], [70, 
 export const SHOP_PUNKT = [[10, "laptop"], [20, "laptop_aus"], [30, "laptop_aus"], [40, "palette"], [60, "palette"], [70, "ls_t"], [72.5, "halle"], [74.5, "halle_aus"], [77.5, "haus"]];
 // Häkchen „an Händler“ (der Punkt erreicht das Tor) und „geliefert“ (der Punkt steht am Haus), letzter Stein der Terrasse: [Anfang, Dauer] in szT
 export const SHOP_HAKEN = [[72.3, 1.2], [77.5, 1.2]], SHOP_STEIN = [76.4, 1.8];
-// Kamera zur Zeit t: [Halt a, Halt b, Anteil 0 … 1 (weich)]
-export function shopKamBei(t) {
-  const K = SHOP_KAM;
+// Kamera zur Zeit t aus einer Folge [szT, Halt] (fahrende Kamera: Shops, Betreuung): [Halt a, Halt b, Anteil 0 … 1 (weich)]
+export function kamFolge(K, t) {
   if (t <= K[0][0]) return [K[0][1], K[0][1], 0];
   for (let i = 1; i < K.length; i++) if (t <= K[i][0]) { const u = (t - K[i - 1][0]) / (K[i][0] - K[i - 1][0]); return [K[i - 1][1], K[i][1], u * u * (3 - 2 * u)]; }
   const z = K[K.length - 1][1]; return [z, z, 0];
 }
+export const shopKamBei = t => kamFolge(SHOP_KAM, t);
 
 // ---------- gemeinsam ----------
 // Wert aus dem Scrollstand: Stützstellen [scrollY, Wert] aufsteigend, dazwischen linear, außerhalb gehalten
@@ -96,3 +96,30 @@ export const SST_SEK = { geraete: 4.6, erp: 5.1, wbg: 4.3, login: 4.3 };
 const SST_VOR = { geraete: SST_BAU.eingang, erp: SST_BAU.geraete, wbg: SST_BAU.erp, login: .716 };
 const yeU = y => { y = Math.max(0, Math.min(1, y)); return y + .35 * (y * y * (3 - 2 * y) - y); };
 export const sstS = (halt, s) => +(SST_VOR[halt] + (SST_BAU[halt] - SST_VOR[halt]) * yeU(s / SST_SEK[halt])).toFixed(4);
+
+// ---------- Betreuung ----------
+// Uhr der Ereignisse wie die Szene (entwurf-2026-11/seite/betreuung-zeit.js): b aus Sekunden, RATE b je Sekunde; der Aufbau (Bildschirm, Uhr, Kalender, Schildchen stehen auf) bis bau1.
+// Weggelassen gegenüber der Szene: die Lettern der Überschrift und der Leistungssatz im Raum (stehen als HTML in der Seite); ihre Zeit (bau1 … schild) läuft mit dem Punkt zum Bildschirm, dort baut nichts.
+// Fotos der Belege im Abstand von 0,42 s (Pacing der Raumfassung, betreuung-raum-masse.js ZEIT.beleg).
+export const BET_RATE = .06;
+export const BET_SEK = { bau: 2.6, lettern: 1.4, satz: 1.0, schild: .5, balken: 1.7, fehler: 1.7, heil: .7, uhr: 2.6, uhrSatz: .5, rasen: 1.6, kalender: 3.0, blaetter: 2.1, beleg: 2.8, karte: .42 };
+export const BET_BZ = (() => {
+  const S = BET_SEK, b = s => +(s * BET_RATE).toFixed(4);
+  let t = 0; const at = s => { t += s; return b(t); };
+  const bau1 = at(S.bau), lettern1 = at(S.lettern), schild = at(S.satz), schild1 = at(S.schild), balken1 = at(S.balken), fehler1 = at(S.fehler), heil = at(S.heil);
+  const uhrSatz = b(t + S.uhrSatz), rasen1 = b(t + S.uhrSatz + S.rasen), uhr = at(S.uhr);
+  const blatt0 = b(t + .1), blatt1 = b(t + .1 + S.blaetter), kalender = at(S.kalender);
+  const karten0 = b(t + .1), beleg = at(S.beleg);
+  return { bau1, lettern1, schild, schild1, balken1, fehler1, heil, update: heil, uhrSatz, rasen1, uhr, blatt0, blatt1, kalender, karten0, karte: b(S.karte), beleg };
+})();
+// Zeit szT der Szene (seite.js rechnet sie aus dem Scrollstand: lage.js BET.halte, BET.aufbau, BET.phase). −10 … 0 Aufbau beim Anrücken der Bühne, dann je Halt Fahrt, Ereignis, Ruhe:
+//   titel     0–10 der Punkt läuft in den Fuß des Bildschirms (die Kamera steht), 10–20 Ereignis (Schild „Update verfügbar“, Balken, Fehlerbild, „Wiederhergestellt“), 20–30 Ruhe
+//   uhr      30–40 Fahrt (Kamera und Punkt) zur Tischuhr, 40–50 Ereignis (die Zeiger rasen einen Tag durch), 50–60 Ruhe
+//   kalender 60–70 Fahrt zum Aufstellkalender, 70–80 Ereignis (fünf Blätter schlagen um, jedes mit Haken), 80–90 Ruhe
+//   beleg    90–100 Fahrt zu den drei Schildchen, 100–110 Ereignis (die Fotos der betreuten Seiten drucken sich darauf, die Namen erscheinen), 110–120 Ruhe; danach läuft die Linie hinaus
+export const BET_SZ = { aufbau: [-10, 0], titel: [0, 10, 20, 30], uhr: [30, 40, 50, 60], kalender: [60, 70, 80, 90], beleg: [90, 100, 110, 120] };
+export const BET_B = (() => { const Z = BET_BZ; return [[-10, 0], [0, Z.bau1], [10, Z.schild], [20, Z.heil], [40, Z.heil], [50, Z.uhr], [70, Z.uhr], [80, Z.kalender], [100, Z.kalender], [110, Z.beleg]]; })();
+export const BET_KAM = [[30, "titel"], [40, "uhr"], [60, "uhr"], [70, "kalender"], [90, "kalender"], [100, "beleg"]];
+export const betKamBei = t => kamFolge(BET_KAM, t);
+// Punkt als Folge von Marken des Weges (lage.js wegBet): im Gerät zwischen *_in und *_aus (dort ist er der Zeiger im Bildschirm bzw. steckt), vor den Schildchen bei beleg
+export const BET_PUNKT = [[10, "monitor_in"], [20, "monitor_aus"], [30, "monitor_aus"], [40, "uhr_in"], [50, "uhr_aus"], [60, "uhr_aus"], [70, "kal_in"], [80, "kal_aus"], [90, "kal_aus"], [100, "beleg"]];
