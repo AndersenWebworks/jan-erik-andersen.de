@@ -28,8 +28,10 @@ export const SCHMAL = 820;
 // Nur das Mausrad wird geglättet; Scrollleiste, Tastatur, Sprungmarken und Touch bleiben nativ.
 // buehne: Weg je Raste, solange eine Bühne läuft (Eröffnung bis zum fertigen Tisch, jede Szene vom Anrücken bis zu ihrem Ende): die Seite rückt dort langsamer vor, die Animationen
 // bekommen mehr Zeit (nur am Mausrad; Scrollleiste, Tastatur und Touch bleiben 1:1). uebergang: so viele Fensterhöhen blendet der Faktor weich ein und aus.
-export const WEICH = { an: true, lerp: .09, rad: 1, buehne: .5, uebergang: .35 };
-export const TEMPO = { standzeit: 1.2, hoechstens: 2.9, max: .45, frei: .9 };
+// Scrollschicht AUS (Erik, 19.11.2026: „alles ist beschissener als die ursprungsversion ohne den ganzen scrollscheisse“): Glättung (LINIE.glatt 0), Tempolimit und Standzeit (TEMPO),
+// weiches Mausrad (WEICH), Kriechen (KRIECHEN), Slomo (SLOMO) und Mindestdauer des Tisch-Aufbaus (EROEFFNUNG.aufbau.mindest 0) sind abgeschaltet; die Linie hängt direkt am Scrollen wie in der Nachtfassung.
+export const WEICH = { an: false, lerp: .09, rad: 1, buehne: .5, uebergang: .35 };
+export const TEMPO = { an: false, standzeit: 1, hoechstens: 2.9, max: .45, frei: .9 };
 // Slomo statt harter Halte (seite.js slomo(), rahmen()): die Bühne einer Szene klebt nicht fest, sondern zieht langsam weiter. Tafel und Bühne bleiben sticky (Träger) und bekommen
 // zusätzlich translateY = gewünschte Lage − Sticky-Lage. Gewünschte Lage: außerhalb der Szene läuft die Bühne mit der Seite (Steigung 1), in der Szene mit k (Anteil der Scrollbewegung),
 // dazwischen je eine Rampe über rampe Fensterhöhen (weich, ohne Knick in der Geschwindigkeit). Damit Ein- und Austritt stimmen, ist die Slomo-Strecke S / (1 − k) + rampe lang
@@ -48,9 +50,9 @@ export const SLOMO = { an: false, k: .25, rampe: .35 };
 //   ausklang: das Ereignis eines Halts (Animation am Modell) läuft bis in die Ruhe des Halts hinein langsam aus statt hart zu enden: es endet so viel (Anteil der Ruhestrecke) später,
 //   gegen Ende immer langsamer (Shops, Schnittstellen, Migration, Betreuung, Gestaltung, Zusammenarbeit; seite.js klang()). 0 = wie vorher.
 // Bewusst ruhen bleibt der Punkt nur, wo er in einem Gerät steckt (im Bildschirm als Zeiger, im Stecker, im Fuß; innen) und am Ende am Namen.
-export const KRIECHEN = { an: true, tempo: .12, mindest: .05, px: 26, vor: .35, ausklang: .6 };
+export const KRIECHEN = { an: false, tempo: .12, mindest: .05, px: 26, vor: .35, ausklang: .6 };
 
-export const LINIE = { hoehe: .56, kFlug: .2, kWeg: .28, glatt: .14, rand: 40, radius: 28,
+export const LINIE = { hoehe: .56, kFlug: .2, kWeg: .28, glatt: 0, rand: 40, radius: 28,
   // landen: auf den letzten so vielen px des Flugs faltet sich der Flieger in den Punkt zusammen (danach führt nur der Punkt)
   landen: 170,
   // Verbinder zwischen zwei Bühnen (seite.js, verbinder()): aus dem Ausgang der oberen Bühne hinunter, quer auf Höhe quer, an der Schiene der nächsten Bühne hinunter.
@@ -83,7 +85,7 @@ export const EROEFFNUNG = {
   // beim Laden zeichnet sich in dauer Sekunden nur der Anfang (Anteil skizze), den Rest baut der Scrollweg in scroll Fensterhöhen; zurückscrollen baut ihn wieder ab bis zur Skizze.
   // scroll ist kurz, damit der Tisch fertig ist, solange er noch ganz im Bild steht; mindest: so viele Sekunden dauert der Scrollteil wenigstens, auch wenn man schneller scrollt.
   // Das langsame Mausrad (WEICH.buehne) gilt bis zum Ende der Drehung (drehung.bis).
-  aufbau: { dauer: 1.6, b: [.085, .7], skizze: .15, scroll: .25, mindest: 2.6 },
+  aufbau: { dauer: 1.6, b: [.085, .7], skizze: .15, scroll: .25, mindest: 0 },
   // Ausschnitt im Feld .tisch (Anteile von Breite und Höhe): der Tisch wird so eingepasst, dass er in jeder Lage der Drehung hineinpasst. Handy: rand px, y0/y1 Anteile.
   buehne: { x0: .3, x1: .85, y0: .2, y1: .97, handy: { rand: 14, y0: .06, y1: .97 } },
   // Flug am Tisch vorbei (seite.js bauePfad): nach der Kehre unter dem Namen gleitet der Flieger links vor dem Tisch hinab, quer VOR den Beinen nach rechts (unter der Platte, über dem Boden)

@@ -619,7 +619,7 @@ const erDreh = y => sanft((y / V.vh - ED.von) / (ED.bis - ED.von));
 // Der Scrollteil folgt dem Scrollstand höchstens so schnell, dass der ganze Aufbau EA.mindest Sekunden dauert: wer zügig scrollt, sieht ihn trotzdem in Ruhe (auch rückwärts).
 const erZustand = (jetzt, y) => {
   const zt = ER.t0 < 0 ? 1 : ER.t0 ? sanft((jetzt - ER.t0) / (EA.dauer * 1000)) : 0, ziel = kl(y / (EA.scroll * V.vh));
-  const dt = ER.tz ? Math.min(.1, (jetzt - ER.tz) / 1000) : 0, schritt = dt / EA.mindest; ER.tz = jetzt;
+  const dt = ER.tz ? Math.min(.1, (jetzt - ER.tz) / 1000) : 0, schritt = EA.mindest > 0 ? dt / EA.mindest : Infinity; ER.tz = jetzt;
   if (ER.p === null) ER.p = ziel;                                              // beim Laden tiefer in der Seite: gleich im passenden Zustand
   ER.p += Math.max(-schritt, Math.min(schritt, ziel - ER.p)); ER.laeuft = Math.abs(ziel - ER.p) > 1e-4;
   return { b: EA.b[0] + (EA.b[1] - EA.b[0]) * (EA.skizze * zt + (1 - EA.skizze) * sanft(ER.p)), u: erDreh(y) };
@@ -1033,9 +1033,9 @@ function buehnenNaehe(y) {
 }
 function glaetten(t) {
   const dt = tS ? Math.min(.1, (t - tS) / 1000) : 0; tS = t;
-  const y = scrollY, a = 1 - Math.exp(-dt / LINIE.glatt);
+  const y = scrollY, a = LINIE.glatt > 0 ? 1 - Math.exp(-dt / LINIE.glatt) : 1;
   let s = (y - yS) * a;
-  if (V && !V.k && inBuehne(yS)) {
+  if (TEMPO.an && V && !V.k && inBuehne(yS)) {
     const rest = Math.abs(y - yS) / V.vh, v = TEMPO.max * V.vh * (1 + Math.max(0, rest - TEMPO.frei) * 4);
     s = Math.sign(s) * Math.min(Math.abs(s), v * dt);
   }
