@@ -40,6 +40,9 @@ h1, h2, h3, p { margin: 0; }
 /* ---------- Eröffnung: Name, Unterzeile, Schreibtisch ---------- */
 /* Himmel nur hinter dem Namen: wo der Tisch steht, ist das Papier der Seite (flach liegendes Modellpapier hat genau diese Farbe, Teile vor dem Aufstehen bleiben unsichtbar) */
 .kopf { position: relative; padding-top: clamp(70px, 9.4vw, 160px); background: linear-gradient(var(--himmel) 0, var(--himmel) 16%, var(--licht) 58%); overflow: hidden; }
+/* Haltepunkt der Eröffnung (lage.js EROEFFNUNG.halt): der Wrapper ist um den Scrollweg des Aufbaus höher (seite.js --er-gang), das Feld .kopf klebt darin sticky; ohne Haltepunkt oder ohne Skript bleibt alles wie sonst */
+.js .eroeffnung { height: var(--er-gang, auto); }
+.js .eroeffnung > .kopf { position: sticky; top: 0; }
 .namenszug { position: absolute; z-index: 2; left: var(--rand); top: clamp(26px, 6.4vh, 70px); }
 .marke { font: 400 clamp(2.1rem, 8.4vw, 9rem)/1 var(--serif); letter-spacing: -.022em; white-space: nowrap; }
 .marke em { font-style: italic; }

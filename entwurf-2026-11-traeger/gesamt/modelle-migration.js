@@ -29,7 +29,7 @@ export async function modelle(K, fmt) {
 
   // ---------- Röhrenmonitor ----------
   F.part("crt", .016, .05);
-  // Aufklappen im Ereignis alt (e 0 … .3), Zurückklappen im Ereignis neu (e .6 … .9)
+  // Aufklappen im Ereignis alt (e 0 … .3), Zurückklappen im Ereignis neu (e .72 … .98; eigener Schritt neu-flach, ablauf.js MIG_PLAN)
   const crt = K.box(R, X0, X1, ZF, ZF - DEP, CHT, bAlt(0), (BZ.alt - BZ.satz) * .3, { col: BODY, fcol: FRONTC, hf: CHT, hb: HB, over: .05 });
   // Gesamtfassung (Halt vorspann, lage.js MIG: die Überschrift steht oben links über dem Röhrenmonitor, während er aufklappt). In der Reihenfolge der Faltschachtel (Rückwand, dann Deckel)
   // stünde der Deckel kurz senkrecht auf der fertigen Rückwand, rund 160 px über dem Gerät, mitten in der Überschrift. Hier schwenkt der Deckel zuerst über die flach liegende Rückwand
@@ -66,8 +66,9 @@ export async function modelle(K, fmt) {
     }
   }, CW, crt.topL, -1);
   K.onPanel(crt.top, vent, CW / 2, crt.topL / 2, -1);
-  // Zurücklegen (Ereignis neu, e .6 … .9): Rückwand zuerst, dann Deckel, Seiten, zuletzt die Frontwand
-  const DN = e2b("neu", "mit", .6), DD = (BZ.neu - BZ.mit) * .1;
+  // Zurücklegen (Ereignis neu, e .72 … .98): Rückwand zuerst, dann Deckel, Seiten, zuletzt die Frontwand. Es beginnt erst, wenn der Onlinekatalog am Bildschirm fertig bedient ist (Zeile Blau bis e .72):
+  // Haltepunkt je Animation, nie zwei zugleich (Erik, 19.11.2026: „jede einzelanimation braucht einen“ [Haltepunkt]); vorher .6, ab dort lief es neben der Zeile Blau
+  const DN = e2b("neu", "mit", .72), DD = (BZ.neu - BZ.mit) * .1;
   crt.bk.dn = { t0: DN, d: DD }; crt.top.dn = { t0: DN + DD * .4, d: DD }; crt.lf.dn = { t0: DN + DD * .55, d: DD }; crt.rt.dn = { t0: DN + DD * .65, d: DD };
   crt.fr.dn = { t0: DN + DD * 1.1, d: DD * 1.5 };
 
@@ -92,8 +93,9 @@ export async function modelle(K, fmt) {
     an: { alt: [bAlt(0), bAlt(.1)], neu: [b3(.1), b3(.16)] }, textur: 2
   });
 
-  // ---------- Transfer: von der Druckseite im Röhrenmonitor in die Felder der Produktseite (Ereignis mit) ----------
-  const stuecke = stueckeFliegen(K, { crtFr: crt.fr, scr, uvAlt, uvNeu, kA, kN, fenster: { b1: BZ.alt, e: BZ.mit - BZ.alt }, lift: .03 });
+  // ---------- Transfer: von der Druckseite im Röhrenmonitor in die Felder der Produktseite (Ereignis mit, nach dem Hochklappen des Flachbildschirms) ----------
+  // Das Fenster des Flugs beginnt, wenn der Flachbildschirm steht (b3(.2), Ende seines Hochklappens im Schritt flach): erst klappt er hoch, dann fliegen die Stücke (Schritt transfer), nie beides zugleich
+  const stuecke = stueckeFliegen(K, { crtFr: crt.fr, scr, uvAlt, uvNeu, kA, kN, fenster: { b1: b3(.2), e: BZ.mit - b3(.2) }, lift: .03 });
 
   // ---------- Bleistiftspur auf den Flächen beider Geräte ----------
   F.spur({ tags: ["crt", "neu"], quiet: [crt.fr, scr], a: .3 });

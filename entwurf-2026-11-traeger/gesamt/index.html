@@ -28,7 +28,9 @@
      (alle entwurf-2026-11/seite/). Lage der Modelle: lage.js. -->
 
 <!-- Eröffnung: Name mit dem roten Punkt, Unterzeile, darunter das Feld des Schreibtischs aus der Ursprungseröffnung (3D, modelle-eroeffnung.js; er baut sich nach dem Laden auf
-     und dreht sich beim Scrollen von schräg oben fast frontal, lage.js EROEFFNUNG). Am Punkt beginnt die Linie, dort faltet sich der Flieger auf; er fliegt vor den Beinen des Tisches vorbei. -->
+     und dreht sich beim Scrollen von schräg oben fast frontal, lage.js EROEFFNUNG). Am Punkt beginnt die Linie, dort faltet sich der Flieger auf; er fliegt vor den Beinen des Tisches vorbei.
+     Haltepunkt der Eröffnung: der Flieger hält, das Feld .kopf klebt sticky (stil.css .eroeffnung, Höhe aus seite.js), und beim Scrollen baut sich der Tisch auf; danach fliegt der Flieger weiter. -->
+<div class="eroeffnung">
 <header class="kopf">
   <div class="namenszug">
     <h1 class="marke">Jan-Erik <em>Andersen</em><span class="punkt" aria-hidden="true"></span></h1>
@@ -36,6 +38,7 @@
   </div>
   <div class="tisch" aria-hidden="true"></div>
 </header>
+</div>
 
 <main>
   <!-- Kernsatz: hier landet der Flieger -->
@@ -44,7 +47,7 @@
     <p class="kernsatz"><span>Ich baue Websites und Onlineshops,</span> <span>verbinde sie mit dem, was bei Ihnen schon läuft,</span> <span>und bleibe dran, solange sie laufen.</span></p>
   </section>
 
-  <!-- Haus 1: Neue Website. Die Bühne steht kurz, links wechseln die Texte (data-halt, Scrollweg in lage.js NW.halte), rechts stehen Monitor, Laptop und Handy mit den Bildschirmfotos. -->
+  <!-- Haus 1: Neue Website. Die Bühne steht kurz, links wechseln die Texte (data-halt, Scrollweg je Schritt in lage.js NW.weg), rechts stehen Monitor, Laptop und Handy mit den Bildschirmfotos. -->
   <section class="haus" id="neue-website" data-haus="nw" aria-labelledby="t-neuewebsite">
     <div class="gang">
       <div class="tafel">
