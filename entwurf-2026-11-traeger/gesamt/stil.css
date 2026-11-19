@@ -93,6 +93,11 @@ h1, h2, h3, p { margin: 0; }
 #schnittstellen .halt p { font-size: clamp(1.04rem, 1.36vw, 1.3rem); }
 #schnittstellen .halt p.paar { margin: .5em 0 .45em -.04em; font-size: clamp(2rem, 3.3vw, 3.5rem); }
 #schnittstellen .kennzeile.beleg { margin: 0; }
+/* die Ebene der Linie hat den Maßstab des Bildes (--sk, seite.js ART.sst): Strich und Schrift dagegen rechnen, damit sie so stark bleiben wie die Linie der Seite */
+#schnittstellen .b-linie { stroke-width: calc(2.5px / var(--sk, 1)); }
+#schnittstellen .b-knoten circle { stroke-width: calc(1.2px / var(--sk, 1)); }
+#schnittstellen .b-knoten circle.an { stroke-width: calc(2.5px / var(--sk, 1)); }
+#schnittstellen .b-schilder text { font-size: calc(12.5px / var(--sk, 1)); }
 /* Namen der Geräte über den Geräten (in der Linienebene der Bühne, rücken mit dem Bild) */
 .b-schilder text { font: 500 12.5px/1 var(--sans); letter-spacing: .1em; fill: var(--grau); text-anchor: middle; opacity: 0; transition: opacity .45s ease; }
 .b-schilder text.an { opacity: 1; }

@@ -238,33 +238,36 @@ export async function shops({ narrow }) {
 
 // ---------- Schnittstellen ----------
 // Die Modelle stehen als ein Fries, rund zwei Fensterbreiten breit. EINE feste Kamera (frontal, lange Brennweite) ist auf ein gedachtes Bild von VW × H Bühnenpixeln gerechnet (VW = Bühnenbreite + D):
-// links bündig das erste Brett mit dem Website-Bildschirm, unten bündig die Bodenlinie, das zweite Brett mittig im Fenster, sobald das Bild um D verschoben ist. Die Verschiebung pan(szT) · D
-// ist rein zweidimensional (Bildausschnitt der Kamera und Ebene der Linie rücken gleich), der Weg der Linie in Bühnenpixeln bleibt daher fest: A Schiene von oben und links in den Fuß des
-// Website-Bildschirms, B vorn hinaus auf die Bodenlinie, Halt vor der Warenwirtschaft, weiter links am Drehteller vorbei hinauf in den Fuß des Portals, C rechts hinaus vor die Login-Tafel,
-// an die rechte Brettkante und in der Ebene des Bildes rechts hinaus und hinunter. Koordinaten der Linie: gedachtes Bild (bei pan 0 = Bühne).
+// das erste Brett mit dem Website-Bildschirm füllt den Ausschnitt (links und unten bündig). Das Bild liegt in zwei Lagen in der Bühne (lage(szT): Verschiebung x, y und Maßstab k, rein
+// zweidimensional): Lage 1 (Halte geraete, erp) hebt das erste Brett so weit, dass es oben am Ausschnitt anliegt (lage.js SST.lage1.hoch), Lage 2 (wbg, login) zeigt das zweite Brett mittig
+// in der vollen Höhe des Ausschnitts (eigener Maßstab, Bodenlinie wieder auf reg.y1). Zwischen erp und wbg gleitet das Bild von Lage 1 zu Lage 2 (ablauf.js SST_PAN): eine Fahrt seitlich
+// durch den Raum, die Kamera zieht dabei ein wenig zurück. Bildausschnitt der Kamera und Ebene der Linie rücken gleich, der Weg der Linie im gedachten Bild bleibt daher fest: A Schiene
+// von oben und links in den Fuß des Website-Bildschirms, B vorn hinaus auf die Bodenlinie, Halt vor der Warenwirtschaft, weiter links am Drehteller vorbei hinauf in den Fuß des Portals,
+// C rechts hinaus vor die Login-Tafel, an die rechte Brettkante und in der Ebene des Bildes rechts hinaus und hinunter.
 export async function schnittstellen({ narrow }) {
   const fmt = narrow ? "n" : "d", k = kern(renderer, { narrow, name: "schnittstellen" }), K = k.K;
   const m = await modelleSst(K, fmt);
   k.fertig();
   const G = m.G, FIT = fassungSst(G), fov = SST.kamera.fov[fmt] * RAD, tv = Math.tan(fov / 2), el = SST.kamera.el * RAD, se = Math.sin(el), ce = Math.cos(el);
-  let VW = 1, H = 1, D = 0;
+  let VW = 1, H = 1, D = 0, LG = [{ k: 1, x: 0, y: 0 }, { k: 1, x: 0, y: 0 }];
   const c = { T: [0, 0, 0], L: 40 };
   const proj = P => {
     const dx = P[0] - c.T[0], dy = P[1] - c.T[1] - c.L * se, dz = P[2] - c.T[2] - c.L * ce, zc = -dy * se - dz * ce, yc = dy * ce - dz * se;
     return [VW / 2 + dx / (zc * tv) * H / 2, H / 2 - yc / (zc * tv) * H / 2, zc];
   };
   const box = P => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const p of P) { const [x, y] = proj(p); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } return { x0, x1, y0, y1 }; };
-  // Abstand und Blickpunkt: alles in der Höhe des Ausschnitts, das erste Brett in seiner Breite, das zweite bis vor den Ausgang; links bündig (erstes Brett), unten bündig (Bodenlinie)
+  // Abstand und Blickpunkt: das erste Brett füllt den Ausschnitt; links bündig, unten bündig (Bodenlinie)
   function einpassen(reg) {
-    for (const i of [0, 1, 2]) c.T[i] = FIT.alle.reduce((a, p) => a + p[i], 0) / FIT.alle.length;
+    for (const i of [0, 1, 2]) c.T[i] = FIT.g1.reduce((a, p) => a + p[i], 0) / FIT.g1.length;
     for (let i = 0; i < 20; i++) {
-      const A = box(FIT.alle), B1 = box(FIT.g1), B2 = box(FIT.g2);
-      const s = Math.max((A.y1 - A.y0) / (reg.y1 - reg.y0), (B1.x1 - B1.x0) / (reg.x1 - reg.x0), (B2.x1 - B2.x0) / ((reg.aus || reg.x1) - reg.x0));
+      const B1 = box(FIT.g1), s = Math.max((B1.y1 - B1.y0) / (reg.y1 - reg.y0), (B1.x1 - B1.x0) / (reg.x1 - reg.x0));
       c.L = Math.min(400, Math.max(4, c.L * s));
-      const ppu = H / 2 / (c.L * tv), dx = B1.x0 - reg.x0, dy = A.y1 - reg.y1;
+      const ppu = H / 2 / (c.L * tv), dx = B1.x0 - reg.x0, dy = B1.y1 - reg.y1;
       c.T[0] += dx / ppu; c.T[1] -= dy / ppu * ce; c.T[2] += dy / ppu * se;
     }
   }
+  // Lage des Bildes zur Zeit szT: von Lage 1 nach Lage 2, weich (ablauf.js sstPan)
+  const lageBei = t => { const u = sstPan(t), [a, b] = LG; return { k: a.k + (b.k - a.k) * u, x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u }; };
   const cam = k.camera;
   return {
     fmt, G,
@@ -274,19 +277,29 @@ export async function schnittstellen({ narrow }) {
       for (let it = 0; it < 4; it++) {
         einpassen(reg);
         const B1 = box(FIT.g1), B2 = box(FIT.g2);
-        // zweites Brett mittig im Fenster, das erste dann ganz draußen, das zweite ganz vor dem Ausgang
-        const Dn = Math.max(0, (B2.x0 + B2.x1) / 2 - w / 2, B1.x1 + 14, B2.x1 - (reg.aus || reg.x1));
+        // das gedachte Bild reicht bis hinter das zweite Brett (dessen Mitte liegt dann in der Mitte des Fensters)
+        const Dn = Math.max(0, (B2.x0 + B2.x1) / 2 - w / 2, B1.x1 + 14);
         VW += Dn - D; D = Dn;
       }
       einpassen(reg);
       k.groesse(VW, h);
       cam.fov = fov / RAD; cam.position.set(c.T[0], c.T[1] + c.L * se, c.T[2] + c.L * ce); cam.lookAt(c.T[0], c.T[1], c.T[2]); cam.updateProjectionMatrix();
+      // Lage 1: erstes Brett oben an den Ausschnitt (höchstens SST.lage1.hoch der Höhe); Lage 2: zweites Brett in die Höhe des Ausschnitts, mittig im Fenster, vor dem Ausgang
+      const B1 = box(FIT.g1), B2 = box(FIT.g2), aus = reg.aus || reg.x1;
+      const U = Math.max(0, Math.min(B1.y0 - reg.y0 - SST.lage1.luft, SST.lage1.hoch * h));
+      const k2 = Math.min(SST.lage2.max, (reg.y1 - reg.y0) / (B2.y1 - B2.y0), (aus - reg.x0) / (B2.x1 - B2.x0));
+      LG = [{ k: 1, x: 0, y: -U }, { k: k2, x: Math.min(w / 2 - k2 * (B2.x0 + B2.x1) / 2, aus - k2 * B2.x1), y: reg.y1 - k2 * B2.y1 }];
     },
     get D() { return D; },
-    pan: t => D * sstPan(t),
+    // Lage des Bildes (Verschiebung, Maßstab) zur Zeit szT; lagen: beide Lagen (seite.js setzt die Texte unter die Bodenlinie ihrer Lage)
+    lage: lageBei,
+    get lagen() { return LG; },
     // Linie im gedachten Bild: railX, exitX in Seitenpixeln der Bühne (exitX gilt nach der Verschiebung, im gedachten Bild also exitX + D). Ergebnis: Pfade A, B, C, Längen bis zu den Halten
     // erp (auf B) und login (auf C), Knoten (Fuß Website, erp, Fuß Portal, login), Schilder der Geräte (Bildpunkte, Zeit in b)
     weg(railX, exitX, r = 22) {
+      // railX, exitX und Ober- und Unterkante der Bühne im gedachten Bild: die Schiene gilt in Lage 1, der Ausgang in Lage 2
+      const [L1, L2] = LG, rail = (railX - L1.x) / L1.k, oben = (-6 - L1.y) / L1.k, unten = (H + 30 - L2.y) / L2.k, ausX = (exitX - L2.x) / L2.k;
+      railX = rail;
       const dy = G.c0 - c.T[1] - c.L * se, dz = G.FD / 2 - c.T[2] - c.L * ce, zc = -dy * se - dz * ce;
       const xs = c.T[0] + (railX - VW / 2) * zc * tv / (H / 2);
       const wg = tronWeg(wegSst(G, xs), { r: .3 });
@@ -298,16 +311,16 @@ export async function schnittstellen({ narrow }) {
       const laenge = P => { let l = 0; for (let i = 1; i < P.length; i++) l += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); return l; };
       const mk = wg.marken;
       const PA = stueck(0, mk.m1_in), yA = PA[0][1], PA2 = PA.filter(p => p[0] > railX + r + .5);
-      const A = `M${f1(railX)},-6L${f1(railX)},${f1(yA - r)}Q${f1(railX)},${f1(yA)} ${f1(railX + r)},${f1(yA)}${kette(PA2)}`;
+      const A = `M${f1(railX)},${f1(oben)}L${f1(railX)},${f1(yA - r)}Q${f1(railX)},${f1(yA)} ${f1(railX + r)},${f1(yA)}${kette(PA2)}`;
       const PB1 = stueck(mk.m1_aus, mk.erp), PB = [...PB1, ...stueck(mk.erp, mk.m2_in).slice(1)];
       const B = `M${f1(PB[0][0])},${f1(PB[0][1])}${kette(PB.slice(1))}`;
-      const PC1 = stueck(mk.m2_aus, mk.login), PC = [...PC1, ...stueck(mk.login, mk.ende).slice(1)], pe = PC[PC.length - 1], X = Math.max(exitX + D, pe[0] + 2 * r);
-      const C = `M${f1(PC[0][0])},${f1(PC[0][1])}${kette(PC.slice(1))}` + ecken(pe, [[X, pe[1]], [X, H + 30]], r);
+      const PC1 = stueck(mk.m2_aus, mk.login), PC = [...PC1, ...stueck(mk.login, mk.ende).slice(1)], pe = PC[PC.length - 1], X = Math.max(ausX, pe[0] + 2 * r / L2.k);
+      const C = `M${f1(PC[0][0])},${f1(PC[0][1])}${kette(PC.slice(1))}` + ecken(pe, [[X, pe[1]], [X, unten]], r / L2.k);
       const schilder = m.schilder.map(q => { const [x, y] = proj(q.p); return { text: q.text, x, y, on: q.on }; });
-      return { A, B, C, lErp: laenge(PB1), lLogin: laenge(PC1), knoten: [PA[PA.length - 1], PB1[PB1.length - 1], PB[PB.length - 1], PC1[PC1.length - 1]], schilder, exitX: X - D };
+      return { A, B, C, lErp: laenge(PB1), lLogin: laenge(PC1), knoten: [PA[PA.length - 1], PB1[PB1.length - 1], PB[PB.length - 1], PC1[PC1.length - 1]], schilder, exitX: L2.x + L2.k * X };
     },
     bAt: t => zeitVon(t, SST_B),
-    zeichne(t, L) { k.zeichne(zeitVon(t, SST_B), t, { ...L, W: VW, x: L.x - D * sstPan(t) }); },
+    zeichne(t, L) { const g = lageBei(t); k.zeichne(zeitVon(t, SST_B), t, { ...L, W: VW * g.k, H: L.H * g.k, x: L.x + g.x, y: L.y + g.y }); },
     verbergen: k.verbergen, bewegt: k.bewegt
   };
 }

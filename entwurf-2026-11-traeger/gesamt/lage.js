@@ -275,6 +275,9 @@ export function fassungNW(GS) {
 //   - Vorderkante beider Bretter vorn, Drehteller bei z drehteller: die rote Linie liegt in der Seite über den Modellen, sie darf darum nirgends hinter einem Modell laufen
 //     (hinter dem Drehteller verliefe sie sonst im Bild über ihm). Sie läuft auf der Bodenlinie (linie.vorn vor den Brettern) und steigt nur links am Drehteller vorbei zum Portal.
 export const SST = {
+  // Brett 1 je Format: M1X Mitte des Website-Bildschirms, SWM Breite beider Bildschirme (Website, Portal), DEVX linke Kante der Geräte, rand Brett über die Geräte hinaus
+  // SW1 Breite des Website-Bildschirms (sonst SWM)
+  lage: { d: { M1X: -3.3, SWM: 3.6, SW1: 3.1, DEVX: [-.9, 2.15, 5.2], rand: .3 }, n: { M1X: -2.8, SWM: 2.8, DEVX: [-.9, 2.3, 5.6], rand: .5 } },
   verschub: { d: 3.4, n: 3.4 },
   vorn: 4.0,
   drehteller: 1.8,
@@ -284,32 +287,41 @@ export const SST = {
   kamera: { el: 24, fov: { d: 10, n: 16 } },
   // Ausschnitt (Breitbild): links ab dem Textrand + links px, rechts bis rechts px vor dem Rand (erstes Brett), oben Anteil der Höhe; die Bodenlinie liegt bei (1 − unten) der Höhe,
   // die Texte stehen luft px darunter; schild: Grundlinie der Gerätenamen so viele px über der hinteren Oberkante der Geräte. Hochkant: volle Breite, Text darunter (nur technisch).
-  buehne: { links: 0, rechts: 70, oben: .05, unten: .37, luft: 40, schild: 12, handy: { oben: .05, unten: .5, rand: 14 } },
+  buehne: { links: 0, rechts: 40, oben: .05, unten: .37, luft: 40, schild: 12, handy: { oben: .05, unten: .5, rand: 14 } },
+  // Lage des Bildes in der Bühne (buehne3d.js schnittstellen, lage(szT)). Lage 1 (Halte geraete, erp): das erste Brett rückt höchstens hoch (Anteil der Bühnenhöhe) hinauf, bis es oben am
+  // Ausschnitt anliegt (sonst bliebe über ihm ein Streifen leeres Papier, das Portal des zweiten Bretts ist höher); die Texte stehen dann luft px unter seiner Bodenlinie.
+  // Lage 2 (wbg, login): das zweite Brett in der vollen Höhe des Ausschnitts, Maßstab höchstens max; Bodenlinie wieder bei (1 − unten). Brett 1 wurde dichter gestellt (SST.lage d),
+  // damit seine Geräte größer stehen (Erik, 19.11.2026: Geräte zu klein).
+  // luft: so viele px bleiben über der Hülle des ersten Bretts frei (der Website-Bildschirm steht rund 35 px über seine Hülle in fassungSst hinaus; Sichtprüfung 19.11.2026)
+  lage1: { hoch: .12, luft: 35 },
+  lage2: { max: 1.1 },
+  // Texte, für die die Bühne steht (data-halt), weg in Fensterhöhen. wbg ist lang: in seiner Fahrt gleitet das Bild von Lage 1 zu Lage 2 (vorher zu schnell), die übrigen Halte etwas kürzer
+  // (die Bühne steht höchstens TEMPO.hoechstens Fensterhöhen)
   halte: [
-    { name: "geraete", weg: .55, oben: .66 },
-    { name: "erp", weg: .55, oben: .66 },
-    { name: "wbg", weg: .85, oben: .66 },
-    { name: "login", weg: .6, oben: .66 }
+    { name: "geraete", weg: .5, oben: .66 },
+    { name: "erp", weg: .5, oben: .66 },
+    { name: "wbg", weg: 1.1, oben: .66 },
+    { name: "login", weg: .5, oben: .66 }
   ],
   aufbau: { von: -.95, bis: -.1 },
-  // je Halt: [Ende der Fahrt (Ankunft), Ende des Ereignisses] als Anteile seines Scrollwegs, danach Ruhe; wbg: in der Fahrt schiebt sich das Bild zum zweiten Brett
-  phase: { geraete: [.1, .62], erp: [.24, .7], wbg: [.46, .8], login: [.24, .7] }
+  // je Halt: [Ende der Fahrt (Ankunft), Ende des Ereignisses] als Anteile seines Scrollwegs, danach Ruhe; wbg: in der Fahrt gleitet das Bild zum zweiten Brett
+  phase: { geraete: [.1, .62], erp: [.24, .7], wbg: [.55, .84], login: [.24, .7] }
 };
 const C225 = Math.cos(22.5 * Math.PI / 180);
 // Lage aller Teile (wie lage() in schnittstellen-raum-masse.js, Abweichungen oben)
 export function lageSst(f) {
   const N = f === "n", S = SST.verschub[f], STEP = 4.4 * Math.cos(16 * Math.PI / 180);
-  const M1X = N ? -2.8 : -4.0, DW = 2.8, DH = 1.5, DD = 1.5, DEVX = [-.9, 2.3, 5.6], SOCK = [.26, .74];
-  const SWM = N ? 2.8 : 3.6, TR = N ? 2.0 : 2.3, LBW = 2.4, LBH = 2.5;
+  const LG = SST.lage[f], M1X = LG.M1X, DW = 2.8, DH = 1.5, DD = 1.5, DEVX = LG.DEVX, SOCK = [.26, .74];
+  const SWM = LG.SWM, TR = N ? 2.0 : 2.3, LBW = 2.4, LBH = 2.5;
   const BZF = SST.vorn, BZB = -3.0, BH = .5;
   const XC0 = 2.0 + 2 * STEP + .1 + S;
   const ZR = -2.2, ZL = -2.0, TZ = SST.drehteller, M2X = XC0 + SWM / 2 + .1, TX = XC0 + (N ? 2.5 : 3.3), LGX = TX + (N ? 2.6 : 3.0);
-  const BX0 = DEVX[0] - .5, BX1 = DEVX[2] + DW + .5;
+  const BX0 = DEVX[0] - LG.rand, BX1 = DEVX[2] + DW + LG.rand;
   const XP = TX - TR * C225 - .7;                                    // dort steigt die Linie links am Drehteller vorbei aufs zweite Brett
   const B2X0 = Math.min(XP - .5, M2X - SWM / 2 - .4), B2X1 = LGX + LBW / 2 + .5;
   const sockX = (i, k) => DEVX[i] + DW * SOCK[k];
   const FW = 1.5, FD = .6, IE = 2, IB = 1;
-  const DX1 = SWM - .4, DY1 = DX1 / 1.6, M1TOP = .75 + .58 + DY1 + .1, M1W = DX1 + .4;
+  const DX1 = (LG.SW1 || SWM) - .4, DY1 = DX1 / 1.6, M1TOP = .75 + .58 + DY1 + .1, M1W = DX1 + .4;
   const DX2 = N ? 2.0 : SWM - .4, DY2 = N ? 2.6 : DX2 / 1.6, M2TOP = BH + .75 + .58 + DY2 + .1, M2W = DX2 + .4;
   return { N, M1X, DW, DH, DD, DEVX, SOCK, SWM, TR, LBW, LBH, BZF, BZB, BH, XC0, ZR, ZL, TZ, M2X, TX, LGX, BX0, BX1, B2X0, B2X1, XP, sockX, FW, FD, IE, IB, DX1, DY1, M1TOP, M1W, DX2, DY2, M2TOP, M2W,
     FL: BZF + SST.linie.vorn, c0: .035 };
@@ -320,7 +332,7 @@ export function fassungSst(G) {
   q(P1, G.M1X - G.M1W / 2, G.M1X + G.M1W / 2, G.M1TOP, -.15, G.FD);
   q(P1, G.BX0, G.BX1, G.BH, G.BZB, G.BZF);
   q(P1, G.DEVX[0], G.DEVX[2] + G.DW, G.BH + G.DH + .45, -G.DD, 0);
-  P1.push([G.M1X - G.M1W / 2, 0, G.FL], [G.BX1, 0, G.FL]);
+  P1.push([G.M1X - G.M1W / 2, 0, -.15], [G.BX1, 0, G.FL]);                      // links bündig der Bildschirm selbst, unten bündig die Bodenlinie
   q(P2, G.B2X0, G.B2X1, G.BH, G.BZB, G.BZF);
   q(P2, G.M2X - G.M2W / 2, G.M2X + G.M2W / 2, G.M2TOP, G.ZR - .45, G.ZR + G.FD);
   q(P2, G.LGX - G.LBW / 2, G.LGX + G.LBW / 2, G.BH + G.LBH, G.ZL - .05, G.ZL);

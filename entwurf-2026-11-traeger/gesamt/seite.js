@@ -186,8 +186,9 @@ const ART = {
     // Text des Halts erst bei der Ankunft der Kamera (während einer Fahrt steht kein Text; lage.js SHOP.textVor: so viel vor der Ankunft blendet er schon ein)
     textBei(h, y, i) { const q = h.M.halte[i], an = SHOP.phase[q.name][0] - (SHOP.textVor[q.name] || 0); return i > 0 && y < q.a + q.w * an ? -1 : i; }
   },
-  // Haus 4: Schnittstellen. Die Modelle stehen als Fries über den Texten (Texte darunter links). Feste Kamera; zwischen erp und wbg schiebt sich das Bild als Ganzes zum zweiten Brett:
-  // Bildausschnitt der Kamera (buehne3d.js) und die Ebene der Bühnenlinie (Pfade, Knoten, Schilder; hier per transform) rücken gleich weit, die Pfade selbst bleiben fest.
+  // Haus 4: Schnittstellen. Die Modelle stehen als Fries über den Texten (Texte darunter links). Feste Kamera; zwischen erp und wbg gleitet das Bild als Ganzes von Lage 1 (erstes Brett,
+  // hoch im Bild) zu Lage 2 (zweites Brett, eigener Maßstab): Bildausschnitt der Kamera (buehne3d.js lage) und die Ebene der Bühnenlinie (Pfade, Knoten, Schilder; hier per transform)
+  // rücken gleich, die Pfade selbst bleiben fest. Strich, Punkt und Knoten werden gegen den Maßstab gerechnet (--sk), damit sie so stark bleiben wie die Linie der Seite.
   // A Schiene von oben links in den Fuß des Website-Bildschirms, B vorn hinaus auf die Bodenlinie, Halt vor der Warenwirtschaft, mit der Verschiebung zum Fuß des Portals, C vor die Login-Tafel und rechts hinaus.
   sst: {
     cfg: SST, bau: "schnittstellen",
@@ -215,6 +216,9 @@ const ART = {
         g.appendChild(t); return { el: t, on: q.on, an: null };
       });
       h.pan = null;
+      // Texte luft px unter der Bodenlinie ihrer Lage (Halte vor wbg: Lage 1, das erste Brett steht höher)
+      const [L1] = h.szene.lagen, iW = h.M.halte.findIndex(q => q.name === "wbg"), y1 = h.M.region.y1;
+      h.texte.forEach((t, i) => { t.style.top = Math.round(y1 + (i < iW ? L1.y : 0) + SST.buehne.luft) + "px"; });
       return { d: [w.A, w.B, w.C], knoten: w.knoten, exitX: w.exitX };
     },
     strecken(h, s0) {
@@ -240,8 +244,12 @@ const ART = {
     vorher(h) {
       if (!h.szene || !h.M) return;
       const y = yS; if (h.M.gTop - y > 2 * V.vh || y - h.M.gBot > V.vh) return;
-      const t = zeitVon(y, h.M.zeit), p = f(h.szene.pan(t)), b = h.szene.bAt(t);
-      if (p !== h.pan) { h.pan = p; h.svg.style.transform = p ? `translateX(${-p}px)` : ""; }
+      const t = zeitVon(y, h.M.zeit), g = h.szene.lage(t), b = h.szene.bAt(t), sk = g.k.toFixed(4), p = f(g.x) + "," + f(g.y) + "," + sk;
+      if (p !== h.pan) {
+        h.pan = p; const st = h.svg.style;
+        st.transformOrigin = "0 0"; st.transform = `translate(${f(g.x)}px,${f(g.y)}px) scale(${sk})`; st.setProperty("--sk", sk);
+        h.kugel.setAttribute("r", f(7 / g.k)); h.weg.knoten.forEach(c => c.setAttribute("r", f(5 / g.k)));
+      }
       for (const q of h.schilder || []) { const an = b >= q.on; if (an !== q.an) { q.an = an; q.el.classList.toggle("an", an); } }
     },
     // Text eines Halts erst bei der Ankunft (in der Verschiebung steht kein Text)
