@@ -52,7 +52,8 @@ export function bVon(t) {
 export const SHOP_SZ = { aufbau: [-10, 0], laptop: [0, 10, 20, 30], palette: [30, 40, 50, 60], hallen: [60, 70, 80, 90] };
 export const SHOP_B = [[-10, 0], [0, .17], [10, .17], [20, .435], [40, .435], [50, .62], [61, .62], [64.5, .75], [69.4, .84], [71.8, .875], [76, .95], [78, 1]];
 export const SHOP_KAM = [[30, "laptop"], [40, "palette"], [60, "palette"], [64.5, "hallen"], [66.3, "hallen"], [69.4, "terrasse"]];
-export const SHOP_PUNKT = [[10, "laptop"], [20, "laptop_aus"], [30, "laptop_aus"], [40, "palette"], [60, "palette"], [63.4, "ls_t"], [64.9, "halle"], [66.1, "halle_aus"], [69.4, "ls_b"],
+// ls_b bei 68, vor der Ankunft der Kamera (69,4): Punkt und Lieferschein fahren der Kamera voraus; kämen sie mit ihr an, liefe die Karte im Bild links über die Schiene der Seite (Linie durch Schrift)
+export const SHOP_PUNKT = [[10, "laptop"], [20, "laptop_aus"], [30, "laptop_aus"], [40, "palette"], [60, "palette"], [63.4, "ls_t"], [64.9, "halle"], [66.1, "halle_aus"], [68, "ls_b"],
   [78, "ls_b"], [79, "haus"]];
 // Häkchen „an Händler“ (der Punkt erreicht das Tor) und „geliefert“ (der Punkt steht vor der Treppe), letzter Stein der Terrasse: [Anfang, Dauer] in szT
 export const SHOP_HAKEN = [[64.7, 1.2], [79, 1.2]], SHOP_STEIN = [79.2, 1.4];
