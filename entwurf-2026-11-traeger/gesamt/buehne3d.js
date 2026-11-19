@@ -1,8 +1,8 @@
-// 3D der Seite: EIN WebGL-Renderer mit durchsichtigem Hintergrund auf einem festen Canvas über dem ganzen Fenster, darin die Szenen Neue Website, Migration und Shops (je ein Faltmodell, eigene Kamera).
+// 3D der Seite: EIN WebGL-Renderer mit durchsichtigem Hintergrund auf einem festen Canvas über dem ganzen Fenster, darin die Szenen Neue Website, Migration, Shops und Schnittstellen (je ein Faltmodell, eigene Kamera).
 // seite.js lädt diese Datei erst, wenn der erste Abschnitt naht (dynamischer Import, damit auch three.js), und ruft dann nur noch auf:
 //  - start(canvas, dpr), groesse(cw, ch, dpr), leeren()        Renderer und Canvas
 //  - await neueWebsite({ narrow }) / await migration({ narrow }) / await shops({ narrow })   baut eine Szene; Ergebnis: passen(W, H, region), weg(railX, exitX), zeichne(zustand, lage), verbergen(), bewegt(ms)
-//    (Shops dazu linie(szT): die Kamera fährt, die Linie wird je Bild neu projiziert; siehe unten)
+//    (Shops dazu linie(szT): die Kamera fährt, die Linie wird je Bild neu projiziert; Schnittstellen dazu pan(szT): das Bild schiebt sich als Ganzes; siehe unten)
 // passen(): Kamera (Höhe und Sichtfeld aus lage.js, Blick geradeaus von vorn) so, dass die aufgebauten Geräte den Ausschnitt region (Pixel der Bühne W × H) füllen. Beim Zeichnen bekommt die Kamera
 // den Bildausschnitt der Bühne im Fenster (lage: Lage der Bühne), die Modelle stehen damit genau im Seitenlayout und scrollen mit ihm.
 // weg(): Weg der roten Linie in Bühnenpixeln. Neue Website: Schiene von oben, Bodenlinie vor den Geräten mit drei Halten, rechts hinunter. Migration: drei Stücke wie migration-modelle (A in den
@@ -13,8 +13,9 @@ import { kern } from "./kern-klein.js";
 import { modelle as modelleNW } from "./modelle-neuewebsite.js";
 import { modelle as modelleMig } from "./modelle-migration.js";
 import { modelle as modelleShop } from "./modelle-shops.js";
-import { HZ, bVon, zeitVon, SHOP_B, SHOP_PUNKT, SHOP_HAKEN, SHOP_STEIN, shopKamBei } from "./ablauf.js";
-import { NW, MIG, SHOP, fassungNW, linieNW, fassungMig, wegMig, fassungShop, wegShop } from "./lage.js";
+import { modelle as modelleSst } from "./modelle-schnittstellen.js";
+import { HZ, bVon, zeitVon, SHOP_B, SHOP_PUNKT, SHOP_HAKEN, SHOP_STEIN, shopKamBei, SST_B, sstPan } from "./ablauf.js";
+import { NW, MIG, SHOP, SST, fassungNW, linieNW, fassungMig, wegMig, fassungShop, wegShop, fassungSst, wegSst } from "./lage.js";
 import { tronWeg } from "./tron.js";
 
 const RAD = Math.PI / 180, f1 = v => Math.round(v * 10) / 10;
@@ -222,6 +223,82 @@ export async function shops({ narrow }) {
       cam.fov = fov / RAD; cam.position.set(c.T[0], c.T[1] + c.L * se, c.T[2] + c.L * ce); cam.lookAt(c.T[0], c.T[1], c.T[2]);
       k.zeichne(zeitVon(t, SHOP_B), t, L);
     },
+    verbergen: k.verbergen, bewegt: k.bewegt
+  };
+}
+
+// ---------- Schnittstellen ----------
+// Die Modelle stehen als ein Fries, rund zwei Fensterbreiten breit. EINE feste Kamera (frontal, lange Brennweite) ist auf ein gedachtes Bild von VW × H Bühnenpixeln gerechnet (VW = Bühnenbreite + D):
+// links bündig das erste Brett mit dem Website-Bildschirm, unten bündig die Bodenlinie, das zweite Brett mittig im Fenster, sobald das Bild um D verschoben ist. Die Verschiebung pan(szT) · D
+// ist rein zweidimensional (Bildausschnitt der Kamera und Ebene der Linie rücken gleich), der Weg der Linie in Bühnenpixeln bleibt daher fest: A Schiene von oben und links in den Fuß des
+// Website-Bildschirms, B vorn hinaus auf die Bodenlinie, Halt vor der Warenwirtschaft, weiter links am Drehteller vorbei hinauf in den Fuß des Portals, C rechts hinaus vor die Login-Tafel,
+// an die rechte Brettkante und in der Ebene des Bildes rechts hinaus und hinunter. Koordinaten der Linie: gedachtes Bild (bei pan 0 = Bühne).
+export async function schnittstellen({ narrow }) {
+  const fmt = narrow ? "n" : "d", k = kern(renderer, { narrow, name: "schnittstellen" }), K = k.K;
+  const m = await modelleSst(K, fmt);
+  k.fertig();
+  const G = m.G, FIT = fassungSst(G), fov = SST.kamera.fov[fmt] * RAD, tv = Math.tan(fov / 2), el = SST.kamera.el * RAD, se = Math.sin(el), ce = Math.cos(el);
+  let VW = 1, H = 1, D = 0;
+  const c = { T: [0, 0, 0], L: 40 };
+  const proj = P => {
+    const dx = P[0] - c.T[0], dy = P[1] - c.T[1] - c.L * se, dz = P[2] - c.T[2] - c.L * ce, zc = -dy * se - dz * ce, yc = dy * ce - dz * se;
+    return [VW / 2 + dx / (zc * tv) * H / 2, H / 2 - yc / (zc * tv) * H / 2, zc];
+  };
+  const box = P => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const p of P) { const [x, y] = proj(p); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } return { x0, x1, y0, y1 }; };
+  // Abstand und Blickpunkt: alles in der Höhe des Ausschnitts, das erste Brett in seiner Breite, das zweite bis vor den Ausgang; links bündig (erstes Brett), unten bündig (Bodenlinie)
+  function einpassen(reg) {
+    for (const i of [0, 1, 2]) c.T[i] = FIT.alle.reduce((a, p) => a + p[i], 0) / FIT.alle.length;
+    for (let i = 0; i < 20; i++) {
+      const A = box(FIT.alle), B1 = box(FIT.g1), B2 = box(FIT.g2);
+      const s = Math.max((A.y1 - A.y0) / (reg.y1 - reg.y0), (B1.x1 - B1.x0) / (reg.x1 - reg.x0), (B2.x1 - B2.x0) / ((reg.aus || reg.x1) - reg.x0));
+      c.L = Math.min(400, Math.max(4, c.L * s));
+      const ppu = H / 2 / (c.L * tv), dx = B1.x0 - reg.x0, dy = A.y1 - reg.y1;
+      c.T[0] += dx / ppu; c.T[1] -= dy / ppu * ce; c.T[2] += dy / ppu * se;
+    }
+  }
+  const cam = k.camera;
+  return {
+    fmt, G,
+    // reg: Ausschnitt der Bühne (w × h) für das erste Brett; reg.aus: rechte Grenze für das zweite Brett (vor dem Ausgang der Linie)
+    passen(w, h, reg) {
+      H = h; VW = w; D = 0;
+      for (let it = 0; it < 4; it++) {
+        einpassen(reg);
+        const B1 = box(FIT.g1), B2 = box(FIT.g2);
+        // zweites Brett mittig im Fenster, das erste dann ganz draußen, das zweite ganz vor dem Ausgang
+        const Dn = Math.max(0, (B2.x0 + B2.x1) / 2 - w / 2, B1.x1 + 14, B2.x1 - (reg.aus || reg.x1));
+        VW += Dn - D; D = Dn;
+      }
+      einpassen(reg);
+      k.groesse(VW, h);
+      cam.fov = fov / RAD; cam.position.set(c.T[0], c.T[1] + c.L * se, c.T[2] + c.L * ce); cam.lookAt(c.T[0], c.T[1], c.T[2]); cam.updateProjectionMatrix();
+    },
+    get D() { return D; },
+    pan: t => D * sstPan(t),
+    // Linie im gedachten Bild: railX, exitX in Seitenpixeln der Bühne (exitX gilt nach der Verschiebung, im gedachten Bild also exitX + D). Ergebnis: Pfade A, B, C, Längen bis zu den Halten
+    // erp (auf B) und login (auf C), Knoten (Fuß Website, erp, Fuß Portal, login), Schilder der Geräte (Bildpunkte, Zeit in b)
+    weg(railX, exitX, r = 22) {
+      const dy = G.c0 - c.T[1] - c.L * se, dz = G.FD / 2 - c.T[2] - c.L * ce, zc = -dy * se - dz * ce;
+      const xs = c.T[0] + (railX - VW / 2) * zc * tv / (H / 2);
+      const wg = tronWeg(wegSst(G, xs), { r: .3 });
+      if (wg.fehler && wg.fehler.length) console.warn("[gesamt] Weg der Linie (Schnittstellen):", wg.fehler);
+      const s = [0]; for (let i = 1; i < wg.pts.length; i++) { const a = wg.pts[i - 1], b = wg.pts[i]; s.push(s[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2])); }
+      const bei = q => { let i = 1; while (i < s.length - 1 && s[i] < q) i++; const a = wg.pts[i - 1], b = wg.pts[i], u = (q - s[i - 1]) / Math.max(1e-9, s[i] - s[i - 1]); return a.map((v, j) => v + (b[j] - v) * u); };
+      const stueck = (q0, q1) => { const out = [bei(q0)]; for (let i = 0; i < s.length; i++) if (s[i] > q0 + 1e-6 && s[i] < q1 - 1e-6) out.push(wg.pts[i]); out.push(bei(q1)); return out.map(p => proj(p).slice(0, 2)); };
+      const kette = P => P.map(p => `L${f1(p[0])},${f1(p[1])}`).join("");
+      const laenge = P => { let l = 0; for (let i = 1; i < P.length; i++) l += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); return l; };
+      const mk = wg.marken;
+      const PA = stueck(0, mk.m1_in), yA = PA[0][1], PA2 = PA.filter(p => p[0] > railX + r + .5);
+      const A = `M${f1(railX)},-6L${f1(railX)},${f1(yA - r)}Q${f1(railX)},${f1(yA)} ${f1(railX + r)},${f1(yA)}${kette(PA2)}`;
+      const PB1 = stueck(mk.m1_aus, mk.erp), PB = [...PB1, ...stueck(mk.erp, mk.m2_in).slice(1)];
+      const B = `M${f1(PB[0][0])},${f1(PB[0][1])}${kette(PB.slice(1))}`;
+      const PC1 = stueck(mk.m2_aus, mk.login), PC = [...PC1, ...stueck(mk.login, mk.ende).slice(1)], pe = PC[PC.length - 1], X = Math.max(exitX + D, pe[0] + 2 * r);
+      const C = `M${f1(PC[0][0])},${f1(PC[0][1])}${kette(PC.slice(1))}` + ecken(pe, [[X, pe[1]], [X, H + 30]], r);
+      const schilder = m.schilder.map(q => { const [x, y] = proj(q.p); return { text: q.text, x, y, on: q.on }; });
+      return { A, B, C, lErp: laenge(PB1), lLogin: laenge(PC1), knoten: [PA[PA.length - 1], PB1[PB1.length - 1], PB[PB.length - 1], PC1[PC1.length - 1]], schilder, exitX: X - D };
+    },
+    bAt: t => zeitVon(t, SST_B),
+    zeichne(t, L) { k.zeichne(zeitVon(t, SST_B), t, { ...L, W: VW, x: L.x - D * sstPan(t) }); },
     verbergen: k.verbergen, bewegt: k.bewegt
   };
 }

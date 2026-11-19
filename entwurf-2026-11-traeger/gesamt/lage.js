@@ -1,5 +1,5 @@
 // Lage der Modelle und Stellgrößen beider Bühnen in EINER Datei: wer einen Gegenstand anders setzen, die Kamera anders stellen oder den Scrollweg ändern will, ändert nur hier.
-// Reine Daten und Rechnung ohne three.js und ohne DOM. Gelesen von modelle-neuewebsite.js, modelle-migration.js, modelle-shops.js, buehne3d.js (Kamera, Linie) und seite.js (Scrollweg).
+// Reine Daten und Rechnung ohne three.js und ohne DOM. Gelesen von modelle-neuewebsite.js, modelle-migration.js, modelle-shops.js, modelle-schnittstellen.js, buehne3d.js (Kamera, Linie) und seite.js (Scrollweg).
 //
 // Koordinaten wie in den Szenen (entwurf-2026-11/seite/): x rechts, y oben, z zum Betrachter (vorn = +z), Einheit ungefähr 1 dm am Gerät. Formate: d = Breitbild, n = hochkant (Handy, nur technisch).
 //
@@ -10,6 +10,7 @@
 //   - Scrollweg: *.halte (weg = wie lange die Bühne für diesen Text steht, in Fensterhöhen), *.aufbau, MIG.ereignis.
 //   - Transfer (Höhepunkt der Migration): MIG.transfer.
 //   - Shops: SHOP (Lage je Format, Kamera je Halt, Ausschnitt, Halte und Phasen); Ablauf in szT: ablauf.js SHOP_*.
+//   - Schnittstellen: SST (Verschub des zweiten Bretts, Kamera, Ausschnitt, Halte und Phasen); Ablauf in szT: ablauf.js SST_*.
 import { monitorMass } from "./monitor.js";
 
 // Unter dieser Fensterbreite gilt das Format n (Modelle über dem Text, keine rote Linie)
@@ -243,4 +244,80 @@ export function fassungNW(GS) {
   for (const { box: b } of GS) for (const x of [b.x0, b.x1]) for (const z of [b.z0, b.z1]) P.push([x, 0, z], [x, b.y1, z]);
   P.push([Math.min(...GS.map(g => g.box.x0)), 0, L.z], [Math.max(...GS.map(g => g.box.x1)), 0, L.z]);
   return P;
+}
+
+// ---------- Haus 4: Schnittstellen (Beleg WBG Pooling: Website-Bildschirm, Brett mit Kundendaten, Bewerbungen und Warenwirtschaft, rotes Zwischenstück; Portal, Drehteller, Login-Tafel) ----------
+// Die Modelle stehen als ein breiter Fries über der Textspalte (die Texte stehen darunter links). EINE feste Kamera, frontal, lange Brennweite; zwischen den Halten erp und wbg schiebt
+// sich das Bild als Ganzes zum zweiten Brett (2D, ablauf.js SST_PAN): Modelle, Linie und Schilder rücken gemeinsam, der Weg der Linie bleibt fest.
+// Gegenüber der Szene (entwurf-2026-11/seite/schnittstellen-raum-masse.js lage(), Zahlen sonst unverändert):
+//   - zwei Bretter statt einem: Brett 1 trägt die drei Geräte, Brett 2 (der Teil WBG Pooling) Portal, Drehteller und Login-Tafel; Brett 2 steht um verschub weiter rechts,
+//     damit im Bild am ersten Halt nichts vom zweiten und am zweiten nichts vom ersten angeschnitten ist
+//   - Vorderkante beider Bretter vorn, Drehteller bei z drehteller: die rote Linie liegt in der Seite über den Modellen, sie darf darum nirgends hinter einem Modell laufen
+//     (hinter dem Drehteller verliefe sie sonst im Bild über ihm). Sie läuft auf der Bodenlinie (linie.vorn vor den Brettern) und steigt nur links am Drehteller vorbei zum Portal.
+export const SST = {
+  verschub: { d: 3.4, n: 3.4 },
+  vorn: 4.0,
+  drehteller: 1.8,
+  // rote Linie: Bodenlinie so weit vor den Brettern (Einheiten)
+  linie: { vorn: .5 },
+  // Kamera: Höhe el in Grad, Sichtfeld fov (lang: der Fries ist rund zwei Fensterbreiten breit, ein weites Sichtfeld verzöge die Ränder)
+  kamera: { el: 24, fov: { d: 10, n: 16 } },
+  // Ausschnitt (Breitbild): links ab dem Textrand + links px, rechts bis rechts px vor dem Rand (erstes Brett), oben Anteil der Höhe; die Bodenlinie liegt bei (1 − unten) der Höhe,
+  // die Texte stehen luft px darunter; schild: Grundlinie der Gerätenamen so viele px über der hinteren Oberkante der Geräte. Hochkant: volle Breite, Text darunter (nur technisch).
+  buehne: { links: 0, rechts: 70, oben: .05, unten: .37, luft: 40, schild: 12, handy: { oben: .05, unten: .5, rand: 14 } },
+  halte: [
+    { name: "geraete", weg: .55, oben: .66 },
+    { name: "erp", weg: .55, oben: .66 },
+    { name: "wbg", weg: .85, oben: .66 },
+    { name: "login", weg: .6, oben: .66 }
+  ],
+  aufbau: { von: -.95, bis: -.1 },
+  // je Halt: [Ende der Fahrt (Ankunft), Ende des Ereignisses] als Anteile seines Scrollwegs, danach Ruhe; wbg: in der Fahrt schiebt sich das Bild zum zweiten Brett
+  phase: { geraete: [.1, .62], erp: [.24, .7], wbg: [.46, .8], login: [.24, .7] }
+};
+const C225 = Math.cos(22.5 * Math.PI / 180);
+// Lage aller Teile (wie lage() in schnittstellen-raum-masse.js, Abweichungen oben)
+export function lageSst(f) {
+  const N = f === "n", S = SST.verschub[f], STEP = 4.4 * Math.cos(16 * Math.PI / 180);
+  const M1X = N ? -2.8 : -4.0, DW = 2.8, DH = 1.5, DD = 1.5, DEVX = [-.9, 2.3, 5.6], SOCK = [.26, .74];
+  const SWM = N ? 2.8 : 3.6, TR = N ? 2.0 : 2.3, LBW = 2.4, LBH = 2.5;
+  const BZF = SST.vorn, BZB = -3.0, BH = .5;
+  const XC0 = 2.0 + 2 * STEP + .1 + S;
+  const ZR = -2.2, ZL = -2.0, TZ = SST.drehteller, M2X = XC0 + SWM / 2 + .1, TX = XC0 + (N ? 2.5 : 3.3), LGX = TX + (N ? 2.6 : 3.0);
+  const BX0 = DEVX[0] - .5, BX1 = DEVX[2] + DW + .5;
+  const XP = TX - TR * C225 - .7;                                    // dort steigt die Linie links am Drehteller vorbei aufs zweite Brett
+  const B2X0 = Math.min(XP - .5, M2X - SWM / 2 - .4), B2X1 = LGX + LBW / 2 + .5;
+  const sockX = (i, k) => DEVX[i] + DW * SOCK[k];
+  const FW = 1.5, FD = .6, IE = 2, IB = 1;
+  const DX1 = SWM - .4, DY1 = DX1 / 1.6, M1TOP = .75 + .58 + DY1 + .1, M1W = DX1 + .4;
+  const DX2 = N ? 2.0 : SWM - .4, DY2 = N ? 2.6 : DX2 / 1.6, M2TOP = BH + .75 + .58 + DY2 + .1, M2W = DX2 + .4;
+  return { N, M1X, DW, DH, DD, DEVX, SOCK, SWM, TR, LBW, LBH, BZF, BZB, BH, XC0, ZR, ZL, TZ, M2X, TX, LGX, BX0, BX1, B2X0, B2X1, XP, sockX, FW, FD, IE, IB, DX1, DY1, M1TOP, M1W, DX2, DY2, M2TOP, M2W,
+    FL: BZF + SST.linie.vorn, c0: .035 };
+}
+// Punkte, die im Bild stehen sollen (aufgebaut): g1 erstes Brett mit Bildschirm, g2 zweites Brett; dazu die Bodenlinie (unten bündig im Ausschnitt)
+export function fassungSst(G) {
+  const P1 = [], P2 = [], q = (P, x0, x1, y1, z0, z1) => { for (const x of [x0, x1]) for (const z of [z0, z1]) P.push([x, 0, z], [x, y1, z]); };
+  q(P1, G.M1X - G.M1W / 2, G.M1X + G.M1W / 2, G.M1TOP, -.15, G.FD);
+  q(P1, G.BX0, G.BX1, G.BH, G.BZB, G.BZF);
+  q(P1, G.DEVX[0], G.DEVX[2] + G.DW, G.BH + G.DH + .45, -G.DD, 0);
+  P1.push([G.M1X - G.M1W / 2, 0, G.FL], [G.BX1, 0, G.FL]);
+  q(P2, G.B2X0, G.B2X1, G.BH, G.BZB, G.BZF);
+  q(P2, G.M2X - G.M2W / 2, G.M2X + G.M2W / 2, G.M2TOP, G.ZR - .45, G.ZR + G.FD);
+  q(P2, G.LGX - G.LBW / 2, G.LGX + G.LBW / 2, G.BH + G.LBH, G.ZL - .05, G.ZL);
+  P2.push([G.B2X0, 0, G.FL], [G.B2X1, 0, G.FL]);
+  return { g1: P1, g2: P2, alle: [...P1, ...P2] };
+}
+// Weg der roten Linie (Tron, tron.js): von xs (unter der Schiene der Seite) links in den Fuß des Website-Bildschirms (m1_in, der Punkt ist im Gerät), vorn wieder hinaus (m1_aus), auf die Bodenlinie
+// vor den Brettern, dort vor der Warenwirtschaft warten (erp), weiter bis links neben den Drehteller, die Vorderkante des zweiten Bretts hinauf und hinten in den Fuß des Portals (m2_in),
+// rechts hinaus (m2_aus), vor die Login-Tafel (login), rechts bis an die Kante des Bretts (ende; von dort rechnet buehne3d.js in der Ebene des Bildes weiter: rechts, hinunter).
+export function wegSst(G, xs) {
+  const { M1X, FW, FD, FL, BZF, BH, XP, M2X, LGX, B2X1, c0, ZR } = G, yB = BH + c0, ZF1 = FD / 2, XO = M1X - .35, ZB2 = ZR + FD / 2, XG = LGX - 1.56, ZG = -1.45;
+  const XE = G.sockX(G.IE, 1), w = (x, y, z, o = {}) => ({ p: [x, y, z], ...o });
+  return [
+    w(xs, c0, ZF1, { name: "start" }), w(M1X - FW / 2, c0, ZF1, { name: "m1_in", aus: true }), w(XO, c0, ZF1, { r: .1 }),
+    w(XO, c0, FD, { name: "m1_aus", an: true }), w(XO, c0, FL, { r: .5 }),
+    w(XE, c0, FL, { name: "erp" }), w(XP, c0, FL, { r: .3 }), w(XP, c0, BZF + c0, { r: .15 }), w(XP, yB, BZF + c0, { r: .05 }),
+    w(XP, yB, ZB2, { r: .3 }), w(M2X - FW / 2, yB, ZB2, { name: "m2_in", aus: true }), w(M2X + FW / 2, yB, ZB2, { name: "m2_aus", an: true }),
+    w(XG, yB, ZB2, { r: .2 }), w(XG, yB, ZG, { r: .2 }), w(LGX - .2, yB, ZG, { name: "login" }), w(B2X1 - .02, yB, ZG, { name: "ende" })
+  ];
 }

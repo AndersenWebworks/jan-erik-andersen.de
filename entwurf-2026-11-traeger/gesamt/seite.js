@@ -20,8 +20,10 @@
 //  - Fährt die Kamera einer Szene (Shops), ändert sich der Weg der Linie in der Bühne mit dem Scrollstand. Dann zusätzlich: vorher(h) (je Bild vor dem Zeichnen: Pfade neu setzen,
 //    Längen der Strecken nachführen, Strecke mit dyn markieren), laenge(h, strecke, v) (gezeichnete Länge aus dem Fortschritt v der Scrollmarken), optional textBei(h, y, i)
 //    (welcher Text steht; −1 = keiner, etwa während einer Kamerafahrt). Muster: shop.
-import { HZ, zeitVon, steigend, SHOP_SZ, SHOP_PUNKT } from "./ablauf.js";
-import { NW, MIG, SHOP, LINIE, STADT, SCHMAL } from "./lage.js";
+//  - Schiebt sich nur das Bild als Ganzes (Schnittstellen: feste Kamera, breiter Fries), bleiben die Pfade fest: vorher(h) setzt dann nur transform auf .b-faden (gleich weit wie der
+//    Bildausschnitt der Kamera, buehne3d.js pan). Muster: sst.
+import { HZ, zeitVon, steigend, SHOP_SZ, SHOP_PUNKT, SST_SZ } from "./ablauf.js";
+import { NW, MIG, SHOP, SST, LINIE, STADT, SCHMAL } from "./lage.js";
 
 const d = document, $ = (s, r = d) => r.querySelector(s);
 const klein = matchMedia(`(max-width: ${SCHMAL}px)`);
@@ -167,6 +169,67 @@ const ART = {
     knoten(h) { if (!h.szene) return; h.weg.knoten.forEach((c, j) => c.classList.toggle("an", h.str[j].l >= h.str[j].len - .5)); },
     // Text des Halts erst bei der Ankunft der Kamera (während einer Fahrt steht kein Text)
     textBei(h, y, i) { const q = h.M.halte[i], an = SHOP.phase[q.name][0]; return i > 0 && y < q.a + q.w * (an - .05) ? -1 : i; }
+  },
+  // Haus 4: Schnittstellen. Die Modelle stehen als Fries über den Texten (Texte darunter links). Feste Kamera; zwischen erp und wbg schiebt sich das Bild als Ganzes zum zweiten Brett:
+  // Bildausschnitt der Kamera (buehne3d.js) und die Ebene der Bühnenlinie (Pfade, Knoten, Schilder; hier per transform) rücken gleich weit, die Pfade selbst bleiben fest.
+  // A Schiene von oben links in den Fuß des Website-Bildschirms, B vorn hinaus auf die Bodenlinie, Halt vor der Warenwirtschaft, mit der Verschiebung zum Fuß des Portals, C vor die Login-Tafel und rechts hinaus.
+  sst: {
+    cfg: SST, bau: "schnittstellen",
+    region(h) {
+      const M = h.M, B = SST.buehne, y1 = Math.round(M.bh * (1 - B.unten));
+      h.texte.forEach(t => { t.style.top = y1 + B.luft + "px"; });                  // Texte unter der Bodenlinie
+      return { x0: V.rand + B.links, x1: M.BW - B.rechts, y0: M.bh * B.oben, y1, aus: V.exitX - LINIE.radius - LINIE.frei - 40 };
+    },
+    // Scrollstand → szT (ablauf.js SST_SZ): Aufbau beim Anrücken, je Halt Ankunft, Ende des Ereignisses, Ende der Ruhe
+    zeit(h) {
+      const M = h.M, P = SST.phase, Z = SST_SZ, at = (q, u) => q.a + q.w * u;
+      const zt = [[M.gTop + SST.aufbau.von * M.bh, Z.aufbau[0]], [M.gTop + SST.aufbau.bis * M.bh, Z.aufbau[1]]];
+      M.halte.forEach(q => { const n = q.name, z = Z[n]; zt.push([at(q, P[n][0]), z[1]], [at(q, P[n][1]), z[2]], [q.e, z[3]]); });
+      steigend(zt);
+      M.inv = zt.map(([y, t]) => [t, y]);
+      return zt;
+    },
+    weg(h, r) {
+      const g = h.svg.querySelector(".b-schilder"); if (g) g.textContent = "";
+      if (!h.szene) return { d: [`M${f(V.sL)},-6L${f(V.sL)},${f(h.M.bh + 30)}`, "M0,0", "M0,0"], knoten: [], exitX: V.sL };
+      const w = h.wegS = h.szene.weg(V.sL, V.exitX, 22);
+      // Namen der Geräte als Schilder über den Geräten (erscheinen mit der Front des Geräts)
+      h.schilder = w.schilder.map(q => {
+        const t = d.createElementNS(NS, "text"); t.setAttribute("x", f(q.x)); t.setAttribute("y", f(q.y - SST.buehne.schild)); t.textContent = q.text.toLocaleUpperCase("de-DE");
+        g.appendChild(t); return { el: t, on: q.on, an: null };
+      });
+      h.pan = null;
+      return { d: [w.A, w.B, w.C], knoten: w.knoten, exitX: w.exitX };
+    },
+    strecken(h, s0) {
+      const M = h.M, P = h.pfade, k = h.kugel, L = h.weg.len;
+      if (!h.szene) return [{ el: P[0], len: L[0], kn: steigend([[s0, 0], [M.gBot - LINIE.hoehe * V.vh, L[0]]]), kugel: k }];
+      const sv = t => zeitVon(t, M.inv), Z = SST_SZ, w = h.wegS, sm = u => u * u * (3 - 2 * u);
+      // B: vor die Warenwirtschaft, dort warten, dann mit der Verschiebung des Bildes (gleich weich) bis in den Fuß des Portals
+      const kB = [[sv(Z.erp[0]), 0], [sv(Z.erp[1]), w.lErp], [sv(Z.wbg[0]), w.lErp]];
+      for (let i = 1; i <= 10; i++) kB.push([sv(Z.wbg[0] + (Z.wbg[1] - Z.wbg[0]) * i / 10), w.lErp + (L[1] - w.lErp) * sm(i / 10)]);
+      return [
+        { el: P[0], len: L[0], kn: steigend([[s0, 0], [sv(Z.geraete[1]), L[0]]]), kugel: k, innen: true },
+        { el: P[1], len: L[1], kn: steigend(kB), kugel: k, innen: true },
+        { el: P[2], len: L[2], kn: steigend([[sv(Z.login[0]), 0], [sv(Z.login[1]), w.lLogin], [sv(Z.login[3]), w.lLogin], [M.gBot - LINIE.hoehe * V.vh, L[2]]]), kugel: k }
+      ];
+    },
+    // Knoten: Fuß des Website-Bildschirms, Halt vor der Warenwirtschaft, Fuß des Portals, Halt vor der Login-Tafel
+    knoten(h) {
+      if (!h.szene) return;
+      const [A, B, C] = h.str, K = h.weg.knoten, w = h.wegS;
+      [A.l >= A.len - .5, B.l >= w.lErp - .5, B.l >= B.len - .5, C.l >= w.lLogin - .5].forEach((an, j) => K[j] && K[j].classList.toggle("an", an));
+    },
+    // je Bild: Ebene der Linie mit dem Bild verschieben, Schilder mit den Geräten zeigen (nur, wenn die Bühne nahe ist)
+    vorher(h) {
+      if (!h.szene || !h.M) return;
+      const y = scrollY; if (h.M.gTop - y > 2 * V.vh || y - h.M.gBot > V.vh) return;
+      const t = zeitVon(y, h.M.zeit), p = f(h.szene.pan(t)), b = h.szene.bAt(t);
+      if (p !== h.pan) { h.pan = p; h.svg.style.transform = p ? `translateX(${-p}px)` : ""; }
+      for (const q of h.schilder || []) { const an = b >= q.on; if (an !== q.an) { q.an = an; q.el.classList.toggle("an", an); } }
+    },
+    // Text eines Halts erst bei der Ankunft (in der Verschiebung steht kein Text)
+    textBei(h, y, i) { const q = h.M.halte[i], an = SST.phase[q.name][0]; return i > 0 && y < q.a + q.w * (an - .05) ? -1 : i; }
   }
 };
 

@@ -19,6 +19,7 @@
   --spalte: clamp(290px, 31vw, 470px);  /* Textspalte neben den Geräten (Neue Website) */
   --spalte-m: clamp(290px, 40vw, 600px);/* Textspalte über dem Röhrenmonitor (Migration), breit: wenige Zeilen, der Monitor steht darunter */
   --spalte-s: clamp(280px, 27vw, 400px);/* Textspalte rechts (Shops), schmaler: links fährt die Kamera an den Modellen entlang */
+  --spalte-u: clamp(300px, 46vw, 680px);/* Textspalte unter den Modellen (Schnittstellen): breit, wenige Zeilen, der Fries steht darüber */
   --bh: 100vh;                          /* Höhe einer Bühne */
   --serif: "Newsreader N4", Georgia, "Times New Roman", serif;
   --sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -87,6 +88,15 @@ h1, h2, h3, p { margin: 0; }
 .paar span, .paar b { display: block; }
 .paar b { font-weight: 800; }
 
+/* Schnittstellen: Texte unter dem Fries der Modelle links (die Seite bekommt so Rhythmus: links, volle Breite, rechts, darunter) */
+.js #schnittstellen .tafel .text { width: var(--spalte-u); }
+#schnittstellen .halt p { font-size: clamp(1.04rem, 1.36vw, 1.3rem); }
+#schnittstellen .halt p.paar { margin: .5em 0 .45em -.04em; font-size: clamp(2rem, 3.3vw, 3.5rem); }
+#schnittstellen .kennzeile.beleg { margin: 0; }
+/* Namen der Geräte über den Geräten (in der Linienebene der Bühne, rücken mit dem Bild) */
+.b-schilder text { font: 500 12.5px/1 var(--sans); letter-spacing: .1em; fill: var(--grau); text-anchor: middle; opacity: 0; transition: opacity .45s ease; }
+.b-schilder text.an { opacity: 1; }
+
 /* ---------- Gang: Bühne und Texte teilen sich eine Rasterzelle und stehen kurz fest (Höhe des Gangs: seite.js aus lage.js) ---------- */
 .js .gang { position: relative; display: grid; height: var(--gang, auto); }
 .js .tafel, .js .buehne { grid-area: 1 / 1; align-self: start; position: sticky; top: 0; height: var(--bh); }
@@ -127,7 +137,8 @@ html:not(.js) .buehne { display: none; }
 .fl-kiel { fill: #d9e5f4; }
 .faden.roh { visibility: hidden; }      /* bis der Weg gerechnet ist */
 
-.auslauf { height: 34vh; }
+/* Auslauf: mindestens 1 − LINIE.hoehe Fensterhöhen, sonst erreicht der Scrollstand die letzte Marke der letzten Bühne nicht (die Linie bliebe vor dem Anschluss stehen) */
+.auslauf { height: 50vh; }
 
 /* ---------- Schmal (Handy, nur technisch angelegt): Modelle oben in der Bühne, Text darunter, ohne Linie ---------- */
 @media (max-width: 820px) {
@@ -135,7 +146,7 @@ html:not(.js) .buehne { display: none; }
   .faden, .b-faden { display: none; }
   .unterzeile { text-align: left; }
   .kernsatz span { display: inline; }
-  .js .tafel .text, .js #migration .tafel .text, .js #shops .tafel .text { top: 53% !important; left: var(--rand); width: auto; right: var(--rand); }
+  .js .tafel .text, .js #migration .tafel .text, .js #shops .tafel .text, .js #schnittstellen .tafel .text { top: 53% !important; left: var(--rand); width: auto; right: var(--rand); }
   #shops .vorlauf { padding-left: var(--rand); }
   .halt p.paar { font-size: 2rem; }
   .js .tafel .text.auftakt { top: 50% !important; }
