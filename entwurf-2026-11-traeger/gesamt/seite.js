@@ -20,6 +20,12 @@
 //     der Flieger hält) mit der ersten Geste in SCHRITT.tisch Sekunden auf und dreht sich dabei von schräg oben fast frontal (Pseudokamera: das Modell dreht sich); die nächste lässt ihn weiterfliegen.
 //     Gezeichnet wird nur, wenn eine Bühne im Bild ist und sich etwas ändert (Scrollen, danach 0,6 s für die Bildschirme); in Ruhe steht die Schleife still.
 //
+// Ausnahme Neue Website (Mitlauf, Erik, 19.11.2026: „REAL nach unten scrollen aber die modelle laufen mit“): keine Bühne, kein Sticky, keine Schritte und keine Anker (schritte.js kennt sie nicht, Lenis wird nicht angefasst).
+//    Die Szene ist ein Fluss aus Blöcken (index.html: Vorspann, dann je Gerät ein Block mit .feld und Text, Seiten im Wechsel). Je Gerät hat buehne3d.js eine Kamera auf sein Feld; der Fortschritt u
+//    (mitlaufU, lage.js MITLAUF) kommt aus der Lage des Feldes im Fenster, der Aufbau (ablauf.js NW_BAU) und die Drehung des Geräts hängen direkt daran, vorwärts wie rückwärts. Die Texte laufen über --an ein
+//    (mitlaufTexte). Die Linie ist EINE Strecke (ART.nw) über den ganzen Gang: Schiene links, Standlinie vor jedem Gerät im Wechsel nach rechts und links, Schiene rechts, hinaus; ihre Scrollmarken
+//    liegen so, dass die Standlinie eines Blocks gezeichnet wird, während sie im Fenster von MITLAUF.linie.von bis bis hinaufwandert (das Gerät ist dann fertig).
+//
 // Neue Szene einfügen (z. B. Werdegang zwischen Betreuung und Kontakt):
 //  - index.html: <section class="haus" id="…" data-haus="<art>"> mit optional .vorlauf (Überschrift, Sätze; der Verbinder quert oben darüber) oder dem Auftakt als erstem Halt der Bühne
 //    (<div class="text auftakt" data-halt="vorspann"> vorn in der .tafel, oben am Abschnitt ein Innenabstand: darin quert der Verbinder), .gang mit .tafel (Texte .text[data-halt])
@@ -44,7 +50,7 @@
 //  - Text rechts oben, Modelle in voller Breite darunter, zwei Motive in einer Reihe mit seitlicher Verschiebung des ganzen Bildes (wie sst) und einer leichten Drehung des Blicks beim Anrücken
 //    (Zusammenarbeit): die Linie ist EINE feste Strecke aus punkte(), der Punkt fährt mit der Verschiebung gleich weich mit. Muster: zus.
 import { zeitVon, steigend, PLAN, SHOP_PUNKT, BET_PUNKT, WER_BZ, WER_B } from "./ablauf.js";
-import { NW, MIG, SHOP, SST, GES, BET, WER, KON, ZUS, LINIE, EROEFFNUNG, SCHMAL, WEICH, SCHRITT } from "./lage.js";
+import { NW, MITLAUF, MIG, SHOP, SST, GES, BET, WER, KON, ZUS, LINIE, EROEFFNUNG, SCHMAL, WEICH, SCHRITT } from "./lage.js";
 import { schrittRegler } from "./schritte.js";
 import Lenis from "./vendor/lenis.mjs";
 
@@ -91,46 +97,61 @@ function zeitT(h) { const zt = stuetz(h.M, q => [q.t0, q.t1]); h.M.inv = zt.map(
 const textVon = (h, n) => h.texte[h.cfg.halte.findIndex(q => q.name === n)];
 const vorspannUnten = h => { const t = textVon(h, "vorspann"); return t ? t.offsetTop + t.offsetHeight : 0; };
 const ART = {
-  // Haus 1: Neue Website. Bodenlinie unten bündig unter dem untersten Text, Halt vor jedem Gerät, rechts hinunter.
+  // Haus 1: Neue Website. KEINE Bühne und keine Schritte (Mitlauf, lage.js MITLAUF): die Szene ist ein Fluss aus Blöcken (Vorspann, dann je Gerät ein Block mit dem .feld neben seinem Text, Seiten im Wechsel).
+  // Aufbau und Drehung jedes Geräts hängen am Fortschritt u seines Feldes im Fenster (mitlaufU), nicht an einem Schritt. Eine Strecke: Schiene links hinunter, über die Standlinie vor dem Monitor nach
+  // rechts, die rechte Schiene hinunter, vor dem Laptop nach links, die linke hinunter, vor dem Handy nach rechts, rechts hinunter und hinaus. Der Punkt läuft mit dem Scrollen: die Standlinie eines Blocks
+  // beginnt, wenn sie bei MITLAUF.linie.von Fensterhöhen steht, und ist zu Ende, wenn sie bei bis steht; dazwischen dockt die Linie am Gerät an (Knoten). Kein Stück Linie liegt über Gerät oder Text:
+  // die Standlinie liegt unter dem Text des Blocks (vorMessen lässt den Block wachsen, wenn der Text zu tief reicht), das Gerät steht auf ihr.
   nw: {
-    cfg: NW, bau: "neueWebsite",
-    region(h) {
-      const M = h.M, B = NW.buehne, bh = M.bh, br = h.buehne.getBoundingClientRect();
-      // unterster Text: liegt er zu tief für die Linie, rücken die Texte hinauf
-      const unten = () => Math.max(...h.texte.map(t => t.offsetTop + t.offsetHeight));
-      h.texte.forEach(t => { t.style.top = ""; });
-      const zuviel = unten() + B.luft - bh * (1 - B.unten);
-      if (zuviel > 0) h.texte.forEach(t => { t.style.top = Math.max(bh * .03, t.offsetTop - zuviel) + "px"; });
-      // rechte Kante der Schrift (nicht der Spalte)
-      let tr = 0;
-      for (const t of h.texte) { const rg = d.createRange(); rg.selectNodeContents(t); for (const r of rg.getClientRects()) if (r.width > 1) tr = Math.max(tr, r.right - br.left); }
-      return { x0: tr + B.spalte, x1: M.BW - B.rechts, y0: bh * B.oben, y1: Math.min(bh * (1 - B.unten), unten() + B.luft), anker: "unten" };
+    cfg: NW, bau: "neueWebsite", mitlauf: true,
+    // vor dem Messen des Gangs: Höhe der Blöcke so, dass zwischen dem Text und der Standlinie (1 − unten der Feldhöhe) luft px bleiben
+    vorMessen(h) {
+      const B = NW.block;
+      for (const bl of h.bloecke) {
+        bl.el.style.minHeight = "";
+        if (klein.matches) continue;
+        const t = bl.text, last = t.lastElementChild, unten = t.offsetTop + (last.getBoundingClientRect().bottom - t.getBoundingClientRect().top);
+        const H = bl.feld.offsetHeight, need = (unten + B.luft) / (1 - B.unten);
+        if (need > H + .5) bl.el.style.minHeight = Math.ceil(bl.el.offsetHeight + need - H) + "px";
+      }
     },
-    zeit(h) { return stuetz(h.M, q => q.b); },
+    // Feld und Ausschnitt je Gerät (Pixel des Feldes) und Lage der Texte im Dokument
+    messen(h) {
+      const k = klein.matches, B = k ? NW.block.handy : NW.block;
+      h.felder = h.bloecke.map(bl => {
+        const W = bl.feld.offsetWidth, H = bl.feld.offsetHeight;
+        return { W, H, reg: { x0: B.rand, x1: W - B.rand, y0: H * B.oben, y1: H * (1 - B.unten) } };
+      });
+      h.bloecke.forEach((bl, i) => { bl.reg = h.felder[i].reg; });
+      for (const t of h.texteAlle) t.y0 = pos(t.el).y - (1 - t.an) * 24;
+    },
+    zeit() { return null; },
     weg(h, r) {
-      const M = h.M;
-      if (!h.szene) {                                                              // Ersatz ohne 3D: Bodenlinie unten im Ausschnitt
-        const y = M.region.y1, xs = [.3, .62, .9].map(u => M.region.x0 + (M.region.x1 - M.region.x0) * u), quer = (y + 6 - r) + Math.PI * r / 2;
-        const dd = `M${f(V.sL)},-6L${f(V.sL)},${f(y - r)}Q${f(V.sL)},${f(y)} ${f(V.sL + r)},${f(y)}L${f(V.exitX - r)},${f(y)}Q${f(V.exitX)},${f(y)} ${f(V.exitX)},${f(y + r)}L${f(V.exitX)},${f(M.bh + 30)}`;
-        h.halte = xs.map(x => ({ x, y, l: quer + x - V.sL - r }));
-        return { d: [dd], knoten: h.halte.map(q => [q.x, q.y]), exitX: V.exitX };
-      }
-      // der letzte Halt (Handy) muss frei vor der Abbiegung liegen: sonst rückt der Ausschnitt rechts ein und die Kamera wird neu gerechnet
-      let w;
-      for (let i = 0; i < 4; i++) {
-        w = h.szene.weg(V.sL, V.exitX, r);
-        const last = w.halte[w.halte.length - 1].x, frei = V.exitX - r - LINIE.frei - 6;
-        if (last <= frei + .5) break;
-        M.region.x1 -= last - frei + 1; h.szene.passen(M.BW, M.bh, M.region);
-      }
-      h.halte = w.halte;
-      return { d: [w.d], knoten: w.halte.map(q => [q.x, q.y]), exitX: V.exitX };
+      const M = h.M, g = pos(h.gang), X = V.exitX, sL = V.sL;
+      const BL = h.bloecke.map((bl, i) => {
+        const f = pos(bl.feld), P = h.szene ? h.szene.punkte(i).dock : null, rg = bl.reg;
+        return { rechts: bl.el.classList.contains("rechts"), y: f.y - g.y + rg.y1, x: f.x - g.x + (P ? P[0] : (rg.x0 + rg.x1) / 2) };
+      });
+      const a = [sL, -6], e = [];
+      for (const q of BL) e.push(q.rechts ? [sL, q.y] : [X, q.y], q.rechts ? [X, q.y] : [sL, q.y]);
+      e.push([X, M.bh + 30]);
+      const dd = `M${f(a[0])},${f(a[1])}` + ecken(a, e, r);
+      // Länge bis zu jedem Gerät: Teilweg bis zu seinem Knoten messen
+      const p = h.pfade[0];
+      h.halte = BL.map((q, j) => { p.setAttribute("d", `M${f(a[0])},${f(a[1])}` + ecken(a, [...e.slice(0, 2 * j + 1), [q.x, q.y]], r)); return { x: q.x, y: q.y, l: p.getTotalLength() }; });
+      h.ecken = e; h.grund = BL.map(q => q.y);
+      return { d: [dd], knoten: h.halte.map(q => [q.x, q.y]), exitX: X };
     },
-    // eine Strecke: Schiene, Bodenlinie mit Halt an jedem Gerät (Fahrt an-monitor, an-laptop, an-handy; dazwischen steht der Punkt), rechts hinunter (Fahrt ausgang)
+    // Scrollmarken [Scrollstand, Länge]: je Block beginnt die Standlinie, wenn sie bei MITLAUF.linie.von steht (Ecke an der Schiene), und endet bei bis (Ecke an der gegenüberliegenden Schiene);
+    // dazwischen und zwischen den Blöcken (Schienen) läuft die Länge gleichmäßig mit dem Scrollen. Das Ende liegt spätestens am Beginn des Verbinders (gBot − LINIE.hoehe).
     strecken(h, s0) {
-      const M = h.M, l0 = h.weg.len[0], Lg = h.halte.map(q => q.l);
-      const fo = [["an-monitor", Lg[0]], ["an-laptop", Lg[1]], ["an-handy", Lg[2]]];
-      return [{ el: h.pfade[0], len: l0, kn: marken(h, s0, Lg[0], fo, ["ausgang", M.gBot - LINIE.hoehe * V.vh, l0, eckLaenge(h.pfade[0], l0, Lg[2])]), kugel: h.kugel }];
+      const M = h.M, p = h.pfade[0], T = abtaster(p), g = pos(h.gang), L = MITLAUF.linie, mk = [[s0, 0]], e = h.ecken;
+      h.grund.forEach((y, j) => {
+        const yp = g.y + y, a = e[2 * j], b = e[2 * j + 1];
+        mk.push([yp - L.von * V.vh, T.laengeBei(a)], [yp - L.bis * V.vh, T.laengeBei(b)]);
+      });
+      mk.push([Math.max(mk[mk.length - 1][0] + 1, M.gBot - LINIE.hoehe * V.vh), T.L]);
+      return [{ el: p, len: T.L, kn: steigend(mk), kugel: h.kugel }];
     },
     knoten(h) { const s = h.str[0]; h.halte.forEach((q, i) => h.weg.knoten[i].classList.toggle("an", s.l >= q.l - 1)); }
   },
@@ -552,9 +573,12 @@ const ART = {
 function mkHaus(sec) {
   const art = ART[sec.dataset.haus], cfg = art.cfg, gang = $(".gang", sec), buehne = $(".buehne", sec), svg = $(".b-faden", sec);
   const texte = cfg.halte.map(h => $(`.text[data-halt="${h.name}"]`, sec));
-  texte.forEach((t, i) => t.style.setProperty("--oben", cfg.halte[i].oben * 100 + "%"));
+  if (!art.mitlauf) texte.forEach((t, i) => t.style.setProperty("--oben", cfg.halte[i].oben * 100 + "%"));
+  // Mitlauf (Neue Website): Blöcke mit Gerät (.feld), alle Texte mit ihrer Lage im Dokument (y0) und ihrem Einlauf (an, 0 … 1)
+  const bloecke = art.mitlauf ? [...sec.querySelectorAll(".block.geraet")].map((el, i) => ({ el, i, feld: $(".feld", el), text: $(".text", el), reg: null, key: "" })) : null;
+  const texteAlle = art.mitlauf ? [...sec.querySelectorAll(".text")].map(el => ({ el, y0: 0, an: 1 })) : null;
   return { sec, id: sec.dataset.haus, art, gang, buehne, tafel: $(".tafel", sec), svg, texte, cfg, vorlauf: $(".vorlauf", sec), pfade: [...svg.querySelectorAll(".b-linie")], knotenG: $(".b-knoten", svg), kugel: $(".b-kugel", svg),
-    szene: null, laedt: false, M: null, weg: null, str: [], aktiv: -2, sicht: false, key: "" };
+    bloecke, texteAlle, szene: null, laedt: false, M: null, weg: null, str: [], aktiv: -2, sicht: false, key: "" };
 }
 const HAEUSER = [...d.querySelectorAll("section.haus[data-haus]")].map(mkHaus);
 // Eröffnung: der Schreibtisch im Feld .tisch unter dem Namen (kein Haus: keine Bühne, keine Linie in einer Bühne; die Linie fliegt als Flug der Seite an ihm vorbei)
@@ -584,6 +608,7 @@ function messen() {
   const er = EROEFFNUNG.halt.an && ER.feld ? Math.round(wegVon() * vh) : 0, ew = $(".eroeffnung"), kopf = $(".kopf");
   if (ew && kopf) ew.style.setProperty("--er-gang", er > 0 ? Math.round(kopf.offsetHeight + er) + "px" : "");
   for (const h of HAEUSER) {
+    if (h.art.mitlauf) { h.art.vorMessen(h); continue; }                         // Neue Website: keine Bühne, nur die Höhe der Blöcke
     // Sticky-Länge = Zahl der Schritte · Anker (ablauf.js *_PLAN)
     const bh = h.buehne.offsetHeight || vh, sum = PLAN[h.id].reduce((a, q) => a + wegVon(h, q), 0);
     h.gang.style.setProperty("--gang", Math.round(bh * (1 + sum)) + "px");
@@ -592,6 +617,12 @@ function messen() {
   V = { vh, W, k, sL, rand, exitX: W - sL, er };
   ERH.M = er > 0 ? { gTop: 0, sticky: er, st: [{ n: "aufbau", art: "anim", a: 0, e: er, w: er }] } : null;
   for (const h of HAEUSER) {
+    if (h.art.mitlauf) {                                                         // Neue Website: der Gang ist ein normaler Fluss; ohne Schritte, ohne Anker (schritte.js steuert sie nicht)
+      const g = pos(h.gang);
+      h.M = { gTop: g.y, gBot: g.y + g.h, bh: g.h, BW: W, st: [], sN: {}, sticky: g.y, region: null, zeit: null };   // bh = ganzer Gang: kein Versatz gegen die Ruhelage (bVersatz)
+      h.art.messen(h);
+      continue;
+    }
     const g = pos(h.gang), bh = h.buehne.offsetHeight || vh, BW = h.buehne.clientWidth || W;
     // Schritte: je Schritt von a bis e im Scrollstand (ab dem Anschlag der Bühne, streng nacheinander; ganze Pixel: dort steht die Seite zwischen zwei Gesten)
     let c = 0;
@@ -658,7 +689,7 @@ function ladenEr() {
 // Szene auf ihre Bühne rechnen und den Weg der Linie in der Bühne bauen (ohne 3D: einfacher Ersatzweg)
 function anpassen(h) {
   const M = h.M;
-  if (h.szene) h.szene.passen(M.BW, M.bh, M.region);
+  if (h.szene) { if (h.art.mitlauf) h.szene.passen(h.felder); else h.szene.passen(M.BW, M.bh, M.region); }
   if (V.k) { h.weg = null; return; }                                            // hochkant: keine Linie
   h.svg.setAttribute("width", M.BW); h.svg.setAttribute("height", M.bh); h.svg.setAttribute("viewBox", `0 0 ${M.BW} ${M.bh}`);
   const w = h.art.weg(h, LINIE.radius);
@@ -925,7 +956,7 @@ function zeichneLinie(t) {
 // ---------- Texte der Bühnen ----------
 function texte() {
   for (const h of HAEUSER) {
-    if (!h.M) continue;
+    if (!h.M || h.art.mitlauf) continue;
     const y = yS;
     if (h.art.texteAn) {                                                         // mehrere Texte zugleich (Kontakt)
       const an = h.art.texteAn(h, y), k = an.join();
@@ -941,6 +972,20 @@ function texte() {
     if (i !== h.aktiv) { h.aktiv = i; h.texte.forEach((t, j) => t.classList.toggle("an", j === i)); }
   }
 }
+
+// Mitlauf (Neue Website): die Texte laufen mit der Seite ein, direkt aus ihrer Lage im Fenster (lage.js MITLAUF.texte; --an 0 … 1: Deckkraft und Versatz, stil.css), ohne Übergang mit Zeit
+function mitlaufTexte() {
+  const T = MITLAUF.texte;
+  for (const h of HAEUSER) {
+    if (!h.art.mitlauf || !h.M) continue;
+    for (const t of h.texteAlle) {
+      const o = (t.y0 - scrollY) / V.vh, an = V.k ? 1 : f(kl((T.ein - o) / (T.ein - T.aus)) * 1000) / 1000;
+      if (an !== t.an) { t.an = an; t.el.style.setProperty("--an", an); }
+    }
+  }
+}
+// Fortschritt u eines Geräts aus der Lage seines Feldes im Fenster (r: Rechteck des Feldes): 0, wenn die Oberkante bei MITLAUF.start Fensterhöhen steht, 1 bei MITLAUF.ende; ungekappt (die Drehung läuft darüber hinaus)
+const mitlaufU = r => (MITLAUF.start - r.top / ch) / (MITLAUF.start - MITLAUF.ende);
 
 // ---------- Bild ----------
 let wartet = false, bewegtBis = 0, schmutzig = false;
@@ -959,6 +1004,18 @@ function zeichne3d(jetzt) {
   }
   for (const h of HAEUSER) {
     if (!h.szene || !h.M) continue;
+    if (h.art.mitlauf) {                                                         // Neue Website: je Gerät das Feld seines Blocks, eigener Fortschritt, eigene Kamera
+      let da = false;
+      for (const bl of h.bloecke) {
+        const r = bl.feld.getBoundingClientRect(); if (!(r.bottom > -80 && r.top < ch + 80)) continue;
+        da = true;
+        const u = mitlaufU(r), key = u.toFixed(4) + "|" + f(r.top) + "|" + f(r.left) + "|" + cw + "x" + ch;
+        if (key !== bl.key || jetzt < bewegtBis || !h.sicht) aend = true;
+        vis.push({ h, bl, u, r, key });
+      }
+      if (!da && h.sicht) { h.szene.verbergen(); h.sicht = false; schmutzig = true; }
+      continue;
+    }
     const r = h.buehne.getBoundingClientRect(), sicht = r.bottom > -80 && r.top < ch + 80;
     if (!sicht) { if (h.sicht) { h.szene.verbergen(); h.sicht = false; schmutzig = true; } continue; }
     const z = zeitVon(yS, h.M.zeit);
@@ -970,8 +1027,9 @@ function zeichne3d(jetzt) {
     B3.leeren(); schmutzig = false;
     for (const v of vis) {
       const M = v.h.M;
-      v.h.szene.zeichne(v.z, { W: M.BW, H: M.bh, x: v.r.left, y: v.r.top, cw, ch });
-      v.h.key = v.key; v.h.sicht = true;
+      if (v.bl) { v.h.szene.zeichne(v.bl.i, kl(v.u), MITLAUF.dreh * (1 - kl(v.u, -.2, 1 + MITLAUF.nach)), { W: v.bl.feld.offsetWidth, H: v.bl.feld.offsetHeight, x: v.r.left, y: v.r.top, cw, ch }); v.bl.key = v.key; }
+      else { v.h.szene.zeichne(v.z, { W: M.BW, H: M.bh, x: v.r.left, y: v.r.top, cw, ch }); v.h.key = v.key; }
+      v.h.sicht = true;
     }
   }
   // solange der Tisch sich in der Zeit aufbaut, läuft die Schleife weiter (danach Ruhe)
@@ -989,6 +1047,7 @@ function rahmen(t) {
   if (regler.rahmen(t)) weiter = true;                                 // Schritt in einer Bühne: fährt den Scrollstand (nach Lenis, im selben Bild)
   yS = regler.stand();
   texte();
+  mitlaufTexte();
   if (zeichneLinie(t)) weiter = true;
   if (zeichne3d(jetzt)) weiter = true;
   if (weiter) ruf();
@@ -1040,7 +1099,7 @@ function alles() {
   for (const h of HAEUSER) anpassen(h);
   if (!V.k) bauePfad();
   if (B3) { const w = d.documentElement.clientWidth, hh = innerHeight; if (w !== cw || hh !== ch) { cw = w; ch = hh; B3.groesse(cw, ch, dprFuer(cw, ch)); } }
-  for (const h of HAEUSER) { h.key = ""; h.aktiv = -2; }
+  for (const h of HAEUSER) { h.key = ""; h.aktiv = -2; if (h.bloecke) h.bloecke.forEach(b => { b.key = ""; }); }
   ER.key = "";
   zonen();
   yS = regler.stand();

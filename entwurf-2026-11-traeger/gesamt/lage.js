@@ -4,10 +4,11 @@
 // Koordinaten wie in den Szenen (entwurf-2026-11/seite/): x rechts, y oben, z zum Betrachter (vorn = +z), Einheit ungefähr 1 dm am Gerät. Formate: d = Breitbild, n = hochkant (Handy, nur technisch).
 //
 // So setzt man etwas anders:
-//   - Gerät verschieben: NW.geraete bzw. MIG.geraete (x Mitte, z Standkante). Bei Neue Website darf der Laptop vor dem Monitor stehen (er verdeckt ihn ein Stück, wie in entwurf-2026-11-einfach).
+//   - Gerät verschieben: NW.geraete bzw. MIG.geraete (x Mitte, z Standkante). Neue Website: jedes Gerät steht allein in seinem Block (Mitlauf), nichts verdeckt etwas.
 //   - Größe auf der Seite: *.buehne (welcher Teil der Bühne von den Geräten gefüllt wird, Pixel bzw. Anteile der Höhe). Die Kamera wird auf diesen Ausschnitt gerechnet (buehne3d.js, passen()).
 //   - Blick: *.kamera (el = Höhe in Grad, fov = Sichtfeld in Grad).
-//   - Schritte: in den Bühnen scrollt man nicht, jede Geste spielt einen Schritt in fester Dauer (SCHRITT; je Bühne *.dauer). Folge und Art der Schritte: ablauf.js *_PLAN. Eröffnung: EROEFFNUNG.halt.
+//   - Schritte: in den Bühnen (außer Neue Website) scrollt man nicht, jede Geste spielt einen Schritt in fester Dauer (SCHRITT; je Bühne *.dauer). Folge und Art der Schritte: ablauf.js *_PLAN. Eröffnung: EROEFFNUNG.halt.
+//   - Neue Website scrollt mit (MITLAUF): Aufbau und Drehung der Geräte hängen an der Lage ihres Blocks im Fenster.
 //   - Texte: *.halte (name, oben = Lage des Textes); welcher Text bei welchem Schritt steht, steht in ablauf.js (tx).
 //   - Transfer (Höhepunkt der Migration): MIG.transfer.
 //   - Shops: SHOP (Lage je Format, Kamera je Halt, Ausschnitt, Texte und Wege der Schritte); Ablauf in szT: ablauf.js SHOP_PLAN.
@@ -101,34 +102,39 @@ export function fassungEroeffnung(G) {
 }
 
 // ---------- Haus 1: Neue Website (Monitor, Laptop, Handy mit den Bildschirmfotos der drei Projekte) ----------
+// Keine Bühne: die Szene scrollt mit (Erik, 19.11.2026: „REAL nach unten scrollen aber die modelle laufen mit … ich will irgendwie weg von den haltepunkten und timing fragen“). Die Seite besteht aus
+// Blöcken untereinander: Vorspann (Überschrift, Zeile, Sätze), dann je Projekt ein Block mit dem Gerät groß neben seinem Text (Monitor rechts, Laptop links, Handy rechts). Jedes Gerät hat eine eigene
+// Kamera auf sein Feld (.feld im Block); sein Aufbau hängt direkt an der Lage des Feldes im Fenster (MITLAUF), ohne Dauer und ohne Haltepunkt. Die Linie läuft am Scrollen die Seite hinunter
+// und über die Standlinie vor jedem Gerät (seite.js ART.nw).
 export const NW = {
-  // Standort je Gerät: x = Mitte, z = Scharnier am Boden (Monitor und Handy: Unterkante; Laptop: Scharnier des Deckels, die Tastatur liegt davor)
+  // Standort je Gerät: x = Mitte, z = Scharnier am Boden (Monitor und Handy: Unterkante; Laptop: Scharnier des Deckels, die Tastatur liegt davor). Die Geräte stehen weit auseinander,
+  // damit in der Kamera des einen nie ein anderes ins Bild ragt (jedes steht in seinem Block, der Abstand ist größer als das Fenster).
   geraete: {
-    // Breitbild eng gestellt (Erik, 19.11.2026: Geräte zu klein): der Laptop steht vor der rechten unteren Ecke des Monitors, das Handy vor der rechten Kante des Laptops
-    d: { monitor: { x: 0, z: -.7 }, laptop: { x: 2.05, z: .5 }, handy: { x: 3.4, z: 1.4 } },
-    n: { monitor: { x: 0, z: -.7 }, laptop: { x: 2.3, z: .45 }, handy: { x: 3.78, z: .98 } }
+    d: { monitor: { x: 0, z: 0 }, laptop: { x: 16, z: 0 }, handy: { x: 32, z: 0 } },
+    n: { monitor: { x: 0, z: 0 }, laptop: { x: 16, z: 0 }, handy: { x: 32, z: 0 } }
   },
   kamera: { el: 13, fov: { d: 28, n: 34 } },
-  // Ausschnitt der Geräte in der Bühne. Breitbild: links ab der Textspalte (rechte Kante aus dem DOM) + spalte px, rechts bis rechts px vor dem Rand; oben/unten: Anteile der Bühnenhöhe.
-  // Hochkant: volle Breite (rand px), oben/unten Anteile (der Text steht darunter).
-  // Die Bodenlinie (Unterkante des Ausschnitts, die Geräte stehen unten bündig darauf) liegt luft px unter dem untersten Text der Bühne, höchstens bei (1 − unten) der Höhe:
-  // die Linie schneidet so nie Text, auch bei niedrigem Fenster. Rechts rückt der Ausschnitt so weit ein, dass der Halt am Handy frei vor der Abbiegung liegt (LINIE.frei).
-  buehne: { spalte: 40, rechts: 10, oben: .07, unten: .05, luft: 44, handy: { oben: .05, unten: .5, rand: 14 } },
-  // Bodenlinie der roten Linie: so weit vor der vordersten Gerätekante (Einheiten)
+  // Ausschnitt eines Geräts im Feld seines Blocks (Anteile der Feldhöhe, rand px seitlich): die Standlinie (Unterkante des Ausschnitts, das Gerät steht unten bündig darauf) liegt bei (1 − unten) der
+  // Höhe; luft px mindestens zwischen dem Text des Blocks und der Standlinie (der Block wächst, wenn der Text sonst zu tief reicht: die Linie schneidet nie Text).
+  // Handy: hochkant, Gerät nur technisch.
+  block: { oben: .05, unten: .12, rand: 6, luft: 44, handy: { oben: .04, unten: .1, rand: 14 } },
+  // Standlinie der roten Linie: so weit vor der vordersten Gerätekante (Einheiten)
   linie: { vorn: .5 },
-  // Texte der Bühne (Reihenfolge = Reihenfolge im HTML, data-halt). oben: Lage des Textes in der Bühne (Anteil der Höhe).
+  // Texte (Reihenfolge = Reihenfolge im HTML, data-halt): Vorspann und je Gerät sein Projekt
   halte: [
-    { name: "wand", oben: .13 },
-    { name: "onkologie", oben: .32 },
-    { name: "soundhealing", oben: .32 },
-    { name: "baeckerei", oben: .32 }
-  ],
-  // Schritte der Bühne (ablauf.js NW_PLAN) (Erik, 19.11.2026: „jede einzelanimation braucht einen“ [Haltepunkt]):
-  //   aufbau (Animation: Monitor, Laptop und Handy bauen sich auf, der Punkt steht oben an der Schiene), an-monitor (Fahrt: die Schiene hinunter und am Boden zum Monitor),
-  //   an-laptop, an-handy (ebenso; die Lesezeit am Gerät ist die Ruhe am Haltepunkt), ausgang (Fahrt: rechts hinunter und hinaus)
-  // Dauer je Schritt in Sekunden (schritte.js; sonst SCHRITT.anim, SCHRITT.halt bzw. die Fahrt mit SCHRITT.fahrt.tempo)
-  dauer: { aufbau: 1.8 }
+    { name: "wand" },
+    { name: "onkologie" },
+    { name: "soundhealing" },
+    { name: "baeckerei" }
+  ]
 };
+// Mitlauf: Fortschritt u eines Geräts (0 … 1) aus der Lage seines Feldes im Fenster. u = 0, wenn die Oberkante des Feldes bei start Fensterhöhen (von oben gemessen: 1 = unterer Rand, das Feld
+// kommt gerade ins Bild) steht, u = 1, wenn sie bei ende steht (Feld etwas über dem oberen Drittel: das Gerät steht dann ganz im Bild; in ablauf.js NW_BAU ist es bei u = .86 fertig, der Rest ist Ruhe).
+// Rückwärts läuft u von selbst zurück. dreh: Pseudokamera, das Gerät steht beim Anrücken um so viele Grad gedreht (um die Senkrechte durch seine Mitte) und ist bei u = 1 frontal; danach dreht es
+// sich nicht weiter als nach.dreh · dreh Grad zur anderen Seite. texte: Text läuft ein (Anteil Deckkraft und 24 px Versatz), wenn seine Oberkante von ein auf aus Fensterhöhen hinaufwandert.
+// linie: die Standlinie eines Blocks wird gezeichnet, während sie im Fenster von von bis bis Fensterhöhen (von oben) hinaufwandert: bei von steht die Spitze an der Schiene (Ecke), bei bis an der gegenüberliegenden;
+// dazwischen läuft die Linie am Gerät vorbei (Knoten). Die Schienen dazwischen laufen gleichmäßig mit, die Spitze holt dort den Vorsprung wieder auf.
+export const MITLAUF = { start: .92, ende: .06, dreh: 8, nach: .4, texte: { ein: .96, aus: .74 }, linie: { von: .86, bis: .5 } };
 
 // ---------- Haus 2: Modernisierung und Migration (Röhrenmonitor, Flachbildschirm, Transfer der Stücke) ----------
 export const MIG = {
@@ -328,13 +334,12 @@ export function geraeteNW(f) {
     return { art, i, s, W, Hs, cx, zP, box };
   });
 }
-// Bodenlinie der roten Linie (z) und Halte des Punktes vor den Geräten (x)
-export function linieNW(GS) { return { z: Math.max(...GS.map(g => g.box.z1)) + NW.linie.vorn, xs: GS.map(g => g.cx) }; }
-// Punkte, die in der Fassung stehen sollen: alle drei Geräte aufgebaut und die Bodenlinie davor
-export function fassungNW(GS) {
-  const P = [], L = linieNW(GS);
-  for (const { box: b } of GS) for (const x of [b.x0, b.x1]) for (const z of [b.z0, b.z1]) P.push([x, 0, z], [x, b.y1, z]);
-  P.push([Math.min(...GS.map(g => g.box.x0)), 0, L.z], [Math.max(...GS.map(g => g.box.x1)), 0, L.z]);
+// Standlinie der roten Linie (z) vor einem Gerät und die Punkte, die in der Kamera seines Blocks stehen sollen: das Gerät aufgebaut und die Standlinie davor
+export const linieGeraet = G => NW.linie.vorn + G.box.z1;
+export function fassungGeraet(G) {
+  const P = [], b = G.box, z = linieGeraet(G);
+  for (const x of [b.x0, b.x1]) for (const zz of [b.z0, b.z1]) P.push([x, 0, zz], [x, b.y1, zz]);
+  P.push([b.x0, 0, z], [b.x1, 0, z]);
   return P;
 }
 

@@ -92,9 +92,9 @@ export function kern(renderer, { narrow, name, schlicht = true }) {
   }
 
   // Bildausschnitt: die Bühne (W × H, Lage x, y im Fenster) liegt im Canvas (cw × ch, CSS-Pixel); die Kamera ist auf die Bühne gerechnet
-  function ausschnitt(L) { camera.setViewOffset(L.W, L.H, -L.x, -L.y, L.cw, L.ch); }
-  // Zustand b setzen und zeichnen (der Aufrufer leert das Bild einmal je Bild, beide Szenen zeichnen hinein)
-  function zeichne(b, szT, L) {
+  function ausschnitt(L, cm) { cm.setViewOffset(L.W, L.H, -L.x, -L.y, L.cw, L.ch); }
+  // Zustand b setzen und zeichnen (der Aufrufer leert das Bild einmal je Bild, beide Szenen zeichnen hinein). cm: eigene Kamera (Neue Website: eine je Block), sonst die der Szene
+  function zeichne(b, szT, L, cm = camera) {
     if (!M) return;
     K.szT = szT;
     M.update(b, 0);
@@ -107,10 +107,10 @@ export function kern(renderer, { narrow, name, schlicht = true }) {
       if (pr.mat.opacity !== o) pr.mat.opacity = o;
       pr.mesh.visible = o > .001;
     }
-    ausschnitt(L);
-    camera.updateMatrixWorld();
+    ausschnitt(L, cm);
+    cm.updateMatrixWorld();
     renderer.clearDepth();
-    renderer.render(scene, camera);
+    renderer.render(scene, cm);
     for (const f of posts) f(true);
   }
   const verbergen = () => { for (const f of posts) f(false); };

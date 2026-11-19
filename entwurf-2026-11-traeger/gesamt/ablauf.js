@@ -32,23 +32,17 @@ function kanal(P, k) {
 }
 
 // ---------- Neue Website ----------
-// b läuft im Schritt aufbau von 0 auf 1 (Gerüst, Geräte klappen aus dem Papier auf, Bildschirmfotos blenden ein), danach steht das Bild; NW_BAU sind die Fenster je Gerät in b.
-// Gerät i (0 Monitor, 1 Laptop, 2 Handy): Gerüst (Haarlinien des fertigen Geräts), Aufbau (Flächen klappen auf), Foto (Bildschirm blendet ein); gestaffelt, alles steht bei b = .9
+// Keine Bühne und keine Schritte: die Szene scrollt mit (Erik, 19.11.2026: „REAL nach unten scrollen aber die modelle laufen mit“). Jedes Gerät steht in einem eigenen Block der Seite; seite.js
+// rechnet aus der Lage des Blocks im Fenster den Fortschritt u (0 … 1, lage.js MITLAUF), buehne3d.js zeichnet das Gerät i mit dem Bauzustand b = i + u (Gerät 0 Monitor, 1 Laptop, 2 Handy:
+// die Fenster der Geräte liegen untereinander im Abstand 1, so baut der Fortschritt des einen Blocks nur sein Gerät auf). NW_BAU sind die Fenster eines Geräts in u:
+// Gerüst (Haarlinien des fertigen Geräts), Aufbau (Flächen klappen aus dem Papier auf), Schatten, Foto (der Bildschirm blendet das Bildschirmfoto ein); alles steht bei u = .86, der Rest
+// des Weges ist Ruhe, damit man das fertige Gerät noch ganz sieht. Zurück spult alles zurück.
 export const NW_BAU = {
-  geruest: i => [.02 + .1 * i, .2 + .1 * i],
-  geraet: i => [.12 + .1 * i, .52 + .1 * i],
-  foto: i => [.5 + .1 * i, .66 + .1 * i],
-  schatten: i => [.3 + .1 * i, .55 + .1 * i]
+  geruest: i => [i + .03, i + .26],
+  geraet: i => [i + .16, i + .68],
+  foto: i => [i + .65, i + .86],
+  schatten: i => [i + .39, i + .72]
 };
-// Schritte der Bühne (Erik, 19.11.2026: „jede einzelanimation braucht einen“ [Haltepunkt]): der Aufbau der drei Geräte (b 0 → 1), dann fährt der Punkt von Gerät zu Gerät, an jedem ruht er bis zur
-// nächsten Geste (der Text wechselt mit der Fahrt dorthin), zuletzt rechts hinunter. Die Geräte zeigen ihre Bildschirmfotos mit dem Aufbau, sonst animiert nichts.
-export const NW_PLAN = zeitplan([
-  an("aufbau", { b: [0, 1], tx: "wand" }),
-  fa("an-monitor", { tx: "onkologie" }),
-  fa("an-laptop", { tx: "soundhealing" }),
-  fa("an-handy", { tx: "baeckerei" }),
-  fa("ausgang")
-]);
 
 // ---------- Migration ----------
 // Wie entwurf-2026-11-traeger/migration-modelle/ablauf.js (Szene entwurf-2026-11/seite/migration-raum-masse.js): vier Halte satz, alt, mit, neu mit den Bauzuständen satz .12, alt .30, mit .62, neu 1;
@@ -332,5 +326,5 @@ export const KON_PLAN = zeitplan([
   fa("los")
 ]);
 
-// ---------- Schritte aller Bühnen (Schlüssel wie data-haus in der Seite) ----------
-export const PLAN = { nw: NW_PLAN, mig: MIG_PLAN, shop: SHOP_PLAN, sst: SST_PLAN, ges: GES_PLAN, bet: BET_PLAN, wer: WER_PLAN, zus: ZUS_PLAN, kon: KON_PLAN };
+// ---------- Schritte aller Bühnen (Schlüssel wie data-haus in der Seite; Neue Website hat keine: sie scrollt mit) ----------
+export const PLAN = { mig: MIG_PLAN, shop: SHOP_PLAN, sst: SST_PLAN, ges: GES_PLAN, bet: BET_PLAN, wer: WER_PLAN, zus: ZUS_PLAN, kon: KON_PLAN };
