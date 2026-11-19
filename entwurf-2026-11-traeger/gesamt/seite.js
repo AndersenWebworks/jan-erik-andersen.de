@@ -29,8 +29,12 @@
 //    ({ …, titel: {…}, uhr: {…} }), die Baufunktion nimmt reg[halt] || reg. Muster: bet (dazu Namen der Belege als HTML in der Tafel, Lage aus der Projektion).
 //  - Feste Kamera mit einer Treppenfigur und Ecken verschiedener Größe (Werdegang): ecken(a, e, r) nimmt für r auch eine Liste (je Ecke). Muster: wer.
 //  - Sollen mehrere Texte zugleich stehen (Kontakt: Überschrift und Kontaktwege auf derselben Karte), liefert texteAn(h, y) je Text wahr/falsch statt textBei. Muster: kon.
+//  - Text rechts oben, Modelle in voller Breite darunter, zwei Motive in einer Reihe mit seitlicher Verschiebung des ganzen Bildes (wie sst) und einer leichten Drehung des Blicks beim Anrücken
+//    (Zusammenarbeit): die Linie ist EINE feste Strecke aus punkte(), der Punkt fährt mit der Verschiebung gleich weich mit. Muster: zus.
 import { HZ, zeitVon, steigend, SHOP_SZ, SHOP_PUNKT, SST_SZ, BET_SZ, BET_PUNKT, KON_BZ, GES_BZ, WER_BZ, WER_B } from "./ablauf.js";
 import { NW, MIG, SHOP, SST, GES, BET, WER, KON, LINIE, STADT, SCHMAL, TEMPO } from "./lage.js";
+import { ZUS_SZ } from "./ablauf.js";
+import { ZUS } from "./lage.js";
 
 const d = document, $ = (s, r = d) => r.querySelector(s);
 const klein = matchMedia(`(max-width: ${SCHMAL}px)`);
@@ -428,6 +432,65 @@ const ART = {
       const s = h.str[0], b = zeitVon(zeitVon(yS, h.M.zeit), WER_B);
       h.halte.forEach((q, i) => { const c = h.weg.knoten[i]; if (!c) return; c.classList.toggle("an", s.l >= q.l - 1); c.style.display = b >= WER_BZ.B0 + (i + 1) * WER_BZ.S - .01 ? "" : "none"; });
     }
+  },
+  // Haus 8: Zusammenarbeit. Text rechts in einer Spalte, links daneben groß je Motiv: erst die Prüfstrecke (Halt band), dann zieht das Bild zum Teamtisch (Halte agentur, unternehmen, team;
+  // feste Kamera, je Motiv ein eigener Bildausschnitt aus Maßstab s und Verschiebung P, buehne3d.js zusammenarbeit). Eine Strecke im Grundbild F: Schiene von oben, Bodenlinie vor dem Band (Halt
+  // links vor dem Tor), weiter zum linken Tischbein, hinauf auf die Vorderkante der Platte, dort von Platz zu Platz, am rechten Tischbein hinunter, am Boden rechts hinaus und hinunter.
+  // vorher(h) legt dieselbe Abbildung (Bühnenpixel = s · F − P) auf .b-faden; Schiene und Ausgang sind so gerechnet, dass sie am Band bzw. am Tisch genau auf V.sL bzw. V.exitX stehen.
+  zus: {
+    cfg: ZUS, bau: "zusammenarbeit",
+    region(h) {
+      const M = h.M, B = ZUS.buehne, tl = Math.min(...h.texte.map(t => t.offsetLeft || M.BW));
+      return { x0: V.rand + B.links, x1: tl - B.luft, y0: M.bh * B.oben, y1: M.bh * (1 - B.unten) };
+    },
+    // Scrollstand → szT (ablauf.js ZUS_SZ): Aufbau beim Anrücken, je Halt Ankunft, Ende des Ereignisses, Ende der Ruhe
+    zeit(h) {
+      const M = h.M, P = ZUS.phase, Z = ZUS_SZ, at = (q, u) => q.a + q.w * u;
+      const zt = [[M.gTop + ZUS.aufbau.von * M.bh, Z.aufbau[0]], [M.gTop + ZUS.aufbau.bis * M.bh, Z.aufbau[1]]];
+      M.halte.forEach(q => { const n = q.name, z = Z[n]; zt.push([at(q, P[n][0]), z[1]], [at(q, P[n][1]), z[2]], [q.e, z[3]]); });
+      steigend(zt);
+      M.inv = zt.map(([y, t]) => [t, y]);
+      return zt;
+    },
+    weg(h, r) {
+      const M = h.M;
+      if (!h.szene) return { d: [`M${f(V.sL)},-6L${f(V.sL)},${f(M.bh + 30)}`], knoten: [], exitX: V.sL };
+      // Bühnenpixel → Grundbild F für den Ausschnitt am Band (V0) bzw. am Tisch (V1)
+      const P = h.szene.punkte(), V0 = h.szene.V0, V1 = h.szene.V1, inv = (A, x, y) => [(x + A.P[0]) / A.s, (y + A.P[1]) / A.s];
+      const a = inv(V0, V.sL, -6), yF = P.boden, k = ZUS.linie.klein / V1.s, [X, yE] = inv(V1, V.exitX, M.bh + 30);
+      const E = [[a[0], yF], [P.xL, yF], [P.xL, P.yT], [P.xR, P.yT], [P.xR, yF], [X, yF], [X, yE]], R = [r / V0.s, k, k, k, k, r / V1.s, 0];
+      const zug = e => `M${f(a[0])},${f(a[1])}` + ecken(a, e, R);
+      // Länge bis zu jedem Halt: Teilweg bis dorthin messen (Halt band auf der Bodenlinie, die Plätze auf der Platte)
+      const p = h.pfade[0], bis = e => { p.setAttribute("d", zug(e)); return p.getTotalLength(); };
+      h.halte = [{ x: P.band, y: yF, l: bis([[a[0], yF], [P.band, yF]]) },
+        ...P.docks.map(x => ({ x, y: P.yT, l: bis([[a[0], yF], [P.xL, yF], [P.xL, P.yT], [x, P.yT]]) }))];
+      h.pan = null;
+      return { d: [zug(E)], knoten: h.halte.map(q => [q.x, q.y]), exitX: V.exitX };
+    },
+    // Halt band: der Punkt kommt vor dem Tor an; agentur: mit der Verschiebung des Bildes (gleich weich) an den ersten Platz; unternehmen, team: zum Platz; danach rechts hinaus (ZUS.phase.ab)
+    strecken(h, s0) {
+      const M = h.M, l0 = h.weg.len[0], k = h.kugel;
+      if (!h.szene) return [{ el: h.pfade[0], len: l0, kn: steigend([[s0, 0], [M.gBot - LINIE.hoehe * V.vh, l0]]), kugel: k }];
+      const sv = t => zeitVon(t, M.inv), Z = ZUS_SZ, L = h.halte.map(q => q.l), sm = u => u * u * (3 - 2 * u);
+      const kn = [[s0, 0], [sv(Z.band[1]), L[0]], [sv(Z.agentur[0]), L[0]]];
+      for (let i = 1; i <= 10; i++) kn.push([sv(Z.agentur[0] + (Z.agentur[1] - Z.agentur[0]) * i / 10), L[0] + (L[1] - L[0]) * sm(i / 10)]);
+      kn.push([sv(Z.unternehmen[0]), L[1]], [sv(Z.unternehmen[1]), L[2]], [sv(Z.team[0]), L[2]], [sv(Z.team[1]), L[3]]);
+      const q = M.halte[3];
+      kn.push([q.a + q.w * ZUS.phase.ab, L[3]], [M.gBot - LINIE.hoehe * V.vh, l0]);
+      return [{ el: h.pfade[0], len: l0, kn: steigend(kn), kugel: k }];
+    },
+    knoten(h) { if (!h.szene) return; const s = h.str[0]; h.halte.forEach((q, i) => h.weg.knoten[i] && h.weg.knoten[i].classList.toggle("an", s.l >= q.l - 1)); },
+    // je Bild: dieselbe Abbildung wie der Bildausschnitt der Kamera auf die Ebene der Linie (nur, wenn die Bühne nahe ist); Punkt, Knoten und Strich behalten ihre Größe (--s, stil.css)
+    vorher(h) {
+      if (!h.szene || !h.M) return;
+      const y = yS; if (h.M.gTop - y > 2 * V.vh || y - h.M.gBot > V.vh) return;
+      const A = h.szene.ansicht(zeitVon(y, h.M.zeit)), s = Math.round(A.s * 1e4) / 1e4, tr = `translate(${f(-A.P[0])}px,${f(-A.P[1])}px) scale(${s})`;
+      if (tr === h.pan) return;
+      h.pan = tr; h.svg.style.transform = tr; h.svg.style.setProperty("--s", s);
+      h.kugel.setAttribute("r", f(7 / s)); for (const c of h.knotenG.children) c.setAttribute("r", f(5 / s));
+    },
+    // Text agentur erst, wenn das Bild am Tisch steht (während der Verschiebung steht kein Text)
+    textBei(h, y, i) { const q = h.M.halte[i]; return i === 1 && y < q.a + q.w * (ZUS.phase.agentur[0] - .05) ? -1 : i; }
   },
   // Haus 9: Kontakt (letzte Szene). Feste Kamera, die Tafel mit der Klappkarte über die ganze Breite. Überschrift und Satz (Text karte) und Kontaktwege (Text wege) liegen als HTML auf den
   // beiden Hälften der Karte (Lage aus der Projektion der Kartenecken, Schriftgröße über --s = Bildpunkte je Entwurfs-px). A: Schiene von oben, am Boden zum linken Pfosten, davor hinauf und

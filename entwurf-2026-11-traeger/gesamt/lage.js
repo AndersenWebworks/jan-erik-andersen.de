@@ -534,6 +534,59 @@ export function fassungWer(G) {
   return P;
 }
 
+// ---------- Haus 8: Zusammenarbeit (Prüfstrecke: Band mit Tor, die Karte fährt hindurch und bekommt den Haken; Teamtisch mit drei Arbeitsplätzen für Agentur, Unternehmen, Team) ----------
+// Modelle aus der Szene (entwurf-2026-11/seite/zusammenarbeit-raum.js, Maße zusammenarbeit-mass.js und zusammenarbeit-raum-masse.js). Geändert: ohne Projekttafel und ohne Schrift im Raum (die Texte
+// sind HTML in einer Spalte rechts), das Band läuft in die Tiefe (die Karte kommt von hinten auf den Betrachter zu und hält im Tor; so steht die Prüfstrecke hoch und groß links neben dem Text),
+// der Tisch steht rechts daneben, die drei Plätze enger (tisch.abstand). EINE feste Kamera (frontal, sehr lange Brennweite), mittig zwischen Band und Tisch; jedes Motiv füllt am Halt den Ausschnitt
+// über einen eigenen Bildausschnitt (Maßstab und Verschiebung, rein zweidimensional): zwischen band und agentur zieht das Bild zurück und schiebt sich zum Tisch (ablauf.js zusPan), die Linie
+// bekommt dieselbe Abbildung. Beim Anrücken dreht sich der Blick leicht um das Band ein (kamera.schwenk, ablauf.js zusSchwenk), bevor die Linie dort ankommt.
+// Koordinaten: x rechts, y oben, z zum Betrachter; Tor in der Ebene z = 0 bei x 0, Band von z ZB0 (hinten) bis ZB1 (vorn), Tisch von X0 bis X1 (Mitte TX, Tiefe um TZ).
+export const ZUS = {
+  // Karte (Breite, Höhe; ohne Satz, mit stiller Seitenzeichnung), Pfosten des Tors, Höhe des Sturzes, Weg der Karte hinter dem Tor, Bandlänge vor dem Tor
+  band: { CW: 2.35, CH: 1.35, PO: .28, balken: .16, anlauf: 3.0, vorn: .9 },
+  // Tisch: Abstand der Plätze, Rand außen vom äußeren Platz bis zur Tischkante, Höhe, halbe Tiefe, Breite der Anzeige der Monitore, Lücke zwischen Tor und Tisch
+  tisch: { abstand: 2.35, rand: 1.15, HT: 1.25, tiefe: 1.3, monitor: 1.85, luecke: 3.0 },
+  // rote Linie: so weit vor dem Bandende am Boden, so weit hinter der Tischkante auf der Platte, Höhe über der Fläche, Ecken am Tisch (px am Halt)
+  linie: { vorn: .2, kante: .06, c0: .035, klein: 12 },
+  // L: Abstand der Kamera (nur die Stärke der Perspektive; die Größe macht der Bildausschnitt), schwenk: Drehung des Blicks um das Band zu Beginn des Anrückens (Grad, von links)
+  kamera: { el: 26, fov: { d: 8, n: 12 }, L: 46, schwenk: 9 },
+  // Ausschnitt (Breitbild): links ab dem Textrand der Seite + links px, rechts bis luft px vor der Textspalte, oben und unten Anteile der Höhe; jedes Motiv steht darin mittig
+  buehne: { links: 40, luft: 56, oben: .07, unten: .08, handy: { oben: .05, unten: .5, rand: 14 } },
+  halte: [
+    { name: "band", weg: .7, oben: .2 },
+    { name: "agentur", weg: .55, oben: .2 },
+    { name: "unternehmen", weg: .6, oben: .2 },
+    { name: "team", weg: .55, oben: .2 }
+  ],
+  // Aufbau beim Anrücken der Bühne (Fensterhöhen relativ zum Anschlag der Bühne): Band, Tor, Tisch, Monitore und Schreibtischdinge stehen auf, der Blick dreht sich ein
+  aufbau: { von: -1.0, bis: -.1 },
+  // je Halt [Ankunft, Ende des Ereignisses] als Anteile seines Scrollwegs (ablauf.js ZUS_SZ). band: der Punkt hält links vor dem Tor, dann fährt die Karte hindurch und bekommt den Haken;
+  // agentur: bis zur Ankunft zieht das Bild zum Tisch (der Punkt fährt mit), dann geht der Bildschirm des Platzes an; unternehmen, team: der Punkt läuft zum Platz, der Bildschirm geht an.
+  // ab: Anteil des Halts team, ab dem der Punkt rechts hinunter und hinaus läuft
+  phase: { band: [.3, .75], agentur: [.45, .72], unternehmen: [.25, .6], team: [.25, .6], ab: .88 }
+};
+// Lage aller Teile (Karte und Tor wie zusammenarbeit-mass.js format("d"); Band quer: halbe Breite BXh, Karte fährt von ZC0 nach ZCE)
+export function lageZus(f) {
+  const B = ZUS.band, T = ZUS.tisch, L = ZUS.linie, { CW, CH, PO } = B;
+  const FZ = .12, BK = .26, ZG = 0, BXh = CW / 2 + .25, FO = BXh + PO + .12, HP = Math.max(1.3, CH + .34), XG = 0;
+  const ZCE = ZG + .05, ZC0 = ZG - B.anlauf, ZB0 = ZC0 - BK - .4, ZB1 = ZG + B.vorn, zL = ZB1 + L.vorn;
+  const TW = T.abstand + T.rand, X0 = FO + T.luecke, TX = X0 + TW, X1 = TX + TW, TZ = zL - .08 - T.tiefe;   // Vorderkante des Tisches knapp hinter der Bodenlinie
+  const mon = monitorMass({ breite: T.monitor, neigung: .1 });
+  return { N: f === "n", CW, CH, PO, HP, BALKEN: B.balken, FO, XG, BXh, FZ, BK, ZG, ZC0, ZCE, ZB0, ZB1, Y0: .008,
+    zL, c0: L.c0, bandHalt: XG - CW / 2 - .14, piv: [0, 0, (ZB0 + ZB1) / 2],
+    HT: T.HT, ZF: T.tiefe, ZB: -T.tiefe, TW, X0, X1, TX, TZ, LW: .18, platz: [-1, 0, 1].map(i => TX + i * T.abstand), DXM: T.monitor, MZ: -.1, mon,
+    zTop: TZ + T.tiefe - L.kante };
+}
+// Punkte, die im Ausschnitt stehen sollen: band (Tor, Band, die Karte am Anfang ihres Wegs, Bodenlinie davor), tisch (Tisch, Oberkanten der Monitore, Bodenlinie davor)
+export function fassungZus(G) {
+  const band = [[-G.FO, G.HP + G.BALKEN, G.ZG], [G.FO, G.HP + G.BALKEN, G.ZG], [-G.BXh, 0, G.ZB0], [G.BXh, 0, G.ZB0], [-G.CW / 2, G.CH, G.ZC0], [G.CW / 2, G.CH, G.ZC0],
+    [-G.FO, 0, G.zL], [G.FO, 0, G.zL]];
+  const zM = G.TZ + G.MZ - G.mon.zurueck, top = G.HT + G.mon.hoeheOben;
+  const tisch = [[G.X0, 0, G.zL], [G.X1, 0, G.zL], [G.X0, G.HT, G.TZ + G.ZB], [G.X1, G.HT, G.TZ + G.ZB]];
+  for (const x of G.platz) tisch.push([x - G.DXM / 2, top, zM], [x + G.DXM / 2, top, zM]);
+  return { band, tisch, alle: [...band, ...tisch] };
+}
+
 // ---------- Haus 9: Kontakt (Tafel mit Klappkarte, wie entwurf-2026-11/seite/kontakt.js und kontakt-mass.js) ----------
 // Die letzte Szene der Seite. Eine Tafel aus Papier (zwei Pfosten, Tafelfläche) steht aus dem Papier auf, darauf eine Klappkarte (Falz senkrecht in der Mitte); beim Aufbau klappt das Blatt zu,
 // am Halt karte klappt es auf. Überschrift, Satz und Kontaktwege stehen als HTML auf der Karte (Lage aus der Projektion der Kartenecken, seite.js ART.kon). Feste Kamera, frontal.
