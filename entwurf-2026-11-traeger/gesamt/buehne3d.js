@@ -1,4 +1,4 @@
-// 3D der Seite: EIN WebGL-Renderer mit durchsichtigem Hintergrund auf einem festen Canvas über dem ganzen Fenster, darin die Szenen Neue Website, Migration, Shops, Schnittstellen, Gestaltung, Betreuung, Werdegang und Kontakt (je ein Faltmodell, eigene Kamera).
+// 3D der Seite: EIN WebGL-Renderer mit durchsichtigem Hintergrund auf einem festen Canvas über dem ganzen Fenster, darin der Schreibtisch der Eröffnung und die Szenen Neue Website, Migration, Shops, Schnittstellen, Gestaltung, Betreuung, Werdegang und Kontakt (je ein Faltmodell, eigene Kamera).
 // seite.js lädt diese Datei erst, wenn der erste Abschnitt naht (dynamischer Import, damit auch three.js), und ruft dann nur noch auf:
 //  - start(canvas, dpr), groesse(cw, ch, dpr), leeren()        Renderer und Canvas
 //  - await neueWebsite({ narrow }) / await migration({ narrow }) / await shops({ narrow })   baut eine Szene; Ergebnis: passen(W, H, region), weg(railX, exitX), zeichne(zustand, lage), verbergen(), bewegt(ms)
@@ -18,8 +18,9 @@ import { modelle as modelleBet } from "./modelle-betreuung.js";
 import { modelle as modelleKon } from "./modelle-kontakt.js";
 import { modelle as modelleGes } from "./modelle-gestaltung.js";
 import { modelle as modelleWer } from "./modelle-werdegang.js";
+import { modelle as modelleEr } from "./modelle-eroeffnung.js";
 import { HZ, bVon, zeitVon, SHOP_B, SHOP_PUNKT, SHOP_HAKEN, SHOP_STEIN, shopKamBei, SST_B, sstPan, BET_B, betKamBei, WER_B } from "./ablauf.js";
-import { NW, MIG, SHOP, SST, BET, fassungNW, linieNW, fassungMig, wegMig, fassungShop, wegShop, fassungSst, wegSst, fassungBet, wegBet, KON, fassungKon, GES, fassungGes, WER, fassungWer } from "./lage.js";
+import { NW, MIG, SHOP, SST, BET, fassungNW, linieNW, fassungMig, wegMig, fassungShop, wegShop, fassungSst, wegSst, fassungBet, wegBet, KON, fassungKon, GES, fassungGes, WER, fassungWer, EROEFFNUNG, fassungEroeffnung } from "./lage.js";
 import { tronWeg } from "./tron.js";
 import { modelle as modelleZus } from "./modelle-zusammenarbeit.js";
 import { ZUS_B, zusPan, zusSchwenk } from "./ablauf.js";
@@ -84,6 +85,40 @@ function ecken(a, e, r) {
     s += `L${f1(e1[0])},${f1(e1[1])}Q${f1(c[0])},${f1(c[1])} ${f1(e2[0])},${f1(e2[1])}`; v = c;
   }
   return s;
+}
+
+// ---------- Eröffnung ----------
+// Der Schreibtisch unter dem Namen (modelle-eroeffnung.js). Feste Kamera (lage.js EROEFFNUNG.kamera); die Pseudokamera ist eine echte Drehung des Modells um die Mitte seiner Standfläche:
+// zustand.u (0 … 1, seite.js aus dem Scrollstand) führt von EROEFFNUNG.drehung.neigung/gier [0] (schräg von oben, während des Aufbaus) zu [1] (fast frontal). zustand.b = Bauzustand.
+// passen() rechnet die Kamera so, dass der Tisch in JEDER Lage der Drehung in den Ausschnitt passt. punkte(u): Bildpunkte vor den Vorderbeinen (dort fliegt der Flieger vorbei).
+export async function eroeffnung({ narrow }) {
+  const fmt = narrow ? "n" : "d", k = kern(renderer, { narrow, name: "eroeffnung", schlicht: false });
+  const m = await modelleEr(k.K, fmt);
+  k.fertig();
+  const G = m.G, D = EROEFFNUNG.drehung, FL = EROEFFNUNG.flug, mitte = new THREE.Vector3(0, 0, (G.ZF + G.ZB) / 2);
+  // Lage u: erst die Gier um die Senkrechte, dann die Neigung um die Waagerechte des Bildes
+  const qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), AX = new THREE.Vector3(1, 0, 0), AY = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3();
+  const winkel = u => qa.setFromAxisAngle(AX, (D.neigung[0] + (D.neigung[1] - D.neigung[0]) * u) * RAD).multiply(qb.setFromAxisAngle(AY, (D.gier[0] + (D.gier[1] - D.gier[0]) * u) * RAD));
+  // Punkt p des Modells in der Lage u (Drehung um mitte)
+  const dreh = (p, u) => v.set(p[0], p[1], p[2]).sub(mitte).applyQuaternion(winkel(u)).add(mitte).toArray();
+  const P0 = fassungEroeffnung(G), FIT = [0, .25, .5, .75, 1].flatMap(u => P0.map(p => dreh(p, u)));
+  const cam = kamera(k.camera, EROEFFNUNG.kamera, fmt, FIT, [0, G.HT / 2, mitte.z]);
+  let uIst = -1;
+  const lage = u => {
+    if (u === uIst) return; uIst = u;
+    k.group.quaternion.copy(winkel(u));
+    k.group.position.copy(mitte).sub(v.copy(mitte).applyQuaternion(qa));
+  };
+  return {
+    fmt, G,
+    passen(W, H, reg) { k.groesse(W, H); cam.passen(W, H, reg); },
+    punkte(u) {
+      const y = G.HT * FL.tiefe, z = G.ZF + FL.vorn;
+      return { l: cam.px(...dreh([G.X0 + G.LW / 2, y, z], u)), r: cam.px(...dreh([G.X1 - G.LW / 2, y, z], u)) };
+    },
+    zeichne(z, L) { lage(z.u); k.zeichne(z.b, 0, L); },
+    verbergen: k.verbergen, bewegt: k.bewegt
+  };
 }
 
 // ---------- Neue Website ----------

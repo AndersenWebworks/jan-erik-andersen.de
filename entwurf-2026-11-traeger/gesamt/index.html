@@ -15,7 +15,7 @@
 <body>
 <!-- Gesamtfassung (19.11.2026): Eröffnung, Haus 1 „Neue Website“, Haus 2 „Modernisierung und Migration“ als eine ruhige Scrollseite im Stil von entwurf-2026-11-einfach.
      Die Papiermodelle der Szenen stehen frei auf dem Papier (ein WebGL-Renderer, buehne3d.js) und bauen sich am Scrollweg auf, vorwärts wie rückwärts. Daneben echter Text.
-     Eine rote Linie mit Punkt führt durch die ganze Seite (seite.js): vom Punkt des Namens mit dem Flieger über die Papierstadt, an den Geräten entlang bis ans Ende.
+     Eine rote Linie mit Punkt führt durch die ganze Seite (seite.js): vom Punkt des Namens mit dem Flieger am Schreibtisch vorbei, an den Geräten entlang bis ans Ende.
      Wortlaut: Eröffnung aus entwurf-2026-11/seite/eroeffnung.js (Unterzeile, Kernsatz; TEXTE-ABNAHME-2026-11.md, Szene 0), Zeilen unter den Überschriften aus inhalt/eroeffnung.js (Karte),
      Neue Website aus inhalt/neuewebsite.js, Migration aus inhalt/migration.js, Shops aus inhalt/shops-raum.js (= inhalt/shops.js; Zahlenpaare aus dem Lieferschein, Zeile aus inhalt/eroeffnung.js),
      Schnittstellen aus inhalt/schnittstellen.js (SEITEN, GERAETE; Zeile aus inhalt/eroeffnung.js; der letzte Satz der Seite 4 steht groß wie die große Zeile der Szene)
@@ -25,13 +25,14 @@
      Kontakt aus inhalt/kontakt.js (kopf, satz, wege, ort; Zeile aus inhalt/eroeffnung.js, Station Kontakt)
      (alle entwurf-2026-11/seite/). Lage der Modelle: lage.js. -->
 
-<!-- Eröffnung: Name mit dem roten Punkt, Unterzeile, Papierstadt als Bild. Am Punkt beginnt die Linie, dort faltet sich der Flieger auf. -->
+<!-- Eröffnung: Name mit dem roten Punkt, Unterzeile, darunter das Feld des Schreibtischs aus der Ursprungseröffnung (3D, modelle-eroeffnung.js; er baut sich nach dem Laden auf
+     und dreht sich beim Scrollen von schräg oben fast frontal, lage.js EROEFFNUNG). Am Punkt beginnt die Linie, dort faltet sich der Flieger auf; er fliegt vor den Beinen des Tisches vorbei. -->
 <header class="kopf">
   <div class="namenszug">
     <h1 class="marke">Jan-Erik <em>Andersen</em><span class="punkt" aria-hidden="true"></span></h1>
     <p class="unterzeile">Websites, Shops und alles dazwischen · Raum Plau am See · remote</p>
   </div>
-  <div class="stadt"><img src="bilder/stadt.webp" width="1920" height="1080" alt="" fetchpriority="high"></div>
+  <div class="tisch" aria-hidden="true"></div>
 </header>
 
 <main>

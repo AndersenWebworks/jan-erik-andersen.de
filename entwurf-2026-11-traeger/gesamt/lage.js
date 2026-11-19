@@ -36,8 +36,40 @@ export const LINIE = { hoehe: .56, kFlug: .2, kWeg: .28, glatt: .24, rand: 40, r
   anschluss: { ende: 18 },
   // Abstand eines Knotens/Halts zur Abbiegung am Ausgang einer Bühne (px, zusätzlich zum Radius): sonst sitzen Knoten und Ecke übereinander
   frei: 22 };
-// Haus 1 im Stadtbild (Bildpunkte bei 1920 × 1080): dort berührt der Flieger das Dach
-export const STADT = { haus: [1705, 505] };
+// ---------- Eröffnung: der Schreibtisch aus der Ursprungseröffnung (entwurf-2026-11/seite/eroeffnung.js, schreibtisch.js), frei auf dem Papier unter dem Namen ----------
+// Modell: modelle-eroeffnung.js, Bühne: buehne3d.js eroeffnung(), Aufbau, Drehung und Flug: seite.js (ER, bauePfad).
+export const EROEFFNUNG = {
+  // Monitor auf dem Tisch: "aus" = Tisch mit Tastatur, Maus, Tablett, Tasse, Stiftebecher, Pflanze und Lampe, ohne Monitor; "bild" = dazu der Monitor der Eröffnung (monitor.js),
+  // die Anzeige zeigt das Bild unter bild (oben bündig, auf 16:10 beschnitten; leer oder nicht ladbar = helle Anzeige). Ein Bildschirmfoto der alten andersen-webworks.de liegt noch nicht im Repo.
+  monitor: "aus",
+  bild: "",
+  // Maße wie eroeffnung.js: Platte x ±x1, Vorderkante zf, Hinterkante zb, Höhe ht, Beine lw (L-Profil), Zarge ap; der Monitor steht ab mx nach rechts
+  tisch: { x1: { d: 3.6, n: 2.65 }, zf: 1.7, zb: -1.9, ht: 2.4, lw: .2, ap: .46, mx: 1.0 },
+  // Lage der Teile ohne Monitor (Breitbild; schreibtisch.js L): Lampe und Pflanze rücken nach rechts hinten auf den Platz des Monitors, der Lampenarm lädt nach links aus (lampe).
+  // Mit Monitor und hochkant gilt die Lage aus schreibtisch.js.
+  deko: { lage: { tab: [-3.4, -1.25, -.45, 1.15], key: [-.1, 2.1, .6, 1.38], mouse: [2.5, 1.0], cup: [-.9, .9], plant: [.9, -1.15], pencup: [-1.35, -1.25], lamp: [3.0, -1.45] }, lampe: [-1, 0] },
+  // feste Kamera (el = Blickhöhe in Grad, fov = Sichtfeld); die Bewegung macht das Modell
+  kamera: { el: 8, fov: { d: 26, n: 34 } },
+  // Pseudokamera: das Modell dreht sich um die Mitte seiner Standfläche. neigung: das Modell kippt mit der Platte zum Betrachter (Grad, wirkt wie zusätzliche Blickhöhe),
+  // gier: Drehung um die Senkrechte (Grad, negativ = von links vorn gesehen). Je [beim Aufbau, nach dem Drehen]; von, bis: Scrollweg der Drehung in Fensterhöhen ab Seitenanfang (weich ein und aus).
+  drehung: { neigung: [22, 3], gier: [-15, -5], von: .02, bis: .65 },
+  // Aufbau beim Laden: b läuft in dauer Sekunden von b[0] bis b[1] (Bauzeiten der Teile unverändert aus eroeffnung.js und schreibtisch.js: Gerüst, Platte hebt sich, Beine und Zarge
+  // schwenken, Monitor, Deko). Wer schon scrollt, holt den Aufbau ein: nach scroll Fensterhöhen steht der Tisch fertig. Rückwärts bleibt er stehen.
+  aufbau: { dauer: 4.2, b: [.085, .7], scroll: .3 },
+  // Ausschnitt im Feld .tisch (Anteile von Breite und Höhe): der Tisch wird so eingepasst, dass er in jeder Lage der Drehung hineinpasst. Handy: rand px, y0/y1 Anteile.
+  buehne: { x0: .3, x1: .85, y0: .2, y1: .97, handy: { rand: 14, y0: .06, y1: .97 } },
+  // Flug am Tisch vorbei (seite.js bauePfad): nach der Kehre unter dem Namen gleitet der Flieger links vor dem Tisch hinab, quer VOR den Beinen nach rechts (unter der Platte, über dem Boden)
+  // und rechts vorbei, dann hinunter und zurück zur Landung am Kernsatz. tiefe: Höhe des Durchflugs an den Vorderbeinen (Anteil der Tischhöhe), vorn: so weit vor den Beinen (Einheiten),
+  // links/rechts: Abstand vor dem linken bzw. hinter dem rechten Bein (px), bogen: so viel höher setzt er links ein und rechts ab (px), durch: so tief hängt er in der Mitte durch (px).
+  // ersatz: ohne 3D Lage der Vorderbeine im Ausschnitt (Anteile x links, x rechts, y).
+  flug: { tiefe: .4, vorn: .35, links: 110, rechts: 130, bogen: 70, durch: 14, ersatz: [.12, .88, .8] }
+};
+export function fassungEroeffnung(G) {
+  // Punkte, die in den Ausschnitt passen müssen: Ecken des Tisches (Boden und Platte), hohe Teile (Lampe, Pflanze, Monitor)
+  const P = [];
+  for (const x of [G.X0, G.X1]) for (const z of [G.ZB, G.ZF]) P.push([x, 0, z], [x, G.HT, z]);
+  return [...P, ...G.hoch];
+}
 
 // ---------- Haus 1: Neue Website (Monitor, Laptop, Handy mit den Bildschirmfotos der drei Projekte) ----------
 export const NW = {

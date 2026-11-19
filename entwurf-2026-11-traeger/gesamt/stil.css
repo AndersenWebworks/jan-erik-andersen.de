@@ -33,8 +33,9 @@ main { overflow-x: clip; }
 img { display: block; max-width: 100%; height: auto; }
 h1, h2, h3, p { margin: 0; }
 
-/* ---------- Eröffnung: Name, Unterzeile, Papierstadt ---------- */
-.kopf { position: relative; padding-top: clamp(70px, 9.4vw, 160px); background: linear-gradient(var(--himmel) 0, var(--himmel) 56%, var(--licht) 100%); overflow: hidden; }
+/* ---------- Eröffnung: Name, Unterzeile, Schreibtisch ---------- */
+/* Himmel nur hinter dem Namen: wo der Tisch steht, ist das Papier der Seite (flach liegendes Modellpapier hat genau diese Farbe, Teile vor dem Aufstehen bleiben unsichtbar) */
+.kopf { position: relative; padding-top: clamp(70px, 9.4vw, 160px); background: linear-gradient(var(--himmel) 0, var(--himmel) 16%, var(--licht) 58%); overflow: hidden; }
 .namenszug { position: absolute; z-index: 2; left: var(--rand); top: clamp(26px, 6.4vh, 70px); }
 .marke { font: 400 clamp(2.1rem, 8.4vw, 9rem)/1 var(--serif); letter-spacing: -.022em; white-space: nowrap; }
 .marke em { font-style: italic; }
@@ -42,9 +43,8 @@ h1, h2, h3, p { margin: 0; }
 .js .punkt { visibility: hidden; }      /* den Punkt zeichnet dann das SVG, er fliegt los */
 /* unter dem Namenszug (die rote Linie läuft dazwischen), rechtsbündig mit dem Namen */
 .unterzeile { margin-top: clamp(16px, 2.1vw, 34px); text-align: right; font: 400 clamp(.8rem, 1.08vw, 1.1rem)/1.4 var(--sans); letter-spacing: .05em; color: var(--grau); }
-.stadt { aspect-ratio: 2 / 1; }
-.stadt img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0;
-  -webkit-mask-image: linear-gradient(#000 0, #000 76%, transparent 100%); mask-image: linear-gradient(#000 0, #000 76%, transparent 100%); }
+/* Feld des Schreibtischs (der Tisch steht im Canvas .raum, seite.js rechnet ihn auf dieses Feld; Ausschnitt lage.js EROEFFNUNG.buehne). Höhe wie das frühere Stadtbild: die Seite darunter bleibt, wo sie war */
+.tisch { aspect-ratio: 2 / 1; }
 
 /* Kernsatz: ein Satzglied je Zeile, darüber der Landeplatz des Fliegers */
 .kern { padding: clamp(40px, 9vh, 110px) var(--rand) clamp(110px, 22vh, 240px); }
@@ -246,6 +246,7 @@ html:not(.js) .buehne { display: none; }
   .faden, .b-faden { display: none; }
   .unterzeile { text-align: left; }
   .kernsatz span { display: inline; }
+  .tisch { aspect-ratio: auto; height: 56vh; }
   .js .tafel .text, .js #migration .tafel .text, .js #shops .tafel .text, .js #schnittstellen .tafel .text, .js #gestaltung .tafel .text, .js #betreuung .tafel .text, .js #werdegang .tafel .text, .js #zusammenarbeit .tafel .text, .js #kontakt .tafel .text { top: 53% !important; left: var(--rand); width: auto; right: var(--rand); }
   #shops .vorlauf, #gestaltung .vorlauf, #werdegang .vorlauf { padding-left: var(--rand); }
   .womit .spalten { grid-template-columns: 1fr; }
