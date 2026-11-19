@@ -60,7 +60,9 @@ export const EROEFFNUNG = {
   drehung: { neigung: [22, 3], gier: [-15, -5], von: .02, bis: .65 },
   // Aufbau am Scrollen (Bauzeiten der Teile unverändert aus eroeffnung.js und schreibtisch.js: Gerüst, Platte hebt sich, Beine und Zarge schwenken, Monitor, Deko), b von b[0] bis b[1]:
   // beim Laden zeichnet sich in dauer Sekunden nur der Anfang (Anteil skizze), den Rest baut der Scrollweg in scroll Fensterhöhen; zurückscrollen baut ihn wieder ab bis zur Skizze.
-  aufbau: { dauer: 1.6, b: [.085, .7], skizze: .15, scroll: .85 },
+  // scroll ist kurz, damit der Tisch fertig ist, solange er noch ganz im Bild steht; mindest: so viele Sekunden dauert der Scrollteil wenigstens, auch wenn man schneller scrollt.
+  // Das langsame Mausrad (WEICH.buehne) gilt bis zum Ende der Drehung (drehung.bis).
+  aufbau: { dauer: 1.6, b: [.085, .7], skizze: .15, scroll: .38, mindest: 2.6 },
   // Ausschnitt im Feld .tisch (Anteile von Breite und Höhe): der Tisch wird so eingepasst, dass er in jeder Lage der Drehung hineinpasst. Handy: rand px, y0/y1 Anteile.
   buehne: { x0: .3, x1: .85, y0: .2, y1: .97, handy: { rand: 14, y0: .06, y1: .97 } },
   // Flug am Tisch vorbei (seite.js bauePfad): nach der Kehre unter dem Namen gleitet der Flieger links vor dem Tisch hinab, quer VOR den Beinen nach rechts (unter der Platte, über dem Boden)

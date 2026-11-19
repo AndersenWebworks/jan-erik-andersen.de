@@ -565,15 +565,19 @@ function mkHaus(sec) {
 }
 const HAEUSER = [...d.querySelectorAll("section.haus[data-haus]")].map(mkHaus);
 // Eröffnung: der Schreibtisch im Feld .tisch unter dem Namen (kein Haus: keine Bühne, kein Halt, keine Linie in einer Bühne; die Linie fliegt als Flug der Seite an ihm vorbei)
-const ER = { feld: $(".kopf .tisch"), szene: null, laedt: null, fehler: false, M: null, t0: 0, sicht: false, key: "" };
+const ER = { feld: $(".kopf .tisch"), szene: null, laedt: null, fehler: false, M: null, t0: 0, sicht: false, key: "", p: null, tz: 0, laeuft: false };
 const EA = EROEFFNUNG.aufbau, ED = EROEFFNUNG.drehung;
 const sanft = x => { x = kl(x); return x * x * (3 - 2 * x); };
 // Drehung zum Scrollstand y (0 = schräg von oben, 1 = fast frontal) und Bauzustand b (Zeit seit dem Laden oder Scrollweg, je nachdem, was weiter ist)
 const erDreh = y => sanft((y / V.vh - ED.von) / (ED.bis - ED.von));
-// Bauzustand: Skizze in der Zeit (EA.skizze), der Rest am Scrollweg; hoch gescrollt baut er sich bis zur Skizze wieder ab
+// Bauzustand: Skizze in der Zeit (EA.skizze), der Rest am Scrollweg; hoch gescrollt baut er sich bis zur Skizze wieder ab.
+// Der Scrollteil folgt dem Scrollstand höchstens so schnell, dass der ganze Aufbau EA.mindest Sekunden dauert: wer zügig scrollt, sieht ihn trotzdem in Ruhe (auch rückwärts).
 const erZustand = (jetzt, y) => {
-  const zt = ER.t0 < 0 ? 1 : ER.t0 ? sanft((jetzt - ER.t0) / (EA.dauer * 1000)) : 0, zs = sanft(y / (EA.scroll * V.vh));
-  return { b: EA.b[0] + (EA.b[1] - EA.b[0]) * (EA.skizze * zt + (1 - EA.skizze) * zs), u: erDreh(y) };
+  const zt = ER.t0 < 0 ? 1 : ER.t0 ? sanft((jetzt - ER.t0) / (EA.dauer * 1000)) : 0, ziel = kl(y / (EA.scroll * V.vh));
+  const dt = ER.tz ? Math.min(.1, (jetzt - ER.tz) / 1000) : 0, schritt = dt / EA.mindest; ER.tz = jetzt;
+  if (ER.p === null) ER.p = ziel;                                              // beim Laden tiefer in der Seite: gleich im passenden Zustand
+  ER.p += Math.max(-schritt, Math.min(schritt, ziel - ER.p)); ER.laeuft = Math.abs(ziel - ER.p) > 1e-4;
+  return { b: EA.b[0] + (EA.b[1] - EA.b[0]) * (EA.skizze * zt + (1 - EA.skizze) * sanft(ER.p)), u: erDreh(y) };
 };
 
 // ---------- Messen ----------
@@ -786,11 +790,11 @@ const bei = l => {
 // Tempolimit (lage.js TEMPO): solange eine Bühne läuft (vom Anrücken bis zu ihrem Ende), wandert yS höchstens TEMPO.max Fensterhöhen je Sekunde. Wer schnell scrollt, sieht
 // Aufbau und Fahrten in ihrem eigenen Tempo statt im Zeitraffer; ab TEMPO.frei Rückstand zieht das Tempo an (Sprung über die Scrollleiste, Anker), damit nichts lange nachläuft.
 let yS = scrollY, tS = 0;
-const inBuehne = y => y < EA.scroll * V.vh || HAEUSER.some(h => h.M && y > h.M.gTop - h.M.bh && y < h.M.gBot);
+const inBuehne = y => y < ED.bis * V.vh || HAEUSER.some(h => h.M && y > h.M.gTop - h.M.bh && y < h.M.gBot);
 // Nähe zu einer laufenden Bühne (0 … 1, weich über WEICH.uebergang Fensterhöhen): steuert den Weg je Raste des Mausrads
 function buehnenNaehe(y) {
   const u = WEICH.uebergang * V.vh, rampe = (a, e) => Math.min(kl((y - (a - u)) / u), kl(((e + u) - y) / u));
-  let n = rampe(-u, EA.scroll * V.vh);
+  let n = rampe(-u, ED.bis * V.vh);
   for (const h of HAEUSER) if (h.M) n = Math.max(n, rampe(h.M.gTop - h.M.bh, h.M.gBot - .3 * h.M.bh));
   return n;
 }
@@ -901,7 +905,7 @@ function zeichne3d(jetzt) {
     }
   }
   // solange der Tisch sich in der Zeit aufbaut, läuft die Schleife weiter (danach Ruhe)
-  const bautEr = ER.sicht && ER.t0 > 0 && jetzt < ER.t0 + EA.dauer * 1000 + 50;
+  const bautEr = ER.sicht && (ER.laeuft || ER.t0 > 0 && jetzt < ER.t0 + EA.dauer * 1000 + 50);
   return (vis.length > 0 && jetzt < bewegtBis) || bautEr;
 }
 function rahmen(t) {
