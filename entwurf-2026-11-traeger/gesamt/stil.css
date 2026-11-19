@@ -20,6 +20,7 @@
   --spalte-m: clamp(290px, 40vw, 600px);/* Textspalte über dem Röhrenmonitor (Migration), breit: wenige Zeilen, der Monitor steht darunter */
   --spalte-s: clamp(280px, 27vw, 400px);/* Textspalte rechts (Shops), schmaler: links fährt die Kamera an den Modellen entlang */
   --spalte-u: clamp(300px, 46vw, 680px);/* Textspalte unter den Modellen (Schnittstellen): breit, wenige Zeilen, der Fries steht darüber */
+  --spalte-g: clamp(280px, 27vw, 540px);/* Textspalte rechts (Gestaltung): wie Shops, in breiten Fenstern breiter (dort setzt die Höhe die Größe der Staffelei, nicht die Breite) */
   --bh: 100vh;                          /* Höhe einer Bühne */
   --serif: "Newsreader N4", Georgia, "Times New Roman", serif;
   --sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -109,8 +110,12 @@ h1, h2, h3, p { margin: 0; }
 
 /* Gestaltung: Auftakt und Texte rechts (wie Shops), links steht die Staffelei ruhig, ohne Fahrt (Rhythmus nach dem Fries: Ruhe). Leistungssatz: „Entwurf“ hauchdünn, „und“ klein dahinter,
    „Umsetzung“ sehr fett (das Gewicht erzählt den Satz, wie die Raumfassung der Szene), danach ohne Bruch der Rest; Werkhalte: Angabe als Kennzeile, Titel sehr fett, Satz */
-#gestaltung .vorlauf { padding-left: calc(100% - var(--rand) - max(var(--spalte-s), 41vw)); }   /* breiter als die Textspalte: „Gestaltung“ ist lang (rund 4,8 em der Überschrift) */
-.js #gestaltung .tafel .text { left: auto; right: var(--rand); width: var(--spalte-s); }
+/* Der Auftakt ist der erste Halt der Bühne (wie Shops, kein Vorlauf): oben nur ein schmaler Abstand zu den Schnittstellen, darin quert der Verbinder der Linie (lage.js LINIE.quer).
+   Die Überschrift steht in der Textspalte, so groß, wie die Spalte erlaubt („Gestaltung“ ist rund 5 em breit): daneben bleibt der ganze Ausschnitt für die Staffelei */
+#gestaltung { padding-top: clamp(70px, 14vh, 150px); }
+.js #gestaltung .tafel .text { left: auto; right: var(--rand); width: var(--spalte-g); }
+.js #gestaltung .tafel .auftakt h2 { font-size: min(clamp(3.2rem, 8.1vw, 9rem), calc(var(--spalte-g) / 5.1)); }
+#gestaltung .auftakt .zeile { text-wrap: balance; }   /* „Entwurf und Bau / aus einer Hand“ statt eines einzelnen Worts in der zweiten Zeile */
 #gestaltung .halt p { font-size: clamp(1.02rem, 1.3vw, 1.28rem); }
 #gestaltung .halt p + p { margin-top: .6em; }
 #gestaltung .halt p.kennzeile + .werk { margin-top: -.35em; }
@@ -131,6 +136,10 @@ h1, h2, h3, p { margin: 0; }
 .stufen span:nth-child(2) { padding-left: 1.2em; font-weight: 450; }
 .stufen span:nth-child(3) { padding-left: 2.4em; font-weight: 760; }
 .js #betreuung .tafel .text { width: var(--spalte-m); }
+/* Der Auftakt ist der erste Halt der Bühne (wie Shops, kein Vorlauf): oben nur ein schmaler Abstand zur Gestaltung, darin quert der Verbinder der Linie (lage.js LINIE.quer).
+   Die Überschrift steht in der Textspalte, so groß, wie die Spalte erlaubt („und Absicherung“ ist rund 7,1 em breit): rechts daneben bleibt der Ausschnitt für den Bildschirm */
+#betreuung { padding-top: clamp(70px, 14vh, 150px); }
+.js #betreuung .tafel .auftakt h2 { font-size: min(clamp(3.2rem, 8.1vw, 9rem), calc(var(--spalte-m) / 7.25)); }
 /* Namen der Belege rechts neben den Schildchen (Lage aus der Kamera des Halts beleg, seite.js), sie erscheinen mit ihrem Foto */
 .belege { list-style: none; margin: 0; padding: 0; }
 .belege li { font-size: clamp(.95rem, 1.12vw, 1.08rem); line-height: 1.3; }
@@ -253,11 +262,11 @@ html:not(.js) .buehne { display: none; }
   .kernsatz span { display: inline; }
   .tisch { aspect-ratio: auto; height: 56vh; }
   .js .tafel .text, .js #migration .tafel .text, .js #shops .tafel .text, .js #schnittstellen .tafel .text, .js #gestaltung .tafel .text, .js #betreuung .tafel .text, .js #werdegang .tafel .text, .js #zusammenarbeit .tafel .text, .js #kontakt .tafel .text { top: 53% !important; left: var(--rand); width: auto; right: var(--rand); }
-  #gestaltung .vorlauf, #werdegang .vorlauf { padding-left: var(--rand); }
+  #werdegang .vorlauf { padding-left: var(--rand); }
   .womit .spalten { grid-template-columns: 1fr; }
   .halt p.paar { font-size: 2rem; }
   .js .tafel .text.auftakt { top: 50% !important; }
-  .js .tafel .text.auftakt h2 { font-size: 2.6rem; }
+  .js .tafel .text.auftakt h2, .js #gestaltung .tafel .auftakt h2, .js #betreuung .tafel .auftakt h2 { font-size: 2.6rem; }
   .halt p, .projekt p { font-size: .98rem; }
   .kopf2, .projekt h3 { font-size: 1.6rem; }
   .js #kontakt .karte-wege { top: 74% !important; }

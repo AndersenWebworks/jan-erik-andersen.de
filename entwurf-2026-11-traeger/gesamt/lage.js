@@ -420,16 +420,21 @@ export const BET = {
   // Ausschnitt (Breitbild): links ab der Textspalte + spalte px, rechts bis rechts px vor dem Rand, oben Anteil der Höhe; die Bodenlinie liegt bei (1 − unten) der Höhe, an allen Halten gleich.
   // Hochkant: volle Breite, Text darunter (nur technisch).
   buehne: { spalte: 56, rechts: 70, oben: .07, unten: .12, handy: { oben: .05, unten: .5, rand: 14 } },
+  // vorspann: Überschrift und Zeile (erster Halt wie SHOP vorspann; die Kamera steht am Bildschirm, er baut sich daneben auf, der Punkt läuft in seinen Fuß), titel: der Leistungssatz
+  // zum Ereignis am Bildschirm (der Lauf in den Fuß ist in den Vorspann gewandert, darum kürzer). Summe der Wege über TEMPO.hoechstens / TEMPO.standzeit: die Bühne steht dann
+  // genau TEMPO.hoechstens Fensterhöhen (seite.js dehnung)
   halte: [
-    { name: "titel", weg: .65, oben: .24 },
+    { name: "vorspann", weg: .45, oben: .2 },
+    { name: "titel", weg: .5, oben: .24 },
     { name: "uhr", weg: .55, oben: .24 },
     { name: "kalender", weg: .55, oben: .24 },
     { name: "beleg", weg: .6, oben: .24 }
   ],
-  // Aufbau der Modelle beim Anrücken der Bühne (Fensterhöhen relativ zum Anschlag der Bühne)
-  aufbau: { von: -.95, bis: -.1 },
-  // je Halt: [Ende der Fahrt (Ankunft), Ende des Ereignisses] als Anteile seines Scrollwegs, danach Ruhe (titel: die Kamera steht, der Punkt läuft bis in den Fuß)
-  phase: { titel: [.14, .72], uhr: [.3, .72], kalender: [.3, .72], beleg: [.3, .68] }
+  // Aufbau der Modelle (Fensterhöhen relativ zum Anschlag der Bühne): beginnt, wenn Überschrift und Bühne hereinrücken, und ist im Halt vorspann fertig
+  aufbau: { von: -.75, bis: .05 },
+  // je Halt: [Ende der Fahrt (Ankunft), Ende des Ereignisses] als Anteile seines Scrollwegs, danach Ruhe. vorspann: die Kamera steht am Bildschirm, der Punkt läuft bis an bis in den Fuß
+  // (ablauf.js BET_SZ.vorspann); titel: die Kamera steht, das Ereignis am Bildschirm (Schild, Balken, Fehlerbild, wiederhergestellt), der Text steht gleich zu Beginn des Halts
+  phase: { vorspann: [.4, .85], titel: [.06, .66], uhr: [.3, .72], kalender: [.3, .72], beleg: [.3, .68] }
 };
 const RAD_B = Math.PI / 180;
 // Lage aller Teile (Maße wie betreuung-raum-masse.js lage(), Stellung aus BET.lage)
@@ -490,17 +495,23 @@ export const GES = {
   buehne: { links: 90, luft: 50, oben: .06, unten: .075, handy: { oben: .05, unten: .5, rand: 14 } },
   // rote Linie: Bodenlinie so weit vor dem Fuß der Staffelei (Einheiten); Halt des ersten Textes so weit rechts vom linken Ende der Ablage
   linie: { vorn: .4, ersterHalt: .3 },
+  // vorspann: Überschrift und Zeile (erster Halt wie SHOP vorspann; die Staffelei baut sich daneben auf und dreht sich in die Frontalansicht, der Punkt läuft bis auf die Ablage),
+  // staffelei: der Leistungssatz zur Skizze und zum Baum (der Lauf auf die Ablage ist in den Vorspann gewandert, darum kürzer). Summe der Wege über TEMPO.hoechstens / TEMPO.standzeit:
+  // die Bühne steht dann genau TEMPO.hoechstens Fensterhöhen (seite.js dehnung)
   halte: [
-    { name: "staffelei", weg: .85, oben: .2 },
+    { name: "vorspann", weg: .45, oben: .2 },
+    { name: "staffelei", weg: .6, oben: .2 },
     { name: "novum", weg: .55, oben: .2 },
     { name: "audi", weg: .55, oben: .2 },
     { name: "plakat", weg: .6, oben: .2 }
   ],
-  // Aufbau der Staffelei beim Anrücken der Bühne (Fensterhöhen relativ zum Anschlag der Bühne): Bleistiftplan, Gerüst, die Staffelei steht auf, die Tafeln liegen auf
-  aufbau: { von: -.95, bis: -.1 },
+  // Aufbau der Staffelei (Fensterhöhen relativ zum Anschlag der Bühne): Bleistiftplan, Gerüst, die Staffelei steht auf, die Tafeln liegen auf, dabei die Drehung in die Frontalansicht (dreh.bis);
+  // beginnt, wenn Überschrift und Bühne hereinrücken, und ist im Halt vorspann fertig, bevor der Punkt die Bodenlinie erreicht
+  aufbau: { von: -.75, bis: .08 },
   // je Halt (Anteile seines Scrollwegs): an = der Punkt kommt auf der Ablage unter der Tafel an, ev = [Anfang, Ende] des Ereignisses (staffelei: Skizze, dann der Baum; sonst: die Tafel klappt
-  // weg und gibt die nächste frei), danach Ruhe. Der Punkt fährt mit dem Ende des Halts weiter (plakat: bei ab).
-  phase: { staffelei: { an: .36, ev: [.4, .88] }, novum: { an: .16, ev: [.2, .7] }, audi: { an: .16, ev: [.2, .7] }, plakat: { an: .16, ev: [.2, .7], ab: .86 } }
+  // weg und gibt die nächste frei), danach Ruhe. Der Punkt fährt mit dem Ende des Halts weiter (plakat: bei ab). vorspann: nur der Lauf bis zum ersten Halt auf der Ablage (kein Ereignis),
+  // staffelei: der Punkt steht schon dort (an 0, derselbe Halt der Ablage).
+  phase: { vorspann: { an: .78 }, staffelei: { an: 0, ev: [.1, .78] }, novum: { an: .16, ev: [.2, .7] }, audi: { an: .16, ev: [.2, .7] }, plakat: { an: .16, ev: [.2, .7], ab: .86 } }
 };
 // Lage aller Teile (lage() aus gestaltung-raum-masse.js ohne Überschrift; Wand und Fenster aus GES.wand, Baum aus GES.baum). Koordinaten: x rechts, z zum Betrachter, y oben.
 export function lageGes(f) {
