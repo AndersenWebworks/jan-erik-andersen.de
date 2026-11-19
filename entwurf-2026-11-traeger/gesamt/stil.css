@@ -28,6 +28,9 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
+/* Weiches Mausrad (Lenis, seite.js): aus lenis/dist/lenis.css, nur was die Seite braucht */
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth iframe { pointer-events: none; }
 body { margin: 0; background: var(--licht); color: var(--tinte); font: 300 1rem/1.55 var(--sans); position: relative; -webkit-font-smoothing: antialiased; }
 main { overflow-x: clip; }
 img { display: block; max-width: 100%; height: auto; }

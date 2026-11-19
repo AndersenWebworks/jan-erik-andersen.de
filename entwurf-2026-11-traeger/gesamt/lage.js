@@ -23,9 +23,12 @@ export const SCHMAL = 820;
 //   standzeit: Faktor auf alle *.halte[].weg (die Bühne steht länger, Aufbau und Ereignisse bekommen mehr Scrollweg), hoechstens: Standzeit einer Bühne höchstens so viele Fensterhöhen.
 //   max: Tempolimit in Fensterhöhen je Sekunde, solange eine Bühne läuft (Animationen laufen höchstens so schnell, egal wie schnell gescrollt wird).
 //   frei: ab so viel Rückstand (Fensterhöhen) zieht das Tempo an, damit nach einem schnellen Sprung nichts lange nachläuft.
+// Weiches Mausrad (Lenis, vendor/lenis.mjs; seite.js): an, lerp = wie schnell die Seite dem Rad nachgleitet (kleiner = weicher, 0,06 … 0,15), rad = Weg je Raste (1 = wie der Browser).
+// Nur das Mausrad wird geglättet; Scrollleiste, Tastatur, Sprungmarken und Touch bleiben nativ.
+export const WEICH = { an: true, lerp: .09, rad: 1 };
 export const TEMPO = { standzeit: 1.2, hoechstens: 2.9, max: .7, frei: .6 };
 
-export const LINIE = { hoehe: .56, kFlug: .2, kWeg: .28, glatt: .24, rand: 40, radius: 28,
+export const LINIE = { hoehe: .56, kFlug: .2, kWeg: .28, glatt: .14, rand: 40, radius: 28,
   // landen: auf den letzten so vielen px des Flugs faltet sich der Flieger in den Punkt zusammen (danach führt nur der Punkt)
   landen: 170,
   // Verbinder zwischen zwei Bühnen (seite.js, verbinder()): aus dem Ausgang der oberen Bühne hinunter, quer auf Höhe quer, an der Schiene der nächsten Bühne hinunter.

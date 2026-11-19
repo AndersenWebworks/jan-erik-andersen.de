@@ -33,7 +33,8 @@
 //  - Text rechts oben, Modelle in voller Breite darunter, zwei Motive in einer Reihe mit seitlicher Verschiebung des ganzen Bildes (wie sst) und einer leichten Drehung des Blicks beim Anrücken
 //    (Zusammenarbeit): die Linie ist EINE feste Strecke aus punkte(), der Punkt fährt mit der Verschiebung gleich weich mit. Muster: zus.
 import { HZ, zeitVon, steigend, SHOP_SZ, SHOP_PUNKT, SST_SZ, BET_SZ, BET_PUNKT, KON_BZ, GES_BZ, WER_BZ, WER_B } from "./ablauf.js";
-import { NW, MIG, SHOP, SST, GES, BET, WER, KON, LINIE, EROEFFNUNG, SCHMAL, TEMPO } from "./lage.js";
+import { NW, MIG, SHOP, SST, GES, BET, WER, KON, LINIE, EROEFFNUNG, SCHMAL, TEMPO, WEICH } from "./lage.js";
+import Lenis from "./vendor/lenis.mjs";
 import { ZUS_SZ } from "./ablauf.js";
 import { ZUS } from "./lage.js";
 
@@ -904,13 +905,18 @@ function rahmen(t) {
   const jetzt = performance.now();
   // 3D laden, wenn ein Abschnitt naht (zusätzlich zum IntersectionObserver: in einem iframe wirkt dessen rootMargin nicht)
   for (const h of HAEUSER) if (!h.laedt && h.M && h.M.gTop - scrollY < 2.2 * V.vh) laden(h);
-  let weiter = glaetten(t);
+  let weiter = false;
+  if (lenis) { lenis.raf(t); if (lenis.isScrolling) weiter = true; }   // weiches Mausrad: läuft nur, solange es gleitet
+  if (glaetten(t)) weiter = true;
   texte();
   if (zeichneLinie(t)) weiter = true;
   if (zeichne3d(jetzt)) weiter = true;
   if (weiter) ruf();
 }
 const ruf = () => { if (!wartet) { wartet = true; requestAnimationFrame(rahmen); } };
+// Weiches Mausrad (lage.js WEICH): Lenis glättet nur das Rad, getaktet von dieser Schleife (kein eigener Dauertakt); in Ruhe steht alles still.
+const lenis = WEICH.an ? new Lenis({ lerp: WEICH.lerp, wheelMultiplier: WEICH.rad, autoRaf: false }) : null;
+if (lenis) addEventListener("wheel", ruf, { passive: true });
 addEventListener("scroll", () => { bewegtBis = performance.now() + 600; for (const h of HAEUSER) if (h.szene) h.szene.bewegt(160); ruf(); }, { passive: true });
 
 // ---------- Start, Größenänderung ----------
