@@ -28,9 +28,11 @@ export const SCHMAL = 820;
 // Nur das Mausrad wird geglättet; Scrollleiste, Tastatur, Sprungmarken und Touch bleiben nativ.
 // buehne: Weg je Raste, solange eine Bühne läuft (Eröffnung bis zum fertigen Tisch, jede Szene vom Anrücken bis zu ihrem Ende): die Seite rückt dort langsamer vor, die Animationen
 // bekommen mehr Zeit (nur am Mausrad; Scrollleiste, Tastatur und Touch bleiben 1:1). uebergang: so viele Fensterhöhen blendet der Faktor weich ein und aus.
-// Scrollschicht AUS (Erik, 19.11.2026: „alles ist beschissener als die ursprungsversion ohne den ganzen scrollscheisse“): Glättung (LINIE.glatt 0), Tempolimit und Standzeit (TEMPO),
+// Scrollschicht AUS bis auf Lenis (Erik, 19.11.2026: „alles ist beschissener als die ursprungsversion ohne den ganzen scrollscheisse“): Glättung (LINIE.glatt 0), Tempolimit und Standzeit (TEMPO),
 // weiches Mausrad (WEICH), Kriechen (KRIECHEN), Slomo (SLOMO) und Mindestdauer des Tisch-Aufbaus (EROEFFNUNG.aufbau.mindest 0) sind abgeschaltet; die Linie hängt direkt am Scrollen wie in der Nachtfassung.
-export const WEICH = { an: false, lerp: .09, rad: 1, buehne: .5, uebergang: .35 };
+// Lenis ist die einzige Glättung (Erik, 19.11.2026: „Schritt 1 bis 3 bauen“): ohne Bremse in Bühnen (buehne 1), Linie und Szenen lesen im selben Bild den Scrollstand nach lenis.raf
+// (seite.js rahmen: Lenis, dann Texte, Linie, 3D). Läuft eine Szene zu schnell ab, bekommt sie mehr Scrollweg über ihre halte[].weg, nicht über Bremsen.
+export const WEICH = { an: true, lerp: .09, rad: 1, buehne: 1, uebergang: .35 };
 export const TEMPO = { an: false, standzeit: 1, hoechstens: 2.9, max: .45, frei: .9 };
 // Slomo statt harter Halte (seite.js slomo(), rahmen()): die Bühne einer Szene klebt nicht fest, sondern zieht langsam weiter. Tafel und Bühne bleiben sticky (Träger) und bekommen
 // zusätzlich translateY = gewünschte Lage − Sticky-Lage. Gewünschte Lage: außerhalb der Szene läuft die Bühne mit der Seite (Steigung 1), in der Szene mit k (Anteil der Scrollbewegung),
