@@ -300,7 +300,40 @@
     </div>
   </section>
 
-  <!-- Weitere Szenen (Zusammenarbeit hier, nach #werdegang) als <section class="haus" data-haus="…"> VOR #kontakt einfügen: Kontakt bleibt die letzte Szene. -->
+  <!-- Haus 8: Zusammenarbeit. Auftakt links als normaler Abschnitt, danach steht die Bühne: rechts oben die Texte, darunter über die ganze Breite erst die Prüfstrecke (Band mit Tor; die Karte fährt
+       hindurch und bekommt den Haken), dann schiebt sich das Bild zum Teamtisch mit drei Plätzen (Agentur, Unternehmen, Team); je Halt läuft der Punkt an den Platz und dessen Bildschirm geht an.
+       Lage und Scrollweg: lage.js ZUS. -->
+  <section class="haus" id="zusammenarbeit" data-haus="zus" aria-labelledby="t-zusammenarbeit">
+    <div class="vorlauf">
+      <h2 id="t-zusammenarbeit"><b>Zusammenarbeit</b></h2>
+      <p class="zeile">So arbeiten wir zusammen</p>
+    </div>
+    <div class="gang">
+      <div class="tafel">
+        <article class="text halt" data-halt="band">
+          <p>Ich arbeite ganz remote und nehme KI-Werkzeuge dazu, wo sie mir Arbeit abnehmen.</p>
+          <p class="pruefsatz">Was die KI vorschlägt, entscheide ich, und raus geht nur, was ich <b>selbst geprüft</b> habe.</p>
+        </article>
+        <article class="text halt" data-halt="agentur">
+          <h3 class="werk">Agentur</h3>
+          <p>Ich lese mich in Ihr bestehendes Projekt ein und arbeite mit Ihren Abläufen und Werkzeugen. Sie müssen nichts umstellen.</p>
+        </article>
+        <article class="text halt" data-halt="unternehmen">
+          <h3 class="werk">Unternehmen</h3>
+          <p>Sie sprechen direkt mit mir. Ist das Vorhaben klar umrissen, bekommen Sie ein Angebot. Wird es größer, erarbeiten wir zuerst ein Konzept und, wo es hilft, einen Prototyp, an dem Sie sehen, wie Ihre Seite wird.</p>
+        </article>
+        <article class="text halt" data-halt="team">
+          <h3 class="werk">Team</h3>
+          <p>Fehlt Ihrem Webteam eine Hand, arbeite ich mit: in Teilzeit, remote, gern auf Zeit, auch angestellt.</p>
+        </article>
+      </div>
+      <div class="buehne" aria-hidden="true">
+        <svg class="b-faden" focusable="false"><path class="b-linie b-1"/><g class="b-knoten"></g><circle class="b-kugel" r="7"/></svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- Weitere Szenen als <section class="haus" data-haus="…"> VOR #kontakt einfügen: Kontakt bleibt die letzte Szene. -->
 
   <!-- Haus 9: Kontakt (Endstation). Auftakt links als normaler Abschnitt, danach steht die Bühne: eine Tafel mit Klappkarte über die ganze Breite. Überschrift, Satz und Kontaktwege stehen als HTML
        auf der Karte (Lage aus der Projektion, seite.js ART.kon); der Punkt steckt am linken Kartenrand ein und ist dann der Schlusspunkt hinter „geht“, löst sich danach oben aus der Karte,

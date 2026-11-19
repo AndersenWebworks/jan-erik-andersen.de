@@ -138,6 +138,19 @@ export const GES_BZ = { aufbau: .34, staffelei: .52, novum: .63, audi: .74, plak
 export const WER_BZ = { B0: .1, S: .17, fertig: .95 };
 export const WER_B = [[-10, 0], [0, WER_BZ.fertig]];
 
+// ---------- Zusammenarbeit ----------
+// Zeit szT der Szene (seite.js ART.zus rechnet sie aus dem Scrollstand: lage.js ZUS.halte, ZUS.aufbau, ZUS.phase): −10 … 0 Aufbau beim Anrücken (der Blick dreht sich ein), dann je Halt
+// [Anfang, Ankunft, Ende des Ereignisses, Ende der Ruhe]: band 0–10 der Punkt läuft vor das Tor, 10–20 die Karte fährt hindurch und bekommt den Haken; agentur 30–40 das Bild schiebt sich zum Tisch
+// (der Punkt fährt mit), 40–50 der Bildschirm des Platzes geht an; unternehmen und team je: der Punkt läuft zum Platz, dann geht dessen Bildschirm an.
+// Bauzustand b wie die Szene (zusammenarbeit-raum-masse.js BAU, B_FAHRT): alle Teile stehen bis .5, das Ereignis band läuft .5 → .6, die Plätze .6 → .65 → .7 → .75.
+export const ZUS_SZ = { aufbau: [-10, 0], band: [0, 10, 20, 30], agentur: [30, 40, 50, 60], unternehmen: [60, 70, 80, 90], team: [90, 100, 110, 120] };
+export const ZUS_BZ = { aufbau: .5, band: .6, agentur: .65, unternehmen: .7, team: .75 };
+export const ZUS_B = (() => { const Z = ZUS_BZ; return [[-10, 0], [0, Z.aufbau], [10, Z.aufbau], [20, Z.band], [40, Z.band], [50, Z.agentur], [70, Z.agentur], [80, Z.unternehmen], [100, Z.unternehmen], [110, Z.team]]; })();
+const zusWeich = (t, a, b) => { const u = Math.min(1, Math.max(0, (t - a) / (b - a))); return u * u * (3 - 2 * u); };
+// Verschiebung des Bildes (0 am Band … 1 am Tisch) und Drehung des Blicks beim Anrücken (1 … 0)
+export const zusPan = t => zusWeich(t, ZUS_SZ.agentur[0], ZUS_SZ.agentur[1]);
+export const zusSchwenk = t => 1 - zusWeich(t, ZUS_SZ.aufbau[0], ZUS_SZ.aufbau[1]);
+
 // ---------- Kontakt ----------
 // Bauzustand b wie die Szene (entwurf-2026-11/seite/kontakt.js B): Bleistiftspur, Gerüst der Tafel, die Tafel steht auf, das Blatt der Klappkarte klappt zu (bis eingang, beim Anrücken der Bühne),
 // am Halt karte klappt es wieder auf (bis offen). seite.js rechnet b direkt aus dem Scrollstand (lage.js KON.aufbau, KON.phase).
