@@ -627,8 +627,9 @@ function messen() {
     // Schritte: je Schritt von a bis e im Scrollstand (ab dem Anschlag der Bühne, streng nacheinander), v = Höchsttempo in Animationen (px je Sekunde; sonst unbegrenzt)
     let c = 0;
     const st = PLAN[h.id].map(q => {
-      const w = wegVon(h, q), mi = h.cfg.mindest[q.n] ?? ANIM.mindest, a = g.y + c * bh; c += w;
-      return { ...q, a, e: g.y + c * bh, w: w * bh, v: ANIM.an && q.art === "anim" && mi > 0 && w > 0 ? w * bh / mi : Infinity };
+      // Fahrten haben ihr eigenes Höchsttempo (ANIM.fahrt): sonst holt die Linie nach einer gebremsten Animation den aufgestauten Scrollweg in einem Bild nach und springt
+      const w = wegVon(h, q), mi = h.cfg.mindest[q.n] ?? (q.art === "fahrt" ? ANIM.fahrt : ANIM.mindest), a = g.y + c * bh; c += w;
+      return { ...q, a, e: g.y + c * bh, w: w * bh, v: ANIM.an && (q.art === "anim" || q.art === "fahrt") && mi > 0 && w > 0 ? w * bh / mi : Infinity };
     });
     h.M = { gTop: g.y, gBot: g.y + g.h, bh, BW, st, sN: Object.fromEntries(st.map(q => [q.n, q])), sticky: g.y + g.h - bh };
     h.M.slomo = slomo(g.y, Math.max(0, g.h - bh), bh);

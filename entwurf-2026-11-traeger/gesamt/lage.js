@@ -42,9 +42,11 @@ export const TEMPO = { an: false, max: .45, frei: .9 };
 //   Modells beginnt, wenn die Bühne steht. Textwechsel beim Erreichen eines Haltepunkts mit eigenem Text; Schritte ohne eigenen Text lassen den Text stehen.
 // Höchsttempo (Erik, 19.11.2026: „Eigene Strecke plus Höchsttempo“): der Fortschritt einer Animation folgt dem Scrollen höchstens so schnell, dass sie mindestens mindest Sekunden dauert; die
 // Linie fährt erst weiter, wenn die Animation fertig ist, rückwärts ebenso (seite.js fuehren(), yh(h)). Wer die Bühne ganz verlässt (oben oder unten), springt auf den echten Scrollstand. Je Schritt
-// überschreibbar: *.mindest { schritt: Sekunden }. Fahrten und Lesezeit laufen immer 1:1 mit dem Scrollen. Solange eine Animation aufholt, läuft die Bildschleife weiter, in Ruhe steht sie still.
+// überschreibbar: *.mindest { schritt: Sekunden }, auch für Fahrten. Lesezeit läuft 1:1 mit dem Scrollen. Solange eine Animation aufholt, läuft die Bildschleife weiter, in Ruhe steht sie still.
 //   an: false = kein Höchsttempo (die Schritte bleiben nacheinander, jede Animation läuft so schnell, wie man scrollt).
-export const ANIM = { an: true, mindest: 1.6 };
+// fahrt: Mindestdauer einer Fahrt der Linie in der Bühne (Sekunden). Ohne sie sprang die Linie nach einer gebremsten Animation in einem Bild zum nächsten Haltepunkt (Erik, 19.11.2026:
+// „zwischen diesen bildern wird die linie nicht animiert“ → „Ja, Fahrten mit Höchsttempo“). 0 = Fahrten wieder 1:1 mit dem Scrollen.
+export const ANIM = { an: true, mindest: 1.6, fahrt: .6 };
 // Slomo statt harter Halte (seite.js slomo(), rahmen()): die Bühne einer Szene klebt nicht fest, sondern zieht langsam weiter. Tafel und Bühne bleiben sticky (Träger) und bekommen
 // zusätzlich translateY = gewünschte Lage − Sticky-Lage. Gewünschte Lage: außerhalb der Szene läuft die Bühne mit der Seite (Steigung 1), in der Szene mit k (Anteil der Scrollbewegung),
 // dazwischen je eine Rampe über rampe Fensterhöhen (weich, ohne Knick in der Geschwindigkeit). Damit Ein- und Austritt stimmen, ist die Slomo-Strecke S / (1 − k) + rampe lang
