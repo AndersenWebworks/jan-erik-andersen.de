@@ -19,6 +19,12 @@ export const SCHMAL = 820;
 // ---------- Rote Linie der Seite (wie entwurf-2026-11-einfach/linie.js) ----------
 // hoehe: auf welcher Höhe des Fensters der Punkt läuft (Anteil), kFlug/kWeg: Scrollweg je Pixel Linie im Flug bzw. auf den Schienen, glatt: Zeitkonstante (s), mit der Linie, 3D-Szenen und Texte dem Scrollen weich folgen (größer = weicher, 0,15 … 0,35),
 // rand: Abstand der Schiene links neben dem Text (px, höchstens), radius: Ecken der Schienen (px)
+// Tempo der Szenen (Bremse im Seitenbau und Tempolimit; seite.js messen() und glaetten()):
+//   standzeit: Faktor auf alle *.halte[].weg (die Bühne steht länger, Aufbau und Ereignisse bekommen mehr Scrollweg), hoechstens: Standzeit einer Bühne höchstens so viele Fensterhöhen.
+//   max: Tempolimit in Fensterhöhen je Sekunde, solange eine Bühne läuft (Animationen laufen höchstens so schnell, egal wie schnell gescrollt wird).
+//   frei: ab so viel Rückstand (Fensterhöhen) zieht das Tempo an, damit nach einem schnellen Sprung nichts lange nachläuft.
+export const TEMPO = { standzeit: 1.2, hoechstens: 2.9, max: .7, frei: .6 };
+
 export const LINIE = { hoehe: .56, kFlug: .2, kWeg: .28, glatt: .24, rand: 40, radius: 28,
   // landen: auf den letzten so vielen px des Flugs faltet sich der Flieger in den Punkt zusammen (danach führt nur der Punkt)
   landen: 170,

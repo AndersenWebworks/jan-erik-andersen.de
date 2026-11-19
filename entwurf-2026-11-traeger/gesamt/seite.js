@@ -30,7 +30,7 @@
 //  - Feste Kamera mit einer Treppenfigur und Ecken verschiedener Größe (Werdegang): ecken(a, e, r) nimmt für r auch eine Liste (je Ecke). Muster: wer.
 //  - Sollen mehrere Texte zugleich stehen (Kontakt: Überschrift und Kontaktwege auf derselben Karte), liefert texteAn(h, y) je Text wahr/falsch statt textBei. Muster: kon.
 import { HZ, zeitVon, steigend, SHOP_SZ, SHOP_PUNKT, SST_SZ, BET_SZ, BET_PUNKT, KON_BZ, GES_BZ, WER_BZ, WER_B } from "./ablauf.js";
-import { NW, MIG, SHOP, SST, GES, BET, WER, KON, LINIE, STADT, SCHMAL } from "./lage.js";
+import { NW, MIG, SHOP, SST, GES, BET, WER, KON, LINIE, STADT, SCHMAL, TEMPO } from "./lage.js";
 
 const d = document, $ = (s, r = d) => r.querySelector(s);
 const klein = matchMedia(`(max-width: ${SCHMAL}px)`);
@@ -38,6 +38,8 @@ const f = n => Math.round(n * 10) / 10, kl = (x, a = 0, b = 1) => Math.min(b, Ma
 const pos = el => { const r = el.getBoundingClientRect(); return { x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height, r: r.right + scrollX }; };
 const NS = "http://www.w3.org/2000/svg";
 const summe = H => H.reduce((a, h) => a + h.weg, 0);
+// Faktor auf den Scrollweg je Halt (lage.js TEMPO: standzeit, gedeckelt auf hoechstens Fensterhöhen je Bühne)
+const dehnung = H => Math.min(TEMPO.standzeit, TEMPO.hoechstens / Math.max(.01, summe(H)));
 d.documentElement.classList.add("js");
 let V = null;                                    // Maße der Seite (messen)
 
@@ -487,15 +489,15 @@ const HAEUSER = [...d.querySelectorAll("section.haus[data-haus]")].map(mkHaus);
 function messen() {
   const vh = innerHeight, W = d.documentElement.clientWidth, k = klein.matches;
   for (const h of HAEUSER) {
-    const bh = h.buehne.offsetHeight || vh, sum = summe(h.cfg.halte);
+    const bh = h.buehne.offsetHeight || vh, sum = summe(h.cfg.halte) * dehnung(h.cfg.halte);
     h.gang.style.setProperty("--gang", Math.round(bh * (1 + sum)) + "px");
   }
   const rand = pos($(".kern .lande")).x, sL = rand - Math.min(LINIE.rand, rand * .5);
   V = { vh, W, k, sL, rand, exitX: W - sL };
   for (const h of HAEUSER) {
     const g = pos(h.gang), bh = h.buehne.offsetHeight || vh, BW = h.buehne.clientWidth || W;
-    let c = 0;
-    const halte = h.cfg.halte.map(q => { const a = g.y + c * bh; c += q.weg; return { name: q.name, a, e: g.y + c * bh, w: q.weg * bh }; });
+    let c = 0; const fk = dehnung(h.cfg.halte);
+    const halte = h.cfg.halte.map(q => { const a = g.y + c * bh, w = q.weg * fk; c += w; return { name: q.name, a, e: g.y + c * bh, w: w * bh }; });
     h.M = { gTop: g.y, gBot: g.y + g.h, bh, BW, halte };
     const hb = h.cfg.buehne.handy;
     h.M.region = k ? { x0: hb.rand, x1: BW - hb.rand, y0: bh * hb.oben, y1: bh * (1 - hb.unten) } : h.art.region(h);
@@ -668,11 +670,19 @@ const bei = l => {
 // Geglätteter Scrollstand yS: Linie, 3D-Szenen (Aufbau, Kamerafahrten, Verschiebung), Knoten und Texte laufen alle an ihm, damit sie zusammenbleiben.
 // Er folgt dem echten Scrollstand mit der Zeitkonstante LINIE.glatt (s), unabhängig von der Bildrate; schnelles Scrollen wird so zu einer kurzen weichen Fahrt statt eines Sprungs.
 // Das Scrollen selbst bleibt nativ; nur die Darstellung läuft einen Hauch nach.
+// Tempolimit (lage.js TEMPO): solange eine Bühne läuft (vom Anrücken bis zu ihrem Ende), wandert yS höchstens TEMPO.max Fensterhöhen je Sekunde. Wer schnell scrollt, sieht
+// Aufbau und Fahrten in ihrem eigenen Tempo statt im Zeitraffer; ab TEMPO.frei Rückstand zieht das Tempo an (Sprung über die Scrollleiste, Anker), damit nichts lange nachläuft.
 let yS = scrollY, tS = 0;
+const inBuehne = y => HAEUSER.some(h => h.M && y > h.M.gTop - h.M.bh && y < h.M.gBot);
 function glaetten(t) {
   const dt = tS ? Math.min(.1, (t - tS) / 1000) : 0; tS = t;
   const y = scrollY, a = 1 - Math.exp(-dt / LINIE.glatt);
-  yS += (y - yS) * a; if (Math.abs(y - yS) < .5) yS = y;
+  let s = (y - yS) * a;
+  if (V && !V.k && inBuehne(yS)) {
+    const rest = Math.abs(y - yS) / V.vh, v = TEMPO.max * V.vh * (1 + Math.max(0, rest - TEMPO.frei) * 4);
+    s = Math.sign(s) * Math.min(Math.abs(s), v * dt);
+  }
+  yS += s; if (Math.abs(y - yS) < .5) yS = y;
   return yS !== y;
 }
 let yL = scrollY;
