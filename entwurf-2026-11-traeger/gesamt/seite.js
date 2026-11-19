@@ -13,7 +13,8 @@
 //     Gezeichnet wird nur, wenn eine Bühne im Bild ist und sich etwas ändert (Scrollen, danach 0,6 s für die Bildschirme); in Ruhe steht die Schleife still.
 //
 // Neue Szene einfügen (z. B. Werdegang zwischen Betreuung und Kontakt):
-//  - index.html: <section class="haus" id="…" data-haus="<art>"> mit optional .vorlauf (Überschrift, Sätze; der Verbinder quert oben darüber), .gang mit .tafel (Texte .text[data-halt])
+//  - index.html: <section class="haus" id="…" data-haus="<art>"> mit optional .vorlauf (Überschrift, Sätze; der Verbinder quert oben darüber) oder dem Auftakt als erstem Halt der Bühne
+//    (<div class="text auftakt" data-halt="vorspann"> vorn in der .tafel, oben am Abschnitt ein Innenabstand: darin quert der Verbinder), .gang mit .tafel (Texte .text[data-halt])
 //    und .buehne mit <svg class="b-faden"> (je Strecke ein <path class="b-linie">, dazu <g class="b-knoten"> und <circle class="b-kugel" r="7">). Sie gehört VOR <section id="kontakt">:
 //    Kontakt ist die letzte Szene, danach kommt nur der Schluss (Name, Ende der Linie). An Kontakt und am Schluss ist dafür nichts zu ändern.
 //  - lage.js: Stellgrößen der Art (halte mit weg/oben, buehne, kamera, Geräte), wie NW und MIG.
@@ -29,6 +30,8 @@
 //  - Fahrende Kamera mit eigenem Ausschnitt je Halt (Betreuung: Text links, je Halt ein Motiv groß rechts daneben): region(h) liefert zusätzlich Teilausschnitte je Haltname
 //    ({ …, titel: {…}, uhr: {…} }), die Baufunktion nimmt reg[halt] || reg. Muster: bet (dazu Namen der Belege als HTML in der Tafel, Lage aus der Projektion).
 //  - Feste Kamera mit einer Treppenfigur und Ecken verschiedener Größe (Werdegang): ecken(a, e, r) nimmt für r auch eine Liste (je Ecke). Muster: wer.
+//  - Vorspann als erster Halt über einem Modell, das den Ausschnitt sonst ganz füllt (Zusammenarbeit, Kontakt): region(h) beginnt unter dem Vorspann (vorspannUnten); Halte nach Namen
+//    (halt, textVon), nicht nach Stelle. Muster: zus, kon.
 //  - Sollen mehrere Texte zugleich stehen (Kontakt: Überschrift und Kontaktwege auf derselben Karte), liefert texteAn(h, y) je Text wahr/falsch statt textBei. Muster: kon.
 //  - Text rechts oben, Modelle in voller Breite darunter, zwei Motive in einer Reihe mit seitlicher Verschiebung des ganzen Bildes (wie sst) und einer leichten Drehung des Blicks beim Anrücken
 //    (Zusammenarbeit): die Linie ist EINE feste Strecke aus punkte(), der Punkt fährt mit der Verschiebung gleich weich mit. Muster: zus.
@@ -52,6 +55,10 @@ let V = null;                                    // Maße der Seite (messen)
 // ---------- Arten der Bühnen ----------
 // region(h): Ausschnitt der Geräte in der Bühne (Bühnenpixel, Breitbild), zeit(h): Stützstellen Scrollstand → Zustand der 3D-Szene, weg(h, r): Weg der Linie in der Bühne
 // ({ d: [Pfad je .b-linie], knoten: [[x, y]], exitX }), strecken(h, s0): Strecken der Linie ab dem Scrollstand s0, knoten(h): Knoten an den Geräten schalten.
+// Halt und Text einer Bühne nach Namen (Werdegang, Zusammenarbeit, Kontakt: vorn steht der Halt vorspann); Unterkante des Vorspanns in Bühnenpixeln (Tafel und Bühne teilen die Rasterzelle)
+const halt = (h, n) => h.M.halte.find(q => q.name === n);
+const textVon = (h, n) => h.texte[h.cfg.halte.findIndex(q => q.name === n)];
+const vorspannUnten = h => { const t = textVon(h, "vorspann"); return t ? t.offsetTop + t.offsetHeight : 0; };
 const ART = {
   // Haus 1: Neue Website. Bodenlinie unten bündig unter dem untersten Text, Halt vor jedem Gerät, rechts hinunter.
   nw: {
@@ -388,7 +395,8 @@ const ART = {
     // Text des Halts erst bei der Ankunft der Kamera (während einer Fahrt steht kein Text)
     textBei(h, y, i) { const q = h.M.halte[i], an = BET.phase[q.name][0]; return i > 0 && y < q.a + q.w * (an - .05) ? -1 : i; }
   },
-  // Haus 7: Werdegang. Feste Kamera, keine Fahrt: die Treppe steigt von links unten nach rechts oben, der Text steht links oben in der freien Ecke darüber. Eine Strecke: Schiene von oben,
+  // Haus 7: Werdegang. Feste Kamera, keine Fahrt: die Treppe steigt von links unten nach rechts oben, der Text steht links oben in der freien Ecke darüber. Erster Halt vorspann (Überschrift
+  // und Zeile, wie shop; kein Vorlauf): die Treppe baut sich daneben auf, der Punkt läuft die Schiene hinunter und am Boden bis an den Fuß der Setzstufe 1. Eine Strecke: Schiene von oben,
   // am Boden zur Setzstufe 1, dann als Treppenfigur (Setzstufe hinauf, auf der Trittstufe knapp hinter der Vorderkante nach rechts) von Halt zu Halt (vor dem Zeichen der Stufe),
   // über die oberste Trittfläche hinaus, rechts hinunter. Ecken an den Stufen klein (WER.linie.klein), an Schiene und Ausgang LINIE.radius.
   wer: {
@@ -398,7 +406,7 @@ const ART = {
       h.texte.forEach(t => { t.style.top = ""; });
       return { x0: V.rand + B.links, x1: V.exitX - LINIE.radius - LINIE.frei - B.rechts, y0: M.bh * B.oben, y1: M.bh * (1 - B.unten) };
     },
-    // Scrollstand → szT (ablauf.js WER): Aufbau beim Anrücken −10 … 0, Halt i von 10 · i bis 10 · i + 10
+    // Scrollstand → szT (ablauf.js WER): Aufbau −10 … 0, Halt i von 10 · i bis 10 · i + 10 (Halt 0 vorspann; der Aufbau endet in ihm, steigend hält die Stützstellen aufsteigend)
     zeit(h) {
       const M = h.M, zt = [[M.gTop + WER.aufbau.von * M.bh, -10], [M.gTop + WER.aufbau.bis * M.bh, 0]];
       M.halte.forEach((q, i) => zt.push([q.a, 10 * i], [q.e, 10 * i + 10]));
@@ -423,8 +431,9 @@ const ART = {
       const E = [[V.sL, P.boden]], R = [r];
       P.xs.forEach((x, i) => { E.push([x, i ? P.ys[i - 1] : P.boden], [x, P.ys[i]]); R.push(k, k); });
       const dd = `M${f(a[0])},${f(a[1])}` + ecken(a, [...E, [X, P.ys[P.ys.length - 1]], [X, M.bh + 30]], [...R, r, 0]);
-      // Länge bis zu jedem Halt: Teilweg bis vor das Zeichen der Stufe i (auf dem geraden Stück der Trittstufe)
+      // Länge bis zu jedem Halt: Teilweg bis vor das Zeichen der Stufe i (auf dem geraden Stück der Trittstufe); Halt vorspann: bis vor die Ecke am Fuß der Setzstufe 1
       const p = h.pfade[0];
+      p.setAttribute("d", `M${f(a[0])},${f(a[1])}` + ecken(a, E.slice(0, 2), [r, 0])); h.lFuss = p.getTotalLength() - k - 1;
       h.halte = P.docks.map((x, i) => {
         const e = [...E.slice(0, 3 + 2 * i), [x, P.ys[i]]];
         p.setAttribute("d", `M${f(a[0])},${f(a[1])}` + ecken(a, e, [...R.slice(0, 3 + 2 * i), 0]));
@@ -432,11 +441,13 @@ const ART = {
       });
       return { d: [dd], knoten: h.halte.map(q => [q.x, q.y]), exitX: X };
     },
-    // Halt i: der Punkt klettert die Setzstufe hinauf, kommt bei an vor dem Zeichen an und steht bis zum Ende des Halts (stufe5: bis ab), danach über die oberste Trittfläche hinaus
+    // vorspann: der Punkt steht bei an am Fuß der Setzstufe 1. Stufe i: der Punkt klettert die Setzstufe hinauf, kommt bei an vor dem Zeichen an und steht bis zum Ende des Halts
+    // (stufe5: bis ab), danach über die oberste Trittfläche hinaus
     strecken(h, s0) {
       const M = h.M, P = WER.phase, l0 = h.weg.len[0], kn = [[s0, 0]];
       if (!h.szene) return [{ el: h.pfade[0], len: l0, kn: steigend([[s0, 0], [M.gBot - LINIE.hoehe * V.vh, l0]]), kugel: h.kugel }];
-      M.halte.forEach((q, i) => { const ph = P[q.name], l = h.halte[i].l; kn.push([q.a + q.w * ph.an, l], [ph.ab ? q.a + q.w * ph.ab : q.e, l]); });
+      const v = halt(h, "vorspann"); if (v) kn.push([v.a + v.w * P.vorspann.an, h.lFuss], [v.e, h.lFuss]);
+      M.halte.filter(q => q !== v).forEach((q, i) => { const ph = P[q.name], l = h.halte[i].l; kn.push([q.a + q.w * ph.an, l], [ph.ab ? q.a + q.w * ph.ab : q.e, l]); });
       kn.push([M.gBot - LINIE.hoehe * V.vh, l0]);
       return [{ el: h.pfade[0], len: l0, kn: steigend(kn), kugel: h.kugel }];
     },
@@ -451,11 +462,13 @@ const ART = {
   // feste Kamera, je Motiv ein eigener Bildausschnitt aus Maßstab s und Verschiebung P, buehne3d.js zusammenarbeit). Eine Strecke im Grundbild F: Schiene von oben, Bodenlinie vor dem Band (Halt
   // links vor dem Tor), weiter zum linken Tischbein, hinauf auf die Vorderkante der Platte, dort von Platz zu Platz, am rechten Tischbein hinunter, am Boden rechts hinaus und hinunter.
   // vorher(h) legt dieselbe Abbildung (Bühnenpixel = s · F − P) auf .b-faden; Schiene und Ausgang sind so gerechnet, dass sie am Band bzw. am Tisch genau auf V.sL bzw. V.exitX stehen.
+  // Erster Halt vorspann (Überschrift und Zeile links oben über dem Band; kein Vorlauf): Band und Tisch bauen sich darunter auf, der Blick dreht sich ein, der Punkt läuft bis vor das Tor.
   zus: {
     cfg: ZUS, bau: "zusammenarbeit",
+    // Ausschnitt links der Textspalte (ohne den Vorspann, er steht links oben), oben unter dem Vorspann
     region(h) {
-      const M = h.M, B = ZUS.buehne, tl = Math.min(...h.texte.map(t => t.offsetLeft || M.BW));
-      return { x0: V.rand + B.links, x1: tl - B.luft, y0: M.bh * B.oben, y1: M.bh * (1 - B.unten) };
+      const M = h.M, B = ZUS.buehne, tl = Math.min(...h.texte.filter(t => !t.classList.contains("auftakt")).map(t => t.offsetLeft || M.BW));
+      return { x0: V.rand + B.links, x1: tl - B.luft, y0: Math.max(M.bh * B.oben, vorspannUnten(h) + B.luftV), y1: M.bh * (1 - B.unten) };
     },
     // Scrollstand → szT (ablauf.js ZUS_SZ): Aufbau beim Anrücken, je Halt Ankunft, Ende des Ereignisses, Ende der Ruhe
     zeit(h) {
@@ -481,7 +494,7 @@ const ART = {
       h.pan = null;
       return { d: [zug(E)], knoten: h.halte.map(q => [q.x, q.y]), exitX: V.exitX };
     },
-    // Halt band: der Punkt kommt vor dem Tor an; agentur: mit der Verschiebung des Bildes (gleich weich) an den ersten Platz; unternehmen, team: zum Platz; danach rechts hinaus (ZUS.phase.ab)
+    // Halt vorspann: der Punkt kommt vor dem Tor an (szT ZUS_SZ.band[1] = Ende des Laufs im Vorspann), band: dort steht er; agentur: mit der Verschiebung des Bildes (gleich weich) an den ersten Platz; unternehmen, team: zum Platz; danach rechts hinaus (ZUS.phase.ab)
     strecken(h, s0) {
       const M = h.M, l0 = h.weg.len[0], k = h.kugel;
       if (!h.szene) return [{ el: h.pfade[0], len: l0, kn: steigend([[s0, 0], [M.gBot - LINIE.hoehe * V.vh, l0]]), kugel: k }];
@@ -489,7 +502,7 @@ const ART = {
       const kn = [[s0, 0], [sv(Z.band[1]), L[0]], [sv(Z.agentur[0]), L[0]]];
       for (let i = 1; i <= 10; i++) kn.push([sv(Z.agentur[0] + (Z.agentur[1] - Z.agentur[0]) * i / 10), L[0] + (L[1] - L[0]) * sm(i / 10)]);
       kn.push([sv(Z.unternehmen[0]), L[1]], [sv(Z.unternehmen[1]), L[2]], [sv(Z.team[0]), L[2]], [sv(Z.team[1]), L[3]]);
-      const q = M.halte[3];
+      const q = halt(h, "team");
       kn.push([q.a + q.w * ZUS.phase.ab, L[3]], [M.gBot - LINIE.hoehe * V.vh, l0]);
       return [{ el: h.pfade[0], len: l0, kn: steigend(kn), kugel: k }];
     },
@@ -504,26 +517,27 @@ const ART = {
       h.kugel.setAttribute("r", f(7 / s)); for (const c of h.knotenG.children) c.setAttribute("r", f(5 / s));
     },
     // Text agentur erst, wenn das Bild am Tisch steht (während der Verschiebung steht kein Text)
-    textBei(h, y, i) { const q = h.M.halte[i]; return i === 1 && y < q.a + q.w * (ZUS.phase.agentur[0] - .05) ? -1 : i; }
+    textBei(h, y, i) { const q = h.M.halte[i]; return q.name === "agentur" && y < q.a + q.w * (ZUS.phase.agentur[0] - .05) ? -1 : i; }
   },
   // Haus 9: Kontakt (letzte Szene). Feste Kamera, die Tafel mit der Klappkarte über die ganze Breite. Überschrift und Satz (Text karte) und Kontaktwege (Text wege) liegen als HTML auf den
   // beiden Hälften der Karte (Lage aus der Projektion der Kartenecken, Schriftgröße über --s = Bildpunkte je Entwurfs-px). A: Schiene von oben, am Boden zum linken Pfosten, davor hinauf und
   // auf der Höhe des Schlusspunkts in den linken Kartenrand (dort steckt der Punkt: er ist dann der rote Schlusspunkt hinter „geht“, .schlusspunkt). B: oben über dem Schlusspunkt aus der Karte,
   // im Rand der Tafel nach rechts, vor dem rechten Pfosten hinunter, am Boden rechts hinaus und hinunter; danach schließt der Verbinder den Kreis am Namen (verbinder, .schluss .ziel).
+  // Erster Halt vorspann (Überschrift und Zeile links oben, die Tafel darunter; kein Vorlauf): die Tafel baut sich auf, A läuft bis an den Fuß des linken Pfostens und steigt im Halt karte hinauf.
   kon: {
     cfg: KON, bau: "kontakt",
     region(h) {
       const M = h.M, B = KON.buehne;
-      return { x0: V.sL + LINIE.radius + B.innen, x1: V.exitX - LINIE.radius - B.innen, y0: M.bh * B.oben, y1: M.bh * (1 - B.unten) };
+      return { x0: V.sL + LINIE.radius + B.innen, x1: V.exitX - LINIE.radius - B.innen, y0: Math.max(M.bh * B.oben, vorspannUnten(h) + B.luftV), y1: M.bh * (1 - B.unten) };
     },
-    // Scrollstand → b (ablauf.js KON_BZ): Aufbau beim Anrücken (die Tafel steht auf, das Blatt klappt zu), am Halt karte klappt die Karte auf
+    // Scrollstand → b (ablauf.js KON_BZ): Aufbau (die Tafel steht auf, das Blatt klappt zu; fertig im Halt vorspann), am Halt karte klappt die Karte auf
     zeit(h) {
-      const M = h.M, P = KON.phase.karte, Z = KON_BZ, q = M.halte[0], at = u => q.a + q.w * u;
+      const M = h.M, P = KON.phase.karte, Z = KON_BZ, q = halt(h, "karte"), at = u => q.a + q.w * u;
       return steigend([[M.gTop + KON.aufbau.von * M.bh, 0], [M.gTop + KON.aufbau.bis * M.bh, Z.eingang], [at(P.auf[0]), Z.eingang], [at(P.auf[1]), Z.offen]]);
     },
     // Texte auf die Karte legen (Bühne und Tafel teilen dieselbe Rasterzelle: Bühnenpixel = Lage in der Tafel); Ergebnis: Mitte des Schlusspunkts
     karte(h, K) {
-      const s = (K.x1 - K.x0) / KON.mass.W, I = KON.innen, [tk, tw] = h.texte, px = v => f(v) + "px";
+      const s = (K.x1 - K.x0) / KON.mass.W, I = KON.innen, tk = textVon(h, "karte"), tw = textVon(h, "wege"), px = v => f(v) + "px";
       tk.parentNode.style.setProperty("--s", Math.round(s * 1000) / 1000);
       Object.assign(tk.style, { left: px(K.x0 + I.x * s), top: px(K.y0 + I.y * s), width: px(K.xF - K.x0 - 2 * I.x * s) });
       Object.assign(tw.style, { left: px(K.xF + I.x * s), top: px(K.y0 + I.y * s), width: px(K.x1 - K.xF - 2 * I.x * s) });
@@ -537,17 +551,19 @@ const ART = {
       const P = h.szene.punkte(), K = P.karte, [xD, yD] = this.karte(h, K), yB = P.boden, X = V.exitX;
       const zug = (a, e) => `M${f(a[0])},${f(a[1])}` + ecken(a, e, r);
       const A = zug([V.sL, -6], [[V.sL, yB], [P.xl, yB], [P.xl, yD], [K.x0, yD]]);
+      // Halt vorspann: A bis vor die Ecke am Fuß des linken Pfostens
+      h.pfade[0].setAttribute("d", zug([V.sL, -6], [[V.sL, yB], [P.xl, yB]])); h.lFuss = h.pfade[0].getTotalLength() - r - 1;
       const B = zug([xD, K.y0], [[xD, P.yRand], [P.xr, P.yRand], [P.xr, yB], [X, yB], [X, M.bh + 30]]);
       h.lBBoden = (K.y0 - P.yRand) + (P.xr - xD) + (yB - P.yRand);              // Länge von B bis zum Boden am rechten Pfosten (ungefähr, ohne Ecken)
       return { d: [A, B], knoten: [[K.x0, yD], [xD, K.y0]], exitX: X };
     },
-    // A bis in den Kartenrand (der Punkt steckt), B ab dem Halt wege: bis zum Ende des Halts am Boden rechts, danach mit der Bühne hinaus
+    // A bis an den Fuß des linken Pfostens (Halt vorspann), dann hinauf bis in den Kartenrand (der Punkt steckt), B ab dem Halt wege: bis zum Ende des Halts am Boden rechts, danach mit der Bühne hinaus
     strecken(h, s0) {
       const M = h.M, Pp = h.pfade, k = h.kugel, L = h.weg.len, ende = M.gBot - LINIE.hoehe * V.vh;
       if (!h.szene) return [{ el: Pp[0], len: L[0], kn: steigend([[s0, 0], [ende, L[0]]]), kugel: k }];
-      const [q0, q1] = M.halte, P = KON.phase, lb = Math.min(L[1] - 1, h.lBBoden);
+      const qv = halt(h, "vorspann"), q0 = halt(h, "karte"), q1 = halt(h, "wege"), P = KON.phase, lb = Math.min(L[1] - 1, h.lBBoden);
       return [
-        { el: Pp[0], len: L[0], kn: steigend([[s0, 0], [q0.a + q0.w * P.karte.an, L[0]]]), kugel: k, innen: true },
+        { el: Pp[0], len: L[0], kn: steigend([[s0, 0], [qv.a + qv.w * P.vorspann.an, h.lFuss], [qv.e, h.lFuss], [q0.a + q0.w * P.karte.an, L[0]]]), kugel: k, innen: true },
         { el: Pp[1], len: L[1], kn: steigend([[q1.a + q1.w * P.wege.los, 0], [q1.e, lb], [ende, L[1]]]), kugel: k }
       ];
     },
@@ -556,13 +572,13 @@ const ART = {
       if (!h.szene) return;
       const [A, B] = h.str, K = h.weg.knoten, steckt = A.l >= A.len - .5, raus = yL >= B.kn[0][0], drin = steckt && !raus;
       if (K[0]) K[0].classList.toggle("an", steckt);
-      if (K[1]) { K[1].classList.toggle("an", raus); K[1].style.display = h.texte[0].classList.contains("an") ? "" : "none"; }   // erst an der offenen Karte
+      if (K[1]) { K[1].classList.toggle("an", raus); K[1].style.display = textVon(h, "karte").classList.contains("an") ? "" : "none"; }   // erst an der offenen Karte
       if (h.punktK && drin !== h.punktAn) { h.punktAn = drin; h.punktK.classList.toggle("an", drin); }
     },
-    // Überschrift und Satz, sobald die Karte offen ist; die Kontaktwege kommen am Halt wege dazu (beide bleiben stehen)
+    // Vorspann bis zum Ende seines Halts; Überschrift und Satz, sobald die Karte offen ist; die Kontaktwege kommen am Halt wege dazu (beide bleiben stehen). Je Text in der Reihenfolge von h.texte
     texteAn(h, y) {
-      const [q0, q1] = h.M.halte, P = KON.phase;
-      return [y >= q0.a + q0.w * P.karte.text, y >= q1.a + q1.w * P.wege.text];
+      const P = KON.phase, an = { vorspann: q => y < q.e, karte: q => y >= q.a + q.w * P.karte.text, wege: q => y >= q.a + q.w * P.wege.text };
+      return h.M.halte.map(q => an[q.name](q));
     }
   }
 };
@@ -721,7 +737,9 @@ function verbinder(el, h, n, s0, Hd) {
   const r = LINIE.radius, a = [h.weg ? h.weg.exitX : V.exitX, h.M.gBot];
   let e;
   if (n) {
-    const top = n.M.gTop, yQ = n.vorlauf ? pos(n.vorlauf).y + (parseFloat(getComputedStyle(n.vorlauf).paddingTop) || 120) * LINIE.quer : a[1] + (top - a[1]) * LINIE.quer;
+    // quer im oberen Innenabstand des Vorlaufs, ohne Vorlauf in dem des Abschnitts (Vorspann als erster Halt; nie durch einen Nachlauf darüber), sonst in der Lücke zwischen den Gängen
+    const top = n.M.gTop, oben = n.vorlauf || n.sec, pt = parseFloat(getComputedStyle(oben).paddingTop) || 0;
+    const yQ = n.vorlauf || pt ? pos(oben).y + (pt || 120) * LINIE.quer : a[1] + (top - a[1]) * LINIE.quer;
     e = Math.abs(a[0] - V.sL) < 1 ? [[V.sL, top]] : [[a[0], yQ], [V.sL, yQ], [V.sL, top]];
   } else if (ZIEL) {
     const z = pos(ZIEL), S = ZIEL.closest(".schluss"), zx = z.x + z.w / 2, zy = z.y + z.h / 2;

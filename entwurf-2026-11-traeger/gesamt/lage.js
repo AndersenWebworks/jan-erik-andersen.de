@@ -34,7 +34,8 @@ export const LINIE = { hoehe: .56, kFlug: .2, kWeg: .28, glatt: .14, rand: 40, r
   // landen: auf den letzten so vielen px des Flugs faltet sich der Flieger in den Punkt zusammen (danach führt nur der Punkt)
   landen: 170,
   // Verbinder zwischen zwei Bühnen (seite.js, verbinder()): aus dem Ausgang der oberen Bühne hinunter, quer auf Höhe quer, an der Schiene der nächsten Bühne hinunter.
-  // quer: Anteil des oberen Innenabstands des Vorlaufs (.vorlauf) bzw. ohne Vorlauf Anteil der Lücke zwischen den Gängen
+  // quer: Anteil des oberen Innenabstands des Vorlaufs (.vorlauf) bzw. ohne Vorlauf des oberen Innenabstands des Abschnitts (Vorspann als erster Halt; hat der Abschnitt keinen, Anteil der
+  // Lücke zwischen den Gängen). So quert die Linie nie durch einen Nachlauf der Bühne darüber (Werdegang: „Womit ich arbeite“)
   quer: .42,
   // Anschluss am Seitenende: die letzte Strecke läuft vom Ausgang der letzten Bühne senkrecht bis Seitenhöhe − ende. Eine neue Szene darunter übernimmt diesen Punkt
   // (seite.js baut dann statt des Auslaufs einen Verbinder zur neuen Bühne; nichts weiter zu tun)
@@ -573,17 +574,21 @@ export const WER = {
   linie: { c0: .035, hinten: .16, klein: 10 },
   // Ausschnitt (Breitbild): links ab dem Textrand der Seite + links px, rechts bis rechts px vor der Ecke der Linie am Ausgang, oben und unten Anteile der Höhe (die Treppe steht unten bündig)
   buehne: { links: 90, rechts: 14, oben: .045, unten: .07, handy: { oben: .05, unten: .5, rand: 14 } },
+  // vorspann: Überschrift und Zeile links oben (erster Halt wie Shops; die Treppe baut sich daneben auf, der Punkt läuft bis an den Fuß der ersten Stufe). stufe1 kürzer als zuvor (.55):
+  // der Lauf am Boden ist in den Vorspann gewandert. Summe über TEMPO.hoechstens / TEMPO.standzeit: die Bühne steht TEMPO.hoechstens Fensterhöhen (seite.js dehnung)
   halte: [
-    { name: "stufe1", weg: .55, oben: .12 },
+    { name: "vorspann", weg: .4, oben: .12 },
+    { name: "stufe1", weg: .45, oben: .12 },
     { name: "stufe2", weg: .5, oben: .12 },
     { name: "stufe3", weg: .45, oben: .12 },
     { name: "stufe4", weg: .5, oben: .12 },
     { name: "stufe5", weg: .45, oben: .12 }
   ],
-  // Aufbau der Treppe beim Anrücken der Bühne (Fensterhöhen relativ zum Anschlag der Bühne): Gerüst, Stufe für Stufe hebt sich
-  aufbau: { von: -1.0, bis: -.08 },
-  // je Halt (Anteile seines Scrollwegs): an = der Punkt kommt vor dem Zeichen an (er klettert davor die Setzstufe hinauf), ev = [Anfang, Ende] des Ereignisses (das Zeichen steht auf); stufe5: ab = der Punkt läuft weiter
-  phase: { stufe1: { an: .3, ev: [.32, .8] }, stufe2: { an: .22, ev: [.25, .75] }, stufe3: { an: .22, ev: [.25, .75] }, stufe4: { an: .22, ev: [.25, .75] }, stufe5: { an: .24, ev: [.27, .75], ab: .88 } }
+  // Aufbau der Treppe (Fensterhöhen relativ zum Anschlag der Bühne): Gerüst, Stufe für Stufe hebt sich; beginnt, wenn die Treppe unten ins Bild rückt, und ist im Halt vorspann fertig
+  aufbau: { von: -.55, bis: .12 },
+  // je Halt (Anteile seines Scrollwegs): vorspann: an = der Punkt steht am Fuß der Setzstufe 1 (Schiene hinunter, am Boden zur Treppe). Stufen: an = der Punkt kommt vor dem Zeichen an
+  // (er klettert davor die Setzstufe hinauf), ev = [Anfang, Ende] des Ereignisses (das Zeichen steht auf); stufe5: ab = der Punkt läuft weiter
+  phase: { vorspann: { an: .72 }, stufe1: { an: .2, ev: [.24, .78] }, stufe2: { an: .22, ev: [.25, .75] }, stufe3: { an: .22, ev: [.25, .75] }, stufe4: { an: .22, ev: [.25, .75] }, stufe5: { an: .24, ev: [.27, .75], ab: .88 } }
 };
 // Lage aller Teile: Setzstufe k bei s(k), Ende der obersten Trittfläche SB, Vorderkante ZF, Linie ZL, Zeichen je Stufe (x Mitte, z, Höhe mit Maßstab)
 export function lageWer(f) {
@@ -615,19 +620,26 @@ export const ZUS = {
   // L: Abstand der Kamera (nur die Stärke der Perspektive; die Größe macht der Bildausschnitt), schwenk: Drehung des Blicks um das Band zu Beginn des Anrückens (Grad, von links)
   kamera: { el: 26, fov: { d: 8, n: 12 }, L: 46, schwenk: 9 },
   // Ausschnitt (Breitbild): links ab dem Textrand der Seite + links px, rechts bis luft px vor der Textspalte, oben und unten Anteile der Höhe; jedes Motiv steht darin mittig
-  buehne: { links: 40, luft: 56, oben: .07, unten: .08, handy: { oben: .05, unten: .5, rand: 14 } },
+  // luftV: Abstand des Ausschnitts zur Unterkante des Vorspanns (Überschrift links oben über dem Band; seite.js ART.zus.region). Negativ: der obere Teil der Fassung des Bandes (Anfang
+  // des Wegs der Karte hinter dem Tor) ist leeres Papier, das Tor steht rund 165 px tiefer; so bleibt das Band so groß wie ohne Vorspann und der Tisch rechts außerhalb des Bildes
+  buehne: { links: 40, luft: 56, luftV: -120, oben: .07, unten: .08, handy: { oben: .05, unten: .5, rand: 14 } },
+  // vorspann: Überschrift und Zeile links oben (erster Halt wie Shops; das Band baut sich darunter auf, der Blick dreht sich ein, der Punkt läuft bis vor das Tor). band kürzer als zuvor (.7):
+  // der Lauf vor das Tor ist in den Vorspann gewandert. Summe über TEMPO.hoechstens / TEMPO.standzeit: die Bühne steht TEMPO.hoechstens Fensterhöhen (seite.js dehnung)
   halte: [
-    { name: "band", weg: .7, oben: .2 },
+    { name: "vorspann", weg: .4, oben: .05 },
+    { name: "band", weg: .55, oben: .2 },
     { name: "agentur", weg: .55, oben: .2 },
     { name: "unternehmen", weg: .6, oben: .2 },
     { name: "team", weg: .55, oben: .2 }
   ],
-  // Aufbau beim Anrücken der Bühne (Fensterhöhen relativ zum Anschlag der Bühne): Band, Tor, Tisch, Monitore und Schreibtischdinge stehen auf, der Blick dreht sich ein
-  aufbau: { von: -1.0, bis: -.1 },
-  // je Halt [Ankunft, Ende des Ereignisses] als Anteile seines Scrollwegs (ablauf.js ZUS_SZ). band: der Punkt hält links vor dem Tor, dann fährt die Karte hindurch und bekommt den Haken;
+  // Aufbau (Fensterhöhen relativ zum Anschlag der Bühne): Band, Tor, Tisch, Monitore und Schreibtischdinge stehen auf, der Blick dreht sich ein; beginnt, wenn Überschrift und Band
+  // hereinrücken, und ist im Halt vorspann fertig
+  aufbau: { von: -.7, bis: .08 },
+  // je Halt [Ankunft, Ende des Ereignisses] als Anteile seines Scrollwegs (ablauf.js ZUS_SZ). vorspann: der Punkt läuft bis zur Ankunft vor das Tor (die Kamera steht);
+  // band: der Punkt hält links vor dem Tor, gleich zu Beginn fährt die Karte hindurch und bekommt den Haken;
   // agentur: bis zur Ankunft zieht das Bild zum Tisch (der Punkt fährt mit), dann geht der Bildschirm des Platzes an; unternehmen, team: der Punkt läuft zum Platz, der Bildschirm geht an.
   // ab: Anteil des Halts team, ab dem der Punkt rechts hinunter und hinaus läuft
-  phase: { band: [.3, .75], agentur: [.45, .72], unternehmen: [.25, .6], team: [.25, .6], ab: .88 }
+  phase: { vorspann: [.3, .72], band: [.08, .62], agentur: [.45, .72], unternehmen: [.25, .6], team: [.25, .6], ab: .88 }
 };
 // Lage aller Teile (Karte und Tor wie zusammenarbeit-mass.js format("d"); Band quer: halbe Breite BXh, Karte fährt von ZC0 nach ZCE)
 export function lageZus(f) {
@@ -662,18 +674,23 @@ export const KON = {
   innen: { x: 46, y: 42 },
   kamera: { el: 7, fov: { d: 22, n: 34 } },
   // Ausschnitt (Breitbild): links/rechts px innerhalb der Schiene bzw. des Ausgangs der Linie, oben/unten Anteile der Bühnenhöhe (die Bodenlinie liegt unten bündig)
-  buehne: { innen: 64, oben: .08, unten: .16, handy: { oben: .05, unten: .5, rand: 14 } },
+  // Der Vorspann steht links oben über der Tafel: der Ausschnitt beginnt luftV px unter ihm (seite.js ART.kon.region), die Tafel steht dafür tiefer (unten .07 statt .16)
+  buehne: { innen: 64, luftV: 40, oben: .08, unten: .07, handy: { oben: .05, unten: .5, rand: 14 } },
   // Ecken der Linie an der Tafel (px): klein am Kartenrand, sonst LINIE.radius
   linie: { klein: 12 },
+  // vorspann: Überschrift und Zeile links oben (erster Halt wie Shops; die Tafel baut sich darunter auf, der Punkt läuft bis an den linken Pfosten). karte kürzer als zuvor (.8):
+  // der Lauf zum Pfosten ist in den Vorspann gewandert
   halte: [
-    { name: "karte", weg: .8, oben: .2 },
+    { name: "vorspann", weg: .4, oben: .06 },
+    { name: "karte", weg: .7, oben: .2 },
     { name: "wege", weg: .8, oben: .55 }
   ],
-  // Aufbau beim Anrücken der Bühne (Fensterhöhen relativ zum Anschlag der Bühne): Gerüst, die Tafel steht auf, das Blatt klappt zu
-  aufbau: { von: -.95, bis: -.12 },
-  // Anteile des Scrollwegs je Halt. karte: an = der Punkt steckt am Kartenrand, auf = die Karte klappt auf, text = Überschrift und Satz erscheinen (der Punkt ist dann ihr Schlusspunkt).
+  // Aufbau (Fensterhöhen relativ zum Anschlag der Bühne): Gerüst, die Tafel steht auf, das Blatt klappt zu; beginnt, wenn Überschrift und Tafel hereinrücken, und ist im Halt vorspann fertig
+  aufbau: { von: -.6, bis: .1 },
+  // Anteile des Scrollwegs je Halt. vorspann: an = der Punkt steht am Fuß des linken Pfostens. karte: an = der Punkt steckt am Kartenrand (er steigt davor am Pfosten hinauf), auf = die Karte
+  // klappt auf, text = Überschrift und Satz erscheinen (der Punkt ist dann ihr Schlusspunkt).
   // wege: text = die Kontaktwege erscheinen, los = der Punkt löst sich von der Karte (oben aus der Karte, im Rand nach rechts, am rechten Pfosten hinunter; Ende des Halts: am Boden)
-  phase: { karte: { an: .3, auf: [.32, .66], text: .6 }, wege: { text: .04, los: .56 } }
+  phase: { vorspann: { an: .72 }, karte: { an: .2, auf: [.23, .62], text: .56 }, wege: { text: .04, los: .56 } }
 };
 // Lage der Tafel und der Karte (Welt). Die Tafel steht mit der Vorderseite bei z = 0, die Karte liegt mittig darauf; Linie C0 vor der Fläche.
 export function lageKon() {
