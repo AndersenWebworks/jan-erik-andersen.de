@@ -19,6 +19,7 @@
 //  - buehne3d.js: export async function <bau>({ narrow }) → { fmt, passen(W, H, region), weg(railX, exitX, r), zeichne(zustand, lage), verbergen, bewegt }.
 //  - hier: ART.<art> = { cfg, bau, region(h), zeit(h), weg(h, r), strecken(h, s0), knoten(h) } (Muster: nw, mig). Die Bühnenlinie beginnt oben an der Schiene x = V.sL (y −6)
 //    und endet unten (y Bühnenhöhe + 30) bei weg().exitX; Verbinder davor und danach baut bauePfad() von selbst, der Anschluss am Seitenende wandert mit nach unten.
+//  - Feste Kamera ohne Fahrt mit Text rechts (Gestaltung): wie nw, die Bühne liefert punkte() (Bildpunkte der Bodenlinie, der Ablage und der Halte), weg() misst die Länge bis zu jedem Halt. Muster: ges.
 //  - Fährt die Kamera einer Szene (Shops), ändert sich der Weg der Linie in der Bühne mit dem Scrollstand. Dann zusätzlich: vorher(h) (je Bild vor dem Zeichnen: Pfade neu setzen,
 //    Längen der Strecken nachführen, Strecke mit dyn markieren), laenge(h, strecke, v) (gezeichnete Länge aus dem Fortschritt v der Scrollmarken), optional textBei(h, y, i)
 //    (welcher Text steht; −1 = keiner, etwa während einer Kamerafahrt). Muster: shop.
@@ -27,8 +28,8 @@
 //  - Fahrende Kamera mit eigenem Ausschnitt je Halt (Betreuung: Text links, je Halt ein Motiv groß rechts daneben): region(h) liefert zusätzlich Teilausschnitte je Haltname
 //    ({ …, titel: {…}, uhr: {…} }), die Baufunktion nimmt reg[halt] || reg. Muster: bet (dazu Namen der Belege als HTML in der Tafel, Lage aus der Projektion).
 //  - Sollen mehrere Texte zugleich stehen (Kontakt: Überschrift und Kontaktwege auf derselben Karte), liefert texteAn(h, y) je Text wahr/falsch statt textBei. Muster: kon.
-import { HZ, zeitVon, steigend, SHOP_SZ, SHOP_PUNKT, SST_SZ, BET_SZ, BET_PUNKT, KON_BZ } from "./ablauf.js";
-import { NW, MIG, SHOP, SST, BET, KON, LINIE, STADT, SCHMAL } from "./lage.js";
+import { HZ, zeitVon, steigend, SHOP_SZ, SHOP_PUNKT, SST_SZ, BET_SZ, BET_PUNKT, KON_BZ, GES_BZ } from "./ablauf.js";
+import { NW, MIG, SHOP, SST, GES, BET, KON, LINIE, STADT, SCHMAL } from "./lage.js";
 
 const d = document, $ = (s, r = d) => r.querySelector(s);
 const klein = matchMedia(`(max-width: ${SCHMAL}px)`);
@@ -235,6 +236,43 @@ const ART = {
     },
     // Text eines Halts erst bei der Ankunft (in der Verschiebung steht kein Text)
     textBei(h, y, i) { const q = h.M.halte[i], an = SST.phase[q.name][0]; return i > 0 && y < q.a + q.w * (an - .05) ? -1 : i; }
+  },
+  // Haus 4b: Gestaltung. Feste Kamera, keine Fahrt: links die Staffelei mit den vier Tafeln und der Baum, rechts die Texte (wie Shops). Eine Strecke: Schiene von oben, Bodenlinie vor den Füßen,
+  // links neben der Ablage hinauf, auf der Ablage unter den Tafeln von Halt zu Halt (staffelei, novum, audi, plakat; der Punkt kommt an, dann klappt die Tafel), rechts hinunter, am Boden hinaus.
+  ges: {
+    cfg: GES, bau: "gestaltung",
+    region(h) {
+      const M = h.M, B = GES.buehne, tl = Math.min(...h.texte.map(t => t.offsetLeft || M.BW));
+      return { x0: V.rand + B.links, x1: tl - B.luft, y0: M.bh * B.oben, y1: M.bh * (1 - B.unten) };
+    },
+    // Scrollstand → b (ablauf.js GES_BZ): Aufbau beim Anrücken, je Halt das Ereignis (b läuft vom Wert des vorigen Halts zu seinem), dazwischen steht das Bild
+    zeit(h) {
+      const M = h.M, P = GES.phase, Z = GES_BZ;
+      const zt = [[M.gTop + GES.aufbau.von * M.bh, 0], [M.gTop + GES.aufbau.bis * M.bh, Z.aufbau]];
+      let vor = Z.aufbau;
+      for (const q of M.halte) { const e = P[q.name].ev; zt.push([q.a + q.w * e[0], vor], [q.a + q.w * e[1], Z[q.name]]); vor = Z[q.name]; }
+      return steigend(zt);
+    },
+    weg(h, r) {
+      const M = h.M, X = V.exitX;
+      if (!h.szene) return { d: [`M${f(V.sL)},-6L${f(V.sL)},${f(M.bh + 30)}`], knoten: [], exitX: V.sL };
+      const P = h.szene.punkte(), yB = P.boden, yA = P.yAb, a = [V.sL, -6];
+      const vorn = [[V.sL, yB], [P.xL, yB], [P.xL, yA]];
+      const dd = `M${f(a[0])},${f(a[1])}` + ecken(a, [...vorn, [P.xR, yA], [P.xR, yB], [X, yB], [X, M.bh + 30]], r);
+      // Länge bis zu jedem Halt: Teilweg bis dorthin messen (der Halt liegt auf dem geraden Stück der Ablage)
+      const p = h.pfade[0];
+      h.halte = P.docks.map(x => { p.setAttribute("d", `M${f(a[0])},${f(a[1])}` + ecken(a, [...vorn, [x, yA]], r)); return { x, y: yA, l: p.getTotalLength() }; });
+      return { d: [dd], knoten: h.halte.map(q => [q.x, q.y]), exitX: X };
+    },
+    // Halt i: der Punkt kommt bei an unter der Tafel an und steht bis zum Ende des Halts (plakat: bis ab), danach rechts hinunter und hinaus
+    strecken(h, s0) {
+      const M = h.M, P = GES.phase, l0 = h.weg.len[0], kn = [[s0, 0]];
+      if (!h.szene) return [{ el: h.pfade[0], len: l0, kn: steigend([[s0, 0], [M.gBot - LINIE.hoehe * V.vh, l0]]), kugel: h.kugel }];
+      M.halte.forEach((q, i) => { const ph = P[q.name], l = h.halte[i].l; kn.push([q.a + q.w * ph.an, l], [ph.ab ? q.a + q.w * ph.ab : q.e, l]); });
+      kn.push([M.gBot - LINIE.hoehe * V.vh, l0]);
+      return [{ el: h.pfade[0], len: l0, kn: steigend(kn), kugel: h.kugel }];
+    },
+    knoten(h) { if (!h.szene) return; const s = h.str[0]; h.halte.forEach((q, i) => h.weg.knoten[i] && h.weg.knoten[i].classList.toggle("an", s.l >= q.l - 1)); }
   },
   // Haus 5: Betreuung. Der Text steht links, die Kamera fährt von Motiv zu Motiv (Bildschirm, Uhr, Kalender, Schildchen; Muster shop), jedes Motiv füllt den Ausschnitt rechts der Textspalte. Die Linie wird je Bild neu projiziert (vorher): A Schiene und Bodenlinie in den Fuß des Bildschirms, B in den Fuß der Uhr, C in den Fuß
   // des Kalenders, D vor die Schildchen, E rechts hinaus. A und E in px (die Kamera steht, solange sie laufen), B bis D als Bogenlänge im Raum (sie laufen während der Fahrten).

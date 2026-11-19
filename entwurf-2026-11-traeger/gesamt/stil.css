@@ -97,6 +97,19 @@ h1, h2, h3, p { margin: 0; }
 .b-schilder text { font: 500 12.5px/1 var(--sans); letter-spacing: .1em; fill: var(--grau); text-anchor: middle; opacity: 0; transition: opacity .45s ease; }
 .b-schilder text.an { opacity: 1; }
 
+/* Gestaltung: Auftakt und Texte rechts (wie Shops), links steht die Staffelei ruhig, ohne Fahrt (Rhythmus nach dem Fries: Ruhe). Leistungssatz: „Entwurf“ hauchdünn, „und“ klein dahinter,
+   „Umsetzung“ sehr fett (das Gewicht erzählt den Satz, wie die Raumfassung der Szene), danach ohne Bruch der Rest; Werkhalte: Angabe als Kennzeile, Titel sehr fett, Satz */
+#gestaltung .vorlauf { padding-left: calc(100% - var(--rand) - max(var(--spalte-s), 41vw)); }   /* breiter als die Textspalte: „Gestaltung“ ist lang (rund 4,8 em der Überschrift) */
+.js #gestaltung .tafel .text { left: auto; right: var(--rand); width: var(--spalte-s); }
+#gestaltung .halt p { font-size: clamp(1.02rem, 1.3vw, 1.28rem); }
+#gestaltung .halt p + p { margin-top: .6em; }
+#gestaltung .halt p.kennzeile + .werk { margin-top: -.35em; }
+.leistung .gross { display: block; margin: 0 0 .45em -.045em; font: 200 clamp(2.4rem, 4.3vw, 4.6rem)/.98 var(--sans); letter-spacing: -.045em; }
+.leistung .duenn, .leistung .gross b, .leistung .rest { display: block; }
+.leistung .duenn i { font-style: normal; font-size: .4em; font-weight: 300; letter-spacing: -.01em; margin-left: .2em; }
+.leistung .gross b { font-weight: 800; }
+.werk { margin: 0 0 .5em -.04em; font: 800 clamp(2rem, 3.3vw, 3.5rem)/1 var(--sans); letter-spacing: -.045em; }
+
 /* Betreuung: Texte links, die Kamera fährt rechts von Motiv zu Motiv (Rhythmus: links, volle Breite, rechts, darunter, links mit Fahrt). Leistungssatz in drei Stufen (vorher, nachher,
    wenn es hakt), jede eine Stufe weiter eingerückt und fetter (wie die Raumfassung der Szene); die Kernzeilen von uhr, kalender, beleg sehr fett */
 #betreuung .halt p { font-size: clamp(1.04rem, 1.36vw, 1.3rem); }
@@ -195,8 +208,8 @@ html:not(.js) .buehne { display: none; }
   .faden, .b-faden { display: none; }
   .unterzeile { text-align: left; }
   .kernsatz span { display: inline; }
-  .js .tafel .text, .js #migration .tafel .text, .js #shops .tafel .text, .js #schnittstellen .tafel .text, .js #betreuung .tafel .text, .js #kontakt .tafel .text { top: 53% !important; left: var(--rand); width: auto; right: var(--rand); }
-  #shops .vorlauf { padding-left: var(--rand); }
+  .js .tafel .text, .js #migration .tafel .text, .js #shops .tafel .text, .js #schnittstellen .tafel .text, .js #gestaltung .tafel .text, .js #betreuung .tafel .text, .js #kontakt .tafel .text { top: 53% !important; left: var(--rand); width: auto; right: var(--rand); }
+  #shops .vorlauf, #gestaltung .vorlauf { padding-left: var(--rand); }
   .halt p.paar { font-size: 2rem; }
   .js .tafel .text.auftakt { top: 50% !important; }
   .js .tafel .text.auftakt h2 { font-size: 2.6rem; }

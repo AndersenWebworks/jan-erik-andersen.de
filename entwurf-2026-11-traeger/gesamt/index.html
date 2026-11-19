@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Jan-Erik Andersen · Gesamtfassung: Eröffnung, Neue Website, Modernisierung und Migration, Shops, Schnittstellen, Betreuung, Kontakt</title>
+<title>Jan-Erik Andersen · Gesamtfassung: Eröffnung, Neue Website, Modernisierung und Migration, Shops, Schnittstellen, Gestaltung, Betreuung, Kontakt</title>
 <script>document.documentElement.classList.add("js")</script>
 <link rel="preload" href="fonts/Inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/NewsreaderN4.woff2" as="font" type="font/woff2" crossorigin>
@@ -19,6 +19,7 @@
      Wortlaut: Eröffnung aus entwurf-2026-11/seite/eroeffnung.js (Unterzeile, Kernsatz; TEXTE-ABNAHME-2026-11.md, Szene 0), Zeilen unter den Überschriften aus inhalt/eroeffnung.js (Karte),
      Neue Website aus inhalt/neuewebsite.js, Migration aus inhalt/migration.js, Shops aus inhalt/shops-raum.js (= inhalt/shops.js; Zahlenpaare aus dem Lieferschein, Zeile aus inhalt/eroeffnung.js),
      Schnittstellen aus inhalt/schnittstellen.js (SEITEN, GERAETE; Zeile aus inhalt/eroeffnung.js; der letzte Satz der Seite 4 steht groß wie die große Zeile der Szene)
+     Gestaltung aus inhalt/gestaltung.js (leistung, novum, audi, plakat; Zeile aus inhalt/eroeffnung.js)
      Betreuung aus inhalt/betreuung.js (Leistungssatz, uhr, kalender, beleg; Zeile aus inhalt/eroeffnung.js)
      Kontakt aus inhalt/kontakt.js (kopf, satz, wege, ort; Zeile aus inhalt/eroeffnung.js, Station Kontakt)
      (alle entwurf-2026-11/seite/). Lage der Modelle: lage.js. -->
@@ -164,6 +165,41 @@
       </div>
       <div class="buehne" aria-hidden="true">
         <svg class="b-faden" focusable="false"><path class="b-linie b-a"/><path class="b-linie b-b"/><path class="b-linie b-c"/><g class="b-schilder"></g><g class="b-knoten"></g><circle class="b-kugel" r="7"/></svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- Haus 4b: Gestaltung. Auftakt rechts als normaler Abschnitt, danach steht die Bühne mit fester Kamera: links die Staffelei mit vier Tafeln (Deckblatt mit der Skizze des Baums, NOVUM,
+       100 Jahre Audi, Take the Gloves Off) und der Papierbaum, rechts die Texte. Je Halt kommt der Punkt auf der Ablage an, dann klappt die oberste Tafel nach hinten. Lage und Scrollweg: lage.js GES. -->
+  <section class="haus" id="gestaltung" data-haus="ges" aria-labelledby="t-gestaltung">
+    <div class="vorlauf">
+      <h2 id="t-gestaltung"><b>Gestaltung</b></h2>
+      <p class="zeile">Entwurf und Bau aus einer Hand</p>
+    </div>
+    <div class="gang">
+      <div class="tafel">
+        <article class="text halt" data-halt="staffelei">
+          <p class="leistung"><span class="gross"><span class="duenn">Entwurf <i>und</i></span> <b>Umsetzung</b></span> <span class="rest">bekommen Sie von mir aus einer Hand.</span></p>
+          <p>Was ich Ihnen vorher zeige, steht hinterher genau so im Netz.</p>
+        </article>
+        <article class="text halt" data-halt="novum">
+          <p class="kennzeile">Cover, 2008</p>
+          <h3 class="werk">NOVUM</h3>
+          <p>Angefangen hat es mit Print: Das Designmagazin NOVUM ließ Studierende je einen Buchstaben als Titel gestalten. Mein C lag gedruckt am Kiosk.</p>
+        </article>
+        <article class="text halt" data-halt="audi">
+          <p class="kennzeile">Motiv 1940er, 2009</p>
+          <h3 class="werk">100 Jahre Audi</h3>
+          <p>Zum Jubiläum „100 Jahre Audi“ ließ Audi Hamburg uns Studierende zehn Epochen der Firmengeschichte gestalten. Von über 120 Arbeiten wurde mein Motiv für die 1940er ausgezeichnet.</p>
+        </article>
+        <article class="text halt" data-halt="plakat">
+          <p class="kennzeile">Logo und Styleguide, ehrenamtlich</p>
+          <h3 class="werk">Take the Gloves Off</h3>
+          <p>Heute entwerfe ich ganze Erscheinungsbilder. Für das Musiktheaterstück „Take the Gloves Off“ habe ich Logo und Styleguide entworfen, ehrenamtlich.</p>
+        </article>
+      </div>
+      <div class="buehne" aria-hidden="true">
+        <svg class="b-faden" focusable="false"><path class="b-linie b-1"/><g class="b-knoten"></g><circle class="b-kugel" r="7"/></svg>
       </div>
     </div>
   </section>

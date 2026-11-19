@@ -388,6 +388,71 @@ export function wegBet(G, xs) {
     w(G.KXM, ZL, { name: "beleg" }), w(G.KX + G.CWK + BET.rahmen.namen, ZL, { name: "ende" })];
 }
 
+// ---------- Haus 4b: Gestaltung (Atelier-Staffelei mit vier Tafeln: Deckblatt mit der Skizze des Baums, NOVUM, 100 Jahre Audi, Take the Gloves Off; Papierbaum daneben) ----------
+// Feste Kamera, frontal (wie Kontakt), keine Fahrt: zwischen dem Fries der Schnittstellen und der Fahrt der Betreuung steht das Bild ruhig. Links die Staffelei groß, rechts dahinter der Baum,
+// der Text rechts in einer Spalte (wie Shops). Maße der Staffelei und der Tafeln unverändert aus entwurf-2026-11/seite/gestaltung-raum-masse.js lage() (= staffelei.js).
+// Geändert gegenüber der Szene: ohne Wand und Fenster (sie machten die Staffelei klein; die Modelle stehen frei auf dem Papier), der Baum steht frei rechts neben der Staffelei und erst NACH der
+// Skizze auf (Entwurf, dann Umsetzung: was die Skizze zeigt, steht danach so da); ohne Lettern und freie Schrift (die Texte sind HTML).
+export const GES = {
+  // Tafeln: Breite SW, Höhe SH, Rand M (gestaltung-tafeln.js MASSE); Seitenverhältnis der Bilder (IAR, wie die Bilddateien)
+  tafel: { d: { SW: 3.44, SH: 2.78, M: .24 }, n: { SW: 2.3, SH: 3.7, M: .17 } },
+  iar: { plakat: 1109 / 1600, novum: 1109 / 1600, audi: 1600 / 1130 },
+  // Baum: x Mitte, z Scharnier am Boden (er klappt von hinten hoch), s Maßstab gegenüber der Szene (dort stand er groß draußen vor dem Fenster)
+  baum: { d: { x: 3.0, z: -.5, s: 1 }, n: { x: 1.9, z: -1.6, s: .7 } },
+  kamera: { el: 7, fov: { d: 26, n: 40 } },
+  // Ausschnitt (Breitbild): links ab dem Textrand der Seite + links px, rechts bis luft px vor der Textspalte (rechts), oben Anteil der Höhe; die Bodenlinie liegt unten bündig bei (1 − unten).
+  // Hochkant: volle Breite, Text darunter (nur technisch).
+  // links 90: im Klappen ragt die Tafel perspektivisch nach vorn und links über ihre Kante hinaus, sie bleibt so rechts der Schiene
+  buehne: { links: 90, luft: 50, oben: .06, unten: .075, handy: { oben: .05, unten: .5, rand: 14 } },
+  // rote Linie: Bodenlinie so weit vor dem Fuß der Staffelei (Einheiten); Halt des ersten Textes so weit rechts vom linken Ende der Ablage
+  linie: { vorn: .4, ersterHalt: .3 },
+  halte: [
+    { name: "staffelei", weg: .85, oben: .2 },
+    { name: "novum", weg: .55, oben: .2 },
+    { name: "audi", weg: .55, oben: .2 },
+    { name: "plakat", weg: .6, oben: .2 }
+  ],
+  // Aufbau der Staffelei beim Anrücken der Bühne (Fensterhöhen relativ zum Anschlag der Bühne): Bleistiftplan, Gerüst, die Staffelei steht auf, die Tafeln liegen auf
+  aufbau: { von: -.95, bis: -.1 },
+  // je Halt (Anteile seines Scrollwegs): an = der Punkt kommt auf der Ablage unter der Tafel an, ev = [Anfang, Ende] des Ereignisses (staffelei: Skizze, dann der Baum; sonst: die Tafel klappt
+  // weg und gibt die nächste frei), danach Ruhe. Der Punkt fährt mit dem Ende des Halts weiter (plakat: bei ab).
+  phase: { staffelei: { an: .36, ev: [.4, .88] }, novum: { an: .16, ev: [.2, .7] }, audi: { an: .16, ev: [.2, .7] }, plakat: { an: .16, ev: [.2, .7], ab: .86 } }
+};
+// Lage aller Teile (lage() aus gestaltung-raum-masse.js ohne Wand, Fenster und Überschrift; Baum aus GES.baum). Koordinaten: x rechts, z zum Betrachter, y oben.
+export function lageGes(f) {
+  const N = f === "n", MS = GES.tafel[f], R = Math.PI / 180;
+  // Staffelei (lehnt FB, Stützbein FRr): Brett vom Scharnier ZB nach hinten; VB Ablage, HUB Luft unter den Tafeln, VS Unterkante der Tafeln, VH Kopfklemme (Maße entlang des Bretts)
+  const ZB = 2.0, FB = 76 * R, FRr = 68 * R, SW = MS.SW, SH = MS.SH, MR = MS.M;
+  const VB = N ? 1.72 : 1.92, HUB = .12, VS = VB + HUB, VH = VS + SH, GAP = .035;
+  const RY = VH * Math.sin(FB), LEGL = RY / Math.sin(FRr), LEGW = .16, ZR = ZB - VH;
+  const BWH = 2.2, FS = N ? .92 : 1.08, TSX = .3, LW = .15, MW = .13, CL = N ? .38 : .44, CH = .065, VT = VH - CH;
+  const DL = -.046, DM = -.041, DQ = -.036, LIPW = N ? .98 : 1.3, LIPD = .3, LIPF = .05;
+  const L0 = VB + SH * Math.sin(GAP) * Math.cos(FB) / Math.sin(FB);
+  const yAb = L0 * Math.sin(FB), zAb = ZB - L0 * Math.cos(FB), zKl = ZB - VH * Math.cos(FB), zTaf = zKl + SH * Math.cos(FB), yTaf = VS * Math.sin(FB);
+  const zFuss = zKl - LEGL * Math.cos(FRr);                                       // Fuß des Stützbeins
+  // Laufbahn des Punktes: auf der Ablage (zL, yL), Enden der Ablage (xL, xR), Halte an den Werktafeln (xSt), Bodenlinie zF vor den Füßen
+  const c0 = .035, zL = zTaf + .135, yL = yAb + c0 + .004, xL = -(LIPW + .13), xR = LIPW + .13, xSt = N ? [-.5, 0, .5] : [-.65, 0, .65], zF = ZB + GES.linie.vorn;
+  const B = GES.baum[f];
+  return { N, ZB, FB, FRr, SW, SH, MR, VB, HUB, VS, VH, GAP, RY, LEGL, LEGW, ZR, BWH, FS, TSX, LW, MW, CL, CH, VT, DL, DM, DQ, LIPW, LIPD, LIPF, L0, yAb, zAb, zKl, zTaf, yTaf, zFuss,
+    c0, zL, yL, xL, xR, xSt, zF, docks: [xL + GES.linie.ersterHalt, ...xSt], XT: B.x, ZT: B.z, TS: B.s };
+}
+// Bildfläche je Werktafel (Tafelkoordinaten: u von links, v von der Klemme nach unten): das Bild mittig im Rand M, so groß wie sein Seitenverhältnis zulässt; Fläche der Skizze auf dem Deckblatt
+export function bildflaecheGes(f, id) {
+  const { SW, SH, M } = GES.tafel[f], ar = GES.iar[id], w = Math.min(SW - 2 * M, (SH - 2 * M) * ar), h = w / ar;
+  return { id, u: (SW - w) / 2, v: (SH - h) / 2, w, h };
+}
+export const skizzeGes = f => { const { SW, SH, M } = GES.tafel[f]; return [M, M, SW - M, SH - M]; };
+// Punkte, die im Ausschnitt stehen sollen (aufgebaut): Tafeln, Füße, Stützbein, Baum, die Bodenlinie davor (unten bündig)
+export function fassungGes(G) {
+  const P = [];
+  for (const x of [-G.SW / 2, G.SW / 2]) P.push([x, G.RY + G.CH, G.zKl], [x, G.yTaf, G.zTaf]);
+  for (const x of [-(G.FS + G.LW / 2), G.FS + G.LW / 2]) P.push([x, 0, G.ZB]);
+  P.push([0, 0, G.zFuss], [G.xL - .1, 0, G.zF], [G.xR + .1, 0, G.zF]);
+  const bx = .95 * G.TS;
+  for (const x of [G.XT - bx, G.XT + bx]) P.push([x, 0, G.ZT], [x, 3.75 * G.TS, G.ZT]);
+  return P;
+}
+
 // ---------- Haus 9: Kontakt (Tafel mit Klappkarte, wie entwurf-2026-11/seite/kontakt.js und kontakt-mass.js) ----------
 // Die letzte Szene der Seite. Eine Tafel aus Papier (zwei Pfosten, Tafelfläche) steht aus dem Papier auf, darauf eine Klappkarte (Falz senkrecht in der Mitte); beim Aufbau klappt das Blatt zu,
 // am Halt karte klappt es auf. Überschrift, Satz und Kontaktwege stehen als HTML auf der Karte (Lage aus der Projektion der Kartenecken, seite.js ART.kon). Feste Kamera, frontal.

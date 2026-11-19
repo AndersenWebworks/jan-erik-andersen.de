@@ -124,6 +124,13 @@ export const betKamBei = t => kamFolge(BET_KAM, t);
 // Punkt als Folge von Marken des Weges (lage.js wegBet): im Gerät zwischen *_in und *_aus (dort ist er der Zeiger im Bildschirm bzw. steckt), vor den Schildchen bei beleg
 export const BET_PUNKT = [[10, "monitor_in"], [20, "monitor_aus"], [30, "monitor_aus"], [40, "uhr_in"], [50, "uhr_aus"], [60, "uhr_aus"], [70, "kal_in"], [80, "kal_aus"], [90, "kal_aus"], [100, "beleg"]];
 
+// ---------- Gestaltung ----------
+// Bauzustand b (staffelei.js bzw. gestaltung-raum-masse.js BAU, FL, AUF; ab dem Baum um .12 später, weil der Baum hier erst nach der Skizze aufsteht): Aufbau beim Anrücken bis .34
+// (Bleistiftplan, Gerüst, Staffelei, Tafeln), Halt staffelei bis .52 (Skizze .36 bis .40, Baum .40 bis .50), novum bis .63 (Deckblatt klappt ab .535 nach hinten, Rückprall), audi bis .74,
+// plakat bis .85. fl: Anfang des Wegklappens je Tafel, fd: Dauer bis zum Anschlag (danach Rückprall bis fd + .038).
+export const GES_BZ = { aufbau: .34, staffelei: .52, novum: .63, audi: .74, plakat: .85,
+  skizze: [.36, .028], schraffur: [.381, .019], baum: .40, fl: { deck: .535, novum: .645, audi: .755 }, fd: .05 };
+
 // ---------- Kontakt ----------
 // Bauzustand b wie die Szene (entwurf-2026-11/seite/kontakt.js B): Bleistiftspur, Gerüst der Tafel, die Tafel steht auf, das Blatt der Klappkarte klappt zu (bis eingang, beim Anrücken der Bühne),
 // am Halt karte klappt es wieder auf (bis offen). seite.js rechnet b direkt aus dem Scrollstand (lage.js KON.aufbau, KON.phase).

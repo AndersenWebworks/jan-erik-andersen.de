@@ -1,4 +1,4 @@
-// 3D der Seite: EIN WebGL-Renderer mit durchsichtigem Hintergrund auf einem festen Canvas über dem ganzen Fenster, darin die Szenen Neue Website, Migration, Shops, Schnittstellen, Betreuung und Kontakt (je ein Faltmodell, eigene Kamera).
+// 3D der Seite: EIN WebGL-Renderer mit durchsichtigem Hintergrund auf einem festen Canvas über dem ganzen Fenster, darin die Szenen Neue Website, Migration, Shops, Schnittstellen, Gestaltung, Betreuung und Kontakt (je ein Faltmodell, eigene Kamera).
 // seite.js lädt diese Datei erst, wenn der erste Abschnitt naht (dynamischer Import, damit auch three.js), und ruft dann nur noch auf:
 //  - start(canvas, dpr), groesse(cw, ch, dpr), leeren()        Renderer und Canvas
 //  - await neueWebsite({ narrow }) / await migration({ narrow }) / await shops({ narrow })   baut eine Szene; Ergebnis: passen(W, H, region), weg(railX, exitX), zeichne(zustand, lage), verbergen(), bewegt(ms)
@@ -16,8 +16,9 @@ import { modelle as modelleShop } from "./modelle-shops.js";
 import { modelle as modelleSst } from "./modelle-schnittstellen.js";
 import { modelle as modelleBet } from "./modelle-betreuung.js";
 import { modelle as modelleKon } from "./modelle-kontakt.js";
+import { modelle as modelleGes } from "./modelle-gestaltung.js";
 import { HZ, bVon, zeitVon, SHOP_B, SHOP_PUNKT, SHOP_HAKEN, SHOP_STEIN, shopKamBei, SST_B, sstPan, BET_B, betKamBei } from "./ablauf.js";
-import { NW, MIG, SHOP, SST, BET, fassungNW, linieNW, fassungMig, wegMig, fassungShop, wegShop, fassungSst, wegSst, fassungBet, wegBet, KON, fassungKon } from "./lage.js";
+import { NW, MIG, SHOP, SST, BET, fassungNW, linieNW, fassungMig, wegMig, fassungShop, wegShop, fassungSst, wegSst, fassungBet, wegBet, KON, fassungKon, GES, fassungGes } from "./lage.js";
 import { tronWeg } from "./tron.js";
 
 const RAD = Math.PI / 180, f1 = v => Math.round(v * 10) / 10;
@@ -301,6 +302,27 @@ export async function schnittstellen({ narrow }) {
     },
     bAt: t => zeitVon(t, SST_B),
     zeichne(t, L) { k.zeichne(zeitVon(t, SST_B), t, { ...L, W: VW, x: L.x - D * sstPan(t) }); },
+    verbergen: k.verbergen, bewegt: k.bewegt
+  };
+}
+
+// ---------- Gestaltung ----------
+// Feste Kamera, frontal (lage.js GES.kamera): Staffelei und Baum im Ausschnitt, unten bündig (Bodenlinie vor den Füßen auf reg.y1). b = Bauzustand (ablauf.js GES_BZ, seite.js rechnet ihn
+// aus dem Scrollstand). Die Linie baut seite.js (ART.ges) aus punkte(): Bodenlinie vor den Füßen, Enden und Höhe der Ablage, die vier Halte auf der Ablage (Bühnenpixel).
+export async function gestaltung({ narrow }) {
+  const fmt = narrow ? "n" : "d", k = kern(renderer, { narrow, name: "gestaltung" });
+  const m = await modelleGes(k.K, fmt);
+  k.fertig();
+  const G = m.G;
+  const cam = kamera(k.camera, GES.kamera, fmt, fassungGes(G), [(G.XT - G.SW / 2) / 2, G.RY / 2, .5]);
+  return {
+    fmt, G,
+    passen(W, H, reg) { k.groesse(W, H); cam.passen(W, H, { ...reg, anker: "unten" }); },
+    punkte() {
+      const ab = x => cam.px(x, G.yL, G.zL);
+      return { boden: cam.px(G.xL, 0, G.zF)[1], xL: ab(G.xL)[0], xR: ab(G.xR)[0], yAb: ab(0)[1], docks: G.docks.map(x => ab(x)[0]) };
+    },
+    zeichne(b, L) { k.zeichne(b, 0, L); },
     verbergen: k.verbergen, bewegt: k.bewegt
   };
 }
