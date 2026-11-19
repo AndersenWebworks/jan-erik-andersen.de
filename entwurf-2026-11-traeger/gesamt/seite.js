@@ -6,7 +6,7 @@
 //     dann je Bühne ihre Strecken (in der Bühne, SVG .b-faden) und danach ein Verbinder in der Seite (SVG .faden): aus dem Ausgang der Bühne hinunter, quer über den Vorlauf
 //     der nächsten Bühne, an deren Schiene hinunter. Nach der letzten Bühne (Kontakt) schließt der Verbinder den Kreis: quer über den Schluss und von oben in den Punkt hinter dem Namen
 //     (.schluss .ziel); dort kommt der Punkt zur Ruhe. Ohne Schluss liefe er bis ans Seitenende (Anschluss, lage.js LINIE.anschluss).
-//     Die Linie folgt dem Scrollen weich (LINIE.nachlauf); genau ein Punkt (auf der letzten begonnenen Strecke; im Gerät ist er der Zeiger im Bildschirm), der Flieger nur im Flug.
+//     Linie, 3D-Szenen und Texte folgen dem Scrollen gemeinsam weich (geglätteter Scrollstand yS, LINIE.glatt); genau ein Punkt (auf der letzten begonnenen Strecke; im Gerät ist er der Zeiger im Bildschirm), der Flieger nur im Flug.
 //  3. Texte der Bühnen wechseln mit dem Scrollstand (Klasse an), die Bühne steht so lange fest (position: sticky).
 //  4. 3D: buehne3d.js (und damit three.js und die Bilder) wird erst geladen, wenn ein Abschnitt naht; je Szene ein eigener Bau, nacheinander.
 //     Gezeichnet wird nur, wenn eine Bühne im Bild ist und sich etwas ändert (Scrollen, danach 0,6 s für die Bildschirme); in Ruhe steht die Schleife still.
@@ -137,7 +137,7 @@ const ART = {
     weg(h, r) {
       if (!h.szene) return { d: [`M${f(V.sL)},-6L${f(V.sL)},${f(h.M.bh + 30)}`, "M0,0", "M0,0"], knoten: [], exitX: V.sL };
       h.wegS = h.szene.weg(V.sL, V.exitX, 22);
-      const g = h.szene.linie(zeitVon(scrollY, h.M.zeit));
+      const g = h.szene.linie(zeitVon(yS, h.M.zeit));
       return { d: [g.A, g.B, g.C], knoten: g.knoten, exitX: V.exitX };
     },
     // Geometrie der Linie für die Kamera zur Zeit t in die Pfade schreiben; Ergebnis: aktuelle Längen
@@ -153,7 +153,7 @@ const ART = {
       const sv = t => zeitVon(t, M.inv), Z = SHOP_SZ, mk = h.wegS.marken;
       const lA = this.geo(h, (Z.laptop[0] + Z.laptop[1]) / 2).len[0];                    // Kamera am Halt laptop (steht, solange A läuft)
       const gC = this.geo(h, Z.hallen[3]), lC = gC.len[2], lH = Math.min(lC, gC.g.lHaus);  // Kamera am Halt hallen
-      const L = this.geo(h, zeitVon(scrollY, M.zeit)).len;                               // Pfade und Längen für den jetzigen Scrollstand
+      const L = this.geo(h, zeitVon(yS, M.zeit)).len;                               // Pfade und Längen für den jetzigen Scrollstand
       const iB = SHOP_PUNKT.findIndex(q => q[1] === "laptop_aus"), jB = SHOP_PUNKT.findIndex(q => q[1] === "halle");
       const tFrei = h.szene.zeitBei(h.wegS.frei), tHaus = SHOP_PUNKT.find(q => q[1] === "haus")[0];
       return [
@@ -165,7 +165,7 @@ const ART = {
     // je Bild: Kamera folgt dem Scrollstand, die Linie wird neu projiziert (nur, wenn die Bühne nahe ist)
     vorher(h) {
       if (!h.szene || !h.M || !h.str.length) return;
-      const y = scrollY; if (h.M.gTop - y > 2 * V.vh || y - h.M.gBot > V.vh) return;
+      const y = yS; if (h.M.gTop - y > 2 * V.vh || y - h.M.gBot > V.vh) return;
       const t = zeitVon(y, h.M.zeit); if (h.geo && h.geo.t === t) return;
       const G = this.geo(h, t);
       h.str.forEach((s, i) => { s.len = G.len[i]; s.ist = -2; });
@@ -230,7 +230,7 @@ const ART = {
     // je Bild: Ebene der Linie mit dem Bild verschieben, Schilder mit den Geräten zeigen (nur, wenn die Bühne nahe ist)
     vorher(h) {
       if (!h.szene || !h.M) return;
-      const y = scrollY; if (h.M.gTop - y > 2 * V.vh || y - h.M.gBot > V.vh) return;
+      const y = yS; if (h.M.gTop - y > 2 * V.vh || y - h.M.gBot > V.vh) return;
       const t = zeitVon(y, h.M.zeit), p = f(h.szene.pan(t)), b = h.szene.bAt(t);
       if (p !== h.pan) { h.pan = p; h.svg.style.transform = p ? `translateX(${-p}px)` : ""; }
       for (const q of h.schilder || []) { const an = b >= q.on; if (an !== q.an) { q.an = an; q.el.classList.toggle("an", an); } }
@@ -299,7 +299,7 @@ const ART = {
       if (!h.szene) return { d: [`M${f(V.sL)},-6L${f(V.sL)},${f(h.M.bh + 30)}`], knoten: [], exitX: V.sL };
       h.wegS = h.szene.weg(V.sL, V.exitX, 22);
       this.belege(h);
-      const g = h.szene.linie(zeitVon(scrollY, h.M.zeit));
+      const g = h.szene.linie(zeitVon(yS, h.M.zeit));
       // Ausgang: wie ihn die Kamera am letzten Halt zeigt (dort läuft E hinaus)
       return { d: [g.A, g.B, g.C, g.D, g.E], knoten: g.knoten, exitX: h.szene.linie(BET_SZ.beleg[3]).exitX };
     },
@@ -327,7 +327,7 @@ const ART = {
       const folge = (a, b) => { const i = BET_PUNKT.findIndex(q => q[1] === a), j = BET_PUNKT.findIndex(q => q[1] === b); return steigend(BET_PUNKT.slice(i, j + 1).map(([t, n]) => [sv(t), mk[n]])); };
       const lA = this.geo(h, Z.titel[1]).len[0];                                          // Kamera am Halt titel (steht, solange A läuft)
       const lE = this.geo(h, Z.beleg[3]).len[4];                                          // Kamera am Halt beleg (steht, solange E läuft)
-      const L = this.geo(h, zeitVon(scrollY, M.zeit)).len;                                // Pfade und Längen für den jetzigen Scrollstand
+      const L = this.geo(h, zeitVon(yS, M.zeit)).len;                                // Pfade und Längen für den jetzigen Scrollstand
       return [
         { el: P[0], dyn: 0, len: L[0], kn: steigend([[s0, 0], [sv(Z.titel[1]), lA]]), kugel: k, innen: true },
         { el: P[1], dyn: 1, bogen: true, len: L[1], kn: folge("monitor_aus", "uhr_in"), kugel: k, innen: true },
@@ -339,7 +339,7 @@ const ART = {
     // je Bild: Kamera folgt dem Scrollstand, die Linie wird neu projiziert, die Namen der Belege erscheinen mit ihren Fotos (nur, wenn die Bühne nahe ist)
     vorher(h) {
       if (!h.szene || !h.M || !h.str.length) return;
-      const y = scrollY; if (h.M.gTop - y > 2 * V.vh || y - h.M.gBot > V.vh) return;
+      const y = yS; if (h.M.gTop - y > 2 * V.vh || y - h.M.gBot > V.vh) return;
       const t = zeitVon(y, h.M.zeit), b = h.szene.bAt(t);
       for (const q of h.belegeLi || []) { const an = b >= q.on; if (an !== q.an) { q.an = an; q.el.classList.toggle("an", an); } }
       if (h.geo && h.geo.t === t) return;
@@ -408,7 +408,7 @@ const ART = {
     // Knoten vor den Zeichen; ein Knoten erscheint erst, wenn seine Stufe steht (sonst hinge er beim Aufbau in der Luft)
     knoten(h) {
       if (!h.szene) return;
-      const s = h.str[0], b = zeitVon(zeitVon(scrollY, h.M.zeit), WER_B);
+      const s = h.str[0], b = zeitVon(zeitVon(yS, h.M.zeit), WER_B);
       h.halte.forEach((q, i) => { const c = h.weg.knoten[i]; if (!c) return; c.classList.toggle("an", s.l >= q.l - 1); c.style.display = b >= WER_BZ.B0 + (i + 1) * WER_BZ.S - .01 ? "" : "none"; });
     }
   },
@@ -665,12 +665,22 @@ const bei = l => {
   const v = tab[Math.max(0, i - 3)], w = tab[Math.min(n, i + 4)];
   return { x: a[0] + (b[0] - a[0]) * u, y: a[1] + (b[1] - a[1]) * u, w: Math.atan2(w[1] - v[1], w[0] - v[0]) * 180 / Math.PI };
 };
+// Geglätteter Scrollstand yS: Linie, 3D-Szenen (Aufbau, Kamerafahrten, Verschiebung), Knoten und Texte laufen alle an ihm, damit sie zusammenbleiben.
+// Er folgt dem echten Scrollstand mit der Zeitkonstante LINIE.glatt (s), unabhängig von der Bildrate; schnelles Scrollen wird so zu einer kurzen weichen Fahrt statt eines Sprungs.
+// Das Scrollen selbst bleibt nativ; nur die Darstellung läuft einen Hauch nach.
+let yS = scrollY, tS = 0;
+function glaetten(t) {
+  const dt = tS ? Math.min(.1, (t - tS) / 1000) : 0; tS = t;
+  const y = scrollY, a = 1 - Math.exp(-dt / LINIE.glatt);
+  yS += (y - yS) * a; if (Math.abs(y - yS) < .5) yS = y;
+  return yS !== y;
+}
 let yL = scrollY;
-// zeichnet die Linie für den (weich nachgeführten) Scrollstand; gibt wahr zurück, solange sie noch nachläuft
+// zeichnet die Linie für den geglätteten Scrollstand; gibt wahr zurück, solange das Intro läuft
 function zeichneLinie(t) {
   if (!gebaut || V.k) return false;
   const y = scrollY;
-  yL += (y - yL) * LINIE.nachlauf; if (Math.abs(y - yL) < .5) yL = y;
+  yL = yS;
   const auftakt = Math.min(1, (t - t0) / 1700), intro = auftakt < 1 && y < 4, weich = 1 - Math.pow(1 - auftakt, 3);
   let punkt = null;
   // Bühnen mit fahrender Kamera (Shops): Linie für den Scrollstand neu projizieren
@@ -708,12 +718,12 @@ function zeichneLinie(t) {
       s.kugel.style.display = ""; s.kugel.setAttribute("cx", f(P.x)); s.kugel.setAttribute("cy", f(P.y));
     }
   }
-  return intro || yL !== y;
+  return intro;
 }
 
 // ---------- Texte der Bühnen ----------
 function texte() {
-  const y = scrollY;
+  const y = yS;
   for (const h of HAEUSER) {
     if (!h.M) continue;
     const H = h.M.halte; let i = 0;
@@ -737,7 +747,7 @@ function zeichne3d(jetzt) {
     if (!h.szene || !h.M) continue;
     const r = h.buehne.getBoundingClientRect(), sicht = r.bottom > -80 && r.top < ch + 80;
     if (!sicht) { if (h.sicht) { h.szene.verbergen(); h.sicht = false; schmutzig = true; } continue; }
-    const z = zeitVon(scrollY, h.M.zeit);
+    const z = zeitVon(yS, h.M.zeit);
     const key = z.toFixed(4) + "|" + f(r.top) + "|" + f(r.left) + "|" + cw + "x" + ch;
     if (key !== h.key || jetzt < bewegtBis || !h.sicht) aend = true;
     vis.push({ h, z, r, key });
@@ -758,8 +768,9 @@ function rahmen(t) {
   const jetzt = performance.now();
   // 3D laden, wenn ein Abschnitt naht (zusätzlich zum IntersectionObserver: in einem iframe wirkt dessen rootMargin nicht)
   for (const h of HAEUSER) if (!h.laedt && h.M && h.M.gTop - scrollY < 2.2 * V.vh) laden(h);
+  let weiter = glaetten(t);
   texte();
-  let weiter = zeichneLinie(t);
+  if (zeichneLinie(t)) weiter = true;
   if (zeichne3d(jetzt)) weiter = true;
   if (weiter) ruf();
 }
@@ -773,6 +784,7 @@ function alles() {
   if (!V.k) bauePfad();
   if (B3) { const w = d.documentElement.clientWidth, hh = innerHeight; if (w !== cw || hh !== ch) { cw = w; ch = hh; B3.groesse(cw, ch, dprFuer(cw, ch)); } }
   for (const h of HAEUSER) { h.key = ""; h.aktiv = -2; }
+  if (!tS) yS = scrollY;
   bewegtBis = performance.now() + 600;
   ruf();
 }

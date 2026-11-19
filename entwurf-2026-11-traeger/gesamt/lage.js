@@ -17,9 +17,9 @@ import { monitorMass } from "./monitor.js";
 export const SCHMAL = 820;
 
 // ---------- Rote Linie der Seite (wie entwurf-2026-11-einfach/linie.js) ----------
-// hoehe: auf welcher Höhe des Fensters der Punkt läuft (Anteil), kFlug/kWeg: Scrollweg je Pixel Linie im Flug bzw. auf den Schienen, nachlauf: wie weich die Linie dem Scrollen folgt,
+// hoehe: auf welcher Höhe des Fensters der Punkt läuft (Anteil), kFlug/kWeg: Scrollweg je Pixel Linie im Flug bzw. auf den Schienen, glatt: Zeitkonstante (s), mit der Linie, 3D-Szenen und Texte dem Scrollen weich folgen (größer = weicher, 0,15 … 0,35),
 // rand: Abstand der Schiene links neben dem Text (px, höchstens), radius: Ecken der Schienen (px)
-export const LINIE = { hoehe: .56, kFlug: .2, kWeg: .28, nachlauf: .16, rand: 40, radius: 28,
+export const LINIE = { hoehe: .56, kFlug: .2, kWeg: .28, glatt: .24, rand: 40, radius: 28,
   // landen: auf den letzten so vielen px des Flugs faltet sich der Flieger in den Punkt zusammen (danach führt nur der Punkt)
   landen: 170,
   // Verbinder zwischen zwei Bühnen (seite.js, verbinder()): aus dem Ausgang der oberen Bühne hinunter, quer auf Höhe quer, an der Schiene der nächsten Bühne hinunter.
