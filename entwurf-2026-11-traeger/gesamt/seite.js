@@ -418,16 +418,15 @@ const ART = {
       h.halte.forEach((q, i) => { const c = h.weg.knoten[i]; if (!c) return; c.classList.toggle("an", s.l >= q.l - 1); c.style.display = b >= WER_BZ.B0 + (i + 1) * WER_BZ.S - .01 ? "" : "none"; });
     }
   },
-  // Haus 8: Zusammenarbeit. Text rechts oben, darunter über die ganze Breite die Modelle: erst das Band mit dem Tor (Halt band), dann schiebt sich das Bild zum Teamtisch (Halte agentur, unternehmen,
-  // team; feste Kamera, Verschiebung wie sst). Eine Strecke: Schiene von oben, Bodenlinie vor dem Band (Halt links vor dem Tor), weiter zum linken Tischbein, hinauf auf die Vorderkante der Platte,
-  // dort von Platz zu Platz, am rechten Tischbein hinunter, am Boden rechts hinaus und hinunter. Koordinaten der Linie: gedachtes Bild (bei pan 0 = Bühne), vorher(h) verschiebt .b-faden.
+  // Haus 8: Zusammenarbeit. Text rechts in einer Spalte, links daneben groß je Motiv: erst die Prüfstrecke (Halt band), dann zieht das Bild zum Teamtisch (Halte agentur, unternehmen, team;
+  // feste Kamera, je Motiv ein eigener Bildausschnitt aus Maßstab s und Verschiebung P, buehne3d.js zusammenarbeit). Eine Strecke im Grundbild F: Schiene von oben, Bodenlinie vor dem Band (Halt
+  // links vor dem Tor), weiter zum linken Tischbein, hinauf auf die Vorderkante der Platte, dort von Platz zu Platz, am rechten Tischbein hinunter, am Boden rechts hinaus und hinunter.
+  // vorher(h) legt dieselbe Abbildung (Bühnenpixel = s · F − P) auf .b-faden; Schiene und Ausgang sind so gerechnet, dass sie am Band bzw. am Tisch genau auf V.sL bzw. V.exitX stehen.
   zus: {
     cfg: ZUS, bau: "zusammenarbeit",
     region(h) {
-      const M = h.M, B = ZUS.buehne;
-      h.texte.forEach(t => { t.style.top = ""; });
-      const unten = Math.max(...h.texte.map(t => t.offsetTop + t.offsetHeight));    // die Modelle stehen ganz unter dem untersten Text
-      return { x0: V.rand + B.links, x1: V.exitX - LINIE.radius - LINIE.frei - B.rechts, y0: Math.min(M.bh * .6, unten + B.luft), y1: M.bh * (1 - B.unten) };
+      const M = h.M, B = ZUS.buehne, tl = Math.min(...h.texte.map(t => t.offsetLeft || M.BW));
+      return { x0: V.rand + B.links, x1: tl - B.luft, y0: M.bh * B.oben, y1: M.bh * (1 - B.unten) };
     },
     // Scrollstand → szT (ablauf.js ZUS_SZ): Aufbau beim Anrücken, je Halt Ankunft, Ende des Ereignisses, Ende der Ruhe
     zeit(h) {
@@ -441,13 +440,15 @@ const ART = {
     weg(h, r) {
       const M = h.M;
       if (!h.szene) return { d: [`M${f(V.sL)},-6L${f(V.sL)},${f(M.bh + 30)}`], knoten: [], exitX: V.sL };
-      const P = h.szene.punkte(), a = [V.sL, -6], yF = P.boden, k = ZUS.linie.klein, X = V.exitX + h.szene.D;
-      const E = [[V.sL, yF], [P.xL, yF], [P.xL, P.yT], [P.xR, P.yT], [P.xR, yF], [X, yF], [X, M.bh + 30]], R = [r, k, k, k, k, r, 0];
+      // Bühnenpixel → Grundbild F für den Ausschnitt am Band (V0) bzw. am Tisch (V1)
+      const P = h.szene.punkte(), V0 = h.szene.V0, V1 = h.szene.V1, inv = (A, x, y) => [(x + A.P[0]) / A.s, (y + A.P[1]) / A.s];
+      const a = inv(V0, V.sL, -6), yF = P.boden, k = ZUS.linie.klein / V1.s, [X, yE] = inv(V1, V.exitX, M.bh + 30);
+      const E = [[a[0], yF], [P.xL, yF], [P.xL, P.yT], [P.xR, P.yT], [P.xR, yF], [X, yF], [X, yE]], R = [r / V0.s, k, k, k, k, r / V1.s, 0];
       const zug = e => `M${f(a[0])},${f(a[1])}` + ecken(a, e, R);
       // Länge bis zu jedem Halt: Teilweg bis dorthin messen (Halt band auf der Bodenlinie, die Plätze auf der Platte)
       const p = h.pfade[0], bis = e => { p.setAttribute("d", zug(e)); return p.getTotalLength(); };
-      h.halte = [{ x: P.band, y: yF, l: bis([[V.sL, yF], [P.band, yF]]) },
-        ...P.docks.map(x => ({ x, y: P.yT, l: bis([[V.sL, yF], [P.xL, yF], [P.xL, P.yT], [x, P.yT]]) }))];
+      h.halte = [{ x: P.band, y: yF, l: bis([[a[0], yF], [P.band, yF]]) },
+        ...P.docks.map(x => ({ x, y: P.yT, l: bis([[a[0], yF], [P.xL, yF], [P.xL, P.yT], [x, P.yT]]) }))];
       h.pan = null;
       return { d: [zug(E)], knoten: h.halte.map(q => [q.x, q.y]), exitX: V.exitX };
     },
@@ -464,12 +465,14 @@ const ART = {
       return [{ el: h.pfade[0], len: l0, kn: steigend(kn), kugel: k }];
     },
     knoten(h) { if (!h.szene) return; const s = h.str[0]; h.halte.forEach((q, i) => h.weg.knoten[i] && h.weg.knoten[i].classList.toggle("an", s.l >= q.l - 1)); },
-    // je Bild: Ebene der Linie mit dem Bild verschieben (nur, wenn die Bühne nahe ist)
+    // je Bild: dieselbe Abbildung wie der Bildausschnitt der Kamera auf die Ebene der Linie (nur, wenn die Bühne nahe ist); Punkt, Knoten und Strich behalten ihre Größe (--s, stil.css)
     vorher(h) {
       if (!h.szene || !h.M) return;
       const y = yS; if (h.M.gTop - y > 2 * V.vh || y - h.M.gBot > V.vh) return;
-      const p = f(h.szene.pan(zeitVon(y, h.M.zeit)));
-      if (p !== h.pan) { h.pan = p; h.svg.style.transform = p ? `translateX(${-p}px)` : ""; }
+      const A = h.szene.ansicht(zeitVon(y, h.M.zeit)), s = Math.round(A.s * 1e4) / 1e4, tr = `translate(${f(-A.P[0])}px,${f(-A.P[1])}px) scale(${s})`;
+      if (tr === h.pan) return;
+      h.pan = tr; h.svg.style.transform = tr; h.svg.style.setProperty("--s", s);
+      h.kugel.setAttribute("r", f(7 / s)); for (const c of h.knotenG.children) c.setAttribute("r", f(5 / s));
     },
     // Text agentur erst, wenn das Bild am Tisch steht (während der Verschiebung steht kein Text)
     textBei(h, y, i) { const q = h.M.halte[i]; return i === 1 && y < q.a + q.w * (ZUS.phase.agentur[0] - .05) ? -1 : i; }

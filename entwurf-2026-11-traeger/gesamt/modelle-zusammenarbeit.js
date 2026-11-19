@@ -3,7 +3,7 @@
 // Aus zusammenarbeit-raum.js der Szene (entwurf-2026-11/seite/, Stand 13.11.2026) übernommen: Band, Tor mit schmalem Sturz, Karte mit Stütze und stiller Seitenzeichnung, Haken, Tisch mit Beinen
 // und Zarge, Monitore (monitor.js) mit den Seiten der Plätze (Editor, Entwurf, Aufgabentafel), Platzsets, Schreibtischdinge (schreibtisch.js), Bauzeiten und der Ablauf der Karte in b.
 // Weggelassen: Bogen, Schrift im Raum (die Sätze stehen als HTML in der Seite), der Tron-Weg des Punktes (die Linie zeichnet seite.js).
-// Geändert: Lage in einer Reihe (lage.js ZUS: Tisch rechts neben dem Band, Plätze enger), Haken und Akzente der Bildschirme blau statt rot (Rot gehört auf der Seite nur Punkt und Linie),
+// Geändert: das Band läuft in die Tiefe (die Karte kommt von hinten durchs Tor), der Tisch steht rechts daneben, Plätze enger (lage.js ZUS), Haken und Akzente blau statt rot (Rot nur Punkt und Linie), Pflanzenblätter grau-blau,
 // die Bildschirme gehen erst am Halt ihres Platzes an (vorher hell und leer), weiche Schatten, Gerüst und Bleistiftspur beim Aufbau.
 import * as THREE from "three";
 import { lageZus } from "./lage.js";
@@ -28,6 +28,10 @@ function bandDraw(x, W, H) {
   x.strokeStyle = ink(.11); x.lineWidth = Math.max(1, H * .01);
   const n = Math.round(W / H * 8);
   for (let i = 1; i < n; i++) { const X = W * i / n; x.beginPath(); x.moveTo(X, H * .1); x.lineTo(X, H * .9); x.stroke(); }
+}
+// dasselbe Band quer: Kanten links und rechts, Teilung von vorn nach hinten (das Band läuft hier in die Tiefe)
+function bandDrawZ(x, W, H) {
+  x.save(); x.translate(W, 0); x.rotate(Math.PI / 2); bandDraw(x, H, W); x.restore();
 }
 function themeDraw(x, W, H) {
   x.fillStyle = "#fff"; x.fillRect(0, 0, W, H);
@@ -90,11 +94,11 @@ export async function modelle(K, fmt) {
   const DESK = c3("#dee1e6"), LEG = c3("#d7d9df"), FRAMEC = c3("#d9dce1");
   const win = (b, b0, b1) => clamp((b - b0) / Math.max(1e-6, b1 - b0), 0, 1);
 
-  // ---------- Prüfstrecke (Halt band) ----------
-  const { ZH, BZ, ZC, FZ, BK, ZG, CW, CH, PO, HP, FO, XG, XE, X0K, BX0, BX1, Y0 } = G;
-  // Band: flacher Streifen auf dem Papier
-  F.poly(R, [[BX0, ZH - BZ], [BX1, ZH - BZ], [BX1, ZH + BZ], [BX0, ZH + BZ]], c3("#e4e7ec"), .5, .0004);
-  K.onFlat(R, K.decal(Math.round(240 * (BX1 - BX0)), Math.round(240 * 2 * BZ), bandDraw, BX1 - BX0, 2 * BZ, .02, .03), (BX0 + BX1) / 2, ZH, .001);
+  // ---------- Prüfstrecke (Halt band): das Band läuft in die Tiefe, die Karte kommt von hinten durch das Tor ----------
+  const { FZ, BK, ZG, CW, CH, PO, HP, FO, XG, BXh, ZC0, ZCE, ZB0, ZB1, Y0 } = G;
+  // Band: flacher Streifen auf dem Papier (Kanten und Teilung quer gedreht: das Band läuft nach hinten)
+  F.poly(R, [[-BXh, ZB0], [BXh, ZB0], [BXh, ZB1], [-BXh, ZB1]], c3("#e4e7ec"), .5, .0004);
+  K.onFlat(R, K.decal(Math.round(240 * 2 * BXh), Math.round(240 * (ZB1 - ZB0)), bandDrawZ, 2 * BXh, ZB1 - ZB0, .02, .03), 0, (ZB0 + ZB1) / 2, .001);
   // Tor über dem Band: zwei Pfosten und ein schmaler Sturz
   F.part("rahmen", .03, .05);
   const fr = K.panel(R, [XG - FO, ZG], [XG + FO, ZG], [0, -1], .075, .07, Q, { over: .05 });
@@ -111,19 +115,19 @@ export async function modelle(K, fmt) {
     g.add(front, st); K.add(g);
     const RAND = .07, seite = K.decal(Math.round((CW - 2 * RAND) * 300), Math.round((CH - 2 * RAND) * 300), themeDraw, CW - 2 * RAND, CH - 2 * RAND, 0, .01);
     const ck = K.decal(128, 128, checkDraw, .34, .34, 0, .01);
-    const place = x => { g.position.set(x, Y0, ZC); seite.mesh.position.set(x, Y0 + CH / 2, ZC + FZ + .0125); ck.mesh.position.set(x + CW / 2 - .1, Y0 + CH - .1, ZC + FZ + .013); };
-    // Ablauf im Ereignis (e 0 … 1 über b aufbau … band): die Karte erscheint links vor dem Tor, fährt auf dem Band ins Tor, hält dort und bekommt den Haken
+    const place = zc => { g.position.set(0, Y0, zc); seite.mesh.position.set(0, Y0 + CH / 2, zc + FZ + .0125); ck.mesh.position.set(CW / 2 - .1, Y0 + CH - .1, zc + FZ + .013); };
+    // Ablauf im Ereignis (e 0 … 1 über b aufbau … band): die Karte erscheint hinten auf dem Band, fährt nach vorn ins Tor, hält dort und bekommt den Haken
     const state = b => {
       const e = win(b, Z.aufbau, Z.band), k0 = sm(e / .1), p = sm(clamp((e - .12) / .62, 0, 1));
-      return { k0, x: X0K + (XE - X0K) * p, kc: sm((e - .84) / .12) };
+      return { k0, z: ZC0 + (ZCE - ZC0) * p, kc: sm((e - .84) / .12) };
     };
     seite.sched = b => state(b).k0 > .5 ? 1 : 0;
     ck.sched = b => state(b).kc > .02 ? 1 : 0;
-    place(XE); for (const m of [g, seite.mesh, ck.mesh]) m.updateMatrix();
+    place(ZCE); for (const m of [g, seite.mesh, ck.mesh]) m.updateMatrix();
     K.anim(b => {
       const s = state(b);
       g.visible = s.k0 > 0; g.scale.setScalar(Math.max(.001, s.k0));
-      place(s.x);
+      place(s.z);
       ck.mesh.scale.setScalar(Math.max(.001, s.kc * (1 + .3 * Math.sin(clamp(s.kc, 0, 1) * PI))));
     });
   }
@@ -163,19 +167,20 @@ export async function modelle(K, fmt) {
   // Schreibtischdinge (schreibtisch.js, helle Papiertöne, kein Text): je Platz eine andere Mischung (wie die Szene; die Deko gilt hier, K.schlicht nicht)
   const HELL = {
     lampe: { base: "#c5c8cd", baseTop: "#d3d6db", stem: "#c9ccd1", shade: "#e7eaef" },
-    becher: { side: "#cdcfd5", top: "#9fa1a6", pens: ["#f1f3f9", "#bfc1c7", "#dadde2", "#dfe2e7"] }
+    becher: { side: "#cdcfd5", top: "#9fa1a6", pens: ["#f1f3f9", "#bfc1c7", "#dadde2", "#dfe2e7"] },
+    pflanze: { pot: "#c9ccd1", soil: "#8d9096", leaves: ["#b4c3d8", "#c6d2e4"] }              // Blätter im Grau-Blau der Seite (die Szene: Oliv)
   };
   const [P1, P2, P3] = G.platz, ZM = z(.78), KD = Object.create(K, { schlicht: { value: false } });
-  dtPflanze(KD, { top, cx: X0 + .4, cz: z(-.75), t: [.20, .05], tl: [.245, .04], tag: "d1pflanze", tagL: "d1blaetter" });
-  dtTasse(KD, { top, cx: P1 - 1.0, cz: ZM - .1, t: [.235, .045], th: [.275, .02], tag: "d1tasse", tagH: "d1henkel" });
+  dtPflanze(KD, { top, cx: X0 + .4, cz: z(-.75), t: [.20, .05], tl: [.245, .04], tag: "d1pflanze", tagL: "d1blaetter", col: HELL.pflanze });
+  dtTasse(KD, { top, cx: P1 - .85, cz: ZM - .1, t: [.235, .045], th: [.275, .02], tag: "d1tasse", tagH: "d1henkel" });
   dtTastatur(K, { top, x0: P1 - .56, x1: P1 + .56, z0: ZM - .22, z1: ZM + .22, t: [.245, .035], tag: "d1tastatur" });
   dtMaus(K, { top, cx: P1 + .86, cz: ZM + .02, t: [.25, .025], tag: "d1maus" });
   dtLampe(KD, { top, cx: (P1 + P2) / 2 + (N ? .05 : 0), cz: z(-.2), tb: [.24, .025], ts: [.255, .045], ta: [.30, .03], tsh: [.328, .03], tag: "d2lampe", col: HELL.lampe });
   dtMaus(K, { top, cx: P2 + .82, cz: ZM + .02, t: [.265, .025], tag: "d2maus" });
   dtTasse(KD, { top, cx: (P2 + P3) / 2, cz: z(.15), t: [.28, .045], th: [.32, .02], tag: "d3tasse", tagH: "d3henkel" });
-  dtBecher(KD, { top, cx: P3 - 1.0, cz: ZM - .08, t: [.30, .045], tp: [.34, .025], tag: "d3becher", tagP: "d3stifte", col: HELL.becher });
+  dtBecher(KD, { top, cx: P3 - .95, cz: ZM - .08, t: [.30, .045], tp: [.34, .025], tag: "d3becher", tagP: "d3stifte", col: HELL.becher });
   dtTastatur(K, { top, x0: P3 - .56, x1: P3 + .56, z0: ZM - .22, z1: ZM + .22, t: [.305, .035], tag: "d3tastatur" });
-  dtPflanze(KD, { top, cx: X1 - .4, cz: z(-.75), t: [.285, .05], tl: [.325, .04], tag: "d3pflanze", tagL: "d3blaetter" });
+  dtPflanze(KD, { top, cx: X1 - .4, cz: z(-.75), t: [.285, .05], tl: [.325, .04], tag: "d3pflanze", tagL: "d3blaetter", col: HELL.pflanze });
 
   // Konstruktionsphase: Gerüst vor dem Aufstehen, Bleistiftspur (wie Werdegang)
   F.geruest({ tags: ["rahmen"], t0: .02, t1: .075, du: .02, a: .5 });
@@ -183,7 +188,7 @@ export async function modelle(K, fmt) {
   F.spur({ tags: ["rahmen", "tisch"], a: .3 });
 
   // weiche Schatten unter Tor und Tisch, sobald sie stehen (die Seite ist der Boden)
-  K.schatten(XG - FO - .4, XG + FO + .4, ZG - .5, ZH + BZ, b => sm((b - .08) / .1) * .7);
+  K.schatten(XG - FO - .4, XG + FO + .4, ZB0, ZB1 + .3, b => sm((b - .08) / .1) * .7);
   K.schatten(X0 - .4, X1 + .4, ZB - .5, ZF + .45, b => sm((b - .12) / .15));
   void TX;
   return { G };

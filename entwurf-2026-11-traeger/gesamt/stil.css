@@ -151,12 +151,17 @@ h1, h2, h3, p { margin: 0; }
 .womit .leit { font-weight: 500; margin-bottom: .5em; }
 .womit .stack p:not(.leit) { color: var(--grau); }
 
-/* Zusammenarbeit: Auftakt links, in der Bühne die Texte rechts oben (wie Gestaltung), darunter über die ganze Breite die Modelle (Rhythmus nach dem Werdegang: Text links oben, hier rechts oben).
-   Halt band: Satz zur Arbeitsweise, darunter groß und hauchdünn der Satz zur Prüfung, „selbst geprüft“ sehr fett; Halte der Plätze: Name sehr fett, Satz */
+/* Zusammenarbeit: Auftakt links, in der Bühne die Texte rechts in einer Spalte (wie Gestaltung), links daneben groß je Motiv Prüfstrecke bzw. Teamtisch (Rhythmus nach dem Werdegang: Text links oben,
+   hier rechts). Halt band: Satz zur Arbeitsweise, darunter groß und hauchdünn der Satz zur Prüfung, „selbst geprüft“ sehr fett; Halte der Plätze: Name sehr fett, Satz.
+   Die Linienebene trägt dieselbe Abbildung wie der Bildausschnitt der Modelle (seite.js ART.zus.vorher, --s = Maßstab): Ursprung oben links, Striche rechnen den Maßstab heraus */
 .js #zusammenarbeit .tafel .text { left: auto; right: var(--rand); width: var(--spalte-s); }
 #zusammenarbeit .halt p { font-size: clamp(1.02rem, 1.3vw, 1.28rem); }
 #zusammenarbeit .halt p.pruefsatz { margin: .7em 0 0 -.03em; font: 200 clamp(1.45rem, 2.1vw, 2.2rem)/1.14 var(--sans); letter-spacing: -.025em; }
 .pruefsatz b { font-weight: 800; }
+#zusammenarbeit .b-faden { transform-origin: 0 0; }
+#zusammenarbeit .b-linie { stroke-width: calc(2.5px / var(--s, 1)); }
+#zusammenarbeit .b-knoten circle { stroke-width: calc(1.2px / var(--s, 1)); }
+#zusammenarbeit .b-knoten circle.an { stroke-width: calc(2.5px / var(--s, 1)); }
 
 /* Kontakt: Tafel mit Klappkarte über die ganze Breite; Überschrift, Satz und Kontaktwege stehen als HTML AUF der Karte (darum liegt diese Tafel über dem Canvas der Modelle, z 4;
    Lage und --s = Bildpunkte je Entwurfs-px der Karte setzt seite.js ART.kon aus der Projektion). Überschrift in der Schrift der Marke, zweite Zeile kursiv, der Punkt der Seite als Schlusspunkt dahinter. */

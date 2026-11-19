@@ -444,65 +444,56 @@ export async function werdegang({ narrow }) {
 }
 
 // ---------- Zusammenarbeit ----------
-// Band mit Tor links, Teamtisch rechts in einer Reihe. EINE feste Kamera (frontal, lange Brennweite, lage.js ZUS.kamera) auf ein gedachtes Bild von VW × H Bühnenpixeln (VW = Bühnenbreite + D,
-// Muster Schnittstellen): bei pan 0 steht das Band mittig im Ausschnitt, bei pan 1 der Tisch; beide unten bündig auf derselben Bodenlinie. Die Verschiebung pan(szT) · D ist rein zweidimensional
-// (Bildausschnitt der Kamera und Ebene der Linie rücken gleich, ablauf.js zusPan), die Linie in Bühnenpixeln bleibt fest. Pseudokamera beim Anrücken: der Blick dreht sich um die Mitte des Bandes
-// von ZUS.kamera.schwenk Grad auf 0 ein (ablauf.js zusSchwenk), fertig, bevor die Linie das Band erreicht. Die Linie baut seite.js (ART.zus) aus punkte() (gedachtes Bild bei pan 0).
+// Links neben der Textspalte erst die Prüfstrecke (das Band läuft in die Tiefe, das Tor steht vorn), dann der Teamtisch. EINE feste Kamera (frontal, sehr lange Brennweite, lage.js ZUS.kamera)
+// mittig zwischen beiden; sie rechnet ein Grundbild F (Bühnengröße, Maßstab 1). Jedes Motiv bekommt einen eigenen Bildausschnitt: Maßstab s und Verschiebung P, so dass es den Ausschnitt
+// reg mittig füllt (Bühnenpixel = s · F − P). Zwischen band und agentur gleiten s und P (ablauf.js zusPan): das Bild zieht zurück und schiebt sich zum Tisch. Weil das rein zweidimensional ist
+// (Bildausschnitt der Kamera über setViewOffset), bekommt die Linie in seite.js (ART.zus.vorher) genau dieselbe Abbildung und bleibt an den Modellen. Pseudokamera beim Anrücken: der Blick
+// dreht sich um die Mitte des Bandes von ZUS.kamera.schwenk Grad auf 0 ein (ablauf.js zusSchwenk), fertig, bevor die Linie das Band erreicht. punkte() liefert Bildpunkte im Grundbild F.
 export async function zusammenarbeit({ narrow }) {
   const fmt = narrow ? "n" : "d", k = kern(renderer, { narrow, name: "zusammenarbeit" }), K = k.K;
   const m = await modelleZus(K, fmt);
   k.fertig();
   const G = m.G, FIT = fassungZus(G), fov = ZUS.kamera.fov[fmt] * RAD, tv = Math.tan(fov / 2), el = ZUS.kamera.el * RAD, se = Math.sin(el), ce = Math.cos(el);
-  let VW = 1, H = 1, D = 0;
-  const c = { T: [0, 0, 0], L: 40 };
+  let W = 1, H = 1, V0 = { s: 1, P: [0, 0] }, V1 = V0;
+  const c = { T: [0, 0, 0], L: ZUS.kamera.L };
+  for (const i of [0, 1, 2]) c.T[i] = FIT.alle.reduce((a, p) => a + p[i], 0) / FIT.alle.length;
   const proj = P => {
     const dx = P[0] - c.T[0], dy = P[1] - c.T[1] - c.L * se, dz = P[2] - c.T[2] - c.L * ce, zc = -dy * se - dz * ce, yc = dy * ce - dz * se;
-    return [VW / 2 + dx / (zc * tv) * H / 2, H / 2 - yc / (zc * tv) * H / 2, zc];
+    return [W / 2 + dx / (zc * tv) * H / 2, H / 2 - yc / (zc * tv) * H / 2];
   };
   const box = P => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const p of P) { const [x, y] = proj(p); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } return { x0, x1, y0, y1 }; };
-  // Abstand: Band und Tisch passen je in den Ausschnitt; Blickpunkt: Band waagerecht mittig, unten bündig (Bodenlinie auf reg.y1)
-  function einpassen(reg) {
-    for (const i of [0, 1, 2]) c.T[i] = FIT.alle.reduce((a, p) => a + p[i], 0) / FIT.alle.length;
-    for (let i = 0; i < 20; i++) {
-      const A = box(FIT.alle), Bb = box(FIT.band), Bt = box(FIT.tisch), rw = reg.x1 - reg.x0, rh = reg.y1 - reg.y0;
-      const s = Math.max((Bt.y1 - Bt.y0) / rh, (Bb.y1 - Bb.y0) / rh, (Bt.x1 - Bt.x0) / rw, (Bb.x1 - Bb.x0) / rw);
-      c.L = Math.min(400, Math.max(4, c.L * s));
-      const ppu = H / 2 / (c.L * tv), dx = (Bb.x0 + Bb.x1) / 2 - (reg.x0 + reg.x1) / 2, dy = A.y1 - reg.y1;
-      c.T[0] += dx / ppu; c.T[1] -= dy / ppu * ce; c.T[2] += dy / ppu * se;
-    }
-  }
-  const cam = k.camera, piv = [(G.BX0 + G.BX1) / 2, 0, G.ZH];
+  // Bildausschnitt, in dem die Box B den Ausschnitt reg mittig füllt
+  const fuellen = (B, reg) => {
+    const s = Math.min((reg.x1 - reg.x0) / (B.x1 - B.x0), (reg.y1 - reg.y0) / (B.y1 - B.y0));
+    return { s, P: [s * (B.x0 + B.x1) / 2 - (reg.x0 + reg.x1) / 2, s * (B.y0 + B.y1) / 2 - (reg.y0 + reg.y1) / 2] };
+  };
+  const ansicht = t => { const u = zusPan(t); return { s: V0.s + (V1.s - V0.s) * u, P: [V0.P[0] + (V1.P[0] - V0.P[0]) * u, V0.P[1] + (V1.P[1] - V0.P[1]) * u] }; };
+  const cam = k.camera, piv = G.piv;
   // Kamera stellen; az: Drehung des Blicks um die Mitte des Bandes (rad, um die Senkrechte)
   const stellen = az => {
     const ca = Math.cos(az), sa = Math.sin(az), um = (x, y, zz) => { const u = x - piv[0], w = zz - piv[2]; return [piv[0] + u * ca + w * sa, y, piv[2] - u * sa + w * ca]; };
-    const p = um(c.T[0], c.T[1] + c.L * se, c.T[2] + c.L * ce), t = um(...c.T);
-    cam.fov = fov / RAD; cam.position.set(...p); cam.lookAt(...t);
+    cam.fov = fov / RAD; cam.position.set(...um(c.T[0], c.T[1] + c.L * se, c.T[2] + c.L * ce)); cam.lookAt(...um(...c.T));
   };
   return {
     fmt, G,
     passen(w, h, reg) {
-      H = h; VW = w; D = 0;
-      for (let it = 0; it < 5; it++) {
-        einpassen(reg);
-        const Bt = box(FIT.tisch), Dn = Math.max(0, (Bt.x0 + Bt.x1) / 2 - (reg.x0 + reg.x1) / 2);
-        VW += Dn - D; D = Dn;
-      }
-      einpassen(reg);
-      k.groesse(VW, h);
-      stellen(0); cam.updateProjectionMatrix();
+      W = w; H = h;
+      k.groesse(w, h); stellen(0); cam.updateProjectionMatrix();
+      V0 = fuellen(box(FIT.band), reg); V1 = fuellen(box(FIT.tisch), reg);
     },
-    get D() { return D; },
-    pan: t => D * zusPan(t),
-    // Bildpunkte im gedachten Bild (pan 0): Höhe der Bodenlinie, Halt vor dem Tor, linkes und rechtes Tischbein (dort steigt die Linie auf die Platte und wieder hinunter), Höhe der Linie auf
-    // der Platte, die drei Plätze
+    get V0() { return V0; }, get V1() { return V1; },
+    ansicht,
+    // Bildpunkte im Grundbild F: Höhe der Bodenlinie, Halt vor dem Tor, linkes und rechtes Tischbein (dort steigt die Linie auf die Platte und wieder hinunter), Höhe der Linie auf der Platte,
+    // die drei Plätze
     punkte() {
       const auf = x => proj([x, G.HT + G.c0, G.zTop]);
-      return { boden: proj([G.BX0, G.c0, G.zL])[1], band: proj([G.bandHalt, G.c0, G.zL])[0], xL: auf(G.X0 + G.LW / 2)[0], xR: auf(G.X1 - G.LW / 2)[0], yT: auf(G.TX)[1], docks: G.platz.map(x => auf(x)[0]) };
+      return { boden: proj([G.bandHalt, G.c0, G.zL])[1], band: proj([G.bandHalt, G.c0, G.zL])[0], xL: auf(G.X0 + G.LW / 2)[0], xR: auf(G.X1 - G.LW / 2)[0], yT: auf(G.TX)[1], docks: G.platz.map(x => auf(x)[0]) };
     },
     bAt: t => zeitVon(t, ZUS_B),
     zeichne(t, L) {
+      const a = ansicht(t);
       stellen(-ZUS.kamera.schwenk * RAD * zusSchwenk(t));
-      k.zeichne(zeitVon(t, ZUS_B), t, { ...L, W: VW, x: L.x - D * zusPan(t) });
+      k.zeichne(zeitVon(t, ZUS_B), t, { ...L, W: L.W * a.s, H: L.H * a.s, x: L.x - a.P[0], y: L.y - a.P[1] });
     },
     verbergen: k.verbergen, bewegt: k.bewegt
   };
