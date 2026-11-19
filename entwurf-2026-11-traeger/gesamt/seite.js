@@ -7,7 +7,8 @@
 //     der nächsten Bühne, an deren Schiene hinunter. Nach der letzten Bühne (Kontakt) schließt der Verbinder den Kreis: quer über den Schluss und von oben in den Punkt hinter dem Namen
 //     (.schluss .ziel); dort kommt der Punkt zur Ruhe. Ohne Schluss liefe er bis ans Seitenende (Anschluss, lage.js LINIE.anschluss).
 //     Linie, 3D-Szenen und Texte folgen dem Scrollen gemeinsam weich (geglätteter Scrollstand yS, LINIE.glatt); genau ein Punkt (auf der letzten begonnenen Strecke; im Gerät ist er der Zeiger im Bildschirm), der Flieger nur im Flug.
-//  3. Texte der Bühnen wechseln mit dem Scrollstand (Klasse an), die Bühne steht so lange fest (position: sticky).
+//  3. Texte der Bühnen wechseln mit dem Scrollstand (Klasse an). Die Bühne steht dabei nicht fest, sondern zieht in Slomo weiter (lage.js SLOMO): Tafel und Bühne sind sticky (Träger)
+//     und bekommen dazu translateY = gewünschte Lage − Sticky-Lage (slomo(), schieben()). Die Verbinder der Seite ziehen an den Bühnengrenzen mit (ziehen()), damit die Linie keine Lücke hat.
 //  4. 3D: buehne3d.js (und damit three.js und die Bilder) wird nach dem Auftakt der Linie geladen (zuerst der Schreibtisch der Eröffnung, ER), die Szenen erst, wenn ihr Abschnitt naht; je Szene ein eigener Bau, nacheinander.
 //     Eröffnung (ER, lage.js EROEFFNUNG): der Tisch baut sich nach dem Laden in einigen Sekunden auf (wer scrollt, holt den Aufbau ein) und dreht sich mit dem Scrollen von schräg oben fast frontal (Pseudokamera: das Modell dreht sich).
 //     Gezeichnet wird nur, wenn eine Bühne im Bild ist und sich etwas ändert (Scrollen, danach 0,6 s für die Bildschirme); in Ruhe steht die Schleife still.
@@ -33,7 +34,7 @@
 //  - Text rechts oben, Modelle in voller Breite darunter, zwei Motive in einer Reihe mit seitlicher Verschiebung des ganzen Bildes (wie sst) und einer leichten Drehung des Blicks beim Anrücken
 //    (Zusammenarbeit): die Linie ist EINE feste Strecke aus punkte(), der Punkt fährt mit der Verschiebung gleich weich mit. Muster: zus.
 import { HZ, zeitVon, steigend, SHOP_SZ, SHOP_PUNKT, SST_SZ, BET_SZ, BET_PUNKT, KON_BZ, GES_BZ, WER_BZ, WER_B } from "./ablauf.js";
-import { NW, MIG, SHOP, SST, GES, BET, WER, KON, LINIE, EROEFFNUNG, SCHMAL, TEMPO, WEICH } from "./lage.js";
+import { NW, MIG, SHOP, SST, GES, BET, WER, KON, LINIE, EROEFFNUNG, SCHMAL, TEMPO, WEICH, SLOMO } from "./lage.js";
 import Lenis from "./vendor/lenis.mjs";
 import { ZUS_SZ } from "./ablauf.js";
 import { ZUS } from "./lage.js";
@@ -561,7 +562,7 @@ function mkHaus(sec) {
   const art = ART[sec.dataset.haus], cfg = art.cfg, gang = $(".gang", sec), buehne = $(".buehne", sec), svg = $(".b-faden", sec);
   const texte = cfg.halte.map(h => $(`.text[data-halt="${h.name}"]`, sec));
   texte.forEach((t, i) => t.style.setProperty("--oben", cfg.halte[i].oben * 100 + "%"));
-  return { sec, art, gang, buehne, svg, texte, cfg, vorlauf: $(".vorlauf", sec), pfade: [...svg.querySelectorAll(".b-linie")], knotenG: $(".b-knoten", svg), kugel: $(".b-kugel", svg),
+  return { sec, art, gang, buehne, tafel: $(".tafel", sec), ver: 0, svg, texte, cfg, vorlauf: $(".vorlauf", sec), pfade: [...svg.querySelectorAll(".b-linie")], knotenG: $(".b-knoten", svg), kugel: $(".b-kugel", svg),
     szene: null, laedt: false, M: null, weg: null, str: [], aktiv: -2, sicht: false, key: "" };
 }
 const HAEUSER = [...d.querySelectorAll("section.haus[data-haus]")].map(mkHaus);
@@ -581,6 +582,38 @@ const erZustand = (jetzt, y) => {
   return { b: EA.b[0] + (EA.b[1] - EA.b[0]) * (EA.skizze * zt + (1 - EA.skizze) * sanft(ER.p)), u: erDreh(y) };
 };
 
+// ---------- Slomo (lage.js SLOMO) ----------
+// Strecke [a, b] mittig um die Sticky-Strecke [top, top + S]: dort läuft die Bühne mit k statt fest; je eine Rampe (Länge R) ohne Knick in der Geschwindigkeit.
+// Länge S / (1 − k) + R, damit der verlorene Weg genau S ist und die Bühne danach wieder genau dort steht, wo sticky sie lässt.
+function slomo(top, S, bh) {
+  if (!SLOMO.an || S < 1) return null;
+  const k = SLOMO.k, R = Math.min(SLOMO.rampe * bh, S / (1 - k)), L = S / (1 - k) + R, a = top + S / 2 - L / 2;
+  return { a, b: a + L, R, k, S, top };
+}
+// verlorener Weg bis y (0 vor, S nach der Slomo): Oberkante der Bühne in der Seite = top + verloren(y). Geschwindigkeit der Bühne im Fenster: −1 + (1 − k) · w, w weich 0 → 1 → 0.
+function verloren(F, y) {
+  if (y <= F.a) return 0;
+  if (y >= F.b) return F.S;
+  const R = F.R, ram = x => R * (x * x * x - x * x * x * x / 2);                 // Integral von smoothstep über die Rampe
+  const w = y < F.a + R ? ram((y - F.a) / R) : y > F.b - R ? F.b - F.a - R - ram((F.b - y) / R) : R / 2 + (y - F.a - R);
+  return (1 - F.k) * w;
+}
+// Oberkante der Bühne in der Seite und Versatz gegen die Sticky-Lage beim Scrollstand y
+const bTop = (h, y) => { const M = h.M; return M.gTop + (M.slomo ? verloren(M.slomo, y) : kl(y - M.gTop, 0, M.gBot - M.gTop - M.bh)); };
+const versatz = (h, y) => { const F = h.M && h.M.slomo; return F ? verloren(F, y) - kl(y - F.top, 0, F.S) : 0; };
+// Tafel und Bühne verschieben: am echten Scrollstand wie sticky selbst (sonst ein Knick an der Sticky-Kante); Animationen bleiben am geglätteten yS.
+// 3D (zeichne3d) und die Bildschirme folgen über getBoundingClientRect der Bühne von selbst.
+function schieben() {
+  const y = scrollY;
+  for (const h of HAEUSER) {
+    if (!h.M) continue;
+    const t = Math.round(versatz(h, y) * 10) / 10;
+    if (t === h.ver) continue;
+    h.ver = t; const tr = t ? `translate3d(0,${t}px,0)` : "";
+    h.buehne.style.transform = tr; if (h.tafel) h.tafel.style.transform = tr;
+  }
+}
+
 // ---------- Messen ----------
 function messen() {
   const vh = innerHeight, W = d.documentElement.clientWidth, k = klein.matches;
@@ -595,6 +628,7 @@ function messen() {
     let c = 0; const fk = dehnung(h.cfg.halte);
     const halte = h.cfg.halte.map(q => { const a = g.y + c * bh, w = q.weg * fk; c += w; return { name: q.name, a, e: g.y + c * bh, w: w * bh }; });
     h.M = { gTop: g.y, gBot: g.y + g.h, bh, BW, halte };
+    h.M.slomo = slomo(g.y, Math.max(0, g.h - bh), bh);
     const hb = h.cfg.buehne.handy;
     h.M.region = k ? { x0: hb.rand, x1: BW - hb.rand, y0: bh * hb.oben, y1: bh * (1 - hb.unten) } : h.art.region(h);
     h.M.zeit = h.art.zeit(h);
@@ -704,6 +738,63 @@ function abtaster(el) {
 // Scrollmarke (wie linie.js): die Spitze steht bei LINIE.hoehe der Fensterhöhe, waagerechte Strecken bekommen eigenen Scrollweg (k je px)
 const dazu = (mk, l, y, k) => { const v = mk[mk.length - 1]; mk.push([Math.max(y - LINIE.hoehe * V.vh, v[0] + (l - v[1]) * k), l]); };
 
+// Längen der ersten und der letzten Geraden eines Weges aus ecken() (a Anfang, e Ecken, r ein Radius)
+function geraden(a, e, r) {
+  const n = e.length, rr = i => { const v = i ? e[i - 1] : a, c = e[i], w = e[i + 1]; return w ? Math.min(r, Math.hypot(c[0] - v[0], c[1] - v[1]) / 2, Math.hypot(w[0] - c[0], w[1] - c[1]) / 2) : 0; };
+  const v = n > 1 ? e[n - 2] : a;
+  return { erste: Math.hypot(e[0][0] - a[0], e[0][1] - a[1]) - rr(0), letzte: Math.hypot(e[n - 1][0] - v[0], e[n - 1][1] - v[1]) - (n > 1 ? rr(n - 2) : 0) };
+}
+// Wie weit eine Bühne gerade gegen ihre Lage ohne Slomo in der Seite verschoben ist (px, + tiefer): am Eingang gegen die Oberkante des Gangs (ende = false), am Ausgang
+// gegen die Lage unten im Gang (ende = true). Die Linie in der Bühne (auch mit Kamerafahrt oder Pan) bleibt dabei, wie sie ist; Verbinder und Bühnenlinie treffen sich wie ohne Slomo.
+const bVersatz = (h, ende) => { const M = h.M; return bTop(h, scrollY) - (ende ? M.gBot - M.bh : M.gTop); };
+// Wo der Anfang der Bühnenlinie gegen seine Ruhelage (V.sL, −6) steht: Pan (sst, zus) oder Kamerafahrt (shop, bet) rücken die Schiene mitten in der Szene weg.
+// Dann zieht sich das Ende des Verbinders mit zurück (höher: um so viel; seitlich weg: bis über den Fensterrand); ohne Slomo lag es zu der Zeit über dem Fenster,
+// mit Slomo stünde sonst ein Stummel über der Bühne.
+function anfangWeg(h) {
+  const s = h.str[0]; if (!s) return { x: 0, y: 0 };
+  const p = s.el.getPointAtLength(0), tr = h.svg.style.transform;
+  let y = p.y;
+  if (tr && tr !== "none") { if (h.trS !== tr) { h.trS = tr; h.trM = new DOMMatrix(tr); } y = h.trM.b * p.x + h.trM.d * p.y + h.trM.f; }
+  const x = tr && tr !== "none" ? h.trM.a * p.x + h.trM.c * p.y + h.trM.e : p.x;
+  return { x: x - V.sL, y: y + 6 };
+}
+// Slomo an den Bühnengrenzen: steht eine Bühne tiefer oder höher als sticky (Versatz ≠ 0), wandern Anfang bzw. Ende des Verbinders mit (die erste bzw. letzte Gerade wird länger),
+// so schließt die Linie ohne Lücke an die Linie in der Bühne an und der Punkt läuft ohne Sprung hinüber. Die Scrollmarken bleiben, gemessen wird auf dem Grundweg (len0) und
+// die Länge stückweise auf den gezogenen Weg (lenD) umgerechnet (ziehL).
+function ziehen() {
+  const { sL } = V, r = LINIE.radius;
+  for (const s of STR) {
+    const z = s.zug; if (!z) continue;
+    // Anfang höchstens bis kurz vor die erste Ecke, Ende höchstens bis kurz hinter die letzte (der Weg kehrt nie um)
+    const e0 = z.e[0], eV = z.n > 1 ? z.e[z.n - 2] : null;
+    let yA = z.vorn && z.vorn.M ? z.a[1] + bVersatz(z.vorn, true) : z.a[1], yE = z.e[z.n - 1][1];
+    if (z.hinten && z.hinten.M) { const w = anfangWeg(z.hinten); yE += bVersatz(z.hinten, false) + Math.min(0, w.y); if (Math.abs(w.x) > 2) yE = Math.min(yE, scrollY - 20); }
+    if (!s.eins && z.n > 1) yA = Math.min(yA, e0[1] - r - 2);
+    if (eV) yE = Math.max(yE, eV[1] + r + 2);
+    if (Math.abs(yA - z.yA) < .05 && Math.abs(yE - z.yE) < .05) continue;
+    z.yA = yA; z.yE = yE;
+    if (s.eins) {                                                              // Flug: nur die Schiene am Ende (von der Landung zur ersten Bühne) zieht mit
+      const e = [[sL, z.land[1]], [sL, yE]];
+      s.el.setAttribute("d", z.kopf + ecken(z.land, e, r));
+      z.gD = geraden(z.land, e, r); z.lenD = z.len0 - z.g0.letzte + z.gD.letzte;
+    } else {
+      const a = [z.a[0], yA], e = z.e.map((p, i) => i === z.n - 1 ? [p[0], yE] : p);
+      s.el.setAttribute("d", `M${f(a[0])},${f(a[1])}` + ecken(a, e, r));
+      z.gD = geraden(a, e, r); z.lenD = s.el.getTotalLength();
+    }
+    s.ist = -3;
+  }
+}
+// Länge l auf dem Grundweg → Länge auf dem gezogenen Weg: erste Gerade gestreckt, Mitte verschoben, letzte Gerade gestreckt (ein einziges Stück: im Ganzen gestreckt)
+function ziehL(z, l) {
+  if (z.lenD === z.len0) return l;
+  if (z.n === 1 && !z.kopf) return l * z.lenD / z.len0;
+  const e0 = z.kopf ? 0 : z.g0.erste, e1 = z.kopf ? 0 : z.gD.erste, h0 = z.len0 - z.g0.letzte, h1 = z.lenD - z.gD.letzte;
+  if (l <= e0) return e0 ? l * e1 / e0 : 0;
+  if (l >= h0) return h1 + (l - h0) * z.gD.letzte / Math.max(1, z.g0.letzte);
+  return e1 + (l - e0) * (h1 - e1) / Math.max(1, h0 - e0);
+}
+
 // Verbinder nach der Bühne h zur Bühne n; nach der letzten Bühne zum Namen im Schluss (Kreis zum Namen: quer über den oberen Abstand des Schlusses, dann von oben in den Punkt hinter
 // „Andersen“, dort endet die Linie und der Punkt bleibt stehen) oder, ohne Schluss, ans Seitenende. Pfad und Scrollmarken ab s0
 function verbinder(el, h, n, s0, Hd) {
@@ -721,6 +812,9 @@ function verbinder(el, h, n, s0, Hd) {
   const T = abtaster(el), mk = [[s0, 0]];
   for (const p of e) dazu(mk, T.laengeBei(p), p[1], LINIE.kWeg);
   const v = { el, len: T.L, kn: steigend(mk), kugel };
+  // Slomo: Anfang (Ausgang der Bühne h) und Ende (Schiene der Bühne n) ziehen mit den Bühnen mit (ziehen())
+  v.zug = { a, e, r, n: e.length, len0: T.L, g0: geraden(a, e, r), vorn: h, hinten: n || null, yA: a[1], yE: e[e.length - 1][1] };
+  v.zug.lenD = T.L; v.zug.gD = v.zug.g0;
   if (!n) {
     const maxS = Math.max(1, Hd - V.vh); for (const m of mk) m[0] = Math.min(m[0], maxS);   // das Ende ist erreichbar
     // am Namen: nach der Ankunft blendet die Linie aus, nur der Punkt bleibt (Erik, 10.11.2026); Scrollweg dafür: stil.css .schluss
@@ -751,7 +845,8 @@ function bauePfad() {
     [B.l[0] - FL.links, B.l[1] - FL.bogen], vor, [B.r[0] + FL.rechts, B.r[1] - FL.bogen * .6],
     [Math.min(W - 40, B.r[0] + FL.rechts * 1.25), unten + (land[1] - unten) * .3], [W * .5, land[1] - (land[1] - unten) * .42], [land[0] + Math.min(280, W * .3), land[1] - 18], land];
   const r1 = [[sL, land[1]], [sL, HAEUSER.length ? HAEUSER[0].M.gTop : Hd - LINIE.anschluss.ende]];
-  lp0.setAttribute("d", `M${f(p0[0])},${f(p0[1])}` + kurve(flug.slice(1), p0, [land[0] - 200, land[1]]) + ecken(land, r1, r));
+  const kopf = `M${f(p0[0])},${f(p0[1])}` + kurve(flug.slice(1), p0, [land[0] - 200, land[1]]);
+  lp0.setAttribute("d", kopf + ecken(land, r1, r));
 
   const { kFlug, kWeg } = LINIE;
   const T1 = abtaster(lp0); tab = T1.pts; len1 = T1.L;
@@ -763,6 +858,8 @@ function bauePfad() {
 
   // Strecken: Flug, dann je Bühne ihre Strecken und der Verbinder danach
   STR = [{ el: lp0, len: len1, kn: marken, eins: true, kugel }];
+  // Slomo: die Schiene zur ersten Bühne zieht mit ihr mit (ziehen())
+  if (HAEUSER.length) { const g = geraden(land, r1, r); STR[0].zug = { kopf, land, n: 2, len0: len1, lenD: len1, g0: g, gD: g, hinten: HAEUSER[0], yA: 0, yE: r1[1][1], a: [0, 0], e: r1 }; }
   let s = marken[marken.length - 1][0];
   HAEUSER.forEach((h, i) => {
     h.str = h.art.strecken(h, s); h.str.forEach(q => { q.h = h; }); STR.push(...h.str);
@@ -775,6 +872,7 @@ function bauePfad() {
     q.el.style.strokeDasharray = `${f(q.len + 1)} ${f(q.len + 1)}`; q.el.style.strokeDashoffset = f(q.len + 1); q.ist = q.dyn !== undefined ? -2 : -1;
   }
   lp0.style.strokeDasharray = `${f(len1)} ${f(len1)}`;
+  ziehen();
   svg.classList.remove("roh");
   if (!gebaut) { gebaut = true; t0 = performance.now(); introBis = t0 + 1800; }
 }
@@ -820,6 +918,7 @@ function zeichneLinie(t) {
   let punkt = null;
   // Bühnen mit fahrender Kamera (Shops): Linie für den Scrollstand neu projizieren
   for (const h of HAEUSER) if (h.art.vorher && h.weg) h.art.vorher(h);
+  ziehen();                                                                      // Slomo: Verbinder an den Bühnengrenzen mitziehen
   for (let i = 0; i < STR.length; i++) {
     const s = STR[i];
     if (s.blende) { const o = kl(zeitVon(yL, s.kn)); if (Math.abs(o - s.ist) > .005) { s.ist = o; s.el.style.opacity = f(o * 100) / 100; } s.l = o; continue; }
@@ -830,13 +929,22 @@ function zeichneLinie(t) {
       if (s.ist === -2 || Math.abs(l - s.ist) > .05) { s.ist = l; s.el.style.strokeDasharray = `${f(s.len + 1)} ${f(s.len + 1)}`; s.el.style.strokeDashoffset = f(s.len + 1 - l); }
     } else if (s.eins) {
       if (intro) l = lAuftakt * weich;
-      s.el.style.strokeDashoffset = f(len1 - l);
+      const z = s.zug, lz = z ? ziehL(z, l) : l, lg = z ? z.lenD : len1;
+      if (s.ist === -3) { s.el.style.strokeDasharray = `${f(lg)} ${f(lg)}`; s.ist = -1; }
+      s.el.style.strokeDashoffset = f(lg - lz);
       // Flieger: faltet sich am Punkt des Namens auf, trägt den Punkt an der Spitze und faltet sich bei der Landung wieder in ihn zusammen (danach führt nur der Punkt)
       const lf = Math.min(l, lLande), F = bei(lf), zu = kl((l - (lLande - LINIE.landen)) / LINIE.landen), gr = Math.min(1, l / 150) * (1 - zu * zu * (3 - 2 * zu));
       const hoch = 16 * Math.min(1, (lLande - lf) / 320), sk = f(gr * 100) / 100;
       flieger.style.display = fSchatten.style.display = sk < .01 ? "none" : "";
       flieger.setAttribute("transform", `translate(${f(F.x)},${f(F.y)}) rotate(${f(F.w)}) scale(${sk})`);
       fSchatten.setAttribute("transform", `translate(${f(F.x + hoch * .35)},${f(F.y + hoch)}) rotate(${f(F.w)}) scale(${sk})`);
+    } else if (s.zug) {
+      // Verbinder (Slomo: Länge auf dem gezogenen Weg); s.ist −3: Weg neu, Strichmuster neu
+      const z = s.zug, lz = ziehL(z, l);
+      if (s.ist === -3 || s.ist < 0 || Math.abs(lz - s.ist) > .05) {
+        if (s.ist === -3 || s.ist === -1) s.el.style.strokeDasharray = `${f(z.lenD + 1)} ${f(z.lenD + 1)}`;
+        s.ist = lz; s.el.style.strokeDashoffset = f(z.lenD + 1 - lz);
+      }
     } else if (Math.abs(l - s.ist) > .05) { s.ist = l; s.el.style.strokeDashoffset = f(s.len + 1 - l); }
     if (s.aus) { const o = f(100 * (1 - kl((yL - s.aus[0]) / (s.aus[1] - s.aus[0])))) / 100; if (o !== s.op) { s.op = o; s.el.style.opacity = o; } }
     s.l = l;
@@ -849,7 +957,8 @@ function zeichneLinie(t) {
   if (punkt) {
     const { s, l } = punkt, drin = s.innen && l >= s.len - .5;
     if (!drin && s.len > 0) {
-      const P = s.eins ? bei(l) : s.el.getPointAtLength(l);
+      const z = s.zug, lz = z ? ziehL(z, l) : l;
+      const P = s.eins ? (z && lz > z.lenD - z.gD.letzte ? { x: V.sL, y: z.yE - (z.lenD - lz) } : bei(l)) : s.el.getPointAtLength(lz);
       s.kugel.style.display = ""; s.kugel.setAttribute("cx", f(P.x)); s.kugel.setAttribute("cy", f(P.y));
     }
   }
@@ -920,6 +1029,7 @@ function rahmen(t) {
     lenis.virtualScroll.options.wheelMultiplier = WEICH.rad * (1 - (1 - WEICH.buehne) * buehnenNaehe(scrollY));
     lenis.raf(t); if (lenis.isScrolling) weiter = true;
   }
+  schieben();                                                          // Slomo: Tafel und Bühne am echten Scrollstand (nach Lenis, im selben Bild)
   if (glaetten(t)) weiter = true;
   texte();
   if (zeichneLinie(t)) weiter = true;
@@ -935,6 +1045,7 @@ addEventListener("scroll", () => { bewegtBis = performance.now() + 600; for (con
 // ---------- Start, Größenänderung ----------
 function alles() {
   messen();
+  schieben();
   if (ER.szene && ER.M) ER.szene.passen(ER.M.BW, ER.M.bh, ER.M.region);
   for (const h of HAEUSER) anpassen(h);
   if (!V.k) bauePfad();
