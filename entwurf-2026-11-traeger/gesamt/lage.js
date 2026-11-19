@@ -33,7 +33,8 @@ export const SCHMAL = 820;
 // Lenis ist die einzige Glättung (Erik, 19.11.2026: „Schritt 1 bis 3 bauen“): ohne Bremse in Bühnen (buehne 1), Linie und Szenen lesen im selben Bild den Scrollstand nach lenis.raf
 // (seite.js rahmen: Lenis, dann Texte, Linie, 3D). Läuft eine Szene zu schnell ab, bekommt sie mehr Scrollweg über ihre halte[].weg, nicht über Bremsen.
 export const WEICH = { an: true, lerp: .09, rad: 1, buehne: 1, uebergang: .35 };
-export const TEMPO = { an: false, standzeit: 1, hoechstens: 2.9, max: .45, frei: .9 };
+// Mehr Scrollweg statt Bremse (Erik, 19.11.2026: „Mehr Scrollweg, Grenze lockern“): alle Halte 40 % länger, Grenze je Bühne von 2,9 auf 4,1 Fensterhöhen gelockert.
+export const TEMPO = { an: false, standzeit: 1.4, hoechstens: 4.1, max: .45, frei: .9 };
 // Slomo statt harter Halte (seite.js slomo(), rahmen()): die Bühne einer Szene klebt nicht fest, sondern zieht langsam weiter. Tafel und Bühne bleiben sticky (Träger) und bekommen
 // zusätzlich translateY = gewünschte Lage − Sticky-Lage. Gewünschte Lage: außerhalb der Szene läuft die Bühne mit der Seite (Steigung 1), in der Szene mit k (Anteil der Scrollbewegung),
 // dazwischen je eine Rampe über rampe Fensterhöhen (weich, ohne Knick in der Geschwindigkeit). Damit Ein- und Austritt stimmen, ist die Slomo-Strecke S / (1 − k) + rampe lang
