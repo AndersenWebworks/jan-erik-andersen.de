@@ -20,15 +20,26 @@ export const SCHMAL = 820;
 // hoehe: auf welcher Höhe des Fensters der Punkt läuft (Anteil), kFlug/kWeg: Scrollweg je Pixel Linie im Flug bzw. auf den Schienen, glatt: Zeitkonstante (s), mit der Linie, 3D-Szenen und Texte dem Scrollen weich folgen (größer = weicher, 0,15 … 0,35),
 // rand: Abstand der Schiene links neben dem Text (px, höchstens), radius: Ecken der Schienen (px)
 // Tempo der Szenen (Bremse im Seitenbau und Tempolimit; seite.js messen() und glaetten()):
-//   standzeit: Faktor auf alle *.halte[].weg (die Bühne steht länger, Aufbau und Ereignisse bekommen mehr Scrollweg), hoechstens: Standzeit einer Bühne höchstens so viele Fensterhöhen.
+//   standzeit: Faktor auf alle *.halte[].weg (Aufbau und Ereignisse bekommen mehr Scrollweg), hoechstens: Scrollweg der Halte einer Bühne höchstens so viele Fensterhöhen
+//   (Sticky-Strecke S, wie vor der Slomo: Aufbau, Ereignisse und Textwechsel behalten ihren Scrollweg; die Slomo legt sich darum, die ganze Szene braucht
+//   S / (1 − SLOMO.k) + SLOMO.rampe Fensterhöhen: 2,9 → rund 4,2).
 //   max: Tempolimit in Fensterhöhen je Sekunde, solange eine Bühne läuft (Animationen laufen höchstens so schnell, egal wie schnell gescrollt wird).
 //   frei: ab so viel Rückstand (Fensterhöhen) zieht das Tempo an, damit nach einem schnellen Sprung nichts lange nachläuft.
 // Weiches Mausrad (Lenis, vendor/lenis.mjs; seite.js): an, lerp = wie schnell die Seite dem Rad nachgleitet (kleiner = weicher, 0,06 … 0,15), rad = Weg je Raste (1 = wie der Browser).
 // Nur das Mausrad wird geglättet; Scrollleiste, Tastatur, Sprungmarken und Touch bleiben nativ.
 // buehne: Weg je Raste, solange eine Bühne läuft (Eröffnung bis zum fertigen Tisch, jede Szene vom Anrücken bis zu ihrem Ende): die Seite rückt dort langsamer vor, die Animationen
-// bekommen mehr Zeit (Slomo nur am Mausrad; Scrollleiste, Tastatur und Touch bleiben 1:1). uebergang: so viele Fensterhöhen blendet der Faktor weich ein und aus.
-export const WEICH = { an: true, lerp: .09, rad: 1, buehne: .5, uebergang: .35 };
+// bekommen mehr Zeit (nur am Mausrad; Scrollleiste, Tastatur und Touch bleiben 1:1). uebergang: so viele Fensterhöhen blendet der Faktor weich ein und aus.
+// Die eigentliche Bremse in den Szenen ist jetzt die Slomo (SLOMO); buehne darum nahe 1, sonst summieren sich beide zu einem zähen Gefühl (Seite rückt je Raste buehne · k vor).
+export const WEICH = { an: true, lerp: .09, rad: 1, buehne: .7, uebergang: .35 };
 export const TEMPO = { standzeit: 1.2, hoechstens: 2.9, max: .45, frei: .9 };
+// Slomo statt harter Halte (seite.js slomo(), rahmen()): die Bühne einer Szene klebt nicht fest, sondern zieht langsam weiter. Tafel und Bühne bleiben sticky (Träger) und bekommen
+// zusätzlich translateY = gewünschte Lage − Sticky-Lage. Gewünschte Lage: außerhalb der Szene läuft die Bühne mit der Seite (Steigung 1), in der Szene mit k (Anteil der Scrollbewegung),
+// dazwischen je eine Rampe über rampe Fensterhöhen (weich, ohne Knick in der Geschwindigkeit). Damit Ein- und Austritt stimmen, ist die Slomo-Strecke S / (1 − k) + rampe lang
+// (S = Sticky-Strecke, TEMPO.hoechstens) und liegt mittig um die Sticky-Strecke: die Bühne rückt schon langsamer an, bevor sie oben ist, steht in der Mitte der Szene oben bündig
+// und wandert danach langsam weiter hinaus; über die ganze Szene wandert sie (S / (1 − k) + rampe − S) Fensterhöhen, an den Grenzen der Halte
+// steht sie rund 0,36 Fensterhöhen tiefer bzw. höher (k .25, S 2,9; bei k .3: 0,43, dann rutschen oben liegende Texte am Ende der Szene schon an den Rand). k kleiner = ruhiger, aber näher am Halt; rampe größer = weicher.
+// Animationen laufen weiter am geglätteten Scrollstand mit dem Tempolimit TEMPO.max / frei. an: false = harte Halte wie vorher.
+export const SLOMO = { an: true, k: .25, rampe: .35 };
 
 export const LINIE = { hoehe: .56, kFlug: .2, kWeg: .28, glatt: .14, rand: 40, radius: 28,
   // landen: auf den letzten so vielen px des Flugs faltet sich der Flieger in den Punkt zusammen (danach führt nur der Punkt)

@@ -225,7 +225,8 @@ h1, h2, h3, p { margin: 0; }
 .schluss { padding: clamp(120px, 26vh, 260px) var(--rand) 0; height: calc(clamp(120px, 26vh, 260px) + 100vh); }
 .schluss .marke { padding-top: calc(42vh - .78em); color: var(--tinte); }
 
-/* ---------- Gang: Bühne und Texte teilen sich eine Rasterzelle und stehen kurz fest (Höhe des Gangs: seite.js aus lage.js) ---------- */
+/* ---------- Gang: Bühne und Texte teilen sich eine Rasterzelle (Höhe des Gangs: seite.js aus lage.js). Sticky ist nur der Träger: seite.js schiebt Tafel und Bühne
+   zusätzlich per transform, so dass sie in der Szene langsam weiterziehen statt festzustehen (Slomo, lage.js SLOMO) ---------- */
 .js .gang { position: relative; display: grid; height: var(--gang, auto); }
 .js .tafel, .js .buehne { grid-area: 1 / 1; align-self: start; position: sticky; top: 0; height: var(--bh); }
 .tafel { z-index: 2; }
