@@ -45,6 +45,7 @@ export function kern(renderer, { narrow, name }) {
   }
 
   const F = Model(), K = kit(F), R = F.root;
+  F.ohneBogen = true;                                    // kein Bogen: kein Abdruck, Bastellinien gehen mit dem Teil (falt.js)
   Object.assign(K, {
     F, R, THREE, COL, PI, Q, EPS, sm, mech, win, clamp, narrow,
     schlicht: true, canvas: renderer.domElement, renderer, camera,

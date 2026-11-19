@@ -182,7 +182,8 @@ export function stueckeFliegen(K, o) {
       tmp.p.addScaledVector(tmp.n, hover * arc).y += rise * arc; tmp.p.x += SEITE * arc;
       g.position.copy(tmp.p); g.quaternion.copy(tmp.q);
       // auf dem Scheitel des Flugs größer (GROSS), beim Einrasten wieder genau so groß wie das Feld
-      const gs = 1 + (GROSS - 1) * Math.pow(arc, 1.4);
+      // breite Stücke (Leiste) wachsen nicht über TR.breitMax hinaus (sonst streifen sie die Textspalte)
+      const gm = Math.max(1, Math.min(GROSS, (TR.breitMax || 1e9) / Math.max(wA, wN))), gs = 1 + (gm - 1) * Math.pow(arc, 1.4);
       A.mesh.scale.set((1 + (wN / wA - 1) * kr) * gs, (1 + (hN / hA - 1) * kr) * gs, 1); B.mesh.scale.set((wA / wN + (1 - wA / wN) * kr) * gs, (hA / hN + (1 - hA / hN) * kr) * gs, 1);
     });
     alle.push({ st, A, B });

@@ -1,4 +1,6 @@
-// Kopie aus entwurf-2026-11/seite/ (über entwurf-2026-11-traeger/migration-modelle, 19.11.2026), unverändert, damit die Gesamtfassung eigenständig läuft.
+// Kopie aus entwurf-2026-11/seite/ (über entwurf-2026-11-traeger/migration-modelle, 19.11.2026), damit die Gesamtfassung eigenständig läuft.
+// Einzige Änderung für die Gesamtfassung: F.ohneBogen (kern-klein.js setzt es). Es gibt keinen Bogen, das Papier der Seite ist der Boden: kein Abdruck unter den Teilen, und Schnitt- und
+// Falzlinien eines Teils gehen weg, sobald es den Boden verlässt; ein zurückgelegtes Teil (Knotenoption dn) bleibt danach ohne Linien (Erik, 19.11.2026: liegende Papierpläne zu schwer).
 // Gemeinsamer Faltkern der durchgehenden Seite (entwurf-2026-11/seite/). Grundlage: entwurf-2026-11/bogen/falt.js (Pop-up-Buch,
 // Bastellinien, Abdruck, Konstruktionsphase mit Raster, Gerüst und Bleistiftspur). Alle Teile liegen in Ruhe flach auf dem Bogen
 // (Faltplan in x/z). Jede Fläche hängt an einem Scharnier ihrer Elternfläche und klappt mit dem Baufortschritt b hoch, mit der
@@ -304,7 +306,7 @@ export function Model() {
     }
   }
   const F = {
-    root, nodes,
+    root, nodes, ohneBogen: false,
     // Teil: alle folgenden Knoten gehören dazu; ihre Bastellinien zeichnen sich im Fenster [t0, t0 + d] von b.
     // o.lift: Bastellinien des Teils liegen um lift höher (stimmen: über einem gestapelten Leporello)
     part(name, t0, d, o = {}) { tag = name; if (!parts.has(name)) parts.set(name, { t0, d, lift: o.lift || 0 }); return name; },
@@ -432,7 +434,7 @@ export function Model() {
       // ---- Abdruck: dunklere Fläche im Bogen unter jedem Teil (färbt sich erst, wenn das Teil den Bogen verlässt) ----
       const holeOf = new Map();
       for (const h of holes) {
-        if (h.nd.nocut) continue;
+        if (h.nd.nocut || F.ohneBogen) continue;
         const y = h.nd.own.lvl * EPS + .35 * EPS, pts = h.pts, n = pts.length;
         for (let k = 1; k < n - 1; k++) for (const p of [pts[0], pts[k], pts[k + 1]]) { tv.push(p[0], y, p[1]); tc.push(...HOLE); tn.push(h.nd.own.i); holeOf.set(tn.length - 1, h.nd); }
       }
@@ -509,11 +511,17 @@ export function Model() {
         // Haarkanten erst, wenn das Teil den Bogen verlässt
         for (let j = 0; j < nL.length; j++) { const nd = nodes[nL[j]]; colL[j * 4 + 3] = baseL[j * 4 + 3] * (nd === root ? 1 : mvOf(nd)); }
         // Bastellinien: Schnitt bleibt als Umriss des Abdrucks (heller), Falz verschwindet, Skizze nach ihrer Blende
+        // ohne Bogen: weg, sobald das Teil sich hebt, und nach dem Zurücklegen (dn) weiter weg
+        // dn des Teils oder seines nächsten Vorfahren (zurückgelegt wird die Wand samt allem, was an ihr hängt)
+        const dnVon = nd => { if (nd._dn === undefined) { let n = nd; while (n && !n.dn) n = n.par; nd._dn = n ? n.dn : null; } return nd._dn; };
+        const fort = nd => { const z = dnVon(nd); return Math.max(mvOf(nd), z && b >= z.t0 ? 1 : 0); };
+        // Bleistiftspur ohne Bogen: geht mit dem Zurücklegen weg
+        const spurWeg = nd => { const z = dnVon(nd); if (!z) return 1; const y = clamp((b - z.t0) / z.d, 0, 1); return 1 - y * y * (3 - 2 * y); };
         segs.forEach((s, i) => {
           let a = s.a;
-          if (s.kind === "c") a *= 1 - .45 * mvOf(s.ch);
-          else if (s.kind === "f") a *= 1 - mvOf(s.ch);
-          else if (s.sk.fade) a *= s.sk.fade(b);
+          if (s.kind === "c") a *= F.ohneBogen ? 1 - fort(s.ch) : 1 - .45 * mvOf(s.ch);
+          else if (s.kind === "f") a *= 1 - (F.ohneBogen ? fort(s.ch) : mvOf(s.ch));
+          else { if (s.sk.fade) a *= s.sk.fade(b); if (F.ohneBogen) a *= spurWeg(s.sk.nd); }
           colR[i * 8 + 3] = colR[i * 8 + 7] = a;
         });
         geoT.attributes.position.needsUpdate = true; geoL.attributes.position.needsUpdate = true; geoL.attributes.aCol.needsUpdate = true;

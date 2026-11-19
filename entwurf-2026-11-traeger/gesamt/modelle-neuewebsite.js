@@ -52,7 +52,7 @@ export async function modelle(K, fmt) {
   const quiet = [], tags = [], schirme = [];
 
   for (const G of GS) {
-    const { i, art, s, W, Hs, cx, zP } = G, p = PROJEKTE[i], tag = "nw-g" + i, k = 1;
+    const { i, art, s, W, Hs, cx, zP } = G, p = PROJEKTE[i], tag = "nw-g" + i, k = art === "monitor" ? s.dw / 3 : 1;   // Fuß des Monitors wächst mit der Anzeige (lage.js NW_SPEC)
     const [g0, g1] = NW_BAU.geraet(i), bs = u => g0 + (g1 - g0) * u, ds = (a, b) => bs(b) - bs(a);
     const [f0, f1] = NW_BAU.foto(i);
     F.part(tag, g0 - .02, .015); tags.push(tag);

@@ -95,7 +95,7 @@
         </article>
       </div>
       <div class="buehne" aria-hidden="true">
-        <svg class="b-faden" focusable="false"><path class="b-linie b-a"/><path class="b-linie b-b"/><path class="b-linie b-c"/><g class="b-knoten"></g><circle class="b-kugel" r="7"/></svg>
+        <svg class="b-faden" focusable="false"><path class="b-linie b-a"/><path class="b-linie b-b"/><path class="b-linie b-c"/><path class="b-linie b-d"/><g class="b-knoten"></g><circle class="b-kugel" r="7"/></svg>
       </div>
     </div>
   </section>
@@ -106,9 +106,10 @@
 <!-- Ein Canvas für alle Modelle der Seite (durchsichtig, liegt fest über dem Fenster, nimmt keine Maus) -->
 <canvas class="raum" aria-hidden="true"></canvas>
 
-<!-- Rote Linie, Punkt und Flieger der Seite: der Weg wird in seite.js aus der Lage der Elemente gerechnet; in den Bühnen läuft er dort weiter (.b-faden) -->
+<!-- Rote Linie, Punkt und Flieger der Seite: der Weg wird in seite.js aus der Lage der Elemente gerechnet; in den Bühnen läuft er dort weiter (.b-faden).
+     Neue Szene: als <section class="haus" data-haus="…"> vor .auslauf einfügen (Aufbau wie die beiden Häuser oben), Rest steht im Kopf von seite.js. -->
 <svg class="faden roh" aria-hidden="true" focusable="false">
-  <path class="linie l-1" fill="none"/><path class="linie l-2" fill="none"/><path class="linie l-3" fill="none"/>
+  <path class="linie l-1" fill="none"/><!-- die Verbinder zwischen den Bühnen und bis ans Seitenende legt seite.js hier an -->
   <polygon class="fl-schatten" points="0,0 -88,-31 -72,0 -88,31"/>
   <g class="flieger">
     <polygon class="fl-a" points="0,0 -88,-31 -72,0"/>

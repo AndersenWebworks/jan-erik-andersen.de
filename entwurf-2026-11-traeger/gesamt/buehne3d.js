@@ -5,7 +5,8 @@
 // passen(): Kamera (Höhe und Sichtfeld aus lage.js, Blick geradeaus von vorn) so, dass die aufgebauten Geräte den Ausschnitt region (Pixel der Bühne W × H) füllen. Beim Zeichnen bekommt die Kamera
 // den Bildausschnitt der Bühne im Fenster (lage: Lage der Bühne), die Modelle stehen damit genau im Seitenlayout und scrollen mit ihm.
 // weg(): Weg der roten Linie in Bühnenpixeln. Neue Website: Schiene von oben, Bodenlinie vor den Geräten mit drei Halten, rechts hinunter. Migration: drei Stücke wie migration-modelle (A in den
-// Stecker des Röhrenmonitors, B in den Fuß des Flachbildschirms, C aus dem Fuß nach rechts und hinunter); dazwischen ist der Punkt im Gerät (Zeiger im Bildschirm).
+// Stecker des Röhrenmonitors, B in den Fuß des Flachbildschirms, C aus dem Fuß nach rechts und hinunter); dazwischen ist der Punkt im Gerät (Zeiger im Bildschirm). Dazu D, die Brücke zwischen
+// den Anschlüssen des Röhrenmonitors, die eingeblendet wird, wenn er sich flach legt (sonst risse die Linie im Endzustand ab).
 import * as THREE from "three";
 import { kern } from "./kern-klein.js";
 import { modelle as modelleNW } from "./modelle-neuewebsite.js";
@@ -39,7 +40,8 @@ function kamera(camera, KAM, fmt, punkte, mitte) {
     camera.lookAt(T); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
   };
   const px = v => { tmp.copy(v).project(camera); return [(tmp.x + 1) / 2 * W, (1 - tmp.y) / 2 * H]; };
-  // Abstand so, dass die Punkte hineinpassen, Blickpunkt so, dass sie darin mittig stehen (einige Durchgänge, die Perspektive wirkt nur schwach nach)
+  // Abstand so, dass die Punkte hineinpassen, Blickpunkt so, dass sie darin mittig stehen (einige Durchgänge, die Perspektive wirkt nur schwach nach).
+  // reg.anker === "unten": unten bündig statt mittig (Neue Website: die Bodenlinie liegt dann genau auf reg.y1, unter dem Text)
   function passen(w, h, reg) {
     W = w; H = h;
     for (let i = 0; i < 16; i++) {
@@ -48,7 +50,7 @@ function kamera(camera, KAM, fmt, punkte, mitte) {
       for (const p of pts) { const [x, y] = px(p); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
       const s = Math.max((x1 - x0) / (reg.x1 - reg.x0), (y1 - y0) / (reg.y1 - reg.y0));
       L = Math.min(120, Math.max(4, L * s));
-      const ppu = H / 2 / (L * Math.tan(fov / 2)), dx = (x0 + x1) / 2 - (reg.x0 + reg.x1) / 2, dy = (y0 + y1) / 2 - (reg.y0 + reg.y1) / 2;
+      const ppu = H / 2 / (L * Math.tan(fov / 2)), dx = (x0 + x1) / 2 - (reg.x0 + reg.x1) / 2, dy = reg.anker === "unten" ? y1 - reg.y1 : (y0 + y1) / 2 - (reg.y0 + reg.y1) / 2;
       T.addScaledVector(rechts, dx / ppu).addScaledVector(oben, -dy / ppu);
     }
     stellen();
@@ -127,7 +129,8 @@ export async function migration({ narrow }) {
       const PB = stueck(mk.alt_aus, mk.mit_in), B = `M${f1(PB[0][0])},${f1(PB[0][1])}${kette(PB.slice(1))}`;
       const p0 = cam.px(...bei(mk.puls));
       const C = `M${f1(p0[0])},${f1(p0[1])}` + ecken(p0, [[Math.max(exitX, p0[0] + 2 * r), p0[1]], [Math.max(exitX, p0[0] + 2 * r), H + 30]], r);
-      return { A, B, C, docks: { alt: PA[PA.length - 1], mit: PB[PB.length - 1] }, exitX: Math.max(exitX, p0[0] + 2 * r) };
+      const da = PA[PA.length - 1], D = `M${f1(da[0])},${f1(da[1])}L${f1(PB[0][0])},${f1(PB[0][1])}`;
+      return { A, B, C, D, docks: { alt: da, mit: PB[PB.length - 1] }, exitX: Math.max(exitX, p0[0] + 2 * r) };
     },
     zeichne(szT, L) { k.zeichne(bVon(szT), szT, L); },
     verbergen: k.verbergen, bewegt: k.bewegt

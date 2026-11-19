@@ -1,14 +1,22 @@
-// Steuerung der Gesamtfassung (Eröffnung, Neue Website, Migration). Keine Bibliothek, kein Build. Natives Scrollen, kein Scroll-Lock.
+// Steuerung der Gesamtfassung. Keine Bibliothek, kein Build. Natives Scrollen, kein Scroll-Lock.
 // Aufgaben:
 //  1. Messen: Lage der Abschnitte, Höhe der Gänge (wie lange eine Bühne steht: lage.js *.halte), Scrollwege der Texte und Ereignisse.
-//  2. EINE rote Linie durch die ganze Seite, zusammengesetzt aus Strecken, die nacheinander gezeichnet werden:
-//     Seite 1 (Punkt des Namens → Flieger über die Papierstadt und Haus 1 → Landung am Kernsatz → Schiene links hinunter zur Bühne Neue Website, wie entwurf-2026-11-einfach/linie.js),
-//     Bühne Neue Website (Schiene, Bodenlinie mit Halt vor jedem Gerät, rechts hinunter), Seite 2 (rechts hinunter, quer über den Auftakt der Migration, links hinunter zur Bühne),
-//     Bühne Migration (in den Stecker des Röhrenmonitors, hinüber in den Fuß des Flachbildschirms, heraus und rechts hinunter), Seite 3 (bis zum Ende der Seite).
-//     Die Linie folgt dem Scrollen weich (LINIE.nachlauf); genau ein Punkt, genau ein Flieger (nur auf Seite 1, er bleibt am Kernsatz liegen).
+//  2. EINE rote Linie durch die ganze Seite, zusammengesetzt aus Strecken, die nacheinander gezeichnet werden (Liste STR, Reihenfolge = Reihenfolge auf der Seite):
+//     Flug (Punkt des Namens → Flieger über die Papierstadt → Landung am Kernsatz, dort faltet sich der Flieger in den Punkt; Schiene links hinunter zur ersten Bühne),
+//     dann je Bühne ihre Strecken (in der Bühne, SVG .b-faden) und danach ein Verbinder in der Seite (SVG .faden): aus dem Ausgang der Bühne hinunter, quer über den Vorlauf
+//     der nächsten Bühne, an deren Schiene hinunter. Nach der letzten Bühne läuft der Verbinder bis ans Seitenende (Anschluss, lage.js LINIE.anschluss).
+//     Die Linie folgt dem Scrollen weich (LINIE.nachlauf); genau ein Punkt (auf der letzten begonnenen Strecke; im Gerät ist er der Zeiger im Bildschirm), der Flieger nur im Flug.
 //  3. Texte der Bühnen wechseln mit dem Scrollstand (Klasse an), die Bühne steht so lange fest (position: sticky).
-//  4. 3D: buehne3d.js (und damit three.js und die Bilder) wird erst geladen, wenn ein Abschnitt naht (IntersectionObserver); je Szene ein eigener Bau.
+//  4. 3D: buehne3d.js (und damit three.js und die Bilder) wird erst geladen, wenn ein Abschnitt naht; je Szene ein eigener Bau, nacheinander.
 //     Gezeichnet wird nur, wenn eine Bühne im Bild ist und sich etwas ändert (Scrollen, danach 0,6 s für die Bildschirme); in Ruhe steht die Schleife still.
+//
+// Neue Szene anhängen (z. B. Shops unter der Migration):
+//  - index.html: <section class="haus" id="…" data-haus="<art>"> mit optional .vorlauf (Überschrift, Sätze; der Verbinder quert oben darüber), .gang mit .tafel (Texte .text[data-halt])
+//    und .buehne mit <svg class="b-faden"> (je Strecke ein <path class="b-linie">, dazu <g class="b-knoten"> und <circle class="b-kugel" r="7">). Sie gehört vor <div class="auslauf">.
+//  - lage.js: Stellgrößen der Art (halte mit weg/oben, buehne, kamera, Geräte), wie NW und MIG.
+//  - buehne3d.js: export async function <bau>({ narrow }) → { fmt, passen(W, H, region), weg(railX, exitX, r), zeichne(zustand, lage), verbergen, bewegt }.
+//  - hier: ART.<art> = { cfg, bau, region(h), zeit(h), weg(h, r), strecken(h, s0), knoten(h) } (Muster: nw, mig). Die Bühnenlinie beginnt oben an der Schiene x = V.sL (y −6)
+//    und endet unten (y Bühnenhöhe + 30) bei weg().exitX; Verbinder davor und danach baut bauePfad() von selbst, der Anschluss am Seitenende wandert mit nach unten.
 import { HZ, zeitVon, steigend } from "./ablauf.js";
 import { NW, MIG, LINIE, STADT, SCHMAL } from "./lage.js";
 
@@ -19,19 +27,96 @@ const pos = el => { const r = el.getBoundingClientRect(); return { x: r.left + s
 const NS = "http://www.w3.org/2000/svg";
 const summe = H => H.reduce((a, h) => a + h.weg, 0);
 d.documentElement.classList.add("js");
+let V = null;                                    // Maße der Seite (messen)
 
-// ---------- Häuser ----------
-function mkHaus(sel, cfg, klassen) {
-  const sec = $(sel), gang = $(".gang", sec), buehne = $(".buehne", sec), svg = $(".b-faden", sec);
+// ---------- Arten der Bühnen ----------
+// region(h): Ausschnitt der Geräte in der Bühne (Bühnenpixel, Breitbild), zeit(h): Stützstellen Scrollstand → Zustand der 3D-Szene, weg(h, r): Weg der Linie in der Bühne
+// ({ d: [Pfad je .b-linie], knoten: [[x, y]], exitX }), strecken(h, s0): Strecken der Linie ab dem Scrollstand s0, knoten(h): Knoten an den Geräten schalten.
+const ART = {
+  // Haus 1: Neue Website. Bodenlinie unten bündig unter dem untersten Text, Halt vor jedem Gerät, rechts hinunter.
+  nw: {
+    cfg: NW, bau: "neueWebsite",
+    region(h) {
+      const M = h.M, B = NW.buehne, bh = M.bh, br = h.buehne.getBoundingClientRect();
+      // unterster Text: liegt er zu tief für die Linie, rücken die Texte hinauf
+      const unten = () => Math.max(...h.texte.map(t => t.offsetTop + t.offsetHeight));
+      h.texte.forEach(t => { t.style.top = ""; });
+      const zuviel = unten() + B.luft - bh * (1 - B.unten);
+      if (zuviel > 0) h.texte.forEach(t => { t.style.top = Math.max(bh * .03, t.offsetTop - zuviel) + "px"; });
+      // rechte Kante der Schrift (nicht der Spalte)
+      let tr = 0;
+      for (const t of h.texte) { const rg = d.createRange(); rg.selectNodeContents(t); for (const r of rg.getClientRects()) if (r.width > 1) tr = Math.max(tr, r.right - br.left); }
+      return { x0: tr + B.spalte, x1: M.BW - B.rechts, y0: bh * B.oben, y1: Math.min(bh * (1 - B.unten), unten() + B.luft), anker: "unten" };
+    },
+    zeit(h) { const M = h.M; return [[M.gTop + NW.aufbau.von * M.bh, 0], [M.gTop + NW.aufbau.bis * M.bh, 1]]; },
+    weg(h, r) {
+      const M = h.M;
+      if (!h.szene) {                                                              // Ersatz ohne 3D: Bodenlinie unten im Ausschnitt
+        const y = M.region.y1, xs = [.3, .62, .9].map(u => M.region.x0 + (M.region.x1 - M.region.x0) * u), quer = (y + 6 - r) + Math.PI * r / 2;
+        const dd = `M${f(V.sL)},-6L${f(V.sL)},${f(y - r)}Q${f(V.sL)},${f(y)} ${f(V.sL + r)},${f(y)}L${f(V.exitX - r)},${f(y)}Q${f(V.exitX)},${f(y)} ${f(V.exitX)},${f(y + r)}L${f(V.exitX)},${f(M.bh + 30)}`;
+        h.halte = xs.map(x => ({ x, y, l: quer + x - V.sL - r }));
+        return { d: [dd], knoten: h.halte.map(q => [q.x, q.y]), exitX: V.exitX };
+      }
+      // der letzte Halt (Handy) muss frei vor der Abbiegung liegen: sonst rückt der Ausschnitt rechts ein und die Kamera wird neu gerechnet
+      let w;
+      for (let i = 0; i < 4; i++) {
+        w = h.szene.weg(V.sL, V.exitX, r);
+        const last = w.halte[w.halte.length - 1].x, frei = V.exitX - r - LINIE.frei - 6;
+        if (last <= frei + .5) break;
+        M.region.x1 -= last - frei + 1; h.szene.passen(M.BW, M.bh, M.region);
+      }
+      h.halte = w.halte;
+      return { d: [w.d], knoten: w.halte.map(q => [q.x, q.y]), exitX: V.exitX };
+    },
+    // eine Strecke: Schiene, Bodenlinie mit Halt an jedem Gerät, solange sein Text steht (Halt i + 1 gehört zu Gerät i), rechts hinunter
+    strecken(h, s0) {
+      const M = h.M, H = NW.halt, l0 = h.weg.len[0], kn = [[s0, 0]];
+      M.halte.slice(1).forEach((q, i) => { const l = h.halte[i].l; kn.push([q.a + q.w * H.an, l], [q.a + q.w * H.ab, l]); });
+      kn.push([M.gBot - LINIE.hoehe * V.vh, l0]);
+      return [{ el: h.pfade[0], len: l0, kn: steigend(kn), kugel: h.kugel }];
+    },
+    knoten(h) { const s = h.str[0]; h.halte.forEach((q, i) => h.weg.knoten[i].classList.toggle("an", s.l >= q.l - 1)); }
+  },
+  // Haus 2: Modernisierung und Migration. A in den Stecker des Röhrenmonitors, B in den Fuß des Flachbildschirms, D Brücke (blendet ein, wenn der Röhrenmonitor flach liegt), C hinaus.
+  mig: {
+    cfg: MIG, bau: "migration",
+    region(h) { const M = h.M, B = MIG.buehne; return { x0: V.rand + B.links, x1: M.BW - B.rechts, y0: M.bh * B.oben, y1: M.bh * (1 - B.unten) }; },
+    zeit(h) {
+      const M = h.M, st = n => HZ.stops.find(s => s.name === n), E = MIG.ereignis;
+      const zt = [[M.gTop + MIG.ankunft.von * M.bh, st("satz").an], [M.gTop + MIG.ankunft.bis * M.bh, st("satz").ru]];
+      M.ev = {};
+      for (const q of M.halte) { const an = q.a + q.w * E.vor, ru = q.a + q.w * E.nach; M.ev[q.name] = { an, ru }; zt.push([an, st(q.name).an], [ru, st(q.name).ru]); }
+      return steigend(zt);
+    },
+    weg(h) {
+      if (!h.szene) return { d: [`M${f(V.sL)},-6L${f(V.sL)},${f(h.M.bh + 30)}`, "M0,0", "M0,0", "M0,0"], knoten: [], exitX: V.sL };
+      const w = h.szene.weg(V.sL, V.exitX, 22);
+      return { d: [w.A, w.B, w.C, w.D], knoten: [w.docks.alt, w.docks.mit], exitX: w.exitX };
+    },
+    strecken(h, s0) {
+      const M = h.M, ev = M.ev, L = h.weg.len, P = h.pfade, Br = MIG.bruecke, n = ev.neu, k = h.kugel;
+      return [
+        { el: P[0], len: L[0], kn: steigend([[s0, 0], [ev.alt.an, L[0]]]), kugel: k, innen: true },
+        { el: P[1], len: L[1], kn: steigend([[ev.alt.ru, 0], [ev.mit.an, L[1]]]), kugel: k, innen: true },
+        { el: P[3], len: L[3], kn: steigend([[n.an + (n.ru - n.an) * Br[0], 0], [n.an + (n.ru - n.an) * Br[1], 1]]), blende: true },
+        { el: P[2], len: L[2], kn: steigend([[n.ru, 0], [M.gBot - LINIE.hoehe * V.vh, L[2]]]), kugel: k }
+      ];
+    },
+    knoten(h) { h.weg.knoten.forEach((c, j) => c.classList.toggle("an", h.str[j].l >= h.str[j].len - .5)); }
+  }
+};
+
+// ---------- Häuser (in der Reihenfolge der Seite) ----------
+function mkHaus(sec) {
+  const art = ART[sec.dataset.haus], cfg = art.cfg, gang = $(".gang", sec), buehne = $(".buehne", sec), svg = $(".b-faden", sec);
   const texte = cfg.halte.map(h => $(`.text[data-halt="${h.name}"]`, sec));
   texte.forEach((t, i) => t.style.setProperty("--oben", cfg.halte[i].oben * 100 + "%"));
-  return { sec, gang, buehne, svg, texte, cfg, pfade: klassen.map(c => $("." + c, svg)), knoten: $(".b-knoten", svg), kugel: $(".b-kugel", svg),
-    szene: null, laedt: false, M: null, weg: null, aktiv: -2, sicht: false, key: "" };
+  return { sec, art, gang, buehne, svg, texte, cfg, vorlauf: $(".vorlauf", sec), pfade: [...svg.querySelectorAll(".b-linie")], knotenG: $(".b-knoten", svg), kugel: $(".b-kugel", svg),
+    szene: null, laedt: false, M: null, weg: null, str: [], aktiv: -2, sicht: false, key: "" };
 }
-const NWH = mkHaus("#neue-website", NW, ["b-1"]), MGH = mkHaus("#migration", MIG, ["b-a", "b-b", "b-c"]), HAEUSER = [NWH, MGH];
+const HAEUSER = [...d.querySelectorAll("section.haus[data-haus]")].map(mkHaus);
 
 // ---------- Messen ----------
-let V = null;                                    // Maße der Seite
 function messen() {
   const vh = innerHeight, W = d.documentElement.clientWidth, k = klein.matches;
   for (const h of HAEUSER) {
@@ -39,29 +124,16 @@ function messen() {
     h.gang.style.setProperty("--gang", Math.round(bh * (1 + sum)) + "px");
   }
   const rand = pos($(".kern .lande")).x, sL = rand - Math.min(LINIE.rand, rand * .5);
-  V = { vh, W, k, sL, exitX: W - sL };
+  V = { vh, W, k, sL, rand, exitX: W - sL };
   for (const h of HAEUSER) {
-    const g = pos(h.gang), bh = h.buehne.offsetHeight || vh, BW = h.buehne.clientWidth || W, cfg = h.cfg;
+    const g = pos(h.gang), bh = h.buehne.offsetHeight || vh, BW = h.buehne.clientWidth || W;
     let c = 0;
-    const halte = cfg.halte.map(q => { const a = g.y + c * bh; c += q.weg; return { name: q.name, a, e: g.y + c * bh, w: q.weg * bh }; });
-    // Ausschnitt der Geräte in der Bühne (Bühnenpixel)
-    let region;
-    const hb = cfg.buehne.handy;
-    if (k) region = { x0: hb.rand, x1: BW - hb.rand, y0: bh * hb.oben, y1: bh * (1 - hb.unten) };
-    else if (h === NWH) {
-      const br = h.buehne.getBoundingClientRect().left, tr = Math.max(...h.texte.map(t => t.getBoundingClientRect().right)) - br;
-      region = { x0: tr + cfg.buehne.spalte, x1: BW - cfg.buehne.rechts, y0: bh * cfg.buehne.oben, y1: bh * (1 - cfg.buehne.unten) };
-    } else region = { x0: rand + cfg.buehne.links, x1: BW - cfg.buehne.rechts, y0: bh * cfg.buehne.oben, y1: bh * (1 - cfg.buehne.unten) };
-    h.M = { gTop: g.y, gBot: g.y + g.h, bh, BW, halte, region };
+    const halte = h.cfg.halte.map(q => { const a = g.y + c * bh; c += q.weg; return { name: q.name, a, e: g.y + c * bh, w: q.weg * bh }; });
+    h.M = { gTop: g.y, gBot: g.y + g.h, bh, BW, halte };
+    const hb = h.cfg.buehne.handy;
+    h.M.region = k ? { x0: hb.rand, x1: BW - hb.rand, y0: bh * hb.oben, y1: bh * (1 - hb.unten) } : h.art.region(h);
+    h.M.zeit = h.art.zeit(h);
   }
-  // Zeitachsen der 3D-Szenen (Scrollstand → b bzw. szT)
-  const N = NWH.M;
-  N.bau = [[N.gTop + NW.aufbau.von * N.bh, 0], [N.gTop + NW.aufbau.bis * N.bh, 1]];
-  const Mg = MGH.M, st = n => HZ.stops.find(s => s.name === n), E = MIG.ereignis;
-  const zt = [[Mg.gTop + MIG.ankunft.von * Mg.bh, st("satz").an], [Mg.gTop + MIG.ankunft.bis * Mg.bh, st("satz").ru]];
-  Mg.ev = {};
-  for (const q of Mg.halte) { const an = q.a + q.w * E.vor, ru = q.a + q.w * E.nach; Mg.ev[q.name] = { an, ru }; zt.push([an, st(q.name).an], [ru, st(q.name).ru]); }
-  Mg.zeit = steigend(zt);
 }
 
 // ---------- 3D laden, einrichten ----------
@@ -89,8 +161,9 @@ async function laden(h) {
   if (h.laedt) return; h.laedt = true;
   try {
     const mod = await basis();
-    if (!NWH.szene && h === MGH && NWH.laedt) await new Promise(r => { const t = setInterval(() => { if (NWH.szene || NWH.fehler) { clearInterval(t); r(); } }, 60); });   // nacheinander bauen
-    h.szene = await (h === NWH ? mod.neueWebsite({ narrow: klein.matches }) : mod.migration({ narrow: klein.matches }));
+    // nacheinander bauen: erst die Häuser darüber, die schon laden
+    for (const v of HAEUSER) { if (v === h) break; if (v.laedt) await new Promise(r => { const t = setInterval(() => { if (v.szene || v.fehler) { clearInterval(t); r(); } }, 60); }); }
+    h.szene = await mod[h.art.bau]({ narrow: klein.matches });
     h.fmt = klein.matches ? "n" : "d";
     alles();
   } catch (e) { h.fehler = true; console.error("[gesamt] 3D nicht gestartet:", e); d.documentElement.classList.add("kein3d"); alles(); }
@@ -98,37 +171,24 @@ async function laden(h) {
 
 // Szene auf ihre Bühne rechnen und den Weg der Linie in der Bühne bauen (ohne 3D: einfacher Ersatzweg)
 function anpassen(h) {
-  const M = h.M, r = LINIE.radius;
+  const M = h.M;
   if (h.szene) h.szene.passen(M.BW, M.bh, M.region);
   if (V.k) { h.weg = null; return; }                                            // hochkant: keine Linie
   h.svg.setAttribute("width", M.BW); h.svg.setAttribute("height", M.bh); h.svg.setAttribute("viewBox", `0 0 ${M.BW} ${M.bh}`);
-  h.knoten.textContent = "";
-  const kreis = (x, y) => { const c = d.createElementNS(NS, "circle"); c.setAttribute("cx", f(x)); c.setAttribute("cy", f(y)); c.setAttribute("r", 5); h.knoten.appendChild(c); return c; };
-  if (h === NWH) {
-    let w;
-    if (h.szene) w = h.szene.weg(V.sL, V.exitX, r);
-    else {                                                                         // Ersatz ohne 3D: Bodenlinie unten im Ausschnitt
-      const y = M.region.y1 + 20, xs = [.3, .62, .9].map(u => M.region.x0 + (M.region.x1 - M.region.x0) * u), quer = (y + 6 - r) + Math.PI * r / 2;
-      w = { d: `M${f(V.sL)},-6L${f(V.sL)},${f(y - r)}Q${f(V.sL)},${f(y)} ${f(V.sL + r)},${f(y)}L${f(V.exitX - r)},${f(y)}Q${f(V.exitX)},${f(y)} ${f(V.exitX)},${f(y + r)}L${f(V.exitX)},${f(M.bh + 30)}`,
-        halte: xs.map(x => ({ x, y, l: quer + x - V.sL - r })) };
-    }
-    const p = h.pfade[0]; p.setAttribute("d", w.d);
-    const len = p.getTotalLength();
-    h.weg = { len: [len], halte: w.halte.map(q => ({ ...q, el: kreis(q.x, q.y) })), exitX: V.exitX };
-  } else {
-    let w;
-    if (h.szene) w = h.szene.weg(V.sL, V.exitX, 22);
-    else w = { A: `M${f(V.sL)},-6L${f(V.sL)},${f(M.bh + 30)}`, B: "M0,0", C: "M0,0", docks: null, exitX: V.sL };
-    h.pfade[0].setAttribute("d", w.A); h.pfade[1].setAttribute("d", w.B); h.pfade[2].setAttribute("d", w.C);
-    h.weg = { len: h.pfade.map(p => p.getTotalLength()), docks: w.docks ? [kreis(...w.docks.alt), kreis(...w.docks.mit)] : [], exitX: w.exitX };
-  }
+  const w = h.art.weg(h, LINIE.radius);
+  h.pfade.forEach((p, i) => p.setAttribute("d", w.d[i] || "M0,0"));
+  h.knotenG.textContent = "";
+  const kreis = ([x, y]) => { const c = d.createElementNS(NS, "circle"); c.setAttribute("cx", f(x)); c.setAttribute("cy", f(y)); c.setAttribute("r", 5); h.knotenG.appendChild(c); return c; };
+  h.weg = { len: h.pfade.map(p => p.getTotalLength()), knoten: w.knoten.map(kreis), exitX: w.exitX };
   for (let i = 0; i < h.pfade.length; i++) { const l = h.weg.len[i] || 0; h.pfade[i].style.strokeDasharray = `${f(l + 1)} ${f(l + 1)}`; h.pfade[i].style.strokeDashoffset = f(l + 1); }
   h.svg.classList.add("bereit");
   h.key = "";
 }
 
 // ---------- Rote Linie der Seite ----------
-const svg = $(".faden"), lp = [$(".l-1"), $(".l-2"), $(".l-3")], kugel = $(".kugel"), flieger = $(".flieger"), fSchatten = $(".fl-schatten");
+const svg = $(".faden"), lp0 = $(".l-1"), kugel = $(".kugel"), flieger = $(".flieger"), fSchatten = $(".fl-schatten");
+// Verbinder in der Seite: einer nach jeder Bühne (zur nächsten bzw. ans Seitenende)
+const VB = HAEUSER.map(() => { const p = d.createElementNS(NS, "path"); p.setAttribute("class", "linie"); p.setAttribute("fill", "none"); svg.insertBefore(p, fSchatten); return p; });
 let tab = [], len1 = 0, lAuftakt = 0, lLande = 0, gebaut = false, t0 = 0;
 let STR = [];                                    // Strecken der Linie in ihrer Reihenfolge
 // freie Kurve durch alle Punkte (Catmull-Rom als Bezier), a und z geben nur die Richtung am Anfang und am Ende (wie linie.js)
@@ -160,72 +220,68 @@ function abtaster(el) {
   const laengeBei = p => { let best = ab, bd = Infinity; for (let i = ab; i <= n; i++) { const dd = (pts[i][0] - p[0]) ** 2 + (pts[i][1] - p[1]) ** 2; if (dd < bd) { bd = dd; best = i; } } ab = best; return L * best / n; };
   return { L, pts, laengeBei };
 }
+// Scrollmarke (wie linie.js): die Spitze steht bei LINIE.hoehe der Fensterhöhe, waagerechte Strecken bekommen eigenen Scrollweg (k je px)
+const dazu = (mk, l, y, k) => { const v = mk[mk.length - 1]; mk.push([Math.max(y - LINIE.hoehe * V.vh, v[0] + (l - v[1]) * k), l]); };
+
+// Verbinder nach der Bühne h zur Bühne n (oder ans Seitenende, n leer): Pfad und Scrollmarken ab s0
+function verbinder(el, h, n, s0, Hd) {
+  const r = LINIE.radius, a = [h.weg ? h.weg.exitX : V.exitX, h.M.gBot];
+  let e;
+  if (n) {
+    const top = n.M.gTop, yQ = n.vorlauf ? pos(n.vorlauf).y + (parseFloat(getComputedStyle(n.vorlauf).paddingTop) || 120) * LINIE.quer : a[1] + (top - a[1]) * LINIE.quer;
+    e = Math.abs(a[0] - V.sL) < 1 ? [[V.sL, top]] : [[a[0], yQ], [V.sL, yQ], [V.sL, top]];
+  } else e = [[a[0], Hd - LINIE.anschluss.ende]];
+  el.setAttribute("d", `M${f(a[0])},${f(a[1])}` + ecken(a, e, r));
+  const T = abtaster(el), mk = [[s0, 0]];
+  for (const p of e) dazu(mk, T.laengeBei(p), p[1], LINIE.kWeg);
+  if (!n) { const maxS = Math.max(1, Hd - V.vh); for (const m of mk) m[0] = Math.min(m[0], maxS); }   // das Ende ist erreichbar
+  return { el, len: T.L, kn: steigend(mk), kugel };
+}
 
 function bauePfad() {
-  const { vh, W, sL, exitX } = V, r = LINIE.radius, Hd = Math.max(d.body.scrollHeight, d.documentElement.scrollHeight);
+  const { W, sL } = V, r = LINIE.radius, Hd = Math.max(d.body.scrollHeight, d.documentElement.scrollHeight);
   svg.setAttribute("width", W); svg.setAttribute("height", Hd); svg.style.height = Hd + "px";
   const Mk = pos($(".marke")), D = pos($(".punkt")), S = pos($(".stadt")), La = pos($(".kern .lande"));
-  const N = NWH.M, Mg = MGH.M, vor = pos($("#migration .vorlauf")), cs = parseFloat(getComputedStyle($("#migration .vorlauf")).paddingTop) || 120;
 
   // Haus 1 im Stadtbild (object-fit: cover, oben ausgerichtet)
   const img = $(".stadt img"), posX = (parseFloat(getComputedStyle(img).objectPosition) || 50) / 100, sc = Math.max(S.w / 1920, S.h / 1080);
   const haus = [S.x + (S.w - 1920 * sc) * posX + STADT.haus[0] * sc, S.y + STADT.haus[1] * sc];
-  // Flug (wie linie.js): vom Punkt des Namens unter dem Namen entlang, Kehre, über die Stadt zum Haus, hinunter, Landung über dem Kernsatz
+  // Flug (wie linie.js): vom Punkt des Namens unter dem Namen entlang, Kehre, über die Stadt zum Haus, hinunter, Landung über dem Kernsatz, dann Schiene links hinunter zur ersten Bühne
   const p0 = [D.x + D.w / 2, D.y + D.h / 2], yU = Mk.y + Mk.h * 1.07, e = Mk.h, land = [La.x, La.y + La.h * .5];
   const links = Math.max(28, Mk.x - e * .3);
   const flug = [p0, [p0[0] - e * .7, yU - e * .02], [Mk.x + Mk.w * .5, yU + 2], [Mk.x + e * .2, yU], [links, yU + e * .78], [Mk.x + e * .95, yU + e * 1.8],
     [W * .42, S.y + S.h * .62], [W * .68, S.y + S.h * .575], haus, [haus[0] + W * .017, S.y + S.h * .86],
     [W * .8, S.y + S.h + (land[1] - S.y - S.h) * .34], [W * .5, land[1] - (land[1] - S.y - S.h) * .42], [land[0] + Math.min(280, W * .3), land[1] - 18], land];
-  const r1 = [[sL, land[1]], [sL, N.gTop]];
-  lp[0].setAttribute("d", `M${f(p0[0])},${f(p0[1])}` + kurve(flug.slice(1), p0, [land[0] - 200, land[1]]) + ecken(land, r1, r));
-  // Seite 2: aus der Bühne Neue Website rechts hinunter, oben über den Auftakt der Migration nach links, links hinunter zur Bühne
-  const a2 = [NWH.weg ? NWH.weg.exitX : exitX, N.gBot], yQ = vor.y + cs * .42, r2 = [[a2[0], yQ], [sL, yQ], [sL, Mg.gTop]];
-  lp[1].setAttribute("d", `M${f(a2[0])},${f(a2[1])}` + ecken(a2, r2, r));
-  // Seite 3: aus der Bühne Migration hinunter bis ans Ende der Seite
-  const a3 = [MGH.weg ? MGH.weg.exitX : exitX, Mg.gBot], yE = Hd - 18;
-  lp[2].setAttribute("d", `M${f(a3[0])},${f(a3[1])}L${f(a3[0])},${f(yE)}`);
+  const r1 = [[sL, land[1]], [sL, HAEUSER.length ? HAEUSER[0].M.gTop : Hd - LINIE.anschluss.ende]];
+  lp0.setAttribute("d", `M${f(p0[0])},${f(p0[1])}` + kurve(flug.slice(1), p0, [land[0] - 200, land[1]]) + ecken(land, r1, r));
 
-  // Scrollmarken (wie linie.js): die Spitze steht bei LINIE.hoehe der Fensterhöhe, waagerechte Strecken bekommen eigenen Scrollweg
-  const { hoehe, kFlug, kWeg } = LINIE;
-  const T1 = abtaster(lp[0]); tab = T1.pts; len1 = T1.L;
+  const { kFlug, kWeg } = LINIE;
+  const T1 = abtaster(lp0); tab = T1.pts; len1 = T1.L;
   lAuftakt = T1.laengeBei(flug[5]);
   const lHaus = T1.laengeBei(haus); lLande = T1.laengeBei(land);
   const marken = [[0, lAuftakt]];
-  const dazu = (mk, l, y, k) => { const v = mk[mk.length - 1]; mk.push([Math.max(y - hoehe * vh, v[0] + (l - v[1]) * k), l]); };
   dazu(marken, lHaus, haus[1], kFlug); dazu(marken, lLande, land[1], kFlug);
   for (const p of r1) dazu(marken, T1.laengeBei(p), p[1], kWeg);
-  const s1 = marken[marken.length - 1][0];
 
-  // Bühne Neue Website: Schiene und Bodenlinie, Halt an jedem Gerät, solange sein Text steht
-  const WN = NWH.weg, kn = [[s1, 0]], H = NW.halt;
-  N.halte.slice(1).forEach((q, i) => { const l = WN.halte[i].l; kn.push([q.a + q.w * H.an, l], [q.a + q.w * H.ab, l]); });
-  kn.push([N.gBot - hoehe * vh, WN.len[0]]);
-  // Seite 2
-  const T2 = abtaster(lp[1]), m2 = [[N.gBot - hoehe * vh, 0]];
-  for (const p of r2) dazu(m2, T2.laengeBei(p), p[1], kWeg);
-  const s2 = m2[m2.length - 1][0];
-  // Bühne Migration: A bis zum Beginn des Ereignisses alt, B zwischen alt und mit, C nach dem Ereignis neu
-  const WM = MGH.weg, ev = Mg.ev;
-  // Seite 3 (bis ans Ende erreichbar)
-  const T3 = abtaster(lp[2]), maxS = Math.max(1, Hd - vh), sC = Mg.gBot - hoehe * vh;
-  const m3 = [[sC, 0], [Math.min(maxS, Math.max(sC + 1, yE - hoehe * vh)), T3.L]];
-
-  STR = [
-    { el: lp[0], len: len1, kn: marken, eins: true, kugel },
-    { el: NWH.pfade[0], len: WN.len[0], kn: steigend(kn), kugel: NWH.kugel, haus: NWH },
-    { el: lp[1], len: T2.L, kn: steigend(m2), kugel },
-    { el: MGH.pfade[0], len: WM.len[0], kn: steigend([[s2, 0], [ev.alt.an, WM.len[0]]]), kugel: MGH.kugel, innen: true, dock: 0 },
-    { el: MGH.pfade[1], len: WM.len[1], kn: steigend([[ev.alt.ru, 0], [ev.mit.an, WM.len[1]]]), kugel: MGH.kugel, innen: true, dock: 1 },
-    { el: MGH.pfade[2], len: WM.len[2], kn: steigend([[ev.neu.ru, 0], [sC, WM.len[2]]]), kugel: MGH.kugel },
-    { el: lp[2], len: T3.L, kn: m3, kugel }
-  ];
-  for (const s of STR) if (!s.eins) { s.el.style.strokeDasharray = `${f(s.len + 1)} ${f(s.len + 1)}`; s.el.style.strokeDashoffset = f(s.len + 1); s.ist = -1; }
-  lp[0].style.strokeDasharray = `${f(len1)} ${f(len1)}`;
+  // Strecken: Flug, dann je Bühne ihre Strecken und der Verbinder danach
+  STR = [{ el: lp0, len: len1, kn: marken, eins: true, kugel }];
+  let s = marken[marken.length - 1][0];
+  HAEUSER.forEach((h, i) => {
+    h.str = h.art.strecken(h, s); STR.push(...h.str);
+    const v = verbinder(VB[i], h, HAEUSER[i + 1], h.M.gBot - LINIE.hoehe * V.vh, Hd); STR.push(v);
+    s = v.kn[v.kn.length - 1][0];
+  });
+  for (const q of STR) {
+    if (q.eins) continue;
+    if (q.blende) { q.el.style.strokeDasharray = "none"; q.el.style.opacity = 0; q.ist = 0; continue; }
+    q.el.style.strokeDasharray = `${f(q.len + 1)} ${f(q.len + 1)}`; q.el.style.strokeDashoffset = f(q.len + 1); q.ist = -1;
+  }
+  lp0.style.strokeDasharray = `${f(len1)} ${f(len1)}`;
   svg.classList.remove("roh");
   if (!gebaut) { gebaut = true; t0 = performance.now(); introBis = t0 + 1800; }
 }
 
-// Ort und Richtung auf Seite 1 bei der Länge l (Tabelle)
+// Ort und Richtung auf dem Flug bei der Länge l (Tabelle)
 const bei = l => {
   const n = tab.length - 1, x = Math.min(n, Math.max(0, l / len1 * n)), i = Math.min(n - 1, Math.floor(x)), u = x - i, a = tab[i], b = tab[i + 1];
   const v = tab[Math.max(0, i - 3)], w = tab[Math.min(n, i + 4)];
@@ -241,24 +297,25 @@ function zeichneLinie(t) {
   let punkt = null;
   for (let i = 0; i < STR.length; i++) {
     const s = STR[i];
+    if (s.blende) { const o = kl(zeitVon(yL, s.kn)); if (Math.abs(o - s.ist) > .005) { s.ist = o; s.el.style.opacity = f(o * 100) / 100; } s.l = o; continue; }
     let l = kl(zeitVon(yL, s.kn), 0, s.len);
     if (s.eins) {
       if (intro) l = lAuftakt * weich;
       s.el.style.strokeDashoffset = f(len1 - l);
-      // Flieger: faltet sich am Punkt des Namens auf, trägt den Punkt bis zur Landung und bleibt dort liegen
-      const lf = Math.min(l, lLande), F = bei(lf), gr = Math.min(1, l / 150) * (1 - .12 * Math.min(1, Math.max(0, 1 - (lLande - lf) / 260))), hoch = 16 * Math.min(1, (lLande - lf) / 320);
-      flieger.setAttribute("transform", `translate(${f(F.x)},${f(F.y)}) rotate(${f(F.w)}) scale(${f(gr * 100) / 100})`);
-      fSchatten.setAttribute("transform", `translate(${f(F.x + hoch * .35)},${f(F.y + hoch)}) rotate(${f(F.w)}) scale(${f(gr * 100) / 100})`);
+      // Flieger: faltet sich am Punkt des Namens auf, trägt den Punkt an der Spitze und faltet sich bei der Landung wieder in ihn zusammen (danach führt nur der Punkt)
+      const lf = Math.min(l, lLande), F = bei(lf), zu = kl((l - (lLande - LINIE.landen)) / LINIE.landen), gr = Math.min(1, l / 150) * (1 - zu * zu * (3 - 2 * zu));
+      const hoch = 16 * Math.min(1, (lLande - lf) / 320), sk = f(gr * 100) / 100;
+      flieger.style.display = fSchatten.style.display = sk < .01 ? "none" : "";
+      flieger.setAttribute("transform", `translate(${f(F.x)},${f(F.y)}) rotate(${f(F.w)}) scale(${sk})`);
+      fSchatten.setAttribute("transform", `translate(${f(F.x + hoch * .35)},${f(F.y + hoch)}) rotate(${f(F.w)}) scale(${sk})`);
     } else if (Math.abs(l - s.ist) > .05) { s.ist = l; s.el.style.strokeDashoffset = f(s.len + 1 - l); }
     s.l = l;
     // der Punkt sitzt auf der letzten Strecke, die schon begonnen hat; im Gerät (Ende von A und B, solange die nächste nicht läuft) ist er der Zeiger im Bildschirm
-    if (intro ? i === 0 : yL >= s.kn[0][0] || i === 0) punkt = { s, l, i };
+    if (intro ? i === 0 : yL >= s.kn[0][0] || i === 0) punkt = { s, l };
   }
-  // Knoten an den Geräten
-  if (NWH.weg && NWH.weg.halte) { const s = STR[1]; for (const q of NWH.weg.halte) q.el.classList.toggle("an", s.l >= q.l - 1); }
-  if (MGH.weg && MGH.weg.docks) MGH.weg.docks.forEach((c, j) => c.classList.toggle("an", STR[3 + j].l >= STR[3 + j].len - .5));
+  for (const h of HAEUSER) if (h.weg && h.str.length) h.art.knoten(h);
   // Punkt zeichnen (nur einer)
-  for (const k of [kugel, NWH.kugel, MGH.kugel]) k.style.display = "none";
+  kugel.style.display = "none"; for (const h of HAEUSER) h.kugel.style.display = "none";
   if (punkt) {
     const { s, l } = punkt, drin = s.innen && l >= s.len - .5;
     if (!drin && s.len > 0) {
@@ -289,7 +346,7 @@ function zeichne3d(jetzt) {
     if (!h.szene || !h.M) continue;
     const r = h.buehne.getBoundingClientRect(), sicht = r.bottom > -80 && r.top < ch + 80;
     if (!sicht) { if (h.sicht) { h.szene.verbergen(); h.sicht = false; schmutzig = true; } continue; }
-    const z = h === NWH ? zeitVon(scrollY, h.M.bau) : zeitVon(scrollY, h.M.zeit);
+    const z = zeitVon(scrollY, h.M.zeit);
     const key = z.toFixed(4) + "|" + f(r.top) + "|" + f(r.left) + "|" + cw + "x" + ch;
     if (key !== h.key || jetzt < bewegtBis || !h.sicht) aend = true;
     vis.push({ h, z, r, key });
