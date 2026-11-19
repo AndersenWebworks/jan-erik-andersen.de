@@ -2,14 +2,13 @@
 // Kopie aus entwurf-2026-11/seite/shops-schirme.js (19.11.2026), gekürzt auf das, was die Gesamtfassung braucht: SCHIRM, laptopLayout, handyLayout, BELEG, scheinHB, lieferscheinBeleg.
 // Geändert: Bilder als WebP (bilder/shops-*.webp), die Häkchen im Lieferschein in Tinte statt Rot (Rot gehört auf der Seite nur Punkt und Linie), keine Abhängigkeit von raumtext.js.
 import { breite, umbrechen } from "./bildschirm.js";
+import { SHOP } from "./lage.js";
 
-// Anzeigefläche in Welteinheiten (Laptop LW × SHT, Handy PWD × PHG, jeweils ohne Rahmen) und Entwurfsgröße (400 Entwurfs-px je Einheit)
+// Anzeigefläche in Welteinheiten (Laptop LW × SHT, Handy PWD × PHG aus lage.js SHOP.lage, jeweils ohne Rahmen) und Entwurfsgröße (400 Entwurfs-px je Einheit)
 const PXU = 400;
 const fl = (w, h) => ({ w, h, W: Math.round(w * PXU), H: Math.round(h * PXU) });
-export const SCHIRM = {
-  d: { laptop: fl(1.7 - .12, 1.05 - .12), handy: fl(.5 - .06, .94 - .066 - .045) },
-  n: { laptop: fl(1.5 - .12, .93 - .12), handy: fl(.5 - .06, .94 - .066 - .045) }
-};
+const schirm = L => ({ laptop: fl(L.LW - .12, L.SHT - .12), handy: fl((L.PWD || .5) - .06, (L.PHG || .94) - .066 - .045) });
+export const SCHIRM = { d: schirm(SHOP.lage.d), n: schirm(SHOP.lage.n) };
 const BILD = { laptop: "bilder/shops-laptop.webp", handy: "bilder/shops-handy.webp" };
 export const BILD_LISTE = Object.values(BILD);
 // Laptop: Browserleiste (ohne Adresse), darunter die Produktseite randvoll (Bild füllt die Fläche, Ausschnitt oben)
