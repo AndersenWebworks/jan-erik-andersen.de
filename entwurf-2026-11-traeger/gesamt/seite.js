@@ -847,9 +847,26 @@ function kriechen() {
   const K = KRIECHEN;
   for (const s of STR) { s.m = null; s.nah = 0; }
   if (!K.an) return;
-  // px Linie je Werteinheit zwischen v0 und v1 (fahrende Kamera: Bogenlänge im Raum, gemessen an der jetzigen Projektion)
-  const px = (s, v) => s.dyn !== undefined && s.h && s.h.geo ? s.h.art.laenge(s.h, s, v) : v;
-  const rate = (s, v0, v1) => { if (s.dyn === undefined || Math.abs(v1 - v0) < 1e-9) return 1; const r = Math.abs(px(s, v1) - px(s, v0)) / Math.abs(v1 - v0); return r > 1e-6 ? r : 1; };
+  // gezeichnete Länge (px) zum Wert v beim Scrollstand y. Fahrende Kamera (shop, bet): Bogenlänge im Raum, gemessen in der Projektion der Kamera bei y (am Halt steht sie);
+  // links der Schiene zeichnet die Bühne nichts (die Länge ändert sich dort nicht), darum wird der Weg schrittweise abgegangen (gehen)
+  const px = (s, v, y) => {
+    if (s.dyn === undefined) return v;
+    const h = s.h, A = h.art, t = zeitVon(y, h.M.zeit);
+    if (!h.geo || h.geo.t !== t) A.geo(h, t);
+    const alt = s.len; s.len = h.geo.len[s.dyn]; const r = A.laenge(h, s, v); s.len = alt; return r;
+  };
+  // vom Wert l aus in Richtung r (±1) höchstens bis um dvMax weiter, bis ziel px gezeichnete Länge erreicht sind; endet, wo sich die Länge nicht mehr ändert
+  const gehen = (s, l, r, ziel, dvMax, y) => {
+    if (s.dyn === undefined) { const dv = Math.min(ziel, dvMax); return { dv, dp: dv }; }
+    const N = 40; let p0 = px(s, l, y), acc = 0, dv = 0;
+    for (let k = 1; k <= N; k++) {
+      const v1 = l + r * dvMax * k / N, p1 = px(s, v1, y), dp = Math.abs(p1 - p0);
+      if (dp < 1e-3) break;
+      if (acc + dp >= ziel) { dv += dvMax / N * (ziel - acc) / dp; acc = ziel; break; }
+      acc += dp; dv = dvMax * k / N; p0 = p1;
+    }
+    return { dv, dp: acc };
+  };
   for (let i = 0; i < STR.length; i++) {
     const s = STR[i]; if (s.eins || s.blende || s.zug || !s.kn || s.kn.length < 2) continue;
     const kn = s.kn;
@@ -866,20 +883,23 @@ function kriechen() {
       const s0 = i0, i1 = j, l = kn[s0][1], D = kn[i1][0] - kn[s0][0], P = s0 > 0 ? kn[s0 - 1] : null, next = i1 < n - 1 ? kn[i1 + 1] : null;
       i0 = i1;
       if (D < 2 || !P && !next) continue;
-      if (s.innen && !next && px(s, l) >= s.len - .5) continue;                     // steckt im Gerät: ruht
-      const rA = P ? rate(s, P[1], l) : 1, rB = next ? rate(s, l, next[1]) : 1;
+      const yA = kn[s0][0], yB = kn[i1][0];                                          // Projektion am Anfang bzw. Ende des Halts
+      if (s.innen && !next && px(s, l, yB) >= s.len - .5) continue;                  // steckt im Gerät: ruht
       // Fahrttempo davor und danach (px Linie je px Scrollweg)
-      const tIn = P ? (l - P[1]) * rA / Math.max(1, kn[s0][0] - P[0]) : 0, tOut = next ? (next[1] - l) * rB / Math.max(1, next[0] - kn[i1][0]) : 0;
+      const tIn = P ? Math.abs(px(s, l, yA) - px(s, P[1], yA)) / Math.max(1, yA - P[0]) : 0, tOut = next ? Math.abs(px(s, next[1], yB) - px(s, l, yB)) / Math.max(1, next[0] - yB) : 0;
       const tempo = P && next ? (tIn + tOut) / 2 : tIn || tOut;
       const tot = Math.max(K.tempo * tempo, K.mindest) * D;
-      const aMax = P ? Math.min(K.px, K.vor * (l - P[1]) * rA) : 0, bMax = next ? Math.min(K.px, K.vor * (next[1] - l) * rB) : 0;
-      const da = Math.min(aMax, Math.max(tot / 2, tot - bMax)), db = Math.min(bMax, tot - da);
-      const va = da / rA, vb = db / rB;
-      for (let k = s0; k <= i1; k++) { const u = (kn[k][0] - kn[s0][0]) / D; kn[k][1] = l - va + (va + vb) * u; }
-      s.nah = Math.max(s.nah, da, db);
+      // rückwärts und vorwärts je die Hälfte; ist eine Seite begrenzt (Nachbarknoten nah, Rand der Zeichnung), bekommt die andere den Rest
+      const voll = (r, ziel) => r < 0 ? (P ? gehen(s, l, -1, ziel, K.vor * (l - P[1]), yA) : { dv: 0, dp: 0 }) : (next ? gehen(s, l, 1, ziel, K.vor * (next[1] - l), yB) : { dv: 0, dp: 0 });
+      let A = voll(-1, Math.min(K.px, tot / 2)), B = voll(1, Math.min(K.px, tot - A.dp));
+      if (A.dp + B.dp < tot - .5 && A.dp < K.px - .5) A = voll(-1, Math.min(K.px, tot - B.dp));
+      for (let k = s0; k <= i1; k++) { const u = (kn[k][0] - kn[s0][0]) / D; kn[k][1] = l - A.dv + (A.dv + B.dv) * u; }
+      s.nah = Math.max(s.nah, A.dp, B.dp);
     }
     s.m = tangenten(kn);
   }
+  // fahrende Kamera: Pfade und Längen wieder für den jetzigen Scrollstand
+  for (const h of HAEUSER) if (h.geo && h.art.geo && h.M) { const G = h.art.geo(h, zeitVon(yS, h.M.zeit)); h.str.forEach(q => { if (q.dyn !== undefined) q.len = G.len[q.dyn]; }); }
 }
 // Steigungen einer monotonen kubischen Kurve durch die Marken (Fritsch-Carlson; gleiche Werte bleiben flach, nie Überschwingen)
 function tangenten(kn) {
