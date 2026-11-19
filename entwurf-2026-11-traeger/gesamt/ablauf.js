@@ -1,12 +1,13 @@
 // Zeitachsen der Bühnen: aus dem Scrollstand wird der Bauzustand b (und bei Migration, Shops, Schnittstellen, Betreuung, Werdegang, Zusammenarbeit die Zeit szT der Haltepunkte). Reine Rechnung ohne three.js und ohne DOM.
-// seite.js rechnet aus dem Scrollstand die Stützstellen (Lage der Schritte im Dokument, lage.js weg), buehne3d.js zeichnet mit den Werten. Zurückscrollen spult alles zurück: nichts hängt an einer Uhr.
+// seite.js rechnet aus dem Scrollstand die Stützstellen (Lage der Schritte im Dokument, je Schritt lage.js SCHRITT.anker), buehne3d.js zeichnet mit den Werten. Zurück spult alles zurück: nichts hängt an einer Uhr.
+// In den Bühnen fährt schritte.js den Scrollstand je Geste von Schritt zu Schritt in fester Dauer (lage.js SCHRITT, *.dauer).
 //
-// Jede Bühne ist eine Folge von SCHRITTEN (Haltepunkten), streng nacheinander, nie zwei zugleich; jeder Schritt hat seinen eigenen Scrollweg (lage.js, *.weg je Name, Fensterhöhen):
+// Jede Bühne ist eine Folge von SCHRITTEN (Haltepunkten), streng nacheinander, nie zwei zugleich; eine Geste spielt genau einen Schritt (lage.js SCHRITT, *.dauer je Name in Sekunden):
 //   "fahrt": nur der Punkt (die Linie) fährt zum nächsten Haltepunkt; kein Modell animiert, die Kamera steht.
 //   "anim":  eine Animation läuft (Aufbau eines Modells, ein Ereignis am Gerät, eine Kamerafahrt oder Verschiebung des Bildes); der Punkt steht. Steckt er im Gerät (Zeiger im Bildschirm), gehört das
-//            zur Animation. Das Höchsttempo (lage.js ANIM) gilt nur hier.
-//   "halt":  nichts bewegt sich (Lesezeit am Knoten).
-// Je Schritt: n Name (Schlüssel in lage.js weg), art (siehe oben), tx Text ab diesem Schritt (Name des Halts in der Seite; null = kein Text, fehlt = der Text bleibt), dt Länge in der Zeitachse (Einheit beliebig, nur
+//            zur Animation.
+//   "halt":  nichts bewegt sich, nur ein Text kommt dazu (Kontakt: die Kontaktwege).
+// Je Schritt: n Name (Schlüssel in lage.js *.dauer), art (siehe oben), tx Text ab diesem Schritt (Name des Halts in der Seite; null = kein Text, fehlt = der Text bleibt), dt Länge in der Zeitachse (Einheit beliebig, nur
 // die Verhältnisse zählen; t: [von, bis] setzt sie von Hand) und die Kanäle, die er bewegt: b Bauzustand [von, bis], kam Kamerahalt [von, nach], pan Verschiebung des Bildes [0, 1], punkt Marken des
 // Weges [von, nach] (oder Folge [[Marke, Anteil]]). Alle Kanäle stehen, wo der Schritt sie nicht bewegt: kanal() bildet daraus die Folgen SHOP_B, SHOP_KAM, SHOP_PUNKT, SST_B, SST_PAN … für buehne3d.js.
 import { WER } from "./lage.js";
@@ -39,13 +40,13 @@ export const NW_BAU = {
   foto: i => [.5 + .1 * i, .66 + .1 * i],
   schatten: i => [.3 + .1 * i, .55 + .1 * i]
 };
-// Schritte der Bühne (Erik, 19.11.2026: „jede einzelanimation braucht einen“ [Haltepunkt]): der Aufbau der drei Geräte (b 0 → 1), dann fährt der Punkt von Gerät zu Gerät, an jedem steht er kurz
-// (Lesezeit, der Text wechselt mit der Fahrt dorthin), zuletzt rechts hinunter. Die Geräte zeigen ihre Bildschirmfotos mit dem Aufbau, sonst animiert nichts.
+// Schritte der Bühne (Erik, 19.11.2026: „jede einzelanimation braucht einen“ [Haltepunkt]): der Aufbau der drei Geräte (b 0 → 1), dann fährt der Punkt von Gerät zu Gerät, an jedem ruht er bis zur
+// nächsten Geste (der Text wechselt mit der Fahrt dorthin), zuletzt rechts hinunter. Die Geräte zeigen ihre Bildschirmfotos mit dem Aufbau, sonst animiert nichts.
 export const NW_PLAN = zeitplan([
   an("aufbau", { b: [0, 1], tx: "wand" }),
-  fa("an-monitor", { tx: "onkologie" }), ha("monitor"),
-  fa("an-laptop", { tx: "soundhealing" }), ha("laptop"),
-  fa("an-handy", { tx: "baeckerei" }), ha("handy"),
+  fa("an-monitor", { tx: "onkologie" }),
+  fa("an-laptop", { tx: "soundhealing" }),
+  fa("an-handy", { tx: "baeckerei" }),
   fa("ausgang")
 ]);
 
@@ -103,7 +104,7 @@ export const MIG_PLAN = zeitplan([
 ]);
 
 // ---------- Shops ----------
-// Zeit szT der Szene, als Folge von Schritten (SHOP_PLAN; seite.js rechnet aus dem Scrollstand die Zeit, lage.js SHOP.weg gibt jedem Schritt seinen Scrollweg). Streng nacheinander (Erik, 19.11.2026:
+// Zeit szT der Szene, als Folge von Schritten (SHOP_PLAN; seite.js rechnet aus dem Scrollstand die Zeit, lage.js SHOP.dauer gibt jedem seine Dauer). Streng nacheinander (Erik, 19.11.2026:
 // „jede einzelanimation braucht einen“ [Haltepunkt]); die Kamera fährt in eigenen Schritten (ein Modell zeigt sich), der Punkt und der Lieferschein fahren ihr voraus:
 //   aufbau (b 0 → .17: Laptop und Handy), vorspann (Fahrt: der Punkt läuft zum Stecker; Überschrift und Einleitung), laptop (Ereignis: Lieferschein steht auf, Stempel, Steine legen sich; der
 //   Punkt ist als Zeiger im Gerät), an-palette (Fahrt, der Lieferschein fährt mit), kamera-palette, palette (Ereignis: Stapel Lage für Lage, Stempel Gewicht und Fracht), an-hallen (Fahrt vor das Tor
@@ -165,7 +166,7 @@ export function zeitVon(y, punkte) {
 export function steigend(pts) { for (let i = 1; i < pts.length; i++) if (pts[i][0] <= pts[i - 1][0]) pts[i][0] = pts[i - 1][0] + 1; return pts; }
 
 // ---------- Schnittstellen ----------
-// Zeit szT der Szene, als Folge von Schritten (SST_PLAN; lage.js SST.weg gibt jedem Schritt seinen Scrollweg), streng nacheinander (Erik, 19.11.2026: „jede einzelanimation braucht einen“ [Haltepunkt]):
+// Zeit szT der Szene, als Folge von Schritten (SST_PLAN; lage.js SST.dauer gibt jedem seine Dauer), streng nacheinander (Erik, 19.11.2026: „jede einzelanimation braucht einen“ [Haltepunkt]):
 //   aufbau (b 0 → .10: Bretter und Website-Bildschirm), vorspann (Fahrt: der Punkt läuft in den Fuß des Website-Bildschirms; Überschrift und Zeile), geraete (Ereignis: Geräte stehen auf, drei Kabel
 //   laufen), an-erp (Fahrt auf der Bodenlinie vor die Warenwirtschaft), erp (Ereignis: Stecker stößt an, das rote Zwischenstück faltet sich auf, Stecker steckt), an-wbg (Fahrt vor und in den Fuß des
 //   Portals, rechts außerhalb des Bildes), pan (das Bild schiebt sich zum zweiten Brett, SST_PAN), wbg (Ereignis: Portal, Drehteller, Produkt), an-login (Fahrt vor die Login-Tafel),
@@ -211,7 +212,7 @@ export const BET_BZ = (() => {
   const karten0 = b(t + .1), beleg = at(S.beleg);
   return { bau1, lettern1, schild, schild1, balken1, fehler1, heil, update: heil, uhrSatz, rasen1, uhr, blatt0, blatt1, kalender, karten0, karte: b(S.karte), beleg };
 })();
-// Zeit szT der Szene, als Folge von Schritten (BET_PLAN; lage.js BET.weg gibt jedem Schritt seinen Scrollweg), streng nacheinander (Erik, 19.11.2026: „jede einzelanimation braucht einen“ [Haltepunkt]);
+// Zeit szT der Szene, als Folge von Schritten (BET_PLAN; lage.js BET.dauer gibt jedem seine Dauer), streng nacheinander (Erik, 19.11.2026: „jede einzelanimation braucht einen“ [Haltepunkt]);
 // die Kamera fährt in eigenen Schritten, der Punkt fährt ihr voraus:
 //   aufbau (b 0 → bau1: Bildschirm, Uhr, Kalender und Schildchen stehen auf), vorspann (Fahrt: der Punkt läuft in den Fuß des Bildschirms; Überschrift und Zeile; b läuft von bau1 auf schild: dort
 //   baut nichts sichtbar), titel (Ereignis: Schild „Update verfügbar“, Balken, Fehlerbild, „Wiederhergestellt“; der Punkt steckt im Gerät), an-uhr (Fahrt zur Tischuhr), kamera-uhr,
@@ -248,7 +249,7 @@ export const BET_PUNKT = kanal(BET_PLAN, "punkt");
 // audi bis .74, plakat bis .85. fl: Anfang des Wegklappens je Tafel, fd: Dauer bis zum Anschlag (danach Rückprall bis fd + .038).
 export const GES_BZ = { aufbau: .34, staffelei: .52, novum: .63, audi: .74, plakat: .85,
   skizze: [.36, .028], schraffur: [.381, .019], baum: .40, fl: { deck: .535, novum: .645, audi: .755 }, fd: .05 };
-// Schritte (lage.js GES.weg gibt jedem seinen Scrollweg), streng nacheinander (Erik, 19.11.2026: „jede einzelanimation braucht einen“ [Haltepunkt]): aufbau (Staffelei, Tafeln, Wand mit Fenster, die
+// Schritte (lage.js GES.dauer gibt jedem seine Dauer), streng nacheinander (Erik, 19.11.2026: „jede einzelanimation braucht einen“ [Haltepunkt]): aufbau (Staffelei, Tafeln, Wand mit Fenster, die
 // Drehung in die Frontalansicht), lauf (Fahrt: der Punkt läuft auf die Ablage), skizze (die Skizze des Baums auf dem Deckblatt), baum (der Baum steht im Fenster auf), je Tafel (novum, audi,
 // plakat) eine Fahrt an die Tafel und das Ereignis (die Tafel davor klappt weg und gibt sie frei), ausgang (Fahrt: rechts hinunter und hinaus). Zwischen .34 und .355 sowie .50 und .52 baut
 // das Modell nichts: b springt dort an der Schrittgrenze.
@@ -273,7 +274,7 @@ export const GES_PLAN = zeitplan([
 // an den Halten ändert sich b nicht mehr (die Zeichen rechnen ihr Ereignis aus szT und lage.js WER.phase).
 export const WER_BZ = { B0: .1, S: .17, fertig: .95 };
 export const WER_B = [[-10, 0], [0, WER_BZ.fertig]];
-// Schritte (lage.js WER.weg gibt jedem seinen Scrollweg), streng nacheinander (Erik, 19.11.2026: „jede einzelanimation braucht einen“ [Haltepunkt]): aufbau (die Treppe baut sich auf), lauf (Fahrt
+// Schritte (lage.js WER.dauer gibt jedem seine Dauer), streng nacheinander (Erik, 19.11.2026: „jede einzelanimation braucht einen“ [Haltepunkt]): aufbau (die Treppe baut sich auf), lauf (Fahrt
 // am Boden bis an den Fuß der Setzstufe 1), je Stufe k hoch<k> (Fahrt: der Punkt klettert die Setzstufe hinauf bis vor das Zeichen) und stufe<k> (das Zeichen steht auf: Zeit im Fenster
 // WER.phase[stufe<k>].ev des Halts), zuletzt ausgang (Fahrt über die oberste Trittfläche hinaus).
 export const WER_PLAN = (() => {
@@ -287,7 +288,7 @@ export const WER_PLAN = (() => {
 })();
 
 // ---------- Zusammenarbeit ----------
-// Zeit szT der Szene, als Folge von Schritten (ZUS_PLAN; lage.js ZUS.weg gibt jedem Schritt seinen Scrollweg), streng nacheinander (Erik, 19.11.2026: „jede einzelanimation braucht einen“ [Haltepunkt]):
+// Zeit szT der Szene, als Folge von Schritten (ZUS_PLAN; lage.js ZUS.dauer gibt jedem seine Dauer), streng nacheinander (Erik, 19.11.2026: „jede einzelanimation braucht einen“ [Haltepunkt]):
 //   aufbau (b 0 → .5: Band, Tor, Tisch, Monitore; der Blick dreht sich ein), vorspann (Fahrt: der Punkt läuft vor das Tor; Überschrift und Zeile), band (Ereignis: die Karte fährt hindurch und
 //   bekommt den Haken), an-agentur (Fahrt zum ersten Platz, rechts außerhalb des Bildes), pan (das Bild zieht zurück und schiebt sich zum Tisch), agentur (Ereignis: der Bildschirm des Platzes geht an),
 //   an-unternehmen (Fahrt), unternehmen, an-team (Fahrt), team, ausgang (Fahrt rechts hinunter und hinaus).
@@ -320,7 +321,7 @@ export const zusSchwenk = t => 1 - zusWeich(t, ZUS_T.aufbau[0], ZUS_T.aufbau[1])
 // Bauzustand b wie die Szene (entwurf-2026-11/seite/kontakt.js B): Bleistiftspur, Gerüst der Tafel, die Tafel steht auf, das Blatt der Klappkarte klappt zu (bis eingang, im Schritt aufbau),
 // im Schritt auf klappt es wieder auf (bis offen). seite.js rechnet b direkt aus dem Scrollstand (KON_PLAN).
 export const KON_BZ = { spur: .005, geruest: [.01, .06], tafel: [.05, .08], zu: [.13, .08], auf: [.27, .12], eingang: .24, offen: .42 };
-// Schritte (lage.js KON.weg gibt jedem seinen Scrollweg), streng nacheinander (Erik, 19.11.2026: „jede einzelanimation braucht einen“ [Haltepunkt]): aufbau (die Tafel steht auf, das Blatt klappt zu;
+// Schritte (lage.js KON.dauer gibt jedem seine Dauer), streng nacheinander (Erik, 19.11.2026: „jede einzelanimation braucht einen“ [Haltepunkt]): aufbau (die Tafel steht auf, das Blatt klappt zu;
 // Überschrift und Zeile), lauf (Fahrt: am Boden zum linken Pfosten, hinauf in den Kartenrand), auf (die Karte klappt auf; Überschrift und Satz erscheinen, lage.js KON.text), wege (Halt: die
 // Kontaktwege erscheinen, der Punkt steckt in der Karte), los (Fahrt: der Punkt löst sich von der Karte, im Rand der Tafel nach rechts, am rechten Pfosten hinunter und hinaus).
 export const KON_PLAN = zeitplan([

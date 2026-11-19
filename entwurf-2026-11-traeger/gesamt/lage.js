@@ -7,8 +7,7 @@
 //   - Gerät verschieben: NW.geraete bzw. MIG.geraete (x Mitte, z Standkante). Bei Neue Website darf der Laptop vor dem Monitor stehen (er verdeckt ihn ein Stück, wie in entwurf-2026-11-einfach).
 //   - Größe auf der Seite: *.buehne (welcher Teil der Bühne von den Geräten gefüllt wird, Pixel bzw. Anteile der Höhe). Die Kamera wird auf diesen Ausschnitt gerechnet (buehne3d.js, passen()).
 //   - Blick: *.kamera (el = Höhe in Grad, fov = Sichtfeld in Grad).
-//   - Scrollweg: *.weg (je Schritt der Bühne ein benannter Wert in Fensterhöhen: jede Animation, jede Kamerafahrt und jede Fahrt des Punktes hat ihre eigene Strecke; Folge und Art der Schritte: ablauf.js
-//     *_PLAN). Eröffnung: EROEFFNUNG.halt. Höchsttempo der Animationen: ANIM (mindest, je Bühne *.mindest).
+//   - Schritte: in den Bühnen scrollt man nicht, jede Geste spielt einen Schritt in fester Dauer (SCHRITT; je Bühne *.dauer). Folge und Art der Schritte: ablauf.js *_PLAN. Eröffnung: EROEFFNUNG.halt.
 //   - Texte: *.halte (name, oben = Lage des Textes); welcher Text bei welchem Schritt steht, steht in ablauf.js (tx).
 //   - Transfer (Höhepunkt der Migration): MIG.transfer.
 //   - Shops: SHOP (Lage je Format, Kamera je Halt, Ausschnitt, Texte und Wege der Schritte); Ablauf in szT: ablauf.js SHOP_PLAN.
@@ -19,54 +18,36 @@ import { monitorMass } from "./monitor.js";
 export const SCHMAL = 820;
 
 // ---------- Rote Linie der Seite (wie entwurf-2026-11-einfach/linie.js) ----------
-// hoehe: auf welcher Höhe des Fensters der Punkt läuft (Anteil), kFlug/kWeg: Scrollweg je Pixel Linie im Flug bzw. auf den Schienen, glatt: Zeitkonstante (s), mit der Linie, 3D-Szenen und Texte dem Scrollen weich folgen (größer = weicher, 0,15 … 0,35),
+// hoehe: auf welcher Höhe des Fensters der Punkt läuft (Anteil), kFlug/kWeg: Scrollweg je Pixel Linie im Flug bzw. auf den Schienen,
 // rand: Abstand der Schiene links neben dem Text (px, höchstens), radius: Ecken der Schienen (px)
-// Tempolimit der geglätteten Scrollstands (seite.js glaetten(), AUS: Schalter an):
-//   max: Tempolimit in Fensterhöhen je Sekunde, solange eine Bühne läuft (Animationen laufen höchstens so schnell, egal wie schnell gescrollt wird).
-//   frei: ab so viel Rückstand (Fensterhöhen) zieht das Tempo an, damit nach einem schnellen Sprung nichts lange nachläuft.
-// Weiches Mausrad (Lenis, vendor/lenis.mjs; seite.js): an, lerp = wie schnell die Seite dem Rad nachgleitet (kleiner = weicher, 0,06 … 0,15), rad = Weg je Raste (1 = wie der Browser).
-// Nur das Mausrad wird geglättet; Scrollleiste, Tastatur, Sprungmarken und Touch bleiben nativ.
-// buehne: Weg je Raste, solange eine Bühne läuft (Eröffnung bis zum fertigen Tisch, jede Szene vom Anrücken bis zu ihrem Ende): die Seite rückt dort langsamer vor, die Animationen
-// bekommen mehr Zeit (nur am Mausrad; Scrollleiste, Tastatur und Touch bleiben 1:1). uebergang: so viele Fensterhöhen blendet der Faktor weich ein und aus.
-// Scrollschicht AUS bis auf Lenis (Erik, 19.11.2026: „alles ist beschissener als die ursprungsversion ohne den ganzen scrollscheisse“): Glättung (LINIE.glatt 0), Tempolimit (TEMPO),
-// weiches Mausrad (WEICH), Kriechen (KRIECHEN), Slomo (SLOMO) sind abgeschaltet (das Höchsttempo der Animationen ist als ANIM und EROEFFNUNG.halt.mindest wieder an); die Linie hängt direkt am Scrollen wie in der Nachtfassung.
-// Lenis ist die einzige Glättung (Erik, 19.11.2026: „Schritt 1 bis 3 bauen“): ohne Bremse in Bühnen (buehne 1), Linie und Szenen lesen im selben Bild den Scrollstand nach lenis.raf
-// (seite.js rahmen: Lenis, dann Texte, Linie, 3D). Läuft eine Szene zu schnell ab, bekommt sie mehr Scrollweg über ihre weg-Werte (je Schritt), nicht über Bremsen.
-export const WEICH = { an: true, lerp: .09, rad: 1, buehne: 1, uebergang: .35 };
-export const TEMPO = { an: false, max: .45, frei: .9 };
-// Haltepunkt je Animation (Erik, 19.11.2026: „wir scrollen, wenn wir an einem haltepunkt ankommen (eröffnung braucht auch einen, jede animation braucht einen) und scrollen läuft die animation und ihr
-// scrollwert und danach scrollen wir weiter mit der linie, animationen = haltepunkte nicht pro sektion sondern pro haltepunkt, jede einzelanimation braucht einen“). Jede Bühne ist eine Folge von Schritten
-// (ablauf.js *_PLAN), streng nacheinander, nie zwei zugleich, jeder mit eigenem Scrollweg (*.weg, Fensterhöhen):
-//   fahrt: der Punkt (die Linie) fährt zum nächsten Haltepunkt, kein Modell animiert; anim: eine Animation läuft (Aufbau eines Modells, ein Ereignis am Gerät, eine Kamerafahrt, die Verschiebung des
-//   Bildes), der Punkt steht; halt: nichts bewegt sich (Lesezeit). Die Bühne steht dabei sticky (Sticky-Länge = Summe der Wege der Schritte); der Punkt kommt vor dem Anschlag an, der Aufbau des
-//   Modells beginnt, wenn die Bühne steht. Textwechsel beim Erreichen eines Haltepunkts mit eigenem Text; Schritte ohne eigenen Text lassen den Text stehen.
-// Höchsttempo (Erik, 19.11.2026: „Eigene Strecke plus Höchsttempo“): der Fortschritt einer Animation folgt dem Scrollen höchstens so schnell, dass sie mindestens mindest Sekunden dauert; die
-// Linie fährt erst weiter, wenn die Animation fertig ist, rückwärts ebenso (seite.js fuehren(), yh(h)). Wer die Bühne ganz verlässt (oben oder unten), springt auf den echten Scrollstand. Je Schritt
-// überschreibbar: *.mindest { schritt: Sekunden }, auch für Fahrten. Lesezeit läuft 1:1 mit dem Scrollen. Solange eine Animation aufholt, läuft die Bildschleife weiter, in Ruhe steht sie still.
-//   an: false = kein Höchsttempo (die Schritte bleiben nacheinander, jede Animation läuft so schnell, wie man scrollt).
-// fahrt: Mindestdauer einer Fahrt der Linie in der Bühne (Sekunden). Ohne sie sprang die Linie nach einer gebremsten Animation in einem Bild zum nächsten Haltepunkt (Erik, 19.11.2026:
-// „zwischen diesen bildern wird die linie nicht animiert“ → „Ja, Fahrten mit Höchsttempo“). 0 = Fahrten wieder 1:1 mit dem Scrollen.
-export const ANIM = { an: true, mindest: 1.6, fahrt: .6 };
-// Slomo statt harter Halte (seite.js slomo(), rahmen()): die Bühne einer Szene klebt nicht fest, sondern zieht langsam weiter. Tafel und Bühne bleiben sticky (Träger) und bekommen
-// zusätzlich translateY = gewünschte Lage − Sticky-Lage. Gewünschte Lage: außerhalb der Szene läuft die Bühne mit der Seite (Steigung 1), in der Szene mit k (Anteil der Scrollbewegung),
-// dazwischen je eine Rampe über rampe Fensterhöhen (weich, ohne Knick in der Geschwindigkeit). Damit Ein- und Austritt stimmen, ist die Slomo-Strecke S / (1 − k) + rampe lang
-// (S = Sticky-Strecke) und liegt mittig um die Sticky-Strecke: die Bühne rückt schon langsamer an, bevor sie oben ist, steht in der Mitte der Szene oben bündig
-// und wandert danach langsam weiter hinaus; über die ganze Szene wandert sie (S / (1 − k) + rampe − S) Fensterhöhen, an den Grenzen der Halte
-// steht sie rund 0,36 Fensterhöhen tiefer bzw. höher (k .25, S 2,9; bei k .3: 0,43, dann rutschen oben liegende Texte am Ende der Szene schon an den Rand). k kleiner = ruhiger, aber näher am Halt; rampe größer = weicher.
-// Animationen laufen weiter am geglätteten Scrollstand mit dem Tempolimit TEMPO.max / frei.
-// AUS, Erik will feste Bühnen, Slomo gilt dem Punkt (Erik, 19.11.2026: „ich meinte natürlich nicht das vertikale scrollen … sondern die … haltepunkte der linie“; siehe KRIECHEN).
-// an: false = die Bühnen stehen sticky wie vorher (slomo() liefert null, kein Versatz; die Verbinder ziehen nur mit der Sticky-Lage mit). Der Code bleibt für einen späteren Versuch.
-export const SLOMO = { an: false, k: .25, rampe: .35 };
-// Punkt kriecht durch die Knoten statt zu stehen (seite.js kriechen(), lauf()): Wo der Punkt bisher an einem Knoten stand (gleiche Länge über mehrere Scrollmarken),
-// kommt er jetzt ein Stück vor dem Knoten an und wandert während des Halts in Zeitlupe hinüber, ein Stück dahinter fährt er weiter. Zwischen den Scrollmarken läuft der Punkt auf einer
-// monotonen weichen Kurve (ohne Knick in der Geschwindigkeit, nie rückwärts); das Tempolimit TEMPO.max gilt weiter (geglätteter Scrollstand).
-//   tempo: Kriechtempo als Anteil des Fahrttempos davor und danach (kleiner = ruhiger), mindest: Kriechtempo wenigstens (px Linie je px Scrollweg), damit er nie fast steht,
-//   px: höchstens so weit wandert er vor und hinter dem Knoten (px; der Knoten leuchtet, solange er so nah ist), vor: höchstens dieser Anteil des Weges zum vorigen bzw. nächsten Knoten.
-//   ausklang: ohne Wirkung (seit dem Haltepunkt-Umbau hat ein Ereignis keine Ruhe mehr, in die es auslaufen könnte).
-// Bewusst ruhen bleibt der Punkt nur, wo er in einem Gerät steckt (im Bildschirm als Zeiger, im Stecker, im Fuß; innen) und am Ende am Namen.
-export const KRIECHEN = { an: false, tempo: .12, mindest: .05, px: 26, vor: .35, ausklang: .6 };
+// Weiches Mausrad zwischen den Szenen (Lenis, vendor/lenis.mjs; seite.js): lerp = wie schnell die Seite dem Rad nachgleitet (kleiner = weicher, 0,06 … 0,15), rad = Weg je Raste (1 = wie der Browser).
+// Scrollleiste, Sprungmarken und Touch bleiben dort nativ. In den Bühnen scrollt das Rad nicht, dort gilt SCHRITT.
+export const WEICH = { lerp: .09, rad: 1 };
 
-export const LINIE = { hoehe: .56, kFlug: .2, kWeg: .28, glatt: 0, rand: 40, radius: 28,
+// ---------- Schritt-Scrollen in den Bühnen (schritte.js, seite.js) ----------
+// Erik, 19.11.2026: „innerhalb einer szene zwischen zwei haltepunkten sollte einmal scrollen egal wie schnell den move zum nächsten haltepunkt in einer festen geschwindigkeit ausführen vor wie zurück,
+// also INNERHALB der szenen kein echtes scrollen sondern scroll triggered move der linie zum haltepunkt bzw volles abspielen der jeweiligen animation in festen speed“ (alle Szenen und die Eröffnung).
+// Jede Bühne ist eine Folge von Schritten (ablauf.js *_PLAN): fahrt (der Punkt fährt zum nächsten Haltepunkt), anim (eine Animation läuft, der Punkt steht), halt (nur ein Text kommt dazu).
+// Steht eine Bühne bildfüllend (sticky), fängt sie Mausrad, Touch-Wisch und Tasten ab: eine Geste = genau ein Schritt vor bzw. zurück, in fester Dauer; die Seite fährt dabei den Scrollstand
+// selbst vom Anker des Haltepunkts zum nächsten (Modelle, Linie und Texte hängen wie immer am Scrollstand) und steht danach genau dort. Am ersten Haltepunkt rückwärts und nach dem letzten Schritt
+// vorwärts gibt die Bühne das Scrollen frei. Landet die Scrollleiste mitten in einer Bühne, fährt sie zum nächsten Haltepunkt.
+//   anker: Scrollweg je Schritt (Fensterhöhen); nur noch die Lage der Haltepunkte im Dokument (die Bühne steht sticky für Zahl der Schritte · anker).
+//   anim: Dauer einer Animation (s; je Bühne *.dauer), tisch: Dauer des Tischaufbaus der Eröffnung (s), halt: Dauer eines Halts (ein Text kommt dazu, s).
+//   fahrt: Fahrten der Linie mit fester Geschwindigkeit: tempo = px gezeichnete Linie je Sekunde, die Dauer liegt zwischen min und max Sekunden (je Bühne *.dauer überschreibt).
+//   weich: Anteil einer weichen Kurve (smoothstep) am Verlauf eines Schritts je Art (0 = gleichförmig; Animationen haben ihren Verlauf selbst).
+//   luecke: so viele ms ohne Rad-Ereignis beenden eine Geste (Trackpad-Nachgleiten über rund 1 s bleibt eine Geste). anstieg: mitten im Nachgleiten beginnt eine neue Geste, wenn ein Ereignis
+//   um diesen Faktor stärker ist als das vorige und das Nachgleiten schon unter die Hälfte seiner Spitze gefallen ist (frühestens anstiegAb ms nach Beginn der Geste).
+//   wisch: so viele px Touch-Weg sind eine Geste. einrasten: so nah (px) gleitet die Seite beim Anrücken an den ersten bzw. letzten Haltepunkt, dann rastet sie ein und der erste Schritt beginnt.
+//   ruhe: so viele ms nach dem letzten fremden Scrollen (Scrollleiste, Sprungmarke) fährt eine Bühne zum nächsten Haltepunkt. taste: Weg je Pfeiltaste außerhalb der Bühnen (px), seite: Bild auf/ab und
+//   Leertaste (Fensterhöhen).
+export const SCHRITT = {
+  anker: .15, anim: 1.2, tisch: 2.4, halt: .8,
+  fahrt: { tempo: 700, min: .6, max: 1.4 },
+  weich: { fahrt: .6, anim: 0, halt: 0 },
+  luecke: 180, anstieg: 1.8, anstiegAb: 260, wisch: 28, einrasten: 1, ruhe: 160, taste: 80, seite: .85
+};
+
+export const LINIE = { hoehe: .56, kFlug: .2, kWeg: .28, rand: 40, radius: 28,
   // landen: auf den letzten so vielen px des Flugs faltet sich der Flieger in den Punkt zusammen (danach führt nur der Punkt)
   landen: 170,
   // Verbinder zwischen zwei Bühnen (seite.js, verbinder()): aus dem Ausgang der oberen Bühne hinunter, quer auf Höhe quer, an der Schiene der nächsten Bühne hinunter.
@@ -94,16 +75,16 @@ export const EROEFFNUNG = {
   kamera: { el: 8, fov: { d: 26, n: 34 } },
   // Pseudokamera: das Modell dreht sich um die Mitte seiner Standfläche. neigung: das Modell kippt mit der Platte zum Betrachter (Grad, wirkt wie zusätzliche Blickhöhe),
   // gier: Drehung um die Senkrechte (Grad, negativ = von links vorn gesehen). Je [beim Aufbau, nach dem Drehen]; von, bis: Scrollweg der Drehung in Fensterhöhen ab Seitenanfang (weich ein und aus;
-  // nur ohne Haltepunkt, halt.an false). Mit Haltepunkt dreht sich der Tisch im Schritt des Aufbaus: halt: [von, bis] = Anteile der Strecke halt.weg.
+  // nur ohne Haltepunkt, halt.an false). Mit Haltepunkt dreht sich der Tisch im Schritt des Aufbaus: halt: [von, bis] = Anteile dieses Schritts.
   drehung: { neigung: [22, 3], gier: [-15, -5], von: .02, bis: .65, halt: [0, 1] },
   // Aufbau (Bauzeiten der Teile unverändert aus eroeffnung.js und schreibtisch.js: Gerüst, Platte hebt sich, Beine und Zarge schwenken, Monitor, Deko), b von b[0] bis b[1]:
-  // beim Laden zeichnet sich in dauer Sekunden nur der Anfang (Anteil skizze); den Rest baut der Scrollweg im Haltepunkt (halt); zurückscrollen baut ihn wieder ab bis zur Skizze.
-  // Ohne Haltepunkt (halt.an false, wie vorher): der Rest baut sich beim Weiterscrollen in scroll Fensterhöhen, mindest: so viele Sekunden dauert dieser Scrollteil wenigstens (0 = ohne Höchsttempo).
-  aufbau: { dauer: 1.6, b: [.085, .7], skizze: .15, scroll: .25, mindest: 2.6 },
-  // Haltepunkt der Eröffnung (Erik, 19.11.2026: „eröffnung braucht auch einen“): der Flieger kommt an und hält, beim Scrollen baut sich der Tisch auf und dreht sich (Seite und Name bleiben stehen: das
-  // Feld .kopf klebt sticky), danach fliegt er weiter; zurückscrollen baut ihn wieder ab. weg: Scrollweg in Fensterhöhen (Aufbau und Drehung zusammen), mindest: so viele Sekunden dauert der Aufbau
-  // wenigstens, auch wenn man schneller scrollt (Höchsttempo; 0 oder ANIM.an false = ohne). an false = wie vorher (Aufbau beim Wegscrollen, aufbau.scroll und aufbau.mindest).
-  halt: { an: true, weg: 1.1, mindest: 2.6 },
+  // beim Laden zeichnet sich in dauer Sekunden nur der Anfang (Anteil skizze); den Rest baut der Schritt des Haltepunkts (halt, SCHRITT.tisch Sekunden); zurück baut er ihn wieder ab bis zur Skizze.
+  // Ohne Haltepunkt (halt.an false): der Rest baut sich beim Weiterscrollen in scroll Fensterhöhen.
+  aufbau: { dauer: 1.6, b: [.085, .7], skizze: .15, scroll: .25 },
+  // Haltepunkt der Eröffnung (Erik, 19.11.2026: „eröffnung braucht auch einen“): der Flieger kommt an und hält; die erste Geste baut den Tisch in SCHRITT.tisch Sekunden auf und dreht ihn (Seite und
+  // Name bleiben stehen: das Feld .kopf klebt sticky für SCHRITT.anker Fensterhöhen), die nächste lässt ihn weiterfliegen; zurück baut er sich wieder ab.
+  // an false = ohne Haltepunkt (Aufbau beim Wegscrollen über aufbau.scroll).
+  halt: { an: true },
   // Ausschnitt im Feld .tisch (Anteile von Breite und Höhe): der Tisch wird so eingepasst, dass er in jeder Lage der Drehung hineinpasst. Handy: rand px, y0/y1 Anteile.
   buehne: { x0: .3, x1: .85, y0: .2, y1: .97, handy: { rand: 14, y0: .06, y1: .97 } },
   // Flug am Tisch vorbei (seite.js bauePfad): nach der Kehre unter dem Namen gleitet der Flieger links vor dem Tisch hinab, quer VOR den Beinen nach rechts (unter der Platte, über dem Boden)
@@ -142,12 +123,11 @@ export const NW = {
     { name: "soundhealing", oben: .32 },
     { name: "baeckerei", oben: .32 }
   ],
-  // Scrollweg je Schritt in Fensterhöhen, in der Reihenfolge der Bühne (ablauf.js NW_PLAN) (Erik, 19.11.2026: „jede einzelanimation braucht einen“ [Haltepunkt]):
-  //   aufbau (Animation: Monitor, Laptop und Handy bauen sich auf, der Punkt steht oben an der Schiene), an-monitor (Fahrt: die Schiene hinunter und am Boden zum Monitor), monitor (Halt, Lesezeit),
-  //   an-laptop, laptop, an-handy, handy (ebenso), ausgang (Fahrt: rechts hinunter und hinaus)
-  weg: { aufbau: .9, "an-monitor": .7, monitor: .3, "an-laptop": .45, laptop: .3, "an-handy": .45, handy: .3, ausgang: .5 },
-  // Höchsttempo je Schritt überschreiben (Sekunden, sonst ANIM.mindest), z. B. { aufbau: 2.4 }
-  mindest: {}
+  // Schritte der Bühne (ablauf.js NW_PLAN) (Erik, 19.11.2026: „jede einzelanimation braucht einen“ [Haltepunkt]):
+  //   aufbau (Animation: Monitor, Laptop und Handy bauen sich auf, der Punkt steht oben an der Schiene), an-monitor (Fahrt: die Schiene hinunter und am Boden zum Monitor),
+  //   an-laptop, an-handy (ebenso; die Lesezeit am Gerät ist die Ruhe am Haltepunkt), ausgang (Fahrt: rechts hinunter und hinaus)
+  // Dauer je Schritt in Sekunden (schritte.js; sonst SCHRITT.anim, SCHRITT.halt bzw. die Fahrt mit SCHRITT.fahrt.tempo)
+  dauer: { aufbau: 1.8 }
 };
 
 // ---------- Haus 2: Modernisierung und Migration (Röhrenmonitor, Flachbildschirm, Transfer der Stücke) ----------
@@ -169,15 +149,14 @@ export const MIG = {
     { name: "mit", oben: .1 },
     { name: "neu", oben: .1 }
   ],
-  // Scrollweg je Schritt in Fensterhöhen, in der Reihenfolge der Bühne (ablauf.js MIG_PLAN) (Erik, 19.11.2026: „jede einzelanimation braucht einen“ [Haltepunkt]):
+  // Schritte der Bühne (ablauf.js MIG_PLAN) (Erik, 19.11.2026: „jede einzelanimation braucht einen“ [Haltepunkt]):
   //   spur (Animation: die Bastelspur zeichnet sich), roehre (Animation: der Röhrenmonitor klappt auf), stecker (Fahrt: der Punkt läuft die Schiene hinunter in den Stecker),
   //   katalog (Animation: Katalog blättert, zoomt, Zeiger kringelt ein; der Punkt ist als Zeiger im Gerät), abgang (Animation: der Betrachter zoomt heraus, der Zeiger fährt hinaus),
   //   fahrt-mit (Fahrt zum Flachbildschirm), flach (Animation: der Flachbildschirm klappt hoch), transfer (Animation, Höhepunkt: die Stücke fliegen hinüber),
   //   wechsel-seite (Animation: Bildschirmwechsel Produktseite → Katalogseite), wechsel-html (Animation: der Onlinekatalog erscheint), neu-bedienen (Animation: Zeiger, Suche, Tippen, Produktseite, Zeile Blau),
   //   neu-flach (Animation: der Röhrenmonitor legt sich flach, die Brücke blendet ein), ausgang (Fahrt: der Punkt kommt aus dem Fuß und läuft hinaus)
-  weg: { spur: .6, roehre: .7, stecker: .4, katalog: 1.4, abgang: .3, "fahrt-mit": .5, flach: .5, transfer: 1.3, "wechsel-seite": .4, "wechsel-html": .3, "neu-bedienen": 1.2, "neu-flach": .6, ausgang: .5 },
-  // Höchsttempo je Schritt überschreiben (Sekunden, sonst ANIM.mindest), z. B. { transfer: 3 }
-  mindest: {},
+  // Dauer je Schritt in Sekunden (schritte.js; sonst SCHRITT.anim, SCHRITT.halt bzw. die Fahrt mit SCHRITT.fahrt.tempo)
+  dauer: { spur: 1.2, roehre: 1.4, katalog: 2.8, abgang: .8, flach: 1, transfer: 2.4, "wechsel-seite": 1, "wechsel-html": .8, "neu-bedienen": 2.4, "neu-flach": 1.2 },
   // Brücke der Linie: legt sich der Röhrenmonitor im Schritt neu-flach flach, blendet zwischen seinen beiden Anschlüssen die Linie ein (Anteile des Schritts neu-flach), damit sie nicht abreißt
   bruecke: [0, .65],
   // Transfer: hover = wie weit die Stücke zum Betrachter abheben, rise = wie hoch sie steigen, seite = seitlich, gross = Vergrößerung auf dem Scheitel des Flugs,
@@ -224,16 +203,14 @@ export const SHOP = {
     { name: "palette", oben: .17 },
     { name: "hallen", oben: .17 }
   ],
-  // Scrollweg je Schritt in Fensterhöhen, in der Reihenfolge der Bühne (ablauf.js SHOP_PLAN) (Erik, 19.11.2026: „jede einzelanimation braucht einen“ [Haltepunkt]):
+  // Schritte der Bühne (ablauf.js SHOP_PLAN) (Erik, 19.11.2026: „jede einzelanimation braucht einen“ [Haltepunkt]):
   //   aufbau (Animation: Laptop und Handy bauen sich auf), vorspann (Fahrt: der Punkt läuft die Schiene hinunter in den Laptop), laptop (Animation: Lieferschein steht auf, Stempel, Steine legen sich),
   //   an-palette (Fahrt, der Lieferschein fährt mit), kamera-palette (Animation: die Kamera fährt zur Palette), palette (Animation: Stapel Lage für Lage, Stempel), an-hallen (Fahrt vor das Tor),
   //   kamera-hallen (Kamerafahrt), hallen-bau (Animation: die drei Hallen bauen sich auf), an-tor (Fahrt ins Tor), haendler (Animation: der Punkt in der Halle, Haken „an Händler“),
   //   heraus (Fahrt zur Terrasse, der Lieferschein fährt mit), kamera-terrasse (Kamerafahrt), haus-bau (Animation: das Haus steht auf), terrasse-bau (Animation: Unterbau, Platten, Treppe, Deko),
   //   an-haus (Fahrt vor die Treppe), geliefert (Animation: Haken „geliefert“, der letzte Stein legt sich in die Lücke), ausgang (Fahrt hinaus)
-  weg: { aufbau: .7, vorspann: .4, laptop: .9, "an-palette": .35, "kamera-palette": .5, palette: .8, "an-hallen": .3, "kamera-hallen": .5, "hallen-bau": .7, "an-tor": .25, haendler: .4, heraus: .3,
-    "kamera-terrasse": .5, "haus-bau": .5, "terrasse-bau": 1.1, "an-haus": .25, geliefert: .5, ausgang: .35 },
-  // Höchsttempo je Schritt überschreiben (Sekunden, sonst ANIM.mindest), z. B. { "terrasse-bau": 3 }
-  mindest: {},
+  // Dauer je Schritt in Sekunden (schritte.js; sonst SCHRITT.anim, SCHRITT.halt bzw. die Fahrt mit SCHRITT.fahrt.tempo)
+  dauer: { aufbau: 1.4, laptop: 1.8, "kamera-palette": 1.6, palette: 1.6, "kamera-hallen": 1.7, "hallen-bau": 1.4, haendler: 1, "kamera-terrasse": 1.6, "haus-bau": 1, "terrasse-bau": 2, geliefert: 1.2, ausgang: 1.4 },
   // rote Linie: Ausgang rechts neben dem Haus (Einheiten)
   linie: { rechts: 1.1 }
 };
@@ -399,13 +376,12 @@ export const SST = {
     { name: "wbg", oben: .66 },
     { name: "login", oben: .66 }
   ],
-  // Scrollweg je Schritt in Fensterhöhen, in der Reihenfolge der Bühne (ablauf.js SST_PLAN) (Erik, 19.11.2026: „jede einzelanimation braucht einen“ [Haltepunkt]):
+  // Schritte der Bühne (ablauf.js SST_PLAN) (Erik, 19.11.2026: „jede einzelanimation braucht einen“ [Haltepunkt]):
   //   aufbau (Animation: Bretter und Website-Bildschirm bauen sich auf), vorspann (Fahrt: der Punkt läuft in den Fuß des Website-Bildschirms), geraete (Animation: Geräte stehen auf, drei Kabel laufen),
   //   an-erp (Fahrt vor die Warenwirtschaft), erp (Animation: Stecker, rotes Zwischenstück), an-wbg (Fahrt zum Fuß des Portals, außerhalb des Bildes), pan (Animation: das Bild schiebt sich zum zweiten Brett),
   //   wbg (Animation: Portal, Drehteller, Produkt), an-login (Fahrt vor die Login-Tafel), login (Animation: Tafel, Schloss, Kabel, Haken), ausgang (Fahrt hinaus)
-  weg: { aufbau: .7, vorspann: .4, geraete: .9, "an-erp": .35, erp: .9, "an-wbg": .35, pan: .7, wbg: 1.1, "an-login": .35, login: .9, ausgang: .4 },
-  // Höchsttempo je Schritt überschreiben (Sekunden, sonst ANIM.mindest), z. B. { pan: 2.4 }
-  mindest: {}
+  // Dauer je Schritt in Sekunden (schritte.js; sonst SCHRITT.anim, SCHRITT.halt bzw. die Fahrt mit SCHRITT.fahrt.tempo)
+  dauer: { aufbau: 1.4, geraete: 1.8, erp: 1.8, pan: 1.5, wbg: 2, login: 1.8 }
 };
 const C225 = Math.cos(22.5 * Math.PI / 180);
 // Lage aller Teile (wie lage() in schnittstellen-raum-masse.js, Abweichungen oben)
@@ -485,13 +461,12 @@ export const BET = {
     { name: "kalender", oben: .24 },
     { name: "beleg", oben: .24 }
   ],
-  // Scrollweg je Schritt in Fensterhöhen, in der Reihenfolge der Bühne (ablauf.js BET_PLAN) (Erik, 19.11.2026: „jede einzelanimation braucht einen“ [Haltepunkt]):
+  // Schritte der Bühne (ablauf.js BET_PLAN) (Erik, 19.11.2026: „jede einzelanimation braucht einen“ [Haltepunkt]):
   //   aufbau (Animation: Bildschirm, Uhr, Kalender und Schildchen bauen sich auf), vorspann (Fahrt: der Punkt läuft in den Fuß des Bildschirms), titel (Animation: Schild, Balken, Fehlerbild, wiederhergestellt),
   //   an-uhr, an-kalender, an-beleg (Fahrt zum nächsten Gerät), kamera-uhr, kamera-kalender, kamera-beleg (Animation: die Kamera fährt zum Motiv), uhr (Animation: die Zeiger rasen),
   //   kalender (Animation: fünf Blätter), beleg (Animation: die Fotos drucken sich, die Namen erscheinen), ausgang (Fahrt: rechts hinunter und hinaus)
-  weg: { aufbau: .7, vorspann: .4, titel: 1.0, "an-uhr": .3, "kamera-uhr": .5, uhr: .8, "an-kalender": .3, "kamera-kalender": .5, kalender: .8, "an-beleg": .3, "kamera-beleg": .5, beleg: .8, ausgang: .4 },
-  // Höchsttempo je Schritt überschreiben (Sekunden, sonst ANIM.mindest), z. B. { uhr: 2.4 }
-  mindest: {}
+  // Dauer je Schritt in Sekunden (schritte.js; sonst SCHRITT.anim, SCHRITT.halt bzw. die Fahrt mit SCHRITT.fahrt.tempo)
+  dauer: { aufbau: 1.4, titel: 2.2, "kamera-uhr": 1.5, uhr: 1.6, "kamera-kalender": 1.5, kalender: 1.8, "kamera-beleg": 1.5, beleg: 1.8 }
 };
 const RAD_B = Math.PI / 180;
 // Lage aller Teile (Maße wie betreuung-raum-masse.js lage(), Stellung aus BET.lage)
@@ -561,13 +536,12 @@ export const GES = {
     { name: "audi", oben: .2 },
     { name: "plakat", oben: .2 }
   ],
-  // Scrollweg je Schritt in Fensterhöhen, in der Reihenfolge der Bühne (ablauf.js GES_PLAN) (Erik, 19.11.2026: „jede einzelanimation braucht einen“ [Haltepunkt]):
+  // Schritte der Bühne (ablauf.js GES_PLAN) (Erik, 19.11.2026: „jede einzelanimation braucht einen“ [Haltepunkt]):
   //   aufbau (Animation: Bleistiftplan, Gerüst, die Staffelei steht auf, die Tafeln liegen auf, Wand mit Fenster, dabei die Drehung in die Frontalansicht dreh.bis), lauf (Fahrt: der Punkt läuft
   //   auf die Ablage), skizze (Animation: die Skizze des Baums auf dem Deckblatt), baum (Animation: der Baum steht im Fenster auf), an-novum, an-audi, an-plakat (Fahrt an die Tafel),
   //   novum, audi, plakat (Animation: die Tafel davor klappt weg und gibt die nächste frei), ausgang (Fahrt: rechts hinunter und hinaus)
-  weg: { aufbau: .8, lauf: .4, skizze: .5, baum: .7, "an-novum": .3, novum: .6, "an-audi": .3, audi: .6, "an-plakat": .3, plakat: .6, ausgang: .4 },
-  // Höchsttempo je Schritt überschreiben (Sekunden, sonst ANIM.mindest), z. B. { baum: 2.4 }
-  mindest: {}
+  // Dauer je Schritt in Sekunden (schritte.js; sonst SCHRITT.anim, SCHRITT.halt bzw. die Fahrt mit SCHRITT.fahrt.tempo)
+  dauer: { aufbau: 1.8, skizze: 1, baum: 1.4 }
 };
 // Lage aller Teile (lage() aus gestaltung-raum-masse.js ohne Überschrift; Wand und Fenster aus GES.wand, Baum aus GES.baum). Koordinaten: x rechts, z zum Betrachter, y oben.
 export function lageGes(f) {
@@ -630,12 +604,11 @@ export const WER = {
     { name: "stufe4", oben: .12 },
     { name: "stufe5", oben: .12 }
   ],
-  // Scrollweg je Schritt in Fensterhöhen, in der Reihenfolge der Bühne (ablauf.js WER_PLAN) (Erik, 19.11.2026: „jede einzelanimation braucht einen“ [Haltepunkt]):
+  // Schritte der Bühne (ablauf.js WER_PLAN) (Erik, 19.11.2026: „jede einzelanimation braucht einen“ [Haltepunkt]):
   //   aufbau (Animation: Gerüst, Stufe für Stufe hebt sich), lauf (Fahrt: die Schiene hinunter, am Boden bis an den Fuß der Setzstufe 1), hoch1 … hoch5 (Fahrt: die Setzstufe hinauf bis vor das Zeichen),
   //   stufe1 … stufe5 (Animation: das Zeichen der Stufe steht auf), ausgang (Fahrt: über die oberste Trittfläche hinaus, rechts hinunter)
-  weg: { aufbau: .8, lauf: .4, hoch1: .3, stufe1: .5, hoch2: .25, stufe2: .5, hoch3: .25, stufe3: .5, hoch4: .25, stufe4: .5, hoch5: .25, stufe5: .5, ausgang: .4 },
-  // Höchsttempo je Schritt überschreiben (Sekunden, sonst ANIM.mindest), z. B. { stufe3: 2.4 }
-  mindest: {},
+  // Dauer je Schritt in Sekunden (schritte.js; sonst SCHRITT.anim, SCHRITT.halt bzw. die Fahrt mit SCHRITT.fahrt.tempo)
+  dauer: { aufbau: 1.6, stufe1: 1, stufe2: 1, stufe3: 1, stufe4: 1, stufe5: 1 },
   // je Stufe: ev = [Anfang, Ende] des Ereignisses als Anteil der Zeit des Halts (szT 10 · i … 10 · i + 10; modelle-werdegang.js und ablauf.js WER_PLAN: stufe<k> läuft in diesem Fenster, davor fährt der Punkt)
   phase: { stufe1: { ev: [.24, .78] }, stufe2: { ev: [.25, .75] }, stufe3: { ev: [.25, .75] }, stufe4: { ev: [.25, .75] }, stufe5: { ev: [.27, .75] } }
 };
@@ -681,13 +654,12 @@ export const ZUS = {
     { name: "unternehmen", oben: .2 },
     { name: "team", oben: .2 }
   ],
-  // Scrollweg je Schritt in Fensterhöhen, in der Reihenfolge der Bühne (ablauf.js ZUS_PLAN) (Erik, 19.11.2026: „jede einzelanimation braucht einen“ [Haltepunkt]):
+  // Schritte der Bühne (ablauf.js ZUS_PLAN) (Erik, 19.11.2026: „jede einzelanimation braucht einen“ [Haltepunkt]):
   //   aufbau (Animation: Band, Tor, Tisch, Monitore und Schreibtischdinge stehen auf, der Blick dreht sich ein), vorspann (Fahrt: der Punkt läuft vor das Tor), band (Animation: die Karte fährt hindurch
   //   und bekommt den Haken), an-agentur (Fahrt zum ersten Platz, außerhalb des Bildes), pan (Animation: das Bild zieht zurück und schiebt sich zum Tisch), agentur (Animation: der Bildschirm geht an),
   //   an-unternehmen, an-team (Fahrt zum Platz), unternehmen, team (Animation: der Bildschirm des Platzes geht an), ausgang (Fahrt: rechts hinunter und hinaus)
-  weg: { aufbau: .8, vorspann: .4, band: .7, "an-agentur": .35, pan: .6, agentur: .5, "an-unternehmen": .3, unternehmen: .5, "an-team": .3, team: .5, ausgang: .4 },
-  // Höchsttempo je Schritt überschreiben (Sekunden, sonst ANIM.mindest), z. B. { pan: 2.4 }
-  mindest: {}
+  // Dauer je Schritt in Sekunden (schritte.js; sonst SCHRITT.anim, SCHRITT.halt bzw. die Fahrt mit SCHRITT.fahrt.tempo)
+  dauer: { aufbau: 1.6, band: 1.4, pan: 1.4, agentur: 1, unternehmen: 1, team: 1 }
 };
 // Lage aller Teile (Karte und Tor wie zusammenarbeit-mass.js format("d"); Band quer: halbe Breite BXh, Karte fährt von ZC0 nach ZCE)
 export function lageZus(f) {
@@ -732,12 +704,11 @@ export const KON = {
     { name: "karte", oben: .2 },
     { name: "wege", oben: .55 }
   ],
-  // Scrollweg je Schritt in Fensterhöhen, in der Reihenfolge der Bühne (ablauf.js KON_PLAN) (Erik, 19.11.2026: „jede einzelanimation braucht einen“ [Haltepunkt]):
+  // Schritte der Bühne (ablauf.js KON_PLAN) (Erik, 19.11.2026: „jede einzelanimation braucht einen“ [Haltepunkt]):
   //   aufbau (Animation: Gerüst, die Tafel steht auf, das Blatt klappt zu), lauf (Fahrt: am Boden zum linken Pfosten, davor hinauf bis in den Kartenrand, dort steckt der Punkt), auf (Animation: die Karte
   //   klappt auf), wege (Halt: die Kontaktwege erscheinen, Lesezeit), los (Fahrt: der Punkt löst sich oben von der Karte, im Rand nach rechts, am rechten Pfosten hinunter, hinaus)
-  weg: { aufbau: .7, lauf: .5, auf: .6, wege: .5, los: .5 },
-  // Höchsttempo je Schritt überschreiben (Sekunden, sonst ANIM.mindest), z. B. { auf: 2.4 }
-  mindest: {},
+  // Dauer je Schritt in Sekunden (schritte.js; sonst SCHRITT.anim, SCHRITT.halt bzw. die Fahrt mit SCHRITT.fahrt.tempo)
+  dauer: { aufbau: 1.4, auf: 1.4 },
   // text: Anteil des Schritts auf, ab dem Überschrift und Satz auf der Karte erscheinen (der Punkt ist dann ihr Schlusspunkt)
   text: { karte: .85 }
 };
