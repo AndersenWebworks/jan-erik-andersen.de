@@ -341,7 +341,12 @@ export async function gestaltung({ narrow }) {
       const ab = x => cam.px(x, G.yL, G.zL);
       return { boden: cam.px(G.xL, 0, G.zF)[1], xL: ab(G.xL)[0], xR: ab(G.xR)[0], yAb: ab(0)[1], docks: G.docks.map(x => ab(x)[0]) };
     },
-    zeichne(b, L) { k.zeichne(b, 0, L); },
+    // Pseudokamera (lage.js GES.dreh): beim Anrücken steht das Modell leicht gedreht und dreht sich bis b = bis in die Frontalansicht (Drehachse senkrecht durch x, z); danach fest
+    zeichne(b, L) {
+      const D = GES.dreh, u = Math.min(1, Math.max(0, b / D.bis)), a = D.winkel * RAD * (1 - u * u * (3 - 2 * u)), c = Math.cos(a), s = Math.sin(a), g = k.group;
+      if (g.rotation.y !== a) { g.rotation.y = a; g.position.set(D.x - (c * D.x + s * D.z), 0, D.z - (-s * D.x + c * D.z)); }
+      k.zeichne(b, 0, L);
+    },
     verbergen: k.verbergen, bewegt: k.bewegt
   };
 }
