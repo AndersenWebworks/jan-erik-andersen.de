@@ -118,15 +118,20 @@ export const MIG = {
   kamera: { el: 19, fov: { d: 30, n: 38 } },
   // Ausschnitt: links/rechts px vom Rand der Bühne (Breitbild), oben/unten Anteile der Bühnenhöhe; der Text steht oben links über dem Röhrenmonitor
   buehne: { links: 0, rechts: 46, oben: .24, unten: .075, handy: { oben: .04, unten: .5, rand: 14 } },
+  // vorspann: Überschrift und Einleitung (erster Halt wie NW wand und Shops, kein Vorlauf): Überschrift oben links über dem Röhrenmonitor, die Sätze rechts daneben (stil.css);
+  // der Röhrenmonitor klappt daneben auf, der Punkt läuft an der Schiene hinunter in seinen Stecker. Summe der Wege mal TEMPO.standzeit bleibt unter TEMPO.hoechstens (2,88)
   halte: [
+    { name: "vorspann", weg: .45, oben: .09 },
     { name: "alt", weg: .6, oben: .1 },
     { name: "mit", weg: .75, oben: .1 },
     { name: "neu", weg: .6, oben: .1 }
   ],
   // Ereignis je Halt: läuft von vor bis nach (Anteile des Scrollwegs des Haltes); davor und danach steht das Bild (Ruhe, solange der Text steht)
   ereignis: { vor: .06, nach: .7 },
-  // Bastelspur (Halt satz der Szene): zeichnet sich, während die Bühne anrückt (Fensterhöhen relativ zum Anschlag der Bühne)
-  ankunft: { von: -.95, bis: -.08 },
+  // Halt vorspann (Anteile seines Scrollwegs): bau = der Röhrenmonitor klappt auf (ablauf.js HZ vorspann), dock = der Punkt ist im Stecker (Ende der Strecke A)
+  vorspann: { bau: [0, .4], dock: .75 },
+  // Bastelspur (Halt satz der Szene): zeichnet sich, während die Bühne anrückt (Fensterhöhen relativ zum Anschlag der Bühne; erst, wenn der Platz des Röhrenmonitors ins Bild kommt)
+  ankunft: { von: -.55, bis: -.05 },
   // Brücke der Linie: legt sich der Röhrenmonitor im Ereignis neu flach, blendet zwischen seinen beiden Anschlüssen die Linie ein (Anteile des Ereignisses neu), damit sie nicht abreißt
   bruecke: [.72, .9],
   // Transfer: hover = wie weit die Stücke zum Betrachter abheben, rise = wie hoch sie steigen, seite = seitlich, gross = Vergrößerung auf dem Scheitel des Flugs,
@@ -339,17 +344,21 @@ export const SST = {
   // luft: so viele px bleiben über der Hülle des ersten Bretts frei (der Website-Bildschirm steht rund 35 px über seine Hülle in fassungSst hinaus; Sichtprüfung 19.11.2026)
   lage1: { hoch: .12, luft: 35 },
   lage2: { max: 1.1 },
-  // Texte, für die die Bühne steht (data-halt), weg in Fensterhöhen. wbg ist lang: in seiner Fahrt gleitet das Bild von Lage 1 zu Lage 2 (vorher zu schnell), die übrigen Halte etwas kürzer
-  // (die Bühne steht höchstens TEMPO.hoechstens Fensterhöhen)
+  // Texte, für die die Bühne steht (data-halt), weg in Fensterhöhen. vorspann: Überschrift und Zeile (erster Halt wie Shops, kein Vorlauf) unter dem Fries wie die übrigen Texte; das erste
+  // Brett mit dem Website-Bildschirm baut sich darüber auf, der Punkt läuft an der Schiene hinunter in seinen Fuß. wbg ist lang: in seiner Fahrt gleitet das Bild von Lage 1 zu Lage 2
+  // (vorher zu schnell), die übrigen Halte kürzer; Summe 2,9 = TEMPO.hoechstens (seite.js dehnung 1)
   halte: [
-    { name: "geraete", weg: .5, oben: .66 },
-    { name: "erp", weg: .5, oben: .66 },
+    { name: "vorspann", weg: .4, oben: .66 },
+    { name: "geraete", weg: .45, oben: .66 },
+    { name: "erp", weg: .45, oben: .66 },
     { name: "wbg", weg: 1.1, oben: .66 },
     { name: "login", weg: .5, oben: .66 }
   ],
-  aufbau: { von: -.95, bis: -.1 },
-  // je Halt: [Ende der Fahrt (Ankunft), Ende des Ereignisses] als Anteile seines Scrollwegs, danach Ruhe; wbg: in der Fahrt gleitet das Bild zum zweiten Brett
-  phase: { geraete: [.1, .62], erp: [.24, .7], wbg: [.55, .84], login: [.24, .7] }
+  // Aufbau der Bretter und des Website-Bildschirms (Fensterhöhen relativ zum Anschlag der Bühne): beginnt, wenn Überschrift und Bühne hereinrücken, und ist im Halt vorspann fertig
+  aufbau: { von: -.75, bis: .05 },
+  // je Halt: [Ende der Fahrt (Ankunft), Ende des Ereignisses] als Anteile seines Scrollwegs, danach Ruhe; vorspann: der Punkt läuft von an bis ab in den Fuß des Website-Bildschirms
+  // (ablauf.js SST_SZ.vorspann), geraete: das Ereignis beginnt gleich (der Punkt ist schon da); wbg: in der Fahrt gleitet das Bild zum zweiten Brett
+  phase: { vorspann: [.4, .85], geraete: [.05, .55], erp: [.24, .7], wbg: [.55, .84], login: [.24, .7] }
 };
 const C225 = Math.cos(22.5 * Math.PI / 180);
 // Lage aller Teile (wie lage() in schnittstellen-raum-masse.js, Abweichungen oben)

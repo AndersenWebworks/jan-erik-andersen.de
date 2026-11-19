@@ -31,6 +31,15 @@ export async function modelle(K, fmt) {
   F.part("crt", .016, .05);
   // Aufklappen im Ereignis alt (e 0 … .3), Zurückklappen im Ereignis neu (e .6 … .9)
   const crt = K.box(R, X0, X1, ZF, ZF - DEP, CHT, bAlt(0), (BZ.alt - BZ.satz) * .3, { col: BODY, fcol: FRONTC, hf: CHT, hb: HB, over: .05 });
+  // Gesamtfassung (Halt vorspann, lage.js MIG: die Überschrift steht oben links über dem Röhrenmonitor, während er aufklappt). In der Reihenfolge der Faltschachtel (Rückwand, dann Deckel)
+  // stünde der Deckel kurz senkrecht auf der fertigen Rückwand, rund 160 px über dem Gerät, mitten in der Überschrift. Hier schwenkt der Deckel zuerst über die flach liegende Rückwand
+  // in die Lage, die er am Ende hat (geneigt nach vorn), und bleibt so, während die Rückwand aufsteht (Winkel des Deckels gegen die Rückwand gerechnet). Zeitfenster und Endzustand bleiben.
+  {
+    const sm = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); }, T = .35, A = crt.bk.ang, B = crt.top.ang, wb = x => sm((x - T) / (1 - T));
+    crt.bk.t0 = crt.top.t0 = bAlt(0); crt.bk.d = crt.top.d = (BZ.alt - BZ.satz) * .3;
+    crt.bk.ease = wb;
+    crt.top.ease = x => x < T ? (A + B) / B * sm(x / T) : (A + B - A * wb(x)) / B;
+  }
   const PX = N ? 170 : 200;                    // Auflösung der Gehäusedrucke (Bildpunkte je Einheit)
   const glass = K.decal(Math.round(CW * PX), Math.round(CHT * PX), (x, W) => {
     const k = W / CW, s = PX / 300;

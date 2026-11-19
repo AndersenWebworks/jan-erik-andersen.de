@@ -97,15 +97,20 @@ const ART = {
     },
     knoten(h) { const s = h.str[0]; h.halte.forEach((q, i) => h.weg.knoten[i].classList.toggle("an", s.l >= q.l - 1)); }
   },
-  // Haus 2: Modernisierung und Migration. A in den Stecker des Röhrenmonitors, B in den Fuß des Flachbildschirms, D Brücke (blendet ein, wenn der Röhrenmonitor flach liegt), C hinaus.
+  // Haus 2: Modernisierung und Migration. Erster Halt vorspann (Überschrift und Einleitung, kein Vorlauf; der Verbinder quert im oberen Abstand des Abschnitts): der Röhrenmonitor klappt
+  // daneben auf (MIG.vorspann.bau), A läuft in seinen Stecker (MIG.vorspann.dock). B in den Fuß des Flachbildschirms, D Brücke (blendet ein, wenn der Röhrenmonitor flach liegt), C hinaus.
   mig: {
     cfg: MIG, bau: "migration",
     region(h) { const M = h.M, B = MIG.buehne; return { x0: V.rand + B.links, x1: M.BW - B.rechts, y0: M.bh * B.oben, y1: M.bh * (1 - B.unten) }; },
     zeit(h) {
-      const M = h.M, st = n => HZ.stops.find(s => s.name === n), E = MIG.ereignis;
+      const M = h.M, st = n => HZ.stops.find(s => s.name === n), E = MIG.ereignis, VS = MIG.vorspann;
       const zt = [[M.gTop + MIG.ankunft.von * M.bh, st("satz").an], [M.gTop + MIG.ankunft.bis * M.bh, st("satz").ru]];
       M.ev = {};
-      for (const q of M.halte) { const an = q.a + q.w * E.vor, ru = q.a + q.w * E.nach; M.ev[q.name] = { an, ru }; zt.push([an, st(q.name).an], [ru, st(q.name).ru]); }
+      for (const q of M.halte) {
+        const [u0, u1] = q.name === "vorspann" ? VS.bau : [E.vor, E.nach], an = q.a + q.w * u0, ru = q.a + q.w * u1;
+        M.ev[q.name] = { an, ru }; zt.push([an, st(q.name).an], [ru, st(q.name).ru]);
+      }
+      const v = M.halte.find(q => q.name === "vorspann"); M.dock = v ? v.a + v.w * VS.dock : M.ev.alt.an;
       return steigend(zt);
     },
     weg(h) {
@@ -116,7 +121,7 @@ const ART = {
     strecken(h, s0) {
       const M = h.M, ev = M.ev, L = h.weg.len, P = h.pfade, Br = MIG.bruecke, n = ev.neu, k = h.kugel;
       return [
-        { el: P[0], len: L[0], kn: steigend([[s0, 0], [ev.alt.an, L[0]]]), kugel: k, innen: true },
+        { el: P[0], len: L[0], kn: steigend([[s0, 0], [M.dock, L[0]]]), kugel: k, innen: true },
         { el: P[1], len: L[1], kn: steigend([[ev.alt.ru, 0], [ev.mit.an, L[1]]]), kugel: k, innen: true },
         { el: P[3], len: L[3], kn: steigend([[n.an + (n.ru - n.an) * Br[0], 0], [n.an + (n.ru - n.an) * Br[1], 1]]), blende: true },
         { el: P[2], len: L[2], kn: steigend([[n.ru, 0], [M.gBot - LINIE.hoehe * V.vh, L[2]]]), kugel: k }
@@ -193,7 +198,8 @@ const ART = {
     // Text des Halts erst bei der Ankunft der Kamera (während einer Fahrt steht kein Text; lage.js SHOP.textVor: so viel vor der Ankunft blendet er schon ein)
     textBei(h, y, i) { const q = h.M.halte[i], an = SHOP.phase[q.name][0] - (SHOP.textVor[q.name] || 0); return i > 0 && y < q.a + q.w * an ? -1 : i; }
   },
-  // Haus 4: Schnittstellen. Die Modelle stehen als Fries über den Texten (Texte darunter links). Feste Kamera; zwischen erp und wbg gleitet das Bild als Ganzes von Lage 1 (erstes Brett,
+  // Haus 4: Schnittstellen. Die Modelle stehen als Fries über den Texten (Texte darunter links). Erster Halt vorspann (Überschrift und Zeile unter dem Fries, kein Vorlauf, wie shop):
+  // das erste Brett baut sich darüber auf, A läuft in den Fuß des Website-Bildschirms. Feste Kamera; zwischen erp und wbg gleitet das Bild als Ganzes von Lage 1 (erstes Brett,
   // hoch im Bild) zu Lage 2 (zweites Brett, eigener Maßstab): Bildausschnitt der Kamera (buehne3d.js lage) und die Ebene der Bühnenlinie (Pfade, Knoten, Schilder; hier per transform)
   // rücken gleich, die Pfade selbst bleiben fest. Strich, Punkt und Knoten werden gegen den Maßstab gerechnet (--sk), damit sie so stark bleiben wie die Linie der Seite.
   // A Schiene von oben links in den Fuß des Website-Bildschirms, B vorn hinaus auf die Bodenlinie, Halt vor der Warenwirtschaft, mit der Verschiebung zum Fuß des Portals, C vor die Login-Tafel und rechts hinaus.
@@ -236,7 +242,7 @@ const ART = {
       const kB = [[sv(Z.erp[0]), 0], [sv(Z.erp[1]), w.lErp], [sv(Z.wbg[0]), w.lErp]];
       for (let i = 1; i <= 10; i++) kB.push([sv(Z.wbg[0] + (Z.wbg[1] - Z.wbg[0]) * i / 10), w.lErp + (L[1] - w.lErp) * sm(i / 10)]);
       return [
-        { el: P[0], len: L[0], kn: steigend([[s0, 0], [sv(Z.geraete[1]), L[0]]]), kugel: k, innen: true },
+        { el: P[0], len: L[0], kn: steigend([[s0, 0], [sv(Z.vorspann[2]), L[0]]]), kugel: k, innen: true },      // A endet im Halt vorspann (der Punkt ist im Fuß)
         { el: P[1], len: L[1], kn: steigend(kB), kugel: k, innen: true },
         { el: P[2], len: L[2], kn: steigend([[sv(Z.login[0]), 0], [sv(Z.login[1]), w.lLogin], [sv(Z.login[3]), w.lLogin], [M.gBot - LINIE.hoehe * V.vh, L[2]]]), kugel: k }
       ];
