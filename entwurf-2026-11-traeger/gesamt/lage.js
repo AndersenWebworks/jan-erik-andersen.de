@@ -132,9 +132,9 @@ export const NW = {
 // kommt gerade ins Bild) steht, u = 1, wenn sie bei ende steht (Feld etwas über dem oberen Drittel: das Gerät steht dann ganz im Bild; in ablauf.js NW_BAU ist es bei u = .86 fertig, der Rest ist Ruhe).
 // Rückwärts läuft u von selbst zurück. dreh: Pseudokamera, das Gerät steht beim Anrücken um so viele Grad gedreht (um die Senkrechte durch seine Mitte) und ist bei u = 1 frontal; danach dreht es
 // sich nicht weiter als nach.dreh · dreh Grad zur anderen Seite. texte: Text läuft ein (Anteil Deckkraft und 24 px Versatz), wenn seine Oberkante von ein auf aus Fensterhöhen hinaufwandert.
-// linie: die Standlinie eines Blocks wird gezeichnet, während sie im Fenster von von bis bis Fensterhöhen (von oben) hinaufwandert: bei von steht die Spitze an der Schiene (Ecke), bei bis an der gegenüberliegenden;
-// dazwischen läuft die Linie am Gerät vorbei (Knoten). Die Schienen dazwischen laufen gleichmäßig mit, die Spitze holt dort den Vorsprung wieder auf.
-export const MITLAUF = { start: .92, ende: .06, dreh: 8, nach: .4, texte: { ein: .96, aus: .74 }, linie: { von: .86, bis: .5 } };
+// linie: die Standlinie eines Blocks beginnt, wenn sie bei von Fensterhöhen (von oben) steht; ihr Scrollweg ist so bemessen, dass die Spitze waagerecht und senkrecht gleich schnell
+// über den Bildschirm wandert (seite.js ART.nw.strecken), aber höchstens bis min Fensterhöhen (dann ist sie an der Gegenseite). Dazwischen läuft die Linie am Gerät vorbei (Knoten).
+export const MITLAUF = { start: .92, ende: .06, dreh: 8, nach: .4, texte: { ein: .96, aus: .74 }, linie: { von: .92, min: .12 } };
 
 // ---------- Haus 2: Modernisierung und Migration (Röhrenmonitor, Flachbildschirm, Transfer der Stücke) ----------
 export const MIG = {

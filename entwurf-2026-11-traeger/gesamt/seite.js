@@ -142,13 +142,16 @@ const ART = {
       h.ecken = e; h.grund = BL.map(q => q.y);
       return { d: [dd], knoten: h.halte.map(q => [q.x, q.y]), exitX: X };
     },
-    // Scrollmarken [Scrollstand, Länge]: je Block beginnt die Standlinie, wenn sie bei MITLAUF.linie.von steht (Ecke an der Schiene), und endet bei bis (Ecke an der gegenüberliegenden Schiene);
-    // dazwischen und zwischen den Blöcken (Schienen) läuft die Länge gleichmäßig mit dem Scrollen. Das Ende liegt spätestens am Beginn des Verbinders (gBot − LINIE.hoehe).
+    // Scrollmarken [Scrollstand, Länge]: je Block beginnt die Standlinie, wenn sie bei MITLAUF.linie.von steht (Ecke an der Schiene), und endet nach dem Scrollweg d (Ecke an der Gegenseite);
+    // zwischen den Blöcken läuft die Länge gleichmäßig mit dem Scrollen. Gleich gefühltes Tempo (Erik, 20.11.2026: „gleichmäßig verteilen“): waagerecht wächst die Linie W/d-mal so schnell wie
+    // gescrollt wird, senkrecht H/(H − d)-mal; weil dort die Seite mit nach oben läuft, wandert die Spitze auf dem Bildschirm gleich schnell, wenn W/d = H/(H − d) − 1, also d² + W·d − W·H = 0
+    // (W Breite der Standlinie, H Abstand zur nächsten Standlinie, beim letzten Block zur vorigen; die Schiene danach hat H − d Scrollweg). d ist auf MITLAUF.linie.min Fensterhöhen nach unten begrenzt. Ende spätestens am Beginn des Verbinders (gBot − LINIE.hoehe).
     strecken(h, s0) {
       const M = h.M, p = h.pfade[0], T = abtaster(p), g = pos(h.gang), L = MITLAUF.linie, mk = [[s0, 0]], e = h.ecken;
       h.grund.forEach((y, j) => {
-        const yp = g.y + y, a = e[2 * j], b = e[2 * j + 1];
-        mk.push([yp - L.von * V.vh, T.laengeBei(a)], [yp - L.bis * V.vh, T.laengeBei(b)]);
+        const yp = g.y + y, a = e[2 * j], b = e[2 * j + 1], W = Math.abs(b[0] - a[0]), H = j + 1 < h.grund.length ? h.grund[j + 1] - y : y - (h.grund[j - 1] ?? y);
+        const d = H > 0 ? Math.min(L.von - L.min, Math.max(0, (-W + Math.sqrt(W * W + 4 * W * H)) / 2) / V.vh) : L.von - L.min;
+        mk.push([yp - L.von * V.vh, T.laengeBei(a)], [yp - (L.von - d) * V.vh, T.laengeBei(b)]);
       });
       mk.push([Math.max(mk[mk.length - 1][0] + 1, M.gBot - LINIE.hoehe * V.vh), T.L]);
       return [{ el: p, len: T.L, kn: steigend(mk), kugel: h.kugel }];
