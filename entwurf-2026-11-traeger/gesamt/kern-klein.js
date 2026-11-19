@@ -13,7 +13,8 @@ const win = (b, t0, d) => clamp((b - t0) / d, 0, 1);
 const LICHT = [.5, 1, .7];
 const PRINT_LIFT = .014;
 
-export function kern(renderer, { narrow, name }) {
+// schlicht: ohne Tasse, Becher, Pflanze, Lampe (schreibtisch.js); die Eröffnung baut ihren Schreibtisch mit ihnen (schlicht: false)
+export function kern(renderer, { narrow, name, schlicht = true }) {
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, .4, 300), group = new THREE.Group();
   scene.add(group);
   const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy()), maxTex = Math.min(4096, renderer.capabilities.maxTextureSize || 4096);
@@ -48,7 +49,7 @@ export function kern(renderer, { narrow, name }) {
   F.ohneBogen = true;                                    // kein Bogen: kein Abdruck, Bastellinien gehen mit dem Teil (falt.js)
   Object.assign(K, {
     F, R, THREE, COL, PI, Q, EPS, sm, mech, win, clamp, narrow,
-    schlicht: true, canvas: renderer.domElement, renderer, camera,
+    schlicht, canvas: renderer.domElement, renderer, camera,
     anim: fn => anims.push(fn),
     post: fn => posts.push(fn),
     add: o => { group.add(o); return o; },

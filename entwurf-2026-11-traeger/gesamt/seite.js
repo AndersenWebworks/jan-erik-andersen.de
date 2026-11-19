@@ -2,13 +2,14 @@
 // Aufgaben:
 //  1. Messen: Lage der Abschnitte, Höhe der Gänge (wie lange eine Bühne steht: lage.js *.halte), Scrollwege der Texte und Ereignisse.
 //  2. EINE rote Linie durch die ganze Seite, zusammengesetzt aus Strecken, die nacheinander gezeichnet werden (Liste STR, Reihenfolge = Reihenfolge auf der Seite):
-//     Flug (Punkt des Namens → Flieger über die Papierstadt → Landung am Kernsatz, dort faltet sich der Flieger in den Punkt; Schiene links hinunter zur ersten Bühne),
+//     Flug (Punkt des Namens → Flieger am Schreibtisch vorbei, quer vor seinen Beinen → Landung am Kernsatz, dort faltet sich der Flieger in den Punkt; Schiene links hinunter zur ersten Bühne),
 //     dann je Bühne ihre Strecken (in der Bühne, SVG .b-faden) und danach ein Verbinder in der Seite (SVG .faden): aus dem Ausgang der Bühne hinunter, quer über den Vorlauf
 //     der nächsten Bühne, an deren Schiene hinunter. Nach der letzten Bühne (Kontakt) schließt der Verbinder den Kreis: quer über den Schluss und von oben in den Punkt hinter dem Namen
 //     (.schluss .ziel); dort kommt der Punkt zur Ruhe. Ohne Schluss liefe er bis ans Seitenende (Anschluss, lage.js LINIE.anschluss).
 //     Linie, 3D-Szenen und Texte folgen dem Scrollen gemeinsam weich (geglätteter Scrollstand yS, LINIE.glatt); genau ein Punkt (auf der letzten begonnenen Strecke; im Gerät ist er der Zeiger im Bildschirm), der Flieger nur im Flug.
 //  3. Texte der Bühnen wechseln mit dem Scrollstand (Klasse an), die Bühne steht so lange fest (position: sticky).
-//  4. 3D: buehne3d.js (und damit three.js und die Bilder) wird erst geladen, wenn ein Abschnitt naht; je Szene ein eigener Bau, nacheinander.
+//  4. 3D: buehne3d.js (und damit three.js und die Bilder) wird nach dem Auftakt der Linie geladen (zuerst der Schreibtisch der Eröffnung, ER), die Szenen erst, wenn ihr Abschnitt naht; je Szene ein eigener Bau, nacheinander.
+//     Eröffnung (ER, lage.js EROEFFNUNG): der Tisch baut sich nach dem Laden in einigen Sekunden auf (wer scrollt, holt den Aufbau ein) und dreht sich mit dem Scrollen von schräg oben fast frontal (Pseudokamera: das Modell dreht sich).
 //     Gezeichnet wird nur, wenn eine Bühne im Bild ist und sich etwas ändert (Scrollen, danach 0,6 s für die Bildschirme); in Ruhe steht die Schleife still.
 //
 // Neue Szene einfügen (z. B. Werdegang zwischen Betreuung und Kontakt):
@@ -30,7 +31,7 @@
 //  - Feste Kamera mit einer Treppenfigur und Ecken verschiedener Größe (Werdegang): ecken(a, e, r) nimmt für r auch eine Liste (je Ecke). Muster: wer.
 //  - Sollen mehrere Texte zugleich stehen (Kontakt: Überschrift und Kontaktwege auf derselben Karte), liefert texteAn(h, y) je Text wahr/falsch statt textBei. Muster: kon.
 import { HZ, zeitVon, steigend, SHOP_SZ, SHOP_PUNKT, SST_SZ, BET_SZ, BET_PUNKT, KON_BZ, GES_BZ, WER_BZ, WER_B } from "./ablauf.js";
-import { NW, MIG, SHOP, SST, GES, BET, WER, KON, LINIE, STADT, SCHMAL, TEMPO } from "./lage.js";
+import { NW, MIG, SHOP, SST, GES, BET, WER, KON, LINIE, EROEFFNUNG, SCHMAL, TEMPO } from "./lage.js";
 
 const d = document, $ = (s, r = d) => r.querySelector(s);
 const klein = matchMedia(`(max-width: ${SCHMAL}px)`);
@@ -484,6 +485,16 @@ function mkHaus(sec) {
     szene: null, laedt: false, M: null, weg: null, str: [], aktiv: -2, sicht: false, key: "" };
 }
 const HAEUSER = [...d.querySelectorAll("section.haus[data-haus]")].map(mkHaus);
+// Eröffnung: der Schreibtisch im Feld .tisch unter dem Namen (kein Haus: keine Bühne, kein Halt, keine Linie in einer Bühne; die Linie fliegt als Flug der Seite an ihm vorbei)
+const ER = { feld: $(".kopf .tisch"), szene: null, laedt: null, fehler: false, M: null, t0: 0, sicht: false, key: "" };
+const EA = EROEFFNUNG.aufbau, ED = EROEFFNUNG.drehung;
+const sanft = x => { x = kl(x); return x * x * (3 - 2 * x); };
+// Drehung zum Scrollstand y (0 = schräg von oben, 1 = fast frontal) und Bauzustand b (Zeit seit dem Laden oder Scrollweg, je nachdem, was weiter ist)
+const erDreh = y => sanft((y / V.vh - ED.von) / (ED.bis - ED.von));
+const erZustand = (jetzt, y) => {
+  const zt = ER.t0 < 0 ? 1 : ER.t0 ? sanft((jetzt - ER.t0) / (EA.dauer * 1000)) : 0, zs = kl(y / (EA.scroll * V.vh));
+  return { b: EA.b[0] + (EA.b[1] - EA.b[0]) * Math.max(zt, zs), u: erDreh(y) };
+};
 
 // ---------- Messen ----------
 function messen() {
@@ -502,6 +513,10 @@ function messen() {
     const hb = h.cfg.buehne.handy;
     h.M.region = k ? { x0: hb.rand, x1: BW - hb.rand, y0: bh * hb.oben, y1: bh * (1 - hb.unten) } : h.art.region(h);
     h.M.zeit = h.art.zeit(h);
+  }
+  if (ER.feld) {
+    const BW = ER.feld.clientWidth || W, bh = ER.feld.offsetHeight || vh, B = EROEFFNUNG.buehne, hb = B.handy;
+    ER.M = { BW, bh, region: k ? { x0: hb.rand, x1: BW - hb.rand, y0: bh * hb.y0, y1: bh * hb.y1 } : { x0: BW * B.x0, x1: BW * B.x1, y0: bh * B.y0, y1: bh * B.y1 } };
   }
 }
 
@@ -530,12 +545,26 @@ async function laden(h) {
   if (h.laedt) return; h.laedt = true;
   try {
     const mod = await basis();
+    if (ER.laedt) await ER.laedt;                                               // zuerst der Schreibtisch der Eröffnung
     // nacheinander bauen: erst die Häuser darüber, die schon laden
     for (const v of HAEUSER) { if (v === h) break; if (v.laedt) await new Promise(r => { const t = setInterval(() => { if (v.szene || v.fehler) { clearInterval(t); r(); } }, 60); }); }
     h.szene = await mod[h.art.bau]({ narrow: klein.matches });
     h.fmt = klein.matches ? "n" : "d";
     alles();
   } catch (e) { h.fehler = true; console.error("[gesamt] 3D nicht gestartet:", e); d.documentElement.classList.add("kein3d"); alles(); }
+}
+
+// Schreibtisch der Eröffnung laden (nach dem Auftakt der Linie, basis() wartet darauf); der Aufbau läuft ab dann in der Zeit, steht man schon tiefer in der Seite, ist er fertig
+function ladenEr() {
+  if (ER.laedt || !ER.feld) return;
+  ER.laedt = (async () => {
+    try {
+      const mod = await basis();
+      ER.szene = await mod.eroeffnung({ narrow: klein.matches });
+      ER.t0 = ER.feld.getBoundingClientRect().bottom > 0 ? performance.now() : -1;
+      alles();
+    } catch (e) { ER.fehler = true; console.error("[gesamt] Eröffnung nicht gestartet:", e); }
+  })();
 }
 
 // Szene auf ihre Bühne rechnen und den Weg der Linie in der Bühne bauen (ohne 3D: einfacher Ersatzweg)
@@ -621,26 +650,33 @@ function verbinder(el, h, n, s0, Hd) {
 function bauePfad() {
   const { W, sL } = V, r = LINIE.radius, Hd = Math.max(d.body.scrollHeight, d.documentElement.scrollHeight);
   svg.setAttribute("width", W); svg.setAttribute("height", Hd); svg.style.height = Hd + "px";
-  const Mk = pos($(".marke")), D = pos($(".punkt")), S = pos($(".stadt")), La = pos($(".kern .lande"));
+  const Mk = pos($(".marke")), D = pos($(".punkt")), S = pos(ER.feld), La = pos($(".kern .lande"));
 
-  // Haus 1 im Stadtbild (object-fit: cover, oben ausgerichtet)
-  const img = $(".stadt img"), posX = (parseFloat(getComputedStyle(img).objectPosition) || 50) / 100, sc = Math.max(S.w / 1920, S.h / 1080);
-  const haus = [S.x + (S.w - 1920 * sc) * posX + STADT.haus[0] * sc, S.y + STADT.haus[1] * sc];
-  // Flug (wie linie.js): vom Punkt des Namens unter dem Namen entlang, Kehre, über die Stadt zum Haus, hinunter, Landung über dem Kernsatz, dann Schiene links hinunter zur ersten Bühne
+  // Vorderbeine des Schreibtischs (Seitenpixel): Bildpunkte der Szene in der Lage, in der der Flieger vorbeikommt (Drehung zum Scrollstand des Durchflugs, zweimal genähert);
+  // ohne 3D (noch nicht geladen, kein WebGL) die Anteile EROEFFNUNG.flug.ersatz im Ausschnitt
+  const FL = EROEFFNUNG.flug, Rg = ER.M.region;
+  const beine = () => {
+    let l = [Rg.x0 + (Rg.x1 - Rg.x0) * FL.ersatz[0], Rg.y0 + (Rg.y1 - Rg.y0) * FL.ersatz[2]], r = [Rg.x0 + (Rg.x1 - Rg.x0) * FL.ersatz[1], l[1]];
+    if (ER.szene) for (let i = 0; i < 2; i++) { const P = ER.szene.punkte(erDreh(S.y + (l[1] + r[1]) / 2 - LINIE.hoehe * V.vh)); l = P.l; r = P.r; }
+    return { l: [S.x + l[0], S.y + l[1]], r: [S.x + r[0], S.y + r[1]] };
+  };
+  const B = beine(), yV = (B.l[1] + B.r[1]) / 2;
+  // Flug (wie linie.js): vom Punkt des Namens unter dem Namen entlang, Kehre, links vor dem Tisch hinab, quer vor den Beinen nach rechts (vor), rechts vorbei, hinunter,
+  // Landung über dem Kernsatz, dann Schiene links hinunter zur ersten Bühne
   const p0 = [D.x + D.w / 2, D.y + D.h / 2], yU = Mk.y + Mk.h * 1.07, e = Mk.h, land = [La.x, La.y + La.h * .5];
-  const links = Math.max(28, Mk.x - e * .3);
+  const links = Math.max(28, Mk.x - e * .3), vor = [(B.l[0] + B.r[0]) / 2, yV + FL.durch], unten = S.y + S.h;
   const flug = [p0, [p0[0] - e * .7, yU - e * .02], [Mk.x + Mk.w * .5, yU + 2], [Mk.x + e * .2, yU], [links, yU + e * .78], [Mk.x + e * .95, yU + e * 1.8],
-    [W * .42, S.y + S.h * .62], [W * .68, S.y + S.h * .575], haus, [haus[0] + W * .017, S.y + S.h * .86],
-    [W * .8, S.y + S.h + (land[1] - S.y - S.h) * .34], [W * .5, land[1] - (land[1] - S.y - S.h) * .42], [land[0] + Math.min(280, W * .3), land[1] - 18], land];
+    [B.l[0] - FL.links, B.l[1] - FL.bogen], vor, [B.r[0] + FL.rechts, B.r[1] - FL.bogen * .6],
+    [Math.min(W - 40, B.r[0] + FL.rechts * 1.25), unten + (land[1] - unten) * .3], [W * .5, land[1] - (land[1] - unten) * .42], [land[0] + Math.min(280, W * .3), land[1] - 18], land];
   const r1 = [[sL, land[1]], [sL, HAEUSER.length ? HAEUSER[0].M.gTop : Hd - LINIE.anschluss.ende]];
   lp0.setAttribute("d", `M${f(p0[0])},${f(p0[1])}` + kurve(flug.slice(1), p0, [land[0] - 200, land[1]]) + ecken(land, r1, r));
 
   const { kFlug, kWeg } = LINIE;
   const T1 = abtaster(lp0); tab = T1.pts; len1 = T1.L;
   lAuftakt = T1.laengeBei(flug[5]);
-  const lHaus = T1.laengeBei(haus); lLande = T1.laengeBei(land);
+  const lVor = T1.laengeBei(vor); lLande = T1.laengeBei(land);
   const marken = [[0, lAuftakt]];
-  dazu(marken, lHaus, haus[1], kFlug); dazu(marken, lLande, land[1], kFlug);
+  dazu(marken, lVor, vor[1], kFlug); dazu(marken, lLande, land[1], kFlug);
   for (const p of r1) dazu(marken, T1.laengeBei(p), p[1], kWeg);
 
   // Strecken: Flug, dann je Bühne ihre Strecken und der Verbinder danach
@@ -753,6 +789,16 @@ let wartet = false, bewegtBis = 0, schmutzig = false;
 function zeichne3d(jetzt) {
   if (!B3) return false;
   const vis = []; let aend = false;
+  // Eröffnung: Bauzustand aus Zeit und Scrollstand, Drehung aus dem Scrollstand
+  if (ER.szene && ER.M) {
+    const r = ER.feld.getBoundingClientRect(), sicht = r.bottom > -80 && r.top < ch + 80;
+    if (!sicht) { if (ER.sicht) { ER.szene.verbergen(); ER.sicht = false; schmutzig = true; } }
+    else {
+      const z = erZustand(jetzt, yS), key = z.b.toFixed(4) + "|" + z.u.toFixed(4) + "|" + f(r.top) + "|" + f(r.left) + "|" + cw + "x" + ch;
+      if (key !== ER.key || !ER.sicht) aend = true;
+      vis.push({ h: ER, z, r, key });
+    }
+  }
   for (const h of HAEUSER) {
     if (!h.szene || !h.M) continue;
     const r = h.buehne.getBoundingClientRect(), sicht = r.bottom > -80 && r.top < ch + 80;
@@ -770,7 +816,9 @@ function zeichne3d(jetzt) {
       v.h.key = v.key; v.h.sicht = true;
     }
   }
-  return vis.length > 0 && jetzt < bewegtBis;
+  // solange der Tisch sich in der Zeit aufbaut, läuft die Schleife weiter (danach Ruhe)
+  const bautEr = ER.sicht && ER.t0 > 0 && jetzt < ER.t0 + EA.dauer * 1000 + 50;
+  return (vis.length > 0 && jetzt < bewegtBis) || bautEr;
 }
 function rahmen(t) {
   wartet = false;
@@ -790,10 +838,12 @@ addEventListener("scroll", () => { bewegtBis = performance.now() + 600; for (con
 // ---------- Start, Größenänderung ----------
 function alles() {
   messen();
+  if (ER.szene && ER.M) ER.szene.passen(ER.M.BW, ER.M.bh, ER.M.region);
   for (const h of HAEUSER) anpassen(h);
   if (!V.k) bauePfad();
   if (B3) { const w = d.documentElement.clientWidth, hh = innerHeight; if (w !== cw || hh !== ch) { cw = w; ch = hh; B3.groesse(cw, ch, dprFuer(cw, ch)); } }
   for (const h of HAEUSER) { h.key = ""; h.aktiv = -2; }
+  ER.key = "";
   if (!tS) yS = scrollY;
   bewegtBis = performance.now() + 600;
   ruf();
@@ -814,7 +864,9 @@ addEventListener("load", () => { zuletzt = ""; neu(); });
 if (d.fonts && d.fonts.ready) d.fonts.ready.then(() => { zuletzt = ""; neu(); });
 if (window.ResizeObserver) new ResizeObserver(neu).observe(d.body);
 alles();
-// 3D erst laden, wenn ein Abschnitt naht
+// der Schreibtisch der Eröffnung lädt gleich nach dem Auftakt der Linie (basis wartet darauf)
+ladenEr();
+// 3D der Szenen erst laden, wenn ein Abschnitt naht
 if ("IntersectionObserver" in window) {
   for (const h of HAEUSER) { const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); laden(h); } }, { rootMargin: "60% 0px" }); io.observe(h.gang); }
 } else HAEUSER.forEach(laden);
