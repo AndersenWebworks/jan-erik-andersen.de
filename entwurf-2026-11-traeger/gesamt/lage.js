@@ -8,6 +8,7 @@
 //   - Größe auf der Seite: *.buehne (welcher Teil der Bühne von den Geräten gefüllt wird, Pixel bzw. Anteile der Höhe). Die Kamera wird auf diesen Ausschnitt gerechnet (buehne3d.js, passen()).
 //   - Blick: *.kamera (el = Höhe in Grad, fov = Sichtfeld in Grad).
 //   - Scrollweg: *.halte (weg = wie lange die Bühne für diesen Text steht, in Fensterhöhen), *.aufbau, MIG.ereignis.
+//   - Aufbaustrecke und Höchsttempo des Modellaufbaus: ANIM (weg, szene, mindest, an); MIG.aufbau teilt sie auf Bastelspur und Aufklappen.
 //   - Transfer (Höhepunkt der Migration): MIG.transfer.
 //   - Shops: SHOP (Lage je Format, Kamera je Halt, Ausschnitt, Halte und Phasen); Ablauf in szT: ablauf.js SHOP_*.
 //   - Schnittstellen: SST (Verschub des zweiten Bretts, Kamera, Ausschnitt, Halte und Phasen); Ablauf in szT: ablauf.js SST_*.
@@ -35,6 +36,17 @@ export const SCHMAL = 820;
 export const WEICH = { an: true, lerp: .09, rad: 1, buehne: 1, uebergang: .35 };
 // Mehr Scrollweg statt Bremse (Erik, 19.11.2026: „Mehr Scrollweg, Grenze lockern“): alle Halte 40 % länger, Grenze je Bühne von 2,9 auf 4,1 Fensterhöhen gelockert.
 export const TEMPO = { an: false, standzeit: 1.4, hoechstens: 4.1, max: .45, frei: .9 };
+// Eigene Strecke plus Höchsttempo für den Modellaufbau (seite.js messen(), fuehren(), yh(); Erik, 19.11.2026: „Eigene Strecke plus Höchsttempo“, nach „ich scrolle schnell = animation superschnell vorbei“
+// und „modellaufbauten brauchen ihren eigenen scrollweg den man nur anhand der animation sieht“):
+//   weg: Aufbaustrecke je Bühne in Fensterhöhen. Der Aufbau des Modells beginnt erst, wenn die Bühne sticky steht (ab dem Anschlag oben), und läuft über diese Strecke; die Bühne steht dafür so
+//        viel länger (Sticky-Länge = weg + Summe der Halte mal TEMPO.standzeit, gedeckelt auf TEMPO.hoechstens). Während der Strecke steht die Seite (Überschrift und Einleitung sind schon da),
+//        man sieht nur das Modell entstehen; alle Halte, Ereignisse, Kamerafahrten, Textwechsel und das Andocken der Linie liegen um diese Strecke später, die Linie dockt am fertigen Modell an.
+//   szene: Aufbaustrecke einzelner Szenen (Schlüssel wie data-haus: nw, mig, shop, sst, ges, bet, wer, zus, kon), überschreibt weg; z. B. { shop: 1.4 }.
+//   mindest: so viele Sekunden dauert die Aufbaustrecke wenigstens, auch wenn man schneller scrollt. Je Bühne läuft ein eigener nachgeführter Scrollstand, der dem echten höchstens mit dem Tempo
+//        Aufbaustrecke / mindest folgt (Fensterhöhen je Sekunde; weg 1, mindest 2 = .5 je Sekunde, vorwärts wie rückwärts). Modell, Text und Punkt IN der Bühne laufen an ihm; vor dem Anschlag
+//        und nach dem Ende der Sticky-Strecke (Anrücken, Verlassen, Verbinder, übrige Seite) gilt der echte Scrollstand, beim Verlassen springt der nachgeführte Stand sofort auf ihn.
+//   an: false = wie vorher (Aufbau beim Anrücken über *.aufbau von/bis, kein Höchsttempo; nur Hochkant hat nie eine Aufbaustrecke).
+export const ANIM = { an: true, weg: 1, szene: {}, mindest: 2 };
 // Slomo statt harter Halte (seite.js slomo(), rahmen()): die Bühne einer Szene klebt nicht fest, sondern zieht langsam weiter. Tafel und Bühne bleiben sticky (Träger) und bekommen
 // zusätzlich translateY = gewünschte Lage − Sticky-Lage. Gewünschte Lage: außerhalb der Szene läuft die Bühne mit der Seite (Steigung 1), in der Szene mit k (Anteil der Scrollbewegung),
 // dazwischen je eine Rampe über rampe Fensterhöhen (weich, ohne Knick in der Geschwindigkeit). Damit Ein- und Austritt stimmen, ist die Slomo-Strecke S / (1 − k) + rampe lang
@@ -87,8 +99,9 @@ export const EROEFFNUNG = {
   // Aufbau am Scrollen (Bauzeiten der Teile unverändert aus eroeffnung.js und schreibtisch.js: Gerüst, Platte hebt sich, Beine und Zarge schwenken, Monitor, Deko), b von b[0] bis b[1]:
   // beim Laden zeichnet sich in dauer Sekunden nur der Anfang (Anteil skizze), den Rest baut der Scrollweg in scroll Fensterhöhen; zurückscrollen baut ihn wieder ab bis zur Skizze.
   // scroll ist kurz, damit der Tisch fertig ist, solange er noch ganz im Bild steht; mindest: so viele Sekunden dauert der Scrollteil wenigstens, auch wenn man schneller scrollt.
+  // mindest 2,6 wieder an (Erik, 19.11.2026: „Eigene Strecke plus Höchsttempo“; seite.js erZustand); 0 = abgeschaltet.
   // Das langsame Mausrad (WEICH.buehne) gilt bis zum Ende der Drehung (drehung.bis).
-  aufbau: { dauer: 1.6, b: [.085, .7], skizze: .15, scroll: .25, mindest: 0 },
+  aufbau: { dauer: 1.6, b: [.085, .7], skizze: .15, scroll: .25, mindest: 2.6 },
   // Ausschnitt im Feld .tisch (Anteile von Breite und Höhe): der Tisch wird so eingepasst, dass er in jeder Lage der Drehung hineinpasst. Handy: rand px, y0/y1 Anteile.
   buehne: { x0: .3, x1: .85, y0: .2, y1: .97, handy: { rand: 14, y0: .06, y1: .97 } },
   // Flug am Tisch vorbei (seite.js bauePfad): nach der Kehre unter dem Namen gleitet der Flieger links vor dem Tisch hinab, quer VOR den Beinen nach rechts (unter der Platte, über dem Boden)
@@ -158,6 +171,9 @@ export const MIG = {
   vorspann: { bau: [0, .4], dock: .75 },
   // Bastelspur (Halt satz der Szene): zeichnet sich, während die Bühne anrückt (Fensterhöhen relativ zum Anschlag der Bühne; erst, wenn der Platz des Röhrenmonitors ins Bild kommt)
   ankunft: { von: -.55, bis: -.05 },
+  // Aufbau der Migration über die Aufbaustrecke (ANIM, Erik, 19.11.2026: „Eigene Strecke plus Höchsttempo“; Anteile der Strecke ab dem Anschlag der Bühne): Bastelspur zeichnet sich (spur),
+  // dann klappt der Röhrenmonitor auf (bau; ersetzt vorspann.bau). ankunft und vorspann.bau gelten nur bei ANIM.an false. Zwischen spur und bau läuft szT von 10 auf 12 (b steht).
+  aufbau: { spur: [0, .55], bau: [.6, 1] },
   // Brücke der Linie: legt sich der Röhrenmonitor im Ereignis neu flach, blendet zwischen seinen beiden Anschlüssen die Linie ein (Anteile des Ereignisses neu), damit sie nicht abreißt
   bruecke: [.72, .9],
   // Transfer: hover = wie weit die Stücke zum Betrachter abheben, rise = wie hoch sie steigen, seite = seitlich, gross = Vergrößerung auf dem Scheitel des Flugs,

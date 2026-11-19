@@ -7,6 +7,9 @@
 //     der nächsten Bühne, an deren Schiene hinunter. Nach der letzten Bühne (Kontakt) schließt der Verbinder den Kreis: quer über den Schluss und von oben in den Punkt hinter dem Namen
 //     (.schluss .ziel); dort kommt der Punkt zur Ruhe. Ohne Schluss liefe er bis ans Seitenende (Anschluss, lage.js LINIE.anschluss).
 //     Linie, 3D-Szenen und Texte folgen dem Scrollen gemeinsam weich (geglätteter Scrollstand yS, LINIE.glatt); genau ein Punkt (auf der letzten begonnenen Strecke; im Gerät ist er der Zeiger im Bildschirm), der Flieger nur im Flug.
+//     Aufbaustrecke und Höchsttempo (lage.js ANIM): der Aufbau des Modells beginnt, wenn die Bühne sticky steht, und läuft über eine eigene Strecke (messen(): Sticky-Länge = Aufbaustrecke + Halte,
+//     alle Halte um sie nach hinten, zeit() der Arten, aufbauHalten() hält die erste Strecke der Linie dort an); IN der Bühne läuft ein eigener nachgeführter Scrollstand (fuehren(), yh(h)),
+//     der dem echten höchstens mit dem Tempo Aufbaustrecke / ANIM.mindest folgt; Modell, Text, Punkt und Linie der Bühne lesen yh(h), alles andere yS. Beim Verlassen der Strecke springt yh auf yS.
 //  3. Texte der Bühnen wechseln mit dem Scrollstand (Klasse an), die Bühne steht dabei sticky (Träger). Die Slomo der Bühne (lage.js SLOMO, slomo(), schieben()) ist aus;
 //     die Verbinder der Seite ziehen an den Bühnengrenzen mit der Sticky-Lage mit (ziehen()), damit die Linie keine Lücke hat.
 //     Der Punkt steht an den Knoten nicht still, sondern kriecht in Zeitlupe hindurch (lage.js KRIECHEN, kriechen(), lauf()); die Ereignisse der Halte klingen in die Ruhe hinein aus (klang()).
@@ -38,7 +41,7 @@
 //  - Text rechts oben, Modelle in voller Breite darunter, zwei Motive in einer Reihe mit seitlicher Verschiebung des ganzen Bildes (wie sst) und einer leichten Drehung des Blicks beim Anrücken
 //    (Zusammenarbeit): die Linie ist EINE feste Strecke aus punkte(), der Punkt fährt mit der Verschiebung gleich weich mit. Muster: zus.
 import { HZ, zeitVon, steigend, SHOP_SZ, SHOP_PUNKT, SST_SZ, BET_SZ, BET_PUNKT, KON_BZ, GES_BZ, WER_BZ, WER_B } from "./ablauf.js";
-import { NW, MIG, SHOP, SST, GES, BET, WER, KON, LINIE, EROEFFNUNG, SCHMAL, TEMPO, WEICH, SLOMO, KRIECHEN } from "./lage.js";
+import { NW, MIG, SHOP, SST, GES, BET, WER, KON, LINIE, EROEFFNUNG, SCHMAL, TEMPO, WEICH, SLOMO, KRIECHEN, ANIM } from "./lage.js";
 import Lenis from "./vendor/lenis.mjs";
 import { ZUS_SZ } from "./ablauf.js";
 import { ZUS } from "./lage.js";
@@ -51,6 +54,10 @@ const NS = "http://www.w3.org/2000/svg";
 const summe = H => H.reduce((a, h) => a + h.weg, 0);
 // Faktor auf den Scrollweg je Halt (lage.js TEMPO: standzeit, gedeckelt auf hoechstens Fensterhöhen je Bühne)
 const dehnung = H => Math.min(TEMPO.standzeit, TEMPO.hoechstens / Math.max(.01, summe(H)));
+// Aufbaustrecke einer Szene in Fensterhöhen (lage.js ANIM; hochkant und bei ANIM.an false keine: dann Aufbau wie vorher beim Anrücken)
+const aufbauWeg = (id, k) => !ANIM.an || k ? 0 : Math.max(0, ANIM.szene[id] ?? ANIM.weg);
+// Fenster [von, bis] des Aufbaus im Scrollstand: bei Aufbaustrecke ab dem Anschlag der Bühne über M.aufbau px, sonst wie vorher relativ zum Anschlag (X.aufbau von/bis in Fensterhöhen)
+const aufbauFenster = (M, X) => M.aufbau > 0 ? [M.gTop, M.gTop + M.aufbau] : [M.gTop + X.aufbau.von * M.bh, M.gTop + X.aufbau.bis * M.bh];
 // Ereignis eines Halts mit Ausklang (lage.js KRIECHEN.ausklang): statt linear von (a, va) bis (b, vb) und danach Ruhe bis e läuft es bis b + ausklang · (e − b), gegen Ende immer
 // langsamer (1 − (1 − u)², ohne Knick in die Ruhe). Stützstellen [Scrollstand, Wert]; die letzte ist das neue Ende des Ereignisses.
 function klang(a, va, b, vb, e) {
@@ -88,7 +95,7 @@ const ART = {
       for (const t of h.texte) { const rg = d.createRange(); rg.selectNodeContents(t); for (const r of rg.getClientRects()) if (r.width > 1) tr = Math.max(tr, r.right - br.left); }
       return { x0: tr + B.spalte, x1: M.BW - B.rechts, y0: bh * B.oben, y1: Math.min(bh * (1 - B.unten), unten() + B.luft), anker: "unten" };
     },
-    zeit(h) { const M = h.M; return [[M.gTop + NW.aufbau.von * M.bh, 0], [M.gTop + NW.aufbau.bis * M.bh, 1]]; },
+    zeit(h) { const M = h.M, [a0, a1] = aufbauFenster(M, NW); return [[a0, 0], [a1, 1]]; },
     weg(h, r) {
       const M = h.M;
       if (!h.szene) {                                                              // Ersatz ohne 3D: Bodenlinie unten im Ausschnitt
@@ -124,9 +131,12 @@ const ART = {
     region(h) { const M = h.M, B = MIG.buehne; return { x0: V.rand + B.links, x1: M.BW - B.rechts, y0: M.bh * B.oben, y1: M.bh * (1 - B.unten) }; },
     zeit(h) {
       const M = h.M, st = n => HZ.stops.find(s => s.name === n), E = MIG.ereignis, VS = MIG.vorspann;
-      const zt = [[M.gTop + MIG.ankunft.von * M.bh, st("satz").an], [M.gTop + MIG.ankunft.bis * M.bh, st("satz").ru]];
+      const zt = [], Ab = MIG.aufbau, au = u => M.gTop + M.aufbau * u;
+      if (M.aufbau > 0) zt.push([au(Ab.spur[0]), st("satz").an], [au(Ab.spur[1]), st("satz").ru], [au(Ab.bau[0]), st("vorspann").an], [au(Ab.bau[1]), st("vorspann").ru]);   // Aufbaustrecke: Bastelspur, dann klappt der Röhrenmonitor auf
+      else zt.push([M.gTop + MIG.ankunft.von * M.bh, st("satz").an], [M.gTop + MIG.ankunft.bis * M.bh, st("satz").ru]);
       M.ev = {};
       for (const q of M.halte) {
+        if (q.name === "vorspann" && M.aufbau > 0) { M.ev.vorspann = { an: q.a, ru: q.a }; continue; }   // das Aufklappen lief schon in der Aufbaustrecke
         const [u0, u1] = q.name === "vorspann" ? VS.bau : [E.vor, E.nach], an = q.a + q.w * u0;
         const k = klang(an, st(q.name).an, q.a + q.w * u1, st(q.name).ru, q.e), ru = k[k.length - 1][0];   // Ereignis klingt in die Ruhe aus
         M.ev[q.name] = { an, ru }; zt.push(...k);
@@ -163,7 +173,7 @@ const ART = {
     // Scrollstand → szT (ablauf.js SHOP_SZ): Aufbau beim Anrücken, je Halt Ankunft, Ende des Ereignisses, Ende der Ruhe
     zeit(h) {
       const M = h.M, Hh = M.halte, P = SHOP.phase, Z = SHOP_SZ, at = (q, u) => q.a + q.w * u;
-      const zt = [[M.gTop + SHOP.aufbau.von * M.bh, Z.aufbau[0]], [M.gTop + SHOP.aufbau.bis * M.bh, Z.aufbau[1]]];
+      const [a0, a1] = aufbauFenster(M, SHOP), zt = [[a0, Z.aufbau[0]], [a1, Z.aufbau[1]]];
       Hh.forEach((q, i) => { const n = q.name, z = Z[n]; zt.push(...klang(at(q, P[n][0]), z[1], at(q, P[n][1]), z[2], q.e), [q.e, z[3]]); });
       steigend(zt);
       M.inv = zt.map(([y, t]) => [t, y]);
@@ -172,7 +182,7 @@ const ART = {
     weg(h, r) {
       if (!h.szene) return { d: [`M${f(V.sL)},-6L${f(V.sL)},${f(h.M.bh + 30)}`, "M0,0", "M0,0"], knoten: [], exitX: V.sL };
       h.wegS = h.szene.weg(V.sL, V.exitX, 22);
-      const g = h.szene.linie(zeitVon(yS, h.M.zeit));
+      const g = h.szene.linie(zeitVon(yh(h), h.M.zeit));
       return { d: [g.A, g.B, g.C], knoten: g.knoten, exitX: V.exitX };
     },
     // Geometrie der Linie für die Kamera zur Zeit t in die Pfade schreiben; Ergebnis: aktuelle Längen
@@ -187,7 +197,7 @@ const ART = {
       if (!h.szene) return [{ el: P[0], len: h.weg.len[0], kn: steigend([[s0, 0], [M.gBot - LINIE.hoehe * V.vh, h.weg.len[0]]]), kugel: k }];
       const sv = t => zeitVon(t, M.inv), Z = SHOP_SZ, mk = h.wegS.marken;
       const lA = this.geo(h, (Z.laptop[0] + Z.laptop[1]) / 2).len[0];                    // Kamera am Halt laptop (steht, solange A läuft; A endet im Halt vorspann bei szT Z.laptop[1])
-      const L = this.geo(h, zeitVon(yS, M.zeit)).len;                               // Pfade und Längen für den jetzigen Scrollstand
+      const L = this.geo(h, zeitVon(yh(h), M.zeit)).len;                               // Pfade und Längen für den jetzigen Scrollstand
       const iB = SHOP_PUNKT.findIndex(q => q[1] === "laptop_aus"), jB = SHOP_PUNKT.findIndex(q => q[1] === "halle"), jC = SHOP_PUNKT.findIndex(q => q[1] === "halle_aus");
       // C: Bogenlänge ab halle_aus mit dem Punkt (ablauf.js SHOP_PUNKT), nach der Ruhe am Halt hallen bis ans Ende des Weges (mk.ende) und den Ausgang (mk.ende + 1)
       const kC = SHOP_PUNKT.slice(jC).map(([t, n]) => [sv(t), mk[n]]);
@@ -201,7 +211,7 @@ const ART = {
     // je Bild: Kamera folgt dem Scrollstand, die Linie wird neu projiziert (nur, wenn die Bühne nahe ist)
     vorher(h) {
       if (!h.szene || !h.M || !h.str.length) return;
-      const y = yS; if (h.M.gTop - y > 2 * V.vh || y - h.M.gBot > V.vh) return;
+      const y = yh(h); if (h.M.gTop - y > 2 * V.vh || y - h.M.gBot > V.vh) return;
       const t = zeitVon(y, h.M.zeit); if (h.geo && h.geo.t === t) return;
       const G = this.geo(h, t);
       h.str.forEach((s, i) => { s.len = G.len[i]; s.ist = -2; });
@@ -234,7 +244,7 @@ const ART = {
     // Scrollstand → szT (ablauf.js SST_SZ): Aufbau beim Anrücken, je Halt Ankunft, Ende des Ereignisses, Ende der Ruhe
     zeit(h) {
       const M = h.M, P = SST.phase, Z = SST_SZ, at = (q, u) => q.a + q.w * u;
-      const zt = [[M.gTop + SST.aufbau.von * M.bh, Z.aufbau[0]], [M.gTop + SST.aufbau.bis * M.bh, Z.aufbau[1]]];
+      const [a0, a1] = aufbauFenster(M, SST), zt = [[a0, Z.aufbau[0]], [a1, Z.aufbau[1]]];
       M.halte.forEach(q => { const n = q.name, z = Z[n]; zt.push(...klang(at(q, P[n][0]), z[1], at(q, P[n][1]), z[2], q.e), [q.e, z[3]]); });
       steigend(zt);
       M.inv = zt.map(([y, t]) => [t, y]);
@@ -277,7 +287,7 @@ const ART = {
     // je Bild: Ebene der Linie mit dem Bild verschieben, Schilder mit den Geräten zeigen (nur, wenn die Bühne nahe ist)
     vorher(h) {
       if (!h.szene || !h.M) return;
-      const y = yS; if (h.M.gTop - y > 2 * V.vh || y - h.M.gBot > V.vh) return;
+      const y = yh(h); if (h.M.gTop - y > 2 * V.vh || y - h.M.gBot > V.vh) return;
       const t = zeitVon(y, h.M.zeit), g = h.szene.lage(t), b = h.szene.bAt(t), sk = g.k.toFixed(4), p = f(g.x) + "," + f(g.y) + "," + sk;
       if (p !== h.pan) {
         h.pan = p; const st = h.svg.style;
@@ -302,7 +312,7 @@ const ART = {
     // Scrollstand → b (ablauf.js GES_BZ): Aufbau beim Anrücken, je Halt das Ereignis (b läuft vom Wert des vorigen Halts zu seinem), dazwischen steht das Bild
     zeit(h) {
       const M = h.M, P = GES.phase, Z = GES_BZ;
-      const zt = [[M.gTop + GES.aufbau.von * M.bh, 0], [M.gTop + GES.aufbau.bis * M.bh, Z.aufbau]];
+      const [a0, a1] = aufbauFenster(M, GES), zt = [[a0, 0], [a1, Z.aufbau]];
       let vor = Z.aufbau;
       for (const q of M.halte) {
         const ph = P[q.name], e = ph.ev; if (!e) continue;
@@ -348,7 +358,7 @@ const ART = {
     // Scrollstand → szT (ablauf.js BET_SZ): Aufbau beim Anrücken, je Halt Ankunft, Ende des Ereignisses, Ende der Ruhe
     zeit(h) {
       const M = h.M, P = BET.phase, Z = BET_SZ, at = (q, u) => q.a + q.w * u;
-      const zt = [[M.gTop + BET.aufbau.von * M.bh, Z.aufbau[0]], [M.gTop + BET.aufbau.bis * M.bh, Z.aufbau[1]]];
+      const [a0, a1] = aufbauFenster(M, BET), zt = [[a0, Z.aufbau[0]], [a1, Z.aufbau[1]]];
       M.halte.forEach(q => { const n = q.name, z = Z[n]; zt.push(...klang(at(q, P[n][0]), z[1], at(q, P[n][1]), z[2], q.e), [q.e, z[3]]); });
       steigend(zt);
       M.inv = zt.map(([y, t]) => [t, y]);
@@ -358,7 +368,7 @@ const ART = {
       if (!h.szene) return { d: [`M${f(V.sL)},-6L${f(V.sL)},${f(h.M.bh + 30)}`], knoten: [], exitX: V.sL };
       h.wegS = h.szene.weg(V.sL, V.exitX, 22);
       this.belege(h);
-      const g = h.szene.linie(zeitVon(yS, h.M.zeit));
+      const g = h.szene.linie(zeitVon(yh(h), h.M.zeit));
       // Ausgang: wie ihn die Kamera am letzten Halt zeigt (dort läuft E hinaus)
       return { d: [g.A, g.B, g.C, g.D, g.E], knoten: g.knoten, exitX: h.szene.linie(BET_SZ.beleg[3]).exitX };
     },
@@ -386,7 +396,7 @@ const ART = {
       const folge = (a, b) => { const i = BET_PUNKT.findIndex(q => q[1] === a), j = BET_PUNKT.findIndex(q => q[1] === b); return steigend(BET_PUNKT.slice(i, j + 1).map(([t, n]) => [sv(t), mk[n]])); };
       const lA = this.geo(h, Z.titel[1]).len[0];                                          // Kamera am Halt titel (steht, solange A läuft)
       const lE = this.geo(h, Z.beleg[3]).len[4];                                          // Kamera am Halt beleg (steht, solange E läuft)
-      const L = this.geo(h, zeitVon(yS, M.zeit)).len;                                // Pfade und Längen für den jetzigen Scrollstand
+      const L = this.geo(h, zeitVon(yh(h), M.zeit)).len;                                // Pfade und Längen für den jetzigen Scrollstand
       return [
         { el: P[0], dyn: 0, len: L[0], kn: steigend([[s0, 0], [sv(Z.titel[1]), lA]]), kugel: k, innen: true },
         { el: P[1], dyn: 1, bogen: true, len: L[1], kn: folge("monitor_aus", "uhr_in"), kugel: k, innen: true },
@@ -398,7 +408,7 @@ const ART = {
     // je Bild: Kamera folgt dem Scrollstand, die Linie wird neu projiziert, die Namen der Belege erscheinen mit ihren Fotos (nur, wenn die Bühne nahe ist)
     vorher(h) {
       if (!h.szene || !h.M || !h.str.length) return;
-      const y = yS; if (h.M.gTop - y > 2 * V.vh || y - h.M.gBot > V.vh) return;
+      const y = yh(h); if (h.M.gTop - y > 2 * V.vh || y - h.M.gBot > V.vh) return;
       const t = zeitVon(y, h.M.zeit), b = h.szene.bAt(t);
       for (const q of h.belegeLi || []) { const an = b >= q.on; if (an !== q.an) { q.an = an; q.el.classList.toggle("an", an); } }
       if (h.geo && h.geo.t === t) return;
@@ -425,7 +435,7 @@ const ART = {
     },
     // Scrollstand → szT (ablauf.js WER): Aufbau −10 … 0, Halt i von 10 · i bis 10 · i + 10 (Halt 0 vorspann; der Aufbau endet in ihm, steigend hält die Stützstellen aufsteigend)
     zeit(h) {
-      const M = h.M, zt = [[M.gTop + WER.aufbau.von * M.bh, -10], [M.gTop + WER.aufbau.bis * M.bh, 0]];
+      const M = h.M, [a0, a1] = aufbauFenster(M, WER), zt = [[a0, -10], [a1, 0]];
       M.halte.forEach((q, i) => zt.push([q.a, 10 * i], [q.e, 10 * i + 10]));
       return steigend(zt);
     },
@@ -471,7 +481,7 @@ const ART = {
     // Knoten vor den Zeichen; ein Knoten erscheint erst, wenn seine Stufe steht (sonst hinge er beim Aufbau in der Luft)
     knoten(h) {
       if (!h.szene) return;
-      const s = h.str[0], b = zeitVon(zeitVon(yS, h.M.zeit), WER_B);
+      const s = h.str[0], b = zeitVon(zeitVon(yh(h), h.M.zeit), WER_B);
       h.halte.forEach((q, i) => { const c = h.weg.knoten[i]; if (!c) return; c.classList.toggle("an", s.l >= q.l - nah(s)); c.style.display = b >= WER_BZ.B0 + (i + 1) * WER_BZ.S - .01 ? "" : "none"; });
     }
   },
@@ -490,7 +500,7 @@ const ART = {
     // Scrollstand → szT (ablauf.js ZUS_SZ): Aufbau beim Anrücken, je Halt Ankunft, Ende des Ereignisses, Ende der Ruhe
     zeit(h) {
       const M = h.M, P = ZUS.phase, Z = ZUS_SZ, at = (q, u) => q.a + q.w * u;
-      const zt = [[M.gTop + ZUS.aufbau.von * M.bh, Z.aufbau[0]], [M.gTop + ZUS.aufbau.bis * M.bh, Z.aufbau[1]]];
+      const [a0, a1] = aufbauFenster(M, ZUS), zt = [[a0, Z.aufbau[0]], [a1, Z.aufbau[1]]];
       M.halte.forEach(q => { const n = q.name, z = Z[n]; zt.push(...klang(at(q, P[n][0]), z[1], at(q, P[n][1]), z[2], q.e), [q.e, z[3]]); });
       steigend(zt);
       M.inv = zt.map(([y, t]) => [t, y]);
@@ -527,7 +537,7 @@ const ART = {
     // je Bild: dieselbe Abbildung wie der Bildausschnitt der Kamera auf die Ebene der Linie (nur, wenn die Bühne nahe ist); Punkt, Knoten und Strich behalten ihre Größe (--s, stil.css)
     vorher(h) {
       if (!h.szene || !h.M) return;
-      const y = yS; if (h.M.gTop - y > 2 * V.vh || y - h.M.gBot > V.vh) return;
+      const y = yh(h); if (h.M.gTop - y > 2 * V.vh || y - h.M.gBot > V.vh) return;
       const A = h.szene.ansicht(zeitVon(y, h.M.zeit)), s = Math.round(A.s * 1e4) / 1e4, tr = `translate(${f(-A.P[0])}px,${f(-A.P[1])}px) scale(${s})`;
       if (tr === h.pan) return;
       h.pan = tr; h.svg.style.transform = tr; h.svg.style.setProperty("--s", s);
@@ -550,7 +560,8 @@ const ART = {
     // Scrollstand → b (ablauf.js KON_BZ): Aufbau (die Tafel steht auf, das Blatt klappt zu; fertig im Halt vorspann), am Halt karte klappt die Karte auf
     zeit(h) {
       const M = h.M, P = KON.phase.karte, Z = KON_BZ, q = halt(h, "karte"), at = u => q.a + q.w * u;
-      return steigend([[M.gTop + KON.aufbau.von * M.bh, 0], [M.gTop + KON.aufbau.bis * M.bh, Z.eingang], [at(P.auf[0]), Z.eingang], [at(P.auf[1]), Z.offen]]);
+      const [a0, a1] = aufbauFenster(M, KON);
+      return steigend([[a0, 0], [a1, Z.eingang], [at(P.auf[0]), Z.eingang], [at(P.auf[1]), Z.offen]]);
     },
     // Texte auf die Karte legen (Bühne und Tafel teilen dieselbe Rasterzelle: Bühnenpixel = Lage in der Tafel); Ergebnis: Mitte des Schlusspunkts
     karte(h, K) {
@@ -587,7 +598,7 @@ const ART = {
     // Knoten am Kartenrand (A steckt) und oben an der Karte (B tritt aus); der Schlusspunkt hinter „geht“ steht, solange der Punkt in der Karte ist
     knoten(h) {
       if (!h.szene) return;
-      const [A, B] = h.str, K = h.weg.knoten, steckt = A.l >= A.len - .5, raus = yL >= B.kn[0][0], drin = steckt && !raus;
+      const [A, B] = h.str, K = h.weg.knoten, steckt = A.l >= A.len - .5, raus = yh(h) >= B.kn[0][0], drin = steckt && !raus;
       if (K[0]) K[0].classList.toggle("an", steckt);
       if (K[1]) { K[1].classList.toggle("an", raus); K[1].style.display = textVon(h, "karte").classList.contains("an") ? "" : "none"; }   // erst an der offenen Karte
       if (h.punktK && drin !== h.punktAn) { h.punktAn = drin; h.punktK.classList.toggle("an", drin); }
@@ -605,8 +616,8 @@ function mkHaus(sec) {
   const art = ART[sec.dataset.haus], cfg = art.cfg, gang = $(".gang", sec), buehne = $(".buehne", sec), svg = $(".b-faden", sec);
   const texte = cfg.halte.map(h => $(`.text[data-halt="${h.name}"]`, sec));
   texte.forEach((t, i) => t.style.setProperty("--oben", cfg.halte[i].oben * 100 + "%"));
-  return { sec, art, gang, buehne, tafel: $(".tafel", sec), ver: 0, svg, texte, cfg, vorlauf: $(".vorlauf", sec), pfade: [...svg.querySelectorAll(".b-linie")], knotenG: $(".b-knoten", svg), kugel: $(".b-kugel", svg),
-    szene: null, laedt: false, M: null, weg: null, str: [], aktiv: -2, sicht: false, key: "" };
+  return { sec, id: sec.dataset.haus, art, gang, buehne, tafel: $(".tafel", sec), ver: 0, svg, texte, cfg, vorlauf: $(".vorlauf", sec), pfade: [...svg.querySelectorAll(".b-linie")], knotenG: $(".b-knoten", svg), kugel: $(".b-kugel", svg),
+    szene: null, laedt: false, M: null, weg: null, str: [], aktiv: -2, sicht: false, key: "", yB: undefined, drin: false };
 }
 const HAEUSER = [...d.querySelectorAll("section.haus[data-haus]")].map(mkHaus);
 // Eröffnung: der Schreibtisch im Feld .tisch unter dem Namen (kein Haus: keine Bühne, kein Halt, keine Linie in einer Bühne; die Linie fliegt als Flug der Seite an ihm vorbei)
@@ -661,16 +672,18 @@ function schieben() {
 function messen() {
   const vh = innerHeight, W = d.documentElement.clientWidth, k = klein.matches;
   for (const h of HAEUSER) {
-    const bh = h.buehne.offsetHeight || vh, sum = summe(h.cfg.halte) * dehnung(h.cfg.halte);
+    // Sticky-Länge = Aufbaustrecke + Halte (lage.js ANIM, TEMPO)
+    const bh = h.buehne.offsetHeight || vh, sum = aufbauWeg(h.id, k) + summe(h.cfg.halte) * dehnung(h.cfg.halte);
     h.gang.style.setProperty("--gang", Math.round(bh * (1 + sum)) + "px");
   }
   const rand = pos($(".kern .lande")).x, sL = rand - Math.min(LINIE.rand, rand * .5);
   V = { vh, W, k, sL, rand, exitX: W - sL };
   for (const h of HAEUSER) {
     const g = pos(h.gang), bh = h.buehne.offsetHeight || vh, BW = h.buehne.clientWidth || W;
-    let c = 0; const fk = dehnung(h.cfg.halte);
+    const A = aufbauWeg(h.id, k); let c = A; const fk = dehnung(h.cfg.halte);     // die Halte beginnen nach der Aufbaustrecke
     const halte = h.cfg.halte.map(q => { const a = g.y + c * bh, w = q.weg * fk; c += w; return { name: q.name, a, e: g.y + c * bh, w: w * bh }; });
-    h.M = { gTop: g.y, gBot: g.y + g.h, bh, BW, halte };
+    // aufbau: Aufbaustrecke (px) ab dem Anschlag der Bühne, sticky: Scrollstand, bei dem die Bühne wieder abrückt, tempo: Höchsttempo des nachgeführten Scrollstands der Bühne (px je Sekunde)
+    h.M = { gTop: g.y, gBot: g.y + g.h, bh, BW, halte, aufbau: A * bh, sticky: g.y + g.h - bh, tempo: A * bh / Math.max(.1, ANIM.mindest) };
     h.M.slomo = slomo(g.y, Math.max(0, g.h - bh), bh);
     const hb = h.cfg.buehne.handy;
     h.M.region = k ? { x0: hb.rand, x1: BW - hb.rand, y0: bh * hb.oben, y1: bh * (1 - hb.unten) } : h.art.region(h);
@@ -899,7 +912,7 @@ function kriechen() {
     s.m = tangenten(kn);
   }
   // fahrende Kamera: Pfade und Längen wieder für den jetzigen Scrollstand
-  for (const h of HAEUSER) if (h.geo && h.art.geo && h.M) { const G = h.art.geo(h, zeitVon(yS, h.M.zeit)); h.str.forEach(q => { if (q.dyn !== undefined) q.len = G.len[q.dyn]; }); }
+  for (const h of HAEUSER) if (h.geo && h.art.geo && h.M) { const G = h.art.geo(h, zeitVon(yh(h), h.M.zeit)); h.str.forEach(q => { if (q.dyn !== undefined) q.len = G.len[q.dyn]; }); }
 }
 // Steigungen einer monotonen kubischen Kurve durch die Marken (Fritsch-Carlson; gleiche Werte bleiben flach, nie Überschwingen)
 function tangenten(kn) {
@@ -956,6 +969,16 @@ function verbinder(el, h, n, s0, Hd) {
   return v;
 }
 
+// Aufbaustrecke (lage.js ANIM): die erste Strecke der Bühne läuft bis zum Anschlag (gTop) wie vorher (die Knoten nach ihrem Anfang liegen um die Aufbaustrecke später, die Halte sind verschoben),
+// steht dann während des Aufbaus still (der Punkt wartet, wo er ist) und läuft erst danach weiter zum ersten Halt: die Linie dockt am fertigen Modell an.
+function aufbauHalten(h) {
+  const M = h.M, ab = M.aufbau, s = h.str[0];
+  if (!(ab > 0) || !s || !s.kn || s.kn.length < 2 || s.kn[0][0] >= M.gTop) return;
+  const alt = s.kn.map((k, i) => i ? [k[0] - ab, k[1]] : [k[0], k[1]]);       // Marken, wie sie ohne Aufbaustrecke lagen
+  const l = zeitVon(M.gTop, alt);
+  s.kn = steigend([s.kn[0], [M.gTop, l], [M.gTop + ab, l], ...s.kn.slice(1)]);
+}
+
 function bauePfad() {
   const { W, sL } = V, r = LINIE.radius, Hd = Math.max(d.body.scrollHeight, d.documentElement.scrollHeight);
   svg.setAttribute("width", W); svg.setAttribute("height", Hd); svg.style.height = Hd + "px";
@@ -995,7 +1018,7 @@ function bauePfad() {
   if (HAEUSER.length) { const g = geraden(land, r1, r); STR[0].zug = { kopf, land, n: 2, len0: len1, lenD: len1, g0: g, gD: g, hinten: HAEUSER[0], yA: 0, yE: r1[1][1], a: [0, 0], e: r1 }; }
   let s = marken[marken.length - 1][0];
   HAEUSER.forEach((h, i) => {
-    h.str = h.art.strecken(h, s); h.str.forEach(q => { q.h = h; }); STR.push(...h.str);
+    h.str = h.art.strecken(h, s); aufbauHalten(h); h.str.forEach(q => { q.h = h; }); STR.push(...h.str);
     const v = verbinder(VB[i], h, HAEUSER[i + 1], h.M.gBot - LINIE.hoehe * V.vh, Hd); STR.push(v);
     s = v.kn[v.kn.length - 1][0];
   });
@@ -1031,8 +1054,9 @@ function buehnenNaehe(y) {
   for (const h of HAEUSER) if (h.M) n = Math.max(n, rampe(h.M.gTop - h.M.bh, h.M.gBot - .3 * h.M.bh));
   return n;
 }
+let dtB = 0;                                     // Zeit seit dem letzten Bild (s), gleich für glaetten() und fuehren()
 function glaetten(t) {
-  const dt = tS ? Math.min(.1, (t - tS) / 1000) : 0; tS = t;
+  const dt = tS ? Math.min(.1, (t - tS) / 1000) : 0; tS = t; dtB = dt;
   const y = scrollY, a = LINIE.glatt > 0 ? 1 - Math.exp(-dt / LINIE.glatt) : 1;
   let s = (y - yS) * a;
   if (TEMPO.an && V && !V.k && inBuehne(yS)) {
@@ -1042,12 +1066,31 @@ function glaetten(t) {
   yS += s; if (Math.abs(y - yS) < .5) yS = y;
   return yS !== y;
 }
-let yL = scrollY;
-// zeichnet die Linie für den geglätteten Scrollstand; gibt wahr zurück, solange das Intro läuft
+// Eigener Scrollstand je Bühne (lage.js ANIM): solange die Bühne sticky steht (von ihrem Anschlag gTop bis zum Abrücken sticky), läuft h.yB dem echten Scrollstand yS höchstens mit dem Tempo
+// M.tempo (Aufbaustrecke / ANIM.mindest) nach, vorwärts wie rückwärts. Modell, Text und Punkt in der Bühne lesen yh(h); sonst (Anrücken, Verlassen, Verbinder) gilt yS selbst. Verlässt der Stand die
+// Sticky-Strecke, springt yh sofort auf yS (die Linie zwischen den Bühnen hängt nie hinterher); draußen wird yB auf den Rand der Strecke gesetzt, damit ein Eintritt immer dort beginnt.
+// Gibt wahr zurück, solange eine Bühne noch aufholt (die Bildschleife läuft weiter; in Ruhe steht sie still).
+function yh(h) { return h.drin ? h.yB : yS; }
+function fuehren() {
+  let weiter = false;
+  for (const h of HAEUSER) {
+    const M = h.M;
+    if (!M || !(M.aufbau > 0)) { h.drin = false; continue; }
+    const a = M.gTop, e = M.sticky;
+    if (yS <= a || yS >= e) { h.drin = false; h.yB = kl(yS, a, e); continue; }
+    if (h.yB === undefined) h.yB = yS;                                           // erster Stand mitten in der Strecke (Laden, Neuaufbau): gleich dort, kein Nachlauf
+    h.yB = kl(h.yB, a, e); h.drin = true;
+    const dy = yS - h.yB, st = Math.min(Math.abs(dy), M.tempo * dtB);
+    h.yB += Math.sign(dy) * st;
+    if (Math.abs(yS - h.yB) < .5) h.yB = yS;
+    else { weiter = true; if (h.szene) h.szene.bewegt(160); }                    // holt noch auf: Bildschirme der Szene weiter nachzeichnen
+  }
+  return weiter;
+}
+// zeichnet die Linie für die Scrollstände (yS, in der Bühne ihr eigener yB); gibt wahr zurück, solange das Intro läuft
 function zeichneLinie(t) {
   if (!gebaut || V.k) return false;
   const y = scrollY;
-  yL = yS;
   const auftakt = Math.min(1, (t - t0) / 1700), intro = auftakt < 1 && y < 4, weich = 1 - Math.pow(1 - auftakt, 3);
   let punkt = null;
   // Bühnen mit fahrender Kamera (Shops): Linie für den Scrollstand neu projizieren
@@ -1055,8 +1098,9 @@ function zeichneLinie(t) {
   ziehen();                                                                      // Slomo: Verbinder an den Bühnengrenzen mitziehen
   for (let i = 0; i < STR.length; i++) {
     const s = STR[i];
-    if (s.blende) { const o = kl(zeitVon(yL, s.kn)); if (Math.abs(o - s.ist) > .005) { s.ist = o; s.el.style.opacity = f(o * 100) / 100; } s.l = o; continue; }
-    const v = lauf(s, yL);
+    const yy = s.h ? yh(s.h) : yS;                                              // Strecken einer Bühne laufen an ihrem Stand, Flug und Verbinder am echten
+    if (s.blende) { const o = kl(zeitVon(yy, s.kn)); if (Math.abs(o - s.ist) > .005) { s.ist = o; s.el.style.opacity = f(o * 100) / 100; } s.l = o; continue; }
+    const v = lauf(s, yy);
     let l = kl(v, 0, s.len);
     if (s.dyn !== undefined) {
       // fahrende Kamera: Länge des Pfads ändert sich, Strichmuster je Bild neu
@@ -1081,10 +1125,10 @@ function zeichneLinie(t) {
         s.ist = lz; s.el.style.strokeDashoffset = f(z.lenD + 1 - lz);
       }
     } else if (Math.abs(l - s.ist) > .05) { s.ist = l; s.el.style.strokeDashoffset = f(s.len + 1 - l); }
-    if (s.aus) { const o = f(100 * (1 - kl((yL - s.aus[0]) / (s.aus[1] - s.aus[0])))) / 100; if (o !== s.op) { s.op = o; s.el.style.opacity = o; } }
+    if (s.aus) { const o = f(100 * (1 - kl((yy - s.aus[0]) / (s.aus[1] - s.aus[0])))) / 100; if (o !== s.op) { s.op = o; s.el.style.opacity = o; } }
     s.l = l;
     // der Punkt sitzt auf der letzten Strecke, die schon begonnen hat; im Gerät (Ende von A und B, solange die nächste nicht läuft) ist er der Zeiger im Bildschirm
-    if (intro ? i === 0 : yL >= s.kn[0][0] || i === 0) punkt = { s, l };
+    if (intro ? i === 0 : yy >= s.kn[0][0] || i === 0) punkt = { s, l };
   }
   for (const h of HAEUSER) if (h.weg && h.str.length) h.art.knoten(h);
   // Punkt zeichnen (nur einer)
@@ -1102,9 +1146,9 @@ function zeichneLinie(t) {
 
 // ---------- Texte der Bühnen ----------
 function texte() {
-  const y = yS;
   for (const h of HAEUSER) {
     if (!h.M) continue;
+    const y = yh(h);
     const H = h.M.halte; let i = 0;
     while (i < H.length - 1 && y >= H[i].e) i++;
     if (h.art.texteAn) {                                                         // mehrere Texte zugleich (Kontakt)
@@ -1136,7 +1180,7 @@ function zeichne3d(jetzt) {
     if (!h.szene || !h.M) continue;
     const r = h.buehne.getBoundingClientRect(), sicht = r.bottom > -80 && r.top < ch + 80;
     if (!sicht) { if (h.sicht) { h.szene.verbergen(); h.sicht = false; schmutzig = true; } continue; }
-    const z = zeitVon(yS, h.M.zeit);
+    const z = zeitVon(yh(h), h.M.zeit);
     const key = z.toFixed(4) + "|" + f(r.top) + "|" + f(r.left) + "|" + cw + "x" + ch;
     if (key !== h.key || jetzt < bewegtBis || !h.sicht) aend = true;
     vis.push({ h, z, r, key });
@@ -1166,6 +1210,7 @@ function rahmen(t) {
   }
   schieben();                                                          // Slomo: Tafel und Bühne am echten Scrollstand (nach Lenis, im selben Bild)
   if (glaetten(t)) weiter = true;
+  if (fuehren()) weiter = true;                                        // eigener Scrollstand je Bühne (ANIM): holt höchstens mit dem Höchsttempo auf
   texte();
   if (zeichneLinie(t)) weiter = true;
   if (zeichne3d(jetzt)) weiter = true;
