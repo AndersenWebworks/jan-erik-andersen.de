@@ -570,9 +570,10 @@ const EA = EROEFFNUNG.aufbau, ED = EROEFFNUNG.drehung;
 const sanft = x => { x = kl(x); return x * x * (3 - 2 * x); };
 // Drehung zum Scrollstand y (0 = schräg von oben, 1 = fast frontal) und Bauzustand b (Zeit seit dem Laden oder Scrollweg, je nachdem, was weiter ist)
 const erDreh = y => sanft((y / V.vh - ED.von) / (ED.bis - ED.von));
+// Bauzustand: Skizze in der Zeit (EA.skizze), der Rest am Scrollweg; hoch gescrollt baut er sich bis zur Skizze wieder ab
 const erZustand = (jetzt, y) => {
-  const zt = ER.t0 < 0 ? 1 : ER.t0 ? sanft((jetzt - ER.t0) / (EA.dauer * 1000)) : 0, zs = kl(y / (EA.scroll * V.vh));
-  return { b: EA.b[0] + (EA.b[1] - EA.b[0]) * Math.max(zt, zs), u: erDreh(y) };
+  const zt = ER.t0 < 0 ? 1 : ER.t0 ? sanft((jetzt - ER.t0) / (EA.dauer * 1000)) : 0, zs = sanft(y / (EA.scroll * V.vh));
+  return { b: EA.b[0] + (EA.b[1] - EA.b[0]) * (EA.skizze * zt + (1 - EA.skizze) * zs), u: erDreh(y) };
 };
 
 // ---------- Messen ----------
@@ -601,6 +602,7 @@ function messen() {
 
 // ---------- 3D laden, einrichten ----------
 let B3 = null, B3laedt = null, introBis = 0;
+const modulB3 = import("./buehne3d.js");                                          // gleich beim Start holen, parallel zum Rest der Seite
 const dprFuer = (W, H) => { let p = Math.min(devicePixelRatio || 1, 1.75); while (p > 1 && W * H * p * p > 4.2e6) p -= .25; return Math.max(1, p); };
 const leer = () => new Promise(r => window.requestIdleCallback ? requestIdleCallback(r, { timeout: 1200 }) : setTimeout(r, 200));
 const canvas = $("canvas.raum");
@@ -608,12 +610,8 @@ let cw = 0, ch = 0;
 async function basis() {
   if (B3laedt) return B3laedt;
   B3laedt = (async () => {
-    // erst die Seite fertig und der Auftakt der Linie geflogen: der Aufbau der Modelle blockiert sonst den Flug
-    if (d.readyState !== "complete") await new Promise(r => addEventListener("load", r, { once: true }));
-    const warte = introBis - performance.now();
-    if (warte > 0 && scrollY < 4) await new Promise(r => { const t = setTimeout(r, warte); addEventListener("scroll", () => { clearTimeout(t); r(); }, { once: true, passive: true }); });
-    await leer();
-    const mod = await import("./buehne3d.js");
+    // sofort: der Schreibtisch soll stehen, bevor man losscrollt (buehne3d.js und three.js lädt der Kopf schon als modulepreload)
+    const mod = await modulB3;
     cw = d.documentElement.clientWidth; ch = innerHeight;
     mod.start(canvas, dprFuer(cw, ch)); mod.groesse(cw, ch);
     B3 = mod; return mod;
@@ -788,7 +786,14 @@ const bei = l => {
 // Tempolimit (lage.js TEMPO): solange eine Bühne läuft (vom Anrücken bis zu ihrem Ende), wandert yS höchstens TEMPO.max Fensterhöhen je Sekunde. Wer schnell scrollt, sieht
 // Aufbau und Fahrten in ihrem eigenen Tempo statt im Zeitraffer; ab TEMPO.frei Rückstand zieht das Tempo an (Sprung über die Scrollleiste, Anker), damit nichts lange nachläuft.
 let yS = scrollY, tS = 0;
-const inBuehne = y => HAEUSER.some(h => h.M && y > h.M.gTop - h.M.bh && y < h.M.gBot);
+const inBuehne = y => y < EA.scroll * V.vh || HAEUSER.some(h => h.M && y > h.M.gTop - h.M.bh && y < h.M.gBot);
+// Nähe zu einer laufenden Bühne (0 … 1, weich über WEICH.uebergang Fensterhöhen): steuert den Weg je Raste des Mausrads
+function buehnenNaehe(y) {
+  const u = WEICH.uebergang * V.vh, rampe = (a, e) => Math.min(kl((y - (a - u)) / u), kl(((e + u) - y) / u));
+  let n = rampe(-u, EA.scroll * V.vh);
+  for (const h of HAEUSER) if (h.M) n = Math.max(n, rampe(h.M.gTop - h.M.bh, h.M.gBot - .3 * h.M.bh));
+  return n;
+}
 function glaetten(t) {
   const dt = tS ? Math.min(.1, (t - tS) / 1000) : 0; tS = t;
   const y = scrollY, a = 1 - Math.exp(-dt / LINIE.glatt);
@@ -906,7 +911,10 @@ function rahmen(t) {
   // 3D laden, wenn ein Abschnitt naht (zusätzlich zum IntersectionObserver: in einem iframe wirkt dessen rootMargin nicht)
   for (const h of HAEUSER) if (!h.laedt && h.M && h.M.gTop - scrollY < 2.2 * V.vh) laden(h);
   let weiter = false;
-  if (lenis) { lenis.raf(t); if (lenis.isScrolling) weiter = true; }   // weiches Mausrad: läuft nur, solange es gleitet
+  if (lenis) {                                                         // weiches Mausrad: läuft nur, solange es gleitet; in Bühnen weniger Weg je Raste (WEICH.buehne)
+    lenis.virtualScroll.options.wheelMultiplier = WEICH.rad * (1 - (1 - WEICH.buehne) * buehnenNaehe(scrollY));
+    lenis.raf(t); if (lenis.isScrolling) weiter = true;
+  }
   if (glaetten(t)) weiter = true;
   texte();
   if (zeichneLinie(t)) weiter = true;

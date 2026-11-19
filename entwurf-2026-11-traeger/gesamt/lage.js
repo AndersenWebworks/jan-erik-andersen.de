@@ -25,8 +25,10 @@ export const SCHMAL = 820;
 //   frei: ab so viel Rückstand (Fensterhöhen) zieht das Tempo an, damit nach einem schnellen Sprung nichts lange nachläuft.
 // Weiches Mausrad (Lenis, vendor/lenis.mjs; seite.js): an, lerp = wie schnell die Seite dem Rad nachgleitet (kleiner = weicher, 0,06 … 0,15), rad = Weg je Raste (1 = wie der Browser).
 // Nur das Mausrad wird geglättet; Scrollleiste, Tastatur, Sprungmarken und Touch bleiben nativ.
-export const WEICH = { an: true, lerp: .09, rad: 1 };
-export const TEMPO = { standzeit: 1.2, hoechstens: 2.9, max: .7, frei: .6 };
+// buehne: Weg je Raste, solange eine Bühne läuft (Eröffnung bis zum fertigen Tisch, jede Szene vom Anrücken bis zu ihrem Ende): die Seite rückt dort langsamer vor, die Animationen
+// bekommen mehr Zeit (Slomo nur am Mausrad; Scrollleiste, Tastatur und Touch bleiben 1:1). uebergang: so viele Fensterhöhen blendet der Faktor weich ein und aus.
+export const WEICH = { an: true, lerp: .09, rad: 1, buehne: .5, uebergang: .35 };
+export const TEMPO = { standzeit: 1.2, hoechstens: 2.9, max: .45, frei: .9 };
 
 export const LINIE = { hoehe: .56, kFlug: .2, kWeg: .28, glatt: .14, rand: 40, radius: 28,
   // landen: auf den letzten so vielen px des Flugs faltet sich der Flieger in den Punkt zusammen (danach führt nur der Punkt)
@@ -56,9 +58,9 @@ export const EROEFFNUNG = {
   // Pseudokamera: das Modell dreht sich um die Mitte seiner Standfläche. neigung: das Modell kippt mit der Platte zum Betrachter (Grad, wirkt wie zusätzliche Blickhöhe),
   // gier: Drehung um die Senkrechte (Grad, negativ = von links vorn gesehen). Je [beim Aufbau, nach dem Drehen]; von, bis: Scrollweg der Drehung in Fensterhöhen ab Seitenanfang (weich ein und aus).
   drehung: { neigung: [22, 3], gier: [-15, -5], von: .02, bis: .65 },
-  // Aufbau beim Laden: b läuft in dauer Sekunden von b[0] bis b[1] (Bauzeiten der Teile unverändert aus eroeffnung.js und schreibtisch.js: Gerüst, Platte hebt sich, Beine und Zarge
-  // schwenken, Monitor, Deko). Wer schon scrollt, holt den Aufbau ein: nach scroll Fensterhöhen steht der Tisch fertig. Rückwärts bleibt er stehen.
-  aufbau: { dauer: 4.2, b: [.085, .7], scroll: .3 },
+  // Aufbau am Scrollen (Bauzeiten der Teile unverändert aus eroeffnung.js und schreibtisch.js: Gerüst, Platte hebt sich, Beine und Zarge schwenken, Monitor, Deko), b von b[0] bis b[1]:
+  // beim Laden zeichnet sich in dauer Sekunden nur der Anfang (Anteil skizze), den Rest baut der Scrollweg in scroll Fensterhöhen; zurückscrollen baut ihn wieder ab bis zur Skizze.
+  aufbau: { dauer: 1.6, b: [.085, .7], skizze: .15, scroll: .85 },
   // Ausschnitt im Feld .tisch (Anteile von Breite und Höhe): der Tisch wird so eingepasst, dass er in jeder Lage der Drehung hineinpasst. Handy: rand px, y0/y1 Anteile.
   buehne: { x0: .3, x1: .85, y0: .2, y1: .97, handy: { rand: 14, y0: .06, y1: .97 } },
   // Flug am Tisch vorbei (seite.js bauePfad): nach der Kehre unter dem Namen gleitet der Flieger links vor dem Tisch hinab, quer VOR den Beinen nach rechts (unter der Platte, über dem Boden)
