@@ -80,8 +80,14 @@ h1, h2, h3, p { margin: 0; }
 .kopf2 { display: block; margin: 0 0 .55em -.04em; font: 200 clamp(1.9rem, 3vw, 3.3rem)/1 var(--sans); letter-spacing: -.045em; }
 .kopf2 span, .kopf2 b { display: block; }
 .kopf2 b { font-weight: 800; }
+/* Auftakt der Migration als erster Halt der Bühne (kein Vorlauf): Überschrift und Zeile oben links über dem Röhrenmonitor (wo danach die Texte stehen), die Sätze rechts daneben,
+   neben dem Röhrenmonitor, der sich links darunter aufbaut (die rechte Hälfte ist bis zum Halt mit frei: der Flachbildschirm liegt noch flach). Oben bleibt nur ein schmaler Abstand
+   zu Neue Website, darin quert der Verbinder der Linie (lage.js LINIE.quer) */
+#migration { padding-top: clamp(70px, 14vh, 150px); }
+.js #migration .tafel .text.auftakt { width: auto; right: var(--rand); }
+.js #migration .auftakt .saetze { position: absolute; left: 50%; top: calc(var(--bh) * .34); margin: 0; }
 
-/* Auftakt der Migration: normaler Abschnitt vor der Bühne (die Linie quert oben und läuft links hinunter) */
+/* Auftakt als normaler Abschnitt vor der Bühne (die Linie quert oben und läuft links hinunter) */
 .vorlauf { padding: clamp(90px, 20vh, 220px) var(--rand) clamp(40px, 8vh, 90px); }
 
 /* Shops: Auftakt und Texte stehen rechts in einer Spalte, links fährt die Kamera an den Modellen entlang (die Seite bekommt so Rhythmus: links, volle Breite, rechts).
@@ -96,6 +102,10 @@ h1, h2, h3, p { margin: 0; }
 
 /* Schnittstellen: Texte unter dem Fries der Modelle links (die Seite bekommt so Rhythmus: links, volle Breite, rechts, darunter) */
 .js #schnittstellen .tafel .text { width: var(--spalte-u); }
+/* Auftakt als erster Halt der Bühne (kein Vorlauf): Überschrift und Zeile unter dem Fries wie die Texte, darüber baut sich das erste Brett auf. Oben nur ein schmaler Abstand zu Shops,
+   darin quert der Verbinder der Linie (lage.js LINIE.quer) */
+#schnittstellen { padding-top: clamp(70px, 14vh, 150px); }
+.js #schnittstellen .tafel .text.auftakt { width: auto; }
 #schnittstellen .halt p { font-size: clamp(1.04rem, 1.36vw, 1.3rem); }
 #schnittstellen .halt p.paar { margin: .5em 0 .45em -.04em; font-size: clamp(2rem, 3.3vw, 3.5rem); }
 #schnittstellen .kennzeile.beleg { margin: 0; }
@@ -267,6 +277,7 @@ html:not(.js) .buehne { display: none; }
   .halt p.paar { font-size: 2rem; }
   .js .tafel .text.auftakt { top: 50% !important; }
   .js .tafel .text.auftakt h2, .js #gestaltung .tafel .auftakt h2, .js #betreuung .tafel .auftakt h2 { font-size: 2.6rem; }
+  .js #migration .auftakt .saetze { position: static; margin-top: 1.2em; }
   .halt p, .projekt p { font-size: .98rem; }
   .kopf2, .projekt h3 { font-size: 1.6rem; }
   .js #kontakt .karte-wege { top: 74% !important; }

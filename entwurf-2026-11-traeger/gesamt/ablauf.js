@@ -3,7 +3,7 @@
 //
 // Neue Website: b läuft beim Anrücken der Bühne von 0 auf 1 (Gerüst, Geräte klappen aus dem Papier auf, Bildschirmfotos blenden ein), danach steht das Bild; NW_BAU sind die Fenster je Gerät in b.
 // Migration (wie entwurf-2026-11-traeger/migration-modelle/ablauf.js, Szene entwurf-2026-11/seite/migration-raum-masse.js): vier Halte satz, alt, mit, neu mit den Bauzuständen satz .12, alt .30,
-// mit .62, neu 1. Im Ereignis eines Halts läuft b gleichmäßig vom Wert des vorigen zu dem des Halts (e2b), dazwischen steht b still. Die Bildschirme (schirme.js) rechnen ihre Abläufe aus szT.
+// mit .62, neu 1; dazu in der Gesamtfassung vorspann .174 (der Röhrenmonitor steht schon, solange Überschrift und Einleitung stehen). Im Ereignis eines Halts läuft b gleichmäßig vom Wert des vorigen zu dem des Halts (e2b), dazwischen steht b still. Die Bildschirme (schirme.js) rechnen ihre Abläufe aus szT.
 
 // ---------- Neue Website ----------
 // Gerät i (0 Monitor, 1 Laptop, 2 Handy): Gerüst (Haarlinien des fertigen Geräts), Aufbau (Flächen klappen auf), Foto (Bildschirm blendet ein); gestaffelt, alles steht bei b = .9
@@ -15,7 +15,9 @@ export const NW_BAU = {
 };
 
 // ---------- Migration ----------
-export const BZ = { satz: .12, alt: .30, mit: .62, neu: 1 };
+// vorspann (Halt mit Überschrift und Einleitung, Gesamtfassung): der Röhrenmonitor klappt auf und steht, bevor der Katalog am Halt alt aufgeht. .174 = Ende des Aufklappens
+// in der Szene (modelle-migration.js: e2b("alt", "satz", .3)); im Ereignis alt läuft b danach nur noch bis .30, der Katalog rechnet aus szT (schirme.js ev("alt")).
+export const BZ = { satz: .12, vorspann: .174, alt: .30, mit: .62, neu: 1 };
 export const e2b = (halt, prev, e) => BZ[prev] + (BZ[halt] - BZ[prev]) * e;
 // Haltepunkte in szT (Einheit beliebig, nur die Verhältnisse zählen)
 export const HZ = {
@@ -23,6 +25,7 @@ export const HZ = {
   stops: [
     { name: "eingang", an: 0, ru: 0, b: 0 },
     { name: "satz", an: 0, ru: 10, b: BZ.satz },
+    { name: "vorspann", an: 12, ru: 18, b: BZ.vorspann },
     { name: "alt", an: 20, ru: 30, b: BZ.alt },
     { name: "mit", an: 40, ru: 50, b: BZ.mit },
     { name: "neu", an: 60, ru: 70, b: BZ.neu }
@@ -86,12 +89,13 @@ export function steigend(pts) { for (let i = 1; i < pts.length; i++) if (pts[i][
 
 // ---------- Schnittstellen ----------
 // Zeit szT der Szene (seite.js rechnet sie aus dem Scrollstand: lage.js SST.halte, SST.aufbau, SST.phase). −10 … 0 Aufbau von Brettern und Website-Bildschirm beim Anrücken, dann je Halt Fahrt, Ereignis, Ruhe:
-//   geraete  0–10 der Punkt läuft in den Fuß des Website-Bildschirms, 10–20 Ereignis (Geräte stehen auf, drei Kabel laufen), 20–30 Ruhe
+//   vorspann 0–10 der Punkt läuft in den Fuß des Website-Bildschirms (Halt mit Überschrift und Zeile, wie Shops; die Zeiten der Szene bleiben, nur der Halt ist neu)
+//   geraete 10–20 Ereignis (Geräte stehen auf, drei Kabel laufen), 20–30 Ruhe
 //   erp     30–40 der Punkt läuft auf der Bodenlinie vor die Warenwirtschaft, 40–50 Ereignis (Stecker stößt an, das rote Zwischenstück faltet sich auf, Stecker steckt), 50–60 Ruhe
 //   wbg     60–70 Fahrt: das Bild schiebt sich zum zweiten Brett (SST_PAN), der Punkt läuft mit in den Fuß des Portals, 70–80 Ereignis (Portal, Drehteller, Produkt), 80–90 Ruhe
 //   login   90–100 der Punkt läuft vor die Login-Tafel, 100–110 Ereignis (Tafel, Schloss, Kabel zu Kundendaten und Bewerbungen, Haken im Portal), 110–120 Ruhe
 // Bauzustand b wie in der Szene (entwurf-2026-11/seite/schnittstellen-raum-masse.js BAU: eingang .10, geraete .30, erp .50, wbg .70, login .90; die Fahrt zum Halt login baut dort nichts mehr)
-export const SST_SZ = { aufbau: [-10, 0], geraete: [0, 10, 20, 30], erp: [30, 40, 50, 60], wbg: [60, 70, 80, 90], login: [90, 100, 110, 120] };
+export const SST_SZ = { aufbau: [-10, 0], vorspann: [0, 0, 10, 10], geraete: [10, 10, 20, 30], erp: [30, 40, 50, 60], wbg: [60, 70, 80, 90], login: [90, 100, 110, 120] };
 export const SST_B = [[-10, 0], [0, .10], [10, .10], [20, .30], [40, .30], [50, .50], [70, .50], [80, .70], [90, .70], [100, .716], [110, .90]];
 // Verschiebung des Bildes (0 = erstes Brett, 1 = zweites Brett), weich
 export const SST_PAN = [[60, 0], [70, 1]];
