@@ -47,7 +47,8 @@ h1, h2, h3, p { margin: 0; }
 /* unter dem Namenszug (die rote Linie läuft dazwischen), rechtsbündig mit dem Namen */
 .unterzeile { margin-top: clamp(16px, 2.1vw, 34px); text-align: right; font: 400 clamp(.8rem, 1.08vw, 1.1rem)/1.4 var(--sans); letter-spacing: .05em; color: var(--grau); }
 /* Feld des Schreibtischs (der Tisch steht im Canvas .raum, seite.js rechnet ihn auf dieses Feld; Ausschnitt lage.js EROEFFNUNG.buehne). Höhe wie das frühere Stadtbild: die Seite darunter bleibt, wo sie war */
-.tisch { aspect-ratio: 2 / 1; }
+/* höchstens so hoch, dass Name und ganzer Tisch zusammen ins erste Fenster passen (breite Fenster: sonst ragt der Tisch unten hinaus und ist beim Aufbau oben schon angeschnitten) */
+.tisch { aspect-ratio: 2 / 1; max-height: calc(100vh - clamp(70px, 9.4vw, 160px)); }
 
 /* Kernsatz: ein Satzglied je Zeile, darüber der Landeplatz des Fliegers */
 .kern { padding: clamp(40px, 9vh, 110px) var(--rand) clamp(110px, 22vh, 240px); }
