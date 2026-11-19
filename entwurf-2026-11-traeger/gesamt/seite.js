@@ -7,8 +7,9 @@
 //     der nächsten Bühne, an deren Schiene hinunter. Nach der letzten Bühne (Kontakt) schließt der Verbinder den Kreis: quer über den Schluss und von oben in den Punkt hinter dem Namen
 //     (.schluss .ziel); dort kommt der Punkt zur Ruhe. Ohne Schluss liefe er bis ans Seitenende (Anschluss, lage.js LINIE.anschluss).
 //     Linie, 3D-Szenen und Texte folgen dem Scrollen gemeinsam weich (geglätteter Scrollstand yS, LINIE.glatt); genau ein Punkt (auf der letzten begonnenen Strecke; im Gerät ist er der Zeiger im Bildschirm), der Flieger nur im Flug.
-//  3. Texte der Bühnen wechseln mit dem Scrollstand (Klasse an). Die Bühne steht dabei nicht fest, sondern zieht in Slomo weiter (lage.js SLOMO): Tafel und Bühne sind sticky (Träger)
-//     und bekommen dazu translateY = gewünschte Lage − Sticky-Lage (slomo(), schieben()). Die Verbinder der Seite ziehen an den Bühnengrenzen mit (ziehen()), damit die Linie keine Lücke hat.
+//  3. Texte der Bühnen wechseln mit dem Scrollstand (Klasse an), die Bühne steht dabei sticky (Träger). Die Slomo der Bühne (lage.js SLOMO, slomo(), schieben()) ist aus;
+//     die Verbinder der Seite ziehen an den Bühnengrenzen mit der Sticky-Lage mit (ziehen()), damit die Linie keine Lücke hat.
+//     Der Punkt steht an den Knoten nicht still, sondern kriecht in Zeitlupe hindurch (lage.js KRIECHEN, kriechen(), lauf()); die Ereignisse der Halte klingen in die Ruhe hinein aus (klang()).
 //  4. 3D: buehne3d.js (und damit three.js und die Bilder) wird nach dem Auftakt der Linie geladen (zuerst der Schreibtisch der Eröffnung, ER), die Szenen erst, wenn ihr Abschnitt naht; je Szene ein eigener Bau, nacheinander.
 //     Eröffnung (ER, lage.js EROEFFNUNG): der Tisch baut sich nach dem Laden in einigen Sekunden auf (wer scrollt, holt den Aufbau ein) und dreht sich mit dem Scrollen von schräg oben fast frontal (Pseudokamera: das Modell dreht sich).
 //     Gezeichnet wird nur, wenn eine Bühne im Bild ist und sich etwas ändert (Scrollen, danach 0,6 s für die Bildschirme); in Ruhe steht die Schleife still.
@@ -37,7 +38,7 @@
 //  - Text rechts oben, Modelle in voller Breite darunter, zwei Motive in einer Reihe mit seitlicher Verschiebung des ganzen Bildes (wie sst) und einer leichten Drehung des Blicks beim Anrücken
 //    (Zusammenarbeit): die Linie ist EINE feste Strecke aus punkte(), der Punkt fährt mit der Verschiebung gleich weich mit. Muster: zus.
 import { HZ, zeitVon, steigend, SHOP_SZ, SHOP_PUNKT, SST_SZ, BET_SZ, BET_PUNKT, KON_BZ, GES_BZ, WER_BZ, WER_B } from "./ablauf.js";
-import { NW, MIG, SHOP, SST, GES, BET, WER, KON, LINIE, EROEFFNUNG, SCHMAL, TEMPO, WEICH, SLOMO } from "./lage.js";
+import { NW, MIG, SHOP, SST, GES, BET, WER, KON, LINIE, EROEFFNUNG, SCHMAL, TEMPO, WEICH, SLOMO, KRIECHEN } from "./lage.js";
 import Lenis from "./vendor/lenis.mjs";
 import { ZUS_SZ } from "./ablauf.js";
 import { ZUS } from "./lage.js";
@@ -50,6 +51,17 @@ const NS = "http://www.w3.org/2000/svg";
 const summe = H => H.reduce((a, h) => a + h.weg, 0);
 // Faktor auf den Scrollweg je Halt (lage.js TEMPO: standzeit, gedeckelt auf hoechstens Fensterhöhen je Bühne)
 const dehnung = H => Math.min(TEMPO.standzeit, TEMPO.hoechstens / Math.max(.01, summe(H)));
+// Ereignis eines Halts mit Ausklang (lage.js KRIECHEN.ausklang): statt linear von (a, va) bis (b, vb) und danach Ruhe bis e läuft es bis b + ausklang · (e − b), gegen Ende immer
+// langsamer (1 − (1 − u)², ohne Knick in die Ruhe). Stützstellen [Scrollstand, Wert]; die letzte ist das neue Ende des Ereignisses.
+function klang(a, va, b, vb, e) {
+  const A = KRIECHEN.an ? KRIECHEN.ausklang : 0, b2 = b + A * Math.max(0, e - b - 2);
+  if (b2 <= b + 1 || b <= a) return [[a, va], [b, vb]];
+  const n = 10, out = [];
+  for (let i = 0; i <= n; i++) { const u = i / n; out.push([a + (b2 - a) * u, va + (vb - va) * (1 - (1 - u) * (1 - u))]); }
+  return out;
+}
+// Nähe zum Knoten, in der er leuchtet: so weit kommt der kriechende Punkt vor dem Knoten an (kriechen(), s.nah px)
+const nah = s => Math.max(1, (s.nah || 0) + 1);
 d.documentElement.classList.add("js");
 let V = null;                                    // Maße der Seite (messen)
 
@@ -103,7 +115,7 @@ const ART = {
       kn.push([M.gBot - LINIE.hoehe * V.vh, l0]);
       return [{ el: h.pfade[0], len: l0, kn: steigend(kn), kugel: h.kugel }];
     },
-    knoten(h) { const s = h.str[0]; h.halte.forEach((q, i) => h.weg.knoten[i].classList.toggle("an", s.l >= q.l - 1)); }
+    knoten(h) { const s = h.str[0]; h.halte.forEach((q, i) => h.weg.knoten[i].classList.toggle("an", s.l >= q.l - nah(s))); }
   },
   // Haus 2: Modernisierung und Migration. Erster Halt vorspann (Überschrift und Einleitung, kein Vorlauf; der Verbinder quert im oberen Abstand des Abschnitts): der Röhrenmonitor klappt
   // daneben auf (MIG.vorspann.bau), A läuft in seinen Stecker (MIG.vorspann.dock). B in den Fuß des Flachbildschirms, D Brücke (blendet ein, wenn der Röhrenmonitor flach liegt), C hinaus.
@@ -115,8 +127,9 @@ const ART = {
       const zt = [[M.gTop + MIG.ankunft.von * M.bh, st("satz").an], [M.gTop + MIG.ankunft.bis * M.bh, st("satz").ru]];
       M.ev = {};
       for (const q of M.halte) {
-        const [u0, u1] = q.name === "vorspann" ? VS.bau : [E.vor, E.nach], an = q.a + q.w * u0, ru = q.a + q.w * u1;
-        M.ev[q.name] = { an, ru }; zt.push([an, st(q.name).an], [ru, st(q.name).ru]);
+        const [u0, u1] = q.name === "vorspann" ? VS.bau : [E.vor, E.nach], an = q.a + q.w * u0;
+        const k = klang(an, st(q.name).an, q.a + q.w * u1, st(q.name).ru, q.e), ru = k[k.length - 1][0];   // Ereignis klingt in die Ruhe aus
+        M.ev[q.name] = { an, ru }; zt.push(...k);
       }
       const v = M.halte.find(q => q.name === "vorspann"); M.dock = v ? v.a + v.w * VS.dock : M.ev.alt.an;
       return steigend(zt);
@@ -135,7 +148,7 @@ const ART = {
         { el: P[2], len: L[2], kn: steigend([[n.ru, 0], [M.gBot - LINIE.hoehe * V.vh, L[2]]]), kugel: k }
       ];
     },
-    knoten(h) { h.weg.knoten.forEach((c, j) => c.classList.toggle("an", h.str[j].l >= h.str[j].len - .5)); }
+    knoten(h) { h.weg.knoten.forEach((c, j) => c.classList.toggle("an", h.str[j].l >= h.str[j].len - Math.max(.5, h.str[j].nah || 0))); }
   },
   // Haus 3: Shops. Erster Halt vorspann (Überschrift und Einleitung, wie nw wand; kein Vorlauf, der Verbinder quert im oberen Abstand des Abschnitts): die Kamera steht am Laptop, er baut
   // sich daneben auf, A läuft in ihn hinein. Dann fährt die Kamera von Halt zu Halt (laptop, palette, an den Hallen vorbei zur Terrasse), der Text steht rechts und nur, solange die Kamera steht. Die Linie in der Bühne
@@ -151,7 +164,7 @@ const ART = {
     zeit(h) {
       const M = h.M, Hh = M.halte, P = SHOP.phase, Z = SHOP_SZ, at = (q, u) => q.a + q.w * u;
       const zt = [[M.gTop + SHOP.aufbau.von * M.bh, Z.aufbau[0]], [M.gTop + SHOP.aufbau.bis * M.bh, Z.aufbau[1]]];
-      Hh.forEach((q, i) => { const n = q.name, z = Z[n]; zt.push([at(q, P[n][0]), z[1]], [at(q, P[n][1]), z[2]], [q.e, z[3]]); });
+      Hh.forEach((q, i) => { const n = q.name, z = Z[n]; zt.push(...klang(at(q, P[n][0]), z[1], at(q, P[n][1]), z[2], q.e), [q.e, z[3]]); });
       steigend(zt);
       M.inv = zt.map(([y, t]) => [t, y]);
       return zt;
@@ -202,7 +215,7 @@ const ART = {
       if (s.dyn === 2) return v <= mk.ende ? g.lenC(v) : g.lenC0 + (v - mk.ende) * (s.len - g.lenC0);
       return Math.min(v, s.len);
     },
-    knoten(h) { if (!h.szene) return; h.weg.knoten.forEach((c, j) => c.classList.toggle("an", h.str[j].l >= h.str[j].len - .5)); },
+    knoten(h) { if (!h.szene) return; h.weg.knoten.forEach((c, j) => c.classList.toggle("an", h.str[j].l >= h.str[j].len - Math.max(.5, h.str[j].nah || 0))); },
     // Text des Halts erst bei der Ankunft der Kamera (während einer Fahrt steht kein Text; lage.js SHOP.textVor: so viel vor der Ankunft blendet er schon ein)
     textBei(h, y, i) { const q = h.M.halte[i], an = SHOP.phase[q.name][0] - (SHOP.textVor[q.name] || 0); return i > 0 && y < q.a + q.w * an ? -1 : i; }
   },
@@ -222,7 +235,7 @@ const ART = {
     zeit(h) {
       const M = h.M, P = SST.phase, Z = SST_SZ, at = (q, u) => q.a + q.w * u;
       const zt = [[M.gTop + SST.aufbau.von * M.bh, Z.aufbau[0]], [M.gTop + SST.aufbau.bis * M.bh, Z.aufbau[1]]];
-      M.halte.forEach(q => { const n = q.name, z = Z[n]; zt.push([at(q, P[n][0]), z[1]], [at(q, P[n][1]), z[2]], [q.e, z[3]]); });
+      M.halte.forEach(q => { const n = q.name, z = Z[n]; zt.push(...klang(at(q, P[n][0]), z[1], at(q, P[n][1]), z[2], q.e), [q.e, z[3]]); });
       steigend(zt);
       M.inv = zt.map(([y, t]) => [t, y]);
       return zt;
@@ -259,7 +272,7 @@ const ART = {
     knoten(h) {
       if (!h.szene) return;
       const [A, B, C] = h.str, K = h.weg.knoten, w = h.wegS;
-      [A.l >= A.len - .5, B.l >= w.lErp - .5, B.l >= B.len - .5, C.l >= w.lLogin - .5].forEach((an, j) => K[j] && K[j].classList.toggle("an", an));
+      [A.l >= A.len - .5, B.l >= w.lErp - nah(B), B.l >= B.len - .5, C.l >= w.lLogin - nah(C)].forEach((an, j) => K[j] && K[j].classList.toggle("an", an));
     },
     // je Bild: Ebene der Linie mit dem Bild verschieben, Schilder mit den Geräten zeigen (nur, wenn die Bühne nahe ist)
     vorher(h) {
@@ -291,7 +304,10 @@ const ART = {
       const M = h.M, P = GES.phase, Z = GES_BZ;
       const zt = [[M.gTop + GES.aufbau.von * M.bh, 0], [M.gTop + GES.aufbau.bis * M.bh, Z.aufbau]];
       let vor = Z.aufbau;
-      for (const q of M.halte) { const e = P[q.name].ev; if (!e) continue; zt.push([q.a + q.w * e[0], vor], [q.a + q.w * e[1], Z[q.name]]); vor = Z[q.name]; }
+      for (const q of M.halte) {
+        const ph = P[q.name], e = ph.ev; if (!e) continue;
+        zt.push(...klang(q.a + q.w * e[0], vor, q.a + q.w * e[1], Z[q.name], ph.ab ? q.a + q.w * ph.ab : q.e)); vor = Z[q.name];   // Ereignis klingt bis zum Aufbruch aus
+      }
       return steigend(zt);
     },
     weg(h, r) {
@@ -314,7 +330,7 @@ const ART = {
       kn.push([M.gBot - LINIE.hoehe * V.vh, l0]);
       return [{ el: h.pfade[0], len: l0, kn: steigend(kn), kugel: h.kugel }];
     },
-    knoten(h) { if (!h.szene) return; const s = h.str[0]; h.halte.forEach((q, i) => h.weg.knoten[i] && h.weg.knoten[i].classList.toggle("an", s.l >= q.l - 1)); }
+    knoten(h) { if (!h.szene) return; const s = h.str[0]; h.halte.forEach((q, i) => h.weg.knoten[i] && h.weg.knoten[i].classList.toggle("an", s.l >= q.l - nah(s))); }
   },
   // Haus 5: Betreuung. Der Text steht links, die Kamera fährt von Motiv zu Motiv (Bildschirm, Uhr, Kalender, Schildchen; Muster shop), jedes Motiv füllt den Ausschnitt rechts der Textspalte. Die Linie wird je Bild neu projiziert (vorher): A Schiene und Bodenlinie in den Fuß des Bildschirms, B in den Fuß der Uhr, C in den Fuß
   // des Kalenders, D vor die Schildchen, E rechts hinaus. A und E in px (die Kamera steht, solange sie laufen), B bis D als Bogenlänge im Raum (sie laufen während der Fahrten).
@@ -333,7 +349,7 @@ const ART = {
     zeit(h) {
       const M = h.M, P = BET.phase, Z = BET_SZ, at = (q, u) => q.a + q.w * u;
       const zt = [[M.gTop + BET.aufbau.von * M.bh, Z.aufbau[0]], [M.gTop + BET.aufbau.bis * M.bh, Z.aufbau[1]]];
-      M.halte.forEach(q => { const n = q.name, z = Z[n]; zt.push([at(q, P[n][0]), z[1]], [at(q, P[n][1]), z[2]], [q.e, z[3]]); });
+      M.halte.forEach(q => { const n = q.name, z = Z[n]; zt.push(...klang(at(q, P[n][0]), z[1], at(q, P[n][1]), z[2], q.e), [q.e, z[3]]); });
       steigend(zt);
       M.inv = zt.map(([y, t]) => [t, y]);
       return zt;
@@ -392,7 +408,7 @@ const ART = {
     },
     // gezeichnete Länge einer Strecke aus ihrem Fortschritt v (A, E: px; B, C, D: Bogenlänge im Raum)
     laenge(h, s, v) { return s.bogen ? h.geo.g.len[s.dyn](v) : Math.min(v, s.len); },
-    knoten(h) { if (!h.szene) return; h.weg.knoten.forEach((c, j) => c.classList.toggle("an", h.str[j].l >= h.str[j].len - .5)); },
+    knoten(h) { if (!h.szene) return; h.weg.knoten.forEach((c, j) => c.classList.toggle("an", h.str[j].l >= h.str[j].len - Math.max(.5, h.str[j].nah || 0))); },
     // Text des Halts erst bei der Ankunft der Kamera (während einer Fahrt steht kein Text)
     textBei(h, y, i) { const q = h.M.halte[i], an = BET.phase[q.name][0]; return i > 0 && y < q.a + q.w * (an - .05) ? -1 : i; }
   },
@@ -456,7 +472,7 @@ const ART = {
     knoten(h) {
       if (!h.szene) return;
       const s = h.str[0], b = zeitVon(zeitVon(yS, h.M.zeit), WER_B);
-      h.halte.forEach((q, i) => { const c = h.weg.knoten[i]; if (!c) return; c.classList.toggle("an", s.l >= q.l - 1); c.style.display = b >= WER_BZ.B0 + (i + 1) * WER_BZ.S - .01 ? "" : "none"; });
+      h.halte.forEach((q, i) => { const c = h.weg.knoten[i]; if (!c) return; c.classList.toggle("an", s.l >= q.l - nah(s)); c.style.display = b >= WER_BZ.B0 + (i + 1) * WER_BZ.S - .01 ? "" : "none"; });
     }
   },
   // Haus 8: Zusammenarbeit. Text rechts in einer Spalte, links daneben groß je Motiv: erst die Prüfstrecke (Halt band), dann zieht das Bild zum Teamtisch (Halte agentur, unternehmen, team;
@@ -475,7 +491,7 @@ const ART = {
     zeit(h) {
       const M = h.M, P = ZUS.phase, Z = ZUS_SZ, at = (q, u) => q.a + q.w * u;
       const zt = [[M.gTop + ZUS.aufbau.von * M.bh, Z.aufbau[0]], [M.gTop + ZUS.aufbau.bis * M.bh, Z.aufbau[1]]];
-      M.halte.forEach(q => { const n = q.name, z = Z[n]; zt.push([at(q, P[n][0]), z[1]], [at(q, P[n][1]), z[2]], [q.e, z[3]]); });
+      M.halte.forEach(q => { const n = q.name, z = Z[n]; zt.push(...klang(at(q, P[n][0]), z[1], at(q, P[n][1]), z[2], q.e), [q.e, z[3]]); });
       steigend(zt);
       M.inv = zt.map(([y, t]) => [t, y]);
       return zt;
@@ -507,7 +523,7 @@ const ART = {
       kn.push([q.a + q.w * ZUS.phase.ab, L[3]], [M.gBot - LINIE.hoehe * V.vh, l0]);
       return [{ el: h.pfade[0], len: l0, kn: steigend(kn), kugel: k }];
     },
-    knoten(h) { if (!h.szene) return; const s = h.str[0]; h.halte.forEach((q, i) => h.weg.knoten[i] && h.weg.knoten[i].classList.toggle("an", s.l >= q.l - 1)); },
+    knoten(h) { if (!h.szene) return; const s = h.str[0]; h.halte.forEach((q, i) => h.weg.knoten[i] && h.weg.knoten[i].classList.toggle("an", s.l >= q.l - nah(s))); },
     // je Bild: dieselbe Abbildung wie der Bildausschnitt der Kamera auf die Ebene der Linie (nur, wenn die Bühne nahe ist); Punkt, Knoten und Strich behalten ihre Größe (--s, stil.css)
     vorher(h) {
       if (!h.szene || !h.M) return;
@@ -822,6 +838,74 @@ function ziehL(z, l) {
   return e1 + (l - e0) * (h1 - e1) / Math.max(1, h0 - e0);
 }
 
+// ---------- Punkt kriecht durch die Knoten (lage.js KRIECHEN) ----------
+// Jede Strecke hat Scrollmarken kn [Scrollstand, Länge]. Bisher stand der Punkt an einem Knoten, solange mehrere Marken dieselbe Länge hatten (Halt). kriechen() macht daraus eine
+// langsame Fahrt: Ankunft px vor dem Knoten, Abfahrt px dahinter (je nach Fahrttempo davor/danach, gedeckelt), lauf() legt eine monotone weiche Kurve durch die Marken
+// (Fritsch-Carlson), ohne Knick in der Geschwindigkeit. Wo der Punkt sichtbar am Ende einer Strecke wartet, bis die nächste beginnt (Betreuung: vor den Schildchen),
+// kriecht er bis zu ihrem Anfang in das Ende hinein. Im Gerät (innen, am Ende der Strecke) ruht er weiter: dort ist er der Zeiger im Bildschirm bzw. steckt.
+function kriechen() {
+  const K = KRIECHEN;
+  for (const s of STR) { s.m = null; s.nah = 0; }
+  if (!K.an) return;
+  // px Linie je Werteinheit zwischen v0 und v1 (fahrende Kamera: Bogenlänge im Raum, gemessen an der jetzigen Projektion)
+  const px = (s, v) => s.dyn !== undefined && s.h && s.h.geo ? s.h.art.laenge(s.h, s, v) : v;
+  const rate = (s, v0, v1) => { if (s.dyn === undefined || Math.abs(v1 - v0) < 1e-9) return 1; const r = Math.abs(px(s, v1) - px(s, v0)) / Math.abs(v1 - v0); return r > 1e-6 ? r : 1; };
+  for (let i = 0; i < STR.length; i++) {
+    const s = STR[i]; if (s.eins || s.blende || s.zug || !s.kn || s.kn.length < 2) continue;
+    const kn = s.kn;
+    if (!s.innen) {                                                               // sichtbares Warten am Ende bis zur nächsten Strecke
+      let t = null; for (let j = i + 1; j < STR.length; j++) if (!STR[j].blende) { t = STR[j]; break; }
+      const z = kn[kn.length - 1];
+      if (t && t.h === s.h && t.kn[0][0] > z[0] + 2) kn.push([t.kn[0][0], z[1]]);
+    }
+    const n = kn.length;
+    for (let i0 = 0; i0 < n - 1;) {
+      if (Math.abs(kn[i0 + 1][1] - kn[i0][1]) > 1e-6) { i0++; continue; }
+      let j = i0 + 1; while (j < n - 1 && Math.abs(kn[j + 1][1] - kn[i0][1]) <= 1e-6) j++;
+      // Halt: Marken s0 … i1 mit derselben Länge l, davor P, danach next
+      const s0 = i0, i1 = j, l = kn[s0][1], D = kn[i1][0] - kn[s0][0], P = s0 > 0 ? kn[s0 - 1] : null, next = i1 < n - 1 ? kn[i1 + 1] : null;
+      i0 = i1;
+      if (D < 2 || !P && !next) continue;
+      if (s.innen && !next && px(s, l) >= s.len - .5) continue;                     // steckt im Gerät: ruht
+      const rA = P ? rate(s, P[1], l) : 1, rB = next ? rate(s, l, next[1]) : 1;
+      // Fahrttempo davor und danach (px Linie je px Scrollweg)
+      const tIn = P ? (l - P[1]) * rA / Math.max(1, kn[s0][0] - P[0]) : 0, tOut = next ? (next[1] - l) * rB / Math.max(1, next[0] - kn[i1][0]) : 0;
+      const tempo = P && next ? (tIn + tOut) / 2 : tIn || tOut;
+      const tot = Math.max(K.tempo * tempo, K.mindest) * D;
+      const aMax = P ? Math.min(K.px, K.vor * (l - P[1]) * rA) : 0, bMax = next ? Math.min(K.px, K.vor * (next[1] - l) * rB) : 0;
+      const da = Math.min(aMax, Math.max(tot / 2, tot - bMax)), db = Math.min(bMax, tot - da);
+      const va = da / rA, vb = db / rB;
+      for (let k = s0; k <= i1; k++) { const u = (kn[k][0] - kn[s0][0]) / D; kn[k][1] = l - va + (va + vb) * u; }
+      s.nah = Math.max(s.nah, da, db);
+    }
+    s.m = tangenten(kn);
+  }
+}
+// Steigungen einer monotonen kubischen Kurve durch die Marken (Fritsch-Carlson; gleiche Werte bleiben flach, nie Überschwingen)
+function tangenten(kn) {
+  const n = kn.length, dl = [], m = new Array(n);
+  for (let i = 0; i < n - 1; i++) dl.push((kn[i + 1][1] - kn[i][1]) / Math.max(1e-9, kn[i + 1][0] - kn[i][0]));
+  m[0] = dl[0]; m[n - 1] = dl[n - 2];
+  for (let i = 1; i < n - 1; i++) {
+    const a = dl[i - 1], b = dl[i];
+    if (a * b <= 0) { m[i] = 0; continue; }
+    const h0 = kn[i][0] - kn[i - 1][0], h1 = kn[i + 1][0] - kn[i][0], w1 = 2 * h1 + h0, w2 = h1 + 2 * h0;
+    m[i] = (w1 + w2) / (w1 / a + w2 / b);
+  }
+  return m;
+}
+// Wert einer Strecke beim Scrollstand y: weiche Kurve (kriechen) oder wie bisher linear (zeitVon)
+function lauf(s, y) {
+  const kn = s.kn, m = s.m; if (!m) return zeitVon(y, kn);
+  const n = kn.length;
+  if (y <= kn[0][0]) return kn[0][1];
+  if (y >= kn[n - 1][0]) return kn[n - 1][1];
+  let i = 1; while (i < n - 1 && y > kn[i][0]) i++;
+  const [y0, v0] = kn[i - 1], [y1, v1] = kn[i], h = y1 - y0; if (h <= 0) return v1;
+  const t = (y - y0) / h, t2 = t * t, t3 = t2 * t;
+  return (2 * t3 - 3 * t2 + 1) * v0 + (t3 - 2 * t2 + t) * h * m[i - 1] + (-2 * t3 + 3 * t2) * v1 + (t3 - t2) * h * m[i];
+}
+
 // Verbinder nach der Bühne h zur Bühne n; nach der letzten Bühne zum Namen im Schluss (Kreis zum Namen: quer über den oberen Abstand des Schlusses, dann von oben in den Punkt hinter
 // „Andersen“, dort endet die Linie und der Punkt bleibt stehen) oder, ohne Schluss, ans Seitenende. Pfad und Scrollmarken ab s0
 function verbinder(el, h, n, s0, Hd) {
@@ -895,6 +979,7 @@ function bauePfad() {
     const v = verbinder(VB[i], h, HAEUSER[i + 1], h.M.gBot - LINIE.hoehe * V.vh, Hd); STR.push(v);
     s = v.kn[v.kn.length - 1][0];
   });
+  kriechen();
   for (const q of STR) {
     if (q.eins) continue;
     if (q.blende) { q.el.style.strokeDasharray = "none"; q.el.style.opacity = 0; q.ist = 0; continue; }
@@ -951,10 +1036,11 @@ function zeichneLinie(t) {
   for (let i = 0; i < STR.length; i++) {
     const s = STR[i];
     if (s.blende) { const o = kl(zeitVon(yL, s.kn)); if (Math.abs(o - s.ist) > .005) { s.ist = o; s.el.style.opacity = f(o * 100) / 100; } s.l = o; continue; }
-    let l = kl(zeitVon(yL, s.kn), 0, s.len);
+    const v = lauf(s, yL);
+    let l = kl(v, 0, s.len);
     if (s.dyn !== undefined) {
       // fahrende Kamera: Länge des Pfads ändert sich, Strichmuster je Bild neu
-      l = kl(s.h.art.laenge(s.h, s, zeitVon(yL, s.kn)), 0, s.len);
+      l = kl(s.h.art.laenge(s.h, s, v), 0, s.len);
       if (s.ist === -2 || Math.abs(l - s.ist) > .05) { s.ist = l; s.el.style.strokeDasharray = `${f(s.len + 1)} ${f(s.len + 1)}`; s.el.style.strokeDashoffset = f(s.len + 1 - l); }
     } else if (s.eins) {
       if (intro) l = lAuftakt * weich;
