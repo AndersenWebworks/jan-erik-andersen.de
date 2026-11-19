@@ -4,6 +4,7 @@
 // Weggelassen: Plakat und freie Schrift im Raum (der Text steht als HTML in der Seite), Bogen und Raster, Weg des Punktes (die rote Linie zeichnet seite.js, buehne3d.js projiziert sie).
 // Neu: weiche Schatten unter den Modellen, sobald sie stehen (K.schatten); die Zeit der Ereignisse kommt nicht von den Haltepunkten des Kerns, sondern aus K.zs (buehne3d.js setzt es je Bild:
 // Punkt auf dem Weg, Häkchen, letzter Stein). Lage aller Teile: lage.js lageShop (SHOP).
+// Neu am Halt hallen (19.11.2026): die Terrasse baut sich auf, während die Kamera vor ihr steht: Unterbau, Platten Reihe für Reihe, Treppe, Deko, zuletzt der Stein in der Lücke.
 import { bildschirm, bildBereit } from "./bildschirm.js";
 import { SCHIRM, BELEG, BILD_LISTE, scheinHB, laptopLayout, handyLayout, lieferscheinBeleg } from "./shops-schirme.js";
 import { LIEFERSCHEIN } from "./inhalt/shops.js";
@@ -66,7 +67,7 @@ export async function modelle(K, fmt) {
   const TERR = c3("#dcdfe4"), TERRTOP = c3("#e7eaef"), PALC = c3("#dfe2e7"), HALLC = c3("#e9ecf1"), ROOFC = c3("#d5d8dd");
   const LAPC = c3("#dee1e6"), SCRC = c3("#3a3a3e");
   const { CW, RH, NR, PX0, PX1, SH, G: FUGE, ZFR, ZL, PZB, PZF, LW, LH, SHT, LX0, LX1, LZF, LZB, LEAN, PWD, PHG, PHX0, PHZ, AX0, AX1, AZ0, AZ1, AH, AP, NL, HL, gate, GX,
-    ZH, TX0, TX1, TZB, TZF, TH, SX0, SX1, NS, RS, TS, HX0, HX1, HD, HWL, HHS, ZHS, P2X, SW, SHT2, KIPP, SN } = G;
+    ZH, TX0, TX1, TZB, TZF, TH, TB, SX0, SX1, NS, RS, TS, HX0, HX1, HD, HWL, HHS, P2X, SW, SHT2, KIPP, SN, XT, XB } = G;
   // Zustand der Ereignisse (buehne3d.js setzt K.zs vor jedem Bild): s Punkt auf dem Weg, mk Marken des Weges, haken(i) 0 … 1, stein 0 … 1
   const zs = () => K.zs || { s: 0, mk: null, haken: [0, 0], stein: 0, ruhe: false };
 
@@ -166,46 +167,62 @@ export async function modelle(K, fmt) {
     x.fillStyle = ink(.62); x.fillRect(lx - .11 * s, ly - .13 * s, .22 * s, .05 * s); x.fillRect(lx - .1 * s, ly + .18 * s, .2 * s, .03 * s);
   };
   {
+    // Seitenwände und Dach etwas früher als in der Szene: das Haus steht, wenn die Kamera an der Terrasse ankommt (ablauf.js SHOP_B)
     const sd = { own: R, over: .03 };
-    K.rect(K.panel(house, [HX0, ZH], [HX0, ZH - HHS], [-1, 0], .81, .05, -Q, sd), 0, 0, HHS, HD, HOUSEC);
-    K.rect(K.panel(house, [HX1, ZH], [HX1, ZH - HHS], [1, 0], .81, .05, -Q, sd), 0, 0, HHS, HD, HOUSEC);
-    K.rect(K.panel(house, [HX0, ZH - HHS], [HX1, ZH - HHS], [0, -1], .83, .05, -Q, sd), 0, 0, HWL, HD, ROOFC);
+    K.rect(K.panel(house, [HX0, ZH], [HX0, ZH - HHS], [-1, 0], .785, .045, -Q, sd), 0, 0, HHS, HD, HOUSEC);
+    K.rect(K.panel(house, [HX1, ZH], [HX1, ZH - HHS], [1, 0], .785, .045, -Q, sd), 0, 0, HHS, HD, HOUSEC);
+    K.rect(K.panel(house, [HX0, ZH - HHS], [HX1, ZH - HHS], [0, -1], .795, .045, -Q, sd), 0, 0, HWL, HD, ROOFC);
   }
   K.onPanel(house, K.decal(Math.min(2400, Math.round(HWL * 280)), Math.min(2400, Math.round(HHS * 280)), houseFace, HWL, HHS, .765), HWL / 2, HHS / 2, 1, null, .005);
 
-  // ---------- Terrasse mit Platten und Treppe (vor der Hauswand) ----------
-  const T0 = .78;
-  F.part("terrasse", T0 - .005, .06);
-  const top = F.lift(R, TH, T0, .07, { over: .02 });
-  F.poly(top, [[TX0, TZF], [SX0, TZF], [SX1, TZF], [TX1, TZF], [TX1, TZB], [TX0, TZB]], TERRTOP, .5);
-  for (let z = TZF - .3; z > TZB + .05; z -= .3) F.line(top, [TX0, z], [TX1, z], .22);
-  for (let r = 0, z = TZF; z > TZB + .05; r++, z -= .3) for (let x = TX0 + (r % 2 ? .3 : .6); x < TX1 - .05; x += .6) F.line(top, [x, z], [x, Math.max(TZB, z - .3)], .22);
+  // ---------- Terrasse vor der Hauswand: Unterbau, Platten Reihe für Reihe, Treppe (Halt hallen, die Kamera steht davor) ----------
+  // Neu gegenüber der Szene (Erik, 19.11.2026: „nicht genug vom Terrassenaufbau“): statt einer Platte mit aufgemalten Fugen legen sich die Platten einzeln auf den Unterbau, Reihe für Reihe
+  // von der Hauswand nach vorn (wie die Steine der Fläche am Halt laptop); in der vordersten Reihe bleibt die Lücke für den letzten Stein (lage.js SHOP.terrasse).
+  const TE = SHOP.terrasse, PW = TE.platte.w, PT = TE.platte.t, PL = TE.platte.d, NRP = Math.round((TZF - TZB) / PT);
+  const BED = c3("#cfd2d7"), PLATTE2 = c3("#e1e4e9");
+  const T0 = .845;
+  F.part("terrasse", T0 - .005, .04);
+  const top = F.lift(R, TB, T0, .03, { over: .02 });
+  F.poly(top, [[TX0, TZF], [SX0, TZF], [SX1, TZF], [TX1, TZF], [TX1, TZB], [TX0, TZB]], BED, .5);
   const down = { own: R, over: .03 };
-  K.rect(K.panel(top, [TX0, TZF], [TX0, TZB], [-1, 0], T0 + .045, .06, -Q, down), 0, 0, TZF - TZB, TH, TERR);
-  K.rect(K.panel(top, [TX1, TZF], [TX1, TZB], [1, 0], T0 + .045, .06, -Q, down), 0, 0, TZF - TZB, TH, TERR);
-  K.rect(K.panel(top, [TX0, TZF], [SX0, TZF], [0, 1], T0 + .05, .06, -Q, down), 0, 0, SX0 - TX0, TH, TERR);
-  K.rect(K.panel(top, [SX1, TZF], [TX1, TZF], [0, 1], T0 + .05, .06, -Q, down), 0, 0, TX1 - SX1, TH, TERR);
+  K.rect(K.panel(top, [TX0, TZF], [TX0, TZB], [-1, 0], T0 + .01, .03, -Q, down), 0, 0, TZF - TZB, TB, TERR);
+  K.rect(K.panel(top, [TX1, TZF], [TX1, TZB], [1, 0], T0 + .01, .03, -Q, down), 0, 0, TZF - TZB, TB, TERR);
+  K.rect(K.panel(top, [TX0, TZF], [SX0, TZF], [0, 1], T0 + .015, .03, -Q, down), 0, 0, SX0 - TX0, TB, TERR);
+  K.rect(K.panel(top, [SX1, TZF], [TX1, TZF], [0, 1], T0 + .015, .03, -Q, down), 0, 0, TX1 - SX1, TB, TERR);
   {
     let p = top, z = TZF;
     const n = 2 * NS - 1;
     for (let i = 0; i < n; i++) {
       const riser = i % 2 === 0, len = riser ? RS : TS;
-      const nd = K.panel(p, [SX0, z], [SX1, z], [0, 1], T0 + .09 + Math.floor(i / 2) * .014, .05, riser ? -Q : Q, { own: R, over: .05 });
+      const nd = K.panel(p, [SX0, z], [SX1, z], [0, 1], .93 + Math.floor(i / 2) * .012, .03, riser ? -Q : Q, { own: R, over: .05 });
       K.rect(nd, 0, 0, SX1 - SX0, len, riser ? TERR : STONE);
       p = nd; z += len;
     }
   }
-  // Lücke für den letzten Stein (vorn links in der Terrasse); der Stein selbst legt sich am Halt hallen hinein (unten)
-  const LK = [15.2, 15.8, TZF - .3, TZF - .6];
-  F.poly(top, [[LK[0], LK[2]], [LK[1], LK[2]], [LK[1], LK[3]], [LK[0], LK[3]]], c3("#cbcdd3"), .5, .0012, undefined, { nocut: true });
+  // Platten: Reihe j von der Hauswand (0) nach vorn (NRP − 1), Läuferverband (die vorderste Reihe beginnt mit einer ganzen Platte), Fugen wie die Fläche
+  const LJ = NRP - 1 - TE.luecke.reihe;
+  let LK = null;
+  for (let j = 0; j < NRP; j++) {
+    const za = TZB + j * PT, zf = za + PT, vorn = NRP - 1 - j, odd = vorn % 2 === 1;
+    F.part("platten" + j, .872 + j * .06 / (NRP - 1), .02);
+    const xs = [TX0]; let x = TX0 + (odd ? PW / 2 : PW);
+    while (x < TX1 - 1e-6) { xs.push(x); x += PW; }
+    xs.push(TX1);
+    for (let k = 0; k < xs.length - 1; k++) {
+      const xa = xs[k], xb = xs[k + 1];
+      if (j === LJ && k === TE.luecke.platte) { LK = [xa, xb, zf, za]; continue; }
+      const walls = (j === 0 ? "b" : "") + (j === NRP - 1 ? "f" : "") + (k === 0 ? "l" : "") + (k === xs.length - 2 ? "r" : "");
+      slab(top, xa + FUGE / 2, xb - FUGE / 2, zf - FUGE / 2, za + FUGE / 2, PL, .872 + j * .06 / (NRP - 1) + (xa - TX0) * .001, .016, { walls, col: (j * 3 + k) % 5 === 0 ? PLATTE2 : TERRTOP, over: .05 });
+    }
+  }
 
-  // ---------- Deko auf der Terrasse: zwei Pflanzkübel, Tisch und zwei Stühle (helle Möbel, graue Kübel, blasses Grün; nichts Rotes) ----------
-  const DT = .9;
-  for (const [i, cx, cz] of [[0, 16.9, TZB + .5], [1, 19.1, TZB + .5]]) pflanze(K, { top, cx, cz, t: [DT + i * .004, .018], tl: [DT + .014 + i * .004, .04], tag: "kuebel" + i, tagL: "kuebelgruen" + i });
-  F.part("moebel", DT, .05);
+  // ---------- Deko auf der Terrasse: zwei Pflanzkübel, Tisch und zwei Stühle (helle Möbel, graue Kübel, blasses Grün; nichts Rotes), Lage relativ zur Terrasse ----------
+  const DT = .955;
+  for (const [i, cx, cz] of [[0, TX0 + 2.6, TZB + .5], [1, TX0 + 4.8, TZB + .5]]) pflanze(K, { top, cx, cz, t: [DT + i * .004, .018], tl: [DT + .014 + i * .004, .03], tag: "kuebel" + i, tagL: "kuebelgruen" + i });
+  F.part("moebel", DT, .04);
   const WOOD = c3("#d3d6db"), WOOD2 = c3("#e0e2e8"), CHR = c3("#cacdd2");
   {
-    const tz = TZB + 2.0, tc = 17.95;
+    const tz = TZB + 2.0, tc = TX0 + 3.65;
     const ped = blk(top, tc - .15, tc + .15, tz + .15, tz - .15, [.56], DT + .006, .014, WOOD, WOOD2);
     blk(ped, tc - .38, tc + .38, tz + .3, tz - .3, [.05], DT + .02, .014, WOOD2, WOOD2, ped.lvTop + 1);
     for (const [xa, xb, back] of [[tc - 1.1, tc - .68, "l"], [tc + .68, tc + 1.1, "r"]]) {
@@ -214,21 +231,21 @@ export async function modelle(K, fmt) {
       blk(seat, bx[0], bx[1], tz + .21, tz - .21, [.3], DT + .024, .014, CHR, CHR, seat.lvTop + 1);
     }
   }
-  // Der letzte Stein: legt sich im Ereignis des Halts hallen in die Lücke (eigenes Teil, vorher unsichtbar)
+  // Der letzte Stein: legt sich am Ende des Halts hallen in die Lücke (eigenes Teil, vorher unsichtbar; Zeit aus K.zs.stein)
   {
-    const sw = LK[1] - LK[0] - .024, sd = LK[2] - LK[3] - .024, g = new THREE.BoxGeometry(sw, .03, sd), st = new THREE.Mesh(g, K.paperMaterial("#e3e8ee"));
+    const sw = LK[1] - LK[0] - FUGE, sd = LK[2] - LK[3] - FUGE, g = new THREE.BoxGeometry(sw, PL, sd), st = new THREE.Mesh(g, K.paperMaterial("#e3e8ee"));
     st.add(new THREE.LineSegments(new THREE.EdgesGeometry(g), new THREE.LineBasicMaterial({ color: 0x303033, transparent: true, opacity: .35, depthWrite: false })));
     const x0 = (LK[0] + LK[1]) / 2, z0 = (LK[2] + LK[3]) / 2; st.visible = false; K.add(st);
     K.anim(() => {
       const k = zs().stein; st.visible = k > .001;
-      if (st.visible) { st.position.set(x0, TH + .015 + .9 * (1 - k) * (1 - k), z0); st.rotation.z = .25 * (1 - k); }
+      if (st.visible) { st.position.set(x0, TB + PL / 2 + .9 * (1 - k) * (1 - k), z0); st.rotation.z = .25 * (1 - k); }
     });
   }
 
   // ---------- Laptop und Handy: der echte Shop auf den Bildschirmen (Halt laptop) ----------
   F.part("laptop", .1, .04);
   const base = slab(R, LX0, LX1, LZF, LZB, LH, .102, .03, { walls: "flr", col: LAPC, over: .03 });
-  const KBD = .55;
+  const KBD = .55 * G.LD;                                // Tastatur wächst mit der Tiefe des Unterteils (lage.js SHOP.lage LD)
   K.onFlat(base.top, K.decal(1000, Math.round(1000 * KBD / (LW - .2)), keyboard, LW - .2, KBD, .13), LX0 + LW / 2, LZB + .08 + KBD / 2, .004);
   const scr = K.panel(base.top, [LX0, LZB], [LX1, LZB], [0, -1], .115, .045, Q - LEAN, { over: .05 });
   K.rect(scr, 0, 0, LW, SHT, SCRC);
@@ -246,7 +263,7 @@ export async function modelle(K, fmt) {
     const bz = .03 * PPX, iy = bz * 2.2; x.fillStyle = "#ffffff"; x.fillRect(bz, iy, W - 2 * bz, H - iy - bz * 1.5);
   }, PWD, PHG, .15), PWD / 2, PHG / 2, 1, null, .004);
   // Bildschirme (bildschirm.js): Textur mit dem Foto, sobald der Bildschirm steht (wie Neue Website ohne HTML darüber: die Geräte stehen auf der Seite kleiner als in der Welt)
-  bildschirm(K, { name: "shops-laptop", W: SC.laptop.W, H: SC.laptop.H, w: SC.laptop.w, h: SC.laptop.h, layout: () => laptopLayout(fmt), zustand: () => ({}), sicht: () => 0, textur: 2.5,
+  bildschirm(K, { name: "shops-laptop", W: SC.laptop.W, H: SC.laptop.H, w: SC.laptop.w, h: SC.laptop.h, layout: () => laptopLayout(fmt), zustand: () => ({}), sicht: () => 0, textur: 1.8,
     aufsetzen: pr => { pr.on = .15; K.onPanel(scr, pr, LW / 2, SHT / 2, 1, null, .006); } });
   bildschirm(K, { name: "shops-handy", W: SC.handy.W, H: SC.handy.H, w: SC.handy.w, h: SC.handy.h, layout: () => handyLayout(fmt), zustand: () => ({}), sicht: () => 0, textur: 2.5,
     aufsetzen: pr => { pr.on = .16; K.onPanel(ph, pr, PWD / 2, .045 + SC.handy.h / 2, 1, null, .006); } });
@@ -328,7 +345,8 @@ export async function modelle(K, fmt) {
   F.geruest({ tags: ["laptop"], t0: .095, t1: .13, du: .025, a: .5 });
   F.geruest({ tags: ["palette"], t0: .445, t1: .48, du: .025, a: .5 });
   F.geruest({ tags: ["haendler"], t0: .625, t1: .665, du: .03, a: .5 });
-  F.geruest({ tags: ["haus", "terrasse"], t0: .735, t1: .78, du: .03, a: .5 });
+  F.geruest({ tags: ["haus"], t0: .735, t1: .78, du: .03, a: .5 });
+  F.geruest({ tags: ["terrasse"], t0: .832, t1: .86, du: .02, a: .5 });
   F.spur({ tags: ["haus", "terrasse", "laptop", "palette", "haendler"], quiet: [house, scr, ph, pal.fr, pal.lf, pal.rt, base.top, ...halls.map(h => h.fr)], a: .3 });
 
   // ---------- Der Lieferschein: Papierblatt auf Stützstreifen, steht am Halt laptop auf und reist mit dem Punkt ----------
@@ -350,16 +368,15 @@ export async function modelle(K, fmt) {
   bildschirm(K, { name: "shops-lieferschein", W: SCW, H: SCH, w: SW, h: SHT2, layout: z => lieferscheinBeleg(LS, z.ps).el, zustand: () => ({ ps: PS.map(q => Math.round(q * 40) / 40) }),
     sicht: () => 0, textur: 3,
     aufsetzen: pr => { pr.on = -1; pr.mat.opacity = 1; pr.mesh.position.set(0, SHT2 / 2, .0105); blatt.add(pr.mesh); } });
-  // Weg des Lieferscheins (Marken des Weges): bis ls_a steht er an seiner Station am Halt laptop, von ls_a bis ls_t läuft er mit dem Punkt auf der Lauflinie,
-  // von ls_t bis ls_b nimmt er den Weg durch die Lücke zwischen zweiter und dritter Halle, danach steht er vor der Terrasse
-  const TRK = [[gate(1) - .6, ZL], [GX, ZL], [GX, ZHS]], TRL = [0, GX - TRK[0][0], GX - TRK[0][0] + (ZL - ZHS)];
+  // Weg des Lieferscheins (Marken des Weges): bis ls_a steht er an seiner Station am Halt laptop, von ls_a bis ls_t läuft er mit dem Punkt auf der Lauflinie und wartet links vor dem Tor
+  // der mittleren Halle (XT), solange der Punkt in der Halle ist; ab halle_aus fährt er auf der Lauflinie mit zur Terrasse und steht ab ls_b links vor ihr (XB)
   const slipXZ = (s, MK, out) => {
     if (N) return out.set(SN.x, 0, SN.z);
     if (!MK || s <= MK.ls_a) return out.set(P2X, 0, ZL);
     if (s <= MK.ls_t) return out.set(P2X + (s - MK.ls_a), 0, ZL);
-    const d = Math.min(1, (s - MK.ls_t) / Math.max(1e-6, MK.ls_b - MK.ls_t)) * TRL[2];
-    if (d <= TRL[1]) return out.set(TRK[0][0] + d, 0, ZL);
-    return out.set(GX, 0, ZL - (d - TRL[1]));
+    if (s <= MK.halle_aus) return out.set(XT, 0, ZL);
+    const u = Math.min(1, (s - MK.halle_aus) / Math.max(1e-6, MK.ls_b - MK.halle_aus));
+    return out.set(XT + (XB - XT) * u, 0, ZL);
   };
   const tmpP = new THREE.Vector3();
   K.anim(b => {

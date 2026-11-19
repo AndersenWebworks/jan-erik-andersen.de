@@ -145,15 +145,16 @@ export async function migration({ narrow }) {
 }
 
 // ---------- Shops ----------
-// Die Kamera fährt: je Halt (laptop, palette, hallen) eine frontale Kamera mit eigener Höhe el (lage.js SHOP.kamera), die die aufgebauten Modelle des Halts in den Ausschnitt einpasst
+// Die Kamera fährt: je Halt (laptop, palette, hallen, terrasse) eine frontale Kamera mit eigener Höhe el (lage.js SHOP.kamera), die die aufgebauten Modelle des Halts in den Ausschnitt einpasst
 // (Lauflinie unten bündig, an allen Halten gleich hoch); dazwischen gleitet sie mit dem Scrollstand (ablauf.js SHOP_KAM). Weil sich das Bild bewegt, wird die rote Linie in der Bühne
-// je Bild neu projiziert (linie(szT)): A Schiene von oben, auf der Lauflinie in den Laptop; B aus dem Laptop an Lieferschein und Palette vorbei zum Tor der mittleren Halle;
-// C hinter der Halle (erst, wo die Linie im Bild frei über dem Dach liegt) vor der Treppe zum Haus, rechts am Haus vorbei nach vorn, rechts hinaus und hinunter.
+// je Bild neu projiziert (linie(szT)): A Schiene von oben, auf der Lauflinie in den Laptop; B aus dem Laptop an Lieferschein und Palette vorbei ins Tor der mittleren Halle;
+// C daneben aus dem Tor heraus, auf der Lauflinie zur Terrasse, vor die Treppe, rechts hinaus und hinunter. B und C enden links an der Schiene (railX + r): fährt die Kamera nach rechts,
+// liefe die Lauflinie sonst links über die Ecke der Schiene hinaus (T-Stoß; wie Betreuung).
 export async function shops({ narrow }) {
   const fmt = narrow ? "n" : "d", k = kern(renderer, { narrow, name: "shops" }), K = k.K;
   const m = await modelleShop(K, fmt);
   k.fertig();
-  const G = m.G, FIT = fassungShop(G), fov = SHOP.kamera.fov[fmt] * RAD, tv = Math.tan(fov / 2), HALTE = ["laptop", "palette", "hallen"];
+  const G = m.G, FIT = fassungShop(G), fov = SHOP.kamera.fov[fmt] * RAD, tv = Math.tan(fov / 2), HALTE = ["laptop", "palette", "hallen", "terrasse"];
   let W = 1, H = 1, KAM = null, WEG = null;
   // Bildpunkt (Bühnenpixel) und Tiefe eines Punktes P für die Kamera c { T, L, el }
   const proj = (c, P) => {
@@ -184,13 +185,23 @@ export async function shops({ narrow }) {
   // Stück des Weges von q0 bis q1 als Bildpunkte [x, y, s] (s = Bogenlänge im Raum)
   const stueck = (c, q0, q1) => { const out = [[...proj(c, bei(q0)).slice(0, 2), q0]]; for (let i = 0; i < WEG.s.length; i++) if (WEG.s[i] > q0 + 1e-6 && WEG.s[i] < q1 - 1e-6) out.push([...proj(c, WEG.pts[i]).slice(0, 2), WEG.s[i]]); out.push([...proj(c, bei(q1)).slice(0, 2), q1]); return out; };
   const kette = P => P.map(p => `L${f1(p[0])},${f1(p[1])}`).join("");
+  // Teil eines Stücks rechts von x0 (der Anfang wird auf x0 geschnitten, s mitgeführt)
+  const rechtsVon = (P, x0) => {
+    const i = P.findIndex(p => p[0] >= x0); if (i < 0) return [P[P.length - 1], P[P.length - 1]]; if (i === 0) return P;
+    const a = P[i - 1], b = P[i], u = (x0 - a[0]) / Math.max(1e-9, b[0] - a[0]);
+    return [[x0, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u], ...P.slice(i)];
+  };
+  // gezeichnete Länge (px) eines Stücks [x, y, s] bis zur Bogenlänge q
+  const laengeBis = P => {
+    const L = [0]; for (let i = 1; i < P.length; i++) L.push(L[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+    return q => { if (q <= P[0][2]) return 0; for (let i = 1; i < P.length; i++) if (q <= P[i][2]) return L[i - 1] + (L[i] - L[i - 1]) * (q - P[i - 1][2]) / Math.max(1e-9, P[i][2] - P[i - 1][2]); return L[L.length - 1]; };
+  };
   let rail = 0, ausX = 0, rad = 22;
   return {
     fmt, G,
     // Ausschnitt reg gilt für alle Halte; die Kamera jedes Halts wird darauf gerechnet
     passen(w, h, reg) { W = w; H = h; k.groesse(w, h); KAM = {}; for (const n of HALTE) KAM[n] = einpassen(FIT[n], SHOP.kamera.el[n], reg); },
-    // Weg im Raum: beginnt auf der Lauflinie dort, wo die Schiene der Seite (railX) am Halt laptop im Bild steht. Ergebnis: Marken (Bogenlänge) und die Stelle hinter der Halle,
-    // ab der C gezeichnet wird (die Linie liegt dort im Bild SHOP.linie.dach px über der Hinterkante des Daches der mittleren Halle)
+    // Weg im Raum: beginnt auf der Lauflinie dort, wo die Schiene der Seite (railX) am Halt laptop im Bild steht. Ergebnis: Marken (Bogenlänge)
     weg(railX, exitX, r = 22) {
       rail = railX; ausX = exitX; rad = r;
       const c = KAM.laptop, se = Math.sin(c.el), ce = Math.cos(c.el), dy = G.c0 - c.T[1] - c.L * se, dz = G.ZL - c.T[2] - c.L * ce, zc = -dy * se - dz * ce;
@@ -199,28 +210,22 @@ export async function shops({ narrow }) {
       if (wg.fehler && wg.fehler.length) console.warn("[gesamt] Weg der Linie (Shops):", wg.fehler);
       const s = [0]; for (let i = 1; i < wg.pts.length; i++) { const a = wg.pts[i - 1], b = wg.pts[i]; s.push(s[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2])); }
       WEG = { pts: wg.pts, s, mk: wg.marken };
-      const kh = KAM.hallen, [x0, , d, hh] = [G.HL[1][0], 0, G.HL[1][3], G.HL[1][4]], dach = Math.min(...[x0, x0 + G.HL[1][2]].map(x => proj(kh, [x, hh, G.ZFR - d])[1])) - SHOP.linie.dach;
-      let q = WEG.mk.halle_aus; const q1 = WEG.mk.haus;
-      while (q < q1 && proj(kh, bei(q))[1] > dach) q += .02;
-      WEG.frei = q;
-      return { marken: WEG.mk, frei: q };
+      return { marken: WEG.mk };
     },
-    // Linie für die Kamera zur Zeit szT: Pfade A, B, C (SVG, Bühnenpixel), Länge von B bis zu einer Bogenlänge, Länge von C bis zum Haus, Knoten (Stecker, Tor)
+    // Linie für die Kamera zur Zeit szT: Pfade A, B, C (SVG, Bühnenpixel), Länge von B und C bis zu einer Bogenlänge (C: bis zum Ende des Weges im Raum, danach Ausgang in der Ebene
+    // des Bildes, lenC0 = Länge bis dorthin), Knoten (Stecker, Tor; links der Schiene ausgeblendet)
     linie(t) {
-      const c = kamBei(t), r = rad, mk = WEG.mk;
-      const PA = stueck(c, 0, mk.laptop), yA = PA[0][1], PA2 = PA.filter(p => p[0] > rail + r + .5);
-      const A = `M${f1(rail)},-6L${f1(rail)},${f1(yA - r)}Q${f1(rail)},${f1(yA)} ${f1(rail + r)},${f1(yA)}${kette(PA2)}`;
-      const PB = stueck(c, mk.laptop_aus, mk.halle), LB = [0];
-      for (let i = 1; i < PB.length; i++) LB.push(LB[i - 1] + Math.hypot(PB[i][0] - PB[i - 1][0], PB[i][1] - PB[i - 1][1]));
+      const c = kamBei(t), r = rad, mk = WEG.mk, x0 = rail + r;
+      const PA = stueck(c, 0, mk.laptop), yA = PA[0][1], PA2 = PA.filter(p => p[0] > x0 + .5);
+      const A = `M${f1(rail)},-6L${f1(rail)},${f1(yA - r)}Q${f1(rail)},${f1(yA)} ${f1(x0)},${f1(yA)}${kette(PA2)}`;
+      const PB = rechtsVon(stueck(c, mk.laptop_aus, mk.halle), x0);
       const B = `M${f1(PB[0][0])},${f1(PB[0][1])}${kette(PB.slice(1))}`;
-      const lenB = q => { if (q <= PB[0][2]) return 0; for (let i = 1; i < PB.length; i++) if (q <= PB[i][2]) return LB[i - 1] + (LB[i] - LB[i - 1]) * (q - PB[i - 1][2]) / Math.max(1e-9, PB[i][2] - PB[i - 1][2]); return LB[LB.length - 1]; };
-      const PC = stueck(c, WEG.frei, mk.ende), pe = PC[PC.length - 1], X = Math.max(ausX, pe[0] + 2 * r);
-      let lHaus = 0; for (let i = 1; i < PC.length && PC[i - 1][2] < mk.haus; i++) { const u = Math.min(1, (mk.haus - PC[i - 1][2]) / Math.max(1e-9, PC[i][2] - PC[i - 1][2])); lHaus += u * Math.hypot(PC[i][0] - PC[i - 1][0], PC[i][1] - PC[i - 1][1]); }
+      const PC = rechtsVon(stueck(c, mk.halle_aus, mk.ende), x0), pe = PC[PC.length - 1], X = Math.max(ausX, pe[0] + 2 * r);
       const C = `M${f1(PC[0][0])},${f1(PC[0][1])}${kette(PC.slice(1))}` + ecken(pe, [[X, pe[1]], [X, H + 30]], r);
-      return { A, B, C, lenB, lHaus, knoten: [PA[PA.length - 1], PB[PB.length - 1]], exitX: X };
+      const lenC = laengeBis(PC);
+      const kA = PA[PA.length - 1], kB = stueck(c, mk.halle, mk.halle)[0];
+      return { A, B, C, lenB: laengeBis(PB), lenC, lenC0: lenC(mk.ende), knoten: [kA, kB], links: x0, exitX: X };
     },
-    // Zeit, zu der der Punkt die Bogenlänge q erreicht (für die Scrollmarken von C)
-    zeitBei(q) { const P = SHOP_PUNKT.map(([tt, n]) => [WEG.mk[n], tt]); return zeitVon(q, P); },
     zeichne(t, L) {
       const c = kamBei(t), cam = k.camera, se = Math.sin(c.el), ce = Math.cos(c.el);
       K.zs = { s: punktBei(t), mk: WEG && WEG.mk, haken: SHOP_HAKEN.map(w => win(t, w)), stein: K.sm(win(t, SHOP_STEIN)) };

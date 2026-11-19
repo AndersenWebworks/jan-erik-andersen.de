@@ -118,9 +118,9 @@ const ART = {
     },
     knoten(h) { h.weg.knoten.forEach((c, j) => c.classList.toggle("an", h.str[j].l >= h.str[j].len - .5)); }
   },
-  // Haus 3: Shops. Die Kamera fährt von Halt zu Halt (laptop, palette, hallen), der Text steht rechts und nur, solange die Kamera steht. Die Linie in der Bühne wird darum je Bild
-  // neu projiziert (vorher): A Schiene und Lauflinie bis in den Laptop, B aus dem Laptop bis ins Tor der mittleren Halle, C hinter der Halle zum Haus und rechts hinaus.
-  // Fortschritt: A und C in px (während sie laufen, steht die Kamera), B als Bogenlänge im Raum (B läuft während der Fahrten).
+  // Haus 3: Shops. Die Kamera fährt von Halt zu Halt (laptop, palette, an den Hallen vorbei zur Terrasse), der Text steht rechts und nur, solange die Kamera steht. Die Linie in der Bühne
+  // wird darum je Bild neu projiziert (vorher): A Schiene und Lauflinie bis in den Laptop, B aus dem Laptop bis ins Tor der mittleren Halle, C daneben heraus zur Terrasse und rechts hinaus.
+  // Fortschritt: A in px (während A läuft, steht die Kamera), B und C als Bogenlänge im Raum (sie laufen während der Fahrten); C hinter dem Ende des Weges (Ausgang) wieder in px.
   shop: {
     cfg: SHOP, bau: "shops",
     region(h) {
@@ -154,14 +154,15 @@ const ART = {
       if (!h.szene) return [{ el: P[0], len: h.weg.len[0], kn: steigend([[s0, 0], [M.gBot - LINIE.hoehe * V.vh, h.weg.len[0]]]), kugel: k }];
       const sv = t => zeitVon(t, M.inv), Z = SHOP_SZ, mk = h.wegS.marken;
       const lA = this.geo(h, (Z.laptop[0] + Z.laptop[1]) / 2).len[0];                    // Kamera am Halt laptop (steht, solange A läuft)
-      const gC = this.geo(h, Z.hallen[3]), lC = gC.len[2], lH = Math.min(lC, gC.g.lHaus);  // Kamera am Halt hallen
       const L = this.geo(h, zeitVon(yS, M.zeit)).len;                               // Pfade und Längen für den jetzigen Scrollstand
-      const iB = SHOP_PUNKT.findIndex(q => q[1] === "laptop_aus"), jB = SHOP_PUNKT.findIndex(q => q[1] === "halle");
-      const tFrei = h.szene.zeitBei(h.wegS.frei), tHaus = SHOP_PUNKT.find(q => q[1] === "haus")[0];
+      const iB = SHOP_PUNKT.findIndex(q => q[1] === "laptop_aus"), jB = SHOP_PUNKT.findIndex(q => q[1] === "halle"), jC = SHOP_PUNKT.findIndex(q => q[1] === "halle_aus");
+      // C: Bogenlänge ab halle_aus mit dem Punkt (ablauf.js SHOP_PUNKT), nach der Ruhe am Halt hallen bis ans Ende des Weges (mk.ende) und den Ausgang (mk.ende + 1)
+      const kC = SHOP_PUNKT.slice(jC).map(([t, n]) => [sv(t), mk[n]]);
+      kC.push([sv(Z.hallen[3]), kC[kC.length - 1][1]], [M.gBot - LINIE.hoehe * V.vh, mk.ende + 1]);
       return [
         { el: P[0], dyn: 0, len: L[0], kn: steigend([[s0, 0], [sv(Z.laptop[1]), lA]]), kugel: k, innen: true },
         { el: P[1], dyn: 1, len: L[1], kn: steigend(SHOP_PUNKT.slice(iB, jB + 1).map(([t, n]) => [sv(t), mk[n]])), kugel: k, innen: true },
-        { el: P[2], dyn: 2, len: L[2], kn: steigend([[sv(tFrei), 0], [sv(tHaus), lH], [sv(Z.hallen[3]), lH], [M.gBot - LINIE.hoehe * V.vh, lC]]), kugel: k }
+        { el: P[2], dyn: 2, len: L[2], kn: steigend(kC), kugel: k }
       ];
     },
     // je Bild: Kamera folgt dem Scrollstand, die Linie wird neu projiziert (nur, wenn die Bühne nahe ist)
@@ -171,13 +172,19 @@ const ART = {
       const t = zeitVon(y, h.M.zeit); if (h.geo && h.geo.t === t) return;
       const G = this.geo(h, t);
       h.str.forEach((s, i) => { s.len = G.len[i]; s.ist = -2; });
-      G.g.knoten.forEach((p, j) => { const c = h.weg.knoten[j]; if (c) { c.setAttribute("cx", f(p[0])); c.setAttribute("cy", f(p[1])); } });
+      // Knoten links der Schiene (Kamera weiter rechts) ausblenden
+      G.g.knoten.forEach((p, j) => { const c = h.weg.knoten[j]; if (c) { c.setAttribute("cx", f(p[0])); c.setAttribute("cy", f(p[1])); c.style.display = p[0] < G.g.links ? "none" : ""; } });
     },
-    // gezeichnete Länge einer Strecke aus ihrem Fortschritt v (A, C: px; B: Bogenlänge im Raum)
-    laenge(h, s, v) { return s.dyn === 1 ? h.geo.g.lenB(v) : Math.min(v, s.len); },
+    // gezeichnete Länge einer Strecke aus ihrem Fortschritt v (A: px; B, C: Bogenlänge im Raum; C hinter dem Ende des Weges: Anteil des Ausgangs in der Ebene des Bildes)
+    laenge(h, s, v) {
+      const g = h.geo.g, mk = h.wegS.marken;
+      if (s.dyn === 1) return g.lenB(v);
+      if (s.dyn === 2) return v <= mk.ende ? g.lenC(v) : g.lenC0 + (v - mk.ende) * (s.len - g.lenC0);
+      return Math.min(v, s.len);
+    },
     knoten(h) { if (!h.szene) return; h.weg.knoten.forEach((c, j) => c.classList.toggle("an", h.str[j].l >= h.str[j].len - .5)); },
-    // Text des Halts erst bei der Ankunft der Kamera (während einer Fahrt steht kein Text)
-    textBei(h, y, i) { const q = h.M.halte[i], an = SHOP.phase[q.name][0]; return i > 0 && y < q.a + q.w * (an - .05) ? -1 : i; }
+    // Text des Halts erst bei der Ankunft der Kamera (während einer Fahrt steht kein Text; lage.js SHOP.textVor: so viel vor der Ankunft blendet er schon ein)
+    textBei(h, y, i) { const q = h.M.halte[i], an = SHOP.phase[q.name][0] - (SHOP.textVor[q.name] || 0); return i > 0 && y < q.a + q.w * an ? -1 : i; }
   },
   // Haus 4: Schnittstellen. Die Modelle stehen als Fries über den Texten (Texte darunter links). Feste Kamera; zwischen erp und wbg schiebt sich das Bild als Ganzes zum zweiten Brett:
   // Bildausschnitt der Kamera (buehne3d.js) und die Ebene der Bühnenlinie (Pfade, Knoten, Schilder; hier per transform) rücken gleich weit, die Pfade selbst bleiben fest.
