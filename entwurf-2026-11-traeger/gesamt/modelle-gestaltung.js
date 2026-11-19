@@ -1,9 +1,10 @@
 // Die Modelle der Szene Gestaltung, frei auf der Seite: Atelier-Staffelei (Vorderbeine, Mast, Querholm, Ablage mit Vorderkante, Kopfklemme, Stützbein) mit vier gleich großen Tafeln,
-// die Bleistiftskizze des Baums auf dem Deckblatt, der Papierbaum (Pop-up: Stammblatt mit Ästen, zwei Kronen aus je zwei Hälften) daneben.
+// die Bleistiftskizze des Baums auf dem Deckblatt, dahinter ein Stück Wand mit Fenster, durch das man den Papierbaum (Pop-up: Stammblatt mit Ästen, zwei Kronen aus je zwei Hälften) sieht.
 // Aus gestaltung-raum.js der Szene (entwurf-2026-11/seite/, Stand 13.11.2026; dort aus staffelei.js) übernommen: Modellcode der Staffelei, der Tafeln (klappen über die Klemme nach hinten
 // auf das Stützbein, mit Anschlag und Rückprall), der Bildflächen, der Skizze mit Schraffur, des Baums, Bleistiftplan und Gerüst.
-// Weggelassen: Bogen, Raster, Wand mit Fenster, Lettern „Gestaltung“, freie Schrift im Raum und der Weg des Punktes (Texte stehen als HTML in der Seite, die Linie zeichnet seite.js).
-// Geändert: der Baum steht frei rechts neben der Staffelei (lage.js GES.baum, kleiner) und erst nach der Skizze auf (ablauf.js GES_BZ.baum); Bilder als WebP (bilder/gestaltung-*.webp)
+// Übernommen auch die Wand mit Fenster (Laibung, Brüstung, Fensterkreuz), aber freigestellt: ein Stück Wand auf dem Papier statt eines Raums (lage.js GES.wand), steht beim Anrücken auf.
+// Weggelassen: Bogen, Raster, Lettern „Gestaltung“, freie Schrift im Raum, Bleistiftspur und der Weg des Punktes (Texte stehen als HTML in der Seite, die Linie zeichnet seite.js).
+// Geändert: der Baum steht kleiner und näher hinter dem Fenster (lage.js GES.baum) und erst nach der Skizze auf (ablauf.js GES_BZ.baum); Bilder als WebP (bilder/gestaltung-*.webp)
 // statt eingebettet; das Bild einer Tafel geht über sched, wenn sie wegklappt; weiche Schatten. Keine roten Teile (Rot gehört auf der Seite nur Punkt und Linie).
 import * as THREE from "three";
 import { bildBereit } from "./bildschirm.js";
@@ -79,6 +80,8 @@ export async function modelle(K, fmt) {
   const c3 = s => { const c = new THREE.Color(s); return [c.r, c.g, c.b]; };
   const WOOD = c3("#d2d4da"), WOOD2 = c3("#c6c9ce"), WOOD3 = c3("#dcdee4"), CLAMP = c3("#b4b6bb"), KNOB = c3("#97999d"), PAGE = c3("#f6f8fe");
   const CROWN_B = c3("#cdd6c1"), CROWN_F = c3("#dfe5d3"), BARK = c3("#bbbec3");
+  const WALL = c3("#e1e4e9"), REVEAL = c3("#d5d7dd"), SILL = c3("#eaedf2"), FRAME = c3("#f3f5fb"), PLINTH = c3("#cfd2d7");
+  const { ZW, WX0, WX1, WH, O0, O1, S0, S1, WT } = G;
   const { ZB, FB, FRr, SW, SH, VH, GAP, LEGL, LEGW, ZR, BWH, FS, TSX, LW, MW, CL, CH, VT, DL, DM, DQ, LIPW, LIPD, LIPF, L0, XT, ZT, TS } = G;
   // AUF: das Bild der nächsten Tafel blendet ein, sobald die Tafel darüber sich zu heben beginnt (die Szene: FD · .3; hier früher, damit unter der klappenden Tafel kein leeres Blatt steht)
   const FL = Z.fl, FD = Z.fd, AUF = { novum: FL.deck + FD * .12, audi: FL.novum + FD * .12, plakat: FL.audi + FD * .12 };
@@ -126,7 +129,37 @@ export async function modelle(K, fmt) {
   const leg = K.panel(board, board.uv(uu(-LEGW / 2), VHk), board.uv(uu(LEGW / 2), VHk), [0, -1], tB + .06, .09, -(FB + FRr), { over: 0, lv: 1, nocut: 1 });
   K.rect(leg, 0, 0, LEGW, LEGL, WOOD2, .5);
 
-  // ---------- Baum (Bestand, kleiner): steht nach der Skizze auf (Entwurf, dann Umsetzung) ----------
+  // ---------- Wand mit Fenster (gestaltung-raum.js, freigestellt): steht auf, sobald die Staffelei steht; Laibung, Brüstung, Fensterkreuz ----------
+  F.part("gest-wand", .12, .04);
+  const tW = .15, dW = .07, WW = WX1 - WX0, o0 = O0 - WX0, o1 = O1 - WX0, OW = O1 - O0, OH = S1 - S0, FD2 = .15, FWB = .08, SD = .24;
+  const wall = K.panel(R, [WX0, ZW], [WX1, ZW], [0, -1], tW, dW, Q, { over: .02, nocut: 1 });
+  K.P(wall, [[0, 0], [o0, 0], [o0, S0], [o0, S1], [o0, WH], [0, WH]], WALL, [.5, 0, .5, 0, .5, .5]);
+  K.P(wall, [[o1, 0], [WW, 0], [WW, WH], [o1, WH], [o1, S1], [o1, S0]], WALL, [.5, .5, .5, 0, .5, 0]);
+  K.P(wall, [[o0, 0], [o1, 0], [o1, S0], [o0, S0]], WALL, [.5, 0, .5, 0]);
+  K.P(wall, [[o0, S1], [o1, S1], [o1, WH], [o0, WH]], WALL, [.5, 0, .5, 0]);
+  K.P(wall, [[0, 0], [WW, 0], [WW, .16], [0, .16]], PLINTH, .5, .012);
+  const tWc = tW + .04, dWc = .04;
+  K.rect(K.panel(wall, wall.uv(0, WH), wall.uv(WW, WH), [0, -1], tWc, dWc, -Q, { over: 0, ...FLAT }), 0, 0, WW, WT, WALL, .5);
+  K.rect(K.panel(wall, wall.uv(0, 0), wall.uv(0, WH), [-1, 0], tWc, dWc, -Q, { over: 0, ...FLAT }), 0, 0, WH, WT, WALL, .5);
+  K.rect(K.panel(wall, wall.uv(WW, 0), wall.uv(WW, WH), [1, 0], tWc, dWc, -Q, { over: 0, ...FLAT }), 0, 0, WH, WT, WALL, .5);
+  K.rect(K.panel(wall, wall.uv(o0, S0), wall.uv(o0, S1), [1, 0], tWc + .01, dWc, -Q, { over: 0, ...FLAT }), 0, 0, OH, WT, REVEAL, .5);
+  K.rect(K.panel(wall, wall.uv(o1, S0), wall.uv(o1, S1), [-1, 0], tWc + .01, dWc, -Q, { over: 0, ...FLAT }), 0, 0, OH, WT, REVEAL, .5);
+  K.rect(K.panel(wall, wall.uv(o0, S1), wall.uv(o1, S1), [0, 1], tWc + .01, dWc, -Q, { over: 0, ...FLAT }), 0, 0, OW, WT, REVEAL, .5);
+  const rB = K.panel(wall, wall.uv(o0, S0), wall.uv(o1, S0), [0, -1], tWc + .01, dWc, -Q, { over: 0, ...FLAT });
+  K.rect(rB, 0, 0, OW, WT, REVEAL, .5);
+  const sill = K.panel(wall, wall.uv(o0, S0), wall.uv(o1, S0), [0, -1], tWc + .025, dWc, Q, { over: 0, ...FLAT });
+  K.rect(sill, -.1, 0, OW + .1, SD, SILL, .5);
+  K.rect(K.panel(sill, sill.uv(-.1, SD), sill.uv(OW + .1, SD), [0, -1], tWc + .04, .035, Q, { over: 0, ...FLAT }), 0, 0, OW + .2, .05, SILL, .5);
+  const fr = K.panel(rB, rB.uv(0, FD2), rB.uv(OW, FD2), [0, -1], tWc + .04, dWc, Q, { over: 0, ...FLAT });
+  const bar = (u0, v0, u1, v1) => K.P(fr, [[u0, v0], [u1, v0], [u1, v1], [u0, v1]], FRAME, .4);
+  const KV = OH * .72, MID = OW / 2;
+  bar(0, 0, FWB, OH); bar(OW - FWB, 0, OW, OH); bar(FWB, 0, OW - FWB, FWB); bar(FWB, OH - FWB, OW - FWB, OH);
+  bar(FWB, KV - .045, OW - FWB, KV + .045);
+  bar(MID - .04, FWB, MID + .04, KV - .045); bar(MID - .032, KV + .045, MID + .032, OH - FWB);
+  const SV = FWB + (KV - .045 - FWB) / 2;
+  bar(FWB, SV - .022, MID - .04, SV + .022); bar(MID + .04, SV - .022, OW - FWB, SV + .022);
+
+  // ---------- Baum (Bestand, kleiner): steht hinter dem Fenster nach der Skizze auf (Entwurf, dann Umsetzung) ----------
   F.part("gest-baum", Z.baum - .02, .04);
   const tTree = Z.baum, XO = 1.6 * TS;
   const tree = K.panel(R, [XT - XO, ZT], [XT + XO, ZT], [0, -1], tTree, .05, Q, { over: .03, nocut: 1, lv: 2 });
@@ -206,10 +239,10 @@ export async function modelle(K, fmt) {
     F.sketch(C, hatch.map(seg), Z.schraffur[0], Z.schraffur[1], { a: .32, dy: .0009, fade: skFade });
   }
 
-  // ---------- Schatten: weiches Oval unter Staffelei und Baum, solange sie stehen (die Seite ist der Boden) ----------
+  // ---------- Schatten: weiches Oval unter der Staffelei und am Fuß der Wand, solange sie stehen (die Seite ist der Boden; der Baum steht verdeckt hinter der Wand) ----------
   const auf = (b0, b1) => b => sm((b - b0) / (b1 - b0));
   K.schatten(-FS - .7, FS + .7, G.zFuss - .35, ZB + .45, auf(.1, .22));
-  K.schatten(XT - 1.25 * TS, XT + 1.35 * TS, ZT - .8 * TS, ZT + .9 * TS, auf(Z.baum + .02, Z.baum + .1));
+  K.schatten(WX0 - .4, WX1 + .5, ZW - .25, ZW + .85, auf(tW + .03, tW + .1));
 
   // ---------- Konstruktionsphase (Bestand): Bleistiftplan auf dem Papier, Gerüst der Staffelei in Haarlinien ----------
   const plan = pts => pts.map((p, i) => [p, pts[(i + 1) % pts.length]]);
@@ -218,6 +251,9 @@ export async function modelle(K, fmt) {
     ...plan([[-LEGW / 2, ZR], [LEGW / 2, ZR], [LEGW / 2, ZR - LEGL], [-LEGW / 2, ZR - LEGL]]),
     ...plan([[-SW / 2, ZR], [SW / 2, ZR], [SW / 2, ZR + SH], [-SW / 2, ZR + SH]])
   ], 0, .04, { a: .34, fade: b => 1 - sm((b - (tB + .01)) / .04) });
+  F.sketch(R, [...plan([[WX0, ZW], [WX1, ZW], [WX1, ZW - WH], [WX0, ZW - WH]]), ...plan([[O0, ZW - S0], [O1, ZW - S0], [O1, ZW - S1], [O0, ZW - S1]])],
+    .012, .04, { a: .3, fade: b => 1 - sm((b - (tW + .005)) / .04) });
   F.geruest({ tags: ["gest-staffelei"], t0: .01, t1: .055, du: .025, a: .5, bAt: .3 });
+  F.geruest({ tags: ["gest-wand"], t0: .09, t1: .15, du: .03, a: .45 });
   return { G };
 }

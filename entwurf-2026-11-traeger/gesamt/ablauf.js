@@ -126,7 +126,7 @@ export const BET_PUNKT = [[10, "monitor_in"], [20, "monitor_aus"], [30, "monitor
 
 // ---------- Gestaltung ----------
 // Bauzustand b (staffelei.js bzw. gestaltung-raum-masse.js BAU, FL, AUF; ab dem Baum um .12 später, weil der Baum hier erst nach der Skizze aufsteht): Aufbau beim Anrücken bis .34
-// (Bleistiftplan, Gerüst, Staffelei, Tafeln), Halt staffelei bis .52 (Skizze .36 bis .40, Baum .40 bis .50), novum bis .63 (Deckblatt klappt ab .535 nach hinten, Rückprall), audi bis .74,
+// (Bleistiftplan, Gerüst, Staffelei, Tafeln, Wand mit Fenster .15 bis .22, Laibung und Fensterkreuz bis .27; das Modell dreht sich dabei aus lage.js GES.dreh in die Frontalansicht), Halt staffelei bis .52 (Skizze .36 bis .40, Baum .40 bis .50), novum bis .63 (Deckblatt klappt ab .535 nach hinten, Rückprall), audi bis .74,
 // plakat bis .85. fl: Anfang des Wegklappens je Tafel, fd: Dauer bis zum Anschlag (danach Rückprall bis fd + .038).
 export const GES_BZ = { aufbau: .34, staffelei: .52, novum: .63, audi: .74, plakat: .85,
   skizze: [.36, .028], schraffur: [.381, .019], baum: .40, fl: { deck: .535, novum: .645, audi: .755 }, fd: .05 };
