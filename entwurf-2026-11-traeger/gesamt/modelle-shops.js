@@ -1,0 +1,376 @@
+// Die Modelle der Szene Shops (Beleg Gerwing), frei auf der Seite: Pflasterfläche mit Kontur und ganzen Steinen im Läuferverband, Laptop und Handy mit den echten Bildschirmfotos des Shops,
+// Palette mit Steinstapel, drei Händlerhallen mit Weiche und Rolltor, Haus mit Terrasse, Treppe und Deko, der letzte Stein und der Lieferschein, der mit dem Punkt reist und gestempelt wird.
+// Aus shops-raum.js der Szene (entwurf-2026-11/seite/, Stand 13.11.2026) übernommen: alle Modelle, ihre Bauzeiten in b, Drucke, Gerüst und Bleistiftspur, Lieferschein mit Stempeln und Weg.
+// Weggelassen: Plakat und freie Schrift im Raum (der Text steht als HTML in der Seite), Bogen und Raster, Weg des Punktes (die rote Linie zeichnet seite.js, buehne3d.js projiziert sie).
+// Neu: weiche Schatten unter den Modellen, sobald sie stehen (K.schatten); die Zeit der Ereignisse kommt nicht von den Haltepunkten des Kerns, sondern aus K.zs (buehne3d.js setzt es je Bild:
+// Punkt auf dem Weg, Häkchen, letzter Stein). Lage aller Teile: lage.js lageShop (SHOP).
+import { bildschirm, bildBereit } from "./bildschirm.js";
+import { SCHIRM, BELEG, BILD_LISTE, scheinHB, laptopLayout, handyLayout, lieferscheinBeleg } from "./shops-schirme.js";
+import { LIEFERSCHEIN } from "./inhalt/shops.js";
+import { SHOP, lageShop } from "./lage.js";
+
+const ink = a => `rgba(48,48,51,${a})`;
+function rr(x, X, Y, w, h, r) { x.beginPath(); x.roundRect(X, Y, w, h, r); }
+// Tastatur des Laptops (aus zeichnungen.js der Szene)
+function keyboard(x, W, H) {
+  const cols = 14, rows = 5, g = W * .006, kw = (W - g * (cols + 1)) / cols, kh = (H * .78 - g * (rows + 1)) / rows;
+  x.strokeStyle = ink(.32); x.lineWidth = Math.max(1, W * .0016);
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    let X = g + c * (kw + g), w = kw;
+    if (r === rows - 1 && c >= 4 && c <= 9) { if (c !== 4) continue; w = kw * 6 + g * 5; }
+    rr(x, X, g + r * (kh + g), w, kh, kw * .12); x.stroke();
+  }
+}
+// Pflanzkübel (aus schreibtisch.js der Szene, dtPflanze mit dem Werkzeug block und flap): Topf als Achteck mit Erde, acht Blätter klappen auf
+function pflanze(K, o) {
+  const { F, THREE, Q } = K, PI = Math.PI, BUR = .06, LV = -40;
+  const c = s => { const k = new THREE.Color(s); return [k.r, k.g, k.b]; };
+  const oct = (cx, cz, r) => { const R = r / Math.cos(PI / 8); return Array.from({ length: 8 }, (_, k) => [cx + R * Math.cos(PI / 8 + k * PI / 4), cz + R * Math.sin(PI / 8 + k * PI / 4)]); };
+  const block = (par, pts, hs, t0, d, oo) => {
+    let cur = par, Lh = null; const dt = d / hs.length, n = pts.length; let cx = 0, cz = 0; for (const p of pts) { cx += p[0]; cz += p[1]; } cx /= n; cz /= n;
+    hs.forEach((h0, i) => {
+      const h = h0 + (i ? 0 : BUR), t = t0 + i * dt, lv = LV + 2 * i;
+      for (let k = 0; k < n; k++) {
+        const p = pts[k], q = pts[(k + 1) % n]; let nx = p[1] - q[1], nz = q[0] - p[0]; const l = Math.hypot(nx, nz); nx /= l; nz /= l;
+        if ((cx - p[0]) * nx + (cz - p[1]) * nz > 0) { nx = -nx; nz = -nz; }
+        K.rect(K.panel(cur, p, q, [nx, nz], t, dt, Q, { lv, nocut: true, nofold: true, over: .05 }), 0, 0, l, h, oo.side);
+      }
+      Lh = F.lift(cur, h, t, dt, { lv: lv + 1, over: .04 });
+      F.poly(Lh, pts, i === hs.length - 1 ? oo.top : oo.side, .5, 0, undefined, i ? { nocut: true } : undefined);
+      cur = Lh;
+    });
+    return Lh;
+  };
+  const flap = (par, a, b, n, t0, d, ang, lv) => K.panel(par, a, b, n, t0, d, ang, { lv, nocut: true, nofold: true, over: .04 });
+  const T = o.t, TL = o.tl, plx = o.cx, plz = o.cz, PTR = .26;
+  F.part(o.tag, T[0], T[1]);
+  const pot = block(o.top, oct(plx, plz, PTR), [.18, .18], T[0], T[1], { side: c("#c9ccd1"), top: c("#66676a") });
+  F.part(o.tagL, TL[0], TL[1]);
+  const lc = ["#b9c6ab", "#c4cfb7"];
+  [[-.4, .62, 1.0], [.5, .56, 1.15], [1.35, .66, .95], [2.25, .5, 1.2], [3.0, .64, 1.05], [3.85, .55, 1.12], [4.75, .6, .98], [5.5, .48, 1.2]].forEach(([az, len, ang], k) => {
+    const dx = Math.cos(az), dz = Math.sin(az), tx = -dz, tz = dx, hc = [plx + dx * .05, plz + dz * .05], wd = .12;
+    const lf = flap(pot, [hc[0] - tx * wd / 2, hc[1] - tz * wd / 2], [hc[0] + tx * wd / 2, hc[1] + tz * wd / 2], [dx, dz], TL[0] + k * .004, TL[1] - .004 * 4, ang, LV + 4 + k);
+    K.P(lf, [[.015, 0], [wd - .015, 0], [wd + .07, len * .45], [wd / 2, len], [-.07, len * .45]], k % 2 ? c(lc[1]) : c(lc[0]));
+  });
+}
+
+export async function modelle(K, fmt) {
+  const { F, R, COL, Q, THREE, sm } = K, N = fmt === "n", PI = Math.PI, SC = SCHIRM[fmt];
+  // Schriften und Bilder vor dem Bau (höchstens 4 s): die Texturen zeigen sie vom ersten Zeichnen an
+  const lade = f => document.fonts && document.fonts.load ? document.fonts.load(f).catch(() => {}) : Promise.resolve();
+  await Promise.race([Promise.all([lade('500 20px "Inter"'), lade('600 20px "Inter"'), lade('700 20px "Inter"'), ...BILD_LISTE.map(bildBereit)]), new Promise(r => setTimeout(r, 4000))]);
+
+  const G = lageShop(fmt);
+  const c3 = s => { const c = new THREE.Color(s); return [c.r, c.g, c.b]; };
+  const HOUSEC = c3("#eaedf2"), STONE = COL.STONE, STONE2 = COL.STONE2, OLD = COL.OLD;
+  const TERR = c3("#dcdfe4"), TERRTOP = c3("#e7eaef"), PALC = c3("#dfe2e7"), HALLC = c3("#e9ecf1"), ROOFC = c3("#d5d8dd");
+  const LAPC = c3("#dee1e6"), SCRC = c3("#3a3a3e");
+  const { CW, RH, NR, PX0, PX1, SH, G: FUGE, ZFR, ZL, PZB, PZF, LW, LH, SHT, LX0, LX1, LZF, LZB, LEAN, PWD, PHG, PHX0, PHZ, AX0, AX1, AZ0, AZ1, AH, AP, NL, HL, gate, GX,
+    ZH, TX0, TX1, TZB, TZF, TH, SX0, SX1, NS, RS, TS, HX0, HX1, HD, HWL, HHS, ZHS, P2X, SW, SHT2, KIPP, SN } = G;
+  // Zustand der Ereignisse (buehne3d.js setzt K.zs vor jedem Bild): s Punkt auf dem Weg, mk Marken des Weges, haken(i) 0 … 1, stein 0 … 1
+  const zs = () => K.zs || { s: 0, mk: null, haken: [0, 0], stein: 0, ruhe: false };
+
+  // ---------- Fläche: Kontur mit Eckmarken (Quadratmeter) ----------
+  const tick = .32, cm = [];
+  const ln = (a, b) => cm.push([a, b]);
+  ln([PX0, PZB], [PX1, PZB]); ln([PX1, PZB], [PX1, PZF]); ln([PX1, PZF], [PX0, PZF]); ln([PX0, PZF], [PX0, PZB]);
+  for (const [x, z, dx, dz] of [[PX0, PZB, -1, -1], [PX1, PZB, 1, -1], [PX0, PZF, -1, 1], [PX1, PZF, 1, 1]]) {
+    ln([x + dx * .18, z], [x + dx * (.18 + tick), z]); ln([x, z + dz * .18], [x, z + dz * (.18 + tick)]);
+  }
+  F.sketch(R, cm, .2, .035, { a: .62 });
+  // ---------- Ganze Steine im Läuferverband, Reihe für Reihe (Halt laptop) ----------
+  function slab(par, x0, x1, z0, z1, h, t0, d, o = {}) {
+    const walls = o.walls || "", col = o.col, D = z0 - z1, W = x1 - x0, thin = h < .15;
+    const op = { over: o.over, nocut: thin, nofold: thin, own: o.own }, r = {};
+    if (walls.includes("f")) { r.fr = K.panel(par, [x0, z0], [x1, z0], [0, 1], t0, d, Q, op); K.rect(r.fr, 0, 0, W, h, o.fcol || col); }
+    if (walls.includes("b")) { r.bk = K.panel(par, [x0, z1], [x1, z1], [0, -1], t0, d, Q, op); K.rect(r.bk, 0, 0, W, h, col); }
+    if (walls.includes("l")) { r.lf = K.panel(par, [x0, z0], [x0, z1], [-1, 0], t0, d, Q, op); K.rect(r.lf, 0, 0, D, h, col); }
+    if (walls.includes("r")) { r.rt = K.panel(par, [x1, z0], [x1, z1], [1, 0], t0, d, Q, op); K.rect(r.rt, 0, 0, D, h, col); }
+    r.top = F.lift(par, h, t0, d, { over: o.over !== undefined ? o.over : .04, own: o.own });
+    F.poly(r.top, [[x0, z0], [x1, z0], [x1, z1], [x0, z1]], o.top || col, .5);
+    return r;
+  }
+  // Block (Deko auf der Terrasse, Ruhelage knapp unter der tragenden Platte)
+  const BUR = .06;
+  function blk(par, x0, x1, z0, z1, hs, t0, d, side, topc, lv0 = -40) {
+    const pts = [[x0, z0], [x1, z0], [x1, z1], [x0, z1]], cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, dt = d / hs.length;
+    let cur = par, Lh = null;
+    hs.forEach((h0, i) => {
+      const h = h0 + (i ? 0 : BUR), t = t0 + i * dt, lv = lv0 + 2 * i;
+      for (let k = 0; k < 4; k++) {
+        const a = pts[k], b2 = pts[(k + 1) % 4]; let nx = a[1] - b2[1], nz = b2[0] - a[0]; const l = Math.hypot(nx, nz); nx /= l; nz /= l;
+        if ((cx - a[0]) * nx + (cz - a[1]) * nz > 0) { nx = -nx; nz = -nz; }
+        K.rect(K.panel(cur, a, b2, [nx, nz], t, dt, Q, { lv, nocut: true, nofold: true, over: .05 }), 0, 0, l, h, side);
+      }
+      Lh = F.lift(cur, h, t, dt, { lv: lv + 1, over: .04 });
+      F.poly(Lh, pts, i === hs.length - 1 ? topc : side, .5, 0, undefined, i ? { nocut: true } : undefined);
+      cur = Lh;
+    });
+    Lh.lvTop = lv0 + 2 * (hs.length - 1) + 1;
+    return Lh;
+  }
+  const DR = .12 / NR;
+  for (let r = 0; r < NR; r++) {
+    F.part("reihe" + r, .24 + r * DR, .028);
+    const za = PZB + r * RH, zf = za + RH, odd = r % 2 === 1;
+    const xs = [PX0]; let x = PX0 + (odd ? CW / 2 : CW);
+    while (x < PX1 - 1e-6) { xs.push(x); x += CW; }
+    xs.push(PX1);
+    for (let k = 0; k < xs.length - 1; k++) {
+      const xa = xs[k], xb = xs[k + 1];
+      const walls = (r === 0 ? "b" : "") + (r === NR - 1 ? "f" : "") + (k === 0 ? "l" : "") + (k === xs.length - 2 ? "r" : "");
+      const col = (r * 3 + k) % 5 === 0 ? OLD : (r * 7 + k) % 4 === 0 ? STONE2 : STONE;
+      slab(R, xa + FUGE / 2, xb - FUGE / 2, zf - FUGE / 2, za + FUGE / 2, SH, .245 + r * DR + (xa - PX0) * .0008, .028, { walls, col, over: .06 });
+    }
+  }
+
+  // ---------- Hauswand mit Glastüren und Fenstern (Rückwand der Terrasse), Seitenwände und Dach ----------
+  F.part("haus", .74, .05);
+  const house = K.panel(R, [HX0, ZH], [HX1, ZH], [0, -1], .745, .07, Q, { over: .04 });
+  K.rect(house, 0, 0, HWL, HHS, HOUSEC);
+  const houseFace = (x, W, H) => {
+    const s = W / HWL, Y = v => H - v * s, line = Math.max(1.5, .012 * s);
+    x.fillStyle = ink(.1); x.fillRect(0, 0, W, .1 * s);
+    x.fillStyle = ink(.05); x.fillRect(0, .1 * s, W, .16 * s); x.fillStyle = ink(.3); x.fillRect(0, .26 * s, W, line);
+    x.fillStyle = ink(.06); x.fillRect(0, Y(TH), W, TH * s);
+    const glass = (u0, u1, v0, v1) => {
+      const X = u0 * s, w = (u1 - u0) * s, Yt = Y(v1), h = (v1 - v0) * s;
+      x.fillStyle = "#dde5e8"; x.fillRect(X, Yt, w, h);
+      x.strokeStyle = "rgba(255,255,255,.7)"; x.lineWidth = .05 * s;
+      x.beginPath(); x.moveTo(X + w * .18, Yt + h); x.lineTo(X + w * .55, Yt); x.moveTo(X + w * .5, Yt + h); x.lineTo(X + w * .82, Yt + h * .22); x.stroke();
+      x.strokeStyle = ink(.5); x.lineWidth = line; x.strokeRect(X, Yt, w, h);
+      x.beginPath(); x.moveTo(X + w / 2, Yt); x.lineTo(X + w / 2, Yt + h); x.stroke();
+    };
+    const du0 = TX0 - HX0 + .15, dw = (TX1 - TX0 - .3 - .4) / 3;
+    for (let i = 0; i < 3; i++) {
+      const a = du0 + i * (dw + .2); glass(a, a + dw, TH, TH + 2.1);
+      x.strokeStyle = ink(.34); x.lineWidth = line; x.beginPath(); x.moveTo(a * s, Y(TH + 1.7)); x.lineTo((a + dw) * s, Y(TH + 1.7)); x.stroke();
+      x.fillStyle = ink(.5); x.fillRect((a + dw / 2 - .08) * s, Y(TH + 1.05), .03 * s, .24 * s); x.fillRect((a + dw / 2 + .05) * s, Y(TH + 1.05), .03 * s, .24 * s);
+    }
+    const wd = Math.min(.9, (TX0 - HX0 - .5) / 2 - .1);
+    if (wd > .3) for (let i = 0; i < 2; i++) {
+      const a = .3 + i * (wd + .2); if (a + wd < TX0 - HX0 - .1) {
+        glass(a, a + wd, 1.5, 2.65);
+        x.fillStyle = ink(.1); x.fillRect((a - .05) * s, Y(1.5) + .07 * s, (wd + .1) * s, .05 * s);
+        x.fillStyle = "#f3f5f8"; x.fillRect((a - .08) * s, Y(1.5), (wd + .16) * s, .07 * s);
+        x.strokeStyle = ink(.5); x.lineWidth = line; x.strokeRect((a - .08) * s, Y(1.5), (wd + .16) * s, .07 * s);
+        x.fillStyle = ink(.08); x.fillRect((a - .05) * s, Y(2.65) - .06 * s, (wd + .1) * s, .06 * s);
+      }
+    }
+    // Wandlampe rechts neben der letzten Tür (aufgemalt)
+    const lx = (HWL - .3) * s, ly = Y(1.7);
+    for (let k = 5; k >= 1; k--) { x.fillStyle = `rgba(255,226,150,${.07 * (6 - k) / 2})`; x.beginPath(); x.arc(lx, ly + .12 * s, k * .11 * s, 0, 2 * PI); x.fill(); }
+    x.fillStyle = ink(.5); x.fillRect(lx - .035 * s, ly - .2 * s, .07 * s, .4 * s);
+    x.fillStyle = "#f6e4ae"; x.fillRect(lx - .08 * s, ly - .08 * s, .16 * s, .26 * s);
+    x.strokeStyle = ink(.6); x.lineWidth = line; x.strokeRect(lx - .08 * s, ly - .08 * s, .16 * s, .26 * s);
+    x.fillStyle = ink(.62); x.fillRect(lx - .11 * s, ly - .13 * s, .22 * s, .05 * s); x.fillRect(lx - .1 * s, ly + .18 * s, .2 * s, .03 * s);
+  };
+  {
+    const sd = { own: R, over: .03 };
+    K.rect(K.panel(house, [HX0, ZH], [HX0, ZH - HHS], [-1, 0], .81, .05, -Q, sd), 0, 0, HHS, HD, HOUSEC);
+    K.rect(K.panel(house, [HX1, ZH], [HX1, ZH - HHS], [1, 0], .81, .05, -Q, sd), 0, 0, HHS, HD, HOUSEC);
+    K.rect(K.panel(house, [HX0, ZH - HHS], [HX1, ZH - HHS], [0, -1], .83, .05, -Q, sd), 0, 0, HWL, HD, ROOFC);
+  }
+  K.onPanel(house, K.decal(Math.min(2400, Math.round(HWL * 280)), Math.min(2400, Math.round(HHS * 280)), houseFace, HWL, HHS, .765), HWL / 2, HHS / 2, 1, null, .005);
+
+  // ---------- Terrasse mit Platten und Treppe (vor der Hauswand) ----------
+  const T0 = .78;
+  F.part("terrasse", T0 - .005, .06);
+  const top = F.lift(R, TH, T0, .07, { over: .02 });
+  F.poly(top, [[TX0, TZF], [SX0, TZF], [SX1, TZF], [TX1, TZF], [TX1, TZB], [TX0, TZB]], TERRTOP, .5);
+  for (let z = TZF - .3; z > TZB + .05; z -= .3) F.line(top, [TX0, z], [TX1, z], .22);
+  for (let r = 0, z = TZF; z > TZB + .05; r++, z -= .3) for (let x = TX0 + (r % 2 ? .3 : .6); x < TX1 - .05; x += .6) F.line(top, [x, z], [x, Math.max(TZB, z - .3)], .22);
+  const down = { own: R, over: .03 };
+  K.rect(K.panel(top, [TX0, TZF], [TX0, TZB], [-1, 0], T0 + .045, .06, -Q, down), 0, 0, TZF - TZB, TH, TERR);
+  K.rect(K.panel(top, [TX1, TZF], [TX1, TZB], [1, 0], T0 + .045, .06, -Q, down), 0, 0, TZF - TZB, TH, TERR);
+  K.rect(K.panel(top, [TX0, TZF], [SX0, TZF], [0, 1], T0 + .05, .06, -Q, down), 0, 0, SX0 - TX0, TH, TERR);
+  K.rect(K.panel(top, [SX1, TZF], [TX1, TZF], [0, 1], T0 + .05, .06, -Q, down), 0, 0, TX1 - SX1, TH, TERR);
+  {
+    let p = top, z = TZF;
+    const n = 2 * NS - 1;
+    for (let i = 0; i < n; i++) {
+      const riser = i % 2 === 0, len = riser ? RS : TS;
+      const nd = K.panel(p, [SX0, z], [SX1, z], [0, 1], T0 + .09 + Math.floor(i / 2) * .014, .05, riser ? -Q : Q, { own: R, over: .05 });
+      K.rect(nd, 0, 0, SX1 - SX0, len, riser ? TERR : STONE);
+      p = nd; z += len;
+    }
+  }
+  // Lücke für den letzten Stein (vorn links in der Terrasse); der Stein selbst legt sich am Halt hallen hinein (unten)
+  const LK = [15.2, 15.8, TZF - .3, TZF - .6];
+  F.poly(top, [[LK[0], LK[2]], [LK[1], LK[2]], [LK[1], LK[3]], [LK[0], LK[3]]], c3("#cbcdd3"), .5, .0012, undefined, { nocut: true });
+
+  // ---------- Deko auf der Terrasse: zwei Pflanzkübel, Tisch und zwei Stühle (helle Möbel, graue Kübel, blasses Grün; nichts Rotes) ----------
+  const DT = .9;
+  for (const [i, cx, cz] of [[0, 16.9, TZB + .5], [1, 19.1, TZB + .5]]) pflanze(K, { top, cx, cz, t: [DT + i * .004, .018], tl: [DT + .014 + i * .004, .04], tag: "kuebel" + i, tagL: "kuebelgruen" + i });
+  F.part("moebel", DT, .05);
+  const WOOD = c3("#d3d6db"), WOOD2 = c3("#e0e2e8"), CHR = c3("#cacdd2");
+  {
+    const tz = TZB + 2.0, tc = 17.95;
+    const ped = blk(top, tc - .15, tc + .15, tz + .15, tz - .15, [.56], DT + .006, .014, WOOD, WOOD2);
+    blk(ped, tc - .38, tc + .38, tz + .3, tz - .3, [.05], DT + .02, .014, WOOD2, WOOD2, ped.lvTop + 1);
+    for (const [xa, xb, back] of [[tc - 1.1, tc - .68, "l"], [tc + .68, tc + 1.1, "r"]]) {
+      const seat = blk(top, xa, xb, tz + .21, tz - .21, [.34], DT + .01, .014, CHR, WOOD2);
+      const bx = back === "l" ? [xa, xa + .07] : [xb - .07, xb];
+      blk(seat, bx[0], bx[1], tz + .21, tz - .21, [.3], DT + .024, .014, CHR, CHR, seat.lvTop + 1);
+    }
+  }
+  // Der letzte Stein: legt sich im Ereignis des Halts hallen in die Lücke (eigenes Teil, vorher unsichtbar)
+  {
+    const sw = LK[1] - LK[0] - .024, sd = LK[2] - LK[3] - .024, g = new THREE.BoxGeometry(sw, .03, sd), st = new THREE.Mesh(g, K.paperMaterial("#e3e8ee"));
+    st.add(new THREE.LineSegments(new THREE.EdgesGeometry(g), new THREE.LineBasicMaterial({ color: 0x303033, transparent: true, opacity: .35, depthWrite: false })));
+    const x0 = (LK[0] + LK[1]) / 2, z0 = (LK[2] + LK[3]) / 2; st.visible = false; K.add(st);
+    K.anim(() => {
+      const k = zs().stein; st.visible = k > .001;
+      if (st.visible) { st.position.set(x0, TH + .015 + .9 * (1 - k) * (1 - k), z0); st.rotation.z = .25 * (1 - k); }
+    });
+  }
+
+  // ---------- Laptop und Handy: der echte Shop auf den Bildschirmen (Halt laptop) ----------
+  F.part("laptop", .1, .04);
+  const base = slab(R, LX0, LX1, LZF, LZB, LH, .102, .03, { walls: "flr", col: LAPC, over: .03 });
+  const KBD = .55;
+  K.onFlat(base.top, K.decal(1000, Math.round(1000 * KBD / (LW - .2)), keyboard, LW - .2, KBD, .13), LX0 + LW / 2, LZB + .08 + KBD / 2, .004);
+  const scr = K.panel(base.top, [LX0, LZB], [LX1, LZB], [0, -1], .115, .045, Q - LEAN, { over: .05 });
+  K.rect(scr, 0, 0, LW, SHT, SCRC);
+  const SPX = 560;
+  K.onPanel(scr, K.decal(Math.round(LW * SPX), Math.round(SHT * SPX), (x, W, H) => {
+    const bz = .06 * SPX;
+    x.fillStyle = "#2f2f33"; rr(x, 0, 0, W, H, .04 * SPX); x.fill();
+    x.fillStyle = "#ffffff"; x.fillRect(bz, bz, W - 2 * bz, H - 2 * bz);
+  }, LW, SHT, .14), LW / 2, SHT / 2, 1, null, .004);
+  const ph = K.panel(R, [PHX0, PHZ - .3], [PHX0 + PWD, PHZ - .3], [0, -1], .125, .04, Q, { over: .05 });
+  K.rect(ph, 0, 0, PWD, PHG, SCRC);
+  const PPX = 560;
+  K.onPanel(ph, K.decal(Math.round(PWD * PPX), Math.round(PHG * PPX), (x, W, H) => {
+    x.fillStyle = "#2f2f33"; rr(x, 0, 0, W, H, .06 * PPX); x.fill();
+    const bz = .03 * PPX, iy = bz * 2.2; x.fillStyle = "#ffffff"; x.fillRect(bz, iy, W - 2 * bz, H - iy - bz * 1.5);
+  }, PWD, PHG, .15), PWD / 2, PHG / 2, 1, null, .004);
+  // Bildschirme (bildschirm.js): Textur mit dem Foto, sobald der Bildschirm steht (wie Neue Website ohne HTML darüber: die Geräte stehen auf der Seite kleiner als in der Welt)
+  bildschirm(K, { name: "shops-laptop", W: SC.laptop.W, H: SC.laptop.H, w: SC.laptop.w, h: SC.laptop.h, layout: () => laptopLayout(fmt), zustand: () => ({}), sicht: () => 0, textur: 2.5,
+    aufsetzen: pr => { pr.on = .15; K.onPanel(scr, pr, LW / 2, SHT / 2, 1, null, .006); } });
+  bildschirm(K, { name: "shops-handy", W: SC.handy.W, H: SC.handy.H, w: SC.handy.w, h: SC.handy.h, layout: () => handyLayout(fmt), zustand: () => ({}), sicht: () => 0, textur: 2.5,
+    aufsetzen: pr => { pr.on = .16; K.onPanel(ph, pr, PWD / 2, .045 + SC.handy.h / 2, 1, null, .006); } });
+
+  // ---------- Steinstapel auf Palette mit Lattung (Halt palette): Lagen setzen sich nacheinander ----------
+  F.part("palette", .45, .04);
+  const pal = slab(R, AX0, AX1, AZ0, AZ1, AH, .455, .045, { walls: "flrb", col: PALC, over: .04 });
+  const PXU = 420, LHT = (AH - AP) / NL;
+  const palFace = Wm => (x, W, H) => {
+    const s = W / Wm;
+    x.fillStyle = "#d0d2d8"; x.fillRect(0, 0, W, H);
+    x.fillStyle = ink(.1); x.fillRect(0, 0, W, H * .22); x.fillRect(0, H * .8, W, H * .2);
+    x.fillStyle = "#696a6d";
+    const bw = W * .2, gaps = [[bw, W / 2 - bw / 2], [W / 2 + bw / 2, W - bw]];
+    for (const [a, b] of gaps) x.fillRect(a, H * .24, b - a, H * .54);
+    x.strokeStyle = ink(.45); x.lineWidth = Math.max(1.5, .01 * s); x.strokeRect(1, 1, W - 2, H - 2);
+  };
+  const rowFace = (Wm, cwm, k) => (x, W, H) => {
+    const s = W / Wm, cw = cwm * s;
+    x.fillStyle = k % 3 === 1 ? "#e1e3e9" : "#e6e9ee"; x.fillRect(0, 0, W, H);
+    x.strokeStyle = ink(.36); x.lineWidth = Math.max(1.5, .012 * s);
+    x.beginPath(); x.moveTo(0, 1); x.lineTo(W, 1); x.moveTo(0, H - 1); x.lineTo(W, H - 1); x.stroke();
+    for (let X = (k % 2 ? cw / 2 : cw); X < W - 2; X += cw) { x.beginPath(); x.moveTo(X, 0); x.lineTo(X, H); x.stroke(); }
+  };
+  const faceW = AX1 - AX0, faceD = AZ0 - AZ1;
+  for (const [nd, Wm, cwm] of [[pal.fr, faceW, .6], [pal.lf, faceD, .3], [pal.rt, faceD, .3]]) {
+    K.onPanel(nd, K.decal(Math.round(Wm * PXU), Math.round(AP * PXU), palFace(Wm), Wm, AP, .49), Wm / 2, AP / 2, -1, null, .004);
+    for (let k = 0; k < NL; k++) K.onPanel(nd, K.decal(Math.round(Wm * PXU), Math.round(LHT * PXU), rowFace(Wm, cwm, k), Wm, LHT, .5 + k * .011, .011), Wm / 2, AP + (k + .5) * LHT, -1, null, .004);
+  }
+  K.onFlat(pal.top, K.decal(Math.round(faceW * PXU), Math.round(faceD * PXU), (x, W, H) => {
+    const s = W / faceW, cw = .6 * s, rh = .3 * s;
+    x.fillStyle = "#e6e9ee"; x.fillRect(0, 0, W, H);
+    x.strokeStyle = ink(.2); x.lineWidth = Math.max(1.5, .01 * s);
+    for (let y = rh; y < H - 2; y += rh) { x.beginPath(); x.moveTo(0, y); x.lineTo(W, y); x.stroke(); }
+    for (let r = 0; r * rh < H; r++) for (let X = (r % 2 ? cw / 2 : cw); X < W - 2; X += cw) { x.beginPath(); x.moveTo(X, r * rh); x.lineTo(X, Math.min(H, (r + 1) * rh)); x.stroke(); }
+  }, faceW, faceD, .59), (AX0 + AX1) / 2, (AZ0 + AZ1) / 2, .004);
+
+  // ---------- Lager: drei Händlerhallen hinter der Zufahrt, Weiche, zuständige Halle mit Rolltor (Aufbau in der Fahrt zum Halt hallen) ----------
+  F.part("haendler", .62, .05);
+  const B_TOR = .72;
+  const gateDraw = open => (Wm, Hm) => (x, W, H) => {
+    const s = W / Wm, gw0 = 1.15 * s, gh = Math.min(.58 * s, H * .72), X = (W - gw0) / 2, Y = H - gh;
+    if (open) {
+      x.fillStyle = "#505153"; x.fillRect(X, Y, gw0, gh);
+      x.fillStyle = "#d2d5da"; x.fillRect(X, Y, gw0, gh * .2);
+      x.strokeStyle = ink(.26); x.lineWidth = Math.max(1, .008 * s); for (let k = 1; k < 3; k++) { x.beginPath(); x.moveTo(X, Y + k * gh * .2 / 3); x.lineTo(X + gw0, Y + k * gh * .2 / 3); x.stroke(); }
+    } else {
+      x.fillStyle = "#d2d5da"; x.fillRect(X, Y, gw0, gh);
+      x.strokeStyle = ink(.26); x.lineWidth = Math.max(1, .008 * s); for (let k = 1; k < 8; k++) { x.beginPath(); x.moveTo(X, Y + k * gh / 8); x.lineTo(X + gw0, Y + k * gh / 8); x.stroke(); }
+    }
+    x.strokeStyle = ink(.42); x.lineWidth = Math.max(1.5, .012 * s); x.strokeRect(X, Y, gw0, gh);
+    x.fillStyle = ink(.12); x.fillRect(.18 * s, .08 * s, W - .36 * s, .1 * s);
+  };
+  const halls = [];
+  for (let i = 0; i < HL.length; i++) {
+    const [x0, z0, w, d, h] = HL[i];
+    const hl = slab(R, x0, x0 + w, z0, z0 - d, h, [.635, .625, .645][i], .05, { walls: "flrb", col: HALLC, top: ROOFC, over: .03 });
+    const on = [.665, .655, .675][i], dc = K.decal(Math.round(w * 360), Math.round(h * 360), gateDraw(false)(w, h), w, h, on);
+    K.onPanel(hl.fr, dc, w / 2, h / 2, -1, null, .004);
+    // Rolltor der mittleren (zuständigen) Halle: fährt bei B_TOR hoch (das geschlossene Tor blendet aus, das offene ein)
+    if (i === 1) { dc.sched = b => sm((b - on) / .025) * (1 - sm((b - B_TOR) / .03)); K.onPanel(hl.fr, K.decal(Math.round(w * 360), Math.round(h * 360), gateDraw(true)(w, h), w, h, B_TOR, .03), w / 2, h / 2, -1, null, .0075); }
+    halls.push(hl);
+  }
+  // Weiche an der Lauflinie vor der ersten Halle: Haarlinien zum Tor der ersten und der dritten Halle (die rote Linie führt zur zweiten)
+  const WJ = [HL[0][0] + .15, ZL], g0 = gate(0), g2 = gate(2), LV2 = ZL + .38;
+  F.sketch(R, [
+    [[WJ[0] + .1, ZL - .1], [g0, ZL - .48]], [[g0, ZL - .48], [g0, ZFR]],
+    [[WJ[0] + .12, ZL + .06], [WJ[0] + .5, LV2]], [[WJ[0] + .5, LV2], [g2 - .5, LV2]], [[g2 - .5, LV2], [g2, LV2 - .38]], [[g2, LV2 - .38], [g2, ZFR]]
+  ], .69, .04, { a: .55 });
+
+  // ---------- Schatten: weiches Oval unter den Modellen, solange sie stehen (die Seite ist der Boden) ----------
+  const auf = (b0, b1) => b => sm((b - b0) / (b1 - b0));
+  K.schatten(LX0 - .3, PHX0 + PWD + .7, LZB - .5, LZF + .45, auf(.11, .15));
+  K.schatten(AX0 - .35, AX1 + .8, AZ1 - .35, AZ0 + .45, auf(.46, .5));
+  K.schatten(HL[0][0] - .4, HL[2][0] + HL[2][2] + .9, ZFR - 1.6, ZFR + .45, auf(.64, .68));
+  K.schatten(HX0 - .4, HX1 + .9, ZH - HD - .4, TZF + .5, auf(.76, .84));
+
+  // ---------- Konstruktionsphase: Gerüst je Bauabschnitt kurz vor dem Hochklappen, Bleistiftspur auf den Flächen ----------
+  F.geruest({ tags: ["laptop"], t0: .095, t1: .13, du: .025, a: .5 });
+  F.geruest({ tags: ["palette"], t0: .445, t1: .48, du: .025, a: .5 });
+  F.geruest({ tags: ["haendler"], t0: .625, t1: .665, du: .03, a: .5 });
+  F.geruest({ tags: ["haus", "terrasse"], t0: .735, t1: .78, du: .03, a: .5 });
+  F.spur({ tags: ["haus", "terrasse", "laptop", "palette", "haendler"], quiet: [house, scr, ph, pal.fr, pal.lf, pal.rt, base.top, ...halls.map(h => h.fr)], a: .3 });
+
+  // ---------- Der Lieferschein: Papierblatt auf Stützstreifen, steht am Halt laptop auf und reist mit dem Punkt ----------
+  // Inhalt ist ein Bildschirm (Textur; bildschirm.js, Layout shops-schirme.js lieferscheinBeleg), je Station ein Stempel
+  const LS = LIEFERSCHEIN, ROWS = LS.zeilen, SCW = BELEG.W, SCH = scheinHB(LS);
+  if (SCW !== SHOP.schein.W || SCH !== SHOP.schein.H) console.warn(`[gesamt] Lieferschein ${SCW} × ${SCH}, lage.js SHOP.schein rechnet mit ${SHOP.schein.W} × ${SHOP.schein.H}`);
+  const STEMPEL = { b: [.225, .405, .565, .6], d: .02, born: .19 };
+  const edgeOf = geo => new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: 0x303033, transparent: true, opacity: .4, depthWrite: false }));
+  const slip = new THREE.Group(), blatt = new THREE.Group();
+  {
+    const bg = new THREE.BoxGeometry(SW, SHT2, .018), bm = new THREE.Mesh(bg, K.paperMaterial("#f6f8fe")); bm.position.y = SHT2 / 2; bm.add(edgeOf(bg));
+    blatt.add(bm); blatt.position.set(0, 0, -SHOP.schein.tief); blatt.rotation.x = -KIPP; slip.add(blatt);
+    const tp = new THREE.Vector3(0, (SHT2 - .12) * Math.cos(KIPP), -SHOP.schein.tief - (SHT2 - .12) * Math.sin(KIPP) - .03), foot = new THREE.Vector3(0, 0, -SHOP.schein.tief - SHT2 * .36);
+    const len = tp.distanceTo(foot), sg = new THREE.BoxGeometry(SW * .8, len, .014), st = new THREE.Mesh(sg, K.paperMaterial("#e2e5ea"));
+    st.position.copy(tp).add(foot).multiplyScalar(.5); st.rotation.x = Math.atan2(tp.z - foot.z, tp.y - foot.y); st.add(edgeOf(sg)); slip.add(st);
+    slip.visible = false; K.add(slip);
+  }
+  let PS = ROWS.map(() => 0);
+  bildschirm(K, { name: "shops-lieferschein", W: SCW, H: SCH, w: SW, h: SHT2, layout: z => lieferscheinBeleg(LS, z.ps).el, zustand: () => ({ ps: PS.map(q => Math.round(q * 40) / 40) }),
+    sicht: () => 0, textur: 3,
+    aufsetzen: pr => { pr.on = -1; pr.mat.opacity = 1; pr.mesh.position.set(0, SHT2 / 2, .0105); blatt.add(pr.mesh); } });
+  // Weg des Lieferscheins (Marken des Weges): bis ls_a steht er an seiner Station am Halt laptop, von ls_a bis ls_t läuft er mit dem Punkt auf der Lauflinie,
+  // von ls_t bis ls_b nimmt er den Weg durch die Lücke zwischen zweiter und dritter Halle, danach steht er vor der Terrasse
+  const TRK = [[gate(1) - .6, ZL], [GX, ZL], [GX, ZHS]], TRL = [0, GX - TRK[0][0], GX - TRK[0][0] + (ZL - ZHS)];
+  const slipXZ = (s, MK, out) => {
+    if (N) return out.set(SN.x, 0, SN.z);
+    if (!MK || s <= MK.ls_a) return out.set(P2X, 0, ZL);
+    if (s <= MK.ls_t) return out.set(P2X + (s - MK.ls_a), 0, ZL);
+    const d = Math.min(1, (s - MK.ls_t) / Math.max(1e-6, MK.ls_b - MK.ls_t)) * TRL[2];
+    if (d <= TRL[1]) return out.set(TRK[0][0] + d, 0, ZL);
+    return out.set(GX, 0, ZL - (d - TRL[1]));
+  };
+  const tmpP = new THREE.Vector3();
+  K.anim(b => {
+    const born = N ? sm((b - SN.born) / .03) : sm((b - STEMPEL.born) / .025);
+    slip.visible = born > .001; if (!slip.visible) return;
+    const Z = zs();
+    slipXZ(Z.s, Z.mk, tmpP);
+    slip.position.set(tmpP.x, 0, tmpP.z); slip.scale.setScalar(Math.max(.001, born));
+    PS = [...STEMPEL.b.map(t0 => K.win(b, t0, STEMPEL.d)), Z.haken[0], Z.haken[1]];
+    const bump = Math.max(...PS.map(q => Math.sin(PI * K.win(q, .38, .3))));
+    blatt.rotation.x = -KIPP - .035 * bump;
+  });
+  return { G };
+}

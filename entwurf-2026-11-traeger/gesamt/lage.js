@@ -1,5 +1,5 @@
 // Lage der Modelle und Stellgrößen beider Bühnen in EINER Datei: wer einen Gegenstand anders setzen, die Kamera anders stellen oder den Scrollweg ändern will, ändert nur hier.
-// Reine Daten und Rechnung ohne three.js und ohne DOM. Gelesen von modelle-neuewebsite.js, modelle-migration.js, buehne3d.js (Kamera, Linie) und seite.js (Scrollweg).
+// Reine Daten und Rechnung ohne three.js und ohne DOM. Gelesen von modelle-neuewebsite.js, modelle-migration.js, modelle-shops.js, buehne3d.js (Kamera, Linie) und seite.js (Scrollweg).
 //
 // Koordinaten wie in den Szenen (entwurf-2026-11/seite/): x rechts, y oben, z zum Betrachter (vorn = +z), Einheit ungefähr 1 dm am Gerät. Formate: d = Breitbild, n = hochkant (Handy, nur technisch).
 //
@@ -9,6 +9,7 @@
 //   - Blick: *.kamera (el = Höhe in Grad, fov = Sichtfeld in Grad).
 //   - Scrollweg: *.halte (weg = wie lange die Bühne für diesen Text steht, in Fensterhöhen), *.aufbau, MIG.ereignis.
 //   - Transfer (Höhepunkt der Migration): MIG.transfer.
+//   - Shops: SHOP (Lage je Format, Kamera je Halt, Ausschnitt, Halte und Phasen); Ablauf in szT: ablauf.js SHOP_*.
 import { monitorMass } from "./monitor.js";
 
 // Unter dieser Fensterbreite gilt das Format n (Modelle über dem Text, keine rote Linie)
@@ -89,6 +90,94 @@ export const MIG = {
   // unter der Textspalte und über der Linie am Boden. breitMax: breiter als so viele Einheiten wird ein Stück im Flug nicht (die Leiste wächst darum nicht).
   transfer: { d: { hover: 6.2, rise: 1.3, seite: 0, gross: 1.9, breitMax: 2.6, dauer: .34, wende: [.45, .8] }, n: { hover: .8, rise: 1.2, seite: -1.6, gross: 1.2, dauer: .2, wende: [.08, .7] } }
 };
+
+// ---------- Haus 3: Shops (Beleg Gerwing: Laptop und Handy mit dem Shop, Pflasterfläche, Palette, drei Händlerhallen, Haus mit Terrasse, Lieferschein) ----------
+// Anders als Neue Website und Migration steht die Kamera nicht still: sie fährt am Scrollweg von Halt zu Halt die Modellreihe entlang (wie die Haltekameras der Szene), der Text steht rechts.
+export const SHOP = {
+  // Lage der Modelle je Format: Zahlen aus entwurf-2026-11/seite/shops-raum-masse.js (LAGE, dort unverändert aus gerwing.js). NC × NR Steine, PX0 linke Kante der Fläche, ZFR Vorderkante von Laptop,
+  // Palette und Hallen (die Lauflinie des Punktes liegt 0,75 davor), P2X/P3X Mitte des Lieferscheins an Halt laptop/palette, HL Hallen [x0, Breite, Tiefe, Höhe], ZH, HX0, HX1 Hauswand.
+  // Breitbild neu (19.11.2026): die Kamera fährt, darum stehen die Motive weiter auseinander als in der Szene (dort lagen sie außerhalb der Haltekameras): Laptop, Handy, Fläche und Lieferschein
+  // 7 weiter links (PX0, LX0, PHX0, P2X), die Palette 5 (AX0, P3X). Sonst ragt am Halt palette die Pflasterfläche und am Halt hallen die Palette angeschnitten ins Bild.
+  lage: {
+    d: { NC: 7, NR: 8, PX0: -9.3, ZFR: -1.4, ZPAV: 1.25, LW: 1.7, SHT: 1.05, LX0: -9.3, PHX0: -7.35, P2X: -5.95, AX0: 1.1, P3X: .15,
+      HL: [[9.4, 2.2, 1.2, .8], [12.3, 2.4, 1.2, .95], [15.7, 2.2, 1.2, .8]], ZH: -10.4, HX0: 12.1, HX1: 20 },
+    n: { NC: 5, NR: 10, PX0: 1.925, ZFR: -.6, ZPAV: 1.2, LW: 1.5, SHT: .93, LX0: 2.0, PHX0: 3.75, P2X: 5.05, AX0: 7.65, P3X: 8.85,
+      HL: [[10.95, 2.2, 1.2, .8], [13.85, 2.4, 1.2, .95], [17.25, 2.2, 1.2, .8]], ZH: -10.4, HX0: 13.3, HX1: 20.3 }
+  },
+  hausH: 3.1,                                           // Höhe der Hauswand (shops-raum-masse.js HAUS_H)
+  // Lieferschein: Entwurfsmaß 344 × 388 (shops-schirme.js BELEG, scheinHB), Breite im Raum, Neigung nach hinten, Abstand des Blatts hinter dem Fußpunkt
+  schein: { W: 344, H: 388, welt: { d: 1.66, n: 1.62 }, kipp: .1, tief: .16 },
+  // Kamera je Halt: Höhe el in Grad (die Szene: laptop 22, palette 28, hallen 16; hier hallen 24, damit Lieferschein und Linie hinter den Hallen frei über deren Dächern liegen), Sichtfeld fov
+  kamera: { el: { laptop: 22, palette: 26, hallen: 24 }, fov: { d: 30, n: 40 } },
+  // Ausschnitt der Modelle je Halt (Breitbild): links ab dem Textrand der Seite + links px, rechts bis luft px vor der Textspalte (rechts), oben Anteil der Bühnenhöhe; die Lauflinie
+  // (Vorderkante, dort läuft die rote Linie) liegt unten bündig bei (1 − unten) der Höhe, an allen Halten gleich hoch. Hochkant: volle Breite, Text darunter (nur technisch).
+  buehne: { links: 24, luft: 48, oben: .1, unten: .13, handy: { oben: .05, unten: .5, rand: 14 } },
+  // Texte, für die die Bühne steht (data-halt), weg in Fensterhöhen, oben: Lage des Textes (Anteil der Höhe)
+  halte: [
+    { name: "laptop", weg: .7, oben: .17 },
+    { name: "palette", weg: .65, oben: .17 },
+    { name: "hallen", weg: .8, oben: .17 }
+  ],
+  // Aufbau von Laptop und Handy beim Anrücken der Bühne (Fensterhöhen relativ zum Anschlag der Bühne)
+  aufbau: { von: -.95, bis: -.1 },
+  // je Halt: [Ende der Fahrt (Ankunft), Ende des Ereignisses] als Anteile seines Scrollwegs; danach Ruhe. laptop: die Kamera steht, der Punkt läuft bis zum Stecker.
+  // Der Text eines Halts steht ab der Ankunft (während einer Kamerafahrt steht kein Text: nichts fährt unter ihm durch)
+  phase: { laptop: [.12, .5], palette: [.34, .64], hallen: [.32, .74] },
+  // rote Linie: so weit über dem Dach einer Halle muss sie hinter der Halle im Bild liegen, bevor sie wieder gezeichnet wird (px); Ausgang rechts neben dem Haus (Einheiten)
+  linie: { dach: 10, rechts: 1.1 }
+};
+// Lage aller Teile der Szene (wie lage() in shops-raum-masse.js; nur die Herkunft der Zahlen ist SHOP.lage)
+export function lageShop(f) {
+  const N = f === "n", LG = SHOP.lage[f];
+  const CW = .6, RH = .3, NC = LG.NC, NR = LG.NR, PX0 = LG.PX0, PX1 = PX0 + NC * CW, SH = .12, G = .012;
+  const ZFR = LG.ZFR, ZL = ZFR + .75, ZFF = ZFR - LG.ZPAV, PZB = ZFF - NR * RH, PZF = PZB + (NR - .5) * RH;
+  const LW = LG.LW, LD = 1.0, LH = .07, SHT = LG.SHT, LX0 = LG.LX0, LZF = ZFR, LX1 = LX0 + LW, LZB = LZF - LD, LEAN = .2;
+  const PWD = .5, PHG = .94, PHX0 = LG.PHX0, PHZ = ZFR + (N ? .1 : 0);
+  const AX0 = LG.AX0, AX1 = AX0 + 2.4, AZ0 = ZFR, AZ1 = ZFR - 1.4, AH = 1.42, AP = .3, NL = 8;
+  const HL = LG.HL.map(([x0, w, d, h]) => [x0, ZFR, w, d, h]);
+  const gate = i => HL[i][0] + HL[i][2] / 2;
+  const GX = (HL[1][0] + HL[1][2] + HL[2][0]) / 2;
+  const ZH = LG.ZH, TX0 = 14.3, TX1 = 19.5, TZB = ZH, TZF = ZH + 3.2, TH = .24, SX0 = TX0 + 2.9, SX1 = TX0 + 4.5, NS = 2, RS = TH / NS, TS = .36;
+  const HX0 = LG.HX0, HX1 = LG.HX1, HD = 1.8, HWL = HX1 - HX0, HHS = SHOP.hausH;
+  const ZHS = ZH + 4.1, XHS = (SX0 + SX1) / 2;
+  const P2X = LG.P2X, P3X = LG.P3X, S = SHOP.schein;
+  const SW = S.welt[f], SHT2 = SW * S.H / S.W, KIPP = S.kipp;
+  const SN = { x: SX0 - 1.5, z: ZHS + .25, born: .7 };
+  return { N, CW, RH, NC, NR, PX0, PX1, SH, G, ZFR, ZL, ZFF, PZB, PZF, LW, LD, LH, SHT, LX0, LX1, LZF, LZB, LEAN, PWD, PHG, PHX0, PHZ, AX0, AX1, AZ0, AZ1, AH, AP, NL, HL, gate, GX,
+    ZH, TX0, TX1, TZB, TZF, TH, SX0, SX1, NS, RS, TS, HX0, HX1, HD, HWL, HHS, ZHS, XHS, P2X, P3X, SW, SHT2, KIPP, SN, XR: HX1 + SHOP.linie.rechts, c0: .035 };
+}
+// Umriss des stehenden Lieferscheins bei (x, z) (das Blatt steht tief hinter dem Fußpunkt und ist um kipp nach hinten geneigt)
+const scheinBox = (G, x, z) => { const zt = z - SHOP.schein.tief - G.SHT2 * Math.sin(G.KIPP); return [[x - G.SW / 2, 0, z], [x + G.SW / 2, 0, z], [x - G.SW / 2, G.SHT2 * Math.cos(G.KIPP), zt], [x + G.SW / 2, G.SHT2 * Math.cos(G.KIPP), zt]]; };
+const quader = (x0, x1, y1, z0, z1) => { const P = []; for (const x of [x0, x1]) for (const z of [z0, z1]) P.push([x, 0, z], [x, y1, z]); return P; };
+// Punkte, die am Halt im Ausschnitt stehen sollen (aufgebaut), je Halt; dazu die Lauflinie vorn (unten bündig im Ausschnitt)
+export function fassungShop(G) {
+  const lauf = (x0, x1) => [[x0, 0, G.ZL], [x1, 0, G.ZL]];
+  return {
+    laptop: [...quader(G.PX0, G.PX1, .15, G.PZB, G.PZF), ...quader(G.LX0, G.LX1, G.LH + G.SHT * Math.cos(G.LEAN), G.LZB - G.SHT * Math.sin(G.LEAN), G.LZF),
+      ...quader(G.PHX0, G.PHX0 + G.PWD, G.PHG, G.PHZ - .32, G.PHZ - .28), ...scheinBox(G, G.P2X, G.ZL), ...lauf(G.PX0, G.P2X + G.SW / 2)],
+    palette: [...quader(G.AX0, G.AX1, G.AH, G.AZ1, G.AZ0), ...scheinBox(G, G.P3X, G.ZL), ...lauf(G.P3X - G.SW / 2, G.AX1)],
+    hallen: [...G.HL.flatMap(([x0, z0, w, d, h]) => quader(x0, x0 + w, h, z0 - d, z0)), ...quader(G.HX0, G.HX1, G.HHS, G.ZH - G.HD, G.ZH), ...quader(G.TX0, G.TX1, .95, G.TZB, G.TZF + .8),
+      ...scheinBox(G, G.GX, G.ZHS), [G.XR, 0, G.ZHS], ...lauf(G.HL[0][0] - .3, G.XR)]
+  };
+}
+// Weg der roten Linie in der Szene (Tron: achsparallele Geraden und Viertelkreise, tron.js; wie weg() in shops-raum-masse.js ohne das Plakat): von xs auf der Lauflinie (dort kommt die Schiene
+// der Seite an) in den Laptop (Marke laptop, der Punkt ist im Gerät), daneben wieder hinaus (laptop_aus), auf der Lauflinie am Lieferschein (ls_a) und an der Palette (palette) vorbei, über die
+// Weiche (ls_t) zum Tor der mittleren Halle (halle), durch die Halle, hinten hinaus (halle_aus), vor der Treppe des Hauses entlang (ls_b, haus), rechts am Haus vorbei und nach vorn auf die
+// Lauflinie (ende). Marken ls_a, ls_t, ls_b: Weg des Lieferscheins (modelle-shops.js).
+export function wegShop(G, xs) {
+  const RB = .5, R2 = .3, R1 = .15, w = (x, z, o = {}) => ({ p: [x, G.c0, z], ...o });
+  const xL = G.LX0 + .4, xL2 = xL + .7, zI = G.LZF - .3, xT = G.gate(1);
+  return [
+    w(xs, G.ZL, { name: "start" }),
+    w(xL, G.ZL, { r: R2 }), w(xL, G.LZF, { name: "laptop", aus: true }),
+    w(xL, zI, { r: R1 }), w(xL2, zI, { r: R1 }),
+    w(xL2, G.LZF, { name: "laptop_aus", an: true }), w(xL2, G.ZL, { r: R2 }),
+    w(G.P2X, G.ZL, { name: "ls_a" }), w(G.P3X, G.ZL, { name: "palette" }), w(xT - .6, G.ZL, { name: "ls_t" }),
+    w(xT, G.ZL, { r: R2 }), w(xT, G.ZFR, { name: "halle", aus: true }), w(xT, G.ZFR - G.HL[1][3], { name: "halle_aus", an: true }),
+    w(xT, G.ZHS, { r: RB }), w(G.GX, G.ZHS, { name: "ls_b" }), w(G.XHS, G.ZHS, { name: "haus" }),
+    w(G.XR, G.ZHS, { r: RB }), w(G.XR, G.ZL, { name: "ende" })
+  ];
+}
 
 // ---------- Maße der Migrationsgeräte (wie lage() der Szene entwurf-2026-11/seite/migration-raum-masse.js, nur die Stellung kommt aus MIG.geraete) ----------
 const ALT_ABM = { d: { W: 470, H: 325 }, n: { W: 250, H: 268 } }, NEU_ABM = { n: { W: 240, H: 521 } };

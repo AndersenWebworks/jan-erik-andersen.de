@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Jan-Erik Andersen · Gesamtfassung: Eröffnung, Neue Website, Modernisierung und Migration</title>
+<title>Jan-Erik Andersen · Gesamtfassung: Eröffnung, Neue Website, Modernisierung und Migration, Shops</title>
 <script>document.documentElement.classList.add("js")</script>
 <link rel="preload" href="fonts/Inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/NewsreaderN4.woff2" as="font" type="font/woff2" crossorigin>
@@ -17,7 +17,8 @@
      Die Papiermodelle der Szenen stehen frei auf dem Papier (ein WebGL-Renderer, buehne3d.js) und bauen sich am Scrollweg auf, vorwärts wie rückwärts. Daneben echter Text.
      Eine rote Linie mit Punkt führt durch die ganze Seite (seite.js): vom Punkt des Namens mit dem Flieger über die Papierstadt, an den Geräten entlang bis ans Ende.
      Wortlaut: Eröffnung aus entwurf-2026-11/seite/eroeffnung.js (Unterzeile, Kernsatz; TEXTE-ABNAHME-2026-11.md, Szene 0), Zeilen unter den Überschriften aus inhalt/eroeffnung.js (Karte),
-     Neue Website aus inhalt/neuewebsite.js, Migration aus inhalt/migration.js (alle entwurf-2026-11/seite/). Lage der Modelle: lage.js. -->
+     Neue Website aus inhalt/neuewebsite.js, Migration aus inhalt/migration.js, Shops aus inhalt/shops-raum.js (= inhalt/shops.js; Zahlenpaare aus dem Lieferschein, Zeile aus inhalt/eroeffnung.js)
+     (alle entwurf-2026-11/seite/). Lage der Modelle: lage.js. -->
 
 <!-- Eröffnung: Name mit dem roten Punkt, Unterzeile, Papierstadt als Bild. Am Punkt beginnt die Linie, dort faltet sich der Flieger auf. -->
 <header class="kopf">
@@ -96,6 +97,39 @@
       </div>
       <div class="buehne" aria-hidden="true">
         <svg class="b-faden" focusable="false"><path class="b-linie b-a"/><path class="b-linie b-b"/><path class="b-linie b-c"/><path class="b-linie b-d"/><g class="b-knoten"></g><circle class="b-kugel" r="7"/></svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- Haus 3: Shops (Beleg Gerwing). Auftakt rechts als normaler Abschnitt, danach steht die Bühne: rechts die Texte (nur, solange die Kamera steht), links fährt die Kamera
+       die Modellreihe entlang: Laptop, Handy und Pflasterfläche, Palette, Händlerhallen und Haus mit Terrasse; der Lieferschein reist mit dem Punkt. Lage und Scrollweg: lage.js SHOP. -->
+  <section class="haus" id="shops" data-haus="shop" aria-labelledby="t-shops">
+    <div class="vorlauf">
+      <h2 id="t-shops"><b>Shops</b></h2>
+      <p class="zeile">Wenn Standard nicht reicht</p>
+      <div class="saetze">
+        <p>Ein Shop soll so verkaufen, wie Ihre Kunden einkaufen.</p>
+        <p>Für Gerwing habe ich 2023 einen gebaut, in dem man Pflastersteine, Terrassenplatten und Mauersteine nach Fläche bestellt, so wie man sie braucht.</p>
+      </div>
+    </div>
+    <div class="gang">
+      <div class="tafel">
+        <article class="text halt" data-halt="laptop">
+          <p class="kennzeile">Gerwing · Onlineshop · seit 2023</p>
+          <p class="paar"><span>24 m²</span> <b>672 Stück</b></p>
+          <p>Ihre Kunden tippen ein, wie viele Quadratmeter sie brauchen. Der Shop rechnet das in ganze Steine um, auf Wunsch gleich mit Verschnitt. Ein Standardformular kann das nicht.</p>
+        </article>
+        <article class="text halt" data-halt="palette">
+          <p class="paar"><span>3.494 kg</span> <b>3 Paletten</b></p>
+          <p>Der Shop kennt das Gewicht der Steine und die Postleitzahl und nennt die Fracht, bevor jemand bestellt.</p>
+        </article>
+        <article class="text halt" data-halt="hallen">
+          <p class="paar"><span>an Händler</span> <b>geliefert</b></p>
+          <p>Die Bestellung geht an den nächsten Händler, und wer lieber selbst vorbeifährt, findet ihn über die Händlersuche. Sie verkaufen etwas, das in kein Standardformular passt? Dafür baue ich Ihnen den Shop.</p>
+        </article>
+      </div>
+      <div class="buehne" aria-hidden="true">
+        <svg class="b-faden" focusable="false"><path class="b-linie b-a"/><path class="b-linie b-b"/><path class="b-linie b-c"/><g class="b-knoten"></g><circle class="b-kugel" r="7"/></svg>
       </div>
     </div>
   </section>

@@ -1,7 +1,8 @@
-// 3D der Seite: EIN WebGL-Renderer mit durchsichtigem Hintergrund auf einem festen Canvas über dem ganzen Fenster, darin die Szenen Neue Website und Migration (je ein Faltmodell, eigene Kamera).
+// 3D der Seite: EIN WebGL-Renderer mit durchsichtigem Hintergrund auf einem festen Canvas über dem ganzen Fenster, darin die Szenen Neue Website, Migration und Shops (je ein Faltmodell, eigene Kamera).
 // seite.js lädt diese Datei erst, wenn der erste Abschnitt naht (dynamischer Import, damit auch three.js), und ruft dann nur noch auf:
 //  - start(canvas, dpr), groesse(cw, ch, dpr), leeren()        Renderer und Canvas
-//  - await neueWebsite({ narrow }) / await migration({ narrow })   baut eine Szene; Ergebnis: passen(W, H, region), weg(railX, exitX), zeichne(zustand, lage), verbergen(), bewegt(ms)
+//  - await neueWebsite({ narrow }) / await migration({ narrow }) / await shops({ narrow })   baut eine Szene; Ergebnis: passen(W, H, region), weg(railX, exitX), zeichne(zustand, lage), verbergen(), bewegt(ms)
+//    (Shops dazu linie(szT): die Kamera fährt, die Linie wird je Bild neu projiziert; siehe unten)
 // passen(): Kamera (Höhe und Sichtfeld aus lage.js, Blick geradeaus von vorn) so, dass die aufgebauten Geräte den Ausschnitt region (Pixel der Bühne W × H) füllen. Beim Zeichnen bekommt die Kamera
 // den Bildausschnitt der Bühne im Fenster (lage: Lage der Bühne), die Modelle stehen damit genau im Seitenlayout und scrollen mit ihm.
 // weg(): Weg der roten Linie in Bühnenpixeln. Neue Website: Schiene von oben, Bodenlinie vor den Geräten mit drei Halten, rechts hinunter. Migration: drei Stücke wie migration-modelle (A in den
@@ -11,8 +12,9 @@ import * as THREE from "three";
 import { kern } from "./kern-klein.js";
 import { modelle as modelleNW } from "./modelle-neuewebsite.js";
 import { modelle as modelleMig } from "./modelle-migration.js";
-import { HZ, bVon } from "./ablauf.js";
-import { NW, MIG, fassungNW, linieNW, fassungMig, wegMig } from "./lage.js";
+import { modelle as modelleShop } from "./modelle-shops.js";
+import { HZ, bVon, zeitVon, SHOP_B, SHOP_PUNKT, SHOP_HAKEN, SHOP_STEIN, shopKamBei } from "./ablauf.js";
+import { NW, MIG, SHOP, fassungNW, linieNW, fassungMig, wegMig, fassungShop, wegShop } from "./lage.js";
 import { tronWeg } from "./tron.js";
 
 const RAD = Math.PI / 180, f1 = v => Math.round(v * 10) / 10;
@@ -133,6 +135,93 @@ export async function migration({ narrow }) {
       return { A, B, C, D, docks: { alt: da, mit: PB[PB.length - 1] }, exitX: Math.max(exitX, p0[0] + 2 * r) };
     },
     zeichne(szT, L) { k.zeichne(bVon(szT), szT, L); },
+    verbergen: k.verbergen, bewegt: k.bewegt
+  };
+}
+
+// ---------- Shops ----------
+// Die Kamera fährt: je Halt (laptop, palette, hallen) eine frontale Kamera mit eigener Höhe el (lage.js SHOP.kamera), die die aufgebauten Modelle des Halts in den Ausschnitt einpasst
+// (Lauflinie unten bündig, an allen Halten gleich hoch); dazwischen gleitet sie mit dem Scrollstand (ablauf.js SHOP_KAM). Weil sich das Bild bewegt, wird die rote Linie in der Bühne
+// je Bild neu projiziert (linie(szT)): A Schiene von oben, auf der Lauflinie in den Laptop; B aus dem Laptop an Lieferschein und Palette vorbei zum Tor der mittleren Halle;
+// C hinter der Halle (erst, wo die Linie im Bild frei über dem Dach liegt) vor der Treppe zum Haus, rechts am Haus vorbei nach vorn, rechts hinaus und hinunter.
+export async function shops({ narrow }) {
+  const fmt = narrow ? "n" : "d", k = kern(renderer, { narrow, name: "shops" }), K = k.K;
+  const m = await modelleShop(K, fmt);
+  k.fertig();
+  const G = m.G, FIT = fassungShop(G), fov = SHOP.kamera.fov[fmt] * RAD, tv = Math.tan(fov / 2), HALTE = ["laptop", "palette", "hallen"];
+  let W = 1, H = 1, KAM = null, WEG = null;
+  // Bildpunkt (Bühnenpixel) und Tiefe eines Punktes P für die Kamera c { T, L, el }
+  const proj = (c, P) => {
+    const se = Math.sin(c.el), ce = Math.cos(c.el), dx = P[0] - c.T[0], dy = P[1] - c.T[1] - c.L * se, dz = P[2] - c.T[2] - c.L * ce;
+    const zc = -dy * se - dz * ce, yc = dy * ce - dz * se;
+    return [W / 2 + dx / (zc * tv) * H / 2, H / 2 - yc / (zc * tv) * H / 2, zc];
+  };
+  // Kamera eines Halts: Abstand und Blickpunkt so, dass die Punkte den Ausschnitt füllen, unten bündig (Lauflinie auf reg.y1), waagerecht mittig
+  function einpassen(pts, elG, reg) {
+    const el = elG * RAD, c = { T: [0, 0, 0], L: 24, el };
+    for (const i of [0, 1, 2]) c.T[i] = pts.reduce((a, p) => a + p[i], 0) / pts.length;
+    for (let i = 0; i < 18; i++) {
+      let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+      for (const p of pts) { const [x, y] = proj(c, p); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+      const s = Math.max((x1 - x0) / (reg.x1 - reg.x0), (y1 - y0) / (reg.y1 - reg.y0));
+      c.L = Math.min(200, Math.max(4, c.L * s));
+      const ppu = H / 2 / (c.L * tv), dx = (x0 + x1) / 2 - (reg.x0 + reg.x1) / 2, dy = y1 - reg.y1;
+      c.T[0] += dx / ppu; c.T[1] -= dy / ppu * Math.cos(el); c.T[2] += dy / ppu * Math.sin(el);
+    }
+    return c;
+  }
+  // Kamera zur Zeit szT: zwischen zwei Halten gleiten Blickpunkt, Abstand und Höhe
+  const kamBei = t => { const [a, b, u] = shopKamBei(t), A = KAM[a], B = KAM[b]; return { T: A.T.map((v, i) => v + (B.T[i] - v) * u), L: A.L + (B.L - A.L) * u, el: A.el + (B.el - A.el) * u }; };
+  // Punkt auf dem Weg (Bogenlänge) zur Zeit szT: Folge der Marken (ablauf.js SHOP_PUNKT)
+  const punktBei = t => { if (!WEG) return 0; const P = SHOP_PUNKT.map(([tt, n]) => [tt, WEG.mk[n]]); return zeitVon(t, P); };
+  const win = (t, [t0, d]) => Math.min(1, Math.max(0, (t - t0) / d));
+  const bei = s => { const S = WEG.s; let i = 1; while (i < S.length - 1 && S[i] < s) i++; const a = WEG.pts[i - 1], b = WEG.pts[i], u = (s - S[i - 1]) / Math.max(1e-9, S[i] - S[i - 1]); return a.map((v, j) => v + (b[j] - v) * u); };
+  // Stück des Weges von q0 bis q1 als Bildpunkte [x, y, s] (s = Bogenlänge im Raum)
+  const stueck = (c, q0, q1) => { const out = [[...proj(c, bei(q0)).slice(0, 2), q0]]; for (let i = 0; i < WEG.s.length; i++) if (WEG.s[i] > q0 + 1e-6 && WEG.s[i] < q1 - 1e-6) out.push([...proj(c, WEG.pts[i]).slice(0, 2), WEG.s[i]]); out.push([...proj(c, bei(q1)).slice(0, 2), q1]); return out; };
+  const kette = P => P.map(p => `L${f1(p[0])},${f1(p[1])}`).join("");
+  let rail = 0, ausX = 0, rad = 22;
+  return {
+    fmt, G,
+    // Ausschnitt reg gilt für alle Halte; die Kamera jedes Halts wird darauf gerechnet
+    passen(w, h, reg) { W = w; H = h; k.groesse(w, h); KAM = {}; for (const n of HALTE) KAM[n] = einpassen(FIT[n], SHOP.kamera.el[n], reg); },
+    // Weg im Raum: beginnt auf der Lauflinie dort, wo die Schiene der Seite (railX) am Halt laptop im Bild steht. Ergebnis: Marken (Bogenlänge) und die Stelle hinter der Halle,
+    // ab der C gezeichnet wird (die Linie liegt dort im Bild SHOP.linie.dach px über der Hinterkante des Daches der mittleren Halle)
+    weg(railX, exitX, r = 22) {
+      rail = railX; ausX = exitX; rad = r;
+      const c = KAM.laptop, se = Math.sin(c.el), ce = Math.cos(c.el), dy = G.c0 - c.T[1] - c.L * se, dz = G.ZL - c.T[2] - c.L * ce, zc = -dy * se - dz * ce;
+      const xs = c.T[0] + (railX - W / 2) * zc * tv / (H / 2);
+      const wg = tronWeg(wegShop(G, xs), { r: .3 });
+      if (wg.fehler && wg.fehler.length) console.warn("[gesamt] Weg der Linie (Shops):", wg.fehler);
+      const s = [0]; for (let i = 1; i < wg.pts.length; i++) { const a = wg.pts[i - 1], b = wg.pts[i]; s.push(s[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2])); }
+      WEG = { pts: wg.pts, s, mk: wg.marken };
+      const kh = KAM.hallen, [x0, , d, hh] = [G.HL[1][0], 0, G.HL[1][3], G.HL[1][4]], dach = Math.min(...[x0, x0 + G.HL[1][2]].map(x => proj(kh, [x, hh, G.ZFR - d])[1])) - SHOP.linie.dach;
+      let q = WEG.mk.halle_aus; const q1 = WEG.mk.haus;
+      while (q < q1 && proj(kh, bei(q))[1] > dach) q += .02;
+      WEG.frei = q;
+      return { marken: WEG.mk, frei: q };
+    },
+    // Linie für die Kamera zur Zeit szT: Pfade A, B, C (SVG, Bühnenpixel), Länge von B bis zu einer Bogenlänge, Länge von C bis zum Haus, Knoten (Stecker, Tor)
+    linie(t) {
+      const c = kamBei(t), r = rad, mk = WEG.mk;
+      const PA = stueck(c, 0, mk.laptop), yA = PA[0][1], PA2 = PA.filter(p => p[0] > rail + r + .5);
+      const A = `M${f1(rail)},-6L${f1(rail)},${f1(yA - r)}Q${f1(rail)},${f1(yA)} ${f1(rail + r)},${f1(yA)}${kette(PA2)}`;
+      const PB = stueck(c, mk.laptop_aus, mk.halle), LB = [0];
+      for (let i = 1; i < PB.length; i++) LB.push(LB[i - 1] + Math.hypot(PB[i][0] - PB[i - 1][0], PB[i][1] - PB[i - 1][1]));
+      const B = `M${f1(PB[0][0])},${f1(PB[0][1])}${kette(PB.slice(1))}`;
+      const lenB = q => { if (q <= PB[0][2]) return 0; for (let i = 1; i < PB.length; i++) if (q <= PB[i][2]) return LB[i - 1] + (LB[i] - LB[i - 1]) * (q - PB[i - 1][2]) / Math.max(1e-9, PB[i][2] - PB[i - 1][2]); return LB[LB.length - 1]; };
+      const PC = stueck(c, WEG.frei, mk.ende), pe = PC[PC.length - 1], X = Math.max(ausX, pe[0] + 2 * r);
+      let lHaus = 0; for (let i = 1; i < PC.length && PC[i - 1][2] < mk.haus; i++) { const u = Math.min(1, (mk.haus - PC[i - 1][2]) / Math.max(1e-9, PC[i][2] - PC[i - 1][2])); lHaus += u * Math.hypot(PC[i][0] - PC[i - 1][0], PC[i][1] - PC[i - 1][1]); }
+      const C = `M${f1(PC[0][0])},${f1(PC[0][1])}${kette(PC.slice(1))}` + ecken(pe, [[X, pe[1]], [X, H + 30]], r);
+      return { A, B, C, lenB, lHaus, knoten: [PA[PA.length - 1], PB[PB.length - 1]], exitX: X };
+    },
+    // Zeit, zu der der Punkt die Bogenlänge q erreicht (für die Scrollmarken von C)
+    zeitBei(q) { const P = SHOP_PUNKT.map(([tt, n]) => [WEG.mk[n], tt]); return zeitVon(q, P); },
+    zeichne(t, L) {
+      const c = kamBei(t), cam = k.camera, se = Math.sin(c.el), ce = Math.cos(c.el);
+      K.zs = { s: punktBei(t), mk: WEG && WEG.mk, haken: SHOP_HAKEN.map(w => win(t, w)), stein: K.sm(win(t, SHOP_STEIN)) };
+      cam.fov = fov / RAD; cam.position.set(c.T[0], c.T[1] + c.L * se, c.T[2] + c.L * ce); cam.lookAt(c.T[0], c.T[1], c.T[2]);
+      k.zeichne(zeitVon(t, SHOP_B), t, L);
+    },
     verbergen: k.verbergen, bewegt: k.bewegt
   };
 }

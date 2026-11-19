@@ -1,5 +1,5 @@
 // Kleiner Kern für die Modelle auf der Seite: das, was die Szenen vom großen Kern (entwurf-2026-11/seite/kern.js) erwarten, ohne die Welt. Grundlage: entwurf-2026-11-traeger/migration-modelle/kern-klein.js.
-// Neu für die Gesamtfassung: der WebGL-Renderer gehört der ganzen Seite (buehne3d.js) und wird hier nur benutzt. Jede Szene (Neue Website, Migration) bekommt mit kern() ihr eigenes Faltmodell,
+// Neu für die Gesamtfassung: der WebGL-Renderer gehört der ganzen Seite (buehne3d.js) und wird hier nur benutzt. Jede Szene (Neue Website, Migration, Shops) bekommt mit kern() ihr eigenes Faltmodell,
 // ihre Szene und ihre Kamera. Gezeichnet wird mit einem Bildausschnitt (setViewOffset): die Kamera ist auf die Bühne des Abschnitts gerechnet, das Canvas liegt fest über dem ganzen Fenster.
 // So stehen die Modelle genau an ihrer Stelle im Seitenlayout und dürfen trotzdem über die Bühne hinaus (Transfer).
 // Bausatz K: Faltmodell (falt.js), Bauteile kit(), Drucke K.decal, K.onPanel, K.onFlat, K.anim, K.post, K.schatten, Kamera, Leinwand. Kein Bogen, kein Boden, keine Nachbearbeitung:
@@ -70,6 +70,8 @@ export function kern(renderer, { narrow, name }) {
       pr.sched = sched;
       return pr;
     },
+    // Papier für freie Körper außerhalb des Faltmodells (Shops: Lieferschein, letzter Stein), mit dem Licht der Seite
+    paperMaterial(col) { const m = paperMaterial(col); m.uniforms.uL.value = new THREE.Vector3(...LICHT); return m; },
     // Kamera steht (kein Scrollen seit kurzem): Nachzeichnen und Hochladen der Bildschirmtexturen fallen dann in keine Bewegung (bildschirm.js)
     ruhe: () => performance.now() > ruheBis
   });

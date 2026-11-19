@@ -17,8 +17,11 @@
 //  - buehne3d.js: export async function <bau>({ narrow }) → { fmt, passen(W, H, region), weg(railX, exitX, r), zeichne(zustand, lage), verbergen, bewegt }.
 //  - hier: ART.<art> = { cfg, bau, region(h), zeit(h), weg(h, r), strecken(h, s0), knoten(h) } (Muster: nw, mig). Die Bühnenlinie beginnt oben an der Schiene x = V.sL (y −6)
 //    und endet unten (y Bühnenhöhe + 30) bei weg().exitX; Verbinder davor und danach baut bauePfad() von selbst, der Anschluss am Seitenende wandert mit nach unten.
-import { HZ, zeitVon, steigend } from "./ablauf.js";
-import { NW, MIG, LINIE, STADT, SCHMAL } from "./lage.js";
+//  - Fährt die Kamera einer Szene (Shops), ändert sich der Weg der Linie in der Bühne mit dem Scrollstand. Dann zusätzlich: vorher(h) (je Bild vor dem Zeichnen: Pfade neu setzen,
+//    Längen der Strecken nachführen, Strecke mit dyn markieren), laenge(h, strecke, v) (gezeichnete Länge aus dem Fortschritt v der Scrollmarken), optional textBei(h, y, i)
+//    (welcher Text steht; −1 = keiner, etwa während einer Kamerafahrt). Muster: shop.
+import { HZ, zeitVon, steigend, SHOP_SZ, SHOP_PUNKT } from "./ablauf.js";
+import { NW, MIG, SHOP, LINIE, STADT, SCHMAL } from "./lage.js";
 
 const d = document, $ = (s, r = d) => r.querySelector(s);
 const klein = matchMedia(`(max-width: ${SCHMAL}px)`);
@@ -103,6 +106,67 @@ const ART = {
       ];
     },
     knoten(h) { h.weg.knoten.forEach((c, j) => c.classList.toggle("an", h.str[j].l >= h.str[j].len - .5)); }
+  },
+  // Haus 3: Shops. Die Kamera fährt von Halt zu Halt (laptop, palette, hallen), der Text steht rechts und nur, solange die Kamera steht. Die Linie in der Bühne wird darum je Bild
+  // neu projiziert (vorher): A Schiene und Lauflinie bis in den Laptop, B aus dem Laptop bis ins Tor der mittleren Halle, C hinter der Halle zum Haus und rechts hinaus.
+  // Fortschritt: A und C in px (während sie laufen, steht die Kamera), B als Bogenlänge im Raum (B läuft während der Fahrten).
+  shop: {
+    cfg: SHOP, bau: "shops",
+    region(h) {
+      const M = h.M, B = SHOP.buehne, tl = Math.min(...h.texte.map(t => t.offsetLeft || M.BW));
+      return { x0: V.rand + B.links, x1: tl - B.luft, y0: M.bh * B.oben, y1: M.bh * (1 - B.unten) };
+    },
+    // Scrollstand → szT (ablauf.js SHOP_SZ): Aufbau beim Anrücken, je Halt Ankunft, Ende des Ereignisses, Ende der Ruhe
+    zeit(h) {
+      const M = h.M, Hh = M.halte, P = SHOP.phase, Z = SHOP_SZ, at = (q, u) => q.a + q.w * u;
+      const zt = [[M.gTop + SHOP.aufbau.von * M.bh, Z.aufbau[0]], [M.gTop + SHOP.aufbau.bis * M.bh, Z.aufbau[1]]];
+      Hh.forEach((q, i) => { const n = q.name, z = Z[n]; zt.push([at(q, P[n][0]), z[1]], [at(q, P[n][1]), z[2]], [q.e, z[3]]); });
+      steigend(zt);
+      M.inv = zt.map(([y, t]) => [t, y]);
+      return zt;
+    },
+    weg(h, r) {
+      if (!h.szene) return { d: [`M${f(V.sL)},-6L${f(V.sL)},${f(h.M.bh + 30)}`, "M0,0", "M0,0"], knoten: [], exitX: V.sL };
+      h.wegS = h.szene.weg(V.sL, V.exitX, 22);
+      const g = h.szene.linie(zeitVon(scrollY, h.M.zeit));
+      return { d: [g.A, g.B, g.C], knoten: g.knoten, exitX: V.exitX };
+    },
+    // Geometrie der Linie für die Kamera zur Zeit t in die Pfade schreiben; Ergebnis: aktuelle Längen
+    geo(h, t) {
+      const g = h.szene.linie(t), P = h.pfade;
+      P[0].setAttribute("d", g.A); P[1].setAttribute("d", g.B); P[2].setAttribute("d", g.C);
+      h.geo = { g, len: [P[0].getTotalLength(), P[1].getTotalLength(), P[2].getTotalLength()], t };
+      return h.geo;
+    },
+    strecken(h, s0) {
+      const M = h.M, P = h.pfade, k = h.kugel;
+      if (!h.szene) return [{ el: P[0], len: h.weg.len[0], kn: steigend([[s0, 0], [M.gBot - LINIE.hoehe * V.vh, h.weg.len[0]]]), kugel: k }];
+      const sv = t => zeitVon(t, M.inv), Z = SHOP_SZ, mk = h.wegS.marken;
+      const lA = this.geo(h, (Z.laptop[0] + Z.laptop[1]) / 2).len[0];                    // Kamera am Halt laptop (steht, solange A läuft)
+      const gC = this.geo(h, Z.hallen[3]), lC = gC.len[2], lH = Math.min(lC, gC.g.lHaus);  // Kamera am Halt hallen
+      const L = this.geo(h, zeitVon(scrollY, M.zeit)).len;                               // Pfade und Längen für den jetzigen Scrollstand
+      const iB = SHOP_PUNKT.findIndex(q => q[1] === "laptop_aus"), jB = SHOP_PUNKT.findIndex(q => q[1] === "halle");
+      const tFrei = h.szene.zeitBei(h.wegS.frei), tHaus = SHOP_PUNKT.find(q => q[1] === "haus")[0];
+      return [
+        { el: P[0], dyn: 0, len: L[0], kn: steigend([[s0, 0], [sv(Z.laptop[1]), lA]]), kugel: k, innen: true },
+        { el: P[1], dyn: 1, len: L[1], kn: steigend(SHOP_PUNKT.slice(iB, jB + 1).map(([t, n]) => [sv(t), mk[n]])), kugel: k, innen: true },
+        { el: P[2], dyn: 2, len: L[2], kn: steigend([[sv(tFrei), 0], [sv(tHaus), lH], [sv(Z.hallen[3]), lH], [M.gBot - LINIE.hoehe * V.vh, lC]]), kugel: k }
+      ];
+    },
+    // je Bild: Kamera folgt dem Scrollstand, die Linie wird neu projiziert (nur, wenn die Bühne nahe ist)
+    vorher(h) {
+      if (!h.szene || !h.M || !h.str.length) return;
+      const y = scrollY; if (h.M.gTop - y > 2 * V.vh || y - h.M.gBot > V.vh) return;
+      const t = zeitVon(y, h.M.zeit); if (h.geo && h.geo.t === t) return;
+      const G = this.geo(h, t);
+      h.str.forEach((s, i) => { s.len = G.len[i]; s.ist = -2; });
+      G.g.knoten.forEach((p, j) => { const c = h.weg.knoten[j]; if (c) { c.setAttribute("cx", f(p[0])); c.setAttribute("cy", f(p[1])); } });
+    },
+    // gezeichnete Länge einer Strecke aus ihrem Fortschritt v (A, C: px; B: Bogenlänge im Raum)
+    laenge(h, s, v) { return s.dyn === 1 ? h.geo.g.lenB(v) : Math.min(v, s.len); },
+    knoten(h) { if (!h.szene) return; h.weg.knoten.forEach((c, j) => c.classList.toggle("an", h.str[j].l >= h.str[j].len - .5)); },
+    // Text des Halts erst bei der Ankunft der Kamera (während einer Fahrt steht kein Text)
+    textBei(h, y, i) { const q = h.M.halte[i], an = SHOP.phase[q.name][0]; return i > 0 && y < q.a + q.w * (an - .05) ? -1 : i; }
   }
 };
 
@@ -267,14 +331,14 @@ function bauePfad() {
   STR = [{ el: lp0, len: len1, kn: marken, eins: true, kugel }];
   let s = marken[marken.length - 1][0];
   HAEUSER.forEach((h, i) => {
-    h.str = h.art.strecken(h, s); STR.push(...h.str);
+    h.str = h.art.strecken(h, s); h.str.forEach(q => { q.h = h; }); STR.push(...h.str);
     const v = verbinder(VB[i], h, HAEUSER[i + 1], h.M.gBot - LINIE.hoehe * V.vh, Hd); STR.push(v);
     s = v.kn[v.kn.length - 1][0];
   });
   for (const q of STR) {
     if (q.eins) continue;
     if (q.blende) { q.el.style.strokeDasharray = "none"; q.el.style.opacity = 0; q.ist = 0; continue; }
-    q.el.style.strokeDasharray = `${f(q.len + 1)} ${f(q.len + 1)}`; q.el.style.strokeDashoffset = f(q.len + 1); q.ist = -1;
+    q.el.style.strokeDasharray = `${f(q.len + 1)} ${f(q.len + 1)}`; q.el.style.strokeDashoffset = f(q.len + 1); q.ist = q.dyn !== undefined ? -2 : -1;
   }
   lp0.style.strokeDasharray = `${f(len1)} ${f(len1)}`;
   svg.classList.remove("roh");
@@ -295,11 +359,17 @@ function zeichneLinie(t) {
   yL += (y - yL) * LINIE.nachlauf; if (Math.abs(y - yL) < .5) yL = y;
   const auftakt = Math.min(1, (t - t0) / 1700), intro = auftakt < 1 && y < 4, weich = 1 - Math.pow(1 - auftakt, 3);
   let punkt = null;
+  // Bühnen mit fahrender Kamera (Shops): Linie für den Scrollstand neu projizieren
+  for (const h of HAEUSER) if (h.art.vorher && h.weg) h.art.vorher(h);
   for (let i = 0; i < STR.length; i++) {
     const s = STR[i];
     if (s.blende) { const o = kl(zeitVon(yL, s.kn)); if (Math.abs(o - s.ist) > .005) { s.ist = o; s.el.style.opacity = f(o * 100) / 100; } s.l = o; continue; }
     let l = kl(zeitVon(yL, s.kn), 0, s.len);
-    if (s.eins) {
+    if (s.dyn !== undefined) {
+      // fahrende Kamera: Länge des Pfads ändert sich, Strichmuster je Bild neu
+      l = kl(s.h.art.laenge(s.h, s, zeitVon(yL, s.kn)), 0, s.len);
+      if (s.ist === -2 || Math.abs(l - s.ist) > .05) { s.ist = l; s.el.style.strokeDasharray = `${f(s.len + 1)} ${f(s.len + 1)}`; s.el.style.strokeDashoffset = f(s.len + 1 - l); }
+    } else if (s.eins) {
       if (intro) l = lAuftakt * weich;
       s.el.style.strokeDashoffset = f(len1 - l);
       // Flieger: faltet sich am Punkt des Namens auf, trägt den Punkt an der Spitze und faltet sich bei der Landung wieder in ihn zusammen (danach führt nur der Punkt)
@@ -333,6 +403,7 @@ function texte() {
     if (!h.M) continue;
     const H = h.M.halte; let i = 0;
     while (i < H.length - 1 && y >= H[i].e) i++;
+    if (h.art.textBei) i = h.art.textBei(h, y, i);                              // −1: gerade kein Text (Shops: Kamerafahrt)
     if (i !== h.aktiv) { h.aktiv = i; h.texte.forEach((t, j) => t.classList.toggle("an", j === i)); }
   }
 }

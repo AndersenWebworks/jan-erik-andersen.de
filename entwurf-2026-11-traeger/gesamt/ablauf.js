@@ -40,6 +40,26 @@ export function bVon(t) {
   return b;
 }
 
+// ---------- Shops ----------
+// Zeit szT der Szene (seite.js rechnet sie aus dem Scrollstand: lage.js SHOP.halte, SHOP.aufbau, SHOP.phase). −10 … 0 Aufbau von Laptop und Handy beim Anrücken der Bühne, dann je Halt Fahrt, Ereignis, Ruhe:
+//   laptop   0–10 der Punkt läuft zum Stecker (die Kamera steht), 10–20 Ereignis (Lieferschein steht auf, Stempel, Steine legen sich), 20–30 Ruhe
+//   palette 30–40 Fahrt (Kamera und Punkt), 40–50 Ereignis (Stapel Lage für Lage, Stempel Gewicht und Fracht), 50–60 Ruhe
+//   hallen  60–70 Fahrt (Kamera; Hallen, Weiche, Haus, Terrasse und Deko bauen sich auf, das Rolltor fährt hoch), 70–80 Ereignis (Punkt durch die Halle zum Haus, Haken, letzter Stein), 80–90 Ruhe
+// Bauzustand b wie in der Szene (Ruhe: laptop .435 statt .45: das Gerüst der Palette beginnt bei .445, palette .62, hallen 1), Kamera als Folge von Halten, Punkt als Folge von Marken des Weges (lage.js wegShop)
+export const SHOP_SZ = { aufbau: [-10, 0], laptop: [0, 10, 20, 30], palette: [30, 40, 50, 60], hallen: [60, 70, 80, 90] };
+export const SHOP_B = [[-10, 0], [0, .17], [10, .17], [20, .435], [40, .435], [50, .62], [61, .62], [70, 1]];
+export const SHOP_KAM = [[30, "laptop"], [40, "palette"], [60, "palette"], [70, "hallen"]];
+export const SHOP_PUNKT = [[10, "laptop"], [20, "laptop_aus"], [30, "laptop_aus"], [40, "palette"], [60, "palette"], [70, "ls_t"], [72.5, "halle"], [74.5, "halle_aus"], [77.5, "haus"]];
+// Häkchen „an Händler“ (der Punkt erreicht das Tor) und „geliefert“ (der Punkt steht am Haus), letzter Stein der Terrasse: [Anfang, Dauer] in szT
+export const SHOP_HAKEN = [[72.3, 1.2], [77.5, 1.2]], SHOP_STEIN = [76.4, 1.8];
+// Kamera zur Zeit t: [Halt a, Halt b, Anteil 0 … 1 (weich)]
+export function shopKamBei(t) {
+  const K = SHOP_KAM;
+  if (t <= K[0][0]) return [K[0][1], K[0][1], 0];
+  for (let i = 1; i < K.length; i++) if (t <= K[i][0]) { const u = (t - K[i - 1][0]) / (K[i][0] - K[i - 1][0]); return [K[i - 1][1], K[i][1], u * u * (3 - 2 * u)]; }
+  const z = K[K.length - 1][1]; return [z, z, 0];
+}
+
 // ---------- gemeinsam ----------
 // Wert aus dem Scrollstand: Stützstellen [scrollY, Wert] aufsteigend, dazwischen linear, außerhalb gehalten
 export function zeitVon(y, punkte) {
