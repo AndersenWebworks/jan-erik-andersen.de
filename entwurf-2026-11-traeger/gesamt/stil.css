@@ -83,8 +83,9 @@ h1, h2, h3, p { margin: 0; }
 /* Auftakt der Migration: normaler Abschnitt vor der Bühne (die Linie quert oben und läuft links hinunter) */
 .vorlauf { padding: clamp(90px, 20vh, 220px) var(--rand) clamp(40px, 8vh, 90px); }
 
-/* Shops: Auftakt und Texte stehen rechts in einer Spalte, links fährt die Kamera an den Modellen entlang (die Seite bekommt so Rhythmus: links, volle Breite, rechts) */
-#shops .vorlauf { padding-left: calc(100% - var(--rand) - var(--spalte-s)); }
+/* Shops: Auftakt und Texte stehen rechts in einer Spalte, links fährt die Kamera an den Modellen entlang (die Seite bekommt so Rhythmus: links, volle Breite, rechts).
+   Der Auftakt ist der erste Halt der Bühne (kein Vorlauf): oben bleibt nur ein schmaler Abstand zur Migration, darin quert der Verbinder der Linie (lage.js LINIE.quer) */
+#shops { padding-top: clamp(70px, 14vh, 150px); }
 #shops .saetze { max-width: none; }
 .kennzeile { margin-bottom: 1.1em; font: 500 clamp(.8rem, .95vw, .95rem)/1.3 var(--sans); letter-spacing: .06em; color: var(--grau); }
 /* Zahlenpaar aus dem Lieferschein: Eingabe hauchdünn über dem Ergebnis sehr fett, darunter der Satz */
@@ -252,7 +253,7 @@ html:not(.js) .buehne { display: none; }
   .kernsatz span { display: inline; }
   .tisch { aspect-ratio: auto; height: 56vh; }
   .js .tafel .text, .js #migration .tafel .text, .js #shops .tafel .text, .js #schnittstellen .tafel .text, .js #gestaltung .tafel .text, .js #betreuung .tafel .text, .js #werdegang .tafel .text, .js #zusammenarbeit .tafel .text, .js #kontakt .tafel .text { top: 53% !important; left: var(--rand); width: auto; right: var(--rand); }
-  #shops .vorlauf, #gestaltung .vorlauf, #werdegang .vorlauf { padding-left: var(--rand); }
+  #gestaltung .vorlauf, #werdegang .vorlauf { padding-left: var(--rand); }
   .womit .spalten { grid-template-columns: 1fr; }
   .halt p.paar { font-size: 2rem; }
   .js .tafel .text.auftakt { top: 50% !important; }

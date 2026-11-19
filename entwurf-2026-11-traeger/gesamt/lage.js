@@ -165,19 +165,24 @@ export const SHOP = {
   // Ausschnitt der Modelle je Halt (Breitbild): links ab dem Textrand der Seite + links px, rechts bis luft px vor der Textspalte (rechts), oben Anteil der Bühnenhöhe; die Lauflinie
   // (Vorderkante, dort läuft die rote Linie) liegt unten bündig bei (1 − unten) der Höhe, an allen Halten gleich hoch. Hochkant: volle Breite, Text darunter (nur technisch).
   buehne: { links: 6, luft: 40, oben: .1, unten: .13, handy: { oben: .05, unten: .5, rand: 14 } },
-  // Texte, für die die Bühne steht (data-halt), weg in Fensterhöhen, oben: Lage des Textes (Anteil der Höhe). hallen ist länger: Fahrt an den Hallen vorbei zur Terrasse, dann ihr Aufbau.
+  // Texte, für die die Bühne steht (data-halt), weg in Fensterhöhen, oben: Lage des Textes (Anteil der Höhe). vorspann: Überschrift und Einleitung (erster Halt wie NW wand; der Laptop
+  // baut sich daneben auf, der Punkt läuft in ihn hinein), hallen ist länger: Fahrt an den Hallen vorbei zur Terrasse, dann ihr Aufbau.
+  // Summe der Wege über TEMPO.hoechstens / TEMPO.standzeit: die Bühne steht dann genau TEMPO.hoechstens Fensterhöhen (seite.js dehnung)
   halte: [
-    { name: "laptop", weg: .7, oben: .17 },
+    { name: "vorspann", weg: .45, oben: .15 },
+    { name: "laptop", weg: .55, oben: .17 },
     { name: "palette", weg: .65, oben: .17 },
     { name: "hallen", weg: 1.05, oben: .17 }
   ],
-  // Aufbau von Laptop und Handy beim Anrücken der Bühne (Fensterhöhen relativ zum Anschlag der Bühne)
-  aufbau: { von: -.95, bis: -.1 },
-  // je Halt: [Ende der Fahrt (Ankunft), Ende des Ereignisses] als Anteile seines Scrollwegs; danach Ruhe. laptop: die Kamera steht, der Punkt läuft bis zum Stecker.
+  // Aufbau von Laptop und Handy (Fensterhöhen relativ zum Anschlag der Bühne): beginnt, wenn Überschrift und Bühne hereinrücken, und ist im Halt vorspann fertig
+  aufbau: { von: -.75, bis: .05 },
+  // je Halt: [Ende der Fahrt (Ankunft), Ende des Ereignisses] als Anteile seines Scrollwegs; danach Ruhe. vorspann: die Kamera steht am Laptop, der Punkt läuft von an bis ab bis zum Stecker
+  // (ablauf.js SHOP_SZ.vorspann). laptop: der Lieferschein steht auf, Stempel, Steine legen sich.
   // Der Text eines Halts steht ab der Ankunft (während einer Kamerafahrt steht kein Text: nichts fährt unter ihm durch). hallen: Ankunft an der Terrasse.
-  phase: { laptop: [.12, .5], palette: [.34, .64], hallen: [.4, .82] },
-  // so viel (Anteil des Scrollwegs) vor der Ankunft blendet der Text schon ein; hallen erst, wenn die Kamera an der Terrasse steht (das Haus fährt sonst unter dem Text durch)
-  textVor: { palette: .05, hallen: 0 },
+  phase: { vorspann: [.4, .85], laptop: [.08, .5], palette: [.34, .64], hallen: [.4, .82] },
+  // so viel (Anteil des Scrollwegs) vor der Ankunft blendet der Text schon ein; laptop gleich zu Beginn des Halts (die Kamera steht), hallen erst, wenn die Kamera an der Terrasse steht
+  // (das Haus fährt sonst unter dem Text durch)
+  textVor: { laptop: .08, palette: .05, hallen: 0 },
   // rote Linie: Ausgang rechts neben dem Haus (Einheiten)
   linie: { rechts: 1.1 }
 };

@@ -42,14 +42,15 @@ export function bVon(t) {
 
 // ---------- Shops ----------
 // Zeit szT der Szene (seite.js rechnet sie aus dem Scrollstand: lage.js SHOP.halte, SHOP.aufbau, SHOP.phase). −10 … 0 Aufbau von Laptop und Handy beim Anrücken der Bühne, dann je Halt Fahrt, Ereignis, Ruhe:
-//   laptop   0–10 der Punkt läuft zum Stecker (die Kamera steht), 10–20 Ereignis (Lieferschein steht auf, Stempel, Steine legen sich), 20–30 Ruhe
+//   vorspann 0–10 der Punkt läuft zum Stecker (die Kamera steht; Halt mit Überschrift und Einleitung, die Zeiten der Szene bleiben, nur der Halt ist neu)
+//   laptop  10–20 Ereignis (Lieferschein steht auf, Stempel, Steine legen sich), 20–30 Ruhe
 //   palette 30–40 Fahrt (Kamera und Punkt), 40–50 Ereignis (Stapel Lage für Lage, Stempel Gewicht und Fracht), 50–60 Ruhe
 //   hallen  60–70 Fahrt: die Kamera fährt zu den Hallen (sie bauen sich auf, das Rolltor fährt hoch), hält kurz, der Punkt geht ins Tor („an Händler“) und kommt daneben wieder heraus,
 //           dann fährt sie seitlich weiter zur Terrasse (das Haus steht auf), der Lieferschein fährt mit; 70–80 Ereignis an der Terrasse (Unterbau, Platten Reihe für Reihe, Treppe, Deko,
 //           dann geht der Punkt vor die Treppe, Haken „geliefert“, der letzte Stein legt sich in die Lücke), 80–90 Ruhe
 // Bauzustand b wie in der Szene (Ruhe: laptop .435 statt .45: das Gerüst der Palette beginnt bei .445, palette .62), am Halt hallen neu geteilt (modelle-shops.js): Hallen bis .75, Haus bis .84
 // (in der Fahrt), Terrasse ab .845, Platten .872–.95, Treppe .93–.96, Deko .955–1 (am Halt). Kamera als Folge von Halten, Punkt als Folge von Marken des Weges (lage.js wegShop)
-export const SHOP_SZ = { aufbau: [-10, 0], laptop: [0, 10, 20, 30], palette: [30, 40, 50, 60], hallen: [60, 70, 80, 90] };
+export const SHOP_SZ = { aufbau: [-10, 0], vorspann: [0, 0, 10, 10], laptop: [10, 10, 20, 30], palette: [30, 40, 50, 60], hallen: [60, 70, 80, 90] };
 export const SHOP_B = [[-10, 0], [0, .17], [10, .17], [20, .435], [40, .435], [50, .62], [61, .62], [64.5, .75], [69.4, .84], [71.8, .875], [76, .95], [78, 1]];
 export const SHOP_KAM = [[30, "laptop"], [40, "palette"], [60, "palette"], [64.5, "hallen"], [66.3, "hallen"], [69.4, "terrasse"]];
 // ls_b bei 68, vor der Ankunft der Kamera (69,4): Punkt und Lieferschein fahren der Kamera voraus; kämen sie mit ihr an, liefe die Karte im Bild links über die Schiene der Seite (Linie durch Schrift)

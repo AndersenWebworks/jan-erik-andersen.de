@@ -124,7 +124,8 @@ const ART = {
     },
     knoten(h) { h.weg.knoten.forEach((c, j) => c.classList.toggle("an", h.str[j].l >= h.str[j].len - .5)); }
   },
-  // Haus 3: Shops. Die Kamera fährt von Halt zu Halt (laptop, palette, an den Hallen vorbei zur Terrasse), der Text steht rechts und nur, solange die Kamera steht. Die Linie in der Bühne
+  // Haus 3: Shops. Erster Halt vorspann (Überschrift und Einleitung, wie nw wand; kein Vorlauf, der Verbinder quert im oberen Abstand des Abschnitts): die Kamera steht am Laptop, er baut
+  // sich daneben auf, A läuft in ihn hinein. Dann fährt die Kamera von Halt zu Halt (laptop, palette, an den Hallen vorbei zur Terrasse), der Text steht rechts und nur, solange die Kamera steht. Die Linie in der Bühne
   // wird darum je Bild neu projiziert (vorher): A Schiene und Lauflinie bis in den Laptop, B aus dem Laptop bis ins Tor der mittleren Halle, C daneben heraus zur Terrasse und rechts hinaus.
   // Fortschritt: A in px (während A läuft, steht die Kamera), B und C als Bogenlänge im Raum (sie laufen während der Fahrten); C hinter dem Ende des Weges (Ausgang) wieder in px.
   shop: {
@@ -159,7 +160,7 @@ const ART = {
       const M = h.M, P = h.pfade, k = h.kugel;
       if (!h.szene) return [{ el: P[0], len: h.weg.len[0], kn: steigend([[s0, 0], [M.gBot - LINIE.hoehe * V.vh, h.weg.len[0]]]), kugel: k }];
       const sv = t => zeitVon(t, M.inv), Z = SHOP_SZ, mk = h.wegS.marken;
-      const lA = this.geo(h, (Z.laptop[0] + Z.laptop[1]) / 2).len[0];                    // Kamera am Halt laptop (steht, solange A läuft)
+      const lA = this.geo(h, (Z.laptop[0] + Z.laptop[1]) / 2).len[0];                    // Kamera am Halt laptop (steht, solange A läuft; A endet im Halt vorspann bei szT Z.laptop[1])
       const L = this.geo(h, zeitVon(yS, M.zeit)).len;                               // Pfade und Längen für den jetzigen Scrollstand
       const iB = SHOP_PUNKT.findIndex(q => q[1] === "laptop_aus"), jB = SHOP_PUNKT.findIndex(q => q[1] === "halle"), jC = SHOP_PUNKT.findIndex(q => q[1] === "halle_aus");
       // C: Bogenlänge ab halle_aus mit dem Punkt (ablauf.js SHOP_PUNKT), nach der Ruhe am Halt hallen bis ans Ende des Weges (mk.ende) und den Ausgang (mk.ende + 1)
