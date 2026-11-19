@@ -387,3 +387,44 @@ export function wegBet(G, xs) {
   return [w(xs, ZL, { name: "start" }), ...stecker(G.MX, "monitor"), ...stecker(G.CX0 + G.CLK.W / 2, "uhr"), ...stecker(G.KX0 + G.CW / 2, "kal"),
     w(G.KXM, ZL, { name: "beleg" }), w(G.KX + G.CWK + BET.rahmen.namen, ZL, { name: "ende" })];
 }
+
+// ---------- Haus 9: Kontakt (Tafel mit Klappkarte, wie entwurf-2026-11/seite/kontakt.js und kontakt-mass.js) ----------
+// Die letzte Szene der Seite. Eine Tafel aus Papier (zwei Pfosten, Tafelfläche) steht aus dem Papier auf, darauf eine Klappkarte (Falz senkrecht in der Mitte); beim Aufbau klappt das Blatt zu,
+// am Halt karte klappt es auf. Überschrift, Satz und Kontaktwege stehen als HTML auf der Karte (Lage aus der Projektion der Kartenecken, seite.js ART.kon). Feste Kamera, frontal.
+// Geändert gegenüber der Szene: Karte etwas höher (H 340 statt 300, Platz für die Überschrift als HTML), Pfosten etwas kürzer (fuss .9 statt 1.0), keine Drucke im Modell (die Texte sind HTML).
+export const KON = {
+  // Karte in Entwurfs-px (k Welt je E-px), Falz bei x = falz; Tafel: Rand um die Karte, Breite der Pfosten, Höhe der Pfosten (Unterkante der Tafelfläche) in Welteinheiten
+  mass: { k: 1 / 150, W: 1000, H: 340, falz: 500, rand: .45, pfosten: .32, fuss: .9 },
+  // Innenabstand der Texte auf der Karte (E-px)
+  innen: { x: 46, y: 42 },
+  kamera: { el: 7, fov: { d: 22, n: 34 } },
+  // Ausschnitt (Breitbild): links/rechts px innerhalb der Schiene bzw. des Ausgangs der Linie, oben/unten Anteile der Bühnenhöhe (die Bodenlinie liegt unten bündig)
+  buehne: { innen: 64, oben: .08, unten: .16, handy: { oben: .05, unten: .5, rand: 14 } },
+  // Ecken der Linie an der Tafel (px): klein am Kartenrand, sonst LINIE.radius
+  linie: { klein: 12 },
+  halte: [
+    { name: "karte", weg: .8, oben: .2 },
+    { name: "wege", weg: .8, oben: .55 }
+  ],
+  // Aufbau beim Anrücken der Bühne (Fensterhöhen relativ zum Anschlag der Bühne): Gerüst, die Tafel steht auf, das Blatt klappt zu
+  aufbau: { von: -.95, bis: -.12 },
+  // Anteile des Scrollwegs je Halt. karte: an = der Punkt steckt am Kartenrand, auf = die Karte klappt auf, text = Überschrift und Satz erscheinen (der Punkt ist dann ihr Schlusspunkt).
+  // wege: text = die Kontaktwege erscheinen, los = der Punkt löst sich von der Karte (oben aus der Karte, im Rand nach rechts, am rechten Pfosten hinunter; Ende des Halts: am Boden)
+  phase: { karte: { an: .3, auf: [.32, .66], text: .6 }, wege: { text: .04, los: .56 } }
+};
+// Lage der Tafel und der Karte (Welt). Die Tafel steht mit der Vorderseite bei z = 0, die Karte liegt mittig darauf; Linie C0 vor der Fläche.
+export function lageKon() {
+  const M = KON.mass, k = M.k, cw = M.W * k, ch = M.H * k;
+  const kx0 = -cw / 2, kx1 = cw / 2, ky0 = M.fuss + M.rand, ky1 = ky0 + ch;
+  const bw = cw + 2 * M.rand, bx0 = -bw / 2, bx1 = bw / 2, by1 = ky1 + M.rand;
+  return { M, k, cw, ch, kx0, kx1, ky0, ky1, bw, bx0, bx1, by1, ZB: 0, C0: .035, falzX: kx0 + M.falz * k,
+    X: px => kx0 + px * k, Y: py => ky1 - py * k,                              // E-px der Karte → Welt
+    xl: bx0 + M.pfosten / 2, xr: bx1 - M.pfosten / 2, yRand: ky1 + M.rand / 2 };  // Linie vor den Pfosten, im oberen Rand der Tafel
+}
+// Punkte, die im Ausschnitt stehen sollen: die ganze Tafel und der Boden davor
+export function fassungKon(G) {
+  const P = [];
+  for (const x of [G.bx0, G.bx1]) for (const y of [0, G.by1]) P.push([x, y, 0], [x, y, .05]);
+  P.push([G.bx0, 0, .4], [G.bx1, 0, .4]);
+  return P;
+}

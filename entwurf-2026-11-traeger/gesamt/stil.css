@@ -117,6 +117,35 @@ h1, h2, h3, p { margin: 0; }
 .js .belege li { position: absolute; transform: translate(0, -50%); white-space: nowrap; opacity: 0; transition: opacity .45s ease; }
 .js .belege li.an { opacity: 1; }
 
+/* Kontakt: Tafel mit Klappkarte über die ganze Breite; Überschrift, Satz und Kontaktwege stehen als HTML AUF der Karte (darum liegt diese Tafel über dem Canvas der Modelle, z 4;
+   Lage und --s = Bildpunkte je Entwurfs-px der Karte setzt seite.js ART.kon aus der Projektion). Überschrift in der Schrift der Marke, zweite Zeile kursiv, der Punkt der Seite als Schlusspunkt dahinter. */
+#kontakt .tafel { z-index: 4; }
+.js #kontakt .tafel .text { width: auto; }
+.js #kontakt .karte-wege { top: 55%; }
+.kkopf { font: 380 calc(var(--s, 1) * 54px)/1.16 var(--serif); letter-spacing: -.018em; margin-left: -.03em; }
+.kkopf > span, .kkopf em { display: block; }
+.kkopf em { font-style: italic; font-weight: 340; white-space: nowrap; }
+.schlusspunkt { display: inline-block; width: .15em; height: .15em; margin-left: .03em; border-radius: 50%; background: var(--rot); opacity: 0; transition: opacity .25s ease; }
+.schlusspunkt.an { opacity: 1; }
+.ksatz { margin-top: calc(var(--s, 1) * 26px); max-width: 24em; font-size: calc(var(--s, 1) * 20px); line-height: 1.45; }
+.wege { list-style: none; margin: 0; padding: 0; font-size: calc(var(--s, 1) * 20px); }
+.wege li { border-top: 1px solid rgba(48, 48, 51, .16); }
+.wege a { display: flex; align-items: baseline; gap: 1em; min-height: max(44px, calc(var(--s, 1) * 66px)); padding: calc(var(--s, 1) * 20px) 0 0; color: var(--tinte); text-decoration: none; }
+.wege .art { flex: 0 0 5.6em; font-size: .86em; color: var(--grau); }
+.wege .wert { font-weight: 500; white-space: nowrap; background: linear-gradient(var(--schatten), var(--schatten)) 0 100% / 0 2px no-repeat; padding-bottom: .12em; transition: background-size .7s cubic-bezier(.2, .7, .2, 1); }
+.wege li:nth-child(2) .wert { transition-delay: .15s; }
+.wege li:nth-child(3) .wert { transition-delay: .3s; }
+.karte-wege.an .wert { background-size: 100% 2px; }
+.wege a:hover .wert { background-image: linear-gradient(var(--tinte), var(--tinte)); }
+.wege a:focus-visible { outline: 2px solid var(--tinte); outline-offset: 4px; border-radius: 2px; }
+.wege .ort { padding-top: calc(var(--s, 1) * 18px); color: var(--grau); }
+
+/* Schluss: der Name wie in der Eröffnung, der Punkt der Seite kommt dahinter zur Ruhe. Oben Platz für das letzte Stück der Linie (quert bei LINIE.quer des oberen Abstands).
+   Am Seitenende steht der Name auf 42 % der Fensterhöhe: der Punkt erreicht ihn, wenn er auf LINIE.hoehe (56 %) steht, danach bleibt Scrollweg, in dem die Linie ausblendet
+   (Erik, 10.11.2026: im Schlussbild keine Linie am Namen, nur der Punkt). Die Höhe hält das Ende der Bühne darüber aus dem Bild, sobald die Linie ausblendet. */
+.schluss { padding: clamp(120px, 26vh, 260px) var(--rand) 0; height: calc(clamp(120px, 26vh, 260px) + 100vh); }
+.schluss .marke { padding-top: calc(42vh - .78em); color: var(--tinte); }
+
 /* ---------- Gang: Bühne und Texte teilen sich eine Rasterzelle und stehen kurz fest (Höhe des Gangs: seite.js aus lage.js) ---------- */
 .js .gang { position: relative; display: grid; height: var(--gang, auto); }
 .js .tafel, .js .buehne { grid-area: 1 / 1; align-self: start; position: sticky; top: 0; height: var(--bh); }
@@ -157,7 +186,7 @@ html:not(.js) .buehne { display: none; }
 .fl-kiel { fill: #d9e5f4; }
 .faden.roh { visibility: hidden; }      /* bis der Weg gerechnet ist */
 
-/* Auslauf: mindestens 1 − LINIE.hoehe Fensterhöhen, sonst erreicht der Scrollstand die letzte Marke der letzten Bühne nicht (die Linie bliebe vor dem Anschluss stehen) */
+/* Auslauf (nur, falls die Seite ohne Schluss endet): mindestens 1 − LINIE.hoehe Fensterhöhen, sonst erreicht der Scrollstand die letzte Marke der letzten Bühne nicht */
 .auslauf { height: 50vh; }
 
 /* ---------- Schmal (Handy, nur technisch angelegt): Modelle oben in der Bühne, Text darunter, ohne Linie ---------- */
@@ -166,12 +195,14 @@ html:not(.js) .buehne { display: none; }
   .faden, .b-faden { display: none; }
   .unterzeile { text-align: left; }
   .kernsatz span { display: inline; }
-  .js .tafel .text, .js #migration .tafel .text, .js #shops .tafel .text, .js #schnittstellen .tafel .text, .js #betreuung .tafel .text { top: 53% !important; left: var(--rand); width: auto; right: var(--rand); }
+  .js .tafel .text, .js #migration .tafel .text, .js #shops .tafel .text, .js #schnittstellen .tafel .text, .js #betreuung .tafel .text, .js #kontakt .tafel .text { top: 53% !important; left: var(--rand); width: auto; right: var(--rand); }
   #shops .vorlauf { padding-left: var(--rand); }
   .halt p.paar { font-size: 2rem; }
   .js .tafel .text.auftakt { top: 50% !important; }
   .js .tafel .text.auftakt h2 { font-size: 2.6rem; }
   .halt p, .projekt p { font-size: .98rem; }
   .kopf2, .projekt h3 { font-size: 1.6rem; }
+  .js #kontakt .karte-wege { top: 74% !important; }
+  .kkopf { font-size: 1.7rem; } .ksatz, .wege { font-size: .98rem; }
   .js .belege li, .js .belege li.mehr { position: static; transform: none; opacity: 1; text-align: left; margin-top: .5em; }
 }

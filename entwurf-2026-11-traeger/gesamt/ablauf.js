@@ -123,3 +123,8 @@ export const BET_KAM = [[30, "titel"], [40, "uhr"], [60, "uhr"], [70, "kalender"
 export const betKamBei = t => kamFolge(BET_KAM, t);
 // Punkt als Folge von Marken des Weges (lage.js wegBet): im Gerät zwischen *_in und *_aus (dort ist er der Zeiger im Bildschirm bzw. steckt), vor den Schildchen bei beleg
 export const BET_PUNKT = [[10, "monitor_in"], [20, "monitor_aus"], [30, "monitor_aus"], [40, "uhr_in"], [50, "uhr_aus"], [60, "uhr_aus"], [70, "kal_in"], [80, "kal_aus"], [90, "kal_aus"], [100, "beleg"]];
+
+// ---------- Kontakt ----------
+// Bauzustand b wie die Szene (entwurf-2026-11/seite/kontakt.js B): Bleistiftspur, Gerüst der Tafel, die Tafel steht auf, das Blatt der Klappkarte klappt zu (bis eingang, beim Anrücken der Bühne),
+// am Halt karte klappt es wieder auf (bis offen). seite.js rechnet b direkt aus dem Scrollstand (lage.js KON.aufbau, KON.phase).
+export const KON_BZ = { spur: .005, geruest: [.01, .06], tafel: [.05, .08], zu: [.13, .08], auf: [.27, .12], eingang: .24, offen: .42 };

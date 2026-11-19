@@ -4,15 +4,17 @@
 //  2. EINE rote Linie durch die ganze Seite, zusammengesetzt aus Strecken, die nacheinander gezeichnet werden (Liste STR, Reihenfolge = Reihenfolge auf der Seite):
 //     Flug (Punkt des Namens → Flieger über die Papierstadt → Landung am Kernsatz, dort faltet sich der Flieger in den Punkt; Schiene links hinunter zur ersten Bühne),
 //     dann je Bühne ihre Strecken (in der Bühne, SVG .b-faden) und danach ein Verbinder in der Seite (SVG .faden): aus dem Ausgang der Bühne hinunter, quer über den Vorlauf
-//     der nächsten Bühne, an deren Schiene hinunter. Nach der letzten Bühne läuft der Verbinder bis ans Seitenende (Anschluss, lage.js LINIE.anschluss).
+//     der nächsten Bühne, an deren Schiene hinunter. Nach der letzten Bühne (Kontakt) schließt der Verbinder den Kreis: quer über den Schluss und von oben in den Punkt hinter dem Namen
+//     (.schluss .ziel); dort kommt der Punkt zur Ruhe. Ohne Schluss liefe er bis ans Seitenende (Anschluss, lage.js LINIE.anschluss).
 //     Die Linie folgt dem Scrollen weich (LINIE.nachlauf); genau ein Punkt (auf der letzten begonnenen Strecke; im Gerät ist er der Zeiger im Bildschirm), der Flieger nur im Flug.
 //  3. Texte der Bühnen wechseln mit dem Scrollstand (Klasse an), die Bühne steht so lange fest (position: sticky).
 //  4. 3D: buehne3d.js (und damit three.js und die Bilder) wird erst geladen, wenn ein Abschnitt naht; je Szene ein eigener Bau, nacheinander.
 //     Gezeichnet wird nur, wenn eine Bühne im Bild ist und sich etwas ändert (Scrollen, danach 0,6 s für die Bildschirme); in Ruhe steht die Schleife still.
 //
-// Neue Szene anhängen (z. B. Shops unter der Migration):
+// Neue Szene einfügen (z. B. Werdegang zwischen Betreuung und Kontakt):
 //  - index.html: <section class="haus" id="…" data-haus="<art>"> mit optional .vorlauf (Überschrift, Sätze; der Verbinder quert oben darüber), .gang mit .tafel (Texte .text[data-halt])
-//    und .buehne mit <svg class="b-faden"> (je Strecke ein <path class="b-linie">, dazu <g class="b-knoten"> und <circle class="b-kugel" r="7">). Sie gehört vor <div class="auslauf">.
+//    und .buehne mit <svg class="b-faden"> (je Strecke ein <path class="b-linie">, dazu <g class="b-knoten"> und <circle class="b-kugel" r="7">). Sie gehört VOR <section id="kontakt">:
+//    Kontakt ist die letzte Szene, danach kommt nur der Schluss (Name, Ende der Linie). An Kontakt und am Schluss ist dafür nichts zu ändern.
 //  - lage.js: Stellgrößen der Art (halte mit weg/oben, buehne, kamera, Geräte), wie NW und MIG.
 //  - buehne3d.js: export async function <bau>({ narrow }) → { fmt, passen(W, H, region), weg(railX, exitX, r), zeichne(zustand, lage), verbergen, bewegt }.
 //  - hier: ART.<art> = { cfg, bau, region(h), zeit(h), weg(h, r), strecken(h, s0), knoten(h) } (Muster: nw, mig). Die Bühnenlinie beginnt oben an der Schiene x = V.sL (y −6)
@@ -24,8 +26,9 @@
 //    Bildausschnitt der Kamera, buehne3d.js pan). Muster: sst.
 //  - Fahrende Kamera mit eigenem Ausschnitt je Halt (Betreuung: Text links, je Halt ein Motiv groß rechts daneben): region(h) liefert zusätzlich Teilausschnitte je Haltname
 //    ({ …, titel: {…}, uhr: {…} }), die Baufunktion nimmt reg[halt] || reg. Muster: bet (dazu Namen der Belege als HTML in der Tafel, Lage aus der Projektion).
-import { HZ, zeitVon, steigend, SHOP_SZ, SHOP_PUNKT, SST_SZ, BET_SZ, BET_PUNKT } from "./ablauf.js";
-import { NW, MIG, SHOP, SST, BET, LINIE, STADT, SCHMAL } from "./lage.js";
+//  - Sollen mehrere Texte zugleich stehen (Kontakt: Überschrift und Kontaktwege auf derselben Karte), liefert texteAn(h, y) je Text wahr/falsch statt textBei. Muster: kon.
+import { HZ, zeitVon, steigend, SHOP_SZ, SHOP_PUNKT, SST_SZ, BET_SZ, BET_PUNKT, KON_BZ } from "./ablauf.js";
+import { NW, MIG, SHOP, SST, BET, KON, LINIE, STADT, SCHMAL } from "./lage.js";
 
 const d = document, $ = (s, r = d) => r.querySelector(s);
 const klein = matchMedia(`(max-width: ${SCHMAL}px)`);
@@ -310,6 +313,65 @@ const ART = {
     knoten(h) { if (!h.szene) return; h.weg.knoten.forEach((c, j) => c.classList.toggle("an", h.str[j].l >= h.str[j].len - .5)); },
     // Text des Halts erst bei der Ankunft der Kamera (während einer Fahrt steht kein Text)
     textBei(h, y, i) { const q = h.M.halte[i], an = BET.phase[q.name][0]; return i > 0 && y < q.a + q.w * (an - .05) ? -1 : i; }
+  },
+  // Haus 9: Kontakt (letzte Szene). Feste Kamera, die Tafel mit der Klappkarte über die ganze Breite. Überschrift und Satz (Text karte) und Kontaktwege (Text wege) liegen als HTML auf den
+  // beiden Hälften der Karte (Lage aus der Projektion der Kartenecken, Schriftgröße über --s = Bildpunkte je Entwurfs-px). A: Schiene von oben, am Boden zum linken Pfosten, davor hinauf und
+  // auf der Höhe des Schlusspunkts in den linken Kartenrand (dort steckt der Punkt: er ist dann der rote Schlusspunkt hinter „geht“, .schlusspunkt). B: oben über dem Schlusspunkt aus der Karte,
+  // im Rand der Tafel nach rechts, vor dem rechten Pfosten hinunter, am Boden rechts hinaus und hinunter; danach schließt der Verbinder den Kreis am Namen (verbinder, .schluss .ziel).
+  kon: {
+    cfg: KON, bau: "kontakt",
+    region(h) {
+      const M = h.M, B = KON.buehne;
+      return { x0: V.sL + LINIE.radius + B.innen, x1: V.exitX - LINIE.radius - B.innen, y0: M.bh * B.oben, y1: M.bh * (1 - B.unten) };
+    },
+    // Scrollstand → b (ablauf.js KON_BZ): Aufbau beim Anrücken (die Tafel steht auf, das Blatt klappt zu), am Halt karte klappt die Karte auf
+    zeit(h) {
+      const M = h.M, P = KON.phase.karte, Z = KON_BZ, q = M.halte[0], at = u => q.a + q.w * u;
+      return steigend([[M.gTop + KON.aufbau.von * M.bh, 0], [M.gTop + KON.aufbau.bis * M.bh, Z.eingang], [at(P.auf[0]), Z.eingang], [at(P.auf[1]), Z.offen]]);
+    },
+    // Texte auf die Karte legen (Bühne und Tafel teilen dieselbe Rasterzelle: Bühnenpixel = Lage in der Tafel); Ergebnis: Mitte des Schlusspunkts
+    karte(h, K) {
+      const s = (K.x1 - K.x0) / KON.mass.W, I = KON.innen, [tk, tw] = h.texte, px = v => f(v) + "px";
+      tk.parentNode.style.setProperty("--s", Math.round(s * 1000) / 1000);
+      Object.assign(tk.style, { left: px(K.x0 + I.x * s), top: px(K.y0 + I.y * s), width: px(K.xF - K.x0 - 2 * I.x * s) });
+      Object.assign(tw.style, { left: px(K.xF + I.x * s), top: px(K.y0 + I.y * s), width: px(K.x1 - K.xF - 2 * I.x * s) });
+      let x = 0, y = 0; const sp = h.punktK; for (let e = sp; e && e !== tk.parentNode; e = e.offsetParent) { x += e.offsetLeft; y += e.offsetTop; }
+      return [x + sp.offsetWidth / 2, y + sp.offsetHeight / 2];
+    },
+    weg(h, r) {
+      const M = h.M;
+      h.punktK = h.punktK || $(".schlusspunkt", h.sec);
+      if (!h.szene) return { d: [`M${f(V.sL)},-6L${f(V.sL)},${f(M.bh + 30)}`, "M0,0"], knoten: [], exitX: V.sL };
+      const P = h.szene.punkte(), K = P.karte, [xD, yD] = this.karte(h, K), yB = P.boden, X = V.exitX;
+      const zug = (a, e) => `M${f(a[0])},${f(a[1])}` + ecken(a, e, r);
+      const A = zug([V.sL, -6], [[V.sL, yB], [P.xl, yB], [P.xl, yD], [K.x0, yD]]);
+      const B = zug([xD, K.y0], [[xD, P.yRand], [P.xr, P.yRand], [P.xr, yB], [X, yB], [X, M.bh + 30]]);
+      h.lBBoden = (K.y0 - P.yRand) + (P.xr - xD) + (yB - P.yRand);              // Länge von B bis zum Boden am rechten Pfosten (ungefähr, ohne Ecken)
+      return { d: [A, B], knoten: [[K.x0, yD], [xD, K.y0]], exitX: X };
+    },
+    // A bis in den Kartenrand (der Punkt steckt), B ab dem Halt wege: bis zum Ende des Halts am Boden rechts, danach mit der Bühne hinaus
+    strecken(h, s0) {
+      const M = h.M, Pp = h.pfade, k = h.kugel, L = h.weg.len, ende = M.gBot - LINIE.hoehe * V.vh;
+      if (!h.szene) return [{ el: Pp[0], len: L[0], kn: steigend([[s0, 0], [ende, L[0]]]), kugel: k }];
+      const [q0, q1] = M.halte, P = KON.phase, lb = Math.min(L[1] - 1, h.lBBoden);
+      return [
+        { el: Pp[0], len: L[0], kn: steigend([[s0, 0], [q0.a + q0.w * P.karte.an, L[0]]]), kugel: k, innen: true },
+        { el: Pp[1], len: L[1], kn: steigend([[q1.a + q1.w * P.wege.los, 0], [q1.e, lb], [ende, L[1]]]), kugel: k }
+      ];
+    },
+    // Knoten am Kartenrand (A steckt) und oben an der Karte (B tritt aus); der Schlusspunkt hinter „geht“ steht, solange der Punkt in der Karte ist
+    knoten(h) {
+      if (!h.szene) return;
+      const [A, B] = h.str, K = h.weg.knoten, steckt = A.l >= A.len - .5, raus = yL >= B.kn[0][0], drin = steckt && !raus;
+      if (K[0]) K[0].classList.toggle("an", steckt);
+      if (K[1]) { K[1].classList.toggle("an", raus); K[1].style.display = h.texte[0].classList.contains("an") ? "" : "none"; }   // erst an der offenen Karte
+      if (h.punktK && drin !== h.punktAn) { h.punktAn = drin; h.punktK.classList.toggle("an", drin); }
+    },
+    // Überschrift und Satz, sobald die Karte offen ist; die Kontaktwege kommen am Halt wege dazu (beide bleiben stehen)
+    texteAn(h, y) {
+      const [q0, q1] = h.M.halte, P = KON.phase;
+      return [y >= q0.a + q0.w * P.karte.text, y >= q1.a + q1.w * P.wege.text];
+    }
   }
 };
 
@@ -395,6 +457,7 @@ function anpassen(h) {
 // ---------- Rote Linie der Seite ----------
 const svg = $(".faden"), lp0 = $(".l-1"), kugel = $(".kugel"), flieger = $(".flieger"), fSchatten = $(".fl-schatten");
 // Verbinder in der Seite: einer nach jeder Bühne (zur nächsten bzw. ans Seitenende)
+const ZIEL = $(".schluss .ziel");                 // Ende der Linie: Punkt hinter dem Namen im Schluss
 const VB = HAEUSER.map(() => { const p = d.createElementNS(NS, "path"); p.setAttribute("class", "linie"); p.setAttribute("fill", "none"); svg.insertBefore(p, fSchatten); return p; });
 let tab = [], len1 = 0, lAuftakt = 0, lLande = 0, gebaut = false, t0 = 0;
 let STR = [];                                    // Strecken der Linie in ihrer Reihenfolge
@@ -430,19 +493,29 @@ function abtaster(el) {
 // Scrollmarke (wie linie.js): die Spitze steht bei LINIE.hoehe der Fensterhöhe, waagerechte Strecken bekommen eigenen Scrollweg (k je px)
 const dazu = (mk, l, y, k) => { const v = mk[mk.length - 1]; mk.push([Math.max(y - LINIE.hoehe * V.vh, v[0] + (l - v[1]) * k), l]); };
 
-// Verbinder nach der Bühne h zur Bühne n (oder ans Seitenende, n leer): Pfad und Scrollmarken ab s0
+// Verbinder nach der Bühne h zur Bühne n; nach der letzten Bühne zum Namen im Schluss (Kreis zum Namen: quer über den oberen Abstand des Schlusses, dann von oben in den Punkt hinter
+// „Andersen“, dort endet die Linie und der Punkt bleibt stehen) oder, ohne Schluss, ans Seitenende. Pfad und Scrollmarken ab s0
 function verbinder(el, h, n, s0, Hd) {
   const r = LINIE.radius, a = [h.weg ? h.weg.exitX : V.exitX, h.M.gBot];
   let e;
   if (n) {
     const top = n.M.gTop, yQ = n.vorlauf ? pos(n.vorlauf).y + (parseFloat(getComputedStyle(n.vorlauf).paddingTop) || 120) * LINIE.quer : a[1] + (top - a[1]) * LINIE.quer;
     e = Math.abs(a[0] - V.sL) < 1 ? [[V.sL, top]] : [[a[0], yQ], [V.sL, yQ], [V.sL, top]];
+  } else if (ZIEL) {
+    const z = pos(ZIEL), S = ZIEL.closest(".schluss"), zx = z.x + z.w / 2, zy = z.y + z.h / 2;
+    const yQ = pos(S).y + (parseFloat(getComputedStyle(S).paddingTop) || 120) * LINIE.quer;
+    e = [[a[0], yQ], [zx, yQ], [zx, zy]];
   } else e = [[a[0], Hd - LINIE.anschluss.ende]];
   el.setAttribute("d", `M${f(a[0])},${f(a[1])}` + ecken(a, e, r));
   const T = abtaster(el), mk = [[s0, 0]];
   for (const p of e) dazu(mk, T.laengeBei(p), p[1], LINIE.kWeg);
-  if (!n) { const maxS = Math.max(1, Hd - V.vh); for (const m of mk) m[0] = Math.min(m[0], maxS); }   // das Ende ist erreichbar
-  return { el, len: T.L, kn: steigend(mk), kugel };
+  const v = { el, len: T.L, kn: steigend(mk), kugel };
+  if (!n) {
+    const maxS = Math.max(1, Hd - V.vh); for (const m of mk) m[0] = Math.min(m[0], maxS);   // das Ende ist erreichbar
+    // am Namen: nach der Ankunft blendet die Linie aus, nur der Punkt bleibt (Erik, 10.11.2026); Scrollweg dafür: stil.css .schluss
+    if (ZIEL) { const an = mk[mk.length - 1][0]; v.aus = [an + 4, an + 4 + Math.max(40, (maxS - an) * .75)]; }
+  }
+  return v;
 }
 
 function bauePfad() {
@@ -522,6 +595,7 @@ function zeichneLinie(t) {
       flieger.setAttribute("transform", `translate(${f(F.x)},${f(F.y)}) rotate(${f(F.w)}) scale(${sk})`);
       fSchatten.setAttribute("transform", `translate(${f(F.x + hoch * .35)},${f(F.y + hoch)}) rotate(${f(F.w)}) scale(${sk})`);
     } else if (Math.abs(l - s.ist) > .05) { s.ist = l; s.el.style.strokeDashoffset = f(s.len + 1 - l); }
+    if (s.aus) { const o = f(100 * (1 - kl((yL - s.aus[0]) / (s.aus[1] - s.aus[0])))) / 100; if (o !== s.op) { s.op = o; s.el.style.opacity = o; } }
     s.l = l;
     // der Punkt sitzt auf der letzten Strecke, die schon begonnen hat; im Gerät (Ende von A und B, solange die nächste nicht läuft) ist er der Zeiger im Bildschirm
     if (intro ? i === 0 : yL >= s.kn[0][0] || i === 0) punkt = { s, l };
@@ -546,6 +620,11 @@ function texte() {
     if (!h.M) continue;
     const H = h.M.halte; let i = 0;
     while (i < H.length - 1 && y >= H[i].e) i++;
+    if (h.art.texteAn) {                                                         // mehrere Texte zugleich (Kontakt)
+      const an = h.art.texteAn(h, y), k = an.join();
+      if (k !== h.aktiv) { h.aktiv = k; h.texte.forEach((t, j) => t.classList.toggle("an", !!an[j])); }
+      continue;
+    }
     if (h.art.textBei) i = h.art.textBei(h, y, i);                              // −1: gerade kein Text (Shops: Kamerafahrt)
     if (i !== h.aktiv) { h.aktiv = i; h.texte.forEach((t, j) => t.classList.toggle("an", j === i)); }
   }

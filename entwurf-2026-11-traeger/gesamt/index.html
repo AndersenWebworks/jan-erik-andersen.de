@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Jan-Erik Andersen · Gesamtfassung: Eröffnung, Neue Website, Modernisierung und Migration, Shops, Schnittstellen, Betreuung</title>
+<title>Jan-Erik Andersen · Gesamtfassung: Eröffnung, Neue Website, Modernisierung und Migration, Shops, Schnittstellen, Betreuung, Kontakt</title>
 <script>document.documentElement.classList.add("js")</script>
 <link rel="preload" href="fonts/Inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/NewsreaderN4.woff2" as="font" type="font/woff2" crossorigin>
@@ -20,6 +20,7 @@
      Neue Website aus inhalt/neuewebsite.js, Migration aus inhalt/migration.js, Shops aus inhalt/shops-raum.js (= inhalt/shops.js; Zahlenpaare aus dem Lieferschein, Zeile aus inhalt/eroeffnung.js),
      Schnittstellen aus inhalt/schnittstellen.js (SEITEN, GERAETE; Zeile aus inhalt/eroeffnung.js; der letzte Satz der Seite 4 steht groß wie die große Zeile der Szene)
      Betreuung aus inhalt/betreuung.js (Leistungssatz, uhr, kalender, beleg; Zeile aus inhalt/eroeffnung.js)
+     Kontakt aus inhalt/kontakt.js (kopf, satz, wege, ort; Zeile aus inhalt/eroeffnung.js, Station Kontakt)
      (alle entwurf-2026-11/seite/). Lage der Modelle: lage.js. -->
 
 <!-- Eröffnung: Name mit dem roten Punkt, Unterzeile, Papierstadt als Bild. Am Punkt beginnt die Linie, dort faltet sich der Flieger auf. -->
@@ -207,14 +208,49 @@
     </div>
   </section>
 
-  <div class="auslauf" aria-hidden="true"></div>
+  <!-- Weitere Szenen (Gestaltung vor #betreuung; Werdegang, Zusammenarbeit hier) als <section class="haus" data-haus="…"> VOR #kontakt einfügen: Kontakt bleibt die letzte Szene. -->
+
+  <!-- Haus 9: Kontakt (Endstation). Auftakt links als normaler Abschnitt, danach steht die Bühne: eine Tafel mit Klappkarte über die ganze Breite. Überschrift, Satz und Kontaktwege stehen als HTML
+       auf der Karte (Lage aus der Projektion, seite.js ART.kon); der Punkt steckt am linken Kartenrand ein und ist dann der Schlusspunkt hinter „geht“, löst sich danach oben aus der Karte,
+       läuft im Rand nach rechts, am rechten Pfosten hinunter und schließt den Kreis am Namen unten. Lage und Scrollweg: lage.js KON. -->
+  <section class="haus" id="kontakt" data-haus="kon" aria-labelledby="t-kontakt">
+    <div class="vorlauf">
+      <h2 id="t-kontakt"><b>Kontakt</b></h2>
+      <p class="zeile">Hier erreichen Sie mich</p>
+    </div>
+    <div class="gang">
+      <div class="tafel">
+        <div class="text karte-kopf" data-halt="karte">
+          <h3 class="kkopf"><span>Schreiben Sie mir,</span> <em>worum es geht<span class="schlusspunkt" aria-hidden="true"></span></em></h3>
+          <p class="ksatz">Derzeit habe ich Kapazität frei, Konditionen nenne ich Ihnen auf Anfrage.</p>
+        </div>
+        <div class="text karte-wege" data-halt="wege">
+          <ul class="wege">
+            <li><a href="mailto:mail@andersen-webworks.de"><span class="art">Mail</span> <span class="wert">mail@andersen-webworks.de</span></a></li>
+            <li><a href="tel:+4938733270015"><span class="art">Telefon</span> <span class="wert">+49 38733 270015</span></a></li>
+            <li><a href="https://www.linkedin.com/in/andersen-erik/" target="_blank" rel="noopener" aria-label="LinkedIn: andersen-erik (neuer Tab)"><span class="art">LinkedIn</span> <span class="wert">andersen-erik</span></a></li>
+            <li class="ort">Ich sitze im Raum Plau am See.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="buehne" aria-hidden="true">
+        <svg class="b-faden" focusable="false"><path class="b-linie b-a"/><path class="b-linie b-b"/><g class="b-knoten"></g><circle class="b-kugel" r="7"/></svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- Schluss: der Kreis zum Namen. Der Name wie in der Eröffnung; die Linie der Seite endet hier, der Punkt kommt als Schlusspunkt hinter „Andersen“ zur Ruhe (seite.js verbinder, .ziel).
+       Darunter Auslauf, damit der Scrollstand das Ende der Linie erreicht (stil.css .schluss). -->
+  <footer class="schluss">
+    <p class="marke">Jan-Erik <em>Andersen</em><span class="punkt ziel" aria-hidden="true"></span></p>
+  </footer>
 </main>
 
 <!-- Ein Canvas für alle Modelle der Seite (durchsichtig, liegt fest über dem Fenster, nimmt keine Maus) -->
 <canvas class="raum" aria-hidden="true"></canvas>
 
 <!-- Rote Linie, Punkt und Flieger der Seite: der Weg wird in seite.js aus der Lage der Elemente gerechnet; in den Bühnen läuft er dort weiter (.b-faden).
-     Neue Szene: als <section class="haus" data-haus="…"> vor .auslauf einfügen (Aufbau wie die beiden Häuser oben), Rest steht im Kopf von seite.js. -->
+     Neue Szene: als <section class="haus" data-haus="…"> vor #kontakt einfügen (Aufbau wie die beiden Häuser oben), Rest steht im Kopf von seite.js. -->
 <svg class="faden roh" aria-hidden="true" focusable="false">
   <path class="linie l-1" fill="none"/><!-- die Verbinder zwischen den Bühnen und bis ans Seitenende legt seite.js hier an -->
   <polygon class="fl-schatten" points="0,0 -88,-31 -72,0 -88,31"/>

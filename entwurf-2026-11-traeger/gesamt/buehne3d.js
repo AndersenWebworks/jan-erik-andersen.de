@@ -1,4 +1,4 @@
-// 3D der Seite: EIN WebGL-Renderer mit durchsichtigem Hintergrund auf einem festen Canvas über dem ganzen Fenster, darin die Szenen Neue Website, Migration, Shops, Schnittstellen und Betreuung (je ein Faltmodell, eigene Kamera).
+// 3D der Seite: EIN WebGL-Renderer mit durchsichtigem Hintergrund auf einem festen Canvas über dem ganzen Fenster, darin die Szenen Neue Website, Migration, Shops, Schnittstellen, Betreuung und Kontakt (je ein Faltmodell, eigene Kamera).
 // seite.js lädt diese Datei erst, wenn der erste Abschnitt naht (dynamischer Import, damit auch three.js), und ruft dann nur noch auf:
 //  - start(canvas, dpr), groesse(cw, ch, dpr), leeren()        Renderer und Canvas
 //  - await neueWebsite({ narrow }) / await migration({ narrow }) / await shops({ narrow })   baut eine Szene; Ergebnis: passen(W, H, region), weg(railX, exitX), zeichne(zustand, lage), verbergen(), bewegt(ms)
@@ -15,8 +15,9 @@ import { modelle as modelleMig } from "./modelle-migration.js";
 import { modelle as modelleShop } from "./modelle-shops.js";
 import { modelle as modelleSst } from "./modelle-schnittstellen.js";
 import { modelle as modelleBet } from "./modelle-betreuung.js";
+import { modelle as modelleKon } from "./modelle-kontakt.js";
 import { HZ, bVon, zeitVon, SHOP_B, SHOP_PUNKT, SHOP_HAKEN, SHOP_STEIN, shopKamBei, SST_B, sstPan, BET_B, betKamBei } from "./ablauf.js";
-import { NW, MIG, SHOP, SST, BET, fassungNW, linieNW, fassungMig, wegMig, fassungShop, wegShop, fassungSst, wegSst, fassungBet, wegBet } from "./lage.js";
+import { NW, MIG, SHOP, SST, BET, fassungNW, linieNW, fassungMig, wegMig, fassungShop, wegShop, fassungSst, wegSst, fassungBet, wegBet, KON, fassungKon } from "./lage.js";
 import { tronWeg } from "./tron.js";
 
 const RAD = Math.PI / 180, f1 = v => Math.round(v * 10) / 10;
@@ -387,6 +388,29 @@ export async function betreuung({ narrow }) {
       cam.fov = fov / RAD; cam.position.set(c.T[0], c.T[1] + c.L * se, c.T[2] + c.L * ce); cam.lookAt(c.T[0], c.T[1], c.T[2]);
       k.zeichne(zeitVon(t, BET_B), t, L);
     },
+    verbergen: k.verbergen, bewegt: k.bewegt
+  };
+}
+
+// ---------- Kontakt ----------
+// Feste Kamera, frontal und flach (lage.js KON.kamera), die ganze Tafel im Ausschnitt, unten bündig (Boden auf reg.y1). Die Linie baut seite.js (ART.kon) aus den Bildpunkten der Tafel und der
+// Lage des Schlusspunkts im HTML der Karte: punkte() liefert Kartenecken, Falz, Boden, Pfosten und oberen Rand der Tafel in Bühnenpixeln.
+export async function kontakt({ narrow }) {
+  const fmt = narrow ? "n" : "d", k = kern(renderer, { narrow, name: "kontakt" });
+  const m = await modelleKon(k.K);
+  k.fertig();
+  const G = m.G, z = G.ZB + G.C0;
+  const cam = kamera(k.camera, KON.kamera, fmt, fassungKon(G), [0, G.by1 / 2, 0]);
+  return {
+    fmt, G,
+    passen(W, H, reg) { k.groesse(W, H); cam.passen(W, H, { ...reg, anker: "unten" }); },
+    punkte() {
+      const p = (x, y) => cam.px(x, y, z);
+      const [kx0, ky1] = p(G.kx0, G.ky1), [kx1, ky0] = p(G.kx1, G.ky0), xF = p(G.falzX, G.ky1)[0];
+      return { karte: { x0: kx0, x1: kx1, y0: ky1, y1: ky0, xF }, boden: p(G.xl, 0)[1], xl: p(G.xl, 0)[0], xr: p(G.xr, 0)[0], yRand: p(0, G.yRand)[1],
+        tafel: { x0: p(G.bx0, 0)[0], x1: p(G.bx1, 0)[0], y0: p(0, G.by1)[1] } };
+    },
+    zeichne(b, L) { k.zeichne(b, 0, L); },
     verbergen: k.verbergen, bewegt: k.bewegt
   };
 }
