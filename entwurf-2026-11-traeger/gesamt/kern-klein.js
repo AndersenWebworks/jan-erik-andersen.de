@@ -1,0 +1,117 @@
+// Kleiner Kern für die Modelle auf der Seite: das, was die Szenen vom großen Kern (entwurf-2026-11/seite/kern.js) erwarten, ohne die Welt. Grundlage: entwurf-2026-11-traeger/migration-modelle/kern-klein.js.
+// Neu für die Gesamtfassung: der WebGL-Renderer gehört der ganzen Seite (buehne3d.js) und wird hier nur benutzt. Jede Szene (Neue Website, Migration) bekommt mit kern() ihr eigenes Faltmodell,
+// ihre Szene und ihre Kamera. Gezeichnet wird mit einem Bildausschnitt (setViewOffset): die Kamera ist auf die Bühne des Abschnitts gerechnet, das Canvas liegt fest über dem ganzen Fenster.
+// So stehen die Modelle genau an ihrer Stelle im Seitenlayout und dürfen trotzdem über die Bühne hinaus (Transfer).
+// Bausatz K: Faltmodell (falt.js), Bauteile kit(), Drucke K.decal, K.onPanel, K.onFlat, K.anim, K.post, K.schatten, Kamera, Leinwand. Kein Bogen, kein Boden, keine Nachbearbeitung:
+// das Papier der Seite ist der Boden. Licht wie migration-modelle: flach liegendes Papier hat genau die Seitenfarbe.
+// Neu gegenüber migration-modelle: das Gerüst (F.geruest, Haarlinien des fertigen Geräts vor dem Aufbau) wird gezeichnet; Neue Website braucht es.
+import * as THREE from "three";
+import { Model, kit, paperMaterial, edgeMaterial, rissMaterial, geruestMaterial, COL, PI, Q, EPS, clamp, sm, mech } from "./falt.js";
+
+const win = (b, t0, d) => clamp((b - t0) / d, 0, 1);
+// Beleuchtung des Papiers (falt.js): nach oben volle Seitenfarbe, vorn .7, rechts .5, links −.5
+const LICHT = [.5, 1, .7];
+const PRINT_LIFT = .014;
+
+export function kern(renderer, { narrow, name }) {
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, .4, 300), group = new THREE.Group();
+  scene.add(group);
+  const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy()), maxTex = Math.min(4096, renderer.capabilities.maxTextureSize || 4096);
+  const anims = [], posts = [], prints = [];
+  let ruheBis = 0;
+
+  // Textur aus einer Leinwand: sRGB, Mipmaps, schräger Blick scharf
+  const texOf = cv => { const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = maxAniso; t.minFilter = THREE.LinearMipmapLinearFilter; return t; };
+  // feinere Mipmap-Stufe (LOD −1) wie kern.js schaerfen(): Schrift und Fotos in den Bildschirmen bleiben auch verkleinert scharf
+  const scharf = mat => {
+    mat.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace("#include <map_fragment>", "#ifdef USE_MAP\n\tvec4 sdc = texture2D( map, vMapUv, -1.00 );\n\tdiffuseColor *= sdc;\n#endif"); };
+    mat.customProgramCacheKey = () => "modelle-druck-scharf";
+  };
+
+  // Druck (Leinwand-Textur auf einer Fläche): draw(x, wpx, hpx) zeichnet in Bildpunkten, w × h Welteinheiten; on < 0 immer da, sonst blendet er ab b = on über fade ein (oder pr.sched(b))
+  function decal(wpx, hpx, draw, w, h, on, fade = .025) {
+    const mk = () => {
+      const cv = document.createElement("canvas"), sc = Math.min(1, maxTex / Math.max(wpx, hpx));
+      cv.width = Math.max(1, Math.ceil(wpx * sc)); cv.height = Math.max(1, Math.ceil(hpx * sc));
+      const x = cv.getContext("2d"); if (sc < 1) x.scale(cv.width / wpx, cv.height / hpx);
+      draw(x, wpx, hpx); return cv;
+    };
+    const mat = new THREE.MeshBasicMaterial({ map: texOf(mk()), transparent: true, opacity: on < 0 ? 1 : 0, depthWrite: false, toneMapped: false, side: THREE.FrontSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+    scharf(mat);
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+    mesh.renderOrder = 2; mesh.frustumCulled = false; group.add(mesh);
+    const pr = { mesh, mat, on, e: 1, w, h, map: mat.map, sc: 1, mk, fade };
+    prints.push(pr); return pr;
+  }
+
+  const F = Model(), K = kit(F), R = F.root;
+  Object.assign(K, {
+    F, R, THREE, COL, PI, Q, EPS, sm, mech, win, clamp, narrow,
+    schlicht: true, canvas: renderer.domElement, renderer, camera,
+    anim: fn => anims.push(fn),
+    post: fn => posts.push(fn),
+    add: o => { group.add(o); return o; },
+    decal,
+    // Druck auf eine Fläche K.panel: Mitte bei (u entlang des Scharniers, v vom Scharnier weg); side wie bei F.attach
+    onPanel(nd, pr, u, v, side = 1, q = null, lift = PRINT_LIFT) { F.attach(nd, pr.mesh, nd.uv(u, v), q || nd.n, side, lift); return pr; },
+    // Druck flach auf den Boden (liegt, liest sich von vorn)
+    onFlat(nd, pr, x, z, lift = .002) { F.attach(nd, pr.mesh, [x, z], [0, -1], 1, lift); return pr; },
+    // weicher Schatten (Oval in der Farbe des Lichts der Seite) unter einem Gerät, solange es steht; sched(b) = Deckkraft (aus migration-modelle/modelle.js, hier für beide Szenen)
+    schatten(x0, x1, z0, z1, sched) {
+      const w = x1 - x0, d = z1 - z0, W = 256, H = Math.max(32, Math.round(W * d / w));
+      const pr = decal(W, H, (x, cw, ch) => {
+        x.translate(cw / 2, ch / 2); x.scale(1, ch / cw);
+        const g = x.createRadialGradient(0, 0, 0, 0, 0, cw / 2);
+        g.addColorStop(0, "rgba(95,140,200,.46)"); g.addColorStop(.5, "rgba(95,140,200,.3)"); g.addColorStop(1, "rgba(95,140,200,0)");
+        x.fillStyle = g; x.fillRect(-cw / 2, -cw / 2, cw, cw);
+      }, w, d, 0);
+      K.onFlat(R, pr, (x0 + x1) / 2, (z0 + z1) / 2, .004);
+      pr.sched = sched;
+      return pr;
+    },
+    // Kamera steht (kein Scrollen seit kurzem): Nachzeichnen und Hochladen der Bildschirmtexturen fallen dann in keine Bewegung (bildschirm.js)
+    ruhe: () => performance.now() > ruheBis
+  });
+
+  let M = null, rissMat = null, gerMat = null;
+  // Nach dem Bau der Szene: Faltmodell abschließen, Flächen, Kanten, Bastellinien und Gerüst in die Szene hängen
+  function fertig() {
+    M = F.finish();
+    rissMat = rissMaterial();
+    const paper = paperMaterial();
+    paper.uniforms.uL.value = new THREE.Vector3(...LICHT);
+    const mesh = new THREE.Mesh(M.geoT, paper), lines = new THREE.LineSegments(M.geoL, edgeMaterial()), riss = new THREE.LineSegments(M.geoR, rissMat);
+    for (const o of [mesh, lines, riss]) { o.frustumCulled = false; group.add(o); }
+    mesh.renderOrder = 0; lines.renderOrder = 1; riss.renderOrder = 1;
+    if (M.geoG) { gerMat = geruestMaterial(); const gl = new THREE.LineSegments(M.geoG, gerMat); gl.frustumCulled = false; gl.renderOrder = 1; group.add(gl); }
+    return M;
+  }
+
+  // Bildausschnitt: die Bühne (W × H, Lage x, y im Fenster) liegt im Canvas (cw × ch, CSS-Pixel); die Kamera ist auf die Bühne gerechnet
+  function ausschnitt(L) { camera.setViewOffset(L.W, L.H, -L.x, -L.y, L.cw, L.ch); }
+  // Zustand b setzen und zeichnen (der Aufrufer leert das Bild einmal je Bild, beide Szenen zeichnen hinein)
+  function zeichne(b, szT, L) {
+    if (!M) return;
+    K.szT = szT;
+    M.update(b, 0);
+    rissMat.uniforms.uB.value = b;
+    if (gerMat) gerMat.uniforms.uB.value = b;
+    for (const a of anims) a(b, 0);
+    group.updateMatrixWorld(true);
+    for (const pr of prints) {
+      const o = pr.sched ? pr.sched(b) : pr.on < 0 ? 1 : sm((b - pr.on) / pr.fade);
+      if (pr.mat.opacity !== o) pr.mat.opacity = o;
+      pr.mesh.visible = o > .001;
+    }
+    ausschnitt(L);
+    camera.updateMatrixWorld();
+    renderer.clearDepth();
+    renderer.render(scene, camera);
+    for (const f of posts) f(true);
+  }
+  const verbergen = () => { for (const f of posts) f(false); };
+  const bewegt = ms => { ruheBis = performance.now() + ms; };
+  // Seitenverhältnis der Bühne (ohne Ausschnitt; passen() in buehne3d.js rechnet die Kamera in Bühnenpixeln)
+  function groesse(W, H) { camera.clearViewOffset(); camera.aspect = W / H; camera.updateProjectionMatrix(); }
+  return { K, F, R, THREE, camera, group, scene, fertig, zeichne, verbergen, bewegt, groesse, name, get modell() { return M; } };
+}

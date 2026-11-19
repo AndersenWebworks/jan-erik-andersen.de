@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Jan-Erik Andersen · Gesamtfassung: Eröffnung, Neue Website, Modernisierung und Migration</title>
+<script>document.documentElement.classList.add("js")</script>
+<link rel="preload" href="fonts/Inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/NewsreaderN4.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="stil.css">
+<!-- three.js wird erst geladen, wenn der erste Abschnitt mit Modellen naht (seite.js → buehne3d.js); die Importmap steht nur hier -->
+<script type="importmap">{ "imports": { "three": "./vendor/three.min.js" } }</script>
+</head>
+<body>
+<!-- Gesamtfassung (19.11.2026): Eröffnung, Haus 1 „Neue Website“, Haus 2 „Modernisierung und Migration“ als eine ruhige Scrollseite im Stil von entwurf-2026-11-einfach.
+     Die Papiermodelle der Szenen stehen frei auf dem Papier (ein WebGL-Renderer, buehne3d.js) und bauen sich am Scrollweg auf, vorwärts wie rückwärts. Daneben echter Text.
+     Eine rote Linie mit Punkt führt durch die ganze Seite (seite.js): vom Punkt des Namens mit dem Flieger über die Papierstadt, an den Geräten entlang bis ans Ende.
+     Wortlaut: Eröffnung aus entwurf-2026-11/seite/eroeffnung.js (Unterzeile, Kernsatz; TEXTE-ABNAHME-2026-11.md, Szene 0), Zeilen unter den Überschriften aus inhalt/eroeffnung.js (Karte),
+     Neue Website aus inhalt/neuewebsite.js, Migration aus inhalt/migration.js (alle entwurf-2026-11/seite/). Lage der Modelle: lage.js. -->
+
+<!-- Eröffnung: Name mit dem roten Punkt, Unterzeile, Papierstadt als Bild. Am Punkt beginnt die Linie, dort faltet sich der Flieger auf. -->
+<header class="kopf">
+  <div class="namenszug">
+    <h1 class="marke">Jan-Erik <em>Andersen</em><span class="punkt" aria-hidden="true"></span></h1>
+    <p class="unterzeile">Websites, Shops und alles dazwischen · Raum Plau am See · remote</p>
+  </div>
+  <div class="stadt"><img src="bilder/stadt.webp" width="1920" height="1080" alt="" fetchpriority="high"></div>
+</header>
+
+<main>
+  <!-- Kernsatz: hier landet der Flieger -->
+  <section class="kern">
+    <span class="lande" aria-hidden="true"></span>
+    <p class="kernsatz"><span>Ich baue Websites und Onlineshops,</span> <span>verbinde sie mit dem, was bei Ihnen schon läuft,</span> <span>und bleibe dran, solange sie laufen.</span></p>
+  </section>
+
+  <!-- Haus 1: Neue Website. Die Bühne steht kurz, links wechseln die Texte (data-halt, Scrollweg in lage.js NW.halte), rechts stehen Monitor, Laptop und Handy mit den Bildschirmfotos. -->
+  <section class="haus" id="neue-website" data-haus="nw" aria-labelledby="t-neuewebsite">
+    <div class="gang">
+      <div class="tafel">
+        <div class="text auftakt" data-halt="wand">
+          <h2 id="t-neuewebsite"><span>Neue</span> <b>Website</b></h2>
+          <p class="zeile">Von der ersten Idee bis zum Livegang</p>
+          <div class="saetze">
+            <p>Sie erzählen mir, was Sie vorhaben, und am Ende steht Ihre Website im Netz.</p>
+            <p>Alles dazwischen mache ich selbst: Konzept, Gestaltung, Technik, Text.</p>
+            <p>Danach bin ich weiter für Sie da.</p>
+          </div>
+        </div>
+        <article class="text projekt" data-halt="onkologie">
+          <h3>Onkologie <b>Laatzen</b></h3>
+          <p>Eine Praxis für Hämatologie und Onkologie braucht eine ruhige, klare Seite. In Laatzen habe ich sie gebaut, und ich betreue sie bis heute.</p>
+          <a href="https://onkolaatzen.de/" target="_blank" rel="noopener" aria-label="Onkologie Laatzen: onkolaatzen.de öffnen (neuer Tab)">onkolaatzen.de</a>
+        </article>
+        <article class="text projekt" data-halt="soundhealing">
+          <h3>Soundhealing <b>Hamburg</b></h3>
+          <p>Wer mit Klang arbeitet, braucht eine Seite mit Ruhe darin und einen Shop, der einfach funktioniert. Beides habe ich für Mindblossom und Soundhealing Hamburg gebaut und betreue es.</p>
+          <a href="https://soundhealing-hamburg.de/" target="_blank" rel="noopener" aria-label="Soundhealing Hamburg: soundhealing-hamburg.de öffnen (neuer Tab)">soundhealing-hamburg.de</a>
+        </article>
+        <article class="text projekt" data-halt="baeckerei">
+          <h3>Bäckerei <b>Behrens</b></h3>
+          <p>Die Bäckerei Behrens ist bei mir um die Ecke, in Plau am See. Die neue Website habe ich gebaut.</p>
+          <a href="https://baeckerei-behrens-plau.de/" target="_blank" rel="noopener" aria-label="Bäckerei Behrens: baeckerei-behrens-plau.de öffnen (neuer Tab)">baeckerei-behrens-plau.de</a>
+        </article>
+      </div>
+      <!-- Bühne: Platz der Modelle (die Kamera wird auf sie gerechnet) und die rote Linie, die an den Geräten entlangläuft -->
+      <div class="buehne" aria-hidden="true">
+        <svg class="b-faden" focusable="false"><path class="b-linie b-1"/><g class="b-knoten"></g><circle class="b-kugel" r="7"/></svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- Haus 2: Modernisierung und Migration. Auftakt als normaler Abschnitt, danach steht die Bühne: oben links die Texte, darunter Röhrenmonitor und Flachbildschirm, dazwischen der Transfer. -->
+  <section class="haus" id="migration" data-haus="mig" aria-labelledby="t-migration">
+    <div class="vorlauf">
+      <h2 id="t-migration"><span>Modernisierung</span> <b>und Migration</b></h2>
+      <p class="zeile">Alles zieht mit um</p>
+      <div class="saetze">
+        <p>Ihre Website braucht ein neues Zuhause: anderes System, anderer Server, anderer Shop.</p>
+        <p>Ich nehme mit, was Sie sich aufgebaut haben: Ihre Inhalte, Ihre Adressen, alles, was Google schon kennt.</p>
+        <p>Danach läuft sie mit der Technik von heute.</p>
+      </div>
+    </div>
+    <div class="gang">
+      <div class="tafel">
+        <article class="text halt" data-halt="alt">
+          <p><strong class="kopf2"><span>Der</span> <b>Katalog</b></strong> von CASARO Textil, Sansibar-Heimtextilien für den Fachhandel, war ein gedruckter: 80 Seiten A5, von Hand gesetzt, zuletzt nur noch als PDF. Wer etwas suchte, blätterte. Über die Jahre waren Kleinigkeiten hineingerutscht, zum Beispiel eine Artikelnummer, die zum Nachbarprodukt gehört.</p>
+        </article>
+        <article class="text halt" data-halt="mit">
+          <p><strong class="kopf2"><span>Abtippen</span> <b>kam nicht in Frage.</b></strong> Ein kleines Programm hat die Seiten ausgelesen. Beim Durchgehen habe ich verfälschte Größen und falsche Nummern berichtigt und Artikel ergänzt, die zuletzt fehlten. Bei einem Umzug kommt alles mit, sonst wäre es ein Neubau.</p>
+        </article>
+        <article class="text halt" data-halt="neu">
+          <p><strong class="kopf2"><span>Im neuen</span> <b>Onlinekatalog</b></strong> tippen Händler eine Artikelnummer ein und sind da. Oder sie filtern nach Farbe, Größe und Design, bis nur übrig ist, was sie suchen. Rund 400 Artikel in rund 50 Produktfamilien, und wer angemeldet ist, sieht gleich den Händlerpreis. Domain, Logo und der PDF-Download sind geblieben.</p>
+        </article>
+      </div>
+      <div class="buehne" aria-hidden="true">
+        <svg class="b-faden" focusable="false"><path class="b-linie b-a"/><path class="b-linie b-b"/><path class="b-linie b-c"/><g class="b-knoten"></g><circle class="b-kugel" r="7"/></svg>
+      </div>
+    </div>
+  </section>
+
+  <div class="auslauf" aria-hidden="true"></div>
+</main>
+
+<!-- Ein Canvas für alle Modelle der Seite (durchsichtig, liegt fest über dem Fenster, nimmt keine Maus) -->
+<canvas class="raum" aria-hidden="true"></canvas>
+
+<!-- Rote Linie, Punkt und Flieger der Seite: der Weg wird in seite.js aus der Lage der Elemente gerechnet; in den Bühnen läuft er dort weiter (.b-faden) -->
+<svg class="faden roh" aria-hidden="true" focusable="false">
+  <path class="linie l-1" fill="none"/><path class="linie l-2" fill="none"/><path class="linie l-3" fill="none"/>
+  <polygon class="fl-schatten" points="0,0 -88,-31 -72,0 -88,31"/>
+  <g class="flieger">
+    <polygon class="fl-a" points="0,0 -88,-31 -72,0"/>
+    <polygon class="fl-b" points="0,0 -72,0 -88,31"/>
+    <polygon class="fl-kiel" points="0,0 -79,-7 -72,0 -79,7"/>
+  </g>
+  <circle class="kugel" r="7"/>
+</svg>
+
+<script type="module" src="seite.js"></script>
+</body>
+</html>
