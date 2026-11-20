@@ -88,7 +88,7 @@ export function bVon(t) {
 // Abschnitte der Migration (Zeit szT wie HZ; tx = Text, der ab hier steht): die Bastelspur zeichnet sich (b 0 → .12), der Röhrenmonitor klappt auf, der Punkt läuft in seinen Stecker; Katalog (Blättern, Zoom, Zeiger,
 // Kringel), Abgang (der Betrachter zoomt heraus, der Zeiger fährt hinaus: schirme.js fahrt("mit") 0 … .26), der Punkt fährt zum Flachbildschirm; er klappt hoch (Ereignis mit 0 … .2),
 // Transfer (die Stücke fliegen, .2 … 1), der Bildschirm wechselt von der Produktseite zur Katalogseite (fahrt("neu") .3 … .6) und der Onlinekatalog erscheint (.8 … 1); Onlinekatalog bedienen
-// (Ereignis neu 0 … .72: Zeiger, Suche, Tippen, Produktseite, Zeile Blau), der Röhrenmonitor legt sich flach (.72 … 1; Brücke der Linie), der Punkt fährt hinaus. Die Lücken in t (50 … 53, 56 … 58)
+// (Ereignis neu 0 … .72: Zeiger, Suche, Tippen, Produktseite, Zeile Blau), der Röhrenmonitor zerfällt Teil für Teil (.72 … 1, lage.js MIG.zerfall; Brücke der Linie), der Punkt fährt hinaus. Die Lücken in t (50 … 53, 56 … 58)
 // sind Zeit, in der nichts geschieht.
 export const MIG_PLAN = zeitplan([
   an("spur", { t: [0, 10], tx: "vorspann" }),

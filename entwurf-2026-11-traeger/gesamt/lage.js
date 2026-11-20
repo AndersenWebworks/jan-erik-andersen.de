@@ -148,11 +148,31 @@ export const MIG = {
   // (szT 50 … 53, 56 … 58), bekommen nur einen Hauch, damit nirgends eine tote Strecke steht. Bei 900 px Fensterhöhe und 9: 1 Anteil = rund 0,9 Fensterhöhen = 810 px.
   //   spur (die Bastelspur zeichnet sich), roehre (der Röhrenmonitor klappt auf), stecker (Fahrt: der Punkt läuft in den Stecker), katalog (blättert, zoomt, Zeiger kringelt ein), abgang (der Betrachter
   //   zoomt heraus, der Zeiger fährt hinaus), fahrt-mit (Fahrt zum Flachbildschirm), flach (er klappt hoch), transfer (Höhepunkt: die Stücke fliegen), wechsel-seite und wechsel-html (Produktseite →
-  //   Katalogseite, der Onlinekatalog erscheint), neu-bedienen (Zeiger, Suche, Tippen, Produktseite, Zeile Blau), neu-flach (der Röhrenmonitor legt sich flach, die Brücke blendet ein), ausgang (Fahrt hinaus)
-  strecke: 9,
-  anteil: { spur: .22, roehre: .30, stecker: .10, katalog: .60, abgang: .12, "fahrt-mit": .35, flach: .12, transfer: .50, "wechsel-seite": .15, "wechsel-html": .08, "neu-bedienen": .55, "neu-flach": .15, ausgang: .30 },
-  // Brücke der Linie: legt sich der Röhrenmonitor im Abschnitt neu-flach flach, blendet zwischen seinen beiden Anschlüssen die Linie ein (Anteile des Abschnitts neu-flach), damit sie nicht abreißt
-  bruecke: [0, .65],
+  //   Katalogseite, der Onlinekatalog erscheint), neu-bedienen (Zeiger, Suche, Tippen, Produktseite, Zeile Blau), neu-flach (der Röhrenmonitor zerfällt in Stufen, die Brücke blendet ein), ausgang (Fahrt hinaus)
+  // neu-flach (der Röhrenmonitor zerfällt in Stufen, MIG.zerfall) hat .42 statt .15 (Erik, 20.11.2026: „das auseinanderfallen muss auch etwas komplexer“); strecke wächst im selben Verhältnis
+  // (9 · 3,81 / 3,54), damit alle anderen Abschnitte genau so lang bleiben wie vorher.
+  strecke: 9.69,
+  anteil: { spur: .22, roehre: .30, stecker: .10, katalog: .60, abgang: .12, "fahrt-mit": .35, flach: .12, transfer: .50, "wechsel-seite": .15, "wechsel-html": .08, "neu-bedienen": .55, "neu-flach": .42, ausgang: .30 },
+  // Brücke der Linie: zerfällt der Röhrenmonitor im Abschnitt neu-flach, blendet zwischen seinen beiden Anschlüssen die Linie ein (Anteile des Abschnitts neu-flach), damit sie nicht abreißt;
+  // erst wenn die Frontwand mit dem Bildschirm liegt (vorher läge die Linie quer über dem stehenden Gerät)
+  bruecke: [.38, .55],
+  // Zerfall des Röhrenmonitors (modelle-migration.js), Zeiten als Anteile des Abschnitts neu-flach (0 … 1). Die Teile gehen nacheinander, jedes für sich: es löst sich (kippt um kipp seines
+  // Winkels, fängt sich zu vier Zehnteln wieder: Zögern), fällt mit Gewicht (beschleunigt, Fenster fall) und prallt zweimal ab (Höhen prall als Anteil des Stehwinkels, Dauer des ersten
+  // Pralls prallZeit · Wurzel(Höhe / .1), jeder weitere ballistisch kürzer). Liegt es, gehen Farbe, Kanten und Bleistiftspur in blass weg (es wird wieder Papier der Seite, nichts bleibt liegen).
+  // Reihenfolge (tak, BUMM, BUMM, tak): die rechte Seitenwand nach außen; die Frontwand mit dem Bildschirm nach vorn (schwer; der Deckel verliert sein Auflager, rutscht an ihrer Innenseite
+  // hinunter und schlägt mit deckelPrall auf: Pultdach von der Rückwand); die Rückwand nach hinten (der Deckel bleibt mit der Spitze am Boden und faltet sich dabei flach auf sie); zuletzt
+  // steht nur noch die linke Seitenwand, zögert und fällt nach innen (innen: auf den frei gewordenen Boden; nach außen läge sie über dem linken Rand der Bühne und auf der Schiene).
+  // Alles endet vor 1: hinter dem Abschnitt steht der Bauzustand still.
+  zerfall: {
+    rechts: { los: [0, .06], fall: [.06, .14], kipp: .07, prall: [.1, .03] },
+    front: { los: [.17, .26], fall: [.26, .38], kipp: .06, prall: [.12, .04] },
+    rueck: { los: [.47, .52], fall: [.52, .63], kipp: .05, prall: [.09, .03] },
+    links: { los: [.7, .8], fall: [.8, .87], kipp: .09, prall: [.08, .025], innen: true },
+    deckelPrall: .08,
+    prallZeit: .055,
+    blass: .05,
+    schatten: [.2, .8]
+  },
   // Transfer: hover = wie weit die Stücke zum Betrachter abheben, rise = wie hoch sie steigen, seite = seitlich, gross = Vergrößerung auf dem Scheitel des Flugs,
   // dauer = Flugzeit eines Stücks (Anteil des Ereignisses; die Szene hatte .17). Die Starts werden so gestaucht, dass das letzte Stück mit dem Ereignis landet: es sind mehr Stücke zugleich in der Luft.
   // wende = wann sich ein Stück vom Druck zum Onlinekatalog wendet (Anteile seines Flugs; die Szene: .08 … .7). Breitbild erst nach dem Scheitel: oben zeigt es groß den Druck, beim Sinken wird es online.

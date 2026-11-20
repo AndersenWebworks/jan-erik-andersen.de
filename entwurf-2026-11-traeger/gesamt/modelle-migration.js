@@ -1,4 +1,4 @@
-// Die Modelle der Szene Migration, frei auf der Seite: Röhrenmonitor (Keilgehäuse aus Papier, klappt auf, legt sich am Ende flach), Flachbildschirm (monitor.js, klappt hoch),
+// Die Modelle der Szene Migration, frei auf der Seite: Röhrenmonitor (Keilgehäuse aus Papier, klappt auf, zerfällt am Ende Teil für Teil), Flachbildschirm (monitor.js, klappt hoch),
 // die beiden Bildschirme (PDF-Betrachter mit Katalog, Onlinekatalog) und der Transfer (sechs Stücke und die Leiste lösen sich von der Druckseite und rasten im Onlinekatalog ein).
 // Aus migration-raum.js der Szene (entwurf-2026-11/seite/) übernommen: Gehäuse, Gläser, Rückklappen, Monitor, Bildschirme, Stücke und Bleistiftspur unverändert, Bauzustände wie dort (ablauf.js).
 // Weggelassen: Schrift im Raum (der Text steht als HTML in der Seite), Bogen, Raster, Weg des Punktes (die rote Linie ist in der Seite gezeichnet, buehne3d.js rechnet sie aus lage.js).
@@ -9,8 +9,8 @@ import { bildBereit } from "./bildschirm.js";
 import { ALT } from "./migration-schirme.js";
 import { NEU_R } from "./migration-raum-layout.js";
 import { schirme, stueckeFliegen, BILD_LISTE } from "./schirme.js";
-import { BZ, e2b } from "./ablauf.js";
-import { geraeteMig } from "./lage.js";
+import { BZ, e2b, bVon } from "./ablauf.js";
+import { geraeteMig, MIG } from "./lage.js";
 
 const ink = a => `rgba(48,48,51,${a})`;
 function rr(x, X, Y, w, h, r) { x.beginPath(); x.roundRect(X, Y, w, h, r); }
@@ -29,7 +29,7 @@ export async function modelle(K, fmt) {
 
   // ---------- Röhrenmonitor ----------
   F.part("crt", .016, .05);
-  // Aufklappen im Ereignis alt (e 0 … .3), Zurückklappen im Ereignis neu (e .72 … .98; eigener Schritt neu-flach, ablauf.js MIG_PLAN)
+  // Aufklappen im Ereignis alt (e 0 … .3), Zerfall im Ereignis neu (e .72 … 1; eigener Schritt neu-flach, ablauf.js MIG_PLAN)
   const crt = K.box(R, X0, X1, ZF, ZF - DEP, CHT, bAlt(0), (BZ.alt - BZ.satz) * .3, { col: BODY, fcol: FRONTC, hf: CHT, hb: HB, over: .05 });
   // Gesamtfassung (Halt vorspann, lage.js MIG: die Überschrift steht oben links über dem Röhrenmonitor, während er aufklappt). In der Reihenfolge der Faltschachtel (Rückwand, dann Deckel)
   // stünde der Deckel kurz senkrecht auf der fertigen Rückwand, rund 160 px über dem Gerät, mitten in der Überschrift. Hier schwenkt der Deckel zuerst über die flach liegende Rückwand
@@ -66,11 +66,74 @@ export async function modelle(K, fmt) {
     }
   }, CW, crt.topL, -1);
   K.onPanel(crt.top, vent, CW / 2, crt.topL / 2, -1);
-  // Zurücklegen (Ereignis neu, e .72 … .98): Rückwand zuerst, dann Deckel, Seiten, zuletzt die Frontwand. Es beginnt erst, wenn der Onlinekatalog am Bildschirm fertig bedient ist (Zeile Blau bis e .72):
-  // Haltepunkt je Animation, nie zwei zugleich (Erik, 19.11.2026: „jede einzelanimation braucht einen“ [Haltepunkt]); vorher .6, ab dort lief es neben der Zeile Blau
-  const DN = e2b("neu", "mit", .72), DD = (BZ.neu - BZ.mit) * .1;
-  crt.bk.dn = { t0: DN, d: DD }; crt.top.dn = { t0: DN + DD * .4, d: DD }; crt.lf.dn = { t0: DN + DD * .55, d: DD }; crt.rt.dn = { t0: DN + DD * .65, d: DD };
-  crt.fr.dn = { t0: DN + DD * 1.1, d: DD * 1.5 };
+  // Zerfall (Abschnitt neu-flach, Ereignis neu e .72 … 1; Erik, 20.11.2026: „das auseinanderfallen muss auch etwas komplexer“). Vorher legte sich alles in einem Rutsch zurück; jetzt geht
+  // jedes Teil für sich, mit Gewicht: lösen (kippt an, fängt sich), fallen (beschleunigt), zweimal abprallen, dann wird es wieder Papier. Erst die rechte Seitenwand nach außen, dann
+  // die Frontwand mit dem Bildschirm nach vorn; der Deckel verliert dabei sein Auflager, rutscht an ihrer Innenseite hinunter und schlägt mit der Spitze auf dem Boden auf (Pultdach von
+  // der Rückwand). Dann fällt die Rückwand nach hinten, der Deckel bleibt mit der Spitze am Boden und faltet sich flach auf sie. Zuletzt steht nur die linke Seitenwand, zögert und fällt
+  // nach innen auf den frei gewordenen Boden (nach außen läge sie über dem Rand der Bühne). Was liegt, geht ins Papier der Seite über. Zeiten und Prallhöhen: lage.js MIG.zerfall (Anteile des Abschnitts neu-flach). Gerechnet aus dem Scrollstand (K.szT), vorwärts wie rückwärts.
+  // Technik: die Winkel kommen über die Knotenoption ease (falt.js; im Aufbau läuft sie wie vorher), die Blende über dn: sie setzt so, dass Farbe und Kanten erst weggehen, wenn das Teil
+  // liegt (dn dämpft den Winkel, ease rechnet das heraus).
+  const Z = MIG.zerfall, DN = e2b("neu", "mit", .72), B1 = BZ.neu, bU = u => DN + (B1 - DN) * u;
+  const uJetzt = () => K.szT === undefined ? null : (bVon(K.szT) - DN) / (B1 - DN);
+  const prallT = A => Z.prallZeit * Math.sqrt(A / .1);
+  const liegt = z => z.fall[1] + z.prall.reduce((s, A) => s + prallT(A), 0);
+  // Stellung eines Teils (1 steht, 0 liegt außen, mit innen 2: liegt innen) im Abschnitt u
+  const sturz = (z, u) => z.innen ? 2 - fallen(z, u) : fallen(z, u);
+  const fallen = (z, u) => {
+    const [a, b] = z.los, [c, d] = z.fall, w0 = 1 - z.kipp * .6;
+    if (u <= a) return 1;
+    if (u < b) { const p = (u - a) / (b - a); return 1 - z.kipp * (sm(p / .5) - .4 * sm((p - .55) / .45)); }
+    if (u <= c) return w0;
+    if (u < d) { const p = (u - c) / (d - c); return w0 * (1 - p * p); }
+    let t = u - d;
+    for (const A of z.prall) { const T = prallT(A); if (t < T) { const q = t / T; return A * 4 * q * (1 - q); } t -= T; }
+    return 0;
+  };
+  // Blende: Farbe und Kanten gehen in blass weg, sobald das Teil liegt (falt.js: im letzten Fünftel von dn)
+  const blende = z => { const s = liegt(z), F = Z.blass; return { t0: bU(s - 4 * F), d: (B1 - DN) * 5 * F }; };
+  const dnFaktor = (dn, b) => { const y = Math.min(1, Math.max(0, (b - dn.t0) / dn.d)); return 1 - y * y * (3 - 2 * y); };
+  const lauf = (nd, auf, stellung) => {
+    nd.ease = x => {
+      const u = uJetzt(); if (u === null || u <= 0) return auf(x);
+      const w = stellung(u); if (w === 0) return 0;
+      return w / Math.max(1e-4, dnFaktor(nd.dn, bU(u)));
+    };
+  };
+  const mechOf = nd => x => K.mech(x, nd.over);
+  crt.lf.dn = blende(Z.links); crt.rt.dn = blende(Z.rechts); crt.fr.dn = blende(Z.front); crt.bk.dn = crt.top.dn = blende(Z.rueck);
+  lauf(crt.lf, mechOf(crt.lf), u => sturz(Z.links, u));
+  lauf(crt.rt, mechOf(crt.rt), u => sturz(Z.rechts, u));
+  lauf(crt.fr, mechOf(crt.fr), u => sturz(Z.front, u));
+  lauf(crt.bk, crt.bk.ease, u => sturz(Z.rueck, u));
+  // Deckel im Seitenriss (z nach vorn, y hoch): Winkel phi seiner Richtung (−cos phi, sin phi) ab der Rückwand-Bodenrichtung; relativ zur Rückwand psi = phi − Rückwandwinkel
+  {
+    const QQ = Math.PI / 2, zB = ZF - DEP, Lz = crt.topL, Bt = crt.top.ang;
+    const phiVon = u => {
+      const tb = QQ * sturz(Z.rueck, u), tf = QQ * sturz(Z.front, u);
+      const Tz = zB - HB * Math.cos(tb), Ty = HB * Math.sin(tb);
+      const phi0 = tb + Bt, phiBoden = Math.PI + Math.asin(Math.min(1, Ty / Lz));
+      // an der Innenseite der Frontwand: Schnitt des Kreises um die Oberkante der Rückwand mit der Frontwand (von ihrem Scharnier aus, höchstens bis zur Oberkante)
+      const cf = Math.cos(tf), sf = Math.sin(tf), dz = ZF - Tz, dy = -Ty, bq = dz * cf + dy * sf, cq = dz * dz + dy * dy - Lz * Lz, D = bq * bq - cq;
+      let phiFront = null;
+      if (D >= 0) {
+        const s = -bq + Math.sqrt(D);
+        if (s > CHT + 1e-6) phiFront = phi0;
+        else if (s >= 0) { const Pz = ZF + s * cf, Py = s * sf; phiFront = Math.atan2(Py - Ty, Tz - Pz); if (phiFront < 0) phiFront += 2 * Math.PI; }
+      }
+      return Math.max(phi0, phiFront === null ? phiBoden : Math.min(phiFront, phiBoden));
+    };
+    // Aufschlag des Deckels: erster Anteil, an dem er nicht mehr an der Frontwand hängt; danach ein Prall (deckelPrall im Bogenmaß)
+    let uAuf = 1;
+    for (let u = Z.front.los[0]; u < 1; u += .002) { const tf = QQ * sturz(Z.front, u), tb = QQ * sturz(Z.rueck, u), Ty = HB * Math.sin(tb); if (Ty / Lz < 1 && phiVon(u) >= Math.PI + Math.asin(Ty / Lz) - 1e-4 && tf < QQ * .9) { uAuf = u; break; } }
+    const TD = prallT(Z.deckelPrall * 1.25);
+    lauf(crt.top, crt.top.ease, u => {
+      const tb = QQ * sturz(Z.rueck, u); let phi = phiVon(u);
+      const t = u - uAuf; if (t > 0 && t < TD) { const q = t / TD; phi -= Z.deckelPrall * 4 * q * (1 - q); }
+      return (phi - tb) / Bt;
+    });
+  }
+  // Lüftungsschlitze auf dem Deckel: liegt er gefaltet mit der Außenseite nach oben auf der Rückwand, gehen sie mit seiner Farbe weg
+  vent.sched = b => 1 - sm((b - crt.bk.dn.t0 - .8 * crt.bk.dn.d) / (.2 * crt.bk.dn.d));
 
   // ---------- Flachbildschirm: der gemeinsame Monitor (monitor.js) steht im Ereignis mit auf (e 0 … .2) ----------
   F.part("neu", .03, .05);
@@ -80,7 +143,7 @@ export async function modelle(K, fmt) {
 
   // ---------- Schatten: weiches Oval unter jedem Gerät, solange es steht (die Seite ist der Boden) ----------
   const schatten = K.schatten;
-  schatten(X0 - .5, X1 + 1.3, ZF - DEP - .6, ZF + .7, b => sm((b - bAlt(.1)) / (bAlt(.3) - bAlt(.1))) * (1 - sm((b - DN) / (DD * 2.2))));
+  schatten(X0 - .5, X1 + 1.3, ZF - DEP - .6, ZF + .7, b => sm((b - bAlt(.1)) / (bAlt(.3) - bAlt(.1))) * (1 - sm((b - bU(Z.schatten[0])) / (bU(Z.schatten[1]) - bU(Z.schatten[0])))));
   schatten(XN - SW / 2 - .5, XN + SW / 2 + 1.3, ZFB - G.zurueck - .5, ZFB + NH + .7, b => sm((b - b3(.06)) / (b3(.2) - b3(.06))));
 
   // ---------- Bildschirme: HTML im Ereignis, Textur unterwegs (schirme.js; Ablauf wie migration-schirme.js) ----------
