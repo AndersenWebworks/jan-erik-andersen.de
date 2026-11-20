@@ -188,6 +188,8 @@ export async function migration({ narrow }) {
 // je Bild neu projiziert (linie(szT)): A Schiene von oben, auf der Lauflinie in den Laptop; B aus dem Laptop an Lieferschein und Palette vorbei ins Tor der mittleren Halle;
 // C daneben aus dem Tor heraus, auf der Lauflinie zur Terrasse, vor die Treppe, rechts hinaus und hinunter. B und C enden links an der Schiene (railX + r): fährt die Kamera nach rechts,
 // liefe die Lauflinie sonst links über die Ecke der Schiene hinaus (T-Stoß; wie Betreuung).
+// Bildschirme (HTML-Wurzel dieser Szene) links ausblenden: von x0 px (ganz weg) bis x1 px (ganz da); x0 < 0 hebt die Maske auf (lage.js SHOP.maske, BET.maske; seite.js anpassen und maskeSetzen)
+const bsMaske = K => (x0, x1) => { const r = K.__bsWurzel; if (r) r.style.webkitMaskImage = r.style.maskImage = x0 < 0 ? "" : `linear-gradient(to right, transparent ${x0}px, #000 ${x1}px)`; };
 export async function shops({ narrow }) {
   const fmt = narrow ? "n" : "d", k = kern(renderer, { narrow, name: "shops" }), K = k.K;
   const m = await modelleShop(K, fmt);
@@ -229,6 +231,13 @@ export async function shops({ narrow }) {
     const a = P[i - 1], b = P[i], u = (x0 - a[0]) / Math.max(1e-9, b[0] - a[0]);
     return [[x0, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u], ...P.slice(i)];
   };
+  // Teil eines Stücks bis x1 (das Ende wird auf x1 geschnitten, s mitgeführt); liegt alles links davon, bleibt das Stück, wie es ist (dasselbe Feld)
+  const bisRechts = (P, x1) => {
+    const i = P.findIndex(p => p[0] > x1); if (i < 0) return P; if (i === 0) return [P[0], P[0]];
+    const a = P[i - 1], b = P[i], u = (x1 - a[0]) / Math.max(1e-9, b[0] - a[0]);
+    return [...P.slice(0, i), [x1, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u]];
+  };
+  const RANDX = 160;
   // gezeichnete Länge (px) eines Stücks [x, y, s] bis zur Bogenlänge q
   const laengeBis = P => {
     const L = [0]; for (let i = 1; i < P.length; i++) L.push(L[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
@@ -256,14 +265,16 @@ export async function shops({ narrow }) {
       const c = kamBei(t), r = rad, mk = WEG.mk, x0 = rail + r;
       const PA = stueck(c, 0, mk.laptop), yA = PA[0][1], PA2 = PA.filter(p => p[0] > x0 + .5);
       const A = `M${f1(rail)},-6L${f1(rail)},${f1(yA - r)}Q${f1(rail)},${f1(yA)} ${f1(x0)},${f1(yA)}${kette(PA2)}`;
-      const PB = rechtsVon(stueck(c, mk.laptop_aus, mk.halle), x0);
+      const PB = bisRechts(rechtsVon(stueck(c, mk.laptop_aus, mk.halle), x0), W + RANDX);
       const B = `M${f1(PB[0][0])},${f1(PB[0][1])}${kette(PB.slice(1))}`;
-      const PC = rechtsVon(stueck(c, mk.halle_aus, mk.ende), x0), pe = PC[PC.length - 1], X = Math.max(ausX, pe[0] + 2 * r);
-      const C = `M${f1(PC[0][0])},${f1(PC[0][1])}${kette(PC.slice(1))}` + ecken(pe, [[X, pe[1]], [X, H + 30]], r);
+      const PC0 = rechtsVon(stueck(c, mk.halle_aus, mk.ende), x0), PC = bisRechts(PC0, W + RANDX), pe = PC0[PC0.length - 1], X = Math.max(ausX, pe[0] + 2 * r);
+      // Ende des Weges weit rechts außerhalb des Bildes (Kamera am Laptop): gekappt, ohne Ausgang (Pfade mit Koordinaten bis 7000 px zeichnet der Browser beim Wechsel der Dashmuster mit Resten)
+      const C = `M${f1(PC[0][0])},${f1(PC[0][1])}${kette(PC.slice(1))}` + (PC === PC0 ? ecken(pe, [[X, pe[1]], [X, H + 30]], r) : "");
       const lenC = laengeBis(PC);
       const kA = PA[PA.length - 1], kB = stueck(c, mk.halle, mk.halle)[0];
       return { A, B, C, lenB: laengeBis(PB), lenC, lenC0: lenC(mk.ende), knoten: [kA, kB], links: x0, exitX: X };
     },
+    maske: bsMaske(K),
     zeichne(t, L) {
       const c = kamBei(t), cam = k.camera, se = Math.sin(c.el), ce = Math.cos(c.el);
       K.zs = { s: punktBei(t), mk: WEG && WEG.mk, haken: SHOP_HAKEN.map(w => win(t, w)), stein: K.sm(win(t, SHOP_STEIN)) };
@@ -467,6 +478,7 @@ export async function betreuung({ narrow }) {
     // Lage der Namen der Belege im Bild am Halt beleg (die Kamera steht dort, wenn sie erscheinen)
     belege() { return m.belege.map(q => { const [x, y] = proj(KAM.beleg, q.p); return { x, y, on: q.on, mehr: !!q.mehr }; }); },
     bAt: t => zeitVon(t, BET_B),
+    maske: bsMaske(K),
     zeichne(t, L) {
       const c = kamBei(t), cam = k.camera, se = Math.sin(c.el), ce = Math.cos(c.el);
       cam.fov = fov / RAD; cam.position.set(c.T[0], c.T[1] + c.L * se, c.T[2] + c.L * ce); cam.lookAt(c.T[0], c.T[1], c.T[2]);

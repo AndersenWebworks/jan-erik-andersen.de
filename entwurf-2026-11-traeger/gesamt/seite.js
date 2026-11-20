@@ -71,6 +71,13 @@ function eckLaenge(el, len, ab = 0) {
   for (let i = 0; i < 26; i++) { const m = (lo + hi) / 2; if (el.getPointAtLength(m).x >= X - .5) hi = m; else lo = m; }
   return hi;
 }
+// Länge auf dem Pfad el (Länge len), bis zu der seine Spitze im Bild bleibt (LINIE.spitze px vor dem rechten Fensterrand, Bild nicht verschoben); danach wartete sie am Rand, bis das Bild nachrückt (imBild)
+function randLaenge(el, len) {
+  const rand = V.W - LINIE.spitze; if (el.getPointAtLength(len).x <= rand) return len;
+  let lo = 0, hi = len;
+  for (let i = 0; i < 26; i++) { const m = (lo + hi) / 2; if (el.getPointAtLength(m).x <= rand) lo = m; else hi = m; }
+  return lo;
+}
 d.documentElement.classList.add("js");
 let V = null;                                    // Maße der Seite (messen)
 
@@ -249,11 +256,12 @@ const ART = {
     strecken(h, s0) {
       const M = h.M, P = h.pfade, k = h.kugel, L = h.weg.len, ende = M.gBot - LINIE.hoehe * V.vh;
       if (!h.szene) return [{ el: P[0], len: L[0], kn: steigend([[s0, 0], [ende, L[0]]]), kugel: k }];
-      const w = h.wegS, a = S(h, "an-erp"), b = S(h, "an-wbg"), c = S(h, "an-login");
+      const w = h.wegS, a = S(h, "an-erp"), b = S(h, "an-wbg"), c = S(h, "an-login"), lR = Math.max(w.lErp, randLaenge(P[1], L[1]));
       return [
         { el: P[0], len: L[0], kn: marken(h, s0, L[0], [["vorspann", L[0]]]), kugel: k, innen: true },      // A endet im Schritt vorspann (der Punkt ist im Fuß)
         // B: vor die Warenwirtschaft, dort warten (erp), dann bis in den Fuß des Portals (rechts außerhalb des Bildes; danach schiebt sich das Bild dorthin)
-        { el: P[1], len: L[1], kn: steigend([[a.a, 0], [a.e, w.lErp], [b.a, w.lErp], [b.e, L[1]]]), kugel: k, innen: true },
+        // Im Schritt an-wbg läuft die Spitze nur so weit, wie sie im Bild bleibt (lR: am rechten Fensterrand); der Rest des Weges liegt außerhalb und wird zu Beginn der Verschiebung (pan) gesetzt, dort hält der Rand die Spitze, bis das Bild nachrückt
+        { el: P[1], len: L[1], kn: steigend([[a.a, 0], [a.e, w.lErp], [b.a, w.lErp], [b.e, lR], [S(h, "pan").a + 1, L[1]]]), kugel: k, innen: true },
         { el: P[2], len: L[2], kn: steigend([[c.a, 0], [c.e, w.lLogin], [S(h, "ausgang").a, w.lLogin], [S(h, "ausgang").e, eckLaenge(P[2], L[2], w.lLogin)], [ende, L[2]]]), kugel: k }
       ];
     },
@@ -341,6 +349,14 @@ const ART = {
         return { el, on: q.on, an: null };
       }).filter(Boolean);
     },
+    // Bogenlänge q (zwischen a und b) auf dem Pfad i (B, C, D), bis zu der seine Spitze bei der Kamera zur Zeit t im Bild bleibt (am rechten Fensterrand); b, wenn der ganze Weg im Bild liegt
+    randBogen(h, i, t, a, b) {
+      const G = this.geo(h, t), l = randLaenge(h.pfade[i], G.len[i]);
+      if (l >= G.len[i] - .5) return b;
+      let lo = a, hi = b;
+      for (let n = 0; n < 30; n++) { const m = (lo + hi) / 2; if (G.g.len[i](m) <= l) lo = m; else hi = m; }
+      return lo;
+    },
     // Geometrie der Linie für die Kamera zur Zeit t in die Pfade schreiben; Ergebnis: aktuelle Längen
     geo(h, t) {
       const g = h.szene.linie(t), P = h.pfade, D = [g.A, g.B, g.C, g.D, g.E];
@@ -354,14 +370,18 @@ const ART = {
       const sv = t => zeitVon(t, M.inv), mk = h.wegS.marken;
       // Marken des Punktes von a bis b (ablauf.js BET_PUNKT) als Scrollmarken [scrollY, Bogenlänge]
       const folge = (a, b) => { const i = BET_PUNKT.findIndex(q => q[1] === a), j = BET_PUNKT.findIndex(q => q[1] === b); return steigend(BET_PUNKT.slice(i, j + 1).map(([t, n]) => [sv(t), mk[n]])); };
+      // Fahrt zum nächsten Gerät (Pfad i, von Marke a nach b, Schritt q, danach Kamerafahrt r): das nächste Gerät liegt außerhalb des Bildes. Die Spitze läuft im Schritt nur so weit, wie sie bei der Kamera
+      // des Halts im Bild bleibt (randBogen); sonst stünde sie den Rest des Schritts am Fensterrand. Den Rest des Weges setzt der Beginn der Kamerafahrt (dort hält der Rand die Spitze, bis die Kamera folgt).
+      const fahrt = (i, a, b, q, r) => { const qr = this.randBogen(h, i, S(h, q).t0, mk[a], mk[b]), f0 = folge(a, b); return steigend([...f0.slice(0, -1), [S(h, q).e, qr], [S(h, r).a + 1, mk[b]]]); };
       const lA = this.geo(h, S(h, "vorspann").t1).len[0];                                 // Kamera am Halt titel (steht, solange A läuft)
       const lE = this.geo(h, S(h, "ausgang").t0).len[4], eE = eckLaenge(P[4], lE);         // Kamera am Halt beleg (steht, solange E läuft); Ecke des Ausgangs
+      const kB = fahrt(1, "monitor_aus", "uhr_in", "an-uhr", "kamera-uhr"), kC = fahrt(2, "uhr_aus", "kal_in", "an-kalender", "kamera-kalender"), kD = fahrt(3, "kal_aus", "beleg", "an-beleg", "kamera-beleg");
       const L = this.geo(h, zeitVon(yS, M.zeit)).len;                                // Pfade und Längen für den jetzigen Scrollstand
       return [
         { el: P[0], dyn: 0, len: L[0], kn: marken(h, s0, lA, [["vorspann", lA]]), kugel: k, innen: true },
-        { el: P[1], dyn: 1, bogen: true, len: L[1], kn: folge("monitor_aus", "uhr_in"), kugel: k, innen: true },
-        { el: P[2], dyn: 2, bogen: true, len: L[2], kn: folge("uhr_aus", "kal_in"), kugel: k, innen: true },
-        { el: P[3], dyn: 3, bogen: true, len: L[3], kn: folge("kal_aus", "beleg"), kugel: k },
+        { el: P[1], dyn: 1, bogen: true, len: L[1], kn: kB, kugel: k, innen: true },
+        { el: P[2], dyn: 2, bogen: true, len: L[2], kn: kC, kugel: k, innen: true },
+        { el: P[3], dyn: 3, bogen: true, len: L[3], kn: kD, kugel: k },
         { el: P[4], dyn: 4, len: L[4], kn: steigend([[S(h, "ausgang").a, 0], [S(h, "ausgang").e, eE], [ende, lE]]), kugel: k }
       ];
     },
@@ -664,6 +684,7 @@ function ladenEr() {
 function anpassen(h) {
   const M = h.M;
   if (h.szene) h.szene.passen(M.BW, M.bh, M.region);
+  if (h.szene && h.szene.maske) { const m = h.cfg.maske; h.szene.maske(m && !V.k ? V.sL + m.ab : -1, m ? V.sL + m.ab + m.breite : -1); }   // Bildschirme blenden links aus (lage.js *.maske)
   if (V.k) { h.weg = null; return; }                                            // hochkant: keine Linie
   h.svg.setAttribute("width", M.BW); h.svg.setAttribute("height", M.bh); h.svg.setAttribute("viewBox", `0 0 ${M.BW} ${M.bh}`);
   const w = h.art.weg(h, LINIE.radius);
@@ -982,6 +1003,19 @@ function texte() { for (const h of HAEUSER) if (h.M) textStetig(h, yS); }
 
 // ---------- Bild ----------
 let wartet = false, bewegtBis = 0, schmutzig = false;
+// Maske links für Bühnen mit fahrender Kamera (lage.js *.maske: Shops, Betreuung): im Feld der Bühne blendet der Canvas links der Modelle aus (ab px rechts der Schiene auf breite px), damit die senkrechte
+// Schiene der Linie nie über einem vorbeigleitenden Modell liegt. Der Canvas ist für alle Szenen derselbe, darum gilt die Maske nur im Feld (Oberkante, Höhe) der Bühne und nur, solange sie im Bild ist.
+let maskeKey = "";
+function maskeSetzen(vis) {
+  const q = V && !V.k ? vis.find(v => v.h.cfg && v.h.cfg.maske) : null;
+  const key = q ? [f(q.r.top), q.h.M.bh, f(V.sL + q.h.cfg.maske.ab), f(V.sL + q.h.cfg.maske.ab + q.h.cfg.maske.breite)].join("|") : "";
+  if (key === maskeKey) return;
+  maskeKey = key;
+  if (!q) { canvas.classList.remove("maske"); return; }
+  const [y, h, a, b] = key.split("|");
+  canvas.style.setProperty("--mk-y", y + "px"); canvas.style.setProperty("--mk-h", h + "px"); canvas.style.setProperty("--mk-a", a + "px"); canvas.style.setProperty("--mk-b", b + "px");
+  canvas.classList.add("maske");
+}
 function zeichne3d(jetzt) {
   if (!B3) return false;
   const vis = []; let aend = false;
@@ -1011,6 +1045,7 @@ function zeichne3d(jetzt) {
       v.h.szene.zeichne(v.z, { W: M.BW, H: M.bh, x: v.r.left, y: v.r.top, cw, ch });
       v.h.key = v.key; v.h.sicht = true;
     }
+    maskeSetzen(vis);
   }
   // solange der Tisch sich in der Zeit aufbaut, läuft die Schleife weiter (danach Ruhe)
   const bautEr = ER.sicht && ER.t0 > 0 && jetzt < ER.t0 + EA.dauer * 1000 + 50;

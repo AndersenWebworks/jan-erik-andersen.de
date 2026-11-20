@@ -116,6 +116,8 @@ export const MIG_PLAN = zeitplan([
 //   „geliefert“, der letzte Stein legt sich in die Lücke), ausgang (Fahrt hinaus).
 // Bauzustand b wie in der Szene (laptop .435 statt .45: das Gerüst der Palette beginnt bei .445, palette .62); die Hallen bis .75, das Haus bis .84 (modelle-shops.js), Terrasse ab .845
 // (Platten .872–.95, Treppe .93–.96, Deko .955–1). Kamera als Folge von Halten, Punkt als Folge von Marken des Weges (lage.js wegShop).
+// Feinschliff 20.11.2026: b läuft in hallen-bau und terrasse-bau nicht gleichmäßig, sondern straft Strecken ohne sichtbare Veränderung: in hallen-bau steht das Bild von b .69 (Hallen fertig) bis .72
+// (das Rolltor beginnt) still, in terrasse-bau legen sich die Platten (b .872–.95) kaum sichtbar auf das schon gezeichnete Fugenbild; beides läuft schneller (Folge [[b, Anteil des Abschnitts]]).
 export const SHOP_PLAN = zeitplan([
   an("aufbau", { dt: 10, b: [.085, .17], tx: "vorspann" }),
   fa("vorspann", { dt: 10 }),
@@ -125,13 +127,13 @@ export const SHOP_PLAN = zeitplan([
   an("palette", { dt: 10, b: [.435, .62], tx: "palette" }),
   fa("an-hallen", { dt: 5, punkt: ["palette", "ls_t"] }),
   an("kamera-hallen", { dt: 6, kam: ["palette", "hallen"], tx: null }),
-  an("hallen-bau", { dt: 8, b: [.62, .75] }),
+  an("hallen-bau", { dt: 8, b: [[.62, 0], [.69, .62], [.72, .66], [.75, 1]] }),
   fa("an-tor", { dt: 3, punkt: ["ls_t", "halle"] }),
   an("haendler", { dt: 1.4, punkt: ["halle", "halle_aus"] }),
   fa("heraus", { dt: 4, punkt: ["halle_aus", "ls_b"] }),
   an("kamera-terrasse", { dt: 6, kam: ["hallen", "terrasse"], tx: null }),
-  an("haus-bau", { dt: 5, b: [.75, .84], tx: "hallen" }),
-  an("terrasse-bau", { dt: 10, b: [.84, 1] }),
+  an("haus-bau", { dt: 5, b: [.75, .84] }),
+  an("terrasse-bau", { dt: 10, b: [[.84, 0], [.872, .3], [.95, .42], [1, 1]], tx: "hallen" }),
   fa("an-haus", { dt: 3, punkt: ["ls_b", "haus"] }),
   an("geliefert", { dt: 1.6 }),
   fa("ausgang", { dt: 5, punkt: ["haus", "ende"] })
@@ -175,18 +177,19 @@ export function steigend(pts) { for (let i = 1; i < pts.length; i++) if (pts[i][
 //   Portals, rechts außerhalb des Bildes), pan (das Bild schiebt sich zum zweiten Brett, SST_PAN), wbg (Ereignis: Portal, Drehteller, Produkt), an-login (Fahrt vor die Login-Tafel),
 //   login (Ereignis: Tafel, Schloss, Kabel zu Kundendaten und Bewerbungen, Haken im Portal), ausgang (Fahrt hinaus).
 // Bauzustand b wie in der Szene (entwurf-2026-11/seite/schnittstellen-raum-masse.js BAU: eingang .10, geraete .30, erp .50, wbg .70, login .90; die Fahrt zum Halt login baut dort nichts mehr
-// sichtbar: b läuft in ihr von .70 auf .716, wo die Uhr des Ereignisses login beginnt)
+// sichtbar: b läuft in ihr von .70 auf .716, wo die Uhr des Ereignisses login beginnt). Feinschliff 20.11.2026: in erp ist das Zwischenstück ab b .452 gesteckt, in login stehen die Bilder von b .767
+// bis .793 und ab .843 still; diese Strecken laufen schneller (Folge [[b, Anteil des Abschnitts]]).
 export const SST_PLAN = zeitplan([
   an("aufbau", { b: [0, .10], tx: "vorspann" }),
   fa("vorspann"),
   an("geraete", { b: [.10, .30], tx: "geraete" }),
   fa("an-erp", { tx: "erp" }),
-  an("erp", { b: [.30, .50] }),
+  an("erp", { b: [[.30, 0], [.452, .9], [.50, 1]] }),
   fa("an-wbg"),
   an("pan", { pan: [0, 1], tx: null }),
   an("wbg", { b: [.50, .70], tx: "wbg" }),
   fa("an-login", { b: [.70, .716], tx: "login" }),
-  an("login", { b: [.716, .90] }),
+  an("login", { b: [[.716, 0], [.7675, .478], [.7933, .495], [.843, .956], [.90, 1]] }),
   fa("ausgang")
 ], -10);
 export const SST_B = kanal(SST_PLAN, "b");
@@ -216,7 +219,8 @@ export const BET_BZ = (() => {
   return { bau1, lettern1, schild, schild1, balken1, fehler1, heil, update: heil, uhrSatz, rasen1, uhr, blatt0, blatt1, kalender, karten0, karte: b(S.karte), beleg };
 })();
 // Zeit szT der Szene, als Folge von Schritten (BET_PLAN; lage.js BET.anteil gibt jedem seinen Anteil am Scrollweg), streng nacheinander (Erik, 19.11.2026: „jede einzelanimation braucht einen“ [Haltepunkt]);
-// die Kamera fährt in eigenen Schritten, der Punkt fährt ihr voraus:
+// die Kamera fährt in eigenen Schritten, der Punkt fährt ihr voraus. Feinschliff 20.11.2026: b läuft in titel, uhr, kalender und beleg nicht gleichmäßig, sondern straft Strecken ohne sichtbare Veränderung
+// (titel: der Balken schleicht, der Fehler steht still; uhr: die Zeiger stehen schon; kalender: die Blätter liegen; beleg: die Fotos sind gedruckt; Folge [[b, Anteil des Abschnitts]]):
 //   aufbau (b 0 → bau1: Bildschirm, Uhr, Kalender und Schildchen stehen auf), vorspann (Fahrt: der Punkt läuft in den Fuß des Bildschirms; Überschrift und Zeile; b läuft von bau1 auf schild: dort
 //   baut nichts sichtbar), titel (Ereignis: Schild „Update verfügbar“, Balken, Fehlerbild, „Wiederhergestellt“; der Punkt steckt im Gerät), an-uhr (Fahrt zur Tischuhr), kamera-uhr,
 //   uhr (Ereignis: die Zeiger rasen einen Tag durch), an-kalender (Fahrt), kamera-kalender, kalender (Ereignis: fünf Blätter schlagen um, jedes mit Haken), an-beleg (Fahrt vor die drei Schildchen),
@@ -226,16 +230,16 @@ export const BET_PLAN = (() => {
   return zeitplan([
     an("aufbau", { b: [0, Z.bau1], tx: "vorspann" }),
     fa("vorspann", { b: [Z.bau1, Z.schild] }),
-    an("titel", { b: [Z.schild, Z.heil], punkt: ["monitor_in", "monitor_aus"], tx: "titel" }),
+    an("titel", { b: [[Z.schild, 0], [Z.schild1, .189], [Z.balken1, .496], [Z.fehler1, .751], [Z.heil, 1]], punkt: ["monitor_in", "monitor_aus"], tx: "titel" }),
     fa("an-uhr", { punkt: ["monitor_aus", "uhr_in"] }),
     an("kamera-uhr", { kam: ["titel", "uhr"], tx: null }),
-    an("uhr", { b: [Z.heil, Z.uhr], punkt: ["uhr_in", "uhr_aus"], tx: "uhr" }),
+    an("uhr", { b: [[Z.heil, 0], [Z.heil + .14 * (Z.uhr - Z.heil), .1124], [Z.heil + .78 * (Z.uhr - Z.heil), .9213], [Z.uhr, 1]], punkt: ["uhr_in", "uhr_aus"], tx: "uhr" }),
     fa("an-kalender", { punkt: ["uhr_aus", "kal_in"] }),
     an("kamera-kalender", { kam: ["uhr", "kalender"], tx: null }),
-    an("kalender", { b: [Z.uhr, Z.kalender], punkt: ["kal_in", "kal_aus"], tx: "kalender" }),
+    an("kalender", { b: [[Z.uhr, 0], [Z.uhr + .71 * (Z.kalender - Z.uhr), .934], [Z.kalender, 1]], punkt: ["kal_in", "kal_aus"], tx: "kalender" }),
     fa("an-beleg", { punkt: ["kal_aus", "beleg"] }),
     an("kamera-beleg", { kam: ["kalender", "beleg"], tx: null }),
-    an("beleg", { b: [Z.kalender, Z.beleg], tx: "beleg" }),
+    an("beleg", { b: [[Z.kalender, 0], [Z.kalender + .52 * (Z.beleg - Z.kalender), .88], [Z.beleg, 1]], tx: "beleg" }),
     fa("ausgang")
   ], -10);
 })();
