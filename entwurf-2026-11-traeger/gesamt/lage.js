@@ -698,6 +698,12 @@ export const WER = {
   // Stufe 5 hat Platz bis zum Ende der obersten Trittfläche. Rechnung: tmp/feinschliff-b/wer-rechnung.mjs
   zeichen: { sc: [1.9, 1.26, 1.27, 1.85, 1.34], breit: [.8, 1.21, 1.2, .82, 1.4], x: [.5, .5, .5, .5, .62], z: .15, hoch: [.8, .62, .74, .82, .72] },
   kamera: { el: 17, fov: { d: 16, n: 30 } },
+  // Drucke auf der vorderen Wange jeder Stufe (Raumfassung, Erik 20.11.2026: „Alte Details zurück“; modelle-werdegang.js), Maße in Einheiten der Treppe: rand Abstand von der linken Kante der Wange
+  // (dort klettert die Linie), ende Luft rechts vor dem Ende der Wange (oberste Stufe), zahl Schriftgröße der Ordnungszahl (Inter 100), luft zwischen Zahl und Name, name Schriftgröße des Stationsnamens (Inter 800, Zeiträume Inter 300), zeile Zeilenhöhe
+  // (Vielfaches von name), breit höchste Breite des Namens (darüber bricht er an „ · “ um), px Bildpunkte je Einheit der Druckleinwand. Zeiten im Ereignis des Halts: zahl, name = [Anfang, Dauer].
+  druck: { rand: .34, ende: .1, zahl: .6, luft: .2, name: .16, zeile: 1.3, breit: 2.6, px: 420, zeit: { zahl: [0, .25], name: [.08, .3] } },
+  // Raster der Schneidematte auf dem Boden vor der ersten Stufe (Druck, im Aufbau ein, geht, während Stufe 1 sich hebt): Zelle in Einheiten, jede n-te Linie kräftiger, Rand um die Treppe
+  raster: { zelle: .25, n: 4, rand: .7 },
   // rote Linie: Mittellinie über der Fläche (c0), so weit hinter der Vorderkante der Stufen (hinten), Ecken an den Stufen (klein, px)
   linie: { c0: .035, hinten: .16, klein: 10 },
   // Ausschnitt (Breitbild): links ab dem Textrand der Seite + links px, rechts bis rechts px vor der Ecke der Linie am Ausgang, oben und unten Anteile der Höhe (die Treppe steht unten bündig)
@@ -714,16 +720,21 @@ export const WER = {
     { name: "stufe5", oben: .12 }
   ],
   // Abschnitte der Bühne (ablauf.js WER_PLAN; jeder bekommt am Scrollweg seinen Anteil, nichts hängt an einer Dauer):
-  //   aufbau (Animation: Gerüst, Stufe für Stufe hebt sich), lauf (Fahrt: die Schiene hinunter, am Boden bis an den Fuß der Setzstufe 1), hoch1 … hoch5 (Fahrt: die Setzstufe hinauf bis vor das Zeichen),
-  //   stufe1 … stufe5 (Animation: das Zeichen der Stufe steht auf), ausgang (Fahrt: über die oberste Trittfläche hinaus, rechts hinunter)
+  //   aufbau (Animation: Raster, Gerüst, Stufe 1 hebt sich), lauf (Fahrt: die Schiene hinunter, am Boden bis an den Fuß der Setzstufe 1), bau2 … bau5 (Animation: die Stufe hebt sich aus der vorigen,
+//   Teleskop), hoch1 … hoch5 (Fahrt: die Setzstufe hinauf bis vor das Zeichen),
+  //   stufe1 … stufe5 (Animation: das Zeichen der Stufe steht auf, der Druck auf der Wange erscheint), ausgang (Fahrt: über die oberste Trittfläche hinaus, rechts hinunter)
   // Scrollweg der Bühne in Bildschirmhöhen (Summe der Anteile · 2,6; Tempo wie Migration: 9 Bildschirmhöhen für Summe 3,54, also 2,54 je Anteil) und Anteil jedes Abschnitts daran (nur die Verhältnisse zählen);
   // rampe: Scrollweg des Textwechsels in Bildschirmhöhen (erst blendet der alte aus, dann der neue ein; seite.js textStetig).
   // Feinschliff (20.11.2026): Ausgang .16 statt .30 (der Punkt fährt nur rund 270 px bis an die Ecke), Aufbau .55, Zeichen je .28 (ihre Abläufe enden bei .8 bis .95 des Fensters ev); Summe 3,1 → 8,1 statt 9,5.
-  strecke: 8.1,
-  anteil: { aufbau: .55, lauf: .25, hoch1: .15, stufe1: .28, hoch2: .15, stufe2: .28, hoch3: .15, stufe3: .28, hoch4: .15, stufe4: .28, hoch5: .15, stufe5: .28, ausgang: .16 },
+  // Teleskop (Erik, 20.11.2026: „Alte Details zurück“): jede Stufe hebt sich in einem eigenen Schritt bau<k> vor dem Klettern (bau .12, hoch .12; vorher hoch .15); aufbau legt nur das Raster
+  // (Anlauf beim Hereinscrollen, die Treppe stünde dort noch unter dem Fensterrand). Summe 3,6 → strecke 9,4 (Tempo wie bisher, rund 2,61 je Anteil; stehendes Bild ohne den Anlauf rund 8 Fensterhöhen).
+  // bauZeit: Anteil der Zeit vor dem Ereignis eines Halts, den bau<k> in szT bekommt (ablauf.js WER_PLAN).
+  strecke: 9.4,
+  anteil: { aufbau: .55, lauf: .25, bau1: .12, hoch1: .12, stufe1: .28, bau2: .12, hoch2: .12, stufe2: .28, bau3: .12, hoch3: .12, stufe3: .28, bau4: .12, hoch4: .12, stufe4: .28, bau5: .12, hoch5: .12, stufe5: .28, ausgang: .16 },
+  bauZeit: .55,
   // Handy: die Treppe ist nur rund 360 px breit, die Zeichen wären 60 px klein; der Bildausschnitt steht groß auf dem Zeichen der Stufe mit seinen Nachbarn (ablauf.js WER_PLAN fok, buehne3d.js fokusWer, Rechnung tmp/handy/wer.mjs) und folgt
   // dem Punkt in den Fahrten (lauf zoomt auf Stufe 1, hoch2 … hoch5 gleiten von Zeichen zu Zeichen, ausgang zoomt heraus); darum haben diese Fahrten am Handy Weg.
-  handy: { asp: 1.6, masse: 2.0, rampe: .12, anteil: { aufbau: .55, lauf: .12, hoch1: .05, stufe1: .28, hoch2: .10, stufe2: .28, hoch3: .10, stufe3: .28, hoch4: .10, stufe4: .28, hoch5: .10, stufe5: .28, ausgang: .10 } },
+  handy: { asp: 1.6, masse: 2.0, rampe: .12, anteil: { aufbau: .55, lauf: .12, bau1: .12, hoch1: .05, stufe1: .28, bau2: .12, hoch2: .06, stufe2: .28, bau3: .12, hoch3: .06, stufe3: .28, bau4: .12, hoch4: .06, stufe4: .28, bau5: .12, hoch5: .06, stufe5: .28, ausgang: .10 } },
   rampe: .09,
   // je Stufe: ev = [Anfang, Ende] des Ereignisses als Anteil der Zeit des Halts (szT 10 · i … 10 · i + 10; modelle-werdegang.js und ablauf.js WER_PLAN: stufe<k> läuft in diesem Fenster, davor fährt der Punkt)
   phase: { stufe1: { ev: [.24, .78] }, stufe2: { ev: [.25, .75] }, stufe3: { ev: [.25, .75] }, stufe4: { ev: [.25, .75] }, stufe5: { ev: [.27, .75] } }
