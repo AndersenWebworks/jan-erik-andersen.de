@@ -487,8 +487,8 @@ const ART = {
   },
   // Haus 9: Kontakt (letzte Szene). Feste Kamera, die Tafel mit der Klappkarte über die ganze Breite. Überschrift und Satz (Text karte) und Kontaktwege (Text wege) liegen als HTML auf den
   // beiden Hälften der Karte (Lage aus der Projektion der Kartenecken, Schriftgröße über --s = Bildpunkte je Entwurfs-px). A: Schiene von oben, am Boden zum linken Pfosten, davor hinauf und
-  // auf der Höhe des Schlusspunkts in den linken Kartenrand (dort steckt der Punkt: er ist dann der rote Schlusspunkt hinter „geht“, .schlusspunkt). B: oben über dem Schlusspunkt aus der Karte,
-  // im Rand der Tafel nach rechts, vor dem rechten Pfosten hinunter, am Boden rechts hinaus und hinunter; danach schließt der Verbinder den Kreis am Namen (verbinder, .schluss .ziel).
+  // auf der Höhe des Schlusspunkts in den linken Kartenrand (dort steckt der Punkt: er ist dann der rote Schlusspunkt hinter „geht“, .schlusspunkt). B: beginnt im Schlusspunkt selbst (kein Sprung), fällt
+  // durch den leeren Teil der Karte in den unteren Rand der Tafel, dort nach rechts, am rechten Pfosten hinunter, am Boden rechts hinaus und hinunter; danach schließt der Verbinder den Kreis am Namen (verbinder, .schluss .ziel).
   // Erster Halt vorspann (Überschrift und Zeile links oben, die Tafel darunter; kein Vorlauf): die Tafel baut sich auf, A läuft bis an den Fuß des linken Pfostens und steigt hinauf (Schritt lauf).
   kon: {
     cfg: KON, bau: "kontakt",
@@ -502,8 +502,12 @@ const ART = {
     karte(h, K) {
       const s = (K.x1 - K.x0) / KON.mass.W, I = KON.innen, tk = textVon(h, "karte"), tw = textVon(h, "wege"), px = v => f(v) + "px";
       tk.parentNode.style.setProperty("--s", Math.round(s * 1000) / 1000);
-      Object.assign(tk.style, { left: px(K.x0 + I.x * s), top: px(K.y0 + I.y * s), width: px(K.xF - K.x0 - 2 * I.x * s) });
-      Object.assign(tw.style, { left: px(K.xF + I.x * s), top: px(K.y0 + I.y * s), width: px(K.x1 - K.xF - 2 * I.x * s) });
+      // Feinschliff (20.11.2026, der Satz „Derzeit habe ich Kapazität frei …“ ist gestrichen: die Karte darf nicht leer wirken): Überschrift links und Kontaktwege rechts stehen senkrecht mittig
+      // auf ihrer Kartenhälfte (höchstens der Innenabstand oben), statt oben anzuliegen und unter sich leeres Papier zu lassen
+      Object.assign(tk.style, { left: px(K.x0 + I.x * s), width: px(K.xF - K.x0 - 2 * I.x * s) });
+      Object.assign(tw.style, { left: px(K.xF + I.x * s), width: px(K.x1 - K.xF - 2 * I.x * s) });
+      const mitte = t => px(K.y0 + Math.max(I.y * s, (K.y1 - K.y0 - t.offsetHeight) / 2));
+      tk.style.top = mitte(tk); tw.style.top = mitte(tw);
       let x = 0, y = 0; const sp = h.punktK; for (let e = sp; e && e !== tk.parentNode; e = e.offsetParent) { x += e.offsetLeft; y += e.offsetTop; }
       return [x + sp.offsetWidth / 2, y + sp.offsetHeight / 2];
     },
@@ -516,9 +520,12 @@ const ART = {
       const A = zug([V.sL, -6], [[V.sL, yB], [P.xl, yB], [P.xl, yD], [K.x0, yD]]);
       // Halt vorspann: A bis vor die Ecke am Fuß des linken Pfostens
       h.pfade[0].setAttribute("d", zug([V.sL, -6], [[V.sL, yB], [P.xl, yB]])); h.lFuss = h.pfade[0].getTotalLength() - r - 1;
-      const B = zug([xD, K.y0], [[xD, P.yRand], [P.xr, P.yRand], [P.xr, yB], [X, yB], [X, M.bh + 30]]);
-      h.lBBoden = (K.y0 - P.yRand) + (P.xr - xD) + (yB - P.yRand);              // Länge von B bis zum Boden am rechten Pfosten (ungefähr, ohne Ecken)
-      return { d: [A, B], knoten: [[K.x0, yD], [xD, K.y0]], exitX: X };
+      // Feinschliff (der Punkt sprang beim Austritt): B beginnt genau im Schlusspunkt (xD, yD) und fällt von dort senkrecht durch den leeren Teil der Karte (unter der Überschrift steht nichts) in den unteren
+      // Rand der Tafel, dort nach rechts, am rechten Pfosten hinunter. Nach oben ginge es über die erste Zeile der Überschrift („Schreiben Sie mir,“ ist länger als „worum es geht.“), vorher begann B darum
+      // am oberen Kartenrand und der Punkt sprang vom Schlusspunkt dorthin.
+      const B = zug([xD, yD], [[xD, P.yRandU], [P.xr, P.yRandU], [P.xr, yB], [X, yB], [X, M.bh + 30]]);
+      h.lBBoden = (P.yRandU - yD) + (P.xr - xD) + (yB - P.yRandU);              // Länge von B bis zum Boden am rechten Pfosten (ungefähr, ohne Ecken)
+      return { d: [A, B], knoten: [[K.x0, yD]], exitX: X };
     },
     // A (Schritt lauf) bis an den Fuß des linken Pfostens, dann hinauf bis in den Kartenrand (der Punkt steckt, solange die Karte aufklappt); B (Schritt los): aus der Karte bis an die Ecke des Ausgangs, danach mit der Bühne hinaus
     strecken(h, s0) {
@@ -530,7 +537,7 @@ const ART = {
         { el: Pp[1], len: L[1], kn: steigend([[lo.a, 0], [lo.e, lb], [ende, L[1]]]), kugel: k }
       ];
     },
-    // Knoten am Kartenrand (A steckt) und oben an der Karte (B tritt aus); der Schlusspunkt hinter „geht“ steht, solange der Punkt in der Karte ist
+    // Knoten am Kartenrand (A steckt); der Schlusspunkt hinter „geht“ steht, solange der Punkt in der Karte ist, danach läuft B aus ihm heraus (der einzige Knoten am Austritt war der alte oberste Kartenrand, entfallen)
     knoten(h) {
       if (!h.szene) return;
       const [A, B] = h.str, K = h.weg.knoten, steckt = A.l >= A.len - .5, raus = yS > B.kn[0][0] + .5, drin = steckt && !raus;

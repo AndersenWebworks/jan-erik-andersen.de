@@ -714,7 +714,8 @@ export const KON = {
   mass: { k: 1 / 150, W: 1000, H: 340, falz: 500, rand: .45, pfosten: .32, fuss: .9 },
   // Innenabstand der Texte auf der Karte (E-px)
   innen: { x: 46, y: 42 },
-  kamera: { el: 7, fov: { d: 22, n: 34 } },
+  // el 10 statt 7 (Feinschliff: die Tafel wirkte flach): der Blick von etwas höher zeigt den Boden vor der Tafel und ihren Schatten; die Karte erscheint dabei nur um 1,5 % niedriger
+  kamera: { el: 10, fov: { d: 22, n: 34 } },
   // Ausschnitt (Breitbild): links/rechts px innerhalb der Schiene bzw. des Ausgangs der Linie, oben/unten Anteile der Bühnenhöhe (die Bodenlinie liegt unten bündig)
   // Der Vorspann steht links oben über der Tafel: der Ausschnitt beginnt luftV px unter ihm (seite.js ART.kon.region), die Tafel steht dafür tiefer (unten .07 statt .16)
   buehne: { innen: 64, luftV: 40, oben: .08, unten: .07, handy: { oben: .05, unten: .5, rand: 14 } },
@@ -728,11 +729,14 @@ export const KON = {
   ],
   // Abschnitte der Bühne (ablauf.js KON_PLAN; jeder bekommt am Scrollweg seinen Anteil, nichts hängt an einer Dauer):
   //   aufbau (Animation: Gerüst, die Tafel steht auf, das Blatt klappt zu), lauf (Fahrt: am Boden zum linken Pfosten, davor hinauf bis in den Kartenrand, dort steckt der Punkt), auf (Animation: die Karte
-  //   klappt auf), wege (Halt: die Kontaktwege erscheinen, Lesezeit), los (Fahrt: der Punkt löst sich oben von der Karte, im Rand nach rechts, am rechten Pfosten hinunter, hinaus)
-  // Scrollweg der Bühne in Bildschirmhöhen (Summe der Anteile · 2,8; Tempo wie Migration: 9 Bildschirmhöhen für Summe 3,54, also 2,5 je Anteil) und Anteil jedes Abschnitts daran (nur die Verhältnisse zählen);
-  // rampe: Scrollweg des Textwechsels in Bildschirmhöhen (erst blendet der alte aus, dann der neue ein; seite.js textStetig)
-  strecke: 5,
-  anteil: { aufbau: .5, lauf: .3, auf: .4, wege: .15, los: .4 },
+  //   klappt auf), wege (Halt: die Kontaktwege erscheinen, Lesezeit), los (Fahrt: der Punkt fällt aus dem Schlusspunkt durch die Karte in den unteren Rand der Tafel, dort nach rechts, am rechten Pfosten hinunter, hinaus)
+  // Scrollweg der Bühne in Bildschirmhöhen (Summe der Anteile · 2,6; Tempo wie Migration: 9 Bildschirmhöhen für Summe 3,54, also 2,54 je Anteil) und Anteil jedes Abschnitts daran (nur die Verhältnisse zählen);
+  // rampe: Scrollweg des Textwechsels in Bildschirmhöhen (erst blendet der alte aus, dann der neue ein; seite.js textStetig).
+  // Feinschliff (20.11.2026, tote Strecken): aufbau und auf laufen nur noch über die b-Fenster, in denen das Modell wirklich etwas baut (ablauf.js KON_BZ: eingang .215, aufVon .268, offen .392; vorher
+  // standen am Ende des Aufbaus und an beiden Enden von auf Bilder ohne Veränderung), darum .45 und .30 bei gleicher Geschwindigkeit; los .50: der Punkt fährt jetzt aus dem Schlusspunkt durch die Karte hinunter und
+  // am unteren Rand der Tafel zum rechten Pfosten (rund 1500 px bis an die Ecke). Summe 1,66 → 4,3 Bildschirmhöhen statt 5.
+  strecke: 4.3,
+  anteil: { aufbau: .45, lauf: .26, auf: .30, wege: .15, los: .50 },
   rampe: .09,
   // text: Anteil des Schritts auf, ab dem Überschrift und Satz auf der Karte erscheinen (der Punkt ist dann ihr Schlusspunkt)
   text: { karte: .85 }
@@ -744,7 +748,8 @@ export function lageKon() {
   const bw = cw + 2 * M.rand, bx0 = -bw / 2, bx1 = bw / 2, by1 = ky1 + M.rand;
   return { M, k, cw, ch, kx0, kx1, ky0, ky1, bw, bx0, bx1, by1, ZB: 0, C0: .035, falzX: kx0 + M.falz * k,
     X: px => kx0 + px * k, Y: py => ky1 - py * k,                              // E-px der Karte → Welt
-    xl: bx0 + M.pfosten / 2, xr: bx1 - M.pfosten / 2, yRand: ky1 + M.rand / 2 };  // Linie vor den Pfosten, im oberen Rand der Tafel
+    xl: bx0 + M.pfosten / 2, xr: bx1 - M.pfosten / 2, yRand: ky1 + M.rand / 2,     // Linie vor den Pfosten, im oberen Rand der Tafel
+    yRandU: M.fuss + M.rand / 2 };                                               // … und im unteren Rand der Tafel (unter der Karte, über den Pfosten): dort läuft die Linie aus dem Schlusspunkt zum rechten Pfosten
 }
 // Punkte, die im Ausschnitt stehen sollen: die ganze Tafel und der Boden davor
 export function fassungKon(G) {

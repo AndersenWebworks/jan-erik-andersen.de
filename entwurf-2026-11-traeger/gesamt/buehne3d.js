@@ -572,7 +572,7 @@ export async function kontakt({ narrow }) {
     punkte() {
       const p = (x, y) => cam.px(x, y, z);
       const [kx0, ky1] = p(G.kx0, G.ky1), [kx1, ky0] = p(G.kx1, G.ky0), xF = p(G.falzX, G.ky1)[0];
-      return { karte: { x0: kx0, x1: kx1, y0: ky1, y1: ky0, xF }, boden: p(G.xl, 0)[1], xl: p(G.xl, 0)[0], xr: p(G.xr, 0)[0], yRand: p(0, G.yRand)[1],
+      return { karte: { x0: kx0, x1: kx1, y0: ky1, y1: ky0, xF }, boden: p(G.xl, 0)[1], xl: p(G.xl, 0)[0], xr: p(G.xr, 0)[0], yRand: p(0, G.yRand)[1], yRandU: p(0, G.yRandU)[1],
         tafel: { x0: p(G.bx0, 0)[0], x1: p(G.bx1, 0)[0], y0: p(0, G.by1)[1] } };
     },
     zeichne(b, L) { k.zeichne(b, 0, L); },

@@ -216,7 +216,8 @@ h1, h2, h3, p { margin: 0; }
 .kkopf { font: 380 calc(var(--s, 1) * 54px)/1.16 var(--serif); letter-spacing: -.018em; margin-left: -.03em; }
 .kkopf > span, .kkopf em { display: block; }
 .kkopf em { font-style: italic; font-weight: 340; white-space: nowrap; }
-.schlusspunkt { display: inline-block; width: .15em; height: .15em; margin-left: .03em; border-radius: 50%; background: var(--rot); opacity: 0; transition: opacity .25s ease; }
+/* 14 px wie der Punkt der Linie (.b-kugel r 7, seite.js): beim Austritt wird aus dem Schlusspunkt der Punkt der Linie, ohne zu springen und ohne die Größe zu wechseln (Feinschliff 20.11.2026) */
+.schlusspunkt { display: inline-block; width: 14px; height: 14px; margin-left: .06em; border-radius: 50%; background: var(--rot); opacity: 0; transition: opacity .25s ease; }
 .schlusspunkt.an { opacity: 1; }
 .ksatz { margin-top: calc(var(--s, 1) * 26px); max-width: 24em; font-size: calc(var(--s, 1) * 20px); line-height: 1.45; }
 .wege { list-style: none; margin: 0; padding: 0; font-size: calc(var(--s, 1) * 20px); }
@@ -300,5 +301,6 @@ html:not(.js) .buehne { display: none; }
   .kopf2, .projekt h3 { font-size: 1.6rem; }
   .js #kontakt .karte-wege { top: 74% !important; }
   .kkopf { font-size: 1.7rem; } .ksatz, .wege { font-size: .98rem; }
+  .schlusspunkt { width: .15em; height: .15em; margin-left: .03em; }
   .js .belege li, .js .belege li.mehr { position: static; transform: none; opacity: 1; text-align: left; margin-top: .5em; }
 }
