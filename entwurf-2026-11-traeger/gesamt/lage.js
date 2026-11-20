@@ -162,11 +162,11 @@ export const MIG = {
   rampe: .09,
   // Länge der stehenden Bühne in Bildschirmhöhen (Scrollweg des ganzen Ablaufs; Richtwert 3 bis 4: dann wirkt er bei normalem Scrollen ruhig) und Anteil jedes Abschnitts daran (ablauf.js MIG_PLAN;
   // nur die Verhältnisse zählen). Der Ablauf hängt eins zu eins am Scrollweg: jeder Abschnitt bekommt seinen Anteil, die Zeit szT läuft darin gleichmäßig. Abschnitte, in denen nichts geschieht
-  // (szT 50 … 53, 56 … 58), bekommen nur einen Hauch, damit nirgends eine tote Strecke steht. Bei 900 px Fensterhöhe und 7,2: 1 Anteil = rund 0,72 Fensterhöhen = 648 px.
+  // (szT 50 … 53, 56 … 58), bekommen nur einen Hauch, damit nirgends eine tote Strecke steht. Bei 900 px Fensterhöhe und 9: 1 Anteil = rund 0,9 Fensterhöhen = 810 px.
   //   spur (die Bastelspur zeichnet sich), roehre (der Röhrenmonitor klappt auf), stecker (Fahrt: der Punkt läuft in den Stecker), katalog (blättert, zoomt, Zeiger kringelt ein), abgang (der Betrachter
   //   zoomt heraus, der Zeiger fährt hinaus), fahrt-mit (Fahrt zum Flachbildschirm), flach (er klappt hoch), transfer (Höhepunkt: die Stücke fliegen), wechsel-seite und wechsel-html (Produktseite →
   //   Katalogseite, der Onlinekatalog erscheint), neu-bedienen (Zeiger, Suche, Tippen, Produktseite, Zeile Blau), neu-flach (der Röhrenmonitor legt sich flach, die Brücke blendet ein), ausgang (Fahrt hinaus)
-  strecke: 7.2,
+  strecke: 9,
   anteil: { spur: .22, roehre: .30, stecker: .10, katalog: .60, abgang: .12, "fahrt-mit": .35, flach: .12, transfer: .50, "wechsel-seite": .15, "wechsel-html": .08, "neu-bedienen": .55, "neu-flach": .15, ausgang: .30 },
   // Brücke der Linie: legt sich der Röhrenmonitor im Abschnitt neu-flach flach, blendet zwischen seinen beiden Anschlüssen die Linie ein (Anteile des Abschnitts neu-flach), damit sie nicht abreißt
   bruecke: [0, .65],
