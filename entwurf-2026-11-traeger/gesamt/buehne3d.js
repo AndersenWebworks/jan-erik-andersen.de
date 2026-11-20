@@ -478,6 +478,7 @@ export async function betreuung({ narrow }) {
     // Lage der Namen der Belege im Bild am Halt beleg (die Kamera steht dort, wenn sie erscheinen)
     belege() { return m.belege.map(q => { const [x, y] = proj(KAM.beleg, q.p); return { x, y, on: q.on, mehr: !!q.mehr }; }); },
     bAt: t => zeitVon(t, BET_B),
+    maske: bsMaske(K),
     zeichne(t, L) {
       const c = kamBei(t), cam = k.camera, se = Math.sin(c.el), ce = Math.cos(c.el);
       cam.fov = fov / RAD; cam.position.set(c.T[0], c.T[1] + c.L * se, c.T[2] + c.L * ce); cam.lookAt(c.T[0], c.T[1], c.T[2]);

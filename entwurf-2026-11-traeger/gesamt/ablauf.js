@@ -219,7 +219,8 @@ export const BET_BZ = (() => {
   return { bau1, lettern1, schild, schild1, balken1, fehler1, heil, update: heil, uhrSatz, rasen1, uhr, blatt0, blatt1, kalender, karten0, karte: b(S.karte), beleg };
 })();
 // Zeit szT der Szene, als Folge von Schritten (BET_PLAN; lage.js BET.anteil gibt jedem seinen Anteil am Scrollweg), streng nacheinander (Erik, 19.11.2026: „jede einzelanimation braucht einen“ [Haltepunkt]);
-// die Kamera fährt in eigenen Schritten, der Punkt fährt ihr voraus:
+// die Kamera fährt in eigenen Schritten, der Punkt fährt ihr voraus. Feinschliff 20.11.2026: b läuft in titel, uhr, kalender und beleg nicht gleichmäßig, sondern straft Strecken ohne sichtbare Veränderung
+// (titel: der Balken schleicht, der Fehler steht still; uhr: die Zeiger stehen schon; kalender: die Blätter liegen; beleg: die Fotos sind gedruckt; Folge [[b, Anteil des Abschnitts]]):
 //   aufbau (b 0 → bau1: Bildschirm, Uhr, Kalender und Schildchen stehen auf), vorspann (Fahrt: der Punkt läuft in den Fuß des Bildschirms; Überschrift und Zeile; b läuft von bau1 auf schild: dort
 //   baut nichts sichtbar), titel (Ereignis: Schild „Update verfügbar“, Balken, Fehlerbild, „Wiederhergestellt“; der Punkt steckt im Gerät), an-uhr (Fahrt zur Tischuhr), kamera-uhr,
 //   uhr (Ereignis: die Zeiger rasen einen Tag durch), an-kalender (Fahrt), kamera-kalender, kalender (Ereignis: fünf Blätter schlagen um, jedes mit Haken), an-beleg (Fahrt vor die drei Schildchen),
@@ -229,16 +230,16 @@ export const BET_PLAN = (() => {
   return zeitplan([
     an("aufbau", { b: [0, Z.bau1], tx: "vorspann" }),
     fa("vorspann", { b: [Z.bau1, Z.schild] }),
-    an("titel", { b: [Z.schild, Z.heil], punkt: ["monitor_in", "monitor_aus"], tx: "titel" }),
+    an("titel", { b: [[Z.schild, 0], [Z.schild1, .189], [Z.balken1, .496], [Z.fehler1, .751], [Z.heil, 1]], punkt: ["monitor_in", "monitor_aus"], tx: "titel" }),
     fa("an-uhr", { punkt: ["monitor_aus", "uhr_in"] }),
     an("kamera-uhr", { kam: ["titel", "uhr"], tx: null }),
-    an("uhr", { b: [Z.heil, Z.uhr], punkt: ["uhr_in", "uhr_aus"], tx: "uhr" }),
+    an("uhr", { b: [[Z.heil, 0], [Z.heil + .14 * (Z.uhr - Z.heil), .1124], [Z.heil + .78 * (Z.uhr - Z.heil), .9213], [Z.uhr, 1]], punkt: ["uhr_in", "uhr_aus"], tx: "uhr" }),
     fa("an-kalender", { punkt: ["uhr_aus", "kal_in"] }),
     an("kamera-kalender", { kam: ["uhr", "kalender"], tx: null }),
-    an("kalender", { b: [Z.uhr, Z.kalender], punkt: ["kal_in", "kal_aus"], tx: "kalender" }),
+    an("kalender", { b: [[Z.uhr, 0], [Z.uhr + .71 * (Z.kalender - Z.uhr), .934], [Z.kalender, 1]], punkt: ["kal_in", "kal_aus"], tx: "kalender" }),
     fa("an-beleg", { punkt: ["kal_aus", "beleg"] }),
     an("kamera-beleg", { kam: ["kalender", "beleg"], tx: null }),
-    an("beleg", { b: [Z.kalender, Z.beleg], tx: "beleg" }),
+    an("beleg", { b: [[Z.kalender, 0], [Z.kalender + .52 * (Z.beleg - Z.kalender), .88], [Z.beleg, 1]], tx: "beleg" }),
     fa("ausgang")
   ], -10);
 })();

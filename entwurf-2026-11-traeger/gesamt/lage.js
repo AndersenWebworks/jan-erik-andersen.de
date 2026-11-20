@@ -461,11 +461,13 @@ export const BET = {
   //   aufbau (Animation: Bildschirm, Uhr, Kalender und Schildchen bauen sich auf), vorspann (Fahrt: der Punkt läuft in den Fuß des Bildschirms), titel (Animation: Schild, Balken, Fehlerbild, wiederhergestellt),
   //   an-uhr, an-kalender, an-beleg (Fahrt zum nächsten Gerät), kamera-uhr, kamera-kalender, kamera-beleg (Animation: die Kamera fährt zum Motiv), uhr (Animation: die Zeiger rasen),
   //   kalender (Animation: fünf Blätter), beleg (Animation: die Fotos drucken sich, die Namen erscheinen), ausgang (Fahrt: rechts hinunter und hinaus)
-  // Scrollweg der Bühne in Bildschirmhöhen (Summe der Anteile · 2,8; Tempo wie Migration: 9 Bildschirmhöhen für Summe 3,54, also 2,5 je Anteil) und Anteil jedes Abschnitts daran (nur die Verhältnisse zählen);
+  // Scrollweg der Bühne in Bildschirmhöhen (Summe der Anteile · 2,55 (Feinschliff 20.11.2026: Strecken ohne sichtbare Veränderung gestrafft); Tempo wie Migration: 9 Bildschirmhöhen für Summe 3,54, also 2,5 je Anteil) und Anteil jedes Abschnitts daran (nur die Verhältnisse zählen);
   // rampe: Scrollweg des Textwechsels in Bildschirmhöhen (erst blendet der alte aus, dann der neue ein; seite.js textStetig)
-  strecke: 11.5,
-  anteil: { aufbau: .5, vorspann: .25, titel: .6, "an-uhr": .2, "kamera-uhr": .25, uhr: .45, "an-kalender": .2, "kamera-kalender": .25, kalender: .34, "an-beleg": .2, "kamera-beleg": .25, beleg: .34, ausgang: .3 },
-  rampe: .09
+  strecke: 9,
+  anteil: { aufbau: .5, vorspann: .25, titel: .34, "an-uhr": .18, "kamera-uhr": .25, uhr: .36, "an-kalender": .18, "kamera-kalender": .25, kalender: .26, "an-beleg": .18, "kamera-beleg": .25, beleg: .2, ausgang: .3 },
+  rampe: .09,
+  // Maske links wie Shops (die Modelle gleiten bei der Kamerafahrt an der Schiene vorbei, nie liegt die Linie über einem Modell)
+  maske: { ab: 8, breite: 36 }
 };
 const RAD_B = Math.PI / 180;
 // Lage aller Teile (Maße wie betreuung-raum-masse.js lage(), Stellung aus BET.lage)

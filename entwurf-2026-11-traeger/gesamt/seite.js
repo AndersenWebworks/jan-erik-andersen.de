@@ -349,6 +349,14 @@ const ART = {
         return { el, on: q.on, an: null };
       }).filter(Boolean);
     },
+    // Bogenlänge q (zwischen a und b) auf dem Pfad i (B, C, D), bis zu der seine Spitze bei der Kamera zur Zeit t im Bild bleibt (am rechten Fensterrand); b, wenn der ganze Weg im Bild liegt
+    randBogen(h, i, t, a, b) {
+      const G = this.geo(h, t), l = randLaenge(h.pfade[i], G.len[i]);
+      if (l >= G.len[i] - .5) return b;
+      let lo = a, hi = b;
+      for (let n = 0; n < 30; n++) { const m = (lo + hi) / 2; if (G.g.len[i](m) <= l) lo = m; else hi = m; }
+      return lo;
+    },
     // Geometrie der Linie für die Kamera zur Zeit t in die Pfade schreiben; Ergebnis: aktuelle Längen
     geo(h, t) {
       const g = h.szene.linie(t), P = h.pfade, D = [g.A, g.B, g.C, g.D, g.E];
@@ -362,14 +370,18 @@ const ART = {
       const sv = t => zeitVon(t, M.inv), mk = h.wegS.marken;
       // Marken des Punktes von a bis b (ablauf.js BET_PUNKT) als Scrollmarken [scrollY, Bogenlänge]
       const folge = (a, b) => { const i = BET_PUNKT.findIndex(q => q[1] === a), j = BET_PUNKT.findIndex(q => q[1] === b); return steigend(BET_PUNKT.slice(i, j + 1).map(([t, n]) => [sv(t), mk[n]])); };
+      // Fahrt zum nächsten Gerät (Pfad i, von Marke a nach b, Schritt q, danach Kamerafahrt r): das nächste Gerät liegt außerhalb des Bildes. Die Spitze läuft im Schritt nur so weit, wie sie bei der Kamera
+      // des Halts im Bild bleibt (randBogen); sonst stünde sie den Rest des Schritts am Fensterrand. Den Rest des Weges setzt der Beginn der Kamerafahrt (dort hält der Rand die Spitze, bis die Kamera folgt).
+      const fahrt = (i, a, b, q, r) => { const qr = this.randBogen(h, i, S(h, q).t0, mk[a], mk[b]), f0 = folge(a, b); return steigend([...f0.slice(0, -1), [S(h, q).e, qr], [S(h, r).a + 1, mk[b]]]); };
       const lA = this.geo(h, S(h, "vorspann").t1).len[0];                                 // Kamera am Halt titel (steht, solange A läuft)
       const lE = this.geo(h, S(h, "ausgang").t0).len[4], eE = eckLaenge(P[4], lE);         // Kamera am Halt beleg (steht, solange E läuft); Ecke des Ausgangs
+      const kB = fahrt(1, "monitor_aus", "uhr_in", "an-uhr", "kamera-uhr"), kC = fahrt(2, "uhr_aus", "kal_in", "an-kalender", "kamera-kalender"), kD = fahrt(3, "kal_aus", "beleg", "an-beleg", "kamera-beleg");
       const L = this.geo(h, zeitVon(yS, M.zeit)).len;                                // Pfade und Längen für den jetzigen Scrollstand
       return [
         { el: P[0], dyn: 0, len: L[0], kn: marken(h, s0, lA, [["vorspann", lA]]), kugel: k, innen: true },
-        { el: P[1], dyn: 1, bogen: true, len: L[1], kn: folge("monitor_aus", "uhr_in"), kugel: k, innen: true },
-        { el: P[2], dyn: 2, bogen: true, len: L[2], kn: folge("uhr_aus", "kal_in"), kugel: k, innen: true },
-        { el: P[3], dyn: 3, bogen: true, len: L[3], kn: folge("kal_aus", "beleg"), kugel: k },
+        { el: P[1], dyn: 1, bogen: true, len: L[1], kn: kB, kugel: k, innen: true },
+        { el: P[2], dyn: 2, bogen: true, len: L[2], kn: kC, kugel: k, innen: true },
+        { el: P[3], dyn: 3, bogen: true, len: L[3], kn: kD, kugel: k },
         { el: P[4], dyn: 4, len: L[4], kn: steigend([[S(h, "ausgang").a, 0], [S(h, "ausgang").e, eE], [ende, lE]]), kugel: k }
       ];
     },
