@@ -300,11 +300,13 @@ export const WER_PLAN = (() => {
 //   bekommt den Haken), an-agentur (Fahrt zum ersten Platz, rechts außerhalb des Bildes), pan (das Bild zieht zurück und schiebt sich zum Tisch), agentur (Ereignis: der Bildschirm des Platzes geht an),
 //   an-unternehmen (Fahrt), unternehmen, an-team (Fahrt), team, ausgang (Fahrt rechts hinunter und hinaus).
 // Bauzustand b wie die Szene (zusammenarbeit-raum-masse.js BAU, B_FAHRT): alle Teile stehen bis .5, das Ereignis band läuft .5 → .6, die Plätze .6 → .65 → .7 → .75.
-export const ZUS_BZ = { aufbau: .5, band: .6, agentur: .65, unternehmen: .7, team: .75 };
+// Feinschliff (20.11.2026, tote Strecken): gebaut ist alles bei b .365 (die letzte Pflanze, modelle-zusammenarbeit.js); der Schritt aufbau läuft darum nur bis bau .38 statt .5 (von .38 bis .5
+// änderte sich nichts, nur der Blick drehte sich noch ein wenig aus); das Ereignis band beginnt weiter bei .5 (aufbau).
+export const ZUS_BZ = { aufbau: .5, bau: .38, band: .6, agentur: .65, unternehmen: .7, team: .75 };
 export const ZUS_PLAN = (() => {
   const Z = ZUS_BZ;
   return zeitplan([
-    an("aufbau", { b: [0, Z.aufbau], tx: "vorspann" }),
+    an("aufbau", { b: [0, Z.bau], tx: "vorspann" }),
     fa("vorspann"),
     an("band", { b: [Z.aufbau, Z.band], tx: "band" }),
     fa("an-agentur"),

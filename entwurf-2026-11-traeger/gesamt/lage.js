@@ -649,8 +649,10 @@ export function fassungWer(G) {
 export const ZUS = {
   // Karte (Breite, Höhe; ohne Satz, mit stiller Seitenzeichnung), Pfosten des Tors, Höhe des Sturzes, Weg der Karte hinter dem Tor, Bandlänge vor dem Tor
   band: { CW: 2.35, CH: 1.35, PO: .28, balken: .16, anlauf: 3.0, vorn: .9 },
-  // Tisch: Abstand der Plätze, Rand außen vom äußeren Platz bis zur Tischkante, Höhe, halbe Tiefe, Breite der Anzeige der Monitore, Lücke zwischen Tor und Tisch
-  tisch: { abstand: 2.35, rand: 1.15, HT: 1.25, tiefe: 1.3, monitor: 1.85, luecke: 3.0 },
+  // Tisch: Abstand der Plätze, Rand außen vom äußeren Platz bis zur Tischkante, Höhe, halbe Tiefe, Breite der Anzeige der Monitore, Lücke zwischen Tor und Tisch.
+  // luecke 3,8 statt 3,0 (Feinschliff 20.11.2026: beim Anrücken ragte der Tisch im Bild des Bandes kurz über den rechten Bildrand): im Bild des Bandes steht der Tisch jetzt auch bei 1280 px Breite
+  // mit der linken Kante und seinem Schatten ganz außerhalb (Rechnung tmp/feinschliff-b/zus-rechnung.mjs: bei 1440 × 900 liegt die linke Kante bei x 1605 statt 1453; Schwenk des Blicks eingerechnet)
+  tisch: { abstand: 2.35, rand: 1.15, HT: 1.25, tiefe: 1.3, monitor: 1.85, luecke: 3.8 },
   // rote Linie: so weit vor dem Bandende am Boden, so weit hinter der Tischkante auf der Platte, Höhe über der Fläche, Ecken am Tisch (px am Halt)
   linie: { vorn: .2, kante: .06, c0: .035, klein: 12 },
   // L: Abstand der Kamera (nur die Stärke der Perspektive; die Größe macht der Bildausschnitt), schwenk: Drehung des Blicks um das Band zu Beginn des Aufbaus (Grad, von links)
@@ -672,10 +674,13 @@ export const ZUS = {
   //   aufbau (Animation: Band, Tor, Tisch, Monitore und Schreibtischdinge stehen auf, der Blick dreht sich ein), vorspann (Fahrt: der Punkt läuft vor das Tor), band (Animation: die Karte fährt hindurch
   //   und bekommt den Haken), an-agentur (Fahrt zum ersten Platz, außerhalb des Bildes), pan (Animation: das Bild zieht zurück und schiebt sich zum Tisch), agentur (Animation: der Bildschirm geht an),
   //   an-unternehmen, an-team (Fahrt zum Platz), unternehmen, team (Animation: der Bildschirm des Platzes geht an), ausgang (Fahrt: rechts hinunter und hinaus)
-  // Scrollweg der Bühne in Bildschirmhöhen (Summe der Anteile · 2,8; Tempo wie Migration: 9 Bildschirmhöhen für Summe 3,54, also 2,5 je Anteil) und Anteil jedes Abschnitts daran (nur die Verhältnisse zählen);
-  // rampe: Scrollweg des Textwechsels in Bildschirmhöhen (erst blendet der alte aus, dann der neue ein; seite.js textStetig)
-  strecke: 10.5,
-  anteil: { aufbau: .6, vorspann: .25, band: .45, "an-agentur": .25, pan: .4, agentur: .35, "an-unternehmen": .2, unternehmen: .35, "an-team": .2, team: .35, ausgang: .3 },
+  // Scrollweg der Bühne in Bildschirmhöhen (Summe der Anteile · 2,6; Tempo wie Migration: 9 Bildschirmhöhen für Summe 3,54, also 2,54 je Anteil) und Anteil jedes Abschnitts daran (nur die Verhältnisse zählen);
+  // rampe: Scrollweg des Textwechsels in Bildschirmhöhen (erst blendet der alte aus, dann der neue ein; seite.js textStetig).
+  // Feinschliff (20.11.2026, tote Strecken): aufbau läuft nur bis b .38 (ablauf.js ZUS_BZ.bau), die Karte (band) und die Bildschirme der Plätze füllen ihren Schritt ganz (modelle-zusammenarbeit.js), darum
+  // bleiben die Geschwindigkeiten der Animationen, die Abschnitte werden kürzer (aufbau .46, band .40, Plätze je .24); die Fahrten von Platz zu Platz (der Punkt fährt rund 240 px) .12 statt .20.
+  // Summe 3,0 → 7,9 Bildschirmhöhen statt 10,5.
+  strecke: 7.9,
+  anteil: { aufbau: .46, vorspann: .24, band: .40, "an-agentur": .28, pan: .38, agentur: .24, "an-unternehmen": .12, unternehmen: .24, "an-team": .12, team: .24, ausgang: .30 },
   rampe: .09
 };
 // Lage aller Teile (Karte und Tor wie zusammenarbeit-mass.js format("d"); Band quer: halbe Breite BXh, Karte fährt von ZC0 nach ZCE)
