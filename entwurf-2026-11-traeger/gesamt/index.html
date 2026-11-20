@@ -317,9 +317,12 @@
     </div>
   </section>
 
-  <!-- Haus 8: Zusammenarbeit. Die Bühne steht: rechts oben die Texte, links daneben groß erst die Prüfstrecke (Band mit Tor; die Karte fährt hindurch und bekommt den Haken), dann schiebt
-       sich das Bild zum Teamtisch mit drei Plätzen (Agentur, Unternehmen, Team); je Halt läuft der Punkt an den Platz und dessen Bildschirm geht an. Der Auftakt ist der erste Halt der Bühne
-       (wie Shops): Überschrift und Zeile links oben über dem Band, das sich darunter aufbaut (der Blick dreht sich dabei ein), der Punkt läuft bis vor das Tor. Lage und Scrollweg: lage.js ZUS. -->
+  <!-- Haus 8: Zusammenarbeit (nach der Raumfassung der Stadthaus-Fassung). Die Bühne steht: erst die Prüfstrecke, links die Sätze mit „selbst geprüft“ sehr groß, rechts das Tor über dem Band
+       (die Karte fährt von links hinein und bekommt den Haken); dann gleitet das Bild hinauf zum Teamtisch, der sich dahinter aufbaut. Über jedem der drei Plätze eine Spalte (Agentur, Unternehmen,
+       Team: Name, darunter die rote Linie, darunter der Satz); der Punkt fährt unter den Namen von Platz zu Platz, dessen Bildschirm geht an und der Satz fällt in seine Lage.
+       Der Auftakt ist der erste Halt der Bühne: Überschrift und Zeile links oben, das Band baut sich darunter auf (der Blick dreht sich dabei ein). Lage der Spalten und des Satzes:
+       seite.js ART.zus (aus der Projektion), Scrollweg und Modelle: lage.js ZUS. -->
+
   <section class="haus" id="zusammenarbeit" data-haus="zus" aria-labelledby="t-zusammenarbeit">
     <div class="gang">
       <div class="tafel">
@@ -327,19 +330,19 @@
           <h2 id="t-zusammenarbeit"><b>Zusammenarbeit</b></h2>
           <p class="zeile">So arbeiten wir zusammen</p>
         </div>
-        <article class="text halt" data-halt="band">
-          <p>Ich arbeite ganz remote und nehme KI-Werkzeuge dazu, wo sie mir Arbeit abnehmen.</p>
-          <p class="pruefsatz">Was die KI vorschlägt, entscheide ich, und raus geht nur, was ich <b>selbst geprüft</b> habe.</p>
+        <article class="text halt pruef" data-halt="band">
+          <p class="satz">Ich arbeite ganz remote und nehme KI-Werkzeuge dazu, wo sie mir Arbeit abnehmen.</p>
+          <p class="pruefsatz"><span class="vor">Was die KI vorschlägt, entscheide ich,<br>und raus geht nur, was ich</span> <b>selbst<br>geprüft</b> <span class="habe">habe.</span></p>
         </article>
-        <article class="text halt" data-halt="agentur">
+        <article class="text halt spalte" data-halt="agentur">
           <h3 class="werk">Agentur</h3>
           <p>Ich lese mich in Ihr bestehendes Projekt ein und arbeite mit Ihren Abläufen und Werkzeugen. Sie müssen nichts umstellen.</p>
         </article>
-        <article class="text halt" data-halt="unternehmen">
+        <article class="text halt spalte" data-halt="unternehmen">
           <h3 class="werk">Unternehmen</h3>
           <p>Sie sprechen direkt mit mir. Ist das Vorhaben klar umrissen, bekommen Sie ein Angebot. Wird es größer, erarbeiten wir zuerst ein Konzept und, wo es hilft, einen Prototyp, an dem Sie sehen, wie Ihre Seite wird.</p>
         </article>
-        <article class="text halt" data-halt="team">
+        <article class="text halt spalte" data-halt="team">
           <h3 class="werk">Team</h3>
           <p>Fehlt Ihrem Webteam eine Hand, arbeite ich mit: in Teilzeit, remote, gern auf Zeit, auch angestellt.</p>
         </article>

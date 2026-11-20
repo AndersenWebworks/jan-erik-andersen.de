@@ -319,24 +319,23 @@ export const WER_B = kanal(WER_PLAN, "b");
 export const WER_FOKUS = kanal(WER_PLAN, "fok");
 export const werFokusBei = t => kamFolge(WER_FOKUS, t);
 
-// ---------- Zusammenarbeit ----------
-// Zeit szT der Szene, als Folge von Schritten (ZUS_PLAN; lage.js ZUS.anteil gibt jedem seinen Anteil am Scrollweg), streng nacheinander (Erik, 19.11.2026: „jede einzelanimation braucht einen“ [Haltepunkt]):
-//   aufbau (b 0 → .5: Band, Tor, Tisch, Monitore; der Blick dreht sich ein), vorspann (Fahrt: der Punkt läuft vor das Tor; Überschrift und Zeile), band (Ereignis: die Karte fährt hindurch und
-//   bekommt den Haken), an-agentur (Fahrt zum ersten Platz, rechts außerhalb des Bildes), pan (das Bild zieht zurück und schiebt sich zum Tisch), agentur (Ereignis: der Bildschirm des Platzes geht an),
-//   an-unternehmen (Fahrt), unternehmen, an-team (Fahrt), team, ausgang (Fahrt rechts hinunter und hinaus).
-// Bauzustand b wie die Szene (zusammenarbeit-raum-masse.js BAU, B_FAHRT): alle Teile stehen bis .5, das Ereignis band läuft .5 → .6, die Plätze .6 → .65 → .7 → .75.
-// Feinschliff (20.11.2026, tote Strecken): gebaut ist alles bei b .365 (die letzte Pflanze, modelle-zusammenarbeit.js); der Schritt aufbau läuft darum nur bis bau .38 statt .5 (von .38 bis .5
-// änderte sich nichts, nur der Blick drehte sich noch ein wenig aus); das Ereignis band beginnt weiter bei .5 (aufbau).
-export const ZUS_BZ = { aufbau: .5, bau: .38, band: .6, agentur: .65, unternehmen: .7, team: .75 };
+// ---------- Zusammenarbeit (ZUS) ----------
+// Zeit szT der Szene als Folge von Schritten (ZUS_PLAN; lage.js ZUS.anteil gibt jedem seinen Anteil am Scrollweg), streng nacheinander:
+//   aufbau (b 0 → bau: Band und Tor stehen auf; der Blick dreht sich ein), vorspann (Fahrt: der Punkt läuft am Boden vor die Karte; Überschrift und Zeile), band (Ereignis: die Karte fährt ins Tor
+//   und bekommt den Haken), pan (das Bild gleitet hinauf zum Tisch, der Tisch baut sich hinter dem Band auf: b tisch0 → tisch), an-agentur (Fahrt: links neben dem Tisch hinauf, unter „Agentur“),
+//   agentur (Ereignis: der Bildschirm des Platzes geht an, der Satz fällt in seine Lage), an-unternehmen (Fahrt), unternehmen, an-team (Fahrt), team, ausgang (Fahrt rechts hinunter und hinaus).
+// Bauzustand b (Fassung nach der Raumfassung, 20.11.2026): erst nur die Prüfstrecke (bis bau), die Karte im Fenster aufbau … band, danach der Tisch (tisch0 … tisch, Zeiten der Teile in
+// modelle-zusammenarbeit.js um tisch0 − .04 verschoben), dann die Bildschirme der Plätze bis agentur, unternehmen, team. Zwischen den Fenstern ändert sich nichts (Sprünge von b dort sind unsichtbar).
+export const ZUS_BZ = { bau: .15, aufbau: .16, band: .26, tisch0: .28, tisch: .64, agentur: .72, unternehmen: .81, team: .9 };
 export const ZUS_PLAN = (() => {
   const Z = ZUS_BZ;
   return zeitplan([
     an("aufbau", { b: [0, Z.bau], tx: "vorspann" }),
     fa("vorspann"),
     an("band", { b: [Z.aufbau, Z.band], tx: "band" }),
-    fa("an-agentur"),
-    an("pan", { pan: [0, 1], tx: null }),
-    an("agentur", { b: [Z.band, Z.agentur], tx: "agentur" }),
+    an("pan", { pan: [0, 1], b: [Z.tisch0, Z.tisch], tx: null }),
+    fa("an-agentur", { tx: "agentur" }),
+    an("agentur", { b: [Z.tisch, Z.agentur] }),
     fa("an-unternehmen", { tx: "unternehmen" }),
     an("unternehmen", { b: [Z.agentur, Z.unternehmen] }),
     fa("an-team", { tx: "team" }),
