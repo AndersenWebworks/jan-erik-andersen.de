@@ -82,13 +82,13 @@ function kamera(camera, KAM, fmt, punkte, mitte) {
   return { passen, px: (x, y, z) => px(new THREE.Vector3(x, y, z)), aufEbeneZ, get W() { return W; }, get H() { return H; } };
 }
 
-// rechtwinkliger Weg in der Ebene des Bildes mit runden Ecken: ab a durch die Ecken e (letzter Punkt = Ende)
+// rechtwinkliger Weg in der Ebene des Bildes mit runden Ecken: ab a durch die Ecken e (letzter Punkt = Ende); r: ein Radius für alle Ecken oder je Ecke eine Liste (0 = scharfe Ecke, T-Stoß)
 function ecken(a, e, r) {
   let s = "", v = a;
   for (let i = 0; i < e.length; i++) {
     const c = e[i], n = e[i + 1];
     if (!n) { s += `L${f1(c[0])},${f1(c[1])}`; break; }
-    const d1 = Math.hypot(c[0] - v[0], c[1] - v[1]), d2 = Math.hypot(n[0] - c[0], n[1] - c[1]), rr = Math.min(r, d1 / 2, d2 / 2);
+    const d1 = Math.hypot(c[0] - v[0], c[1] - v[1]), d2 = Math.hypot(n[0] - c[0], n[1] - c[1]), rr = Math.min(Array.isArray(r) ? r[i] : r, d1 / 2, d2 / 2);
     const e1 = [c[0] - (c[0] - v[0]) / d1 * rr, c[1] - (c[1] - v[1]) / d1 * rr], e2 = [c[0] + (n[0] - c[0]) / d2 * rr, c[1] + (n[1] - c[1]) / d2 * rr];
     s += `L${f1(e1[0])},${f1(e1[1])}Q${f1(c[0])},${f1(c[1])} ${f1(e2[0])},${f1(e2[1])}`; v = c;
   }
@@ -103,7 +103,11 @@ function ecken(a, e, r) {
 //   WEG: { pts, s, st: stuecke, mk } aus tronWeg; proj(p) → [x, y] Bildpunkt (Bühnenpixel); q0 … q1 Bogenlängen des Stücks; r Radius der Ecken (px)
 //   o.start [x, y]: das Stück beginnt in diesem Bildpunkt (der Knoten des Geräts, aus dem die Linie wieder herauskommt; dann ein Knoten je Gerät statt Ein- und Ausstieg nebeneinander)
 //   o.x0: links davon wird nichts gezeichnet (Schiene; fährt die Kamera, liefe die Bodenlinie sonst über die Ecke der Schiene hinaus), o.x1: rechts davon nichts (weit außerhalb des Bildes)
-// Ergebnis: K Knoten [{ x, y, s, eck }], d (SVG, beginnt mit M), len(s) → px, at(s) → [x, y] auf dem Stück, total, ende [x, y] (vor dem Schnitt an x1), gekappt (an x1 geschnitten); null ohne Weg
+//   o.r0 / o.r1: Radius der ersten bzw. letzten Ecke des Stücks (sonst r). T-Stoß am Geräteknoten (Feinschliff 20.11.2026, Befund „die beiden Kurven am Laptop-Knoten bilden eine kleine Gabel“): wo das
+//   Stück davor senkrecht in den Knoten hinaufläuft und das Stück danach aus demselben Knoten senkrecht wieder herunterkommt, teilen sich beide die Senkrechte; mit zwei Viertelkreisen an ihrem Fuß
+//   entstand eine Gabel. Mit r1 = 0 (Ecke vor dem Knoten) und r0 = 0 (Ecke nach dem Knoten) wird daraus ein sauberer T-Stoß: die Bodenlinie läuft durch, der Stich zum Gerät zweigt rechtwinklig ab.
+// Ergebnis: K Knoten [{ x, y, s, eck }], d (SVG, beginnt mit M), rr (Radius je Punkt von Gm: Anfang, Ecken, Ende), len(s) → px, at(s) → [x, y] auf dem Stück, total, ende [x, y] (vor dem Schnitt an x1),
+// gekappt (an x1 geschnitten); null ohne Weg
 const QL = 1.62322;                      // Länge eines Viertelkreises, wie ecken() ihn zeichnet (quadratische Kurve mit der Ecke als Stützpunkt), je px Radius
 function tron2d(WEG, proj, q0, q1, r, o = {}) {
   const G = WEG.st.filter(st => st.art === "gerade" && st.s1 > q0 + 1e-6 && st.s0 < q1 - 1e-6);
@@ -147,23 +151,24 @@ function tron2d(WEG, proj, q0, q1, r, o = {}) {
   }
   // Geometrie: Anfang, Ecken, Ende; Radien wie ecken(); Länge im Bild je Knoten = Polygonzug bis dorthin abzüglich der Verkürzung der Ecken davor (2 r − Bogen), an einer Ecke bis zur Bogenmitte
   const Gm = K.filter((k, i) => i === 0 || i === K.length - 1 || k.eck), pt = k => [k.x, k.y], dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-  const rr = Gm.map((k, i) => i === 0 || i === Gm.length - 1 ? 0 : Math.min(r, dist(Gm[i - 1], k) / 2, dist(k, Gm[i + 1]) / 2));
+  const rVon = i => i === 1 && o.r0 !== undefined ? o.r0 : i === Gm.length - 2 && o.r1 !== undefined ? o.r1 : r;
+  const rr = Gm.map((k, i) => i === 0 || i === Gm.length - 1 ? 0 : Math.min(rVon(i), dist(Gm[i - 1], k) / 2, dist(k, Gm[i + 1]) / 2));
   const Lk = new Array(K.length); let D = 0, kurz = 0, j = 0;
   for (let i = 0; i < K.length; i++) {
     if (i) D += dist(K[i - 1], K[i]);
     if (Gm[j] === K[i]) { const p = rr[j]; Lk[i] = D - kurz - p + QL * p / 2; kurz += p * (2 - QL); j++; } else Lk[i] = D - kurz;
   }
   const total = Lk[K.length - 1];
-  const d = `M${f1(K[0].x)},${f1(K[0].y)}` + (Gm.length > 1 ? ecken(pt(Gm[0]), Gm.slice(1).map(pt), r) : "");
+  const d = `M${f1(K[0].x)},${f1(K[0].y)}` + (Gm.length > 1 ? ecken(pt(Gm[0]), Gm.slice(1).map(pt), rr.slice(1)) : "");
   const zwischen = (s, fn) => { if (s <= K[0].s) return fn(0, 0); for (let i = 1; i < K.length; i++) if (s <= K[i].s) return fn(i, (s - K[i - 1].s) / Math.max(1e-9, K[i].s - K[i - 1].s)); return fn(K.length - 1, 0); };
   const len = s => zwischen(s, (i, u) => i ? Lk[i - 1] + (Lk[i] - Lk[i - 1]) * u : 0);
   const at = s => zwischen(s, (i, u) => i ? [K[i - 1].x + (K[i].x - K[i - 1].x) * u, K[i - 1].y + (K[i].y - K[i - 1].y) * u] : pt(K[0]));
-  return { K, d, len, at, total, ende, gekappt };
+  return { K, d, rr, len, at, total, ende, gekappt };
 }
-// Schiene von oben (x = rail, ab y = oben) bis auf die Bildzeile row, Viertelkreis nach rechts, dann das Stück T (links auf rail + r geschnitten: tron2d mit o.x0 = rail + r); ohne T endet sie am Bogen
+// Schiene von oben (x = rail, ab y = oben) bis auf die Bildzeile row, Viertelkreis nach rechts, dann das Stück T (links auf rail + r geschnitten: tron2d mit o.x0 = rail + r; seine Ecken mit seinen Radien, T.rr); ohne T endet sie am Bogen
 function mitSchiene(rail, oben, row, r, T) {
   let d = `M${f1(rail)},${f1(oben)}L${f1(rail)},${f1(row - r)}Q${f1(rail)},${f1(row)} ${f1(rail + r)},${f1(row)}`;
-  if (T && T.K.length > 1) { const Gm = T.K.filter((k, i) => i === 0 || i === T.K.length - 1 || k.eck).map(k => [k.x, k.y]); d += ecken(Gm[0], Gm.slice(1), r); }
+  if (T && T.K.length > 1) { const Gm = T.K.filter((k, i) => i === 0 || i === T.K.length - 1 || k.eck).map(k => [k.x, k.y]); d += ecken(Gm[0], Gm.slice(1), T.rr.slice(1)); }
   return d;
 }
 // Bogenlängen s je Punkt des Tron-Wegs und das Paket, das tron2d liest
@@ -217,7 +222,7 @@ export async function eroeffnung({ narrow }) {
       return { l: cam.px(...dreh([G.X0 + G.LW / 2, y, z], u)), r: cam.px(...dreh([G.X1 - G.LW / 2, y, z], u)) };
     },
     zeichne(z, L) { lage(z.u); einpassen(z.u, z.b); k.zeichne(z.b, 0, L); },
-    verbergen: k.verbergen, bewegt: k.bewegt, klammer: k.klammer
+    verbergen: k.verbergen, vorwaermen: k.vorwaermen, bewegt: k.bewegt, klammer: k.klammer
   };
 }
 
@@ -243,7 +248,7 @@ export async function neueWebsite({ narrow }) {
       return { d, halte, len, y };
     },
     zeichne(b, L) { k.zeichne(b, 0, L); },
-    verbergen: k.verbergen, bewegt: k.bewegt, klammer: k.klammer
+    verbergen: k.verbergen, vorwaermen: k.vorwaermen, bewegt: k.bewegt, klammer: k.klammer
   };
 }
 
@@ -287,7 +292,7 @@ export async function migration({ narrow }) {
       return { A, B, C, D, docks: { alt: da, mit: TB ? TB.ende : da }, exitX: Math.max(exitX, p0[0] + 2 * r) };
     },
     zeichne(szT, L) { const g = FK ? fokusBei(szT) : null; k.zeichne(bVon(szT), szT, g ? { ...L, W: L.W * g.k, H: L.H * g.k, x: L.x + g.x, y: L.y + g.y } : L); },
-    verbergen: k.verbergen, bewegt: k.bewegt, klammer: k.klammer
+    verbergen: k.verbergen, vorwaermen: k.vorwaermen, bewegt: k.bewegt, klammer: k.klammer
   };
 }
 
@@ -352,10 +357,11 @@ export async function shops({ narrow }) {
     // (senkrecht hinunter auf die Lauflinie): ein Knoten je Gerät, der Punkt tritt dort aus, wo er hineinging.
     linie(t) {
       const c = kamBei(t), r = rad, mk = WEG.mk, x0 = rail + r, pr = P => proj(c, P), yA = pr(WEG.pts[0])[1];
-      const TA = tron2d(WEG, pr, 0, mk.laptop, r, { x0 }), kA = TA ? TA.ende : [x0, yA];
+      // r1 / r0 = 0: T-Stoß an Laptop und Tor (die Senkrechte in den Knoten und wieder heraus ist dieselbe; mit Bögen an ihrem Fuß war es eine Gabel, Feinschliff 20.11.2026)
+      const TA = tron2d(WEG, pr, 0, mk.laptop, r, { x0, r1: 0 }), kA = TA ? TA.ende : [x0, yA];
       const A = mitSchiene(rail, -6, yA, r, TA);
-      const TB = tron2d(WEG, pr, mk.laptop_aus, mk.halle, r, { start: kA, x0, x1: W + RANDX }), kB = TB ? TB.ende : kA;
-      const TC = tron2d(WEG, pr, mk.halle_aus, mk.ende, r, { start: kB, x0, x1: W + RANDX }), pe = TC ? TC.ende : kB, X = Math.max(ausX, pe[0] + 2 * r);
+      const TB = tron2d(WEG, pr, mk.laptop_aus, mk.halle, r, { start: kA, x0, x1: W + RANDX, r0: 0, r1: 0 }), kB = TB ? TB.ende : kA;
+      const TC = tron2d(WEG, pr, mk.halle_aus, mk.ende, r, { start: kB, x0, x1: W + RANDX, r0: 0 }), pe = TC ? TC.ende : kB, X = Math.max(ausX, pe[0] + 2 * r);
       // Ende des Weges weit rechts außerhalb des Bildes (Kamera am Laptop): gekappt, dann ohne Ausgang
       const C = (TC ? TC.d : `M${f1(pe[0])},${f1(pe[1])}`) + (TC && !TC.gekappt ? ecken(pe, [[X, pe[1]], [X, H + 30]], r) : "");
       return { A, B: TB ? TB.d : `M${f1(kA[0])},${f1(kA[1])}`, C, lenB: TB ? TB.len : null0, lenC: TC ? TC.len : null0, lenC0: TC ? TC.total : 0, knoten: [kA, kB], links: x0, exitX: X };
@@ -367,7 +373,7 @@ export async function shops({ narrow }) {
       cam.fov = fov / RAD; cam.position.set(c.T[0], c.T[1] + c.L * se, c.T[2] + c.L * ce); cam.lookAt(c.T[0], c.T[1], c.T[2]);
       k.zeichne(zeitVon(t, SHOP_B), t, L);
     },
-    verbergen: k.verbergen, bewegt: k.bewegt, klammer: k.klammer
+    verbergen: k.verbergen, vorwaermen: k.vorwaermen, bewegt: k.bewegt, klammer: k.klammer
   };
 }
 
@@ -471,7 +477,7 @@ export async function schnittstellen({ narrow }) {
     },
     bAt: t => zeitVon(t, SST_B),
     zeichne(t, L) { const g = lageBei(t); k.zeichne(zeitVon(t, SST_B), t, { ...L, W: VW * g.k, H: L.H * g.k, x: L.x + g.x, y: L.y + g.y }); },
-    verbergen: k.verbergen, bewegt: k.bewegt, klammer: k.klammer
+    verbergen: k.verbergen, vorwaermen: k.vorwaermen, bewegt: k.bewegt, klammer: k.klammer
   };
 }
 
@@ -497,7 +503,7 @@ export async function gestaltung({ narrow }) {
       if (g.rotation.y !== a) { g.rotation.y = a; g.position.set(D.x - (c * D.x + s * D.z), 0, D.z - (-s * D.x + c * D.z)); }
       k.zeichne(b, 0, L);
     },
-    verbergen: k.verbergen, bewegt: k.bewegt, klammer: k.klammer
+    verbergen: k.verbergen, vorwaermen: k.vorwaermen, bewegt: k.bewegt, klammer: k.klammer
   };
 }
 
@@ -554,11 +560,12 @@ export async function betreuung({ narrow }) {
     // Links der Schiene (x0) zeichnet die Bühne nichts: sonst liefe die Bodenlinie während der Fahrt über die Ecke der Schiene hinaus bis an den Rand.
     linie(t) {
       const c = kamBei(t), r = rad, mk = WEG.mk, x0 = rail + r, pr = P => proj(c, P), yA = pr(WEG.pts[0])[1];
-      const TA = tron2d(WEG, pr, 0, mk.monitor_in, r, { x0 }), kA = TA ? TA.ende : [x0, yA];
+      // r1 / r0 = 0: T-Stoß an den Steckern von Bildschirm, Uhr und Kalender (wie Shops: eine Senkrechte hinein und heraus, kein Gabel-Bogen am Fuß)
+      const TA = tron2d(WEG, pr, 0, mk.monitor_in, r, { x0, r1: 0 }), kA = TA ? TA.ende : [x0, yA];
       const A = mitSchiene(rail, -6, yA, r, TA);
-      const TB = tron2d(WEG, pr, mk.monitor_aus, mk.uhr_in, r, { start: kA, x0 }), kB = TB ? TB.ende : kA;
-      const TC = tron2d(WEG, pr, mk.uhr_aus, mk.kal_in, r, { start: kB, x0 }), kC = TC ? TC.ende : kB;
-      const TD = tron2d(WEG, pr, mk.kal_aus, mk.beleg, r, { start: kC, x0 }), kD = TD ? TD.ende : kC;
+      const TB = tron2d(WEG, pr, mk.monitor_aus, mk.uhr_in, r, { start: kA, x0, r0: 0, r1: 0 }), kB = TB ? TB.ende : kA;
+      const TC = tron2d(WEG, pr, mk.uhr_aus, mk.kal_in, r, { start: kB, x0, r0: 0, r1: 0 }), kC = TC ? TC.ende : kB;
+      const TD = tron2d(WEG, pr, mk.kal_aus, mk.beleg, r, { start: kC, x0, r0: 0 }), kD = TD ? TD.ende : kC;
       const TE = tron2d(WEG, pr, mk.beleg, mk.ende, r, { x0 }), pe = TE ? TE.ende : kD, X = Math.max(ausX, pe[0] + 2 * r);
       const M0 = p => `M${f1(p[0])},${f1(p[1])}`;
       const E = (TE ? TE.d : M0(pe)) + ecken(pe, [[X, pe[1]], [X, H + 30]], r);
@@ -573,7 +580,7 @@ export async function betreuung({ narrow }) {
       cam.fov = fov / RAD; cam.position.set(c.T[0], c.T[1] + c.L * se, c.T[2] + c.L * ce); cam.lookAt(c.T[0], c.T[1], c.T[2]);
       k.zeichne(zeitVon(t, BET_B), t, L);
     },
-    verbergen: k.verbergen, bewegt: k.bewegt, klammer: k.klammer
+    verbergen: k.verbergen, vorwaermen: k.vorwaermen, bewegt: k.bewegt, klammer: k.klammer
   };
 }
 
@@ -612,7 +619,7 @@ export async function werdegang({ narrow }) {
         zeichen: G.zeichen.map(q => { const w = q.br * q.sc / 2 + .1, a = cam.px(q.x - w, q.k * G.H + q.h, q.z), b = cam.px(q.x + w, q.k * G.H + q.h, q.z); return { x0: a[0], x1: b[0], y0: Math.min(a[1], b[1]) }; }) };
     },
     zeichne(t, L) { const g = FK ? fokusBei(t) : null; k.zeichne(zeitVon(t, WER_B), t, g ? { ...L, W: L.W * g.k, H: L.H * g.k, x: L.x + g.x, y: L.y + g.y } : L); },
-    verbergen: k.verbergen, bewegt: k.bewegt, klammer: k.klammer
+    verbergen: k.verbergen, vorwaermen: k.vorwaermen, bewegt: k.bewegt, klammer: k.klammer
   };
 }
 
@@ -673,7 +680,7 @@ export async function zusammenarbeit({ narrow }) {
       stellen(-ZUS.kamera.schwenk * RAD * zusSchwenk(t));
       k.zeichne(zeitVon(t, ZUS_B), t, { ...L, W: L.W * a.s, H: L.H * a.s, x: L.x - a.P[0], y: L.y - a.P[1] });
     },
-    verbergen: k.verbergen, bewegt: k.bewegt, klammer: k.klammer
+    verbergen: k.verbergen, vorwaermen: k.vorwaermen, bewegt: k.bewegt, klammer: k.klammer
   };
 }
 
@@ -719,6 +726,6 @@ export async function kontakt({ narrow }) {
     druck(L) { if (m.flieger && m.flieger.drucken) m.flieger.drucken(L); },     // Druck der Karte aus der Lage der HTML-Texte (seite.js ART.kon.druckLage)
     nase(b) { const fl = m.flieger; if (!fl) return null; fl.bei(b); const n = fl.nase(); return n ? cam.px(n.x, n.y, n.z) : null; },
     zeichne(b, L) { lage(b); k.zeichne(b, 0, L); },
-    verbergen: k.verbergen, bewegt: k.bewegt, klammer: k.klammer
+    verbergen: k.verbergen, vorwaermen: k.vorwaermen, bewegt: k.bewegt, klammer: k.klammer
   };
 }

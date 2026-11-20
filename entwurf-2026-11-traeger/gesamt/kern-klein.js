@@ -117,10 +117,22 @@ export function kern(renderer, { narrow, name, schlicht = true, tiefe = null }) 
     for (const f of posts) f(true);
   }
   const verbergen = () => { for (const f of posts) f(false); };
+  // Vorwärmen (Feinschliff 20.11.2026): einmal in ein einziges Pixel unten links zeichnen und es gleich wieder löschen. Dabei übersetzt der Browser die Shader, lädt Geometrie und Texturen hoch;
+  // beim ersten echten Bild der Szene hakt es dann nicht mehr (vorher rund 0,3 s, wenn die Bühne ins Fenster kam). Aufruf durch seite.js nach dem Bau, im Leerlauf; ohne Modell nichts zu tun.
+  function vorwaermen() {
+    if (!M) return;
+    const s = renderer.getSize(new THREE.Vector2());
+    M.update(0.5, 0); group.updateMatrixWorld(true);
+    for (const pr of prints) { pr.mat.opacity = 1; pr.mesh.visible = true; }
+    renderer.setScissor(0, 0, 1, 1); renderer.setScissorTest(true);
+    camera.clearViewOffset(); camera.aspect = s.x / Math.max(1, s.y); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+    renderer.render(scene, camera);
+    renderer.clear(); renderer.setScissorTest(false);
+  }
   // Handy: die Bildschirme dieser Szene (HTML) nur innerhalb des Feldes der Modelle zeigen (clip-path, "" hebt auf); das Feld des Canvas setzt seite.js maskeHandy
   const klammer = p => { const r = K.__bsWurzel; if (r) r.style.clipPath = r.style.webkitClipPath = p || ""; };
   const bewegt = ms => { ruheBis = performance.now() + ms; };
   // Seitenverhältnis der Bühne (ohne Ausschnitt; passen() in buehne3d.js rechnet die Kamera in Bühnenpixeln)
   function groesse(W, H) { camera.clearViewOffset(); camera.aspect = W / H; camera.updateProjectionMatrix(); }
-  return { K, F, R, THREE, camera, group, scene, fertig, zeichne, verbergen, bewegt, klammer, groesse, name, get modell() { return M; } };
+  return { K, F, R, THREE, camera, group, scene, fertig, zeichne, verbergen, vorwaermen, bewegt, klammer, groesse, name, get modell() { return M; } };
 }
