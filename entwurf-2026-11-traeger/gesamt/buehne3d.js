@@ -25,7 +25,7 @@ import { HZ, bVon, zeitVon, SHOP_B, SHOP_PUNKT, SHOP_HAKEN, shopKamBei, SST_B, s
 import { NW, MIG, SHOP, SST, BET, fassungNW, linieNW, fassungMig, wegMig, fassungShop, wegShop, fassungSst, wegSst, fassungBet, wegBet, KON, fassungKon, GES, fassungGes, WER, fassungWer, EROEFFNUNG, fassungEroeffnung } from "./lage.js";
 import { tronWeg } from "./tron.js";
 import { modelle as modelleZus } from "./modelle-zusammenarbeit.js";
-import { ZUS_B, zusPan, zusSchwenk } from "./ablauf.js";
+import { ZUS_B, zusPan, zusSchwenk, KON_BZ, konAbflug } from "./ablauf.js";
 import { ZUS, fassungZus } from "./lage.js";
 
 const RAD = Math.PI / 180, f1 = v => Math.round(v * 10) / 10;
@@ -678,24 +678,41 @@ export async function zusammenarbeit({ narrow }) {
 }
 
 // ---------- Kontakt ----------
-// Feste Kamera, frontal und flach (lage.js KON.kamera), die ganze Tafel im Ausschnitt, unten bündig (Boden auf reg.y1). Die Linie baut seite.js (ART.kon) aus den Bildpunkten der Tafel und der
-// Lage des Schlusspunkts im HTML der Karte: punkte() liefert Kartenecken, Falz, Boden, Pfosten und oberen Rand der Tafel in Bühnenpixeln.
+// Feste Kamera, frontal und flach (lage.js KON.kamera), die ganze Tafel mittig im Ausschnitt. Die Linie baut seite.js (ART.kon) aus den Bildpunkten der Tafel und der
+// Lage des Schlusspunkts im HTML der Karte: punkte() liefert Kartenecken, Falz, Boden, Pfosten, Ränder der Tafel und das angelehnte Blatt (Ecken im Bild, für die Kontaktwege darauf) in Bühnenpixeln.
+// Pseudokamera (lage.js KON.dreh): während des Aufbaus (b bis KON_BZ.eingang) dreht sich das Modell aus der Schrägansicht in die Frontale; punkte() gilt für die Frontale.
+// karte(): das Kartenobjekt für den Papierflieger (Schritt abflug): { blatt, tafel (Knoten des Faltmodells), G (Lage in Welt), winkel (Endwinkel des Blatts), K (Bausatz: K.anim(b), K.add, K.paperMaterial),
+// gruppe (THREE.Group der Szene), kamera, px(x, y, z) (Welt → Bühnenpixel), abflug(b) (0 … 1 im Schritt abflug) }.
 export async function kontakt({ narrow }) {
   const fmt = narrow ? "n" : "d", k = kern(renderer, { narrow, name: "kontakt" });
   const m = await modelleKon(k.K);
   k.fertig();
   const G = m.G, z = G.ZB + G.C0;
   const cam = kamera(k.camera, KON.kamera, fmt, fassungKon(G), [0, G.by1 / 2, 0]);
+  // Drehung um die Mitte der Standfläche: u 1 = schräg (Beginn des Aufbaus) … 0 = frontal (ab KON_BZ.eingang)
+  const D = KON.dreh, mitte = new THREE.Vector3(0, 0, .3), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), AX = new THREE.Vector3(1, 0, 0), AY = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3();
+  let uIst = -1;
+  const lage = b => {
+    const x = Math.min(1, Math.max(0, b / KON_BZ.eingang)), u = 1 - x * x * (3 - 2 * x);
+    if (Math.abs(u - uIst) < 1e-5) return; uIst = u;
+    qa.setFromAxisAngle(AX, D.neigung * u * RAD).multiply(qb.setFromAxisAngle(AY, D.gier * u * RAD));
+    k.group.quaternion.copy(qa); k.group.position.copy(mitte).sub(v.copy(mitte).applyQuaternion(qa));
+  };
   return {
     fmt, G,
-    passen(W, H, reg) { k.groesse(W, H); cam.passen(W, H, { ...reg, anker: "unten" }); },
+    // mittig im Ausschnitt (nicht unten bündig): in hohen Fenstern (2560 × 1440) begrenzt die Breite der Spalte die Tafel, sie stünde sonst tief unter dem Vorspann mit leerer Mitte
+    passen(W, H, reg) { k.groesse(W, H); cam.passen(W, H, { ...reg, anker: "mitte" }); },
     punkte() {
       const p = (x, y) => cam.px(x, y, z);
       const [kx0, ky1] = p(G.kx0, G.ky1), [kx1, ky0] = p(G.kx1, G.ky0), xF = p(G.falzX, G.ky1)[0];
-      return { karte: { x0: kx0, x1: kx1, y0: ky1, y1: ky0, xF }, boden: p(G.xl, 0)[1], xl: p(G.xl, 0)[0], xr: p(G.xr, 0)[0], yRand: p(0, G.yRand)[1], yRandU: p(0, G.yRandU)[1],
+      // angelehntes Blatt: Ecken oben am Falz, oben außen, unten außen, unten am Falz (Bildpunkte), knapp vor seiner Fläche
+      const w = m.karte.winkel, h = G.cw / 2, ax = G.falzX + h * Math.cos(w), az = z + h * Math.sin(w);
+      const blatt = [cam.px(G.falzX, G.ky1, z), cam.px(ax, G.ky1, az), cam.px(ax, G.ky0, az), cam.px(G.falzX, G.ky0, z)];
+      return { karte: { x0: kx0, x1: kx1, y0: ky1, y1: ky0, xF }, blatt, boden: p(G.xl, 0)[1], xl: p(G.xl, 0)[0], xr: p(G.xr, 0)[0], yRand: p(0, G.yRand)[1], yRandU: p(0, G.yRandU)[1],
         tafel: { x0: p(G.bx0, 0)[0], x1: p(G.bx1, 0)[0], y0: p(0, G.by1)[1] } };
     },
-    zeichne(b, L) { k.zeichne(b, 0, L); },
+    karte: () => ({ ...m.karte, K: k.K, gruppe: k.group, kamera: k.camera, px: cam.px, abflug: konAbflug }),
+    zeichne(b, L) { lage(b); k.zeichne(b, 0, L); },
     verbergen: k.verbergen, bewegt: k.bewegt, klammer: k.klammer
   };
 }

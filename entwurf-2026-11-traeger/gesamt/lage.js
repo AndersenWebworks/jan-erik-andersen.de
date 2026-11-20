@@ -842,8 +842,11 @@ export function fassungZus(G) {
 
 // ---------- Haus 9: Kontakt (Tafel mit Klappkarte, wie entwurf-2026-11/seite/kontakt.js und kontakt-mass.js) ----------
 // Die letzte Szene der Seite. Eine Tafel aus Papier (zwei Pfosten, Tafelfläche) steht aus dem Papier auf, darauf eine Klappkarte (Falz senkrecht in der Mitte); beim Aufbau klappt das Blatt zu,
-// am Halt karte klappt es auf. Überschrift, Satz und Kontaktwege stehen als HTML auf der Karte (Lage aus der Projektion der Kartenecken, seite.js ART.kon). Feste Kamera, frontal.
+// im Schritt auf klappt es wieder auf, aber nicht ganz: es bleibt um KON.blatt.offen Grad angelehnt stehen (Erik, 20.11.2026: „die Klappkarte … sieht man im fertigen Zustand nicht mehr“).
+// Überschrift und Kontaktwege stehen als HTML auf der Karte (Lage aus der Projektion der Kartenecken, seite.js ART.kon; die Kontaktwege liegen perspektivisch auf dem angelehnten Blatt).
+// Feste Kamera, frontal; während des Aufbaus dreht sich das Modell aus einer Schrägansicht in die Frontale (KON.dreh, wie die Pseudokamera der Eröffnung).
 // Geändert gegenüber der Szene: Karte etwas höher (H 340 statt 300, Platz für die Überschrift als HTML), Pfosten etwas kürzer (fuss .9 statt 1.0), keine Drucke im Modell (die Texte sind HTML).
+// Linie (Erik, 20.11.2026: „Die Linie schließt nicht schön an“): EINE Strecke von der Schiene bis in den Schlusspunkt hinter „geht“, dort endet die Linie der Seite (letzter Punkt der Seite).
 export const KON = {
   // Karte in Entwurfs-px (k Welt je E-px), Falz bei x = falz; Tafel: Rand um die Karte, Breite der Pfosten, Höhe der Pfosten (Unterkante der Tafelfläche) in Welteinheiten
   mass: { k: 1 / 150, W: 1000, H: 340, falz: 500, rand: .45, pfosten: .32, fuss: .9 },
@@ -851,31 +854,37 @@ export const KON = {
   innen: { x: 46, y: 42 },
   // el 10 statt 7 (Feinschliff: die Tafel wirkte flach): der Blick von etwas höher zeigt den Boden vor der Tafel und ihren Schatten; die Karte erscheint dabei nur um 1,5 % niedriger
   kamera: { el: 10, fov: { d: 22, n: 34 } },
+  // Pseudokamera beim Aufbau (Grad): das Modell steht schräg (gier um die Senkrechte, neigung zusätzlich zur Blickhöhe) und dreht sich, während die Tafel aufsteht, bis zum Ende des Aufbaus
+  // (ablauf.js KON_BZ.eingang) in die Frontale. Der Ausschnitt ist auf die Frontale gerechnet; die Linie erreicht die Tafel erst danach (Schritt lauf).
+  dreh: { gier: -13, neigung: 7 },
+  // Klappkarte: offen = so viele Grad bleibt das Blatt am Ende vor der Tafel angelehnt (0 = flach); schatten = Deckkraft seines Schattens auf der Tafel
+  blatt: { offen: 17, schatten: .5 },
   // Ausschnitt (Breitbild): links/rechts px innerhalb der Schiene bzw. des Ausgangs der Linie, oben/unten Anteile der Bühnenhöhe (die Bodenlinie liegt unten bündig)
-  // Der Vorspann steht links oben über der Tafel: der Ausschnitt beginnt luftV px unter ihm (seite.js ART.kon.region), die Tafel steht dafür tiefer (unten .07 statt .16)
-  buehne: { innen: 64, luftV: 40, oben: .08, unten: .07 },
-  // Ecken der Linie an der Tafel (px): klein am Kartenrand, sonst LINIE.radius
+  // Der Vorspann steht links oben über der Tafel: der Ausschnitt beginnt luftV px unter ihm (seite.js ART.kon.region); unten bleibt Platz für die Zeile Impressum · Datenschutz
+  buehne: { innen: 64, luftV: 40, oben: .08, unten: .1 },
+  // Ecken der Linie an der Tafel (px): klein im unteren Rand der Tafel und unter dem Schlusspunkt, sonst LINIE.radius
   linie: { klein: 12 },
-  // Texte der Bühne. vorspann: Überschrift und Zeile links oben (erster Halt wie Shops; die Tafel baut sich darunter auf, der Punkt läuft bis an den linken Pfosten)
+  // Texte der Bühne. vorspann: Überschrift und Zeile links oben (erster Halt wie Shops; die Tafel baut sich darunter auf, der Punkt läuft bis an den linken Pfosten);
+  // recht: die ruhige Zeile Impressum · Datenschutz unten rechts (Pflicht, vor der Schleife immer erreichbar; stil.css #kontakt .recht)
   halte: [
     { name: "vorspann", oben: .06 },
     { name: "karte", oben: .2 },
-    { name: "wege", oben: .55 }
+    { name: "wege", oben: .55 },
+    { name: "recht", oben: .95 }
   ],
   // Abschnitte der Bühne (ablauf.js KON_PLAN; jeder bekommt am Scrollweg seinen Anteil, nichts hängt an einer Dauer):
-  //   aufbau (Animation: Gerüst, die Tafel steht auf, das Blatt klappt zu), lauf (Fahrt: am Boden zum linken Pfosten, davor hinauf bis in den Kartenrand, dort steckt der Punkt), auf (Animation: die Karte
-  //   klappt auf), wege (Halt: die Kontaktwege erscheinen, Lesezeit), los (Fahrt: der Punkt fällt aus dem Schlusspunkt durch die Karte in den unteren Rand der Tafel, dort nach rechts, am rechten Pfosten hinunter, hinaus)
-  // Scrollweg der Bühne in Bildschirmhöhen (Summe der Anteile · 2,6; Tempo wie Migration: 9 Bildschirmhöhen für Summe 3,54, also 2,54 je Anteil) und Anteil jedes Abschnitts daran (nur die Verhältnisse zählen);
-  // rampe: Scrollweg des Textwechsels in Bildschirmhöhen (erst blendet der alte aus, dann der neue ein; seite.js textStetig).
-  // Feinschliff (20.11.2026, tote Strecken): aufbau und auf laufen nur noch über die b-Fenster, in denen das Modell wirklich etwas baut (ablauf.js KON_BZ: eingang .215, aufVon .268, offen .392; vorher
-  // standen am Ende des Aufbaus und an beiden Enden von auf Bilder ohne Veränderung), darum .45 und .30 bei gleicher Geschwindigkeit; los .50: der Punkt fährt jetzt aus dem Schlusspunkt durch die Karte hinunter und
-  // am unteren Rand der Tafel zum rechten Pfosten (rund 1500 px bis an die Ecke). Summe 1,66 → 4,3 Bildschirmhöhen statt 5.
-  strecke: 4.3,
-  anteil: { aufbau: .45, lauf: .26, auf: .30, wege: .15, los: .50 },
-  // Handy: Lauf und Ausgang gekürzt, die Kontaktwege bekommen Lesezeit
-  handy: { asp: 1.9, masse: 2.0, rampe: .12, anteil: { aufbau: .45, lauf: .08, auf: .30, wege: .20, los: .10 } },
+  //   aufbau (Animation, läuft beim Hereinscrollen: Gerüst, die Tafel steht auf und dreht sich in die Frontale, das Blatt klappt zu), lauf (Fahrt: die Schiene hinunter, am Boden zum linken Pfosten,
+  //   davor hinauf in den unteren Rand der Tafel, darin nach rechts bis unter den Schlusspunkt und an die Unterkante der Karte), auf (Animation: die Karte klappt auf, die Überschrift erscheint),
+  //   setzen (Fahrt: die Linie steigt durch das leere Papier unter „geht“ hinauf, der Punkt setzt sich als Schlusspunkt), wege (Halt: Kontaktwege und Impressum · Datenschutz erscheinen, Lesezeit),
+  //   abflug (Animation, Bühne für den Papierflieger: die Karte bleibt im Bild, b läuft durch KON_BZ.abflug; ohne Flieger geschieht hier nichts, die Kontaktwege bleiben lesbar).
+  // Danach löst sich das Bild, und die Schleife zur Eröffnung kommt herein (SCHLEIFE).
+  // Scrollweg der Bühne in Bildschirmhöhen (rund 2,6 je Anteil wie bisher) und Anteil jedes Abschnitts daran (nur die Verhältnisse zählen); rampe: Scrollweg des Textwechsels in Bildschirmhöhen.
+  strecke: 4.1,
+  anteil: { aufbau: .45, lauf: .26, auf: .30, setzen: .12, wege: .15, abflug: .30 },
+  // Handy: Lauf gekürzt, die Kontaktwege bekommen Lesezeit
+  handy: { asp: 1.9, masse: 2.0, rampe: .12, anteil: { aufbau: .45, lauf: .08, auf: .30, setzen: .04, wege: .20, abflug: .10 } },
   rampe: .09,
-  // text: Anteil des Schritts auf, ab dem Überschrift und Satz auf der Karte erscheinen (der Punkt ist dann ihr Schlusspunkt)
+  // text: Anteil des Schritts auf, ab dem die Überschrift auf der Karte erscheint
   text: { karte: .85 }
 };
 // Lage der Tafel und der Karte (Welt). Die Tafel steht mit der Vorderseite bei z = 0, die Karte liegt mittig darauf; Linie C0 vor der Fläche.
@@ -886,7 +895,7 @@ export function lageKon() {
   return { M, k, cw, ch, kx0, kx1, ky0, ky1, bw, bx0, bx1, by1, ZB: 0, C0: .035, falzX: kx0 + M.falz * k,
     X: px => kx0 + px * k, Y: py => ky1 - py * k,                              // E-px der Karte → Welt
     xl: bx0 + M.pfosten / 2, xr: bx1 - M.pfosten / 2, yRand: ky1 + M.rand / 2,     // Linie vor den Pfosten, im oberen Rand der Tafel
-    yRandU: M.fuss + M.rand / 2 };                                               // … und im unteren Rand der Tafel (unter der Karte, über den Pfosten): dort läuft die Linie aus dem Schlusspunkt zum rechten Pfosten
+    yRandU: M.fuss + M.rand / 2 };                                               // … und im unteren Rand der Tafel (unter der Karte, über den Pfosten): dort läuft die Linie vom linken Pfosten bis unter den Schlusspunkt
 }
 // Punkte, die im Ausschnitt stehen sollen: die ganze Tafel und der Boden davor
 export function fassungKon(G) {
@@ -895,3 +904,9 @@ export function fassungKon(G) {
   P.push([G.bx0, 0, .4], [G.bx1, 0, .4]);
   return P;
 }
+
+// ---------- Schleife: nach Kontakt kommt die Eröffnung zurück (Erik, 20.11.2026: „wenn auch die Seite wieder ein Loop wäre … identisch zur Eröffnung“) ----------
+// schleife.js: unter Kontakt steht ein Abschnitt, der das erste Fenster der Seite (die Eröffnung bei Scroll 0) als Kopie zeigt; füllt er das Fenster genau, springt die Seite unsichtbar an
+// den Anfang (nur vorwärts, nur Breitbild mit Lenis). vor: Übergang davor in Fensterhöhen (das Papier geht in den Himmel der Eröffnung über), nach: Scrollweg hinter der Sprungstelle in
+// Fensterhöhen (damit Rad und Tasten die Sprungstelle in Fahrt überqueren, statt am Seitenende abzubremsen; Ende-Taste landet dort und springt mit).
+export const SCHLEIFE = { an: true, vor: .45, nach: .6 };
