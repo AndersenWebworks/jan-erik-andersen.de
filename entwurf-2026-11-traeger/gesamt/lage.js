@@ -696,8 +696,9 @@ export const WER = {
   // Feinschliff (20.11.2026): Ausgang .16 statt .30 (der Punkt fährt nur rund 270 px bis an die Ecke), Aufbau .55, Zeichen je .28 (ihre Abläufe enden bei .8 bis .95 des Fensters ev); Summe 3,1 → 8,1 statt 9,5.
   strecke: 8.1,
   anteil: { aufbau: .55, lauf: .25, hoch1: .15, stufe1: .28, hoch2: .15, stufe2: .28, hoch3: .15, stufe3: .28, hoch4: .15, stufe4: .28, hoch5: .15, stufe5: .28, ausgang: .16 },
-  // Handy: Fahrten (lauf, hoch1 … hoch5, ausgang) gekürzt; sie tragen am Handy nur den Textwechsel
-  handy: { asp: 1.6, masse: 2.0, rampe: .12, anteil: { aufbau: .55, lauf: .05, hoch1: .05, stufe1: .28, hoch2: .05, stufe2: .28, hoch3: .05, stufe3: .28, hoch4: .05, stufe4: .28, hoch5: .05, stufe5: .28, ausgang: .06 } },
+  // Handy: die Treppe ist nur rund 360 px breit, die Zeichen wären 60 px klein; der Bildausschnitt steht groß auf dem Zeichen der Stufe mit seinen Nachbarn (ablauf.js WER_PLAN fok, buehne3d.js fokusWer, Rechnung tmp/handy/wer.mjs) und folgt
+  // dem Punkt in den Fahrten (lauf zoomt auf Stufe 1, hoch2 … hoch5 gleiten von Zeichen zu Zeichen, ausgang zoomt heraus); darum haben diese Fahrten am Handy Weg.
+  handy: { asp: 1.6, masse: 2.0, rampe: .12, anteil: { aufbau: .55, lauf: .12, hoch1: .05, stufe1: .28, hoch2: .10, stufe2: .28, hoch3: .10, stufe3: .28, hoch4: .10, stufe4: .28, hoch5: .10, stufe5: .28, ausgang: .10 } },
   rampe: .09,
   // je Stufe: ev = [Anfang, Ende] des Ereignisses als Anteil der Zeit des Halts (szT 10 · i … 10 · i + 10; modelle-werdegang.js und ablauf.js WER_PLAN: stufe<k> läuft in diesem Fenster, davor fährt der Punkt)
   phase: { stufe1: { ev: [.24, .78] }, stufe2: { ev: [.25, .75] }, stufe3: { ev: [.25, .75] }, stufe4: { ev: [.25, .75] }, stufe5: { ev: [.27, .75] } }

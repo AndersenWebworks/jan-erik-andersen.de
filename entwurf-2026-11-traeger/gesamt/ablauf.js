@@ -297,15 +297,18 @@ export const WER_B = [[-10, 0], [0, WER_BZ.fertig]];
 // Schritte (lage.js WER.anteil gibt jedem seinen Anteil am Scrollweg), streng nacheinander (Erik, 19.11.2026: „jede einzelanimation braucht einen“ [Haltepunkt]): aufbau (die Treppe baut sich auf), lauf (Fahrt
 // am Boden bis an den Fuß der Setzstufe 1), je Stufe k hoch<k> (Fahrt: der Punkt klettert die Setzstufe hinauf bis vor das Zeichen) und stufe<k> (das Zeichen steht auf: Zeit im Fenster
 // WER.phase[stufe<k>].ev des Halts), zuletzt ausgang (Fahrt über die oberste Trittfläche hinaus).
+// fok: Bildausschnitt am Handy (nur dort gelesen, buehne3d.js werdegang): alle (die ganze Treppe), s1 … s5 (groß auf dem Zeichen der Stufe, mit den Nachbarn); die Fahrt lauf zoomt auf Stufe 1, jede Fahrt hoch<k> folgt dem Punkt
 export const WER_PLAN = (() => {
-  const liste = [an("aufbau", { t: [-10, 0], tx: "vorspann" }), fa("lauf", { t: [0, 10] })];
+  const liste = [an("aufbau", { t: [-10, 0], tx: "vorspann", fok: ["alle", "alle"] }), fa("lauf", { t: [0, 10], fok: ["alle", "s1"] })];
   for (let k = 1; k <= 5; k++) {
     const n = "stufe" + k, i = WER.halte.findIndex(q => q.name === n), e = WER.phase[n].ev;
-    liste.push(fa("hoch" + k, { t: [10 * i, 10 * i + 10 * e[0]], tx: n }), an(n, { t: [10 * i + 10 * e[0], 10 * i + 10 * e[1]] }));
+    liste.push(fa("hoch" + k, { t: [10 * i, 10 * i + 10 * e[0]], tx: n, fok: ["s" + Math.max(1, k - 1), "s" + k] }), an(n, { t: [10 * i + 10 * e[0], 10 * i + 10 * e[1]] }));
   }
-  liste.push(fa("ausgang", { t: [10 * WER.halte.length, 10 * WER.halte.length + 10] }));
+  liste.push(fa("ausgang", { t: [10 * WER.halte.length, 10 * WER.halte.length + 10], fok: ["s5", "alle"] }));
   return zeitplan(liste);
 })();
+export const WER_FOKUS = kanal(WER_PLAN, "fok");
+export const werFokusBei = t => kamFolge(WER_FOKUS, t);
 
 // ---------- Zusammenarbeit ----------
 // Zeit szT der Szene, als Folge von Schritten (ZUS_PLAN; lage.js ZUS.anteil gibt jedem seinen Anteil am Scrollweg), streng nacheinander (Erik, 19.11.2026: „jede einzelanimation braucht einen“ [Haltepunkt]):

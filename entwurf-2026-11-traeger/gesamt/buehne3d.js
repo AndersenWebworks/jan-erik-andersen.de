@@ -19,7 +19,7 @@ import { modelle as modelleKon } from "./modelle-kontakt.js";
 import { modelle as modelleGes } from "./modelle-gestaltung.js";
 import { modelle as modelleWer } from "./modelle-werdegang.js";
 import { modelle as modelleEr } from "./modelle-eroeffnung.js";
-import { HZ, bVon, zeitVon, SHOP_B, SHOP_PUNKT, SHOP_HAKEN, SHOP_STEIN, shopKamBei, SST_B, sstPan, sstFokusBei, migFokusBei, BET_B, betKamBei, WER_B } from "./ablauf.js";
+import { HZ, bVon, zeitVon, SHOP_B, SHOP_PUNKT, SHOP_HAKEN, SHOP_STEIN, shopKamBei, SST_B, sstPan, sstFokusBei, migFokusBei, werFokusBei, BET_B, betKamBei, WER_B } from "./ablauf.js";
 import { NW, MIG, SHOP, SST, BET, fassungNW, linieNW, fassungMig, wegMig, fassungShop, wegShop, fassungSst, wegSst, fassungBet, wegBet, KON, fassungKon, GES, fassungGes, WER, fassungWer, EROEFFNUNG, fassungEroeffnung } from "./lage.js";
 import { tronWeg } from "./tron.js";
 import { modelle as modelleZus } from "./modelle-zusammenarbeit.js";
@@ -533,16 +533,30 @@ export async function werdegang({ narrow }) {
   k.fertig();
   const G = m.G;
   const cam = kamera(k.camera, WER.kamera, fmt, fassungWer(G), [G.SB / 2, G.NS * G.H / 2, 0]);
+  // Handy: die ganze Treppe ist nur rund 360 px breit, die Zeichen wären 60 px klein. Der Bildausschnitt (reine 2D-Abbildung, wie bei Migration und Schnittstellen; ablauf.js WER_PLAN fok) steht groß auf dem Zeichen der Stufe:
+  // das Zeichen mit seinen Nachbarn (nichts davon angeschnitten) füllt die Breite des Feldes, das Zeichen steht senkrecht mittig; „alle“ ist das ganze Bild
+  let FK = null;
+  const fokusWer = reg => {
+    const rw = reg.x1 - reg.x0, cx = (reg.x0 + reg.x1) / 2, cy = (reg.y0 + reg.y1) / 2, S = { alle: { k: 1, x: 0, y: 0 } };
+    const bx = z => { const w = z.br * z.sc / 2; return [cam.px(z.x - w, 0, z.z)[0], cam.px(z.x + w, 0, z.z)[0]]; };
+    for (const q of G.zeichen) {
+      // das Zeichen mit seinen Nachbarn (nichts davon angeschnitten) füllt die Breite des Feldes, das Zeichen steht senkrecht mittig
+      const nb = G.zeichen.filter(z => Math.abs(z.k - q.k) <= 1), u0 = Math.min(...nb.map(z => bx(z)[0])), u1 = Math.max(...nb.map(z => bx(z)[1])), kk = Math.min(2.1, (rw - 12) / (u1 - u0)), py = cam.px(q.x, q.k * G.H + q.h / 2, q.z)[1];
+      S["s" + q.k] = { k: kk, x: cx - kk * (u0 + u1) / 2, y: cy + 8 - kk * py };
+    }
+    return S;
+  };
+  const fokusBei = t => { const [a, b, u] = werFokusBei(t), A = FK[a], B = FK[b]; return { k: A.k + (B.k - A.k) * u, x: A.x + (B.x - A.x) * u, y: A.y + (B.y - A.y) * u }; };
   return {
     fmt, G,
-    passen(W, H, reg) { k.groesse(W, H); cam.passen(W, H, { ...reg, anker: "unten" }); },
+    passen(W, H, reg) { k.groesse(W, H); cam.passen(W, H, { ...reg, anker: "unten" }); FK = narrow ? fokusWer(reg) : null; },
     punkte() {
       const z = G.ZL, c0 = G.c0, xs = [], ys = [];
       for (let i = 1; i <= G.NS; i++) { xs.push(cam.px(G.s(i) - c0, (i - .5) * G.H, z)[0]); ys.push(cam.px(G.s(i) + G.D / 2, i * G.H + c0, z)[1]); }
       return { boden: cam.px(-.5, c0, z)[1], xs, ys, docks: G.zeichen.map(q => cam.px(q.x, q.k * G.H + c0, z)[0]), ende: cam.px(G.SB, G.NS * G.H, G.ZF)[0],
         zeichen: G.zeichen.map(q => { const w = q.br * q.sc / 2 + .1, a = cam.px(q.x - w, q.k * G.H + q.h, q.z), b = cam.px(q.x + w, q.k * G.H + q.h, q.z); return { x0: a[0], x1: b[0], y0: Math.min(a[1], b[1]) }; }) };
     },
-    zeichne(t, L) { k.zeichne(zeitVon(t, WER_B), t, L); },
+    zeichne(t, L) { const g = FK ? fokusBei(t) : null; k.zeichne(zeitVon(t, WER_B), t, g ? { ...L, W: L.W * g.k, H: L.H * g.k, x: L.x + g.x, y: L.y + g.y } : L); },
     verbergen: k.verbergen, bewegt: k.bewegt, klammer: k.klammer
   };
 }
