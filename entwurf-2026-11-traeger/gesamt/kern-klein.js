@@ -14,7 +14,10 @@ const LICHT = [.5, 1, .7];
 const PRINT_LIFT = .014;
 
 // schlicht: ohne Tasse, Becher, Pflanze, Lampe (schreibtisch.js); die Eröffnung baut ihren Schreibtisch mit ihnen (schlicht: false)
-export function kern(renderer, { narrow, name, schlicht = true }) {
+// tiefe (optional): { far: [von, bis], near: [von, bis] } = Abstände von der Kamera, in denen Papier und Kanten zu Weiß verblassen (far, falt.js FAR 70 … 140) bzw. weggedithert werden (near);
+// nur für Szenen mit einer Kamera weit weg (Migration: lange Brennweite, Abstand 160), alle anderen behalten die Vorgabe.
+export function kern(renderer, { narrow, name, schlicht = true, tiefe = null }) {
+  const tiefeMat = m => { if (tiefe && m.uniforms) { if (m.uniforms.uFar && tiefe.far) m.uniforms.uFar = { value: new THREE.Vector2(...tiefe.far) }; if (m.uniforms.uNear && tiefe.near) m.uniforms.uNear = { value: new THREE.Vector2(...tiefe.near) }; } return m; };
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, .4, 300), group = new THREE.Group();
   scene.add(group);
   const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy()), maxTex = Math.min(4096, renderer.capabilities.maxTextureSize || 4096);
@@ -72,7 +75,7 @@ export function kern(renderer, { narrow, name, schlicht = true }) {
       return pr;
     },
     // Papier für freie Körper außerhalb des Faltmodells (Shops: Lieferschein, letzter Stein), mit dem Licht der Seite
-    paperMaterial(col) { const m = paperMaterial(col); m.uniforms.uL.value = new THREE.Vector3(...LICHT); return m; },
+    paperMaterial(col) { const m = tiefeMat(paperMaterial(col)); m.uniforms.uL.value = new THREE.Vector3(...LICHT); return m; },
     // Kamera steht (kein Scrollen seit kurzem): Nachzeichnen und Hochladen der Bildschirmtexturen fallen dann in keine Bewegung (bildschirm.js)
     ruhe: () => performance.now() > ruheBis
   });
@@ -82,9 +85,9 @@ export function kern(renderer, { narrow, name, schlicht = true }) {
   function fertig() {
     M = F.finish();
     rissMat = rissMaterial();
-    const paper = paperMaterial();
+    const paper = tiefeMat(paperMaterial());
     paper.uniforms.uL.value = new THREE.Vector3(...LICHT);
-    const mesh = new THREE.Mesh(M.geoT, paper), lines = new THREE.LineSegments(M.geoL, edgeMaterial()), riss = new THREE.LineSegments(M.geoR, rissMat);
+    const mesh = new THREE.Mesh(M.geoT, paper), lines = new THREE.LineSegments(M.geoL, tiefeMat(edgeMaterial())), riss = new THREE.LineSegments(M.geoR, rissMat);
     for (const o of [mesh, lines, riss]) { o.frustumCulled = false; group.add(o); }
     mesh.renderOrder = 0; lines.renderOrder = 1; riss.renderOrder = 1;
     if (M.geoG) { gerMat = geruestMaterial(); const gl = new THREE.LineSegments(M.geoG, gerMat); gl.frustumCulled = false; gl.renderOrder = 1; group.add(gl); }

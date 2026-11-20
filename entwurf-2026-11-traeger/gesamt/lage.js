@@ -7,10 +7,10 @@
 //   - Gerät verschieben: NW.geraete bzw. MIG.geraete (x Mitte, z Standkante). Neue Website: jedes Gerät steht allein in seinem Block (Mitlauf), nichts verdeckt etwas.
 //   - Größe auf der Seite: *.buehne (welcher Teil der Bühne von den Geräten gefüllt wird, Pixel bzw. Anteile der Höhe). Die Kamera wird auf diesen Ausschnitt gerechnet (buehne3d.js, passen()).
 //   - Blick: *.kamera (el = Höhe in Grad, fov = Sichtfeld in Grad).
-//   - Schritte: in den Bühnen (außer Neue Website) scrollt man nicht, jede Geste spielt einen Schritt in fester Dauer (SCHRITT; je Bühne *.dauer). Folge und Art der Schritte: ablauf.js *_PLAN. Eröffnung: EROEFFNUNG.halt.
-//   - Neue Website scrollt mit (MITLAUF): Aufbau und Drehung der Geräte hängen an der Lage ihres Blocks im Fenster.
+//   - Schritte: in den Bühnen (außer Neue Website und Migration) scrollt man nicht, jede Geste spielt einen Schritt in fester Dauer (SCHRITT; je Bühne *.dauer). Folge und Art der Schritte: ablauf.js *_PLAN. Eröffnung: EROEFFNUNG.halt.
+//   - Neue Website scrollt mit (MITLAUF): Aufbau und Drehung der Geräte hängen an der Lage ihres Blocks im Fenster. Migration scrollt ebenfalls mit (MIG.lauf: Scrollstand → Zeit der Szene).
 //   - Texte: *.halte (name, oben = Lage des Textes); welcher Text bei welchem Schritt steht, steht in ablauf.js (tx).
-//   - Transfer (Höhepunkt der Migration): MIG.transfer.
+//   - Transfer (Höhepunkt der Migration): MIG.transfer, Lage der beiden Geräte MIG.geraete, Kamera MIG.kamera.
 //   - Shops: SHOP (Lage je Format, Kamera je Halt, Ausschnitt, Texte und Wege der Schritte); Ablauf in szT: ablauf.js SHOP_PLAN.
 //   - Schnittstellen: SST (Verschub des zweiten Bretts, Kamera, Ausschnitt, Texte und Wege der Schritte); Ablauf in szT: ablauf.js SST_PLAN.
 import { monitorMass } from "./monitor.js";
@@ -137,40 +137,56 @@ export const NW = {
 export const MITLAUF = { start: .92, ende: .06, dreh: 8, nach: .4, texte: { ein: .96, aus: .74 }, linie: { von: .92, min: .12 } };
 
 // ---------- Haus 2: Modernisierung und Migration (Röhrenmonitor, Flachbildschirm, Transfer der Stücke) ----------
+// Mitlauf wie Neue Website (Erik, 20.11.2026: „So bauen“): keine Bühne, kein Sticky, keine Schritte. Die Szene ist ein Fluss aus drei Blöcken nach dem Vorspann, die sich EIN Bildfeld und EINE Kamera teilen
+// (der Canvas zeichnet das Bild über alle drei Blöcke; buehne3d.js migration()):
+//   Block 1 „Der Katalog“: Text links, der Röhrenmonitor rechts (baut sich auf, klappt auf, der Katalog blättert bis Seite 46/47, zoomt auf Blau und kringelt es ein),
+//   Block 2 „Abtippen kam nicht in Frage“ und Block 3 „Im neuen Onlinekatalog“: die Texte untereinander rechts, der Flachbildschirm links daneben (klappt hoch, die Stücke fliegen schräg quer über die Seite
+//   von der Röhre herüber, die Seite wechselt, der Händler sucht und filtert; die Röhre legt sich oben flach, während der Onlinekatalog erscheint).
+// Nichts hängt an einer Dauer: der Scrollstand bestimmt die Zeit szT der Szene (ablauf.js MIG_PLAN, HZ) über die Tabelle lauf (jede Zeile: szT, Gerät, Lage der Standlinie im Fenster), vorwärts wie rückwärts.
 export const MIG = {
-  // Breitbild: Röhrenmonitor links, Flachbildschirm rechts auf einer Linie (der Transfer fliegt quer über die Seite). Hochkant: Stellung der Szene (Flachbildschirm vorn).
-  // roehre: x Mitte, z Vorderkante; flach: x Mitte des Fußes, z Hinterkante des Fußes (dort steht der Hals)
+  // Stellung der Geräte im Raum (Breitbild): Röhrenmonitor hinten (x Mitte, z Vorderkante), Flachbildschirm weit davor und links (x Mitte des Fußes, z Hinterkante des Fußes). Die Kamera blickt von vorn leicht von oben
+  // und wird so gestellt, dass beide Geräte genau auf ihrer Standlinie in ihrer Spalte stehen (der Abstand der Standlinien im Bild kommt vom Text dazwischen): die Blickhöhe wird dabei gesucht (kamera.grenzen).
+  // Hochkant (nur technisch): Flachbildschirm vor dem Röhrenmonitor.
   geraete: {
-    d: { roehre: { x: 0, z: 0 }, flach: { x: 5.3, z: .3 } },
-    n: { roehre: { x: 0, z: -2.6 }, flach: { x: 0, z: 3.2 } }
+    d: { roehre: { x: 0, z: 0 }, flach: { x: -4.0, z: 13.5 } },
+    n: { roehre: { x: 0, z: -2.6 }, flach: { x: 0, z: 8 } }
   },
-  kamera: { el: 19, fov: { d: 30, n: 38 } },
-  // Ausschnitt: links/rechts px vom Rand der Bühne (Breitbild), oben/unten Anteile der Bühnenhöhe; der Text steht oben links über dem Röhrenmonitor
-  buehne: { links: 0, rechts: 46, oben: .24, unten: .075, handy: { oben: .04, unten: .5, rand: 14 } },
-  // Texte der Bühne. vorspann: Überschrift und Einleitung (erster Halt wie NW wand und Shops, kein Vorlauf): Überschrift oben links über dem Röhrenmonitor, die Sätze rechts daneben (stil.css);
-  // der Röhrenmonitor klappt daneben auf, der Punkt läuft an der Schiene hinunter in seinen Stecker.
-  halte: [
-    { name: "vorspann", oben: .09 },
-    { name: "alt", oben: .1 },
-    { name: "mit", oben: .1 },
-    { name: "neu", oben: .1 }
+  // Kamera: el = Blickhöhe zu Beginn der Suche (Grad), grenzen = so weit darf sie wandern, abstand = Entfernung in Einheiten (groß: lange Brennweite, kaum Verzerrung zwischen den beiden Geräten),
+  // handy: Bildpunkte je Einheit (hochkant)
+  kamera: { el: 22, grenzen: [10, 44], abstand: 240, handy: { ppu: 108 } },
+  // Blöcke (Pixel; Anordnung in stil.css .stufe): fuss = Abstand der Standlinie des Geräts zur Unterkante seines Blocks (Röhre: Block 1, Flachbildschirm: Block 3), luft = so weit bleibt der Text über der Standlinie
+  // (die Linie schneidet nie Text; der Text von Block 1 steht unten bündig neben der Röhre).
+  // hoch = Höhe des Flachbildschirms im Bild je Bildpunkt Maßstab (Einheiten, mit Perspektive), spiel = so viel Platz bleibt zwischen der Standlinie der Röhre und der Oberkante des Flachbildschirms:
+  // der Abstand der Standlinien (Text von Block 2 und 3 dazwischen) wächst bei breiten Fenstern mit dem Maßstab mit (seite.js vorMessen, Innenabstand oben in Block 2), damit der Flachbildschirm nie in Röhre, Linie oder Text von Block 1 ragt.
+  block: { fuss: { roehre: 70, flach: 140 }, luft: 44, hoch: 4.77, spiel: 60 },
+  // Texte (data-halt, Reihenfolge wie im HTML): vorspann (Überschrift und Sätze), alt (Block 1), mit (Block 2), neu (Block 3)
+  halte: [{ name: "vorspann" }, { name: "alt" }, { name: "mit" }, { name: "neu" }],
+  // Scrollstand → Zeit szT der Szene (ablauf.js MIG_PLAN): Zeilen [szT, Gerät, Lage]. Gerät c = Standlinie der Röhre, f = Standlinie des Flachbildschirms; Lage = Höhe der Standlinie im Fenster in Fensterhöhen
+  // von oben (1 = unterer Rand, 0 = oberer; sie wandert beim Scrollen von über 1 nach unter 0). Die Zeilen müssen mit dem Scrollen steigen (kleinere Lage, bei wechselndem Gerät gerechnet am selben Scrollstand).
+  // Jeder Abschnitt gibt einem Teil der Szene seinen Scrollweg (bei 900 px Fensterhöhe: Aufbau der Röhre rund 360 px, Linie A 200, Katalog 290, Transfer 200, Röhre flach und Seitenwechsel 100, Bedienen 180);
+  // Zeit, in der nichts geschieht (56 … 58, 67,2 … 70), bekommt kaum Scrollweg. Die Röhre steht rund 1100 px im Bild, der Flachbildschirm danach rund 800 px: mehr Scrollweg hat ein Gerät im Fluss nicht.
+  //   0 … 10 Bastelspur der Röhre (spur), 10 … 18 sie klappt auf (roehre), 18 … 20 die Linie A läuft in den Stecker, 20 … 30 der Katalog blättert, zoomt und kringelt (katalog),
+  //   30 … 32,6 der Zeiger fährt hinaus (abgang), 40 … 42 der Flachbildschirm klappt hoch (flach), 42 … 50 die Stücke fliegen (transfer), 50 … 53 die Röhre legt sich flach (neu-flach, Brücke der Linie),
+  //   53 … 60 die Seite wechselt (wechsel-seite, wechsel-html), 60 … 67,2 der Händler sucht und filtert (neu-bedienen), danach läuft die Linie C hinaus.
+  lauf: [
+    [0, "c", 1.50], [10, "c", 1.40], [18, "c", 1.00], [20, "c", .78],
+    [30, "c", .46], [32.6, "c", .42], [40, "c", .41], [42, "c", .36], [50, "c", .14],
+    [53, "c", .08], [56, "c", .03], [58, "c", .01], [60, "f", .78],
+    [67.2, "f", .58], [70, "f", .52], [80, "f", .3]
   ],
-  // Schritte der Bühne (ablauf.js MIG_PLAN) (Erik, 19.11.2026: „jede einzelanimation braucht einen“ [Haltepunkt]):
-  //   spur (Animation: die Bastelspur zeichnet sich), roehre (Animation: der Röhrenmonitor klappt auf), stecker (Fahrt: der Punkt läuft die Schiene hinunter in den Stecker),
-  //   katalog (Animation: Katalog blättert, zoomt, Zeiger kringelt ein; der Punkt ist als Zeiger im Gerät), abgang (Animation: der Betrachter zoomt heraus, der Zeiger fährt hinaus),
-  //   fahrt-mit (Fahrt zum Flachbildschirm), flach (Animation: der Flachbildschirm klappt hoch), transfer (Animation, Höhepunkt: die Stücke fliegen hinüber),
-  //   wechsel-seite (Animation: Bildschirmwechsel Produktseite → Katalogseite), wechsel-html (Animation: der Onlinekatalog erscheint), neu-bedienen (Animation: Zeiger, Suche, Tippen, Produktseite, Zeile Blau),
-  //   neu-flach (Animation: der Röhrenmonitor legt sich flach, die Brücke blendet ein), ausgang (Fahrt: der Punkt kommt aus dem Fuß und läuft hinaus)
-  // Dauer je Schritt in Sekunden (schritte.js; sonst SCHRITT.anim, SCHRITT.halt bzw. die Fahrt mit SCHRITT.fahrt.tempo)
-  dauer: { spur: 1.2, roehre: 1.4, katalog: 2.8, abgang: .8, flach: 1, transfer: 2.4, "wechsel-seite": 1, "wechsel-html": .8, "neu-bedienen": 2.4, "neu-flach": 1.2 },
-  // Brücke der Linie: legt sich der Röhrenmonitor im Schritt neu-flach flach, blendet zwischen seinen beiden Anschlüssen die Linie ein (Anteile des Schritts neu-flach), damit sie nicht abreißt
-  bruecke: [0, .65],
+  // Linie (Marken: Gerät, Lage der Standlinie im Fenster beim Erreichen der Ecke): A (Schiene links, Standlinie der Röhre nach rechts bis in den Stecker): beginnt bei von, endet im Stecker bei lauf (szT 20);
+  // B (aus dem rechten Stecker, kurz nach rechts, die rechte Schiene hinunter, auf der Standlinie des Flachbildschirms nach links in seinen Fuß): start = die Röhre ist zu Ende gezeigt (szT 32,6), schiene = oben an der rechten
+  // Schiene, unten = unten an der Schiene (die Spitze steht dann in dieser Höhe des Fensters), ende = im Fuß; C (aus dem linken Ende des Fußes nach links, die Schiene hinunter): beginnt nach dem Bedienen (szT 67,2),
+  // Standlinie nach links bis zu Lage ende, danach läuft die Linie mit der Seite hinunter (bis Ende des Gangs − LINIE.hoehe).
+  linie: { a: { von: ["c", .99] }, b: { start: ["c", .42], schiene: ["c", .38], unten: ["f", .93], ende: ["f", .76] }, c: { ende: ["f", .50] } },
+  // Brücke der Linie: legt sich der Röhrenmonitor flach, blendet zwischen seinen beiden Anschlüssen die Linie ein (szT von … bis), damit sie nicht abreißt
+  bruecke: [50.6, 52.4],
   // Transfer: hover = wie weit die Stücke zum Betrachter abheben, rise = wie hoch sie steigen, seite = seitlich, gross = Vergrößerung auf dem Scheitel des Flugs,
   // dauer = Flugzeit eines Stücks (Anteil des Ereignisses; die Szene hatte .17). Die Starts werden so gestaucht, dass das letzte Stück mit dem Ereignis landet: es sind mehr Stücke zugleich in der Luft.
   // wende = wann sich ein Stück vom Druck zum Onlinekatalog wendet (Anteile seines Flugs; die Szene: .08 … .7). Breitbild erst nach dem Scheitel: oben zeigt es groß den Druck, beim Sinken wird es online.
-  // Breitbild (Erik, 19.11.2026: Stücke flogen durch den Text): die Stücke steigen wenig und kommen weit nach vorn; so fliegen sie groß durch die freie Mitte zwischen den Geräten,
-  // unter der Textspalte und über der Linie am Boden. breitMax: breiter als so viele Einheiten wird ein Stück im Flug nicht (die Leiste wächst darum nicht).
-  transfer: { d: { hover: 6.2, rise: 1.3, seite: 0, gross: 1.9, breitMax: 2.6, dauer: .34, wende: [.45, .8] }, n: { hover: .8, rise: 1.2, seite: -1.6, gross: 1.2, dauer: .2, wende: [.08, .7] } }
+  // Breitbild (Erik, 20.11.2026): die Stücke fliegen schräg quer über die Seite von der Röhre oben rechts zum Flachbildschirm unten links, rund eine Bildschirmhöhe entfernt, und werden dabei groß.
+  // breitMax: breiter als so viele Einheiten wird ein Stück im Flug nicht (die Leiste wächst darum nicht).
+  transfer: { d: { hover: 3.5, rise: 1.6, seite: 0, gross: 2.8, breitMax: 3.6, dauer: .6, wende: [.45, .8] }, n: { hover: .8, rise: 1.2, seite: -1.6, gross: 1.2, dauer: .2, wende: [.08, .7] } }
 };
 
 // ---------- Haus 3: Shops (Beleg Gerwing: Laptop und Handy mit dem Shop, Pflasterfläche, Palette, drei Händlerhallen, Haus mit Terrasse, Lieferschein) ----------
@@ -292,27 +308,6 @@ export function geraeteMig(f) {
   // Weg des Punktes: Lauflinie zL knapp vor der Frontwand, Stecker an der linken unteren Ecke der Frontwand
   const c0 = .035, zL = ZF + c0, crtPlugX = X0 - .06, yIn = .3;
   return { N, CW, ISX, TOPI, CHIN, DW, DH, CHT, HB, DEP, CX, X0, X1, ZF, XN, ZFB, NH, NW: NWh, FW, DX, DY, CH, BZB, SW, SL, LEAN, rand, c0, zL, crtPlugX, yIn, hoeheOben: MM.hoeheOben, zurueck: MM.zurueck };
-}
-// Punkte, die in der Fassung stehen sollen: beide Geräte aufgebaut. Der Flug der Stücke gehört nicht dazu (er darf über die Seite hinausfliegen).
-export function fassungMig(G) {
-  const P = [], { X0, X1, ZF, DEP, CHT, HB, XN, ZFB, SW, FW, NH } = G;
-  for (const x of [X0, X1]) P.push([x, 0, ZF], [x, CHT, ZF], [x, HB, ZF - DEP], [x, 0, ZF - DEP]);
-  for (const x of [XN - SW / 2, XN + SW / 2]) P.push([x, G.hoeheOben + .1, ZFB - G.zurueck], [x, 0, ZFB + NH + .05]);
-  P.push([XN - FW / 2, 0, ZFB + NH], [XN + FW / 2, 0, ZFB + NH]);
-  return P;
-}
-// Weg der roten Linie in der Migration (Tron: achsparallele Geraden und Viertelkreise, tron.js): von xs (links des Röhrenmonitors, auf der Lauflinie) zum Stecker (alt_in: der Punkt ist im Gerät der Zeiger),
-// rechts wieder hinaus (alt_aus), in den Fuß des Flachbildschirms (mit_in), nach dem Ereignis neu als Datenimpuls heraus (puls). Ab puls rechnet buehne3d.js den Rest in der Ebene des Bildes (rechts, dann hinunter).
-export function wegMig(G, xs) {
-  const { X1, XN, ZFB, NH, FW, SW, c0, zL, crtPlugX, yIn } = G, RH = .15;
-  const w = (x, y, z, o = {}) => ({ p: [x, y, z], ...o });
-  const A = [w(xs, c0, zL, { name: "start" }), w(crtPlugX, c0, zL, { r: RH }), w(crtPlugX, yIn, zL, { name: "alt_in", aus: true, r: .09 }),
-    w(X1 + .2, yIn, zL, { name: "alt_aus", an: true, r: .09 }), w(X1 + .2, c0, zL, { r: .09 })];
-  const zm = ZFB + NH / 2, xl = XN - SW / 2 - .06;
-  if (xl >= X1 + .2 + .4) return [...A, w(xl, c0, zL, { r: .15 }), w(xl, c0, zm, { r: .15 }), w(XN - FW / 2 - .05, c0, zm, { name: "mit_in", aus: true }), w(XN + FW / 2 + .06, c0, zm, { name: "puls", an: true })];
-  // hochkant: rechts am Schirm vorbei, von rechts in den Fuß
-  const xv = Math.max(X1 + .2 + .6, XN + SW / 2 + .35);
-  return [...A, w(xv, c0, zL, { r: .5 }), w(xv, c0, zm, { r: .5 }), w(XN + FW / 2 + .03, c0, zm, { name: "mit_in", aus: true }), w(XN, c0, zm, { r: .1 }), w(XN, c0, ZFB + NH + .06, { name: "puls", an: true })];
 }
 
 // ---------- Maße der Geräte von Neue Website (Bestand entwurf-2026-11/seite/neuewebsite-schirme.js, SPEC: Anzeige dw × dh, Rahmen bx seitlich, bt oben, bb unten, lean Rückneigung in rad) ----------

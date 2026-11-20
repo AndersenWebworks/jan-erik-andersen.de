@@ -92,11 +92,13 @@
     </div>
   </section>
 
-  <!-- Haus 2: Modernisierung und Migration. Der Auftakt ist der erste Halt der Bühne (wie bei Neue Website und Shops): oben links die Überschrift, rechts daneben die Sätze, links darunter
-       klappt der Röhrenmonitor auf und die Linie läuft hinein. Danach oben links die Texte, darunter Röhrenmonitor und Flachbildschirm, dazwischen der Transfer. Lage und Scrollweg: lage.js MIG. -->
-  <section class="haus" id="migration" data-haus="mig" aria-labelledby="t-migration">
+  <!-- Haus 2: Modernisierung und Migration. Mitlauf wie Neue Website (Erik, 20.11.2026: „So bauen“): keine Bühne, kein Haltepunkt. Nach dem Vorspann (Überschrift, Zeile, Sätze) drei Blöcke untereinander, die sich
+       EIN Bildfeld teilen (der Canvas zeichnet das Bild über alle drei, EINE Kamera; seite.js ART.mig): Block 1 „Der Katalog“ mit dem Text links und dem Röhrenmonitor rechts (er baut sich auf, klappt auf, der Katalog blättert),
+       Block 2 und 3 mit den Texten untereinander rechts und dem Flachbildschirm links daneben (die Stücke fliegen schräg quer über die Seite von der Röhre herüber, dann sucht und filtert der Händler; die Röhre legt sich
+       oben flach). Die Linie ist das Kabel (SVG .b-faden über dem ganzen Gang): A in den Stecker der Röhre, B hinunter in den Fuß des Flachbildschirms, C hinaus, D die Brücke. Lage und Scrollweg: lage.js MIG. -->
+  <section class="haus mitlauf" id="migration" data-haus="mig" aria-labelledby="t-migration">
     <div class="gang">
-      <div class="tafel">
+      <div class="block vorspann">
         <div class="text auftakt" data-halt="vorspann">
           <h2 id="t-migration"><span>Modernisierung</span> <b>und Migration</b></h2>
           <p class="zeile">Alles zieht mit um</p>
@@ -106,19 +108,27 @@
             <p>Danach läuft sie mit der Technik von heute.</p>
           </div>
         </div>
+      </div>
+      <div class="block stufe rechts" data-stufe="alt">
         <article class="text halt" data-halt="alt">
           <p><strong class="kopf2"><span>Der</span> <b>Katalog</b></strong> von CASARO Textil, Sansibar-Heimtextilien für den Fachhandel, war ein gedruckter: 80 Seiten A5, von Hand gesetzt, zuletzt nur noch als PDF. Wer etwas suchte, blätterte. Über die Jahre waren Kleinigkeiten hineingerutscht, zum Beispiel eine Artikelnummer, die zum Nachbarprodukt gehört.</p>
         </article>
+        <div class="feld" aria-hidden="true"></div>
+      </div>
+      <div class="block stufe links" data-stufe="mit">
         <article class="text halt" data-halt="mit">
           <p><strong class="kopf2"><span>Abtippen</span> <b>kam nicht in Frage.</b></strong> Ein kleines Programm hat die Seiten ausgelesen. Beim Durchgehen habe ich verfälschte Größen und falsche Nummern berichtigt und Artikel ergänzt, die zuletzt fehlten. Bei einem Umzug kommt alles mit, sonst wäre es ein Neubau.</p>
         </article>
+        <div class="feld" aria-hidden="true"></div>
+      </div>
+      <div class="block stufe links" data-stufe="neu">
         <article class="text halt" data-halt="neu">
           <p><strong class="kopf2"><span>Im neuen</span> <b>Onlinekatalog</b></strong> tippen Händler eine Artikelnummer ein und sind da. Oder sie filtern nach Farbe, Größe und Design, bis nur übrig ist, was sie suchen. Rund 400 Artikel in rund 50 Produktfamilien, und wer angemeldet ist, sieht gleich den Händlerpreis. Domain, Logo und der PDF-Download sind geblieben.</p>
         </article>
+        <div class="feld" aria-hidden="true"></div>
       </div>
-      <div class="buehne" aria-hidden="true">
-        <svg class="b-faden" focusable="false"><path class="b-linie b-a"/><path class="b-linie b-b"/><path class="b-linie b-c"/><path class="b-linie b-d"/><g class="b-knoten"></g><circle class="b-kugel" r="7"/></svg>
-      </div>
+      <!-- Linie über den ganzen Gang: A (Schiene links, Standlinie der Röhre, in den Stecker), B (aus dem rechten Stecker, rechte Schiene, Standlinie des Flachbildschirms, in den Fuß), C (aus dem Fuß hinaus), D (Brücke) -->
+      <svg class="b-faden" focusable="false" aria-hidden="true"><path class="b-linie b-a"/><path class="b-linie b-b"/><path class="b-linie b-c"/><path class="b-linie b-d"/><g class="b-knoten"></g><circle class="b-kugel" r="7"/></svg>
     </div>
   </section>
 

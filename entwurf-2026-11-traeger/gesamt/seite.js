@@ -26,6 +26,9 @@
 //    (mitlaufTexte). Die Linie ist EINE Strecke (ART.nw) über den ganzen Gang: Schiene links, Standlinie vor jedem Gerät im Wechsel nach rechts und links, Schiene rechts, hinaus; ihre Scrollmarken
 //    liegen so, dass die Standlinie eines Blocks gezeichnet wird, während sie im Fenster von MITLAUF.linie.von bis bis hinaufwandert (das Gerät ist dann fertig).
 //
+// Ausnahme Migration (Mitlauf wie Neue Website, Erik, 20.11.2026: „So bauen“): drei Blöcke (Katalog, Abtippen, Onlinekatalog) nach dem Vorspann, EIN Bild und EINE Kamera über alle drei (ART.mig, h.stage);
+//    die Zeit szT der Szene (ablauf.js MIG_PLAN, HZ) kommt aus dem Scrollstand über die Tabelle lage.js MIG.lauf, die Linie ist das Kabel (A in den Stecker der Röhre, B hinunter in den Fuß des Flachbildschirms, C hinaus, D Brücke).
+//
 // Neue Szene einfügen (z. B. Werdegang zwischen Betreuung und Kontakt):
 //  - index.html: <section class="haus" id="…" data-haus="<art>"> mit optional .vorlauf (Überschrift, Sätze; der Verbinder quert oben darüber) oder dem Auftakt als erstem Halt der Bühne
 //    (<div class="text auftakt" data-halt="vorspann"> vorn in der .tafel, oben am Abschnitt ein Innenabstand: darin quert der Verbinder), .gang mit .tafel (Texte .text[data-halt])
@@ -158,27 +161,76 @@ const ART = {
     },
     knoten(h) { const s = h.str[0]; h.halte.forEach((q, i) => h.weg.knoten[i].classList.toggle("an", s.l >= q.l - 1)); }
   },
-  // Haus 2: Modernisierung und Migration. Erster Halt vorspann (Überschrift und Einleitung, kein Vorlauf; der Verbinder quert im oberen Abstand des Abschnitts): der Röhrenmonitor klappt
-  // daneben auf (Schritt roehre), A läuft in seinen Stecker (Schritt stecker). B in den Fuß des Flachbildschirms (fahrt-mit), D Brücke (blendet im Schritt neu-flach ein, wenn der Röhrenmonitor flach liegt), C hinaus (ausgang).
+  // Haus 2: Modernisierung und Migration. Mitlauf wie nw (keine Bühne, keine Schritte, lage.js MIG), aber EIN Bild für drei Blöcke: der Canvas zeichnet die Szene in einem Rahmen so breit wie die Seite und so hoch wie
+  // die drei Blöcke zusammen (h.stage), mit EINER Kamera; Röhrenmonitor (Block 1, rechts) und Flachbildschirm (Block 2 und 3, links) stehen darin weit auseinander, die Stücke des Transfers fliegen schräg dazwischen.
+  // Der Scrollstand bestimmt die Zeit szT der Szene über die Tabelle MIG.lauf (jede Zeile: szT, Standlinie der Röhre oder des Flachbildschirms, Lage im Fenster); vorwärts wie rückwärts. Die Standlinien kommen aus dem
+  // Text (Block 1: Unterkante − MIG.block.fuss.roehre, Block 3: Unterkante − fuss.flach), die Kamera wird darauf gestellt (buehne3d.js passen). Die Linie ist das Kabel, vier Pfade wie vorher:
+  // A Schiene links, Standlinie der Röhre nach rechts, kurz hinauf in den linken Stecker (der Punkt ist dann der Zeiger im Katalog); B aus dem rechten Stecker, rechte Schiene hinunter, Standlinie des Flachbildschirms
+  // nach links in seinen Fuß; C aus dem linken Ende des Fußes nach links und die linke Schiene hinunter (hinaus, weiter zu Shops: der Verbinder beginnt an derselben Schiene); D Brücke zwischen den Steckern
+  // (blendet ein, wenn sich die Röhre flach legt). Die Linie liegt nie über Gerät oder Text: die Standlinien liegen unter dem Text der Blöcke, die Schienen außerhalb der Textspalten.
   mig: {
-    cfg: MIG, bau: "migration",
-    region(h) { const M = h.M, B = MIG.buehne; return { x0: V.rand + B.links, x1: M.BW - B.rechts, y0: M.bh * B.oben, y1: M.bh * (1 - B.unten) }; },
-    zeit(h) { return zeitT(h); },
-    weg(h) {
-      if (!h.szene) return { d: [`M${f(V.sL)},-6L${f(V.sL)},${f(h.M.bh + 30)}`, "M0,0", "M0,0", "M0,0"], knoten: [], exitX: V.sL };
-      const w = h.szene.weg(V.sL, V.exitX, 22);
-      return { d: [w.A, w.B, w.C, w.D], knoten: [w.docks.alt, w.docks.mit], exitX: w.exitX };
+    cfg: MIG, bau: "migration", mitlauf: true, einBild: true, bloecke: ".block.stufe",
+    // vor dem Messen des Gangs: Block 1 und 3 bekommen unten Platz für die Luft zum Text und den Fuß der Standlinie (der Text von Block 1 steht unten bündig neben der Röhre); die Linie schneidet nie Text
+    vorMessen(h) {
+      const B = MIG.block, [b1, b2, b3] = h.bloecke;
+      b1.el.style.paddingBottom = b2.el.style.paddingTop = b3.el.style.paddingBottom = "";
+      if (klein.matches) return;
+      b1.el.style.paddingBottom = (B.fuss.roehre + B.luft) + "px"; b3.el.style.paddingBottom = (B.fuss.flach + B.luft) + "px";
+      // Abstand der Standlinien aus dem Text; reicht er nicht für den Flachbildschirm (Maßstab aus dem Abstand der Spalten, bei breiten Fenstern groß), rückt der Text von Block 2 nach unten
+      const G = MIG.geraete.d, f0 = pos(b1.feld), f2 = pos(b3.feld), ppu = (f0.x + f0.w / 2 - f2.x - f2.w / 2) / (G.roehre.x - G.flach.x);
+      const abstand = (pos(b3.el).y + b3.el.offsetHeight - B.fuss.flach) - (pos(b1.el).y + b1.el.offsetHeight - B.fuss.roehre), noetig = B.hoch * ppu + B.spiel;
+      if (noetig > abstand) b2.el.style.paddingTop = Math.ceil(noetig - abstand) + "px";
     },
+    // Bild (Stage) über die drei Blöcke, Standlinien und Zeit aus dem Scrollstand (Tabelle MIG.lauf)
+    messen(h) {
+      const k = klein.matches, B = h.bloecke, P = MIG.block, b1 = pos(B[0].el), b3 = pos(B[2].el);
+      const f0 = pos(B[0].feld), f1 = pos((k ? B[1] : B[2]).feld), bot = b3.y + b3.h;
+      const rowC = k ? f0.y + f0.h : b1.y + b1.h - P.fuss.roehre, rowF = k ? f1.y + f1.h : bot - P.fuss.flach;
+      const xC = f0.x + f0.w / 2, xF = f1.x + f1.w / 2, W = V.W;
+      h.stage = { x: 0, y: b1.y, W, H: bot - b1.y, rowC, rowF, ziel: { c: [xC, rowC - b1.y], f: [xF, rowF - b1.y] } };
+      if (k) h.stage.ziel.ppu = (W - 28) / 3.4;
+      const bei = (dev, fr) => (dev === "c" ? rowC : rowF) - fr * V.vh;
+      const zt = steigend(MIG.lauf.map(([t, dev, fr]) => [bei(dev, fr), t]));
+      h.M.zeit = zt; h.M.inv = zt.map(([y, t]) => [t, y]);
+      for (const t of h.texteAlle) t.y0 = pos(t.el).y - (1 - t.an) * 24;
+    },
+    passen(h) { if (h.szene) h.szene.passen(h.stage.W, h.stage.H, h.stage.ziel); },
+    zeit() { return null; },
+    // Wege in Pixeln des Gangs (der Stage beginnt am oberen Rand von Block 1, der Gang etwas höher: Vorspann)
+    weg(h, r) {
+      const M = h.M, X = V.exitX, sL = V.sL;
+      if (!h.szene) return { d: [`M${f(sL)},-6L${f(sL)},${f(M.bh + 2)}`, "M0,0", "M0,0", "M0,0"], knoten: [], exitX: sL };
+      const oy = h.stage.y - pos(h.gang).y, P = h.szene.punkte(), Y = p => p[1] + oy;
+      const fa = P.a.fuss, sa = P.a.stecker, fb = P.b.fuss, sb = P.b.stecker, yF = Y(P.mR), mx = P.mR[0], mL = P.mL;
+      const a0 = [sL, -6], eA = [[sL, Y(fa)], [fa[0], Y(fa)], [fa[0], Y(sa)]];
+      const b0 = [sb[0], Y(sb)], eB = [[sb[0], Y(fb)], [X, Y(fb)], [X, yF], [mx, yF]];
+      const c0 = [mL[0], Y(mL)], eC = [[sL, Y(mL)], [sL, M.bh + 2]];
+      h.ecken = { A: eA, B: eB, C: eC };
+      const d = [`M${f(a0[0])},${f(a0[1])}` + ecken(a0, eA, r), `M${f(b0[0])},${f(b0[1])}` + ecken(b0, eB, r), `M${f(c0[0])},${f(c0[1])}` + ecken(c0, eC, r), `M${f(sa[0])},${f(Y(sa))}L${f(sb[0])},${f(Y(sb))}`];
+      return { d, knoten: [[fa[0], Y(sa)], [mx, yF], [sb[0], Y(sb)], [mL[0], Y(mL)]], exitX: sL };       // Knoten: linker Stecker (A endet), Fuß rechts (B endet), rechter Stecker (B beginnt), Fuß links (C beginnt)
+    },
+    // Scrollmarken [Scrollstand, Länge]: A läuft die Schiene hinunter und wird bei MIG.linie.a.von zur Standlinie, im Stecker bei szT 20; B beginnt, wenn der Zeiger den Katalog verlassen hat (szT 32,6), bei schiene an der rechten
+    // Schiene, bei unten an ihrem Fuß, bei ende im Fuß des Flachbildschirms; C beginnt nach dem Bedienen (szT 67,2), erreicht bei ende die Schiene und läuft dann mit der Seite hinunter; D blendet in der Zeit bruecke ein
     strecken(h, s0) {
-      const M = h.M, L = h.weg.len, P = h.pfade, Br = MIG.bruecke, n = S(h, "neu-flach"), fm = S(h, "fahrt-mit"), au = S(h, "ausgang"), k = h.kugel;
+      const M = h.M, S = h.stage, P = h.pfade, k = h.kugel, ende = M.gBot - LINIE.hoehe * V.vh, L = h.weg.len, Li = MIG.linie;
+      const bei = ([dev, fr]) => (dev === "c" ? S.rowC : S.rowF) - fr * V.vh, sv = t => zeitVon(t, M.inv);
+      if (!h.szene) return [{ el: P[0], len: L[0], kn: steigend([[s0, 0], [ende, L[0]]]), kugel: k }];
+      const E = h.ecken, TA = abtaster(P[0]), TB = abtaster(P[1]), TC = abtaster(P[2]);
+      const kA = steigend([[s0, 0], [bei(Li.a.von), TA.laengeBei(E.A[0])], [Math.max(sv(20), bei(Li.a.von) + 1), L[0]]]);
+      const kB = steigend([[bei(Li.b.start), 0], [bei(Li.b.schiene), TB.laengeBei(E.B[1])], [bei(Li.b.unten), TB.laengeBei(E.B[2])], [bei(Li.b.ende), L[1]]]);
+      const c1 = bei(Li.c.ende), kC = steigend([[sv(67.2), 0], [c1, TC.laengeBei(E.C[0])], [Math.max(ende, c1 + 1), L[2]]]);
       return [
-        { el: P[0], len: L[0], kn: marken(h, s0, L[0], [["stecker", L[0]]]), kugel: k, innen: true },
-        { el: P[1], len: L[1], kn: steigend([[fm.a, 0], [fm.e, L[1]]]), kugel: k, innen: true },
-        { el: P[3], len: L[3], kn: steigend([[n.a + n.w * Br[0], 0], [n.a + n.w * Br[1], 1]]), blende: true },
-        { el: P[2], len: L[2], kn: steigend([[au.a, 0], [au.e, eckLaenge(P[2], L[2])], [M.gBot - LINIE.hoehe * V.vh, L[2]]]), kugel: k }
+        { el: P[0], len: L[0], kn: kA, kugel: k, innen: true },
+        { el: P[1], len: L[1], kn: kB, kugel: k, innen: true },
+        { el: P[3], len: L[3], kn: steigend([[sv(MIG.bruecke[0]), 0], [sv(MIG.bruecke[1]), 1]]), blende: true },
+        { el: P[2], len: L[2], kn: kC, kugel: k }
       ];
     },
-    knoten(h) { h.weg.knoten.forEach((c, j) => c.classList.toggle("an", h.str[j].l >= h.str[j].len - .5)); }
+    knoten(h) {
+      if (!h.szene) return;
+      const K = h.weg.knoten, A = h.str[0], B = h.str[1], C = h.str[3];
+      K[0].classList.toggle("an", A.l >= A.len - .5); K[1].classList.toggle("an", B.l >= B.len - .5); K[2].classList.toggle("an", B.l > .5); K[3].classList.toggle("an", C.l > .5);
+    }
   },
   // Haus 3: Shops. Erster Halt vorspann (Überschrift und Einleitung, wie nw wand; kein Vorlauf, der Verbinder quert im oberen Abstand des Abschnitts): die Kamera steht am Laptop, er baut
   // sich daneben auf, A läuft in ihn hinein. Dann fährt die Kamera von Halt zu Halt (laptop, palette, Hallen, Terrasse; je in eigenem Schritt, der Punkt fährt ihr voraus), der Text steht rechts und nur, solange die Kamera steht. Die Linie in der Bühne
@@ -578,7 +630,7 @@ function mkHaus(sec) {
   const texte = cfg.halte.map(h => $(`.text[data-halt="${h.name}"]`, sec));
   if (!art.mitlauf) texte.forEach((t, i) => t.style.setProperty("--oben", cfg.halte[i].oben * 100 + "%"));
   // Mitlauf (Neue Website): Blöcke mit Gerät (.feld), alle Texte mit ihrer Lage im Dokument (y0) und ihrem Einlauf (an, 0 … 1)
-  const bloecke = art.mitlauf ? [...sec.querySelectorAll(".block.geraet")].map((el, i) => ({ el, i, feld: $(".feld", el), text: $(".text", el), reg: null, key: "" })) : null;
+  const bloecke = art.mitlauf ? [...sec.querySelectorAll(art.bloecke || ".block.geraet")].map((el, i) => ({ el, i, feld: $(".feld", el), text: $(".text", el), reg: null, key: "" })) : null;
   const texteAlle = art.mitlauf ? [...sec.querySelectorAll(".text")].map(el => ({ el, y0: 0, an: 1 })) : null;
   return { sec, id: sec.dataset.haus, art, gang, buehne, tafel: $(".tafel", sec), svg, texte, cfg, vorlauf: $(".vorlauf", sec), pfade: [...svg.querySelectorAll(".b-linie")], knotenG: $(".b-knoten", svg), kugel: $(".b-kugel", svg),
     bloecke, texteAlle, szene: null, laedt: false, M: null, weg: null, str: [], aktiv: -2, sicht: false, key: "" };
@@ -692,7 +744,7 @@ function ladenEr() {
 // Szene auf ihre Bühne rechnen und den Weg der Linie in der Bühne bauen (ohne 3D: einfacher Ersatzweg)
 function anpassen(h) {
   const M = h.M;
-  if (h.szene) { if (h.art.mitlauf) h.szene.passen(h.felder); else h.szene.passen(M.BW, M.bh, M.region); }
+  if (h.szene) { if (h.art.passen) h.art.passen(h); else if (h.art.mitlauf) h.szene.passen(h.felder); else h.szene.passen(M.BW, M.bh, M.region); }
   if (V.k) { h.weg = null; return; }                                            // hochkant: keine Linie
   h.svg.setAttribute("width", M.BW); h.svg.setAttribute("height", M.bh); h.svg.setAttribute("viewBox", `0 0 ${M.BW} ${M.bh}`);
   const w = h.art.weg(h, LINIE.radius);
@@ -1007,6 +1059,14 @@ function zeichne3d(jetzt) {
   }
   for (const h of HAEUSER) {
     if (!h.szene || !h.M) continue;
+    if (h.art.einBild) {                                                         // Migration: EIN Bild über die drei Blöcke (h.stage), die Zeit szT der Szene aus dem Scrollstand (lage.js MIG.lauf)
+      const S = h.stage, r = h.bloecke[0].el.getBoundingClientRect();
+      if (!(r.top + S.H > -80 && r.top < ch + 80)) { if (h.sicht) { h.szene.verbergen(); h.sicht = false; schmutzig = true; } continue; }
+      const z = zeitVon(yS, h.M.zeit), key = z.toFixed(4) + "|" + f(r.top) + "|" + f(r.left) + "|" + cw + "x" + ch;
+      if (key !== h.key || jetzt < bewegtBis || !h.sicht) aend = true;
+      vis.push({ h, z, r, key, S });
+      continue;
+    }
     if (h.art.mitlauf) {                                                         // Neue Website: je Gerät das Feld seines Blocks, eigener Fortschritt, eigene Kamera
       let da = false;
       for (const bl of h.bloecke) {
@@ -1031,7 +1091,7 @@ function zeichne3d(jetzt) {
     for (const v of vis) {
       const M = v.h.M;
       if (v.bl) { v.h.szene.zeichne(v.bl.i, kl(v.u), MITLAUF.dreh * (1 - kl(v.u, -.2, 1 + MITLAUF.nach)), { W: v.bl.feld.offsetWidth, H: v.bl.feld.offsetHeight, x: v.r.left, y: v.r.top, cw, ch }); v.bl.key = v.key; }
-      else { v.h.szene.zeichne(v.z, { W: M.BW, H: M.bh, x: v.r.left, y: v.r.top, cw, ch }); v.h.key = v.key; }
+      else { const D = v.S || { W: M.BW, H: M.bh }; v.h.szene.zeichne(v.z, { W: D.W, H: D.H, x: v.r.left, y: v.r.top, cw, ch }); v.h.key = v.key; }
       v.h.sicht = true;
     }
   }
@@ -1090,6 +1150,7 @@ function zonen() {
 }
 // Prüfhilfe (tmp/, Sichtproben): Anker, Schrittnamen und Dauern je Bühne, Zustand des Reglers, welche Szenen gebaut sind
 window.__schritte = {
+  mig: () => { const h = HAEUSER.find(q => q.id === "mig"); return { stage: h.stage, kamera: h.szene && h.szene.info(), zeit: h.M.zeit, str: h.str.map(q => ({ kn: q.kn, len: q.len })) }; },
   lage: () => regler.lage(),
   anker: () => (zonen.liste || []).map(z => ({ id: z.id, P: z.P, namen: z.P.slice(1).map((_, i) => z.name(i)), dauer: z.P.slice(1).map((_, i) => +z.dauer(i).toFixed(3)) })),
   bereit: () => Object.fromEntries([["er", !!ER.szene], ...HAEUSER.map(h => [h.id, !!h.szene || !!h.fehler])])

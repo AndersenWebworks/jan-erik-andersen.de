@@ -21,7 +21,7 @@ import { modelle as modelleGes } from "./modelle-gestaltung.js";
 import { modelle as modelleWer } from "./modelle-werdegang.js";
 import { modelle as modelleEr } from "./modelle-eroeffnung.js";
 import { HZ, bVon, zeitVon, SHOP_B, SHOP_PUNKT, SHOP_HAKEN, SHOP_STEIN, shopKamBei, SST_B, sstPan, BET_B, betKamBei, WER_B } from "./ablauf.js";
-import { NW, MIG, SHOP, SST, BET, fassungGeraet, linieGeraet, fassungMig, wegMig, fassungShop, wegShop, fassungSst, wegSst, fassungBet, wegBet, KON, fassungKon, GES, fassungGes, WER, fassungWer, EROEFFNUNG, fassungEroeffnung } from "./lage.js";
+import { NW, MIG, SHOP, SST, BET, fassungGeraet, linieGeraet, fassungShop, wegShop, fassungSst, wegSst, fassungBet, wegBet, KON, fassungKon, GES, fassungGes, WER, fassungWer, EROEFFNUNG, fassungEroeffnung } from "./lage.js";
 import { tronWeg } from "./tron.js";
 import { modelle as modelleZus } from "./modelle-zusammenarbeit.js";
 import { ZUS_B, zusPan, zusSchwenk } from "./ablauf.js";
@@ -150,34 +150,56 @@ export async function neueWebsite({ narrow }) {
 }
 
 // ---------- Migration ----------
+// Mitlauf (lage.js MIG): EINE Kamera auf ein Bild über alle drei Blöcke (Breite der Seite, Höhe vom oberen Rand des ersten bis zum unteren Rand des letzten Blocks). Die beiden Geräte stehen im Raum weit
+// auseinander (Röhre hinten rechts, Flachbildschirm vorn links); passen(W, H, Z) stellt die Kamera so, dass die Standlinie der Röhre (Mitte, vorn) genau bei Z.c und die des Flachbildschirms (Mitte des Fußes)
+// genau bei Z.f im Bild liegt (Bildpunkte der Bühne): Maßstab aus dem Abstand in x, Blickhöhe aus dem Abstand in y, Lage aus dem Punkt der Röhre. So stehen die Geräte in ihren Spalten auf ihren Standlinien,
+// egal wie hoch der Text dazwischen ist. Lange Brennweite (lage.js MIG.kamera.abstand): der Raum verzerrt kaum, das nähere Gerät steht nur wenig größer.
+// punkte(): Bildpunkte, an denen die Linie andockt: a = linker Stecker der Röhre (Boden, Stecker), b = rechter Stecker, mR / mL = rechtes bzw. linkes Ende des Fußes des Flachbildschirms (auf seiner Standlinie).
+// Der Weg der Linie selbst steht in seite.js ART.mig (Schienen und Standlinien in der Ebene des Bildes). zeichne(szT, L): Zeit der Szene (ablauf.js HZ, bVon).
 export async function migration({ narrow }) {
-  const fmt = narrow ? "n" : "d", k = kern(renderer, { narrow, name: "migration" }), K = k.K;
+  const fmt = narrow ? "n" : "d", Dm = MIG.kamera.abstand, k = kern(renderer, { narrow, name: "migration", tiefe: { far: [Dm * 1.6, Dm * 3.2], near: [.35, 1.2] } }), K = k.K;
   K.hz = HZ; K.szT = 0;
   const m = await modelleMig(K, fmt);
   k.fertig();
-  const G = m.G;
-  const cam = kamera(k.camera, MIG.kamera, fmt, fassungMig(G), [(G.X0 + G.XN + G.SW / 2) / 2, 1.8, (G.ZF + G.ZFB) / 2]);
+  const G = m.G, camera = k.camera, V3 = THREE.Vector3, zm = G.ZFB + G.NH / 2;
+  const AC = new V3(G.CX, G.c0, G.zL), AF = new V3(G.XN, G.c0, zm);
+  const D = MIG.kamera.abstand, [elMin, elMax] = MIG.kamera.grenzen.map(v => v * RAD), cl = (x, a, b) => Math.min(b, Math.max(a, x));
+  let W = 1, H = 1, el = MIG.kamera.el * RAD, tanH = .1, info = {};
+  const T = new V3(), tmp = new V3(), rechts = new V3(1, 0, 0), oben = new V3();
+  const stellen = () => {
+    oben.set(0, Math.cos(el), -Math.sin(el));
+    camera.fov = 2 * Math.atan(tanH) / RAD; camera.near = D * .4; camera.far = D * 2.5;          // enger Tiefenbereich: lange Brennweite, die Abdrücke bleiben ohne Flackern auf ihren Flächen
+    camera.position.set(T.x, T.y + D * Math.sin(el), T.z + D * Math.cos(el));
+    camera.lookAt(T); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+  };
+  const px = v => { tmp.copy(v).project(camera); return [(tmp.x + 1) / 2 * W, (1 - tmp.y) / 2 * H]; };
   return {
     fmt, G,
-    passen(W, H, reg) { k.groesse(W, H); cam.passen(W, H, reg); },
-    // Linie in Bühnenpixeln: A (Schiene bei railX von oben, am Boden zum Stecker), B (aus dem Röhrenmonitor in den Fuß des Flachbildschirms), C (aus dem Fuß nach rechts bis exitX, hinunter)
-    weg(railX, exitX, r = 22) {
-      const H = cam.H, yRow = cam.px(G.X0 - 1, G.c0, G.zL)[1];
-      const xs = cam.aufEbeneZ(railX, yRow, G.zL).x;
-      const wg = tronWeg(wegMig(G, xs), { r: .3 });
-      if (wg.fehler && wg.fehler.length) console.warn("[gesamt] Weg der Linie (Migration):", wg.fehler);
-      const s = [0]; for (let i = 1; i < wg.pts.length; i++) { const a = wg.pts[i - 1], b = wg.pts[i]; s.push(s[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2])); }
-      const bei = q => { let i = 1; while (i < s.length - 1 && s[i] < q) i++; const a = wg.pts[i - 1], b = wg.pts[i], u = (q - s[i - 1]) / Math.max(1e-9, s[i] - s[i - 1]); return a.map((v, j) => v + (b[j] - v) * u); };
-      const stueck = (q0, q1) => { const out = [bei(q0)]; for (let i = 0; i < s.length; i++) if (s[i] > q0 + 1e-6 && s[i] < q1 - 1e-6) out.push(wg.pts[i]); out.push(bei(q1)); return out.map(p => cam.px(...p)); };
-      const kette = P => P.map(([x, y]) => `L${f1(x)},${f1(y)}`).join("");
-      const mk = wg.marken;
-      const PA = stueck(0, mk.alt_in), yA = PA[0][1], PA2 = PA.filter(p => p[0] > railX + r + .5);
-      const A = `M${f1(railX)},-6L${f1(railX)},${f1(yA - r)}Q${f1(railX)},${f1(yA)} ${f1(railX + r)},${f1(yA)}${kette(PA2)}`;
-      const PB = stueck(mk.alt_aus, mk.mit_in), B = `M${f1(PB[0][0])},${f1(PB[0][1])}${kette(PB.slice(1))}`;
-      const p0 = cam.px(...bei(mk.puls));
-      const C = `M${f1(p0[0])},${f1(p0[1])}` + ecken(p0, [[Math.max(exitX, p0[0] + 2 * r), p0[1]], [Math.max(exitX, p0[0] + 2 * r), H + 30]], r);
-      const da = PA[PA.length - 1], D = `M${f1(da[0])},${f1(da[1])}L${f1(PB[0][0])},${f1(PB[0][1])}`;
-      return { A, B, C, D, docks: { alt: da, mit: PB[PB.length - 1] }, exitX: Math.max(exitX, p0[0] + 2 * r) };
+    // Z: { c: [x, y] Standlinie der Röhre, f: [x, y] Standlinie des Flachbildschirms (Bildpunkte), ppu: Bildpunkte je Einheit (hochkant: beide Geräte stehen übereinander, kein Abstand in x) }
+    passen(w, h, Z) {
+      W = w; H = h; k.groesse(w, h);
+      const dx = AC.x - AF.x, dz = AF.z - AC.z, ppu0 = Z.ppu || (Z.c[0] - Z.f[0]) / dx;
+      el = MIG.kamera.el * RAD; tanH = H / 2 / (D * ppu0); T.copy(AC).lerp(AF, .5);
+      for (let i = 0; i < 60; i++) {
+        stellen();
+        const c = px(AC), f = px(AF);
+        tanH = Z.ppu ? H / 2 / (D * Z.ppu) : tanH * (c[0] - f[0]) / (Z.c[0] - Z.f[0]);
+        const ppu = H / 2 / (D * tanH);
+        el = cl(el - cl(((f[1] - c[1]) - (Z.f[1] - Z.c[1])) / (ppu * dz * Math.cos(el)), -.12, .12) * .7, elMin, elMax);
+        T.addScaledVector(rechts, (c[0] - Z.c[0]) / ppu).addScaledVector(oben, -(c[1] - Z.c[1]) / ppu);
+      }
+      stellen();
+      const c = px(AC), f = px(AF);
+      info = { el: +(el / RAD).toFixed(2), fov: +camera.fov.toFixed(2), ppu: +(H / 2 / (D * tanH)).toFixed(1), c: c.map(Math.round), f: f.map(Math.round), ziel: Z };
+    },
+    info: () => info,
+    punkte() {
+      const p = (x, y, z) => px(new V3(x, y, z));
+      return {
+        a: { fuss: p(G.crtPlugX, G.c0, G.zL), stecker: p(G.crtPlugX, G.yIn, G.zL) },
+        b: { fuss: p(G.X1 + .2, G.c0, G.zL), stecker: p(G.X1 + .2, G.yIn, G.zL) },
+        mR: p(G.XN + G.FW / 2 + .05, G.c0, zm), mL: p(G.XN - G.FW / 2 - .06, G.c0, zm)
+      };
     },
     zeichne(szT, L) { k.zeichne(bVon(szT), szT, L); },
     verbergen: k.verbergen, bewegt: k.bewegt

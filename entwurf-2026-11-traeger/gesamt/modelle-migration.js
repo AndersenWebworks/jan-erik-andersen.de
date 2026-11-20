@@ -29,7 +29,7 @@ export async function modelle(K, fmt) {
 
   // ---------- Röhrenmonitor ----------
   F.part("crt", .016, .05);
-  // Aufklappen im Ereignis alt (e 0 … .3), Zurückklappen im Ereignis neu (e .72 … .98; eigener Schritt neu-flach, ablauf.js MIG_PLAN)
+  // Aufklappen im Ereignis alt (e 0 … .3), Zurückklappen im Halt weg (b .64 … .75, szT 50 … 53; ablauf.js HZ, MIG_PLAN neu-flach)
   const crt = K.box(R, X0, X1, ZF, ZF - DEP, CHT, bAlt(0), (BZ.alt - BZ.satz) * .3, { col: BODY, fcol: FRONTC, hf: CHT, hb: HB, over: .05 });
   // Gesamtfassung (Halt vorspann, lage.js MIG: die Überschrift steht oben links über dem Röhrenmonitor, während er aufklappt). In der Reihenfolge der Faltschachtel (Rückwand, dann Deckel)
   // stünde der Deckel kurz senkrecht auf der fertigen Rückwand, rund 160 px über dem Gerät, mitten in der Überschrift. Hier schwenkt der Deckel zuerst über die flach liegende Rückwand
@@ -66,9 +66,9 @@ export async function modelle(K, fmt) {
     }
   }, CW, crt.topL, -1);
   K.onPanel(crt.top, vent, CW / 2, crt.topL / 2, -1);
-  // Zurücklegen (Ereignis neu, e .72 … .98): Rückwand zuerst, dann Deckel, Seiten, zuletzt die Frontwand. Es beginnt erst, wenn der Onlinekatalog am Bildschirm fertig bedient ist (Zeile Blau bis e .72):
-  // Haltepunkt je Animation, nie zwei zugleich (Erik, 19.11.2026: „jede einzelanimation braucht einen“ [Haltepunkt]); vorher .6, ab dort lief es neben der Zeile Blau
-  const DN = e2b("neu", "mit", .72), DD = (BZ.neu - BZ.mit) * .1;
+  // Zurücklegen (Halt weg, ablauf.js: b .64 … .75, szT 50 … 53): Rückwand zuerst, dann Deckel, Seiten, zuletzt die Frontwand. Es beginnt gleich nach dem Transfer (Erik, 20.11.2026, Mitlauf: „darf gleichzeitig statt nacheinander laufen“):
+  // die Röhre steht dann noch am oberen Rand des Fensters und legt sich dort flach, während unten der Onlinekatalog erscheint (vorher am Ende des Bedienens, wo sie längst hinausgescrollt wäre)
+  const DN = BZ.mit + .02, DD = (BZ.neu - BZ.mit) * .1;
   crt.bk.dn = { t0: DN, d: DD }; crt.top.dn = { t0: DN + DD * .4, d: DD }; crt.lf.dn = { t0: DN + DD * .55, d: DD }; crt.rt.dn = { t0: DN + DD * .65, d: DD };
   crt.fr.dn = { t0: DN + DD * 1.1, d: DD * 1.5 };
 

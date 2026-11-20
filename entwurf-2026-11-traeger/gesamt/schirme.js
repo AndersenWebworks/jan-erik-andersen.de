@@ -35,7 +35,7 @@ export function schirme(K, o) {
   const hp = name => K.hz && K.hz.stops.find(q => q.name === name);
   // Fortschritt e im Ereignis des Halts (0 … 1), −1 davor, 2 danach; Fahrt dorthin x (0 … 1), −1 davor, 2 danach
   const ev = name => { const q = hp(name), t = K.szT; if (!q || t === undefined) return -1; return t < q.an ? -1 : t > q.ru ? 2 : (t - q.an) / Math.max(1e-6, q.ru - q.an); };
-  const fahrt = name => { const S = K.hz ? K.hz.stops : [], j = S.findIndex(q => q.name === name); if (j < 1 || K.szT === undefined) return -1; const a = S[j - 1].ru, b = S[j].an, t = K.szT; return t <= a ? -1 : t >= b ? 2 : (t - a) / Math.max(1e-6, b - a); };
+  const fahrt = name => { const S = K.hz ? K.hz.stops : [], j = S.findIndex(q => q.name === name); if (j < 1 || K.szT === undefined) return -1; const v = S[j].von ? S.find(q => q.name === S[j].von) : S[j - 1], a = v.ru, b = S[j].an, t = K.szT; return t <= a ? -1 : t >= b ? 2 : (t - a) / Math.max(1e-6, b - a); };       // Fahrt zum Halt: ab dem Ende des Halts davor (stops[].von: eines davor, wenn dazwischen ein Halt ohne Bildschirm liegt)
   const e01 = e => e === 2 ? 1 : e;
   const da = (b, f) => sm((b - f[0]) / Math.max(1e-6, f[1] - f[0]));      // Gerät samt Bild steht (Fenster in b)
 

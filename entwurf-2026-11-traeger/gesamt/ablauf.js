@@ -45,15 +45,18 @@ export const NW_BAU = {
 };
 
 // ---------- Migration ----------
-// Wie entwurf-2026-11-traeger/migration-modelle/ablauf.js (Szene entwurf-2026-11/seite/migration-raum-masse.js): vier Halte satz, alt, mit, neu mit den Bauzuständen satz .12, alt .30, mit .62, neu 1;
-// dazu in der Gesamtfassung vorspann .174 (der Röhrenmonitor steht schon, solange Überschrift und Einleitung stehen). Im Ereignis eines Halts läuft b gleichmäßig vom Wert des vorigen zu dem des
-// Halts (e2b), dazwischen steht b still. Die Bildschirme (schirme.js) rechnen ihre Abläufe aus szT. Die Schritte (MIG_PLAN unten) teilen diese Zeit in einzelne Haltepunkte; die Stops von HZ bleiben,
-// wie die Bildschirme sie lesen.
-// vorspann (Halt mit Überschrift und Einleitung, Gesamtfassung): der Röhrenmonitor klappt auf und steht, bevor der Katalog am Halt alt aufgeht. .174 = Ende des Aufklappens
+// Mitlauf (Erik, 20.11.2026: „So bauen“): keine Schritte. Die Zeit szT der Szene (0 … 80) kommt aus dem Scrollstand, seite.js ART.mig rechnet sie über die Tabelle lage.js MIG.lauf; MIG_PLAN unten
+// benennt die Abschnitte der Zeit. Wie entwurf-2026-11-traeger/migration-modelle/ablauf.js (Szene entwurf-2026-11/seite/migration-raum-masse.js): vier Halte satz, alt, mit, neu mit den Bauzuständen
+// satz .12, alt .30, mit .62, neu 1; dazu vorspann .174 (der Röhrenmonitor steht schon, solange Überschrift und Einleitung stehen). Im Ereignis eines Halts läuft b gleichmäßig vom Wert des vorigen zu dem
+// des Halts (e2b), dazwischen steht b still. Die Bildschirme (schirme.js) rechnen ihre Abläufe aus szT.
+// Neu: der Röhrenmonitor legt sich gleich nach dem Transfer flach (Halt weg, szT 50 … 53, b .62 … .75), solange er noch am oberen Rand des Fensters steht, und nicht erst am Ende des Bedienens
+// (dort wäre er längst hinausgescrollt); der Halt neu läuft danach von .75 bis 1 (seine Abläufe rechnen aus szT, nicht aus b).
+// vorspann: der Röhrenmonitor klappt auf und steht, bevor der Katalog am Halt alt aufgeht. .174 = Ende des Aufklappens
 // in der Szene (modelle-migration.js: e2b("alt", "satz", .3)); im Ereignis alt läuft b danach nur noch bis .30, der Katalog rechnet aus szT (schirme.js ev("alt")).
-export const BZ = { satz: .12, vorspann: .174, alt: .30, mit: .62, neu: 1 };
+export const BZ = { satz: .12, vorspann: .174, alt: .30, mit: .62, weg: .75, neu: 1 };
 export const e2b = (halt, prev, e) => BZ[prev] + (BZ[halt] - BZ[prev]) * e;
-// Haltepunkte in szT (Einheit beliebig, nur die Verhältnisse zählen); vorspann beginnt gleich nach der Bastelspur (an 10; vorher 12: zwei Einheiten, in denen nichts geschah)
+// Haltepunkte in szT (Einheit beliebig, nur die Verhältnisse zählen); vorspann beginnt gleich nach der Bastelspur (an 10; vorher 12: zwei Einheiten, in denen nichts geschah).
+// von: der Halt, nach dem die Fahrt zu diesem Halt beginnt (schirme.js fahrt()); neu fährt ab dem Ende von mit (50), obwohl weg dazwischen liegt.
 export const HZ = {
   T: 80,
   stops: [
@@ -62,7 +65,8 @@ export const HZ = {
     { name: "vorspann", an: 10, ru: 18, b: BZ.vorspann },
     { name: "alt", an: 20, ru: 30, b: BZ.alt },
     { name: "mit", an: 40, ru: 50, b: BZ.mit },
-    { name: "neu", an: 60, ru: 70, b: BZ.neu }
+    { name: "weg", an: 50, ru: 53, b: BZ.weg },
+    { name: "neu", an: 60, ru: 70, b: BZ.neu, von: "mit" }
   ]
 };
 // Bauzustand zur Zeit t: vor dem Ereignis eines Halts der Wert des vorigen, im Ereignis linear, danach der Wert des Halts
@@ -76,25 +80,24 @@ export function bVon(t) {
   }
   return b;
 }
-// Schritte der Migration (Zeit szT wie HZ): die Bastelspur zeichnet sich (b 0 → .12), der Röhrenmonitor klappt auf, der Punkt läuft in seinen Stecker; Katalog (Blättern, Zoom, Zeiger,
-// Kringel), Abgang (der Betrachter zoomt heraus, der Zeiger fährt hinaus: schirme.js fahrt("mit") 0 … .26), der Punkt fährt zum Flachbildschirm; er klappt hoch (Ereignis mit 0 … .2),
-// Transfer (die Stücke fliegen, .2 … 1), der Bildschirm wechselt von der Produktseite zur Katalogseite (fahrt("neu") .3 … .6) und der Onlinekatalog erscheint (.8 … 1); Onlinekatalog bedienen
-// (Ereignis neu 0 … .72: Zeiger, Suche, Tippen, Produktseite, Zeile Blau), der Röhrenmonitor legt sich flach (.72 … 1; Brücke der Linie), der Punkt fährt hinaus. Die Lücken in t (50 … 53, 56 … 58)
-// sind Zeit, in der nichts geschieht.
+// Abschnitte der Zeit der Migration (szT wie HZ): die Bastelspur zeichnet sich (b 0 → .12), der Röhrenmonitor klappt auf, die Linie A läuft in seinen Stecker; Katalog (Blättern, Zoom, Zeiger,
+// Kringel), Abgang (der Betrachter zoomt heraus, der Zeiger fährt hinaus: schirme.js fahrt("mit") 0 … .26), die Linie B fährt zum Flachbildschirm; er klappt hoch (Ereignis mit 0 … .2),
+// Transfer (die Stücke fliegen, .2 … 1), der Röhrenmonitor legt sich flach (Halt weg; Brücke der Linie), der Bildschirm wechselt von der Produktseite zur Katalogseite (fahrt("neu") .3 … .6) und der Onlinekatalog erscheint
+// (.8 … 1); Onlinekatalog bedienen (Ereignis neu 0 … .72: Zeiger, Suche, Tippen, Produktseite, Zeile Blau), danach läuft die Linie C hinaus. Die Lücken in t (56 … 58, 67,2 … 70) sind Zeit, in der nichts geschieht.
 export const MIG_PLAN = zeitplan([
-  an("spur", { t: [0, 10], tx: "vorspann" }),
+  an("spur", { t: [0, 10] }),
   an("roehre", { t: [10, 18] }),
   fa("stecker", { t: [18, 20] }),
-  an("katalog", { t: [20, 30], tx: "alt" }),
+  an("katalog", { t: [20, 30] }),
   an("abgang", { t: [30, 32.6] }),
   fa("fahrt-mit", { t: [32.6, 40] }),
-  an("flach", { t: [40, 42], tx: "mit" }),
+  an("flach", { t: [40, 42] }),
   an("transfer", { t: [42, 50] }),
-  an("wechsel-seite", { t: [53, 56], tx: "neu" }),
+  an("neu-flach", { t: [50, 53] }),
+  an("wechsel-seite", { t: [53, 56] }),
   an("wechsel-html", { t: [58, 60] }),
   an("neu-bedienen", { t: [60, 67.2] }),
-  an("neu-flach", { t: [67.2, 70] }),
-  fa("ausgang", { t: [70, 80] })
+  fa("ausgang", { t: [67.2, 80] })
 ]);
 
 // ---------- Shops ----------
@@ -326,5 +329,5 @@ export const KON_PLAN = zeitplan([
   fa("los")
 ]);
 
-// ---------- Schritte aller Bühnen (Schlüssel wie data-haus in der Seite; Neue Website hat keine: sie scrollt mit) ----------
-export const PLAN = { mig: MIG_PLAN, shop: SHOP_PLAN, sst: SST_PLAN, ges: GES_PLAN, bet: BET_PLAN, wer: WER_PLAN, zus: ZUS_PLAN, kon: KON_PLAN };
+// ---------- Schritte aller Bühnen (Schlüssel wie data-haus in der Seite; Neue Website und Migration haben keine: sie scrollen mit) ----------
+export const PLAN = { shop: SHOP_PLAN, sst: SST_PLAN, ges: GES_PLAN, bet: BET_PLAN, wer: WER_PLAN, zus: ZUS_PLAN, kon: KON_PLAN };
