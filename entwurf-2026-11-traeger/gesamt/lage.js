@@ -460,8 +460,8 @@ export const BET = {
   //   kalender (Animation: fünf Blätter), beleg (Animation: die Fotos drucken sich, die Namen erscheinen), ausgang (Fahrt: rechts hinunter und hinaus)
   // Scrollweg der Bühne in Bildschirmhöhen (Summe der Anteile · 2,8; Tempo wie Migration: 9 Bildschirmhöhen für Summe 3,54, also 2,5 je Anteil) und Anteil jedes Abschnitts daran (nur die Verhältnisse zählen);
   // rampe: Scrollweg des Textwechsels in Bildschirmhöhen (erst blendet der alte aus, dann der neue ein; seite.js textStetig)
-  strecke: 12.5,
-  anteil: { aufbau: .5, vorspann: .25, titel: .6, "an-uhr": .2, "kamera-uhr": .25, uhr: .45, "an-kalender": .2, "kamera-kalender": .25, kalender: .5, "an-beleg": .2, "kamera-beleg": .25, beleg: .5, ausgang: .3 },
+  strecke: 11.5,
+  anteil: { aufbau: .5, vorspann: .25, titel: .6, "an-uhr": .2, "kamera-uhr": .25, uhr: .45, "an-kalender": .2, "kamera-kalender": .25, kalender: .34, "an-beleg": .2, "kamera-beleg": .25, beleg: .34, ausgang: .3 },
   rampe: .09
 };
 const RAD_B = Math.PI / 180;
