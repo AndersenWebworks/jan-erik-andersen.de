@@ -655,6 +655,7 @@ function ladenEr() {
 function anpassen(h) {
   const M = h.M;
   if (h.szene) h.szene.passen(M.BW, M.bh, M.region);
+  if (h.szene && h.szene.maske) { const m = h.cfg.maske; h.szene.maske(m && !V.k ? V.sL + m.ab : -1, m ? V.sL + m.ab + m.breite : -1); }   // Bildschirme blenden links aus (lage.js *.maske)
   if (V.k) { h.weg = null; return; }                                            // hochkant: keine Linie
   h.svg.setAttribute("width", M.BW); h.svg.setAttribute("height", M.bh); h.svg.setAttribute("viewBox", `0 0 ${M.BW} ${M.bh}`);
   const w = h.art.weg(h, LINIE.radius);
@@ -967,6 +968,19 @@ function texte() { for (const h of HAEUSER) if (h.M) textStetig(h, yS); }
 
 // ---------- Bild ----------
 let wartet = false, bewegtBis = 0, schmutzig = false;
+// Maske links für Bühnen mit fahrender Kamera (lage.js *.maske: Shops, Betreuung): im Feld der Bühne blendet der Canvas links der Modelle aus (ab px rechts der Schiene auf breite px), damit die senkrechte
+// Schiene der Linie nie über einem vorbeigleitenden Modell liegt. Der Canvas ist für alle Szenen derselbe, darum gilt die Maske nur im Feld (Oberkante, Höhe) der Bühne und nur, solange sie im Bild ist.
+let maskeKey = "";
+function maskeSetzen(vis) {
+  const q = V && !V.k ? vis.find(v => v.h.cfg && v.h.cfg.maske) : null;
+  const key = q ? [f(q.r.top), q.h.M.bh, f(V.sL + q.h.cfg.maske.ab), f(V.sL + q.h.cfg.maske.ab + q.h.cfg.maske.breite)].join("|") : "";
+  if (key === maskeKey) return;
+  maskeKey = key;
+  if (!q) { canvas.classList.remove("maske"); return; }
+  const [y, h, a, b] = key.split("|");
+  canvas.style.setProperty("--mk-y", y + "px"); canvas.style.setProperty("--mk-h", h + "px"); canvas.style.setProperty("--mk-a", a + "px"); canvas.style.setProperty("--mk-b", b + "px");
+  canvas.classList.add("maske");
+}
 function zeichne3d(jetzt) {
   if (!B3) return false;
   const vis = []; let aend = false;
@@ -996,6 +1010,7 @@ function zeichne3d(jetzt) {
       v.h.szene.zeichne(v.z, { W: M.BW, H: M.bh, x: v.r.left, y: v.r.top, cw, ch });
       v.h.key = v.key; v.h.sicht = true;
     }
+    maskeSetzen(vis);
   }
   // solange der Tisch sich in der Zeit aufbaut, läuft die Schleife weiter (danach Ruhe)
   const bautEr = ER.sicht && ER.t0 > 0 && jetzt < ER.t0 + EA.dauer * 1000 + 50;

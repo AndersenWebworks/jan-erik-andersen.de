@@ -116,6 +116,8 @@ export const MIG_PLAN = zeitplan([
 //   „geliefert“, der letzte Stein legt sich in die Lücke), ausgang (Fahrt hinaus).
 // Bauzustand b wie in der Szene (laptop .435 statt .45: das Gerüst der Palette beginnt bei .445, palette .62); die Hallen bis .75, das Haus bis .84 (modelle-shops.js), Terrasse ab .845
 // (Platten .872–.95, Treppe .93–.96, Deko .955–1). Kamera als Folge von Halten, Punkt als Folge von Marken des Weges (lage.js wegShop).
+// Feinschliff 20.11.2026: b läuft in hallen-bau und terrasse-bau nicht gleichmäßig, sondern straft Strecken ohne sichtbare Veränderung: in hallen-bau steht das Bild von b .69 (Hallen fertig) bis .72
+// (das Rolltor beginnt) still, in terrasse-bau legen sich die Platten (b .872–.95) kaum sichtbar auf das schon gezeichnete Fugenbild; beides läuft schneller (Folge [[b, Anteil des Abschnitts]]).
 export const SHOP_PLAN = zeitplan([
   an("aufbau", { dt: 10, b: [.085, .17], tx: "vorspann" }),
   fa("vorspann", { dt: 10 }),
@@ -125,13 +127,13 @@ export const SHOP_PLAN = zeitplan([
   an("palette", { dt: 10, b: [.435, .62], tx: "palette" }),
   fa("an-hallen", { dt: 5, punkt: ["palette", "ls_t"] }),
   an("kamera-hallen", { dt: 6, kam: ["palette", "hallen"], tx: null }),
-  an("hallen-bau", { dt: 8, b: [.62, .75] }),
+  an("hallen-bau", { dt: 8, b: [[.62, 0], [.69, .62], [.72, .66], [.75, 1]] }),
   fa("an-tor", { dt: 3, punkt: ["ls_t", "halle"] }),
   an("haendler", { dt: 1.4, punkt: ["halle", "halle_aus"] }),
   fa("heraus", { dt: 4, punkt: ["halle_aus", "ls_b"] }),
   an("kamera-terrasse", { dt: 6, kam: ["hallen", "terrasse"], tx: null }),
-  an("haus-bau", { dt: 5, b: [.75, .84], tx: "hallen" }),
-  an("terrasse-bau", { dt: 10, b: [.84, 1] }),
+  an("haus-bau", { dt: 5, b: [.75, .84] }),
+  an("terrasse-bau", { dt: 10, b: [[.84, 0], [.872, .3], [.95, .42], [1, 1]], tx: "hallen" }),
   fa("an-haus", { dt: 3, punkt: ["ls_b", "haus"] }),
   an("geliefert", { dt: 1.6 }),
   fa("ausgang", { dt: 5, punkt: ["haus", "ende"] })

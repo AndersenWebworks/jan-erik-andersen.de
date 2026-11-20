@@ -183,7 +183,7 @@ export const SHOP = {
   // (Vorderkante, dort läuft die rote Linie) liegt unten bündig bei (1 − unten) der Höhe, an allen Halten gleich hoch. Hochkant: volle Breite, Text darunter (nur technisch).
   buehne: { links: 6, luft: 40, oben: .1, unten: .13, handy: { oben: .05, unten: .5, rand: 14 } },
   // Texte der Bühne (data-halt), oben: Lage des Textes (Anteil der Höhe). vorspann: Überschrift und Einleitung (erster Halt wie NW wand; der Laptop baut sich daneben auf, der Punkt läuft in ihn hinein).
-  // Während einer Kamerafahrt steht kein Text (nichts fährt unter ihm durch); hallen steht erst, wenn die Kamera an der Terrasse steht (das Haus fährt sonst unter dem Text durch).
+  // Während einer Kamerafahrt steht kein Text (nichts fährt unter ihm durch); hallen steht erst, wenn das Haus steht (Schritt terrasse-bau; seine Wände klappen sonst über den Text, Feinschliff 20.11.2026).
   halte: [
     { name: "vorspann", oben: .15 },
     { name: "laptop", oben: .17 },
@@ -196,13 +196,16 @@ export const SHOP = {
   //   kamera-hallen (Kamerafahrt), hallen-bau (Animation: die drei Hallen bauen sich auf), an-tor (Fahrt ins Tor), haendler (Animation: der Punkt in der Halle, Haken „an Händler“),
   //   heraus (Fahrt zur Terrasse, der Lieferschein fährt mit), kamera-terrasse (Kamerafahrt), haus-bau (Animation: das Haus steht auf), terrasse-bau (Animation: Unterbau, Platten, Treppe, Deko),
   //   an-haus (Fahrt vor die Treppe), geliefert (Animation: Haken „geliefert“, der letzte Stein legt sich in die Lücke), ausgang (Fahrt hinaus)
-  // Scrollweg der Bühne in Bildschirmhöhen (Summe der Anteile · 2,8; Tempo wie Migration: 9 Bildschirmhöhen für Summe 3,54, also 2,5 je Anteil) und Anteil jedes Abschnitts daran (nur die Verhältnisse zählen);
+  // Scrollweg der Bühne in Bildschirmhöhen (Summe der Anteile · 2,55 (Feinschliff 20.11.2026: Strecken ohne sichtbare Veränderung gestrafft); Tempo wie Migration: 9 Bildschirmhöhen für Summe 3,54, also 2,5 je Anteil) und Anteil jedes Abschnitts daran (nur die Verhältnisse zählen);
   // rampe: Scrollweg des Textwechsels in Bildschirmhöhen (erst blendet der alte aus, dann der neue ein; seite.js textStetig)
-  strecke: 14.5,
-  anteil: { aufbau: .35, vorspann: .3, laptop: .6, "an-palette": .22, "kamera-palette": .25, palette: .5, "an-hallen": .2, "kamera-hallen": .25, "hallen-bau": .45, "an-tor": .12, haendler: .12, heraus: .18, "kamera-terrasse": .25, "haus-bau": .3, "terrasse-bau": .6, "an-haus": .12, geliefert: .15, ausgang: .3 },
+  strecke: 12.6,
+  anteil: { aufbau: .35, vorspann: .3, laptop: .6, "an-palette": .22, "kamera-palette": .25, palette: .5, "an-hallen": .2, "kamera-hallen": .25, "hallen-bau": .36, "an-tor": .12, haendler: .08, heraus: .18, "kamera-terrasse": .25, "haus-bau": .3, "terrasse-bau": .38, "an-haus": .12, geliefert: .15, ausgang: .3 },
   rampe: .09,
   // rote Linie: Ausgang rechts neben dem Haus (Einheiten)
-  linie: { rechts: 1.1 }
+  linie: { rechts: 1.1 },
+  // Maske links: fährt die Kamera, gleiten die Modelle an der senkrechten Schiene der Linie vorbei. Damit die Linie nie über einem Modell liegt, blenden sie ab ab px rechts der Schiene
+  // auf breite px aus (Canvas und Bildschirme; seite.js maskeSetzen, buehne3d.js maske). Die Summe bleibt unter dem Abstand der Modelle zur Schiene (LINIE.rand + links).
+  maske: { ab: 8, breite: 36 }
 };
 // Lage aller Teile der Szene (wie lage() in shops-raum-masse.js; nur die Herkunft der Zahlen ist SHOP.lage)
 export function lageShop(f) {

@@ -249,6 +249,10 @@ html:not(.js) .buehne { display: none; }
 /* ---------- Modelle und Bildschirme ---------- */
 .raum { position: fixed; left: 0; top: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none; display: block; }
 .bildschirme { z-index: 4 !important; }
+/* Maske links (lage.js SHOP.maske, BET.maske; seite.js maskeSetzen): im Feld der Bühne (--mk-y Oberkante, --mk-h Höhe) blendet der Canvas von --mk-a bis --mk-b px von links ein; darüber und darunter bleibt alles */
+.raum.maske { -webkit-mask-image: linear-gradient(#000, #000), linear-gradient(to right, transparent var(--mk-a), #000 var(--mk-b)), linear-gradient(#000, #000); mask-image: linear-gradient(#000, #000), linear-gradient(to right, transparent var(--mk-a), #000 var(--mk-b)), linear-gradient(#000, #000);
+  -webkit-mask-size: 100% max(var(--mk-y), 0px), 100% var(--mk-h), 100% 100%; mask-size: 100% max(var(--mk-y), 0px), 100% var(--mk-h), 100% 100%;
+  -webkit-mask-position: 0 0, 0 var(--mk-y), 0 calc(var(--mk-y) + var(--mk-h)); mask-position: 0 0, 0 var(--mk-y), 0 calc(var(--mk-y) + var(--mk-h)); -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
 .kein3d .raum { display: none; }
 
 /* ---------- Rote Linie in den Bühnen ---------- */
