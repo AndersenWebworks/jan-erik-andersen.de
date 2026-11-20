@@ -230,6 +230,7 @@ h1, h2, h3, p { margin: 0; }
   .js #zusammenarbeit .spalte p { margin-top: 40px; opacity: var(--fall, 0); transform-origin: 50% 0; transform: perspective(900px) translateY(calc((1 - var(--fall, 0)) * -18px)) rotateX(calc((1 - var(--fall, 0)) * 60deg)); }
 }
 #zusammenarbeit .b-faden { transform-origin: 0 0; }
+#zusammenarbeit .buehne { overflow: hidden; }   /* die Linie des Bandes liegt nach dem Verschub unter der Bühne und liefe sonst in die nächste Szene (der Verbinder beginnt am unteren Rand der Bühne) */
 #zusammenarbeit .b-linie { stroke-width: calc(2.5px / var(--s, 1)); }
 #zusammenarbeit .b-knoten circle { stroke-width: calc(1.2px / var(--s, 1)); }
 #zusammenarbeit .b-knoten circle.an { stroke-width: calc(2.5px / var(--s, 1)); }
@@ -258,8 +259,10 @@ h1, h2, h3, p { margin: 0; }
 .wege a:hover .wert { background-image: linear-gradient(var(--tinte), var(--tinte)); }
 .wege a:focus-visible { outline: 2px solid var(--tinte); outline-offset: 4px; border-radius: 2px; }
 .wege .ort { padding-top: calc(var(--s, 1) * 18px); color: var(--grau); }
-/* Kontaktwege auf dem angelehnten Blatt der Klappkarte: seite.js ART.kon.karte setzt --blatt (matrix3d: flache Kartenhälfte → Bildpunkte des Blatts), dazu der Versatz beim Einblenden */
-.js #kontakt .karte-wege { transform-origin: 0 0; transform: var(--blatt, none) translateY(calc((1 - var(--an, 0)) * 16px)); }
+/* Kontaktwege auf dem angelehnten Blatt der Klappkarte: seite.js ART.kon.karte setzt --blatt (matrix3d: flache Kartenhälfte → Bildpunkte des Blatts). Überschrift und Kontaktwege blenden ohne
+   Versatz ein und aus: beim Abflug geht das HTML in den Druck der Karte auf dem Faltblatt über (flieger3d.js karteDruck aus derselben Lage), nichts darf dabei rücken */
+.js #kontakt .karte-kopf { transform: none; }
+.js #kontakt .karte-wege { transform-origin: 0 0; transform: var(--blatt, none); }
 .js #kontakt .karte-wege:focus-within { transform: var(--blatt, none); }
 /* Impressum · Datenschutz: ruhige Zeile unten rechts in der Bühne, unter der Tafel (Pflicht; vor der Schleife zur Eröffnung immer erreichbar). Trefferfläche mindestens 24 px hoch */
 .js #kontakt .tafel .recht { top: auto; bottom: clamp(12px, 2.4vh, 34px); left: auto; right: var(--rand); width: auto; }

@@ -295,10 +295,11 @@ export const SHOP = {
   //   terrasse-bau (Animation: aus der Lieferung Unterbau, Platten, Treppe, Deko), an-haus (Fahrt vor die Treppe), ausgang (Fahrt hinaus)
   // Scrollweg der Bühne in Bildschirmhöhen (Summe der Anteile · 2,55 (Feinschliff 20.11.2026: Strecken ohne sichtbare Veränderung gestrafft); Tempo wie Migration: 9 Bildschirmhöhen für Summe 3,54, also 2,5 je Anteil) und Anteil jedes Abschnitts daran (nur die Verhältnisse zählen);
   // rampe: Scrollweg des Textwechsels in Bildschirmhöhen (erst blendet der alte aus, dann der neue ein; seite.js textStetig)
-  strecke: 12.6,
-  anteil: { aufbau: .35, vorspann: .3, laptop: .6, "an-palette": .22, "kamera-palette": .25, palette: .5, "an-hallen": .2, "kamera-hallen": .25, "hallen-bau": .36, "an-tor": .12, haendler: .08, heraus: .18, "kamera-terrasse": .25, "haus-bau": .3, "terrasse-bau": .38, "an-haus": .12, geliefert: .15, ausgang: .3 },
+  // FLIEGER (20.11.2026): anflug .3 dazu (der Flieger bringt den Lieferschein, flieger3d.js), strecke im selben Verhältnis länger (12,6 · 5,21 / 4,91), alle anderen Abschnitte bleiben gleich lang
+  strecke: 13.37,
+  anteil: { aufbau: .35, vorspann: .3, laptop: .6, "an-palette": .22, "kamera-palette": .25, palette: .5, "an-hallen": .2, "kamera-hallen": .25, "hallen-bau": .36, "an-tor": .12, haendler: .08, heraus: .18, "kamera-terrasse": .25, "haus-bau": .3, anflug: .3, "terrasse-bau": .38, "an-haus": .12, geliefert: .15, ausgang: .3 },
   // Handy: die Fahrten des Punktes (vorspann, an-*, heraus, ausgang) sind gekürzt, Animationen und Kamerafahrten bleiben
-  handy: { asp: 1.17, masse: 2.0, rampe: .12, anteil: { aufbau: .35, vorspann: .06, laptop: .6, "an-palette": .05, "kamera-palette": .25, palette: .5, "an-hallen": .05, "kamera-hallen": .25, "hallen-bau": .36, "an-tor": .04, haendler: .1, heraus: .05, "kamera-terrasse": .25, "haus-bau": .3, "terrasse-bau": .38, "an-haus": .04, geliefert: .15, ausgang: .08 } },
+  handy: { asp: 1.17, masse: 2.0, rampe: .12, anteil: { aufbau: .35, vorspann: .06, laptop: .6, "an-palette": .05, "kamera-palette": .25, palette: .5, "an-hallen": .05, "kamera-hallen": .25, "hallen-bau": .36, "an-tor": .04, haendler: .1, heraus: .05, "kamera-terrasse": .25, "haus-bau": .3, anflug: .04, "terrasse-bau": .38, "an-haus": .04, geliefert: .15, ausgang: .08 } },
   rampe: .09,
   // rote Linie: Ausgang rechts neben dem Haus (Einheiten)
   linie: { rechts: 1.1 },
@@ -779,6 +780,8 @@ export function fassungWer(G) {
 // Koordinaten: x rechts, y oben, z zum Betrachter; Tisch mittig um x 0, z 0 (Platte von −TW bis TW, Tiefe ±tisch.tiefe); Tor in der Ebene z = ZG bei x XG, Band entlang x (BX0 … BX1, Mitte ZH),
 // die Karte fährt von X0K nach XG; die Linie am Boden bei z = zL vor dem Band.
 export const ZUS = {
+  // Breitbild: Canvas nur in der Bühne zeichnen (Schere der GPU, seite.js zeichne3d): das Band liegt nach dem Verschub zum Tisch links unten außerhalb der Bühne und schiene sonst unter ihr in die nächste Szene hinein
+  klemme: true,
   // Karte (Breite, Höhe; mit stiller Seitenzeichnung), Pfosten des Tors, Höhe des Sturzes, Abstand der Karte vor dem Tor beim Erscheinen, halbe Tiefe des Bandes,
   // x: Mitte des Tors (links der Tischmitte: die Linie steigt rechts vom Halt band und links vom Tisch auf), vor: Abstand der Torebene vor der Vorderkante des Tisches
   band: { CW: 2.35, CH: 1.35, PO: .28, balken: .16, anlauf: .4, BZ: .55, x: -2.2, vor: 3.1 },
@@ -876,13 +879,14 @@ export const KON = {
   //   aufbau (Animation, läuft beim Hereinscrollen: Gerüst, die Tafel steht auf und dreht sich in die Frontale, das Blatt klappt zu), lauf (Fahrt: die Schiene hinunter, am Boden zum linken Pfosten,
   //   davor hinauf in den unteren Rand der Tafel, darin nach rechts bis unter den Schlusspunkt und an die Unterkante der Karte), auf (Animation: die Karte klappt auf, die Überschrift erscheint),
   //   setzen (Fahrt: die Linie steigt durch das leere Papier unter „geht“ hinauf, der Punkt setzt sich als Schlusspunkt), wege (Halt: Kontaktwege und Impressum · Datenschutz erscheinen, Lesezeit),
-  //   abflug (Animation, Bühne für den Papierflieger: die Karte bleibt im Bild, b läuft durch KON_BZ.abflug; ohne Flieger geschieht hier nichts, die Kontaktwege bleiben lesbar).
-  // Danach löst sich das Bild, und die Schleife zur Eröffnung kommt herein (SCHLEIFE).
+  //   abflug (Animation, Papierflieger, flieger3d.js fliegerKontakt, FLIEGER.kon: die Texte gehen von der Karte, der Punkt löst sich aus dem Schlusspunkt an die Nase der Karte (den Falz), die Karte
+  //   klappt zu und faltet sich zum Flieger, die Linie zieht sich dabei bis in die Schiene zurück; der Flieger fliegt mit dem Punkt an der Nase oben rechts hinaus, Richtung Eröffnung).
+  // Danach löst sich das Bild, und die Schleife zur Eröffnung kommt herein (SCHLEIFE): dort liegt der Punkt wieder hinter „Andersen“.
   // Scrollweg der Bühne in Bildschirmhöhen (rund 2,6 je Anteil wie bisher) und Anteil jedes Abschnitts daran (nur die Verhältnisse zählen); rampe: Scrollweg des Textwechsels in Bildschirmhöhen.
-  strecke: 4.1,
-  anteil: { aufbau: .45, lauf: .26, auf: .30, setzen: .12, wege: .15, abflug: .30 },
-  // Handy: Lauf gekürzt, die Kontaktwege bekommen Lesezeit
-  handy: { asp: 1.9, masse: 2.0, rampe: .12, anteil: { aufbau: .45, lauf: .08, auf: .30, setzen: .04, wege: .20, abflug: .10 } },
+  strecke: 4.6,
+  anteil: { aufbau: .45, lauf: .26, auf: .30, setzen: .12, wege: .15, abflug: .5 },
+  // Handy: Lauf gekürzt, die Kontaktwege bekommen Lesezeit (kein Flieger am Handy: abflug nur ein Hauch, die Karte bleibt offen)
+  handy: { asp: 1.9, masse: 2.0, rampe: .12, anteil: { aufbau: .45, lauf: .08, auf: .30, setzen: .04, wege: .20, abflug: .04 } },
   rampe: .09,
   // text: Anteil des Schritts auf, ab dem die Überschrift auf der Karte erscheint
   text: { karte: .85 }
@@ -910,3 +914,41 @@ export function fassungKon(G) {
 // den Anfang (nur vorwärts, nur Breitbild mit Lenis). vor: Übergang davor in Fensterhöhen (das Papier geht in den Himmel der Eröffnung über), nach: Scrollweg hinter der Sprungstelle in
 // Fensterhöhen (damit Rad und Tasten die Sprungstelle in Fahrt überqueren, statt am Seitenende abzubremsen; Ende-Taste landet dort und springt mit).
 export const SCHLEIFE = { an: true, vor: .45, nach: .6 };
+// ---------- Papierflieger (Erik, 20.11.2026: Migration, Shops, Kontakt; flieger3d.js) ----------
+// Ein Faltmodul für alle drei Auftritte: ein Blatt faltet sich zum Pfeilflieger (Ecken auf die Mitte, Kanten noch einmal auf die Mitte, Mitte nach hinten, Flügel zurück), fliegt eine ruhige Bahn und
+// entfaltet sich am Ziel wieder (Shops) oder taucht ein (Migration: in den Flachbildschirm) bzw. fliegt aus dem Bild (Kontakt). Papierfarben wie die Modelle, nie rot; er ersetzt nicht die Linie.
+//   papier: Farbe der blanken Seite (wie Lieferschein und Karte), kante: Deckkraft der Haarkanten in Tinte
+//   falt: kiel = Tiefe des Kiels (Anteil der halben Breite an der Hinterkante), Winkel der Falze in Grad (halb: Klappkarte zuklappen, ecke: Ecken auf die Mitte, kante: Kanten auf die Mitte,
+//     fluegel: Flügel zurück, mitte: Hälften nach hinten; fluegel < mitte hebt die Flügelspitzen leicht), fenster = Anteile des Faltstands 0 … 1 je Schritt (mit halb rücken die übrigen hinter dessen Fenster)
+//   bahn: neigung = Querneigung je Kursänderung, max = höchste Querneigung (rad), einschwenken = Anteil des Flugs, in dem er sich aus der Faltlage in die Bahn dreht, legen = ab welchem Faltstand er sich
+//     in die wartende Lage legt (Shops), entfalten = Fenster des Entfaltens in der Landung
+//   mig: Migration, Schritt transfer (ablauf.js MIG_PLAN, Ablauf unverändert): seite = Katalogseite (inhalt/migration.js BILDER.seiten), Anteile des Schritts: falten, flug; ein = letzter Anteil des Flugs,
+//     in dem er in den Flachbildschirm eintaucht; heben = Abstand vor dem Röhrenmonitor beim Falten; bahn = Stützpunkte [Anteil zwischen Start und Ziel, + Höhe, + Tiefe zum Betrachter]; gross = Maßstab
+//     auf dem Scheitel; lift = Abstand des Blatts vom Bildschirm
+//   shop: Shops (Schritte heraus und anflug, ablauf.js SHOP_PLAN): falten = Anteile von heraus (der Lieferschein faltet sich vor der Halle, der Punkt läuft weiter), rast = wartende Lage vor der Halle
+//     [dx ab XT, Höhe, dz ab der Lauflinie], flug und landen = Anteile von anflug (nach dem Hausbau: er fliegt zur Terrasse und entfaltet sich dort zum stehenden Lieferschein, dann kommt der Haken „geliefert“),
+//     bahn = Stützpunkte [dx, dy, dz] relativ zum Lieferschein am Ziel (XB; er steigt vor der Halle steil auf, kommt über dem oberen Bildrand herein (nie quer über die Schiene der Linie links, 20.11.2026 Zusammenführung),
+//     zieht vor dem Haus nach rechts, wendet in einem weiten Bogen und gleitet zurück vor die Terrasse), anflug = letzter Punkt vor der Landung, ebenso relativ
+//   kon: Kontakt (Schritt abflug nach wege, ablauf.js KON_BZ.abflug): falten, flug = Anteile des Schritts (falten: die Karte klappt zu und faltet sich, flug: hinaus), heben = Weg beim Falten zum Betrachter,
+//     z = Abstand des Blatts vor der Tafel, zDeck = Deckblatt in Tafelfarbe über der Karte des Faltmodells, bahn = Stützpunkte relativ zur gefalteten Lage (Welt), ende = letzter Punkt: oben rechts
+//     aus dem Bild (Richtung Seitenanfang, Schleife zur Eröffnung: dort liegt der Punkt wieder hinter „Andersen“, EROEFFNUNG.flieger.start).
+//     Ablauf im Schritt (Anteile x): bis falten[0] liegt der Flieger als Blatt still auf der Karte, sein Druck blendet in druck Anteilen ein, während das HTML der Karte ausblendet (seite.js ART.kon.txIv;
+//     Blatt wie das echte angelehnt); im Fenster des Zuklappens (fliegerKonHalb) gleitet der Punkt der Seite vom Schlusspunkt an die Nase der Karte (die Mitte des Falzes, dort treffen sich alle Falze;
+//     seite.js ART.kon.punktBei) und bleibt an der Nase, bis der Flieger aus dem Bild ist; linie = [von, bis] Anteile des Schritts, in denen sich die Linie von der Karte bis in die Schiene zurückzieht
+//     (vorwärts wie rückwärts: rückwärts kommt sie wieder, der Flieger entfaltet sich zur Karte, der Punkt kehrt in den Schlusspunkt). Das Blatt der echten Karte (modelle-kontakt.js) schließt im selben
+//     Fenster von KON.blatt.offen auf 180°, der Flieger beginnt sein Zuklappen bei KON.blatt.offen; so wechselt nichts sichtbar.
+export const FLIEGER = {
+  papier: "#f6f8fe", kante: .5,
+  falt: { kiel: .34, halb: 178.5, ecke: 178.6, kante: 177.6, fluegel: 74, mitte: 82,
+    fenster: { halb: [0, .22], eL: [0, .2], eR: [.08, .28], kL: [.3, .48], kR: [.38, .56], mitte: [.6, .84], fluegel: [.72, .98] } },
+  bahn: { neigung: 7, max: .5, einschwenken: .16, legen: .8, entfalten: [.25, 1] },
+  mig: { seite: 46, falten: [0, .24], flug: [.26, 1], ein: .1, heben: .9, lift: .035, gross: 1.6,
+    bahn: [[.22, .8, 1.8], [.5, 1.2, 3.2], [.8, .8, 2.2]] },
+  shop: { falten: [.06, .94], rast: [0, .02, -.45], flug: [0, .78], landen: [.78, 1], heben: [0, .3, -.2],
+    bahn: [[-6, 7.0, .2], [-1.5, 5.6, .4], [3.8, 2.8, 1.0], [4.6, 2.2, 2.2], [2.6, 1.5, 2.4]], anflug: [1.0, .7, 1.2] },
+  kon: { falten: [.06, .5], flug: [.5, 1], heben: [0, 0, .7], z: .02, zDeck: .012, druck: .035, linie: [.06, .5],
+    bahn: [[1.4, .5, 1.6], [3.2, 2.0, 2.4], [4.6, 4.6, 2.0]], ende: [5.4, 8.6, 1.2] }
+};
+// Kontakt: Fenster [von, bis] des Zuklappens der Karte in Anteilen des Schritts abflug (erstes Faltfenster halb innerhalb von kon.falten). Darin schließt das echte Blatt (modelle-kontakt.js),
+// gleitet der Punkt vom Schlusspunkt an die Nase (seite.js ART.kon.punktBei) und gehen Schein und Keil der Karte (flieger3d.js fliegerKontakt).
+export const fliegerKonHalb = () => { const M = FLIEGER.kon, h = FLIEGER.falt.fenster.halb[1]; return [M.falten[0], M.falten[0] + (M.falten[1] - M.falten[0]) * h]; };

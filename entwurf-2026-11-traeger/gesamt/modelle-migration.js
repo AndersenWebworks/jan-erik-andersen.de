@@ -11,6 +11,7 @@ import { NEU_R } from "./migration-raum-layout.js";
 import { schirme, stueckeFliegen, BILD_LISTE } from "./schirme.js";
 import { BZ, e2b, bVon } from "./ablauf.js";
 import { geraeteMig, MIG } from "./lage.js";
+import { fliegerMigration } from "./flieger3d.js";
 
 const ink = a => `rgba(48,48,51,${a})`;
 function rr(x, X, Y, w, h, r) { x.beginPath(); x.roundRect(X, Y, w, h, r); }
@@ -162,5 +163,7 @@ export async function modelle(K, fmt) {
 
   // ---------- Bleistiftspur auf den Flächen beider Geräte ----------
   F.spur({ tags: ["crt", "neu"], quiet: [crt.fr, scr], a: .3 });
+  // ---------- FLIEGER (20.11.2026, flieger3d.js): im Transfer faltet sich eine Katalogseite vor dem Röhrenmonitor zum Papierflieger und segelt mit hinüber in den Flachbildschirm (nur Breitbild) ----------
+  fliegerMigration(K, { crtFr: crt.fr, scr, uvAlt, neuMitte: uvNeu(NEU_R[fmt].W / 2, NEU_R[fmt].H / 2), kA });
   return { G, crt, MON, S, stuecke };
 }

@@ -15,6 +15,7 @@
 //   (je Aufruf eigene Teile und eigenes Zeitfenster), o.filter(nd) wählt einzelne Knoten
 // - F.spin(par, c, ang, t0, d, opt): Drehknoten (schnittstellen + shop, vereinheitlicht: Achse opt.axis, Ebene opt.lv, Vorgabe kein Überschwingen)
 // - F.slide(par, [dx, dy, dz], t0, d, opt): Schiebeknoten (shop)
+// - Knotenoption fn(b) (kontakt): Winkelanteil direkt aus b, unabhängig von t0/d (Bastellinien laufen nur in t0 … t0 + d)
 // - Knotenoptionen lin (gleichmäßiger Lauf, schnittstellen), ease(x) (eigener Lauf, shop), fresh / mvOwn (Teil erbt den
 //   Bewegungszustand der Elternfläche nicht; shop „fresh“ = schnittstellen „mvOwn“), ang0 (Startwinkel, stimmen)
 // - mvo: Bewegung relativ zur eigenen Fläche für Haarkanten und Bastellinien, eingeschaltet mit F.edgeOwn(true) (werdegang)
@@ -259,7 +260,7 @@ export function Model() {
     const n = { i: nodes.length, par, P, A, ang, t0, d: Math.max(d, 1e-3), lvl, M: new Float64Array(12), mv: 0, mvo: 0,
       clock: opt.clock || "b", over: opt.over !== undefined ? opt.over : .06, own: opt.own || null, tag: opt.tag !== undefined ? opt.tag : tag,
       nocut: !!opt.nocut, nofold: !!opt.nofold,
-      bounce: opt.bounce || 0, dn: opt.dn || null, lin: !!opt.lin, ease: opt.ease || null, fresh: !!(opt.fresh || opt.mvOwn), ang0: opt.ang0 };
+      bounce: opt.bounce || 0, dn: opt.dn || null, lin: !!opt.lin, ease: opt.ease || null, fn: opt.fn || null, fresh: !!(opt.fresh || opt.mvOwn), ang0: opt.ang0 };
     n.M.set([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]);
     nodes.push(n); return n;
   };
@@ -471,7 +472,8 @@ export function Model() {
           if (!nd.par) continue;
           const cv = nd.clock === "t" ? t : b, x = (cv - nd.t0) / nd.d;
           // Lauf: eigener (ease, shop) vor gleichmäßig (lin, schnittstellen) vor Rückprall (bounce, betreuung) vor Mechanik
-          let w = nd.ease ? nd.ease(clamp(x, 0, 1)) : nd.lin ? linRun(x) : nd.bounce ? bounce(x, nd.bounce) : mech(x, nd.over);
+          // fn(cv) (kontakt): Anteil des Winkels direkt aus der Uhr b bzw. t, auch außerhalb von t0 … t0 + d (das Teil darf später noch einmal klappen, ohne dass seine Bastellinien wieder laufen)
+          let w = nd.fn ? nd.fn(cv) : nd.ease ? nd.ease(clamp(x, 0, 1)) : nd.lin ? linRun(x) : nd.bounce ? bounce(x, nd.bounce) : mech(x, nd.over);
           let mvv = clamp(x * 7, 0, 1);
           if (nd.dn) {
             // Zurückklappen (modernisierung): sanft hinunter, ohne Überschwingen; kurz vor dem Bogen gehen Haarkanten und Farbe weg

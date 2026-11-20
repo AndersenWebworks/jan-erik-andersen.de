@@ -18,8 +18,10 @@
 //     Flug (Tron: Punkt des Namens → Flieger waagerecht nach rechts, rechts neben dem Schreibtisch hinunter, vorn unter seinen Füßen quer nach links, an der Schiene links hinunter; auf der Höhe der
 //     ersten Zeile des Kernsatzes hat er sich in den Punkt gefaltet, die Schiene läuft links neben dem Kernsatz weiter zur ersten Bühne),
 //     dann je Bühne ihre Strecken (in der Bühne, SVG .b-faden) und danach ein Verbinder in der Seite (SVG .faden): aus dem Ausgang der Bühne hinunter, quer über den Vorlauf
-//     der nächsten Bühne, an deren Schiene hinunter. Die Linie endet in der letzten Bühne (Kontakt, ART.kon.ende: im Schlusspunkt hinter „geht“, dem letzten Punkt der Seite; Erik 20.11.2026),
-//     danach kein Verbinder. (Ohne ende liefe sie wie früher in den Punkt hinter dem Namen im Schluss .schluss .ziel bzw. bis ans Seitenende, lage.js LINIE.anschluss.)
+//     der nächsten Bühne, an deren Schiene hinunter. Die Linie endet in der letzten Bühne (Kontakt, ART.kon.ende: im Schlusspunkt hinter „geht“; Erik 20.11.2026), danach kein Verbinder.
+//     Im Schritt abflug der Kontaktbühne zieht sie sich bis in die Schiene zurück, der Punkt geht an die Nase der Karte, die sich zum Papierflieger faltet und hinausfliegt (ART.kon vorher/punktBei,
+//     flieger3d.js); danach gibt es keinen Punkt, bis die Schleife die Eröffnung bei Scroll 0 zeigt: dort liegt er wieder hinter „Andersen“ (ein Kreis: Punkt → Flieger → Kontakt → Flieger → Punkt).
+//     (Ohne ende liefe sie wie früher in den Punkt hinter dem Namen im Schluss .schluss .ziel bzw. bis ans Seitenende, lage.js LINIE.anschluss.)
 //     Linie, 3D-Szenen und Texte lesen im selben Bild denselben Scrollstand yS (= scrollY); genau ein Punkt (auf der letzten begonnenen Strecke; im Gerät ist er der Zeiger im Bildschirm), der Flieger nur im Flug.
 //     Abschnitte (ablauf.js *_PLAN): Fahrt (nur der Punkt fährt), Animation (ein Modell, eine Kamerafahrt; der Punkt steht), Halt (nichts bewegt sich). zeit() der Arten rechnet aus den Abschnitten Zeit bzw. Bauzustand,
 //     strecken() die Marken des Punktes (marken()), textFenster() den Text. Die Fahrt ausgang endet an der Ecke des Ausgangs (eckLaenge()), hinunter läuft der Punkt dann mit der Seite.
@@ -70,7 +72,7 @@
 //    beim Anrücken; Texte aus der Projektion an die Modelle gelegt, mehrere zugleich (Zusammenarbeit, nach der Raumfassung der Stadthaus-Fassung): die Linie ist EINE feste Strecke aus punkte(),
 //    der Punkt fährt mit dem Bild gleich weich mit. Muster: zus.
 import { zeitVon, steigend, PLAN, SHOP_PUNKT, BET_PUNKT, WER_BZ, WER_B } from "./ablauf.js";
-import { NW, MIG, SHOP, SST, GES, BET, WER, KON, ZUS, LINIE, EROEFFNUNG, SCHMAL, WEICH, HANDY, SEITE, ANLAUF } from "./lage.js";
+import { NW, MIG, SHOP, SST, GES, BET, WER, KON, ZUS, LINIE, EROEFFNUNG, SCHMAL, WEICH, HANDY, SEITE, ANLAUF, FLIEGER, fliegerKonHalb } from "./lage.js";
 import Lenis from "./vendor/lenis.mjs";
 import { schleife } from "./schleife.js";
 
@@ -607,7 +609,10 @@ const ART = {
   // darin nach rechts bis unter den Schlusspunkt, an der Unterkante der Karte wartet der Punkt, während die Karte aufklappt; dann steigt die Linie durch das leere Papier unter „geht“ hinauf und endet
   // im Schlusspunkt (.schlusspunkt, der letzte Punkt der Seite). Kein Ausgang, kein Verbinder danach (ende: true): unter Kontakt kommt die Schleife zur Eröffnung (schleife.js).
   // Erster Halt vorspann (Überschrift und Zeile links oben, die Tafel darunter; kein Vorlauf): die Tafel baut sich beim Hereinscrollen auf und dreht sich in die Frontale (Anlauf).
-  // Schritt abflug (nach wege): die Bühne steht weiter, die Karte bleibt im Bild; für den Papierflieger (buehne3d.js kontakt().karte(), abflug(h) unten = Scrollbereich).
+  // Schritt abflug (nach wege; FLIEGER, flieger3d.js fliegerKontakt, lage.js FLIEGER.kon): die Texte gehen von der Karte (ihr Druck auf dem Faltblatt blendet ein, txIv), der Punkt gleitet vom Schlusspunkt
+  // an die Nase der Karte (die Mitte des Falzes), die Karte klappt zu und faltet sich zum Flieger, die Linie zieht sich dabei bis in die Schiene zurück (strecken); der Flieger fliegt mit dem Punkt an
+  // der Nase oben rechts hinaus (punktBei setzt den Punkt der Seite auf die Nase, vorher holt sie je Bild aus buehne3d.js kontakt().nase(b)). Ist er fort, gibt es keinen Punkt mehr, bis in der Schleife
+  // der Punkt hinter „Andersen“ kommt. Alles am Scrollstand, rückwärts kehrt alles zurück.
   kon: {
     cfg: KON, bau: "kontakt", ende: true,
     region(h) {
@@ -633,7 +638,34 @@ const ART = {
         tw.style.setProperty("--blatt", matrix3d([[K.xF, K.y0], [K.x1, K.y0], [K.x1, K.y1], [K.xF, K.y1]].map(L), Q.map(L)));
       } else tw.style.removeProperty("--blatt");
       let x = 0, y = 0; const sp = h.punktK; for (let e = sp; e && e !== tk.parentNode; e = e.offsetParent) { x += e.offsetLeft; y += e.offsetTop; }
+      // FLIEGER: der Druck der Karte auf dem Faltblatt entsteht aus genau dieser Lage der Texte (flieger3d.js karteDruck), damit das HTML in den Druck übergeht, ohne zu springen
+      if (h.szene && h.szene.druck) h.szene.druck(this.druckLage(h, K, s));
       return [x + sp.offsetWidth / 2, y + sp.offsetHeight / 2];
+    },
+    // Texte und Linien der Karte in Entwurfs-px (Ursprung linke obere Kartenecke, KON.mass.W × H), gemessen am HTML (Offsets, unabhängig von --blatt und --an): je Text Schrift, Farbe, linke Kante,
+    // Oberkante und Höhe seiner Zeile (die Grundlinie rechnet der Druck aus den Schriftmaßen), dazu die Trennlinien der Kontaktwege und die Unterstreichung der Werte
+    druckLage(h, K, s) {
+      const tk = textVon(h, "karte"), tw = textVon(h, "wege"), root = tk.parentNode, E = v => v / s;
+      const bei = el => { let x = 0, y = 0; for (let e = el; e && e !== root; e = e.offsetParent) { x += e.offsetLeft; y += e.offsetTop; } return [E(x - K.x0), E(y - K.y0)]; };
+      const texte = [], linien = [], n = v => parseFloat(v) || 0;
+      const text = el => {
+        const cs = getComputedStyle(el), [x, y] = bei(el), bt = n(cs.borderTopWidth), pt = n(cs.paddingTop), pb = n(cs.paddingBottom), bb = n(cs.borderBottomWidth), pl = n(cs.paddingLeft) + n(cs.borderLeftWidth);
+        const t = [...el.childNodes].filter(q => q.nodeType === 3).map(q => q.textContent).join("").trim(); if (!t) return;
+        const lh = n(cs.lineHeight) || (el.offsetHeight - bt - pt - pb - bb);
+        texte.push({ t, x: x + E(pl), y: y + E(bt + pt), lh: E(lh), fs: E(n(cs.fontSize)), fam: cs.fontFamily, w: cs.fontWeight, st: cs.fontStyle, col: cs.color, ls: E(n(cs.letterSpacing)) });
+      };
+      for (const el of tk.querySelectorAll(".kkopf > span, .kkopf em")) text(el);
+      const schatten = getComputedStyle(d.documentElement).getPropertyValue("--schatten").trim() || "#a9c6ea";
+      for (const li of tw.querySelectorAll("li")) {
+        const cs = getComputedStyle(li), [x, y] = bei(li), bt = n(cs.borderTopWidth);
+        if (bt) linien.push({ x0: x, x1: x + E(li.offsetWidth), y, h: E(bt), col: cs.borderTopColor });
+        if (li.classList.contains("ort")) text(li);
+        for (const sp of li.querySelectorAll(".art, .wert")) {
+          text(sp);
+          if (sp.classList.contains("wert")) { const [ux, uy] = bei(sp); linien.push({ x0: ux, x1: ux + E(sp.offsetWidth), y: uy + E(sp.offsetHeight - 2), h: E(2), col: schatten }); }
+        }
+      }
+      return { texte, linien };
     },
     weg(h, r) {
       const M = h.M, k = KON.linie.klein;
@@ -647,26 +679,50 @@ const ART = {
       h.pfade[0].setAttribute("d", zug(E.slice(0, 2), [r, 0])); h.lFuss = h.pfade[0].getTotalLength() - r - 1;
       h.pfade[0].setAttribute("d", zug(E, R));
       h.lKante = h.pfade[0].getTotalLength() - Math.max(0, K.y1 - yD);
+      h.schluss = [xD, yD];                                                        // Lage des Schlusspunkts (für den Abflug, punktBei)
       return { d: [zug(E, R)], knoten: [], exitX: V.exitX };
     },
-    // A (Schritt lauf) bis an die Unterkante der Karte, (Schritt setzen) hinauf in den Schlusspunkt; dort steht der Punkt bis zum Ende der Seite (innen: die Kugel weicht dem gedruckten Schlusspunkt)
+    // A (Schritt lauf) bis an die Unterkante der Karte, (Schritt setzen) hinauf in den Schlusspunkt; dort steht der Punkt (die Kugel der Linie selbst, in der Größe des Schlusspunkts; der HTML-Punkt
+    // .schlusspunkt bleibt unsichtbarer Platzhalter, so bleibt der Punkt auch stehen, wenn die Überschrift vor dem Abflug ausblendet), bis ihn der Abflug an die Nase holt
     strecken(h, s0) {
       const M = h.M, Pp = h.pfade, k = h.kugel, L = h.weg.len;
       if (!h.szene) return [{ el: Pp[0], len: L[0], kn: steigend([[s0, 0], [M.gBot - LINIE.hoehe * V.vh, L[0]]]), kugel: k }];
-      return [{ el: Pp[0], len: L[0], kn: marken(h, s0, h.lFuss, [["lauf", h.lKante], ["setzen", L[0]]]), kugel: k, innen: true }];
+      const kn = marken(h, s0, h.lFuss, [["lauf", h.lKante], ["setzen", L[0]]]);
+      // FLIEGER (Schritt abflug, lage.js FLIEGER.kon.linie): die Linie zieht sich von der Karte bis in die Schiene zurück, während die Karte zuklappt und sich faltet; der Punkt sitzt dann an der Nase (punktBei)
+      const ab = S(h, "abflug"), Z = FLIEGER.kon.linie;
+      if (ab && h.szene.flieger) kn.push([ab.a + ab.w * Z[0], L[0]], [ab.a + ab.w * Z[1], 0]);
+      return [{ el: Pp[0], len: L[0], kn: steigend(kn), kugel: k }];
     },
-    // der Schlusspunkt hinter „geht“ steht, sobald die Linie in ihm angekommen ist (vorher trägt die Kugel den Punkt)
-    knoten(h) {
-      if (!h.szene) return;
-      const A = h.str[0], drin = A.l >= A.len - .5;
-      if (h.punktK && drin !== h.punktAn) { h.punktAn = drin; h.punktK.classList.toggle("an", drin); }
+    knoten() {},                                                                 // keine Knoten; der Schlusspunkt ist die Kugel der Linie (strecken)
+    // FLIEGER, je Bild vor dem Zeichnen: Fortschritt u im Schritt abflug und die Nase des Fliegers (Bühnenpixel; null, wenn er fort ist), aus demselben b, das die Szene gleich zeichnet
+    vorher(h) {
+      h.nase = null; h.abflugU = 0;
+      if (!h.szene || !h.M || !h.szene.flieger) return;
+      const q = S(h, "abflug"); if (!q) return;
+      const y = yS, u = kl((y - q.a) / Math.max(1, q.e - q.a));
+      h.abflugU = u;
+      if (u <= 0 || y - h.M.gBot > V.vh) return;
+      h.nase = h.szene.nase(zeitVon(y, h.M.zeit));
+    },
+    // FLIEGER: der Verbinder vor Kontakt blendet aus, während sich die Linie der Bühne zurückzieht (bauePfad): sonst bliebe oben an der Schiene sein Ende als Stummel stehen
+    vorAus(h) { const ab = S(h, "abflug"), Z = FLIEGER.kon.linie; return ab && !klein.matches ? [ab.a + ab.w * Z[0], ab.a + ab.w * Z[1]] : null; },
+    // FLIEGER: Lage des Punktes der Seite im Schritt abflug (zeichneLinie): im Fenster des Zuklappens (lage.js fliegerKonHalb) gleitet er vom Schlusspunkt an die Nase der Karte, dann sitzt er an der Nase
+    // des Fliegers, bis dieser aus dem Bild ist (null: kein Punkt; der nächste ist der hinter „Andersen“ in der Schleife). undefined: der Punkt sitzt wie sonst auf der Linie
+    punktBei(h) {
+      if (!(h.abflugU > 0) || !h.schluss) return undefined;
+      if (!h.nase) return null;
+      const [u0, u1] = fliegerKonHalb(), w = sanft((h.abflugU - u0) / (u1 - u0)), P = h.schluss;
+      return [P[0] + (h.nase[0] - P[0]) * w, P[1] + (h.nase[1] - P[1]) * w];
     },
     // Vorspann (Kontakt, Hier erreichen Sie mich) steht die ganze Szene über der Tafel (sonst bliebe oben ein leeres Drittel); die Überschrift, sobald die Karte offen ist; Kontaktwege und
     // Impressum · Datenschutz ab wege (alle bleiben stehen). Je Text in der Reihenfolge von h.texte.
     // Handy: alle Texte stehen an derselben Stelle unter dem Modellfeld, der Vorspann geht dort wie bisher, wenn die Karte aufklappt
     txIv(h) {
       const q = S(h, "auf"), w = S(h, "wege");
-      return [[[-Infinity, klein.matches ? q.a : Infinity]], [[q.a + q.w * KON.text.karte, Infinity]], [[w.a, Infinity]], [[w.a, Infinity]]];
+      // FLIEGER: im Breitbild gehen Überschrift und Kontaktwege mit dem Beginn von abflug von der Karte (ihr Druck auf dem Flieger blendet zugleich ein, flieger3d.js; dann klappt sie zu und faltet sich);
+      // die Zeile Impressum · Datenschutz bleibt. Am Handy kein Flieger, die Texte bleiben
+      const ab = S(h, "abflug"), bis = ab && !klein.matches ? ab.a + KON.rampe * V.vh : Infinity;
+      return [[[-Infinity, klein.matches ? q.a : Infinity]], [[q.a + q.w * KON.text.karte, bis]], [[w.a, bis]], [[w.a, Infinity]]];
     }
   }
 };
@@ -1057,6 +1113,8 @@ function bauePfad() {
     // endet die Linie in der letzten Bühne (Kontakt: im Schlusspunkt hinter „geht“, ART.kon.ende), kommt kein Verbinder danach (Erik, 20.11.2026; danach die Schleife, schleife.js)
     if (!HAEUSER[i + 1] && h.art.ende && h.weg) { VB[i].setAttribute("d", ""); return; }
     const v = verbinder(VB[i], h, HAEUSER[i + 1], h.M.gBot - LINIE.hoehe * V.vh, Hd); STR.push(v);
+    // die nächste Bühne darf den Verbinder vor sich ausblenden lassen (Kontakt: während sich ihre Linie im Abflug in die Schiene zurückzieht, bleibt oben kein Stummel; Scrollbereich [von, bis])
+    const nx = HAEUSER[i + 1], au = nx && nx.art.vorAus ? nx.art.vorAus(nx) : null; if (au) v.aus = au;
     s = v.kn[v.kn.length - 1][0];
   });
   for (const q of STR) {
@@ -1178,7 +1236,10 @@ function zeichneLinie(t) {
   kugel.style.display = "none"; for (const h of HAEUSER) h.kugel.style.display = "none";
   if (punkt) {
     const { s, l } = punkt, drin = s.innen && l >= s.len - .5;
-    if (!drin && s.len > 0) {
+    // die Art darf den Punkt setzen (Kontakt: an der Nase des Papierfliegers, ART.kon.punktBei → [x, y]) oder verbergen (null); undefined = auf der Linie
+    const ue = s.h && s.h.art.punktBei ? s.h.art.punktBei(s.h, s, l) : undefined;
+    if (ue) { s.kugel.style.display = ""; s.kugel.setAttribute("cx", f(ue[0])); s.kugel.setAttribute("cy", f(ue[1])); }
+    else if (ue === undefined && !drin && s.len > 0) {
       const z = s.zug, lz = z ? ziehL(z, l) : l;
       const P = s.eins ? (z && lz > z.lenD - z.gD.letzte ? { x: V.sL, y: z.yE - (z.lenD - lz) } : bei(l)) : s.el.getPointAtLength(lz);
       s.kugel.style.display = ""; s.kugel.setAttribute("cx", f(P.x)); s.kugel.setAttribute("cy", f(P.y));
@@ -1286,6 +1347,8 @@ function zeichne3d(jetzt) {
     for (const v of vis) {
       const M = v.h.M;
       if (V.k) { const q = feldRand(v); B3.klemme(q.x, q.y, q.w, q.h); }                // Handy: nur das Feld der Modelle (Schere der GPU)
+      else if (v.h.cfg && v.h.cfg.klemme) B3.klemme(v.r.left, v.r.top, v.r.width, v.r.height);   // Breitbild, Szenen mit Verschub (lage.js *.klemme, Zusammenarbeit): nur in der Bühne
+      else B3.klemmeAus();
       v.h.szene.zeichne(v.z, { W: M.BW, H: M.bh, x: v.r.left, y: v.r.top + (V.k ? (M.region.y0 + M.region.y1 - M.bh) / 2 : 0), cw, ch });    // Handy: der Rahmen der Kamera liegt mit seiner Mitte auf der Mitte des Feldes (passenFeld)
       v.h.key = v.key; v.h.sicht = true;
     }
@@ -1334,6 +1397,7 @@ window.__schritte = {
   szene: id => { const h = HAEUSER.find(q => q.id === id); return { szT: +zeitVon(yS, h.M.zeit).toFixed(3), y: Math.round(yS), gTop: h.M.gTop, gBot: h.M.gBot, bh: h.M.bh, st: h.M.st.map(q => [q.n, q.a, q.e]), an: h.texte.map(t => t.dataset.an), str: h.str.map(q => ({ l: +q.l.toFixed(1), len: +q.len.toFixed(1) })) }; },
   er: () => ({ er: V.er, y: Math.round(yS) }),
   erStart: () => erStart(),
+  haus: id => HAEUSER.find(q => q.id === id),
   schleife: () => SCH ? { aktiv: SCH.aktiv, oben: Math.round(SCH.oben()), y: Math.round(scrollY) } : null,
   schleifePause: an => { if (SCH) SCH.pause = !!an; },
   bereit: () => Object.fromEntries([["er", !!ER.szene], ...HAEUSER.map(h => [h.id, !!h.szene || !!h.fehler])])

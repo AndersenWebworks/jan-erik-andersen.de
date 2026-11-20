@@ -682,7 +682,8 @@ export async function zusammenarbeit({ narrow }) {
 // Lage des Schlusspunkts im HTML der Karte: punkte() liefert Kartenecken, Falz, Boden, Pfosten, Ränder der Tafel und das angelehnte Blatt (Ecken im Bild, für die Kontaktwege darauf) in Bühnenpixeln.
 // Pseudokamera (lage.js KON.dreh): während des Aufbaus (b bis KON_BZ.eingang) dreht sich das Modell aus der Schrägansicht in die Frontale; punkte() gilt für die Frontale.
 // karte(): das Kartenobjekt für den Papierflieger (Schritt abflug): { blatt, tafel (Knoten des Faltmodells), G (Lage in Welt), winkel (Endwinkel des Blatts), K (Bausatz: K.anim(b), K.add, K.paperMaterial),
-// gruppe (THREE.Group der Szene), kamera, px(x, y, z) (Welt → Bühnenpixel), abflug(b) (0 … 1 im Schritt abflug) }.
+// gruppe (THREE.Group der Szene), kamera, px(x, y, z) (Welt → Bühnenpixel), abflug(b) (0 … 1 im Schritt abflug) }. Den Flieger selbst baut modelle-kontakt.js (flieger3d.js fliegerKontakt): nase(b) gibt
+// seine Nase in Bühnenpixeln, dort sitzt im Abflug der Punkt der Seite.
 export async function kontakt({ narrow }) {
   const fmt = narrow ? "n" : "d", k = kern(renderer, { narrow, name: "kontakt" });
   const m = await modelleKon(k.K);
@@ -712,6 +713,11 @@ export async function kontakt({ narrow }) {
         tafel: { x0: p(G.bx0, 0)[0], x1: p(G.bx1, 0)[0], y0: p(0, G.by1)[1] } };
     },
     karte: () => ({ ...m.karte, K: k.K, gruppe: k.group, kamera: k.camera, px: cam.px, abflug: konAbflug }),
+    // Papierflieger (flieger3d.js fliegerKontakt, Schritt abflug): Nase in Bühnenpixeln beim Bauzustand b (der Stand wird dafür gesetzt, das Zeichnen danach setzt denselben), null ohne Flieger
+    // (Handy) oder wenn er nicht im Bild ist; dort trägt seite.js (ART.kon.punktBei) den roten Punkt der Seite
+    flieger: !!m.flieger,
+    druck(L) { if (m.flieger && m.flieger.drucken) m.flieger.drucken(L); },     // Druck der Karte aus der Lage der HTML-Texte (seite.js ART.kon.druckLage)
+    nase(b) { const fl = m.flieger; if (!fl) return null; fl.bei(b); const n = fl.nase(); return n ? cam.px(n.x, n.y, n.z) : null; },
     zeichne(b, L) { lage(b); k.zeichne(b, 0, L); },
     verbergen: k.verbergen, bewegt: k.bewegt, klammer: k.klammer
   };

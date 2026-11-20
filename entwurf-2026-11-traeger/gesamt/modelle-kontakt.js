@@ -6,10 +6,12 @@
 // Geändert: Maße aus lage.js KON (Karte etwas höher, Pfosten etwas kürzer), weicher Schatten unter der Tafel. Das Blatt klappt im Schritt auf nicht mehr flach, sondern bleibt um
 // KON.blatt.offen Grad angelehnt stehen (Erik, 20.11.2026: man soll die Klappkarte im fertigen Zustand sehen), dazu sein Schatten auf der Tafel.
 // Für den Papierflieger (eigener Helfer): die Rückgabe karte = { blatt (Knoten des Blatts), tafel (Knoten der Tafel), G (Lage in Welt: kx0 … ky1, falzX, ZB), winkel (Endwinkel des Blatts, rad) };
-// buehne3d.js kontakt().karte() reicht sie mit Kamera und Projektion weiter. Faltung und Flug baut dieser Helfer (Schritt abflug, ablauf.js KON_BZ.abflug), hier nichts davon.
+// buehne3d.js kontakt().karte() reicht sie mit Kamera und Projektion weiter. Faltung und Flug baut flieger3d.js fliegerKontakt (Schritt abflug, ablauf.js KON_BZ.abflug; Rückgabe flieger, buehne3d.js nase());
+// hier nur: das echte Blatt schließt im Abflug auf 180° (lauf), Schein und Keil (K.konSchein, K.konKeil) gehen mit der Karte.
 import * as THREE from "three";
-import { lageKon, KON } from "./lage.js";
+import { lageKon, KON, fliegerKonHalb } from "./lage.js";
 import { KON_BZ as B } from "./ablauf.js";
+import { fliegerKontakt } from "./flieger3d.js";
 
 export async function modelle(K) {
   const { F, R, Q, sm } = K;
@@ -30,10 +32,14 @@ export async function modelle(K) {
   // ---------- Klappkarte: fester Teil links, Blatt am Falz (klappt beim Aufbau zu, am Halt karte wieder auf; Rest .05 rad Spalt, damit nichts durchscheint) ----------
   const xF = G.falzX;
   F.poly(bd, [R2(G.kx0, G.ky0), R2(xF, G.ky0), R2(xF, G.ky1), R2(G.kx0, G.ky1)], TILE, [.5, 0, .5, .5], .0008);
-  // Lauf des Blatts in b (eigene Kurve statt Mechanik und dn): zu von B.zu, wieder auf von B.auf bis auf den Rest w1 (= KON.blatt.offen Grad vor der Tafel)
+  // Lauf des Blatts in b (eigene Kurve fn statt Mechanik und dn, falt.js): zu von B.zu, wieder auf von B.auf bis auf den Rest w1 (= KON.blatt.offen Grad vor der Tafel); im Schritt abflug (B.abflug,
+  // Papierflieger) schließt es im Fenster des Zuklappens des Fliegers (lage.js fliegerKonHalb) ganz auf 180° (hinter das Deckblatt des Fliegers, flieger3d.js fliegerKontakt). t0/d bleiben das Fenster
+  // zu … auf: nur darin laufen die Bastellinien des Blatts (mit fn klappt es später, ohne dass sie wieder erscheinen)
   const ZU = PI - .05, w1 = KON.blatt.offen * PI / 180 / ZU, t0 = B.zu[0], dT = B.auf[0] + B.auf[1] - t0, sm3 = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
-  const lauf = x => { const b = t0 + x * dT; return sm3((b - B.zu[0]) / B.zu[1]) - (1 - w1) * sm3((b - B.auf[0]) / B.auf[1]); };
-  const leaf = K.panel(bd, R2(xF, G.ky0), R2(xF, G.ky1), [1, 0], t0, dT, ZU, { over: 0, ease: lauf });
+  const [bA0, bA1] = B.abflug, [bH0, bH1] = fliegerKonHalb().map(u => bA0 + (bA1 - bA0) * u);
+  const zuEnde = K.narrow ? 0 : PI / ZU - w1;                                   // Handy: kein Flieger, die Karte bleibt offen
+  const lauf = b => sm3((b - B.zu[0]) / B.zu[1]) - (1 - w1) * sm3((b - B.auf[0]) / B.auf[1]) + zuEnde * sm3((b - bH0) / (bH1 - bH0));
+  const leaf = K.panel(bd, R2(xF, G.ky0), R2(xF, G.ky1), [1, 0], t0, dT, ZU, { over: 0, fn: lauf });
   F.poly(leaf, [R2(xF, G.ky0), R2(G.kx1, G.ky0), R2(G.kx1, G.ky1), R2(xF, G.ky1)], TILE, [.5, .5, .5, .35]);
 
   // ---------- Tiefe (Feinschliff 20.11.2026: die Tafel wirkte flach): zwei Drucke auf der Tafel, weiche Schatten ----------
@@ -53,6 +59,7 @@ export async function modelle(K) {
       x.globalCompositeOperation = "destination-out"; x.fillStyle = "#000"; x.fillRect(2 * sh * k, 2 * sh * k, G.cw * k, G.ch * k);    // unter der Karte selbst bleibt nichts stehen
     }, dw, dh, B.auf[0] + B.auf[1] * .75, .025);
     K.onPanel(bd, schein, G.bw / 2, (G.ky0 + G.ky1) / 2, 1, null, .0012);
+    K.konSchein = schein;                                                         // FLIEGER: der Schein geht mit der Karte, wenn sie als Papierflieger losfliegt
   }
 
   // Schatten des angelehnten Blatts auf der Tafel: ein Keil, der vom Falz nach rechts dunkler wird und etwas über die Kante hinausreicht (wo das Blatt die Tafel nicht mehr deckt); erst, wenn es aufgeklappt ist
@@ -66,6 +73,7 @@ export async function modelle(K) {
       x.globalCompositeOperation = "destination-out"; x.fillStyle = v; x.fillRect(0, 0, W, H);
     }, w, h, B.auf[0] + B.auf[1] * .7, .05);
     K.onPanel(bd, keil, xF - G.bx0 + w / 2 + .02, (G.ky0 + G.ky1) / 2 + .04, 1, null, .0010);
+    K.konKeil = keil;                                                             // FLIEGER: der Schatten des Blatts geht, wenn die Karte zuklappt
   }
 
   // ---------- Schatten: weiches Oval unter der Tafel, solange sie steht (die Seite ist der Boden); etwas weiter nach vorn gezogen, damit die Tafel auf dem Papier steht ----------
@@ -75,5 +83,8 @@ export async function modelle(K) {
   // ---------- Konstruktionsphase: Gerüst der Tafel vor dem Aufstehen, Bleistiftspur (Flächen mit Text nur Eckmarken) ----------
   F.geruest({ tags: ["tafel"], t0: B.geruest[0], t1: B.geruest[1], du: .02, a: .5 });
   F.spur({ tags: ["tafel"], quiet: [bd, leaf], a: .3 });
-  return { G, karte: { blatt: leaf, tafel: bd, G, winkel: w1 * ZU } };
+  // ---------- FLIEGER (20.11.2026, flieger3d.js): im Schritt abflug (ablauf.js KON_BZ.abflug) klappt die Karte zu, faltet sich zum Papierflieger und fliegt mit dem Punkt hinaus (nur Breitbild).
+  // Das echte Blatt schließt dabei im selben Fenster von KON.blatt.offen auf 180° (lauf oben), der Flieger beginnt bei KON.blatt.offen; sein Deckblatt deckt die Karte, Schein und Keil gehen mit ----------
+  const fl = fliegerKontakt(K, { G, schein: K.konSchein, keil: K.konKeil, halbVon: KON.blatt.offen });
+  return { G, karte: { blatt: leaf, tafel: bd, G, winkel: w1 * ZU }, flieger: fl };
 }
