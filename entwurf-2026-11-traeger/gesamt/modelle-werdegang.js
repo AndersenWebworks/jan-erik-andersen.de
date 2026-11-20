@@ -76,7 +76,7 @@ export async function modelle(K, fmt) {
   const c3 = s => { const c = new THREE.Color(s); return [c.r, c.g, c.b]; };
   const TREAD = c3("#e3e6eb"), RISER = c3("#f6f8fe"), WANGE = c3("#d9dce1"), BLATT = c3("#eef1f6");
   const CARD = "#f3f6fb", GREY = "#d4d7dc";
-  const G = lageWer(fmt), { NS, H, D, W, SB, SC } = G, ZB = -W / 2, ZF = W / 2;
+  const G = lageWer(fmt), { NS, H, D, W, SB } = G, ZB = -W / 2, ZF = W / 2;
   const { B0, S } = WER_BZ, p0 = k => B0 + (k - 1) * S;
 
   // ---------- Uhr der Ereignisse: Halt i läuft in szT von 10 · i bis 10 · i + 10 (ablauf.js WER), das Zeichen steht im Fenster WER.phase[name].ev auf; rückwärts läuft sie zurück ----------
@@ -129,7 +129,7 @@ export async function modelle(K, fmt) {
   const zeichen = [
     // 7.1 Pixel Arrays: Kachel steht auf, Raster und Pixel-Mauszeiger drucken sich
     (L, k, name) => {
-      const h = halter(L, ort(k).x, ort(k).z, SC), hg = scharnier(h.S, 0, 0, 0);
+      const h = halter(L, ort(k).x, ort(k).z, ort(k).sc), hg = scharnier(h.S, 0, 0, 0);
       hg.add(rechteck(.8, .8, CARD));
       const r = druck(hg, drawRaster, .8, .8, 0, .4), c = druck(hg, drawCursor, .8, .8, 0, .4, .008);
       r.sched = () => es(evOf(name), .3, .3); c.sched = () => es(evOf(name), .5, .4);
@@ -137,7 +137,7 @@ export async function modelle(K, fmt) {
     },
     // 7.2 Games: Steuerkreuz (Gamepad als Silhouette) faltet auf, Kreuz und Knöpfe drucken sich
     (L, k, name) => {
-      const h = halter(L, ort(k).x, ort(k).z, SC), hg = scharnier(h.S, 0, 0, 0), u = q => q.map(([a, b]) => [a - .625, b]);
+      const h = halter(L, ort(k).x, ort(k).z, ort(k).sc), hg = scharnier(h.S, 0, 0, 0), u = q => q.map(([a, b]) => [a - .625, b]);
       for (const sh of [[[.15, .62], [1.1, .62], [1.23, .45], [1.15, .22], [.89, .22], [.36, .22], [.1, .22], [.02, .45]], [[.1, .22], [.06, 0], [.24, 0], [.36, .22]], [[.89, .22], [1.01, 0], [1.19, 0], [1.15, .22]]]) hg.add(flaeche(u(sh), GREY));
       const p = druck(hg, drawPad, 1.25, .62, 0, .31);
       p.sched = () => es(evOf(name), .45, .4);
@@ -145,7 +145,7 @@ export async function modelle(K, fmt) {
     },
     // 7.3 Webprojekte: Laptop, Deckel klappt auf, der Bildschirm schaltet die Website ein
     (L, k, name) => {
-      const h = halter(L, ort(k).x, ort(k).z + .35, SC), BD = .78;
+      const h = halter(L, ort(k).x, ort(k).z + .35, ort(k).sc), BD = .78;
       const base = new THREE.Mesh(new THREE.BoxGeometry(1.2, .06, BD), K.paperMaterial(GREY)); base.add(edge(base.geometry)); base.position.set(0, .03, -BD / 2); h.S.add(base);
       const keys = druck(h.S, drawKeys, 1.2, BD, 0, .0615, -BD / 2); keys.mesh.rotation.x = -PI / 2;
       const lid = scharnier(h.S, 0, .06, -BD);
@@ -156,7 +156,7 @@ export async function modelle(K, fmt) {
     },
     // 7.4 Tangram: Tafel steht auf, sieben Teile legen sich zu einem Quadrat zusammen
     (L, k, name) => {
-      const h = halter(L, ort(k).x, ort(k).z, SC), hg = scharnier(h.S, 0, 0, 0), s = .82 / 4;
+      const h = halter(L, ort(k).x, ort(k).z, ort(k).sc), hg = scharnier(h.S, 0, 0, 0), s = .82 / 4;
       hg.add(rechteck(.82, .82, CARD));
       const teile = TANGRAM.map(([pts, a], i) => {
         const P = pts.map(([x, y]) => [(x - 2) * s, (4 - y) * s]), cx = P.reduce((q, p) => q + p[0], 0) / P.length, cy = P.reduce((q, p) => q + p[1], 0) / P.length;
@@ -174,7 +174,7 @@ export async function modelle(K, fmt) {
     },
     // 7.5 Runden Group: zwei Browserfenster; das hintere steht auf, das vordere öffnet sich
     (L, k, name) => {
-      const h = halter(L, ort(k).x, ort(k).z + .25, SC);
+      const h = halter(L, ort(k).x, ort(k).z + .25, ort(k).sc);
       const hint = scharnier(h.S, .25, 0, -.7), vorn = scharnier(h.S, -.25, 0, 0);
       hint.add(rechteck(.9, .72, CARD)); const dh = druck(hint, drawWindow, .9, .72, 0, .36);
       const fen = new THREE.Group(); fen.position.set(0, .3, 0); vorn.add(fen);

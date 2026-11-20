@@ -494,7 +494,7 @@ export async function werdegang({ narrow }) {
       const z = G.ZL, c0 = G.c0, xs = [], ys = [];
       for (let i = 1; i <= G.NS; i++) { xs.push(cam.px(G.s(i) - c0, (i - .5) * G.H, z)[0]); ys.push(cam.px(G.s(i) + G.D / 2, i * G.H + c0, z)[1]); }
       return { boden: cam.px(-.5, c0, z)[1], xs, ys, docks: G.zeichen.map(q => cam.px(q.x, q.k * G.H + c0, z)[0]), ende: cam.px(G.SB, G.NS * G.H, G.ZF)[0],
-        zeichen: G.zeichen.map(q => { const a = cam.px(q.x - .75 * G.SC, q.k * G.H + q.h, q.z), b = cam.px(q.x + .75 * G.SC, q.k * G.H + q.h, q.z); return { x0: a[0], x1: b[0], y0: Math.min(a[1], b[1]) }; }) };
+        zeichen: G.zeichen.map(q => { const w = q.br * q.sc / 2 + .1, a = cam.px(q.x - w, q.k * G.H + q.h, q.z), b = cam.px(q.x + w, q.k * G.H + q.h, q.z); return { x0: a[0], x1: b[0], y0: Math.min(a[1], b[1]) }; }) };
     },
     zeichne(t, L) { k.zeichne(zeitVon(t, WER_B), t, L); },
     verbergen: k.verbergen, bewegt: k.bewegt
@@ -572,7 +572,7 @@ export async function kontakt({ narrow }) {
     punkte() {
       const p = (x, y) => cam.px(x, y, z);
       const [kx0, ky1] = p(G.kx0, G.ky1), [kx1, ky0] = p(G.kx1, G.ky0), xF = p(G.falzX, G.ky1)[0];
-      return { karte: { x0: kx0, x1: kx1, y0: ky1, y1: ky0, xF }, boden: p(G.xl, 0)[1], xl: p(G.xl, 0)[0], xr: p(G.xr, 0)[0], yRand: p(0, G.yRand)[1],
+      return { karte: { x0: kx0, x1: kx1, y0: ky1, y1: ky0, xF }, boden: p(G.xl, 0)[1], xl: p(G.xl, 0)[0], xr: p(G.xr, 0)[0], yRand: p(0, G.yRand)[1], yRandU: p(0, G.yRandU)[1],
         tafel: { x0: p(G.bx0, 0)[0], x1: p(G.bx1, 0)[0], y0: p(0, G.by1)[1] } };
     },
     zeichne(b, L) { k.zeichne(b, 0, L); },

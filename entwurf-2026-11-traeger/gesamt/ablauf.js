@@ -250,23 +250,27 @@ export const BET_PUNKT = kanal(BET_PLAN, "punkt");
 // (Bleistiftplan, Gerüst, Staffelei, Tafeln, Wand mit Fenster .15 bis .22, Laibung und Fensterkreuz bis .27; das Modell dreht sich dabei aus lage.js GES.dreh in die Frontalansicht; fertig im
 // Schritt aufbau, danach läuft der Punkt nur bis auf die Ablage), die Skizze .36 bis .40, der Baum .40 bis .50 (staffelei bis .52), novum bis .63 (Deckblatt klappt ab .535 nach hinten, Rückprall),
 // audi bis .74, plakat bis .85. fl: Anfang des Wegklappens je Tafel, fd: Dauer bis zum Anschlag (danach Rückprall bis fd + .038).
-export const GES_BZ = { aufbau: .34, staffelei: .52, novum: .63, audi: .74, plakat: .85,
-  skizze: [.36, .028], schraffur: [.381, .019], baum: .40, fl: { deck: .535, novum: .645, audi: .755 }, fd: .05 };
+// Feinschliff (20.11.2026, tote Strecken): jeder Schritt bekommt nur das b-Fenster, in dem das Modell wirklich etwas baut, sonst standen am Anfang und Ende der Schritte Bilder ohne Veränderung:
+// aufbau bis .30 (die Drehung in die Frontalansicht endet bei lage.js GES.dreh.bis = .30, Wand und Fensterkreuz stehen ab .27; vorher bis .34), skizze ab .358 (die erste Linie beginnt bei .36),
+// je Tafel von zwei Tausendstel vor dem Wegklappen (GES_BZ.fl) bis zwei Tausendstel nach dem Rückprall (fl + fd + .038; vorher .53 … .63 mit .015 leer am Anfang und .007 am Ende).
+export const GES_BZ = { aufbau: .30,
+  skizze: [.36, .028], schraffur: [.381, .019], baum: .40, fl: { deck: .535, novum: .645, audi: .755 }, fd: .05,
+  tafel: { novum: [.532, .626], audi: [.642, .736], plakat: [.752, .846] } };
 // Schritte (lage.js GES.anteil gibt jedem seinen Anteil am Scrollweg), streng nacheinander (Erik, 19.11.2026: „jede einzelanimation braucht einen“ [Haltepunkt]): aufbau (Staffelei, Tafeln, Wand mit Fenster, die
 // Drehung in die Frontalansicht), lauf (Fahrt: der Punkt läuft auf die Ablage), skizze (die Skizze des Baums auf dem Deckblatt), baum (der Baum steht im Fenster auf), je Tafel (novum, audi,
-// plakat) eine Fahrt an die Tafel und das Ereignis (die Tafel davor klappt weg und gibt sie frei), ausgang (Fahrt: rechts hinunter und hinaus). Zwischen .34 und .355 sowie .50 und .52 baut
-// das Modell nichts: b springt dort an der Schrittgrenze.
+// plakat) eine Fahrt an die Tafel und das Ereignis (die Tafel davor klappt weg und gibt sie frei), ausgang (Fahrt: rechts hinunter und hinaus). Zwischen .30 und .358, .50 und .532 sowie zwischen den
+// Tafeln baut das Modell nichts: b springt dort an der Schrittgrenze (in den Fahrten steht das Bild).
 export const GES_PLAN = zeitplan([
   an("aufbau", { b: [0, GES_BZ.aufbau], tx: "vorspann" }),
   fa("lauf"),
-  an("skizze", { b: [.355, GES_BZ.baum], tx: "staffelei" }),
+  an("skizze", { b: [GES_BZ.skizze[0] - .002, GES_BZ.baum], tx: "staffelei" }),
   an("baum", { b: [GES_BZ.baum, .50] }),
   fa("an-novum", { tx: "novum" }),
-  an("novum", { b: [GES_BZ.staffelei, GES_BZ.novum] }),
+  an("novum", { b: GES_BZ.tafel.novum }),
   fa("an-audi", { tx: "audi" }),
-  an("audi", { b: [GES_BZ.novum, GES_BZ.audi] }),
+  an("audi", { b: GES_BZ.tafel.audi }),
   fa("an-plakat", { tx: "plakat" }),
-  an("plakat", { b: [GES_BZ.audi, GES_BZ.plakat] }),
+  an("plakat", { b: GES_BZ.tafel.plakat }),
   fa("ausgang")
 ]);
 
@@ -296,11 +300,13 @@ export const WER_PLAN = (() => {
 //   bekommt den Haken), an-agentur (Fahrt zum ersten Platz, rechts außerhalb des Bildes), pan (das Bild zieht zurück und schiebt sich zum Tisch), agentur (Ereignis: der Bildschirm des Platzes geht an),
 //   an-unternehmen (Fahrt), unternehmen, an-team (Fahrt), team, ausgang (Fahrt rechts hinunter und hinaus).
 // Bauzustand b wie die Szene (zusammenarbeit-raum-masse.js BAU, B_FAHRT): alle Teile stehen bis .5, das Ereignis band läuft .5 → .6, die Plätze .6 → .65 → .7 → .75.
-export const ZUS_BZ = { aufbau: .5, band: .6, agentur: .65, unternehmen: .7, team: .75 };
+// Feinschliff (20.11.2026, tote Strecken): gebaut ist alles bei b .365 (die letzte Pflanze, modelle-zusammenarbeit.js); der Schritt aufbau läuft darum nur bis bau .38 statt .5 (von .38 bis .5
+// änderte sich nichts, nur der Blick drehte sich noch ein wenig aus); das Ereignis band beginnt weiter bei .5 (aufbau).
+export const ZUS_BZ = { aufbau: .5, bau: .38, band: .6, agentur: .65, unternehmen: .7, team: .75 };
 export const ZUS_PLAN = (() => {
   const Z = ZUS_BZ;
   return zeitplan([
-    an("aufbau", { b: [0, Z.aufbau], tx: "vorspann" }),
+    an("aufbau", { b: [0, Z.bau], tx: "vorspann" }),
     fa("vorspann"),
     an("band", { b: [Z.aufbau, Z.band], tx: "band" }),
     fa("an-agentur"),
@@ -323,14 +329,16 @@ export const zusSchwenk = t => 1 - zusWeich(t, ZUS_T.aufbau[0], ZUS_T.aufbau[1])
 // ---------- Kontakt ----------
 // Bauzustand b wie die Szene (entwurf-2026-11/seite/kontakt.js B): Bleistiftspur, Gerüst der Tafel, die Tafel steht auf, das Blatt der Klappkarte klappt zu (bis eingang, im Schritt aufbau),
 // im Schritt auf klappt es wieder auf (bis offen). seite.js rechnet b direkt aus dem Scrollstand (KON_PLAN).
-export const KON_BZ = { spur: .005, geruest: [.01, .06], tafel: [.05, .08], zu: [.13, .08], auf: [.27, .12], eingang: .24, offen: .42 };
+// Feinschliff (20.11.2026, tote Strecken): eingang .215 statt .24 (das Blatt ist bei .21 zu), der Schritt auf läuft von .268 bis offen .392 statt .24 bis .42 (die Karte klappt von .27 bis .39 auf; in den
+// beiden Rändern des Schritts, zusammen einem Drittel, änderte sich nichts); dazwischen (.215 … .268) baut das Modell nichts.
+export const KON_BZ = { spur: .005, geruest: [.01, .06], tafel: [.05, .08], zu: [.13, .08], auf: [.27, .12], eingang: .215, aufVon: .268, offen: .392 };
 // Schritte (lage.js KON.anteil gibt jedem seinen Anteil am Scrollweg), streng nacheinander (Erik, 19.11.2026: „jede einzelanimation braucht einen“ [Haltepunkt]): aufbau (die Tafel steht auf, das Blatt klappt zu;
 // Überschrift und Zeile), lauf (Fahrt: am Boden zum linken Pfosten, hinauf in den Kartenrand), auf (die Karte klappt auf; Überschrift und Satz erscheinen, lage.js KON.text), wege (Halt: die
-// Kontaktwege erscheinen, der Punkt steckt in der Karte), los (Fahrt: der Punkt löst sich von der Karte, im Rand der Tafel nach rechts, am rechten Pfosten hinunter und hinaus).
+// Kontaktwege erscheinen, der Punkt steckt in der Karte), los (Fahrt: der Punkt fällt aus dem Schlusspunkt durch die Karte in den unteren Rand der Tafel, dort nach rechts, am rechten Pfosten hinunter und hinaus).
 export const KON_PLAN = zeitplan([
   an("aufbau", { b: [0, KON_BZ.eingang] }),
   fa("lauf"),
-  an("auf", { b: [KON_BZ.eingang, KON_BZ.offen] }),
+  an("auf", { b: [KON_BZ.aufVon, KON_BZ.offen] }),
   ha("wege"),
   fa("los")
 ]);

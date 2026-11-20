@@ -93,29 +93,32 @@ export function fassungEroeffnung(G) {
 export const NW = {
   // Standort je Gerät: x = Mitte, z = Scharnier am Boden (Monitor und Handy: Unterkante; Laptop: Scharnier des Deckels, die Tastatur liegt davor)
   geraete: {
-    // Breitbild eng gestellt (Erik, 19.11.2026: Geräte zu klein): der Laptop steht vor der rechten unteren Ecke des Monitors, das Handy vor der rechten Kante des Laptops
-    d: { monitor: { x: 0, z: -.7 }, laptop: { x: 2.05, z: .5 }, handy: { x: 3.4, z: 1.4 } },
+    // Breitbild (Feinschliff, 20.11.2026: Geräte zu klein, untere Bildhälfte leer): die Geräte staffeln sich als Treppe aus der Tiefe (Monitor hinten links, Laptop davor, Handy ganz vorn rechts) und stehen näher
+    // beieinander: weniger Breite je Gerät, dafür Höhe im Bild; der Laptop verdeckt vom Foto des Monitors nur die untere rechte Ecke (rund 10 %, Rechnung tmp/feinschliff-b/nw-rechnung.mjs)
+    d: { monitor: { x: 0, z: -.8 }, laptop: { x: 1.3, z: .9 }, handy: { x: 2.55, z: 2.0 } },
     n: { monitor: { x: 0, z: -.7 }, laptop: { x: 2.3, z: .45 }, handy: { x: 3.78, z: .98 } }
   },
-  kamera: { el: 13, fov: { d: 28, n: 34 } },
+  // Blick etwas steiler (20 statt 13 Grad): die Staffelung in der Tiefe füllt so die Höhe des Bildes
+  kamera: { el: 20, fov: { d: 28, n: 34 } },
   // Ausschnitt der Geräte in der Bühne. Breitbild: links ab der Textspalte (rechte Kante aus dem DOM) + spalte px, rechts bis rechts px vor dem Rand; oben/unten: Anteile der Bühnenhöhe.
   // Hochkant: volle Breite (rand px), oben/unten Anteile (der Text steht darunter).
-  // Die Bodenlinie (Unterkante des Ausschnitts, die Geräte stehen unten bündig darauf) liegt luft px unter dem untersten Text der Bühne, höchstens bei (1 − unten) der Höhe:
-  // die Linie schneidet so nie Text, auch bei niedrigem Fenster. Rechts rückt der Ausschnitt so weit ein, dass der Halt am Handy frei vor der Abbiegung liegt (LINIE.frei).
+  // Die Bodenlinie (Unterkante des Ausschnitts, die Geräte stehen unten bündig darauf) liegt bei (1 − unten) der Höhe, immer unter dem untersten Text (luft px); reicht ein Text tiefer, rücken die Texte hinauf
+  // (seite.js ART.nw.region): die Linie schneidet so nie Text, auch bei niedrigem Fenster. Rechts rückt der Ausschnitt so weit ein, dass der Halt am Handy frei vor der Abbiegung liegt (LINIE.frei).
   buehne: { spalte: 40, rechts: 10, oben: .07, unten: .05, luft: 44, handy: { oben: .05, unten: .5, rand: 14 } },
   // Bodenlinie der roten Linie: so weit vor der vordersten Gerätekante (Einheiten)
   linie: { vorn: .5 },
   // Texte der Bühne (Reihenfolge = Reihenfolge im HTML, data-halt). oben: Lage des Textes in der Bühne (Anteil der Höhe).
   halte: [
     { name: "wand", oben: .13 },
-    { name: "onkologie", oben: .32 },
-    { name: "soundhealing", oben: .32 },
-    { name: "baeckerei", oben: .32 }
+    { name: "onkologie", oben: .34 },
+    { name: "soundhealing", oben: .34 },
+    { name: "baeckerei", oben: .34 }
   ],
-  // Scrollweg der Bühne in Bildschirmhöhen (Summe der Anteile · 2,8; Tempo wie Migration: 9 Bildschirmhöhen für Summe 3,54, also 2,5 je Anteil) und Anteil jedes Abschnitts daran (nur die Verhältnisse zählen);
-  // rampe: Scrollweg des Textwechsels in Bildschirmhöhen (erst blendet der alte aus, dann der neue ein; seite.js textStetig)
-  strecke: 7.5,
-  anteil: { aufbau: .80, "an-monitor": .30, monitor: .22, "an-laptop": .30, laptop: .22, "an-handy": .30, handy: .22, ausgang: .30 },
+  // Scrollweg der Bühne in Bildschirmhöhen (Summe der Anteile · 2,6; Tempo wie Migration: 9 Bildschirmhöhen für Summe 3,54, also 2,54 je Anteil) und Anteil jedes Abschnitts daran (nur die Verhältnisse zählen);
+  // rampe: Scrollweg des Textwechsels in Bildschirmhöhen (erst blendet der alte aus, dann der neue ein; seite.js textStetig).
+  // Feinschliff: die Fahrten zwischen den Geräten (der Punkt fährt rund 200 px) und der Ausgang waren auf .30 gesetzt, das war Zeitlupe: nur noch .16; Aufbau .70, Fotos .20.
+  strecke: 5.6,
+  anteil: { aufbau: .70, "an-monitor": .30, monitor: .20, "an-laptop": .16, laptop: .20, "an-handy": .16, handy: .20, ausgang: .16 },
   rampe: .09
 };
 
@@ -563,10 +566,13 @@ export const GES = {
   //   aufbau (Animation: Bleistiftplan, Gerüst, die Staffelei steht auf, die Tafeln liegen auf, Wand mit Fenster, dabei die Drehung in die Frontalansicht dreh.bis), lauf (Fahrt: der Punkt läuft
   //   auf die Ablage), skizze (Animation: die Skizze des Baums auf dem Deckblatt), baum (Animation: der Baum steht im Fenster auf), an-novum, an-audi, an-plakat (Fahrt an die Tafel),
   //   novum, audi, plakat (Animation: die Tafel davor klappt weg und gibt die nächste frei), ausgang (Fahrt: rechts hinunter und hinaus)
-  // Scrollweg der Bühne in Bildschirmhöhen (Summe der Anteile · 2,8; Tempo wie Migration: 9 Bildschirmhöhen für Summe 3,54, also 2,5 je Anteil) und Anteil jedes Abschnitts daran (nur die Verhältnisse zählen);
-  // rampe: Scrollweg des Textwechsels in Bildschirmhöhen (erst blendet der alte aus, dann der neue ein; seite.js textStetig)
-  strecke: 10.5,
-  anteil: { aufbau: .6, lauf: .25, skizze: .3, baum: .3, "an-novum": .2, novum: .45, "an-audi": .2, audi: .45, "an-plakat": .2, plakat: .45, ausgang: .3 },
+  // Scrollweg der Bühne in Bildschirmhöhen (Summe der Anteile · 2,6; Tempo wie Migration: 9 Bildschirmhöhen für Summe 3,54, also 2,54 je Anteil) und Anteil jedes Abschnitts daran (nur die Verhältnisse zählen);
+  // rampe: Scrollweg des Textwechsels in Bildschirmhöhen (erst blendet der alte aus, dann der neue ein; seite.js textStetig).
+  // Feinschliff (20.11.2026, tote Strecken): die Animationen füllen jetzt ihren ganzen Abschnitt (ablauf.js GES_BZ: b-Fenster eng um das, was sich bewegt; vorher standen am Anfang und Ende von aufbau und
+  // der drei Tafeln Bilder ohne Veränderung), darum bleibt die Geschwindigkeit der Animationen gleich, obwohl die Abschnitte kürzer sind; die Fahrten an die Tafeln (der Punkt fährt nur 55 bis 75 px)
+  // waren Zeitlupe (.20), jetzt .08 (Platz für den Textwechsel, rampe); der Ausgang bleibt .30 (der Punkt fährt rund 870 px bis an die Ecke). Summe 3,0 → 7,8 Bildschirmhöhen statt 10,5.
+  strecke: 7.8,
+  anteil: { aufbau: .52, lauf: .22, skizze: .28, baum: .28, "an-novum": .08, novum: .38, "an-audi": .08, audi: .38, "an-plakat": .08, plakat: .38, ausgang: .30 },
   rampe: .09
 };
 // Lage aller Teile (lage() aus gestaltung-raum-masse.js ohne Überschrift; Wand und Fenster aus GES.wand, Baum aus GES.baum). Koordinaten: x rechts, z zum Betrachter, y oben.
@@ -612,14 +618,19 @@ export function fassungGes(G) {
 // Koordinaten: x die Treppe hinauf (Setzstufe 1 bei x 0), y oben, z zum Betrachter (Vorderkante der Stufen bei z W/2).
 export const WER = {
   // H Höhe einer Stufe, D Auftritt, W Breite (in die Tiefe), EXT Verlängerung der obersten Trittfläche hinter dem Zeichen der Stufe 5
-  treppe: { d: { H: .92, D: 1.74, W: 2.5, EXT: .6 }, n: { H: .92, D: 1.74, W: 2.5, EXT: .6 } },
+  // H .98 statt .92 (Feinschliff): die Treppe steigt etwas steiler und füllt so die Höhe des Bildes (rechts oben war Platz)
+  treppe: { d: { H: .98, D: 1.74, W: 2.5, EXT: .6 }, n: { H: .98, D: 1.74, W: 2.5, EXT: .6 } },
   // Zeichen: Maßstab gegenüber der Szene, Lage auf dem Auftritt (Anteil von der Setzstufe; Stufe 5: das Fensterpaar ist breiter), in der Tiefe (z der Mitte), Höhe ohne Maßstab (für den Ausschnitt)
-  zeichen: { sc: 1.34, x: [.5, .5, .5, .5, .62], z: .15, hoch: [.8, .62, .74, .82, .72] },
+  // Feinschliff (20.11.2026, Zeichen nur 118 bis 190 px): der Maßstab gilt je Zeichen (sc, Liste für Stufe 1 … 5), so dass jedes etwa gleich breit steht (1,52 Einheiten; breit = Breite des Zeichens ohne Maßstab):
+  // mehr als der Auftritt D (1,74) darf keines sein, sonst ragt es hinter die Seitenwand der nächsten Stufe (die Wange verdeckt es); 1,52 lässt .11 Einheiten Luft, auch für die Parallaxe der Wange.
+  // Stufe 5 hat Platz bis zum Ende der obersten Trittfläche. Rechnung: tmp/feinschliff-b/wer-rechnung.mjs
+  zeichen: { sc: [1.9, 1.26, 1.27, 1.85, 1.34], breit: [.8, 1.21, 1.2, .82, 1.4], x: [.5, .5, .5, .5, .62], z: .15, hoch: [.8, .62, .74, .82, .72] },
   kamera: { el: 17, fov: { d: 16, n: 30 } },
   // rote Linie: Mittellinie über der Fläche (c0), so weit hinter der Vorderkante der Stufen (hinten), Ecken an den Stufen (klein, px)
   linie: { c0: .035, hinten: .16, klein: 10 },
   // Ausschnitt (Breitbild): links ab dem Textrand der Seite + links px, rechts bis rechts px vor der Ecke der Linie am Ausgang, oben und unten Anteile der Höhe (die Treppe steht unten bündig)
-  buehne: { links: 90, rechts: 14, oben: .045, unten: .07, handy: { oben: .05, unten: .5, rand: 14 } },
+  // Feinschliff: links 30 statt 90 (die Treppe beginnt niedrig, links unter dem Text ist Platz; die Schiene steht rund 70 px weiter links), rechts 6 statt 14
+  buehne: { links: 30, rechts: 6, oben: .045, unten: .07, handy: { oben: .05, unten: .5, rand: 14 } },
   // Texte der Bühne (die Reihenfolge ist auch die Zählung der Zeit szT: modelle-werdegang.js, ablauf.js WER_PLAN). vorspann: Überschrift und Zeile links oben (erster Halt wie Shops; die Treppe baut
   // sich daneben auf, der Punkt läuft bis an den Fuß der ersten Stufe)
   halte: [
@@ -633,10 +644,11 @@ export const WER = {
   // Abschnitte der Bühne (ablauf.js WER_PLAN; jeder bekommt am Scrollweg seinen Anteil, nichts hängt an einer Dauer):
   //   aufbau (Animation: Gerüst, Stufe für Stufe hebt sich), lauf (Fahrt: die Schiene hinunter, am Boden bis an den Fuß der Setzstufe 1), hoch1 … hoch5 (Fahrt: die Setzstufe hinauf bis vor das Zeichen),
   //   stufe1 … stufe5 (Animation: das Zeichen der Stufe steht auf), ausgang (Fahrt: über die oberste Trittfläche hinaus, rechts hinunter)
-  // Scrollweg der Bühne in Bildschirmhöhen (Summe der Anteile · 2,8; Tempo wie Migration: 9 Bildschirmhöhen für Summe 3,54, also 2,5 je Anteil) und Anteil jedes Abschnitts daran (nur die Verhältnisse zählen);
-  // rampe: Scrollweg des Textwechsels in Bildschirmhöhen (erst blendet der alte aus, dann der neue ein; seite.js textStetig)
-  strecke: 9.5,
-  anteil: { aufbau: .6, lauf: .25, hoch1: .15, stufe1: .3, hoch2: .15, stufe2: .3, hoch3: .15, stufe3: .3, hoch4: .15, stufe4: .3, hoch5: .15, stufe5: .3, ausgang: .3 },
+  // Scrollweg der Bühne in Bildschirmhöhen (Summe der Anteile · 2,6; Tempo wie Migration: 9 Bildschirmhöhen für Summe 3,54, also 2,54 je Anteil) und Anteil jedes Abschnitts daran (nur die Verhältnisse zählen);
+  // rampe: Scrollweg des Textwechsels in Bildschirmhöhen (erst blendet der alte aus, dann der neue ein; seite.js textStetig).
+  // Feinschliff (20.11.2026): Ausgang .16 statt .30 (der Punkt fährt nur rund 270 px bis an die Ecke), Aufbau .55, Zeichen je .28 (ihre Abläufe enden bei .8 bis .95 des Fensters ev); Summe 3,1 → 8,1 statt 9,5.
+  strecke: 8.1,
+  anteil: { aufbau: .55, lauf: .25, hoch1: .15, stufe1: .28, hoch2: .15, stufe2: .28, hoch3: .15, stufe3: .28, hoch4: .15, stufe4: .28, hoch5: .15, stufe5: .28, ausgang: .16 },
   rampe: .09,
   // je Stufe: ev = [Anfang, Ende] des Ereignisses als Anteil der Zeit des Halts (szT 10 · i … 10 · i + 10; modelle-werdegang.js und ablauf.js WER_PLAN: stufe<k> läuft in diesem Fenster, davor fährt der Punkt)
   phase: { stufe1: { ev: [.24, .78] }, stufe2: { ev: [.25, .75] }, stufe3: { ev: [.25, .75] }, stufe4: { ev: [.25, .75] }, stufe5: { ev: [.27, .75] } }
@@ -644,8 +656,8 @@ export const WER = {
 // Lage aller Teile: Setzstufe k bei s(k), Ende der obersten Trittfläche SB, Vorderkante ZF, Linie ZL, Zeichen je Stufe (x Mitte, z, Höhe mit Maßstab)
 export function lageWer(f) {
   const T = WER.treppe[f], { H, D, W, EXT } = T, NS = 5, s = k => (k - 1) * D, SB = NS * D + EXT, ZF = W / 2, Z = WER.zeichen;
-  const zeichen = [1, 2, 3, 4, 5].map(k => ({ k, x: s(k) + D * Z.x[k - 1], z: Z.z, h: Z.hoch[k - 1] * Z.sc }));
-  return { N: f === "n", NS, H, D, W, EXT, s, SB, ZF, ZB: -W / 2, ZL: ZF - WER.linie.hinten, c0: WER.linie.c0, SC: Z.sc, zeichen, docks: zeichen.map(q => q.x) };
+  const zeichen = [1, 2, 3, 4, 5].map(k => ({ k, x: s(k) + D * Z.x[k - 1], z: Z.z, sc: Z.sc[k - 1], br: Z.breit[k - 1], h: Z.hoch[k - 1] * Z.sc[k - 1] }));
+  return { N: f === "n", NS, H, D, W, EXT, s, SB, ZF, ZB: -W / 2, ZL: ZF - WER.linie.hinten, c0: WER.linie.c0, zeichen, docks: zeichen.map(q => q.x) };
 }
 // Punkte, die im Ausschnitt stehen sollen (aufgebaut): Vorderkante unten (unten bündig), Setzstufe 1, oberste Trittfläche hinten, die Zeichen mit ihrer Höhe
 export function fassungWer(G) {
@@ -664,8 +676,10 @@ export function fassungWer(G) {
 export const ZUS = {
   // Karte (Breite, Höhe; ohne Satz, mit stiller Seitenzeichnung), Pfosten des Tors, Höhe des Sturzes, Weg der Karte hinter dem Tor, Bandlänge vor dem Tor
   band: { CW: 2.35, CH: 1.35, PO: .28, balken: .16, anlauf: 3.0, vorn: .9 },
-  // Tisch: Abstand der Plätze, Rand außen vom äußeren Platz bis zur Tischkante, Höhe, halbe Tiefe, Breite der Anzeige der Monitore, Lücke zwischen Tor und Tisch
-  tisch: { abstand: 2.35, rand: 1.15, HT: 1.25, tiefe: 1.3, monitor: 1.85, luecke: 3.0 },
+  // Tisch: Abstand der Plätze, Rand außen vom äußeren Platz bis zur Tischkante, Höhe, halbe Tiefe, Breite der Anzeige der Monitore, Lücke zwischen Tor und Tisch.
+  // luecke 3,8 statt 3,0 (Feinschliff 20.11.2026: beim Anrücken ragte der Tisch im Bild des Bandes kurz über den rechten Bildrand): im Bild des Bandes steht der Tisch jetzt auch bei 1280 px Breite
+  // mit der linken Kante und seinem Schatten ganz außerhalb (Rechnung tmp/feinschliff-b/zus-rechnung.mjs: bei 1440 × 900 liegt die linke Kante bei x 1605 statt 1453; Schwenk des Blicks eingerechnet)
+  tisch: { abstand: 2.35, rand: 1.15, HT: 1.25, tiefe: 1.3, monitor: 1.85, luecke: 3.8 },
   // rote Linie: so weit vor dem Bandende am Boden, so weit hinter der Tischkante auf der Platte, Höhe über der Fläche, Ecken am Tisch (px am Halt)
   linie: { vorn: .2, kante: .06, c0: .035, klein: 12 },
   // L: Abstand der Kamera (nur die Stärke der Perspektive; die Größe macht der Bildausschnitt), schwenk: Drehung des Blicks um das Band zu Beginn des Aufbaus (Grad, von links)
@@ -687,10 +701,13 @@ export const ZUS = {
   //   aufbau (Animation: Band, Tor, Tisch, Monitore und Schreibtischdinge stehen auf, der Blick dreht sich ein), vorspann (Fahrt: der Punkt läuft vor das Tor), band (Animation: die Karte fährt hindurch
   //   und bekommt den Haken), an-agentur (Fahrt zum ersten Platz, außerhalb des Bildes), pan (Animation: das Bild zieht zurück und schiebt sich zum Tisch), agentur (Animation: der Bildschirm geht an),
   //   an-unternehmen, an-team (Fahrt zum Platz), unternehmen, team (Animation: der Bildschirm des Platzes geht an), ausgang (Fahrt: rechts hinunter und hinaus)
-  // Scrollweg der Bühne in Bildschirmhöhen (Summe der Anteile · 2,8; Tempo wie Migration: 9 Bildschirmhöhen für Summe 3,54, also 2,5 je Anteil) und Anteil jedes Abschnitts daran (nur die Verhältnisse zählen);
-  // rampe: Scrollweg des Textwechsels in Bildschirmhöhen (erst blendet der alte aus, dann der neue ein; seite.js textStetig)
-  strecke: 10.5,
-  anteil: { aufbau: .6, vorspann: .25, band: .45, "an-agentur": .25, pan: .4, agentur: .35, "an-unternehmen": .2, unternehmen: .35, "an-team": .2, team: .35, ausgang: .3 },
+  // Scrollweg der Bühne in Bildschirmhöhen (Summe der Anteile · 2,6; Tempo wie Migration: 9 Bildschirmhöhen für Summe 3,54, also 2,54 je Anteil) und Anteil jedes Abschnitts daran (nur die Verhältnisse zählen);
+  // rampe: Scrollweg des Textwechsels in Bildschirmhöhen (erst blendet der alte aus, dann der neue ein; seite.js textStetig).
+  // Feinschliff (20.11.2026, tote Strecken): aufbau läuft nur bis b .38 (ablauf.js ZUS_BZ.bau), die Karte (band) und die Bildschirme der Plätze füllen ihren Schritt ganz (modelle-zusammenarbeit.js), darum
+  // bleiben die Geschwindigkeiten der Animationen, die Abschnitte werden kürzer (aufbau .46, band .40, Plätze je .24); die Fahrten von Platz zu Platz (der Punkt fährt rund 240 px) .12 statt .20.
+  // Summe 3,0 → 7,9 Bildschirmhöhen statt 10,5.
+  strecke: 7.9,
+  anteil: { aufbau: .46, vorspann: .24, band: .40, "an-agentur": .28, pan: .38, agentur: .24, "an-unternehmen": .12, unternehmen: .24, "an-team": .12, team: .24, ausgang: .30 },
   rampe: .09
 };
 // Lage aller Teile (Karte und Tor wie zusammenarbeit-mass.js format("d"); Band quer: halbe Breite BXh, Karte fährt von ZC0 nach ZCE)
@@ -724,7 +741,8 @@ export const KON = {
   mass: { k: 1 / 150, W: 1000, H: 340, falz: 500, rand: .45, pfosten: .32, fuss: .9 },
   // Innenabstand der Texte auf der Karte (E-px)
   innen: { x: 46, y: 42 },
-  kamera: { el: 7, fov: { d: 22, n: 34 } },
+  // el 10 statt 7 (Feinschliff: die Tafel wirkte flach): der Blick von etwas höher zeigt den Boden vor der Tafel und ihren Schatten; die Karte erscheint dabei nur um 1,5 % niedriger
+  kamera: { el: 10, fov: { d: 22, n: 34 } },
   // Ausschnitt (Breitbild): links/rechts px innerhalb der Schiene bzw. des Ausgangs der Linie, oben/unten Anteile der Bühnenhöhe (die Bodenlinie liegt unten bündig)
   // Der Vorspann steht links oben über der Tafel: der Ausschnitt beginnt luftV px unter ihm (seite.js ART.kon.region), die Tafel steht dafür tiefer (unten .07 statt .16)
   buehne: { innen: 64, luftV: 40, oben: .08, unten: .07, handy: { oben: .05, unten: .5, rand: 14 } },
@@ -738,11 +756,14 @@ export const KON = {
   ],
   // Abschnitte der Bühne (ablauf.js KON_PLAN; jeder bekommt am Scrollweg seinen Anteil, nichts hängt an einer Dauer):
   //   aufbau (Animation: Gerüst, die Tafel steht auf, das Blatt klappt zu), lauf (Fahrt: am Boden zum linken Pfosten, davor hinauf bis in den Kartenrand, dort steckt der Punkt), auf (Animation: die Karte
-  //   klappt auf), wege (Halt: die Kontaktwege erscheinen, Lesezeit), los (Fahrt: der Punkt löst sich oben von der Karte, im Rand nach rechts, am rechten Pfosten hinunter, hinaus)
-  // Scrollweg der Bühne in Bildschirmhöhen (Summe der Anteile · 2,8; Tempo wie Migration: 9 Bildschirmhöhen für Summe 3,54, also 2,5 je Anteil) und Anteil jedes Abschnitts daran (nur die Verhältnisse zählen);
-  // rampe: Scrollweg des Textwechsels in Bildschirmhöhen (erst blendet der alte aus, dann der neue ein; seite.js textStetig)
-  strecke: 5,
-  anteil: { aufbau: .5, lauf: .3, auf: .4, wege: .15, los: .4 },
+  //   klappt auf), wege (Halt: die Kontaktwege erscheinen, Lesezeit), los (Fahrt: der Punkt fällt aus dem Schlusspunkt durch die Karte in den unteren Rand der Tafel, dort nach rechts, am rechten Pfosten hinunter, hinaus)
+  // Scrollweg der Bühne in Bildschirmhöhen (Summe der Anteile · 2,6; Tempo wie Migration: 9 Bildschirmhöhen für Summe 3,54, also 2,54 je Anteil) und Anteil jedes Abschnitts daran (nur die Verhältnisse zählen);
+  // rampe: Scrollweg des Textwechsels in Bildschirmhöhen (erst blendet der alte aus, dann der neue ein; seite.js textStetig).
+  // Feinschliff (20.11.2026, tote Strecken): aufbau und auf laufen nur noch über die b-Fenster, in denen das Modell wirklich etwas baut (ablauf.js KON_BZ: eingang .215, aufVon .268, offen .392; vorher
+  // standen am Ende des Aufbaus und an beiden Enden von auf Bilder ohne Veränderung), darum .45 und .30 bei gleicher Geschwindigkeit; los .50: der Punkt fährt jetzt aus dem Schlusspunkt durch die Karte hinunter und
+  // am unteren Rand der Tafel zum rechten Pfosten (rund 1500 px bis an die Ecke). Summe 1,66 → 4,3 Bildschirmhöhen statt 5.
+  strecke: 4.3,
+  anteil: { aufbau: .45, lauf: .26, auf: .30, wege: .15, los: .50 },
   rampe: .09,
   // text: Anteil des Schritts auf, ab dem Überschrift und Satz auf der Karte erscheinen (der Punkt ist dann ihr Schlusspunkt)
   text: { karte: .85 }
@@ -754,7 +775,8 @@ export function lageKon() {
   const bw = cw + 2 * M.rand, bx0 = -bw / 2, bx1 = bw / 2, by1 = ky1 + M.rand;
   return { M, k, cw, ch, kx0, kx1, ky0, ky1, bw, bx0, bx1, by1, ZB: 0, C0: .035, falzX: kx0 + M.falz * k,
     X: px => kx0 + px * k, Y: py => ky1 - py * k,                              // E-px der Karte → Welt
-    xl: bx0 + M.pfosten / 2, xr: bx1 - M.pfosten / 2, yRand: ky1 + M.rand / 2 };  // Linie vor den Pfosten, im oberen Rand der Tafel
+    xl: bx0 + M.pfosten / 2, xr: bx1 - M.pfosten / 2, yRand: ky1 + M.rand / 2,     // Linie vor den Pfosten, im oberen Rand der Tafel
+    yRandU: M.fuss + M.rand / 2 };                                               // … und im unteren Rand der Tafel (unter der Karte, über den Pfosten): dort läuft die Linie aus dem Schlusspunkt zum rechten Pfosten
 }
 // Punkte, die im Ausschnitt stehen sollen: die ganze Tafel und der Boden davor
 export function fassungKon(G) {

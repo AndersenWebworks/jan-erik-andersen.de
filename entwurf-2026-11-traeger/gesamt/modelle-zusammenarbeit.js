@@ -116,10 +116,11 @@ export async function modelle(K, fmt) {
     const RAND = .07, seite = K.decal(Math.round((CW - 2 * RAND) * 300), Math.round((CH - 2 * RAND) * 300), themeDraw, CW - 2 * RAND, CH - 2 * RAND, 0, .01);
     const ck = K.decal(128, 128, checkDraw, .34, .34, 0, .01);
     const place = zc => { g.position.set(0, Y0, zc); seite.mesh.position.set(0, Y0 + CH / 2, zc + FZ + .0125); ck.mesh.position.set(CW / 2 - .1, Y0 + CH - .1, zc + FZ + .013); };
-    // Ablauf im Ereignis (e 0 … 1 über b aufbau … band): die Karte erscheint hinten auf dem Band, fährt nach vorn ins Tor, hält dort und bekommt den Haken
+    // Ablauf im Ereignis (e 0 … 1 über b aufbau … band): die Karte erscheint hinten auf dem Band, fährt nach vorn ins Tor, hält dort und bekommt den Haken.
+    // Feinschliff (tote Strecken): die Fenster füllen e ganz (erscheinen 0 … .08, Fahrt .08 … .76, Haken .78 … .98); vorher blieb die Karte von .74 bis .84 und nach .96 ohne Veränderung stehen.
     const state = b => {
-      const e = win(b, Z.aufbau, Z.band), k0 = sm(e / .1), p = sm(clamp((e - .12) / .62, 0, 1));
-      return { k0, z: ZC0 + (ZCE - ZC0) * p, kc: sm((e - .84) / .12) };
+      const e = win(b, Z.aufbau, Z.band), k0 = sm(e / .08), p = sm(clamp((e - .08) / .68, 0, 1));
+      return { k0, z: ZC0 + (ZCE - ZC0) * p, kc: sm((e - .78) / .2) };
     };
     seite.sched = b => state(b).k0 > .5 ? 1 : 0;
     ck.sched = b => state(b).kc > .02 ? 1 : 0;
@@ -159,7 +160,7 @@ export async function modelle(K, fmt) {
     const m = monitorBau(K, { par: top, x: xk, z: z(G.MZ), breite: G.DXM, neigung: .1, px: PX,
       zeit: { fuss: [t0 - .03, .05], hals: [t0 - .01, .07], schirm: [t0 + .04, .07], rahmen: [t0 + .06, .03] } });
     const A = m.anzeige, schirm = K.decal(Math.round(A.w * PX), Math.round(A.h * PX), SCREENS[i], A.w, A.h, 0, .01), b0 = vorher[HALTE[i]], b1 = Z[HALTE[i]];
-    schirm.sched = b => sm(win(b, b0, b1) * 1.6 - .25);
+    schirm.sched = b => sm(win(b, b0, b1) * 1.2 - .1);                    // Feinschliff: geht über fast den ganzen Schritt an (vorher von .16 bis .78, davor und danach dasselbe Bild)
     m.aufsetzen(schirm, .02);
     matDecal(xk, .20 + .01 * i, i === 1);
   });
