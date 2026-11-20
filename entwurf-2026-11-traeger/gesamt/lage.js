@@ -714,8 +714,8 @@ export const KON = {
   //   klappt auf), wege (Halt: die Kontaktwege erscheinen, Lesezeit), los (Fahrt: der Punkt löst sich oben von der Karte, im Rand nach rechts, am rechten Pfosten hinunter, hinaus)
   // Scrollweg der Bühne in Bildschirmhöhen (Summe der Anteile · 2,8; Tempo wie Migration: 9 Bildschirmhöhen für Summe 3,54, also 2,5 je Anteil) und Anteil jedes Abschnitts daran (nur die Verhältnisse zählen);
   // rampe: Scrollweg des Textwechsels in Bildschirmhöhen (erst blendet der alte aus, dann der neue ein; seite.js textStetig)
-  strecke: 5.5,
-  anteil: { aufbau: .5, lauf: .3, auf: .4, wege: .3, los: .4 },
+  strecke: 5,
+  anteil: { aufbau: .5, lauf: .3, auf: .4, wege: .15, los: .4 },
   rampe: .09,
   // text: Anteil des Schritts auf, ab dem Überschrift und Satz auf der Karte erscheinen (der Punkt ist dann ihr Schlusspunkt)
   text: { karte: .85 }
