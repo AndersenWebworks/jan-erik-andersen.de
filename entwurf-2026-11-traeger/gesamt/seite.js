@@ -71,6 +71,13 @@ function eckLaenge(el, len, ab = 0) {
   for (let i = 0; i < 26; i++) { const m = (lo + hi) / 2; if (el.getPointAtLength(m).x >= X - .5) hi = m; else lo = m; }
   return hi;
 }
+// Länge auf dem Pfad el (Länge len), bis zu der seine Spitze im Bild bleibt (LINIE.spitze px vor dem rechten Fensterrand, Bild nicht verschoben); danach wartete sie am Rand, bis das Bild nachrückt (imBild)
+function randLaenge(el, len) {
+  const rand = V.W - LINIE.spitze; if (el.getPointAtLength(len).x <= rand) return len;
+  let lo = 0, hi = len;
+  for (let i = 0; i < 26; i++) { const m = (lo + hi) / 2; if (el.getPointAtLength(m).x <= rand) lo = m; else hi = m; }
+  return lo;
+}
 d.documentElement.classList.add("js");
 let V = null;                                    // Maße der Seite (messen)
 
@@ -249,11 +256,12 @@ const ART = {
     strecken(h, s0) {
       const M = h.M, P = h.pfade, k = h.kugel, L = h.weg.len, ende = M.gBot - LINIE.hoehe * V.vh;
       if (!h.szene) return [{ el: P[0], len: L[0], kn: steigend([[s0, 0], [ende, L[0]]]), kugel: k }];
-      const w = h.wegS, a = S(h, "an-erp"), b = S(h, "an-wbg"), c = S(h, "an-login");
+      const w = h.wegS, a = S(h, "an-erp"), b = S(h, "an-wbg"), c = S(h, "an-login"), lR = Math.max(w.lErp, randLaenge(P[1], L[1]));
       return [
         { el: P[0], len: L[0], kn: marken(h, s0, L[0], [["vorspann", L[0]]]), kugel: k, innen: true },      // A endet im Schritt vorspann (der Punkt ist im Fuß)
         // B: vor die Warenwirtschaft, dort warten (erp), dann bis in den Fuß des Portals (rechts außerhalb des Bildes; danach schiebt sich das Bild dorthin)
-        { el: P[1], len: L[1], kn: steigend([[a.a, 0], [a.e, w.lErp], [b.a, w.lErp], [b.e, L[1]]]), kugel: k, innen: true },
+        // Im Schritt an-wbg läuft die Spitze nur so weit, wie sie im Bild bleibt (lR: am rechten Fensterrand); der Rest des Weges liegt außerhalb und wird zu Beginn der Verschiebung (pan) gesetzt, dort hält der Rand die Spitze, bis das Bild nachrückt
+        { el: P[1], len: L[1], kn: steigend([[a.a, 0], [a.e, w.lErp], [b.a, w.lErp], [b.e, lR], [S(h, "pan").a + 1, L[1]]]), kugel: k, innen: true },
         { el: P[2], len: L[2], kn: steigend([[c.a, 0], [c.e, w.lLogin], [S(h, "ausgang").a, w.lLogin], [S(h, "ausgang").e, eckLaenge(P[2], L[2], w.lLogin)], [ende, L[2]]]), kugel: k }
       ];
     },
