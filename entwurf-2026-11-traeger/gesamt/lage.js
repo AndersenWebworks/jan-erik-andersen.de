@@ -8,7 +8,8 @@
 //   - Größe auf der Seite: *.buehne (welcher Teil der Bühne von den Geräten gefüllt wird, Pixel bzw. Anteile der Höhe). Die Kamera wird auf diesen Ausschnitt gerechnet (buehne3d.js, passen()).
 //   - Blick: *.kamera (el = Höhe in Grad, fov = Sichtfeld in Grad).
 //   - Scrollweg: alle Szenen wie Migration (Erik, 20.11.2026: „Alle wie Migration“): die Bühne steht sticky, der Scrollstand treibt den Ablauf stufenlos an, vorwärts wie rückwärts. Je Szene *.strecke (Bildschirmhöhen), *.anteil (je Abschnitt von ablauf.js *_PLAN), *.rampe (Textwechsel); Eröffnung: EROEFFNUNG.halt.strecke.
-//   - Texte: *.halte (name, oben = Lage des Textes); welcher Text bei welchem Schritt steht, steht in ablauf.js (tx).
+//   - Texte: *.halte (name, oben = Oberkante des Textes oder mitte = Mitte des Textblocks, je als Anteil der Höhe des Bildbands); welcher Text bei welchem Schritt steht, steht in ablauf.js (tx).
+//   - Hohe Fenster (16:9): SEITE.band = Höhe des Bildbands als Anteil der Spaltenbreite (Ausschnitte und Texte stehen mittig in der Bühne statt unten bündig mit leerem Drittel darüber).
 //   - Transfer (Höhepunkt der Migration): MIG.transfer, Lage der beiden Geräte MIG.geraete, Kamera MIG.kamera.
 //   - Shops: SHOP (Lage je Format, Kamera je Halt, Ausschnitt, Texte und Wege der Schritte); Ablauf in szT: ablauf.js SHOP_PLAN.
 //   - Schnittstellen: SST (Verschub des zweiten Bretts, Kamera, Ausschnitt, Texte und Wege der Schritte); Ablauf in szT: ablauf.js SST_PLAN.
@@ -26,7 +27,11 @@ export const SCHMAL = 820;
 // läuft links und rechts weiter. stil.css rechnet denselben Wert als --vb (Breite der Spalte, höchstens 100vw): alle Maße, die am Fenster hingen (vw), hängen an der Spalte, --rand wächst um den
 // Rand der Spalte; so stehen Modell und Schrift bei 2560 im selben Verhältnis wie bei 1440. seite.js: V.x0 / V.x1 (Spaltenränder in Seitenpixeln), die Ausschnitte der Modelle enden an V.x1,
 // die Spitze der Linie (LINIE.spitze) und der Ausgang (V.exitX, spiegelbildlich zur Schiene) bleiben in der Spalte. Handy (SCHMAL) unberührt.
-export const SEITE = { breite: 1520 };
+// band (Feinschliff 20.11.2026, Erik: bei 2560 × 1440 „viel leeres Papier über oder unter den Modellen“): die Modelle hängen in der Breite an der Spalte, die Bühne aber an der Fensterhöhe; in
+// 16:9-Fenstern blieb darum über den unten bündigen Modellen ein Drittel leer. Jede Bühne rechnet Ausschnitte und Texte jetzt auf ein Bildband von höchstens Spaltenbreite · band px Höhe,
+// mittig in der Bühne (seite.js messen: M.by0, M.bH; bandY). Bei 1440 × 900 ist das Band die ganze Bühne (1440 · .66 = 950 > 900), nichts ändert sich; bei 2560 × 1440 ist es 1003 px hoch, oben und
+// unten bleiben je rund 220 px Papier, Modell und Text stehen mittig. Handy unberührt.
+export const SEITE = { breite: 1520, band: .66 };
 
 // ---------- Anlauf einer Szene (Erik, 20.11.2026: „den Haltepunkt am Anfang der Sektion weglassen … die ersten Modellaufbauten brauchen keinen Haltepunkt“) ----------
 // Die Abschnitte vor der ersten Fahrt (ablauf.js *_PLAN: der Aufbau des ersten Modells, bei der Migration Bastelspur und Röhrenmonitor) laufen nicht mehr bei stehender Bühne, sondern
@@ -121,7 +126,8 @@ export const EROEFFNUNG = {
   // Ausschnitt des Tisches im Feld .kopf (Breitbild; seite.js messen, ER.M.region): links = linke Kante in Anteilen der Spalte (--vb) ab ihrem Rand, oben = Abstand unter der Unterzeile (px),
   // luft = Abstand zur Bahn des Fliegers rechts und unten (px; Bahn: flieger.rechts, flieger.unten), hoch = höchstens so hoch wie breit · hoch (breite Fenster: der Tisch steht dann mittig in
   // der Höhe). Der Tisch wird so eingepasst, dass er in JEDER Lage der Drehung hineinpasst, unten bündig (seine Füße stehen knapp über der Bahn, auf der der Flieger vorn vorbeizieht).
-  buehne: { links: .2, oben: 30, luft: 40, hoch: .66 },
+  // mitte: ist das Fenster höher als der Ausschnitt (hoch), steht der Tisch um diesen Anteil der freien Höhe unter der Unterzeile (.5 = mittig; Feinschliff 20.11.2026: bei 2560 × 1440 blieb unter dem Tisch ein Fünftel leer, vorher .45)
+  buehne: { links: .2, oben: 30, luft: 40, hoch: .66, mitte: .62 },
   // Flieger und Linie der Eröffnung (seite.js bauePfad), Tron wie die ganze Linie: nur Waagerechte, Senkrechte und Viertelkreise mit radius (px, groß: Erik „viel zu enge Kurve“).
   // start: der Flieger liegt bei Scroll 0 gefaltet im Punkt hinter „Andersen“ (Lage = Mitte des Elements start.ort; die SVG-Kugel ist dann der Schlusspunkt des Namens) und startet in Richtung
   //   start.richtung (Grad, 0 = nach rechts, im Uhrzeigersinn wie SVG rotate). Für den Loop am Seitenende: Ankunft im Startzustand = in diesem Punkt, gefaltet, aus der Gegenrichtung
@@ -275,17 +281,22 @@ export const SHOP = {
   schein: { W: 344, H: 388, welt: { d: 1.5, n: 1.62 }, kipp: .1, tief: .16 },
   // Kamera je Halt: Höhe el in Grad (die Szene: laptop 22, palette 28, hallen 16), Sichtfeld fov. laptop 34: von oben liegt die Fläche hinter dem Deckel frei; terrasse 33: die Platten sind
   // von oben zu sehen, während sie sich legen. Der Wechsel der Höhe zwischen den Halten ist die leichte Drehung der Modelle in den Fahrten.
-  kamera: { el: { laptop: 34, palette: 26, hallen: 24, terrasse: 33 }, fov: { d: 30, n: 40 } },
+  // terrasse 44 statt 33 (Feinschliff 20.11.2026, Erik: „Bei Gerwing sehe ich mir noch nicht genug vom Terrassenaufbau“): der Blick kommt von weiter oben, die Hauswand wird im Bild niedriger, die
+  // Terrassenfläche mit den Platten größer; die Kamera dreht sich auf der Fahrt von den Hallen (24) dorthin spürbar hinauf (die sparsame Drehung, die Erik meint).
+  kamera: { el: { laptop: 34, palette: 26, hallen: 24, terrasse: 44 }, fov: { d: 30, n: 40 } },
   // Ausschnitt der Modelle je Halt (Breitbild): links ab dem Textrand der Seite + links px, rechts bis luft px vor der Textspalte (rechts), oben Anteil der Bühnenhöhe; die Lauflinie
   // (Vorderkante, dort läuft die rote Linie) liegt unten bündig bei (1 − unten) der Höhe, an allen Halten gleich hoch. Hochkant: volle Breite, Text darunter (nur technisch).
   buehne: { links: 6, luft: 40, oben: .1, unten: .13 },
-  // Texte der Bühne (data-halt), oben: Lage des Textes (Anteil der Höhe). vorspann: Überschrift und Einleitung (erster Halt wie NW wand; der Laptop baut sich daneben auf, der Punkt läuft in ihn hinein).
+  // Texte der Bühne (data-halt), oben: Lage des Textes (Anteil der Höhe des Bildbands); mitte: statt oben die Mitte des Textblocks auf diesem Anteil (seite.js messen). vorspann: Überschrift und
+  // Einleitung (erster Halt wie NW wand; der Laptop baut sich daneben auf, der Punkt läuft in ihn hinein). laptop und palette bleiben oben (.17): in den Fahrten an-palette und an-hallen reist der
+  // Lieferschein mit dem Punkt auf der Lauflinie unter der Textspalte hindurch, tiefer gesetzter Text läge auf ihm (Sichtprüfung 20.11.2026); hallen steht auf der Höhe von Haus und Terrasse (mitte),
+  // dort steht der Lieferschein links.
   // Während einer Kamerafahrt steht kein Text (nichts fährt unter ihm durch); hallen steht erst, wenn das Haus steht (Schritt geliefert; seine Wände klappen sonst über den Text, Feinschliff 20.11.2026).
   halte: [
     { name: "vorspann", oben: .15 },
     { name: "laptop", oben: .17 },
     { name: "palette", oben: .17 },
-    { name: "hallen", oben: .17 }
+    { name: "hallen", mitte: .47 }
   ],
   // Abschnitte der Bühne (ablauf.js SHOP_PLAN; jeder bekommt am Scrollweg seinen Anteil, nichts hängt an einer Dauer):
   //   aufbau (Animation: Laptop und Handy bauen sich auf), vorspann (Fahrt: der Punkt läuft die Schiene hinunter in den Laptop), laptop (Animation: Lieferschein steht auf, Stempel, Steine legen sich),
@@ -556,12 +567,14 @@ export const BET = {
   buehne: { spalte: 56, rechts: 70, oben: .07, unten: .12 },
   // Texte der Bühne. vorspann: Überschrift und Zeile (erster Halt wie SHOP vorspann; die Kamera steht am Bildschirm, er baut sich daneben auf, der Punkt läuft in seinen Fuß), titel: der Leistungssatz
   // zum Ereignis am Bildschirm. Während einer Kamerafahrt steht kein Text.
+  // mitte (Feinschliff 20.11.2026, Erik: die Treppe aus drei Zeilen „hängt oben in großer Leere neben einem großen Monitor“): die Mitte des Textblocks steht auf diesem Anteil des Bildbands, also auf
+  // der Höhe des Motivs rechts (seite.js messen); der Leistungssatz ist dazu größer und kräftiger gesetzt (stil.css .stufen)
   halte: [
     { name: "vorspann", oben: .2 },
-    { name: "titel", oben: .24 },
-    { name: "uhr", oben: .24 },
-    { name: "kalender", oben: .24 },
-    { name: "beleg", oben: .24 }
+    { name: "titel", mitte: .5 },
+    { name: "uhr", mitte: .5 },
+    { name: "kalender", mitte: .5 },
+    { name: "beleg", mitte: .48 }
   ],
   // Abschnitte der Bühne (ablauf.js BET_PLAN; jeder bekommt am Scrollweg seinen Anteil, nichts hängt an einer Dauer):
   //   aufbau (Animation: Bildschirm, Uhr, Kalender und Schildchen bauen sich auf), vorspann (Fahrt: der Punkt läuft in den Fuß des Bildschirms), titel (Animation: Schild, Balken, Fehlerbild, wiederhergestellt),
@@ -742,8 +755,10 @@ export const WER = {
   // Teleskop (Erik, 20.11.2026: „Alte Details zurück“): jede Stufe hebt sich in einem eigenen Schritt bau<k> vor dem Klettern (bau .12, hoch .12; vorher hoch .15); aufbau legt nur das Raster
   // (Anlauf beim Hereinscrollen, die Treppe stünde dort noch unter dem Fensterrand). Summe 3,6 → strecke 9,4 (Tempo wie bisher, rund 2,61 je Anteil; stehendes Bild ohne den Anlauf rund 8 Fensterhöhen).
   // bauZeit: Anteil der Zeit vor dem Ereignis eines Halts, den bau<k> in szT bekommt (ablauf.js WER_PLAN).
-  strecke: 9.4,
-  anteil: { aufbau: .55, lauf: .25, bau1: .12, hoch1: .12, stufe1: .28, bau2: .12, hoch2: .12, stufe2: .28, bau3: .12, hoch3: .12, stufe3: .28, bau4: .12, hoch4: .12, stufe4: .28, bau5: .12, hoch5: .12, stufe5: .28, ausgang: .16 },
+  // Feinschliff (20.11.2026, Erik: die Bühne stand lang, 9,4 Bildschirmhöhen, und fühlte sich zäh an): lauf .2 (der Punkt fährt nur bis an den Fuß der Treppe), hoch .1, stufe .25 (die Zeichen enden
+  // bei .75 … .78 ihres Fensters, danach stand das Bild). Summe 3,26 → strecke 8,5 (Tempo wie bisher, rund 2,61 je Anteil; stehendes Bild ohne den Anlauf rund 7 Fensterhöhen).
+  strecke: 8.5,
+  anteil: { aufbau: .55, lauf: .2, bau1: .12, hoch1: .1, stufe1: .25, bau2: .12, hoch2: .1, stufe2: .25, bau3: .12, hoch3: .1, stufe3: .25, bau4: .12, hoch4: .1, stufe4: .25, bau5: .12, hoch5: .1, stufe5: .25, ausgang: .16 },
   bauZeit: .55,
   // Handy: die Treppe ist nur rund 360 px breit, die Zeichen wären 60 px klein; der Bildausschnitt steht groß auf dem Zeichen der Stufe mit seinen Nachbarn (ablauf.js WER_PLAN fok, buehne3d.js fokusWer, Rechnung tmp/handy/wer.mjs) und folgt
   // dem Punkt in den Fahrten (lauf zoomt auf Stufe 1, hoch2 … hoch5 gleiten von Zeichen zu Zeichen, ausgang zoomt heraus); darum haben diese Fahrten am Handy Weg.
@@ -801,6 +816,12 @@ export const ZUS = {
   spalten: { luft: 34, spalt: 30, punkt: 18, linie: 14, oben: .07, aufstieg: 64 },
   // Satz des Halts band links neben dem Tor: luft = px Abstand zum Ausschnitt des Tors, oben = höchstens so hoch (Anteil), grund = Versatz der Grundlinie von „geprüft“ unter dem Balken (px)
   satz: { luft: 48, oben: .08, grund: 0 },
+  // Übergang vom Band zum Tisch (Schritt pan; Feinschliff 20.11.2026, Erik: „Linie und Punkt sind kurz ganz aus dem Bild und kein Text steht“): band = bis zu diesem Anteil des Schritts steht der Satz
+  // des Bandes, namen = ab diesem Anteil stehen die Namen der drei Plätze (vorher .72; der Tisch steht ab rund der Hälfte), punkt = bis zum Ende des Schritts fährt der Punkt vom Halt band an den
+  // Aufstieg und so weit hinauf, dass er auf diesem Anteil der Bühnenhöhe (am Tisch, Ansicht V1) steht, statt mit dem Band unten aus dem Bild zu rutschen (seite.js ART.zus.strecken, txIv)
+  // (namen .62: bei .5 standen die Namen noch oben angeschnitten; punkt .5: bei .8 blieb der Punkt bis zum Ende des Verschubs unter dem Fensterrand, weil das ganze Bild dabei nach unten rückt;
+  // ecke: bis zu diesem Anteil des Schritts fährt der Punkt am Boden bis an den Fuß des Aufstiegs, danach klettert er: so ist er schon oben, während das Band nach unten hinausgleitet)
+  pan: { band: .3, namen: .62, ecke: .3, punkt: .5 },
   // Texte der Bühne. vorspann: Überschrift und Zeile links oben (das Band baut sich darunter auf, der Blick dreht sich ein, der Punkt läuft bis vor die Karte). Lage der übrigen: seite.js ART.zus
   halte: [
     { name: "vorspann", oben: .05 },
@@ -883,8 +904,10 @@ export const KON = {
   //   klappt zu und faltet sich zum Flieger, die Linie zieht sich dabei bis in die Schiene zurück; der Flieger fliegt mit dem Punkt an der Nase oben rechts hinaus, Richtung Eröffnung).
   // Danach löst sich das Bild, und die Schleife zur Eröffnung kommt herein (SCHLEIFE): dort liegt der Punkt wieder hinter „Andersen“.
   // Scrollweg der Bühne in Bildschirmhöhen (rund 2,6 je Anteil wie bisher) und Anteil jedes Abschnitts daran (nur die Verhältnisse zählen); rampe: Scrollweg des Textwechsels in Bildschirmhöhen.
-  strecke: 4.6,
-  anteil: { aufbau: .45, lauf: .26, auf: .30, setzen: .12, wege: .15, abflug: .5 },
+  // abflug .4 statt .5 (Feinschliff 20.11.2026: der Flieger war nach rund 80 % des Schritts aus dem Bild, danach rund 230 px Scrollweg ohne Bewegung); strecke im selben Verhältnis kürzer (4,6 · 1,68 / 1,78),
+  // alle anderen Abschnitte bleiben gleich lang
+  strecke: 4.34,
+  anteil: { aufbau: .45, lauf: .26, auf: .30, setzen: .12, wege: .15, abflug: .4 },
   // Handy: Lauf gekürzt, die Kontaktwege bekommen Lesezeit (kein Flieger am Handy: abflug nur ein Hauch, die Karte bleibt offen)
   handy: { asp: 1.9, masse: 2.0, rampe: .12, anteil: { aufbau: .45, lauf: .08, auf: .30, setzen: .04, wege: .20, abflug: .04 } },
   rampe: .09,
@@ -942,11 +965,15 @@ export const FLIEGER = {
   falt: { kiel: .34, halb: 178.5, ecke: 178.6, kante: 177.6, fluegel: 74, mitte: 82,
     fenster: { halb: [0, .22], eL: [0, .2], eR: [.08, .28], kL: [.3, .48], kR: [.38, .56], mitte: [.6, .84], fluegel: [.72, .98] } },
   bahn: { neigung: 7, max: .5, einschwenken: .16, legen: .8, entfalten: [.25, 1] },
-  mig: { seite: 46, falten: [0, .24], flug: [.26, 1], ein: .1, heben: .9, lift: .035, gross: 1.6,
+  // flug bis .64 statt 1 (Feinschliff 20.11.2026: die zuletzt fliegenden Stücke, Leiste und Zeile Blau, verdeckten den Flieger beim Eintauchen; jetzt taucht er ein, während sie noch vor dem Röhrenmonitor sind)
+  mig: { seite: 46, falten: [0, .24], flug: [.26, .64], ein: .12, heben: .9, lift: .035, gross: 1.6,
     bahn: [[.22, .8, 1.8], [.5, 1.2, 3.2], [.8, .8, 2.2]] },
   shop: { falten: [.06, .94], rast: [0, .02, -.45], flug: [0, .78], landen: [.78, 1], heben: [0, .3, -.2],
     bahn: [[-6, 7.0, .2], [-1.5, 5.6, .4], [3.8, 2.8, 1.0], [4.6, 2.2, 2.2], [2.6, 1.5, 2.4]], anflug: [1.0, .7, 1.2] },
-  kon: { falten: [.06, .5], flug: [.5, 1], heben: [0, 0, .7], z: .02, zDeck: .012, druck: .035, linie: [.06, .5],
+  // flug bis 1.6 (Feinschliff 20.11.2026): der Flieger war bei rund 80 % des Schritts oben aus dem Bild, danach lief der Scrollweg leer. Der Flug ist auf den Schritt gerechnet, als ginge er
+  // darüber hinaus: am Ende des Schritts ist er bei knapp der Hälfte der Bahn, also gerade hinter dem oberen Rand (1440 × 900, Sichtprüfung: die Nase verlässt das Bild bei rund 95 %),
+  // der Rest der Bahn liegt außerhalb und wird nie gezeigt
+  kon: { falten: [.06, .5], flug: [.5, 1.6], heben: [0, 0, .7], z: .02, zDeck: .012, druck: .035, linie: [.06, .5],
     bahn: [[1.4, .5, 1.6], [3.2, 2.0, 2.4], [4.6, 4.6, 2.0]], ende: [5.4, 8.6, 1.2] }
 };
 // Kontakt: Fenster [von, bis] des Zuklappens der Karte in Anteilen des Schritts abflug (erstes Faltfenster halb innerhalb von kon.falten). Darin schließt das echte Blatt (modelle-kontakt.js),

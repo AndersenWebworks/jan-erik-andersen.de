@@ -6,6 +6,9 @@
 //  - Spalte: Die Seite ist höchstens lage.js SEITE.breite px breit und steht darüber mittig (stil.css --vb, --rand); das Papier läuft links und rechts weiter. messen() setzt V.x0 / V.x1 (Spaltenränder in
 //    Seitenpixeln; bis zur Höchstbreite 0 und Fensterbreite). Ausschnitte der Modelle enden rechts an V.x1 (nie an M.BW, der Bühnenbreite), die Schiene V.sL liegt links neben dem Text, der Ausgang
 //    V.exitX spiegelbildlich dazu; die Spitze der Linie (imBild, spitzeRand) bleibt am Ausschnitt bzw. in der Spalte. Bühne, Canvas und SVG bleiben fensterbreit (alle Koordinaten sind Seitenpixel).
+//  - Bildband (Feinschliff 20.11.2026): In hohen Fenstern (16:9, 2560 × 1440) hängen die Modelle in der Breite an der Spalte, die Bühne aber an der Fensterhöhe; damit über und unter den Modellen nicht
+//    ein Drittel Papier bleibt, rechnen alle Bühnen ihre Ausschnitte und Texthöhen auf ein Band von höchstens Spaltenbreite · lage.js SEITE.band px, mittig in der Bühne (messen: M.by0, M.bH; bandY(h, a)
+//    statt M.bh · a). Bei 1440 × 900 ist das Band die ganze Bühne. Texte der Halte: lage.js *.halte oben (Oberkante) oder mitte (Mitte des Blocks) als Anteil des Bands, messen setzt --oben in px.
 //  - Sektionsstart ohne Halt: Die Abschnitte vor der ersten Fahrt (der Aufbau des ersten Modells, ablauf.js *_PLAN; anlaufN) laufen auf den letzten lage.js ANLAUF.weg Fensterhöhen VOR dem Anschlag der
 //    Bühne, während die Sektion von unten ins Bild scrollt (a < gTop). Rastet die Bühne ein, steht das Modell, und die erste Fahrt (vorspann, lauf, an-monitor …) beginnt bei gTop: die Linie dockt nie an
 //    einem halb gebauten Modell an. Die Sticky-Länge (--gang) enthält den Anlauf nicht mehr. Wer eine Szene baut: erster Abschnitt eine Animation (Aufbau), danach die Fahrt in das Modell; mehr ist nicht nötig.
@@ -128,6 +131,9 @@ function zeitT(h) { const zt = stuetz(h.M, q => [q.t0, q.t1]); h.M.inv = zt.map(
 // Text einer Bühne nach Namen (Werdegang, Zusammenarbeit, Kontakt: vorn steht der Text vorspann); Unterkante des Vorspanns in Bühnenpixeln (Tafel und Bühne teilen die Rasterzelle)
 const textVon = (h, n) => h.texte[h.cfg.halte.findIndex(q => q.name === n)];
 const vorspannUnten = h => { const t = textVon(h, "vorspann"); return t ? t.offsetTop + t.offsetHeight : 0; };
+// Bildband der Bühne (lage.js SEITE.band; messen setzt M.by0 / M.bH): Höhe in Bühnenpixeln beim Anteil a der Bandhöhe. Bei 1440 × 900 ist das Band die ganze Bühne (by0 0, bH bh); in hohen Fenstern
+// (16:9) ist es höchstens Spaltenbreite · band hoch und steht mittig: Ausschnitte der Modelle und Texte rechnen alle Höhenanteile (*.buehne oben/unten, *.halte oben/mitte) damit statt mit M.bh.
+const bandY = (h, a) => h.M.by0 + h.M.bH * a;
 const ART = {
   // Haus 1: Neue Website. Bodenlinie unten bündig unter dem untersten Text, Halt vor jedem Gerät, rechts hinunter.
   nw: {
@@ -137,12 +143,12 @@ const ART = {
       // unterster Text: liegt er zu tief für die Linie, rücken die Texte hinauf (die Bodenlinie liegt immer bei (1 − unten) der Höhe, die Geräte stehen bis dorthin: Feinschliff, die untere Bildhälfte bleibt nicht leer)
       const unten = () => Math.max(...h.texte.map(t => t.offsetTop + t.offsetHeight));
       h.texte.forEach(t => { t.style.top = ""; });
-      const y1 = bh * (1 - B.unten), zuviel = unten() + B.luft - y1;
+      const y1 = bandY(h, 1 - B.unten), zuviel = unten() + B.luft - y1;
       if (zuviel > 0) h.texte.forEach(t => { t.style.top = Math.max(bh * .03, t.offsetTop - zuviel) + "px"; });
       // rechte Kante der Schrift (nicht der Spalte)
       let tr = 0;
       for (const t of h.texte) { const rg = d.createRange(); rg.selectNodeContents(t); for (const r of rg.getClientRects()) if (r.width > 1) tr = Math.max(tr, r.right - br.left); }
-      return { x0: tr + B.spalte, x1: V.x1 - B.rechts, y0: bh * B.oben, y1, anker: "unten" };
+      return { x0: tr + B.spalte, x1: V.x1 - B.rechts, y0: bandY(h, B.oben), y1, anker: "unten" };
     },
     zeit(h) { return stuetz(h.M, q => q.b); },
     weg(h, r) {
@@ -176,7 +182,7 @@ const ART = {
   // daneben auf (Schritt roehre), A läuft in seinen Stecker (Schritt stecker). B in den Fuß des Flachbildschirms (fahrt-mit), D Brücke (blendet im Schritt neu-flach ein, wenn der Röhrenmonitor flach liegt), C hinaus (ausgang).
   mig: {
     cfg: MIG, bau: "migration",
-    region(h) { const M = h.M, B = MIG.buehne; return { x0: V.rand + B.links, x1: V.x1 - B.rechts, y0: M.bh * B.oben, y1: M.bh * (1 - B.unten) }; },
+    region(h) { const B = MIG.buehne; return { x0: V.rand + B.links, x1: V.x1 - B.rechts, y0: bandY(h, B.oben), y1: bandY(h, 1 - B.unten) }; },
     zeit(h) { return zeitT(h); },
     weg(h) {
       if (!h.szene) return { d: [`M${f(V.sL)},-6L${f(V.sL)},${f(h.M.bh + 30)}`, "M0,0", "M0,0", "M0,0"], knoten: [], exitX: V.sL };
@@ -202,7 +208,7 @@ const ART = {
     cfg: SHOP, bau: "shops",
     region(h) {
       const M = h.M, B = SHOP.buehne, tl = Math.min(...h.texte.map(t => t.offsetLeft || M.BW));
-      return { x0: V.rand + B.links, x1: tl - B.luft, y0: M.bh * B.oben, y1: M.bh * (1 - B.unten) };
+      return { x0: V.rand + B.links, x1: tl - B.luft, y0: bandY(h, B.oben), y1: bandY(h, 1 - B.unten) };
     },
     // Scrollstand → szT aus den Schritten (ablauf.js SHOP_PLAN, lage.js SHOP.weg)
     zeit(h) { return zeitT(h); },
@@ -265,9 +271,9 @@ const ART = {
   sst: {
     cfg: SST, bau: "schnittstellen",
     region(h) {
-      const M = h.M, B = SST.buehne, y1 = Math.round(M.bh * (1 - B.unten));
+      const B = SST.buehne, y1 = Math.round(bandY(h, 1 - B.unten));
       h.texte.forEach(t => { t.style.top = y1 + B.luft + "px"; });                  // Texte unter der Bodenlinie
-      return { x0: V.rand + B.links, x1: V.x1 - B.rechts, y0: M.bh * B.oben, y1, aus: V.exitX - LINIE.radius - LINIE.frei - 40 };
+      return { x0: V.rand + B.links, x1: V.x1 - B.rechts, y0: bandY(h, B.oben), y1, aus: V.exitX - LINIE.radius - LINIE.frei - 40 };
     },
     // Scrollstand → szT aus den Schritten (ablauf.js SST_PLAN, lage.js SST.weg)
     zeit(h) { return zeitT(h); },
@@ -325,7 +331,7 @@ const ART = {
     cfg: GES, bau: "gestaltung",
     region(h) {
       const M = h.M, B = GES.buehne, tl = Math.min(...h.texte.map(t => t.offsetLeft || M.BW));
-      return { x0: V.rand + B.links, x1: tl - B.luft, y0: M.bh * B.oben, y1: M.bh * (1 - B.unten) };
+      return { x0: V.rand + B.links, x1: tl - B.luft, y0: bandY(h, B.oben), y1: bandY(h, 1 - B.unten) };
     },
     // Scrollstand → b aus den Schritten (ablauf.js GES_PLAN, lage.js GES.weg): b läuft nur in den Animationen, in den Fahrten steht das Bild
     zeit(h) { return stuetz(h.M, q => q.b); },
@@ -359,9 +365,9 @@ const ART = {
   bet: {
     cfg: BET, bau: "betreuung",
     region(h) {
-      const M = h.M, B = BET.buehne, y1 = Math.round(M.bh * (1 - B.unten));
+      const B = BET.buehne, y1 = Math.round(bandY(h, 1 - B.unten));
       const rechts = Math.max(...h.texte.map(t => t.offsetLeft + t.offsetWidth));
-      return { x0: rechts + B.spalte, x1: V.x1 - B.rechts, y0: M.bh * B.oben, y1 };
+      return { x0: rechts + B.spalte, x1: V.x1 - B.rechts, y0: bandY(h, B.oben), y1 };
     },
     // Scrollstand → szT aus den Schritten (ablauf.js BET_PLAN, lage.js BET.weg)
     zeit(h) { return zeitT(h); },
@@ -440,9 +446,9 @@ const ART = {
   wer: {
     cfg: WER, bau: "werdegang",
     region(h) {
-      const M = h.M, B = WER.buehne;
+      const B = WER.buehne;
       h.texte.forEach(t => { t.style.top = ""; });
-      return { x0: V.rand + B.links, x1: V.exitX - LINIE.radius - LINIE.frei - B.rechts, y0: M.bh * B.oben, y1: M.bh * (1 - B.unten) };
+      return { x0: V.rand + B.links, x1: V.exitX - LINIE.radius - LINIE.frei - B.rechts, y0: bandY(h, B.oben), y1: bandY(h, 1 - B.unten) };
     },
     // Scrollstand → szT aus den Schritten (ablauf.js WER_PLAN, lage.js WER.weg): Aufbau −10 … 0, Halt i von 10 · i bis 10 · i + 10 (Halt 0 vorspann), die Zeichen stehen im Fenster WER.phase[…].ev auf
     zeit(h) { return zeitT(h); },
@@ -502,9 +508,9 @@ const ART = {
     cfg: ZUS, bau: "zusammenarbeit",
     // Ausschnitte je Motiv (Breitbild): band rechts in der Spalte der Seite (lage.js ZUS.buehne.band), tisch über die ganze Breite zwischen Schiene und Ausgang, unter den Spalten
     region(h) {
-      const M = h.M, B = ZUS.buehne, cw = V.x1 - V.x0, b = B.band, t = B.tisch;
-      const band = { x0: V.x0 + cw * b.x0, x1: Math.min(V.x0 + cw * b.x1, V.exitX - LINIE.radius - LINIE.frei), y0: M.bh * b.y0, y1: M.bh * b.y1 };
-      const tisch = { x0: V.sL + t.links, x1: V.exitX - t.rechts, y0: M.bh * t.oben, y1: M.bh * (1 - t.unten) };
+      const B = ZUS.buehne, cw = V.x1 - V.x0, b = B.band, t = B.tisch;
+      const band = { x0: V.x0 + cw * b.x0, x1: Math.min(V.x0 + cw * b.x1, V.exitX - LINIE.radius - LINIE.frei), y0: bandY(h, b.y0), y1: bandY(h, b.y1) };
+      const tisch = { x0: V.sL + t.links, x1: V.exitX - t.rechts, y0: bandY(h, t.oben), y1: bandY(h, 1 - t.unten) };
       return { x0: Math.min(band.x0, tisch.x0), x1: Math.max(band.x1, tisch.x1), y0: Math.min(band.y0, tisch.y0), y1: Math.max(band.y1, tisch.y1), band, tisch };
     },
     // Scrollstand → szT aus den Schritten (ablauf.js ZUS_PLAN, lage.js ZUS.strecke, anteil)
@@ -523,7 +529,7 @@ const ART = {
         const rs = [...rg.getClientRects()].filter(q => q.width > 1), fs = parseFloat(getComputedStyle(b).fontSize);
         if (rs.length) {
           const grund = rs[rs.length - 1].bottom - tb.getBoundingClientRect().top - .24 * fs;
-          tb.style.top = px(Math.max(M.bh * ZUS.satz.oben, by(V0, P.balken) + ZUS.satz.grund - grund));
+          tb.style.top = px(Math.max(bandY(h, ZUS.satz.oben), by(V0, P.balken) + ZUS.satz.grund - grund));
         }
       }
       // Spalten über den Monitoren: linke Kante = linke Kante des Monitors, Breite bis kurz vor den nächsten; die Sätze enden luft über dem höchsten Monitor
@@ -536,7 +542,7 @@ const ART = {
       const y = Math.min(...mon.map(q => q.y0)) - Sp.luft - pH - (pm - Sp.linie);
       // Lage am Tisch (Ansicht V1); im Schritt pan rücken die Spalten mit dem Bild (vorher: dieselbe Abbildung, Ursprung in der Ecke der Tafel)
       sp.forEach(t => { const top = y - Sp.linie - t.querySelector("h3").offsetHeight; t.style.top = px(top); t.style.transformOrigin = `${px(-t.offsetLeft)} ${px(-top)}`; t.style.transform = ""; t.dataset.tr = ""; });
-      if (y - Sp.linie - kH < M.bh * Sp.oben) console.warn("[gesamt] Zusammenarbeit: Spalten reichen höher als ZUS.spalten.oben", f(y - Sp.linie - kH));
+      if (y - Sp.linie - kH < bandY(h, Sp.oben)) console.warn("[gesamt] Zusammenarbeit: Spalten reichen höher als ZUS.spalten.oben", f(y - Sp.linie - kH));
       return { y, x: mon.map(q => q.x0 - Sp.punkt) };
     },
     weg(h, r) {
@@ -556,7 +562,8 @@ const ART = {
       const p = h.pfade[0], bis = e => { p.setAttribute("d", zug(e)); return p.getTotalLength(); };
       h.halte = [{ x: P.band, y: yF, l: bis([[a[0], yF], [P.band, yF]]) },
         ...docks.map(x => ({ x, y: yN, l: bis([[a[0], yF], [xA, yF], [xA, yN], [x, yN]]) }))];
-      h.lUnten = bis([[a[0], yF], [xA, yF], [xA, inv(V1, 0, M.bh)[1]]]);
+      h.lEcke = bis([[a[0], yF], [xA, yF]]);                                                  // bis an den Fuß des Aufstiegs (Schritt pan, ZUS.pan.ecke)
+      h.lSicht = bis([[a[0], yF], [xA, yF], [xA, inv(V1, 0, M.bh * ZUS.pan.punkt)[1]]]);   // bis der Aufstieg am Tisch auf ZUS.pan.punkt der Höhe steht (Ende des Verschubs)
       h.pan = null; h.knAus = null;
       return { d: [zug(E)], knoten: h.halte.map(q => [q.x, q.y]), exitX: V.exitX };
     },
@@ -568,8 +575,11 @@ const ART = {
       const Lg = h.halte.map(q => q.l);
       const fo = [["vorspann", Lg[0]], ["an-agentur", Lg[1]], ["an-unternehmen", Lg[2]], ["an-team", Lg[3]]];
       const kn = marken(h, s0, Lg[0], fo, ["ausgang", ende, l0, eckLaenge(h.pfade[0], l0, Lg[3])]);
-      const q = S(h, "an-agentur"), i = kn.findIndex(m => m[0] >= q.e - 1 && m[1] === Lg[1]);
-      if (i > 0 && h.lUnten > Lg[0] && h.lUnten < Lg[1]) kn.splice(i, 0, [q.a + q.w * .25, h.lUnten]);
+      // Schritt pan (lage.js ZUS.pan.punkt): der Punkt fährt schon während des Verschubs vom Halt band an den Aufstieg und hinauf bis auf diesen Anteil der Bühnenhöhe (am Tisch), so bleibt er im Bild,
+      // statt mit dem Band unten hinauszurutschen (Erik, 20.11.2026); an-agentur setzt von dort fort
+      // (die Marke [Anfang an-agentur, Lg0] aus marken() wird dafür ersetzt, sonst zöge sie den Punkt dort wieder an den Halt band zurück)
+      const p = S(h, "pan"), q = S(h, "an-agentur"), i = kn.findIndex(m => m[0] === q.a && m[1] === Lg[0]);
+      if (i > 0 && h.lSicht > Lg[0] && h.lSicht < Lg[1]) kn.splice(i, 1, [p.a, Lg[0]], [p.a + p.w * ZUS.pan.ecke, Math.max(Lg[0], h.lEcke)], [p.e, h.lSicht]);
       return [{ el: h.pfade[0], len: l0, kn: steigend(kn), kugel: k }];
     },
     knoten(h) { if (!h.szene) return; const s = h.str[0]; h.halte.forEach((q, i) => h.weg.knoten[i] && h.weg.knoten[i].classList.toggle("an", s.l >= q.l - 1)); },
@@ -598,9 +608,9 @@ const ART = {
     // Handy: ein Text je Halt (textFenster)
     txIv(h) {
       if (klein.matches) return textFenster(h);
-      const q = n => S(h, n), am = (n, u) => q(n).a + q(n).w * u;
-      const tisch = [[am("pan", .72), Infinity]];
-      return [[[-Infinity, q("band").a]], [[q("band").a, am("pan", .3)]], tisch, tisch, tisch];
+      const q = n => S(h, n), am = (n, u) => q(n).a + q(n).w * u, P = ZUS.pan;
+      const tisch = [[am("pan", P.namen), Infinity]];
+      return [[[-Infinity, q("band").a]], [[q("band").a, am("pan", P.band)]], tisch, tisch, tisch];
     }
   },
   // Haus 9: Kontakt (letzte Szene). Feste Kamera, die Tafel mit der Klappkarte über die ganze Breite. Überschrift (Text karte) und Kontaktwege (Text wege) liegen als HTML auf den beiden Hälften
@@ -616,8 +626,8 @@ const ART = {
   kon: {
     cfg: KON, bau: "kontakt", ende: true,
     region(h) {
-      const M = h.M, B = KON.buehne;
-      return { x0: V.sL + LINIE.radius + B.innen, x1: V.exitX - LINIE.radius - B.innen, y0: Math.max(M.bh * B.oben, vorspannUnten(h) + B.luftV), y1: M.bh * (1 - B.unten) };
+      const B = KON.buehne;
+      return { x0: V.sL + LINIE.radius + B.innen, x1: V.exitX - LINIE.radius - B.innen, y0: Math.max(bandY(h, B.oben), vorspannUnten(h) + B.luftV), y1: bandY(h, 1 - B.unten) };
     },
     // Scrollstand → b aus den Schritten (ablauf.js KON_PLAN, lage.js KON): Aufbau (die Tafel steht auf, das Blatt klappt zu), im Schritt auf klappt die Karte auf, im Schritt abflug läuft b weiter (KON_BZ.abflug)
     zeit(h) { return stuetz(h.M, q => q.b); },
@@ -748,7 +758,7 @@ function matrix3d(src, dst) {
 function mkHaus(sec) {
   const art = ART[sec.dataset.haus], cfg = art.cfg, gang = $(".gang", sec), buehne = $(".buehne", sec), svg = $(".b-faden", sec);
   const texte = cfg.halte.map(h => $(`.text[data-halt="${h.name}"]`, sec));
-  texte.forEach((t, i) => t.style.setProperty("--oben", cfg.halte[i].oben * 100 + "%"));
+  texte.forEach((t, i) => t.style.setProperty("--oben", (cfg.halte[i].oben ?? cfg.halte[i].mitte) * 100 + "%"));   // bis messen() das Bildband kennt (dort in px)
   return { sec, id: sec.dataset.haus, art, gang, buehne, tafel: $(".tafel", sec), svg, texte, cfg, vorlauf: $(".vorlauf", sec), pfade: [...svg.querySelectorAll(".b-linie")], knotenG: $(".b-knoten", svg), kugel: $(".b-kugel", svg),
     szene: null, laedt: false, M: null, weg: null, str: [], aktiv: -2, sicht: false, key: "" };
 }
@@ -843,6 +853,10 @@ function messen() {
       return { ...q, a, e, w: e - a };
     });
     h.M = { gTop: g.y, gBot: g.y + g.h, bh, BW, st, sN: Object.fromEntries(st.map(q => [q.n, q])), sticky: g.y + g.h - bh };
+    // Bildband (lage.js SEITE.band, bandY): höchstens Spaltenbreite · band hoch, mittig in der Bühne; Handy: die ganze Bühne
+    h.M.bH = k ? bh : Math.min(bh, Math.round((V.x1 - V.x0) * SEITE.band)); h.M.by0 = Math.round((bh - h.M.bH) / 2);
+    // Texte der Halte auf das Band (lage.js *.halte: oben = Oberkante, mitte = Mitte des Textblocks beim Anteil der Bandhöhe; Handy: --ht überstimmt, stil.css)
+    h.texte.forEach((t, i) => { const q = h.cfg.halte[i]; t.style.setProperty("--oben", Math.round(q.mitte !== undefined ? bandY(h, q.mitte) - t.offsetHeight / 2 : bandY(h, q.oben)) + "px"); });
     h.M.txIv = h.art.txIv ? h.art.txIv(h) : textFenster(h);                        // Scrollbereiche, in denen der Text j steht
     if (k) { h.M.handy = handyLage(h, bh, BW); h.M.region = h.M.handy.region; } else h.M.region = h.art.region(h);
     h.M.zeit = h.art.zeit(h);
@@ -861,7 +875,7 @@ function messen() {
       const x0 = V.x0 - fr.left + vb * B.links, x1 = xR - B.luft;
       let y0 = nz.bottom - fr.top + B.oben, y1 = yF - B.luft;
       const hMax = (x1 - x0) * B.hoch;
-      if (y1 - y0 > hMax) { y0 += (y1 - y0 - hMax) * .45; y1 = y0 + hMax; yF = y1 + B.luft; }   // breite Fenster: Tisch und Bahn rücken in die Mitte der Höhe
+      if (y1 - y0 > hMax) { y0 += (y1 - y0 - hMax) * B.mitte; y1 = y0 + hMax; yF = y1 + B.luft; }   // hohe Fenster: Tisch und Bahn rücken in die Höhe (EROEFFNUNG.buehne.mitte, .5 = mittig)
       ER.M = { BW, bh, region: { x0, x1, y0, y1, anker: "unten" }, bahn: { xR, yF } };
     }
   }
@@ -905,6 +919,9 @@ async function laden(h) {
     h.szene = await mod[h.art.bau]({ narrow: klein.matches });
     h.fmt = klein.matches ? "n" : "d";
     alles();
+    // Vorwärmen (Feinschliff 20.11.2026: beim ersten Zeichnen einer Szene hakte es rund 0,3 s): Shader, Geometrie und Texturen gleich nach dem Bau im Leerlauf an die Grafikkarte geben, nicht erst,
+    // wenn die Bühne ins Bild kommt (kern-klein.js vorwaermen: ein Bild in ein Pixel am Rand)
+    if (h.szene.vorwaermen) leer().then(() => { if (!h.sicht) h.szene.vorwaermen(); });
   } catch (e) { h.fehler = true; console.error("[gesamt] 3D nicht gestartet:", e); d.documentElement.classList.add("kein3d"); alles(); }
 }
 
@@ -915,6 +932,7 @@ function ladenEr() {
     try {
       const mod = await basis();
       ER.szene = await mod.eroeffnung({ narrow: klein.matches });
+      if (ER.szene.vorwaermen) ER.szene.vorwaermen();                          // Shader und Geometrie sofort (der Tisch muss beim Laden ohne Haken da sein)
       ER.t0 = ER.feld.getBoundingClientRect().bottom > 0 ? performance.now() : -1;
       alles();
     } catch (e) { ER.fehler = true; console.error("[gesamt] Eröffnung nicht gestartet:", e); }

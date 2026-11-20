@@ -80,8 +80,13 @@ h1, h2, h3, p { margin: 0; }
 .haus h2 span, .haus h2 b { display: block; }
 .haus h2 b { font-weight: 800; }
 .zeile { margin-top: .85em; font: italic 400 clamp(1.3rem, calc(var(--vb) * .0215), 2.05rem)/1.2 var(--serif); letter-spacing: -.005em; }
-.saetze { margin-top: clamp(26px, calc(var(--vb) * .034), 52px); max-width: 27em; font-size: clamp(1.06rem, calc(var(--vb) * .0142), 1.36rem); line-height: 1.5; }
+.saetze { margin-top: clamp(26px, calc(var(--vb) * .034), 52px); max-width: 27em; font-size: clamp(1.1rem, calc(var(--vb) * .015), 1.42rem); line-height: 1.5; }
 .saetze p + p { margin-top: .75em; }
+/* Feinschliff Typografie (20.11.2026, Erik: „der Text sieht so ein bisschen klein und verloren aus“): EIN Fließtextmaß für alle Halte der Bühnen (rund 21 px bei 1440, 22,7 px in der vollen Spalte),
+   vorher je Szene 18,4 bis 19,6 px; Zusammenarbeit (drei schmale Spalten) eine Spur kleiner. Zeilenfall: text-wrap pretty hält einzelne Wörter aus der letzten Zeile (Hurenkinder), die schmalen
+   Spalten der Zusammenarbeit trennen deutsch (hyphens, lang="de"). */
+.halt p, .saetze p, .projekt p, .womit p, .felder dd { text-wrap: pretty; }
+.halt p { font-size: clamp(1.1rem, calc(var(--vb) * .0146), 1.42rem); line-height: 1.5; }
 
 /* Projekte (Neue Website): Name in zwei Gewichten, Satz, Adresse */
 .projekt h3 { font: 200 clamp(1.9rem, calc(var(--vb) * .035), 3.7rem)/1 var(--sans); letter-spacing: -.045em; margin-left: -.03em; }
@@ -101,8 +106,7 @@ h1, h2, h3, p { margin: 0; }
   #neue-website .projekt a { font-size: clamp(1.06rem, calc(var(--vb) * .0136), 1.28rem); }
 }
 
-/* Halte der Migration: die ersten Wörter als Kopf in zwei Gewichten, dann der Satz */
-.halt p { font-size: clamp(1.02rem, calc(var(--vb) * .013), 1.28rem); line-height: 1.52; }
+/* Halte der Migration: die ersten Wörter als Kopf in zwei Gewichten, dann der Satz (Fließtextmaß .halt p oben) */
 .kopf2 { display: block; margin: 0 0 .55em -.04em; font: 200 clamp(1.9rem, calc(var(--vb) * .03), 3.3rem)/1 var(--sans); letter-spacing: -.045em; }
 .kopf2 span, .kopf2 b { display: block; }
 .kopf2 b { font-weight: 800; }
@@ -120,7 +124,8 @@ h1, h2, h3, p { margin: 0; }
    Der Auftakt ist der erste Halt der Bühne (kein Vorlauf): oben bleibt nur ein schmaler Abstand zur Migration, darin quert der Verbinder der Linie (lage.js LINIE.quer) */
 #shops { padding-top: clamp(70px, 14vh, 150px); }
 #shops .saetze { max-width: none; }
-.kennzeile { margin-bottom: 1.1em; font: 500 clamp(.8rem, calc(var(--vb) * .0095), .95rem)/1.3 var(--sans); letter-spacing: .06em; color: var(--grau); }
+/* Kennzeile (Beleg, Jahr): kleiner als der Fließtext, eine Zeile (.halt p.kennzeile: das Fließtextmaß .halt p überstimmte sie sonst, Feinschliff 20.11.2026) */
+.kennzeile, .halt p.kennzeile { margin-bottom: 1.1em; font: 500 clamp(.95rem, calc(var(--vb) * .0122), 1.18rem)/1.3 var(--sans); letter-spacing: .06em; color: var(--grau); }
 /* Zahlenpaar aus dem Lieferschein: Eingabe hauchdünn über dem Ergebnis sehr fett, darunter der Satz */
 .halt p.paar { margin: 0 0 .5em -.04em; font: 200 clamp(2.3rem, calc(var(--vb) * .041), 4.4rem)/.98 var(--sans); letter-spacing: -.045em; }
 .paar span, .paar b { display: block; }
@@ -132,7 +137,6 @@ h1, h2, h3, p { margin: 0; }
    darin quert der Verbinder der Linie (lage.js LINIE.quer) */
 #schnittstellen { padding-top: clamp(70px, 14vh, 150px); }
 .js #schnittstellen .tafel .text.auftakt { width: auto; }
-#schnittstellen .halt p { font-size: clamp(1.04rem, calc(var(--vb) * .0136), 1.3rem); }
 #schnittstellen .halt p.paar { margin: .5em 0 .45em -.04em; font-size: clamp(2rem, calc(var(--vb) * .033), 3.5rem); }
 #schnittstellen .kennzeile.beleg { margin: 0; }
 /* die Ebene der Linie hat den Maßstab des Bildes (--sk, seite.js ART.sst): Strich und Schrift dagegen rechnen, damit sie so stark bleiben wie die Linie der Seite */
@@ -152,25 +156,26 @@ h1, h2, h3, p { margin: 0; }
 .js #gestaltung .tafel .text { left: auto; right: var(--rand); width: var(--spalte-g); }
 .js #gestaltung .tafel .auftakt h2 { font-size: min(clamp(3.2rem, calc(var(--vb) * .081), 9rem), calc(var(--spalte-g) / 5.1)); }
 #gestaltung .auftakt .zeile { text-wrap: balance; }   /* „Entwurf und Bau / aus einer Hand“ statt eines einzelnen Worts in der zweiten Zeile */
-#gestaltung .halt p { font-size: clamp(1.02rem, calc(var(--vb) * .013), 1.28rem); }
 #gestaltung .halt p + p { margin-top: .6em; }
 #gestaltung .halt p.kennzeile + .werk { margin-top: -.35em; }
 .leistung .gross { display: block; margin: 0 0 .45em -.045em; font: 200 clamp(2.4rem, calc(var(--vb) * .043), 4.6rem)/.98 var(--sans); letter-spacing: -.045em; }
 .leistung .duenn, .leistung .gross b, .leistung .rest { display: block; }
 .leistung .duenn i { font-style: normal; font-size: .4em; font-weight: 300; letter-spacing: -.01em; margin-left: .2em; }
 .leistung .gross b { font-weight: 800; }
-.werk { margin: 0 0 .5em -.04em; font: 800 clamp(2rem, calc(var(--vb) * .033), 3.5rem)/1 var(--sans); letter-spacing: -.045em; }
+.werk { margin: 0 0 .5em -.04em; font: 800 clamp(2rem, calc(var(--vb) * .033), 3.5rem)/1 var(--sans); letter-spacing: -.045em; text-wrap: balance; }   /* „Take the / Gloves Off“ statt „Off“ allein */
 
 /* Betreuung: Texte links, die Kamera fährt rechts von Motiv zu Motiv (Rhythmus: links, volle Breite, rechts, darunter, links mit Fahrt). Leistungssatz in drei Stufen (vorher, nachher,
-   wenn es hakt), jede eine Stufe weiter eingerückt und fetter (wie die Raumfassung der Szene); die Kernzeilen von uhr, kalender, beleg sehr fett */
-#betreuung .halt p { font-size: clamp(1.04rem, calc(var(--vb) * .0136), 1.3rem); }
+   wenn es hakt), jede eine Stufe weiter eingerückt und fetter (wie die Raumfassung der Szene); die Kernzeilen von uhr, kalender, beleg sehr fett.
+   Feinschliff (20.11.2026, Erik: „erste Zeile Inter 200 hellgrau und brüchig, hängt oben in großer Leere neben einem großen Monitor“): die Stufen sind jetzt der Leistungssatz der Szene, so groß
+   wie „Entwurf und Umsetzung“ der Gestaltung in der Zeile (rund 27 px bei 1440), in Tinte, Gewichte 400 / 600 / 800 statt 200 / 450 / 760, enger gestuft (.9 em je Stufe: die dritte Zeile,
+   die fetteste, muss in der Spalte bleiben); die Lage auf der Höhe des Monitors setzt lage.js BET.halte (mitte). */
 #betreuung .halt p.paar { margin: .3em 0 .35em -.04em; font-size: clamp(1.9rem, calc(var(--vb) * .0285), 3.2rem); }
 #betreuung [data-halt="beleg"] p.paar { margin-top: 0; font-size: clamp(2.3rem, calc(var(--vb) * .041), 4.4rem); }
-#betreuung .halt p.stufen { font: 200 clamp(1.2rem, calc(var(--vb) * .016), 1.6rem)/1.32 var(--sans); letter-spacing: -.012em; }
+#betreuung .halt p.stufen { font: 400 clamp(1.4rem, calc(var(--vb) * .0188), 1.9rem)/1.3 var(--sans); letter-spacing: -.018em; color: var(--tinte); }
 .stufen span { display: block; }
-.stufen span + span { margin-top: .45em; }
-.stufen span:nth-child(2) { padding-left: 1.2em; font-weight: 450; }
-.stufen span:nth-child(3) { padding-left: 2.4em; font-weight: 760; }
+.stufen span + span { margin-top: .4em; }
+.stufen span:nth-child(2) { padding-left: .9em; font-weight: 600; }
+.stufen span:nth-child(3) { padding-left: 1.8em; font-weight: 800; letter-spacing: -.03em; }
 .js #betreuung .tafel .text { width: var(--spalte-m); }
 /* Der Auftakt ist der erste Halt der Bühne (wie Shops, kein Vorlauf): oben nur ein schmaler Abstand zur Gestaltung, darin quert der Verbinder der Linie (lage.js LINIE.quer).
    Die Überschrift steht in der Textspalte, so groß, wie die Spalte erlaubt („und Absicherung“ ist rund 7,1 em breit): rechts daneben bleibt der Ausschnitt für den Bildschirm */
@@ -199,7 +204,6 @@ h1, h2, h3, p { margin: 0; }
 .station b, .station span { white-space: nowrap; }   /* Umbruch nur an den Trennpunkten zwischen den Einträgen */
 .station i { font-style: normal; font-weight: 200; }
 .station i.aus { visibility: hidden; }   /* Trennpunkt am Ende einer Zeile, deren nächster Eintrag umbricht (seite.js stationen) */
-#werdegang .halt p { font-size: clamp(1.02rem, calc(var(--vb) * .013), 1.28rem); }
 .nachlauf { padding: clamp(70px, 13vh, 150px) var(--rand) clamp(20px, 4vh, 50px); }
 .womit h3 { font: 800 clamp(2rem, calc(var(--vb) * .033), 3.5rem)/1 var(--sans); letter-spacing: -.045em; margin-left: -.04em; }
 .womit .spalten { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(26px, calc(var(--vb) * .036), 60px); margin-top: clamp(22px, calc(var(--vb) * .03), 44px); font-size: clamp(1rem, calc(var(--vb) * .0116), 1.14rem); line-height: 1.55; }
@@ -217,13 +221,15 @@ h1, h2, h3, p { margin: 0; }
    jeder Satz fällt im Schritt seines Platzes in die Lage (--fall, leichte Drehung wie die Satz-Geste der Raumfassung) und bleibt.
    Die Linienebene trägt dieselbe Abbildung wie der Bildausschnitt der Modelle (seite.js ART.zus.vorher, --s = Maßstab): Ursprung oben links, Striche rechnen den Maßstab heraus */
 .js #zusammenarbeit .tafel .text.pruef { left: var(--rand); right: auto; }
-#zusammenarbeit .halt p { font-size: clamp(1.02rem, calc(var(--vb) * .0128), 1.26rem); }
+#zusammenarbeit .halt p { font-size: clamp(1.04rem, calc(var(--vb) * .0136), 1.3rem); }
+#zusammenarbeit .spalte p { hyphens: auto; -webkit-hyphens: auto; hyphenate-limit-chars: 7 4 3; }
 #zusammenarbeit .pruef p.satz { max-width: 30em; line-height: 1.55; }
 #zusammenarbeit .halt p.pruefsatz { margin: 2.2em 0 0; font: 700 clamp(.95rem, calc(var(--vb) * .0112), 1.12rem)/1.5 var(--sans); letter-spacing: -.005em; }
 .pruefsatz .vor { display: block; margin-bottom: 1.5em; }
 .pruefsatz b { display: inline-block; margin-left: -.06em; font: 900 clamp(4rem, calc(var(--vb) * .069), 7rem)/.84 var(--sans); letter-spacing: -.035em; }
 .pruefsatz .habe { margin-left: .45em; font: 200 clamp(1.1rem, calc(var(--vb) * .0128), 1.4rem)/1 var(--sans); }
-#zusammenarbeit .spalte h3.werk { margin: 0 0 0 -.04em; font: 900 min(calc(var(--spw, 340px) / 6.9), 3.2rem)/1 var(--sans); letter-spacing: -.035em; white-space: nowrap; }
+/* Name je Platz: höchstens ein Achtel der Spaltenbreite je em (vorher 1/6,9: „Unternehmen“ reichte bis fast an „Team“, Feinschliff 20.11.2026) */
+#zusammenarbeit .spalte h3.werk { margin: 0 0 0 -.04em; font: 900 min(calc(var(--spw, 340px) / 8), 3rem)/1 var(--sans); letter-spacing: -.035em; white-space: nowrap; }
 @media (min-width: 821px) {
   .js #zusammenarbeit .tafel .text.spalte { right: auto; opacity: 1; transform: none; }
   .js #zusammenarbeit .spalte h3 { opacity: var(--an, 0); transform: translateY(calc((1 - var(--an, 0)) * 12px)); }
