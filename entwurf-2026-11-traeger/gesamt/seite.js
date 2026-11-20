@@ -570,9 +570,11 @@ const ART = {
       const M = h.M, Pp = h.pfade, k = h.kugel, L = h.weg.len, ende = M.gBot - LINIE.hoehe * V.vh;
       if (!h.szene) return [{ el: Pp[0], len: L[0], kn: steigend([[s0, 0], [ende, L[0]]]), kugel: k }];
       const lo = S(h, "los"), lb = eckLaenge(Pp[1], L[1], Math.min(L[1] - 1, h.lBBoden));
+      // FLIEGER (20.11.2026): im Schritt abflug (die Karte fliegt als Papierflieger los) wartet der Punkt an der Ecke des Ausgangs, erst danach läuft er mit der Seite hinunter
+      const ab = S(h, "abflug"), warte = ab && ab.e < ende ? [[ab.e, lb]] : [];
       return [
         { el: Pp[0], len: L[0], kn: marken(h, s0, h.lFuss, [["lauf", L[0]]]), kugel: k, innen: true },
-        { el: Pp[1], len: L[1], kn: steigend([[lo.a, 0], [lo.e, lb], [ende, L[1]]]), kugel: k }
+        { el: Pp[1], len: L[1], kn: steigend([[lo.a, 0], [lo.e, lb], ...warte, [ende, L[1]]]), kugel: k }
       ];
     },
     // Knoten am Kartenrand (A steckt); der Schlusspunkt hinter „geht“ steht, solange der Punkt in der Karte ist, danach läuft B aus ihm heraus (der einzige Knoten am Austritt war der alte oberste Kartenrand, entfallen)
@@ -586,7 +588,9 @@ const ART = {
     // Vorspann bis zum Beginn des Abschnitts auf; Überschrift und Satz, sobald die Karte offen ist; die Kontaktwege kommen im Abschnitt wege dazu (beide bleiben stehen). Je Text in der Reihenfolge von h.texte
     txIv(h) {
       const q = S(h, "auf"), w = S(h, "wege");
-      return [[[-Infinity, q.a]], [[q.a + q.w * KON.text.karte, Infinity]], [[w.a, Infinity]]];
+      // FLIEGER (20.11.2026): im Breitbild gehen Überschrift und Kontaktwege mit dem Beginn von abflug weg (die Karte trägt sie dann als Druck, sie klappt zu und faltet sich, flieger3d.js)
+      const ab = S(h, "abflug"), bis = ab && !klein.matches ? ab.a + KON.rampe * V.vh : Infinity;
+      return [[[-Infinity, q.a]], [[q.a + q.w * KON.text.karte, bis]], [[w.a, bis]]];
     }
   }
 };

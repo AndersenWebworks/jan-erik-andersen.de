@@ -8,6 +8,7 @@
 import { bildschirm, bildBereit } from "./bildschirm.js";
 import { SCHIRM, BELEG, BILD_LISTE, scheinHB, laptopLayout, handyLayout, lieferscheinBeleg } from "./shops-schirme.js";
 import { LIEFERSCHEIN } from "./inhalt/shops.js";
+import { fliegerShops } from "./flieger3d.js";
 import { SHOP, lageShop } from "./lage.js";
 
 const ink = a => `rgba(48,48,51,${a})`;
@@ -351,7 +352,7 @@ export async function modelle(K, fmt) {
     slip.visible = false; K.add(slip);
   }
   let PS = ROWS.map(() => 0);
-  bildschirm(K, { name: "shops-lieferschein", W: SCW, H: SCH, w: SW, h: SHT2, layout: z => lieferscheinBeleg(LS, z.ps).el, zustand: () => ({ ps: PS.map(q => Math.round(q * 40) / 40) }),
+  const lsBeleg = bildschirm(K, { name: "shops-lieferschein", W: SCW, H: SCH, w: SW, h: SHT2, layout: z => lieferscheinBeleg(LS, z.ps).el, zustand: () => ({ ps: PS.map(q => Math.round(q * 40) / 40) }),
     sicht: () => 0, textur: 3,
     aufsetzen: pr => { pr.on = -1; pr.mat.opacity = 1; pr.mesh.position.set(0, SHT2 / 2, .0105); blatt.add(pr.mesh); } });
   // Weg des Lieferscheins (Marken des Weges): bis ls_a steht er an seiner Station am Halt laptop, von ls_a bis ls_t läuft er mit dem Punkt auf der Lauflinie und wartet links vor dem Tor
@@ -375,5 +376,7 @@ export async function modelle(K, fmt) {
     const bump = Math.max(...PS.map(q => Math.sin(PI * K.win(q, .38, .3))));
     blatt.rotation.x = -KIPP - .035 * bump;
   });
+  // ---------- FLIEGER (20.11.2026, flieger3d.js): der Flieger bringt den Lieferschein (faltet sich vor der Halle, fliegt nach dem Hausbau zur Terrasse, entfaltet sich dort; nur Breitbild) ----------
+  fliegerShops(K, { slip, druck: lsBeleg.pr.map, G });
   return { G };
 }

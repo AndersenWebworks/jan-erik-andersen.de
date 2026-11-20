@@ -7,6 +7,7 @@
 import * as THREE from "three";
 import { lageKon } from "./lage.js";
 import { KON_BZ as B } from "./ablauf.js";
+import { fliegerKontakt } from "./flieger3d.js";
 
 export async function modelle(K) {
   const { F, R, Q, sm } = K;
@@ -47,6 +48,7 @@ export async function modelle(K) {
       x.globalCompositeOperation = "destination-out"; x.fillStyle = "#000"; x.fillRect(2 * sh * k, 2 * sh * k, G.cw * k, G.ch * k);    // unter der Karte selbst bleibt nichts stehen
     }, dw, dh, B.auf[0] + B.auf[1] * .75, .025);
     K.onPanel(bd, schein, G.bw / 2, (G.ky0 + G.ky1) / 2, 1, null, .0012);
+    K.konSchein = schein;                                                         // FLIEGER: der Schein geht mit der Karte, wenn sie als Papierflieger losfliegt
   }
 
   // ---------- Schatten: weiches Oval unter der Tafel, solange sie steht (die Seite ist der Boden); etwas weiter nach vorn gezogen, damit die Tafel auf dem Papier steht ----------
@@ -56,5 +58,7 @@ export async function modelle(K) {
   // ---------- Konstruktionsphase: Gerüst der Tafel vor dem Aufstehen, Bleistiftspur (Flächen mit Text nur Eckmarken) ----------
   F.geruest({ tags: ["tafel"], t0: B.geruest[0], t1: B.geruest[1], du: .02, a: .5 });
   F.spur({ tags: ["tafel"], quiet: [bd, leaf], a: .3 });
+  // ---------- FLIEGER (20.11.2026, flieger3d.js): nach dem Schlusspunkt (Schritt abflug) klappt die Karte zu, faltet sich zum Papierflieger und fliegt hinaus (nur Breitbild) ----------
+  fliegerKontakt(K, { G, schein: K.konSchein });
   return { G };
 }

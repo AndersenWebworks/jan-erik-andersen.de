@@ -139,6 +139,8 @@ export const SHOP_PLAN = zeitplan([
   fa("heraus", { dt: 4, punkt: ["halle_aus", "ls_b"] }),
   an("kamera-terrasse", { dt: 6, kam: ["hallen", "terrasse"], tx: null }),
   an("haus-bau", { dt: 5, b: [.75, .84] }),
+  // FLIEGER (20.11.2026, flieger3d.js fliegerShops): der Flieger bringt den Lieferschein. Er hat sich im Schritt heraus vor der Halle gefaltet und fliegt nach dem Hausbau zur Terrasse, dort entfaltet er sich
+  an("anflug", { dt: 4 }),
   an("geliefert", { dt: 1.6, tx: "hallen" }),
   an("terrasse-bau", { dt: 10, b: [[.84, 0], [.872, .3], [.95, .42], [1, 1]] }),
   fa("an-haus", { dt: 3, punkt: ["ls_b", "haus"] }),
@@ -348,7 +350,8 @@ export const zusSchwenk = t => 1 - zusWeich(t, ZUS_T.aufbau[0], ZUS_T.aufbau[1])
 // im Schritt auf klappt es wieder auf (bis offen). seite.js rechnet b direkt aus dem Scrollstand (KON_PLAN).
 // Feinschliff (20.11.2026, tote Strecken): eingang .215 statt .24 (das Blatt ist bei .21 zu), der Schritt auf läuft von .268 bis offen .392 statt .24 bis .42 (die Karte klappt von .27 bis .39 auf; in den
 // beiden Rändern des Schritts, zusammen einem Drittel, änderte sich nichts); dazwischen (.215 … .268) baut das Modell nichts.
-export const KON_BZ = { spur: .005, geruest: [.01, .06], tafel: [.05, .08], zu: [.13, .08], auf: [.27, .12], eingang: .215, aufVon: .268, offen: .392 };
+export const KON_BZ = { spur: .005, geruest: [.01, .06], tafel: [.05, .08], zu: [.13, .08], auf: [.27, .12], eingang: .215, aufVon: .268, offen: .392,
+  abflug: [.392, 1] };          // FLIEGER (20.11.2026, flieger3d.js fliegerKontakt): Schritt abflug, die Karte klappt zu, faltet sich zum Flieger und fliegt hinaus
 // Schritte (lage.js KON.anteil gibt jedem seinen Anteil am Scrollweg), streng nacheinander (Erik, 19.11.2026: „jede einzelanimation braucht einen“ [Haltepunkt]): aufbau (die Tafel steht auf, das Blatt klappt zu;
 // Überschrift und Zeile), lauf (Fahrt: am Boden zum linken Pfosten, hinauf in den Kartenrand), auf (die Karte klappt auf; Überschrift und Satz erscheinen, lage.js KON.text), wege (Halt: die
 // Kontaktwege erscheinen, der Punkt steckt in der Karte), los (Fahrt: der Punkt fällt aus dem Schlusspunkt durch die Karte in den unteren Rand der Tafel, dort nach rechts, am rechten Pfosten hinunter und hinaus).
@@ -357,7 +360,8 @@ export const KON_PLAN = zeitplan([
   fa("lauf"),
   an("auf", { b: [KON_BZ.aufVon, KON_BZ.offen] }),
   ha("wege"),
-  fa("los")
+  fa("los"),
+  an("abflug", { b: KON_BZ.abflug })            // FLIEGER: nach dem Schlusspunkt geht die Karte als Papierflieger los (der Punkt wartet an der Ecke des Ausgangs)
 ]);
 
 // ---------- Abschnitte aller Bühnen (Schlüssel wie data-haus in der Seite) ----------
