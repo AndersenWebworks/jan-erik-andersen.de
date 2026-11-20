@@ -52,24 +52,31 @@ export const EROEFFNUNG = {
   deko: { lage: { tab: [-3.4, -1.25, -.45, 1.15], key: [-.1, 2.1, .6, 1.38], mouse: [2.5, 1.0], cup: [-.9, .9], plant: [.9, -1.15], pencup: [-1.35, -1.25], lamp: [3.0, -1.45] }, lampe: [-1, 0] },
   // feste Kamera (el = Blickhöhe in Grad, fov = Sichtfeld); die Bewegung macht das Modell
   kamera: { el: 8, fov: { d: 26, n: 34 } },
-  // Pseudokamera: das Modell dreht sich um die Mitte seiner Standfläche. neigung: das Modell kippt mit der Platte zum Betrachter (Grad, wirkt wie zusätzliche Blickhöhe),
-  // gier: Drehung um die Senkrechte (Grad, negativ = von links vorn gesehen). Je [beim Aufbau, nach dem Drehen]; von, bis: Scrollweg der Drehung in Fensterhöhen ab Seitenanfang (weich ein und aus;
-  // nur ohne Haltepunkt, halt.an false). Mit Haltepunkt dreht sich der Tisch im Schritt des Aufbaus: halt: [von, bis] = Anteile dieses Schritts.
-  drehung: { neigung: [22, 3], gier: [-15, -5], von: .02, bis: .65, halt: [0, 1] },
-  // Aufbau (Bauzeiten der Teile unverändert aus eroeffnung.js und schreibtisch.js: Gerüst, Platte hebt sich, Beine und Zarge schwenken, Monitor, Deko), b von b[0] bis b[1]:
-  // beim Laden zeichnet sich in dauer Sekunden nur der Anfang (Anteil skizze: die einzige Zeit in der Eröffnung); den Rest baut der Scrollstand über halt.strecke; zurück baut er ihn wieder ab bis zur Skizze.
-  // Ohne Haltepunkt (halt.an false): der Rest baut sich beim Weiterscrollen in scroll Fensterhöhen.
-  aufbau: { dauer: 1.6, b: [.085, .7], skizze: .15, scroll: .25 },
-  // Stehendes Bild der Eröffnung (Erik, 20.11.2026: „Alle wie Migration“): der Flieger kommt an und hält, das Feld .kopf klebt sticky (Seite und Name bleiben stehen) für strecke Bildschirmhöhen; in dieser Zeit baut sich der
-  // Tisch stufenlos am Scrollstand auf und dreht sich, danach fliegt der Flieger weiter; zurück baut er sich wieder ab. an false = ohne stehendes Bild (Aufbau beim Wegscrollen über aufbau.scroll).
-  halt: { an: true, strecke: 2.2 },
-  // Ausschnitt im Feld .tisch (Anteile von Breite und Höhe): der Tisch wird so eingepasst, dass er in jeder Lage der Drehung hineinpasst. Handy: rand px, y0/y1 Anteile.
-  buehne: { x0: .3, x1: .85, y0: .2, y1: .97, handy: { rand: 14, y0: .06, y1: .97 } },
-  // Flug am Tisch vorbei (seite.js bauePfad): nach der Kehre unter dem Namen gleitet der Flieger links vor dem Tisch hinab, quer VOR den Beinen nach rechts (unter der Platte, über dem Boden)
-  // und rechts vorbei, dann hinunter und zurück zur Landung am Kernsatz. tiefe: Höhe des Durchflugs an den Vorderbeinen (Anteil der Tischhöhe), vorn: so weit vor den Beinen (Einheiten),
-  // links/rechts: Abstand vor dem linken bzw. hinter dem rechten Bein (px), bogen: so viel höher setzt er links ein und rechts ab (px), durch: so tief hängt er in der Mitte durch (px).
-  // ersatz: ohne 3D Lage der Vorderbeine im Ausschnitt (Anteile x links, x rechts, y).
-  flug: { tiefe: .4, vorn: .35, links: 110, rechts: 130, bogen: 70, durch: 14, ersatz: [.12, .88, .8] }
+  // Pseudokamera (Erik, 20.11.2026: sparsam): das Modell dreht sich um die Mitte seiner Standfläche. neigung: das Modell kippt mit der Platte zum Betrachter (Grad, wirkt wie zusätzliche Blickhöhe),
+  // gier: Drehung um die Senkrechte (Grad, negativ = von links vorn gesehen). Je [beim Aufbau, am Ende]: während er sich aufbaut, sieht man den Tisch von schräg oben (8° + 13° Blickhöhe),
+  // am Ende steht er fast gerade vor einem (8° + 3°). halt: [von, bis] = Anteile des stehenden Bildes, in denen er sich dreht (weich ein und aus; danach steht er still, während der Flieger vorbeizieht).
+  // von, bis: nur ohne stehendes Bild (halt.an false), Scrollweg in Fensterhöhen ab Seitenanfang.
+  drehung: { neigung: [13, 3], gier: [-12, -4], von: .02, bis: .65, halt: [0, .78] },
+  // Aufbau (Bauzeiten der Teile unverändert aus eroeffnung.js und schreibtisch.js: Gerüst, Platte hebt sich, Beine und Zarge schwenken, Deko), b von b[0] bis b[1]:
+  // beim Laden zeichnet sich in dauer Sekunden nur die Skizze (Anteil skizze: die einzige Zeit in der Eröffnung); den Rest baut der Scrollstand im stehenden Bild, zurück baut er ihn wieder ab bis zur Skizze.
+  // plan: [Anteil des stehenden Bildes, b] – ab dem ersten Scrollen hebt sich die Platte, schwenken Beine und Zarge (b bis .37, fertig bei .36 des Weges); die Lücke, in der früher der Monitor
+  // aufklappte (b .37 … .5), ist auf einen Hauch zusammengezogen; dann kommt die Deko (Lampe, Tastatur, Tablett, Stiftebecher, Pflanze, Tasse; b .5 … .69) bis .74 des Weges.
+  // Ohne stehendes Bild (halt.an false): der Rest baut sich beim Weiterscrollen in scroll Fensterhöhen.
+  aufbau: { dauer: 1.6, b: [.085, .7], skizze: .15, scroll: .25, plan: [[0, .177], [.36, .372], [.40, .5], [.74, .69]] },
+  // Stehendes Bild der Eröffnung (Erik, 20.11.2026: „Alle wie Migration“): das Feld .kopf klebt sticky (Name und Tisch bleiben stehen) für strecke Bildschirmhöhen; der Scrollstand baut den Tisch
+  // stufenlos auf, dreht ihn und führt den Flieger am Tisch vorbei (flug), vorwärts wie rückwärts; danach löst sich das Bild, und der Flieger landet am Kernsatz.
+  // an false = ohne stehendes Bild (Aufbau beim Wegscrollen über aufbau.scroll).
+  halt: { an: true, strecke: 3.2 },
+  // Ausschnitt im Feld .tisch (Anteile von Breite und Höhe): der Tisch wird so eingepasst, dass er in jeder Lage der Drehung hineinpasst. Unten bleibt ein Streifen frei (y1), darin fliegt der
+  // Flieger unter den Füßen vorbei; oben bleibt der Name frei (y0). Handy: rand px, y0/y1 Anteile.
+  buehne: { x0: .30, x1: .80, y0: .17, y1: .83, handy: { rand: 14, y0: .06, y1: .97 } },
+  // Flug am Tisch vorbei (seite.js bauePfad), nie über Tisch oder Text: nach der Kehre unter dem Namen gleitet der Flieger links neben dem Tisch hinab und vorn unter seinen Füßen quer nach rechts
+  // (vor dem Tisch auf dem Boden, unter dem Schatten), steigt rechts ein wenig, und nach dem Lösen des Bildes geht er hinunter und kehrt zur Landung am Kernsatz.
+  // tiefe: Höhe der Bezugspunkte an den Vorderbeinen (Anteil der Tischhöhe; 0 = Füße), vorn: so weit vor den Beinen (Einheiten), unter: so viele px unter diesen Punkten fliegt er,
+  // links/rechts: Abstand vor dem linken bzw. hinter dem rechten Fuß (px), bogen: so viel höher setzt er links ein und rechts ab (px), durch: so tief hängt er in der Mitte durch (px).
+  // Scrollweg (Anteile des stehenden Bildes): ab = er löst sich aus der Kehre, an = er ist links unten am Tisch, vorbei = er ist rechts vorbei; wende: in der Wende rechts unten steht er höchstens so tief im Fenster (Anteil), bis die Seite nach dem Lösen nachkommt.
+  // ersatz: ohne 3D Lage der Vorderfüße im Ausschnitt (Anteile x links, x rechts, y).
+  flug: { tiefe: 0, vorn: .35, unter: 46, links: 70, rechts: 95, bogen: 10, durch: 10, ab: .12, an: .62, vorbei: 1, wende: .8, ersatz: [.08, .92, .97] }
 };
 export function fassungEroeffnung(G) {
   // Punkte, die in den Ausschnitt passen müssen: Ecken des Tisches (Boden und Platte), hohe Teile (Lampe, Pflanze, Monitor)

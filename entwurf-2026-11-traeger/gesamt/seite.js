@@ -5,7 +5,7 @@
 // Aufgaben:
 //  1. Messen: Lage der Abschnitte, Höhe der Gänge (messen(): jeder Abschnitt des Ablaufs, ablauf.js *_PLAN, bekommt am Scrollweg seinen Anteil: strecke · anteil / Summe der Anteile, lage.js), je Abschnitt a … e im Scrollstand.
 //  2. EINE rote Linie durch die ganze Seite, zusammengesetzt aus Strecken, die nacheinander gezeichnet werden (Liste STR, Reihenfolge = Reihenfolge auf der Seite):
-//     Flug (Punkt des Namens → Flieger am Schreibtisch vorbei, quer vor seinen Beinen → Landung am Kernsatz, dort faltet sich der Flieger in den Punkt; Schiene links hinunter zur ersten Bühne),
+//     Flug (Punkt des Namens → Flieger am Schreibtisch vorbei, links hinab und vorn unter seinen Füßen quer → Landung am Kernsatz, dort faltet sich der Flieger in den Punkt; Schiene links hinunter zur ersten Bühne),
 //     dann je Bühne ihre Strecken (in der Bühne, SVG .b-faden) und danach ein Verbinder in der Seite (SVG .faden): aus dem Ausgang der Bühne hinunter, quer über den Vorlauf
 //     der nächsten Bühne, an deren Schiene hinunter. Nach der letzten Bühne (Kontakt) schließt der Verbinder den Kreis: quer über den Schluss und von oben in den Punkt hinter dem Namen
 //     (.schluss .ziel); dort kommt der Punkt zur Ruhe. Ohne Schluss liefe er bis ans Seitenende (Anschluss, lage.js LINIE.anschluss).
@@ -15,8 +15,8 @@
 //  3. Texte der Bühnen stehen an ihrem Platz und wechseln am Scrollweg (textStetig, lage.js *.rampe Bildschirmhöhen: erst blendet der alte aus, dann der neue ein; --an statt Zeitübergang). Während einer Kamerafahrt ohne
 //     Text (ablauf.js tx: null) steht keiner. Die Verbinder der Seite ziehen an den Bühnengrenzen mit der Sticky-Lage mit (ziehen()), damit die Linie keine Lücke hat.
 //  4. 3D: buehne3d.js (und damit three.js und die Bilder) wird nach dem Auftakt der Linie geladen (zuerst der Schreibtisch der Eröffnung, ER), die Szenen erst, wenn ihr Abschnitt naht; je Szene ein eigener Bau, nacheinander.
-//     Eröffnung (ER, lage.js EROEFFNUNG): der Tisch baut sich nach dem Laden in einigen Sekunden an (Skizze, die einzige Zeit); der Rest baut sich am Scrollstand, während das Feld .kopf sticky steht und der Flieger hält
-//     (EROEFFNUNG.halt.strecke Bildschirmhöhen), und der Tisch dreht sich dabei von schräg oben fast frontal (Pseudokamera: das Modell dreht sich); danach fliegt der Flieger weiter.
+//     Eröffnung (ER, lage.js EROEFFNUNG): der Tisch baut sich nach dem Laden in einigen Sekunden an (Skizze, die einzige Zeit); der Rest baut sich am Scrollstand, während das Feld .kopf sticky steht (EROEFFNUNG.aufbau.plan)
+//     (EROEFFNUNG.halt.strecke Bildschirmhöhen), und der Tisch dreht sich dabei von schräg oben fast frontal (Pseudokamera: das Modell dreht sich); der Flieger zieht dabei links hinab und unter den Füßen vorbei (EROEFFNUNG.flug), nach dem Lösen landet er am Kernsatz.
 //     Gezeichnet wird nur, wenn eine Bühne im Bild ist und sich etwas ändert (Scrollen, danach 0,6 s für die Bildschirme); in Ruhe steht die Schleife still.
 //
 // Neue Szene einfügen (z. B. Werdegang zwischen Betreuung und Kontakt):
@@ -561,11 +561,13 @@ const ER = { feld: $(".kopf .tisch"), szene: null, laedt: null, fehler: false, M
 const EA = EROEFFNUNG.aufbau, ED = EROEFFNUNG.drehung;
 const sanft = x => { x = kl(x); return x * x * (3 - 2 * x); };
 // Drehung zum Scrollstand y (0 = schräg von oben, 1 = fast frontal): im stehenden Bild gleichmäßig über seinen Scrollweg (drehung.halt), sonst über Fensterhöhen ab Seitenanfang (drehung.von, bis)
-const erDreh = y => V.er > 0 ? kl((y / V.er - ED.halt[0]) / (ED.halt[1] - ED.halt[0])) : sanft((y / V.vh - ED.von) / (ED.bis - ED.von));
-// Bauzustand: Skizze in der Zeit (EA.skizze, die einzige Zeit der Seite), der Rest gleichmäßig am Scrollstand; zurück baut er sich bis zur Skizze wieder ab.
+const erDreh = y => V.er > 0 ? sanft((y / V.er - ED.halt[0]) / (ED.halt[1] - ED.halt[0])) : sanft((y / V.vh - ED.von) / (ED.bis - ED.von));
+// Bauzustand: Skizze in der Zeit (EA.skizze, die einzige Zeit der Seite), der Rest am Scrollstand (im stehenden Bild nach EA.plan, stückweise gleichmäßig); zurück baut er sich bis zur Skizze wieder ab.
+const erPlan = s => { const P = EA.plan; if (s <= P[0][0]) return P[0][1]; for (let i = 1; i < P.length; i++) if (s <= P[i][0]) return P[i - 1][1] + (P[i][1] - P[i - 1][1]) * (s - P[i - 1][0]) / (P[i][0] - P[i - 1][0]); return P[P.length - 1][1]; };
 const erZustand = (jetzt, y) => {
-  const zt = ER.t0 < 0 ? 1 : ER.t0 ? sanft((jetzt - ER.t0) / (EA.dauer * 1000)) : 0;
-  const rest = V.er > 0 ? kl(y / V.er) : sanft(y / (EA.scroll * V.vh));
+  const zt = ER.t0 < 0 ? 1 : ER.t0 ? sanft((jetzt - ER.t0) / (EA.dauer * 1000)) : 0, sk = EA.b[0] + (EA.b[1] - EA.b[0]) * EA.skizze * zt;
+  if (V.er > 0) return { b: Math.max(sk, erPlan(kl(y / V.er))), u: erDreh(y) };
+  const rest = sanft(y / (EA.scroll * V.vh));
   return { b: EA.b[0] + (EA.b[1] - EA.b[0]) * (EA.skizze * zt + (1 - EA.skizze) * rest), u: erDreh(y) };
 };
 // Oberkante der Bühne in der Seite beim Scrollstand y (sticky im Gang)
@@ -808,25 +810,31 @@ function bauePfad() {
     if (ER.szene) for (let i = 0; i < 2; i++) { const P = ER.szene.punkte(V.er > 0 ? 1 : erDreh(S.y + (l[1] + r[1]) / 2 - LINIE.hoehe * V.vh)); l = P.l; r = P.r; }   // nach dem Haltepunkt der Eröffnung steht der Tisch fertig gedreht
     return { l: [S.x + l[0], S.y + l[1]], r: [S.x + r[0], S.y + r[1]] };
   };
-  const B = beine(), yV = (B.l[1] + B.r[1]) / 2;
-  // Flug (wie linie.js): vom Punkt des Namens unter dem Namen entlang, Kehre, links vor dem Tisch hinab, quer vor den Beinen nach rechts (vor), rechts vorbei, hinunter,
+  const B = beine(), yV = (B.l[1] + B.r[1]) / 2 + FL.unter;
+  // Flug (wie linie.js): vom Punkt des Namens unter dem Namen entlang, Kehre, links neben dem Tisch hinab, vorn unter seinen Füßen quer nach rechts (an, vor, ab), rechts vorbei, hinunter,
   // Landung über dem Kernsatz, dann Schiene links hinunter zur ersten Bühne
   const p0 = [D.x + D.w / 2, D.y + D.h / 2], yU = Mk.y + Mk.h * 1.07, e = Mk.h, land = [La.x, La.y + La.h * .5];
-  const links = Math.max(28, Mk.x - e * .3), vor = [(B.l[0] + B.r[0]) / 2, yV + FL.durch], unten = S.y + S.h;
-  const flug = [p0, [p0[0] - e * .7, yU - e * .02], [Mk.x + Mk.w * .5, yU + 2], [Mk.x + e * .2, yU], [links, yU + e * .78], [Mk.x + e * .95, yU + e * 1.8],
-    [B.l[0] - FL.links, B.l[1] - FL.bogen], vor, [B.r[0] + FL.rechts, B.r[1] - FL.bogen * .6],
-    [Math.min(W - 40, B.r[0] + FL.rechts * 1.25), unten + (land[1] - unten) * .3], [W * .5, land[1] - (land[1] - unten) * .42], [land[0] + Math.min(280, W * .3), land[1] - 18], land];
+  const links = Math.max(28, Mk.x - e * .3), unten = S.y + S.h, kehre = [Mk.x + e * .95, yU + e * 1.8];
+  const an = [B.l[0] - FL.links, yV - FL.bogen], vor = [(B.l[0] + B.r[0]) / 2, yV + FL.durch], ab = [B.r[0] + FL.rechts, yV - FL.bogen];
+  const flug = [p0, [p0[0] - e * .7, yU - e * .02], [Mk.x + Mk.w * .5, yU + 2], [Mk.x + e * .2, yU], [links, yU + e * .78], kehre, an, vor, ab,
+    [Math.min(W - 70, ab[0] + 50), unten + (land[1] - unten) * .5], [W * .5, land[1] - (land[1] - unten) * .42], [land[0] + Math.min(280, W * .3), land[1] - 18], land];
   const r1 = [[sL, land[1]], [sL, HAEUSER.length ? HAEUSER[0].M.gTop : Hd - LINIE.anschluss.ende]];
   const kopf = `M${f(p0[0])},${f(p0[1])}` + kurve(flug.slice(1), p0, [land[0] - 200, land[1]]);
   lp0.setAttribute("d", kopf + ecken(land, r1, r));
 
   const { kFlug, kWeg } = LINIE;
   const T1 = abtaster(lp0); tab = T1.pts; len1 = T1.L;
-  lAuftakt = T1.laengeBei(flug[5]);
-  const lVor = T1.laengeBei(vor); lLande = T1.laengeBei(land);
+  lAuftakt = T1.laengeBei(kehre);
+  const wd = flug[9], lAn = T1.laengeBei(an), lVor = T1.laengeBei(vor), lAb = T1.laengeBei(ab), lW = T1.laengeBei(wd); lLande = T1.laengeBei(land);   // der Reihe nach (laengeBei sucht ab dem letzten Fund)
   const mFlug = [[0, lAuftakt]];
-  if (V.er > 0) mFlug.push([V.er, lAuftakt]);                                   // Haltepunkt der Eröffnung: der Flieger steht, solange der Tisch sich aufbaut
-  dazu(mFlug, lVor, vor[1], kFlug); dazu(mFlug, lLande, land[1], kFlug);
+  if (V.er > 0) {
+    // stehendes Bild der Eröffnung: der Flieger zieht am Scrollstand am Tisch vorbei (lage.js EROEFFNUNG.flug ab, an, vorbei), gleichmäßig je Stück; dann weiter zur Landung
+    mFlug.push([V.er * FL.ab, lAuftakt], [V.er * FL.an, lAn], [V.er * FL.vorbei, lAb]);
+    // in der Wende rechts unten bleibt der Flieger im Bild (höchstens FL.wende der Fensterhöhe), bis die Seite nach dem Lösen nachkommt
+    const v = mFlug[mFlug.length - 1];
+    mFlug.push([Math.max(wd[1] - FL.wende * V.vh, v[0] + (lW - v[1]) * kFlug), lW]);
+    dazu(mFlug, lLande, land[1], kFlug);
+  } else { dazu(mFlug, lVor, vor[1], kFlug); dazu(mFlug, lLande, land[1], kFlug); }
   for (const p of r1) dazu(mFlug, T1.laengeBei(p), p[1], kWeg);
 
   // Strecken: Flug, dann je Bühne ihre Strecken und der Verbinder danach
