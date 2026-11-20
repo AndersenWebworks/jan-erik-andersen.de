@@ -19,6 +19,11 @@
 //     (EROEFFNUNG.halt.strecke Bildschirmhöhen), und der Tisch dreht sich dabei von schräg oben fast frontal (Pseudokamera: das Modell dreht sich); der Flieger zieht dabei links hinab und unter den Füßen vorbei (EROEFFNUNG.flug), nach dem Lösen landet er am Kernsatz.
 //     Gezeichnet wird nur, wenn eine Bühne im Bild ist und sich etwas ändert (Scrollen, danach 0,6 s für die Bildschirme); in Ruhe steht die Schleife still.
 //
+// Handy (Hochformat, Fensterbreite bis lage.js SCHMAL, 20.11.2026): dieselben Szenen und Abläufe, andere Aufteilung. Jede Bühne ist oben das Modellfeld, darunter der Text (handyLage misst den höchsten Text an der echten Schrift,
+//  lage.js HANDY und *.handy: asp, masse, anteil, rampe); die Kamera blickt auf die Mitte des Feldes (passenFeld, zeichne3d), gezeichnet wird nur im Feld (Schere der GPU, buehne3d.js klemme; Bildschirme: clip-path, klammerHandy).
+//  Migration, Schnittstellen und Werdegang fahren mit einem Bildausschnitt groß an den Motiven entlang (Stationen ablauf.js *_PLAN fok, buehne3d.js fokusMig, fokusSst, fokusWer). Die Linie ist eine Schiene am linken Rand
+//  (bauePfadHandy, zeichneLinieHandy), kein Flieger, nichts in den Bühnen. Lenis aus, Canvas in der großen Fensterhöhe (fensterHoehe), die Höhe ändert beim Wischen keinen Neuaufbau (neu).
+//
 // Neue Szene einfügen (z. B. Werdegang zwischen Betreuung und Kontakt):
 //  - index.html: <section class="haus" id="…" data-haus="<art>"> mit optional .vorlauf (Überschrift, Sätze; der Verbinder quert oben darüber) oder dem Auftakt als erstem Halt der Bühne
 //    (<div class="text auftakt" data-halt="vorspann"> vorn in der .tafel, oben am Abschnitt ein Innenabstand: darin quert der Verbinder), .gang mit .tafel (Texte .text[data-halt])
