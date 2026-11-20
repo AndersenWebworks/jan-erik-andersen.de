@@ -47,12 +47,10 @@
     <p class="kernsatz"><span>Ich baue Websites und Onlineshops,</span> <span>verbinde sie mit dem, was bei Ihnen schon läuft,</span> <span>und bleibe dran, solange sie laufen.</span></p>
   </section>
 
-  <!-- Haus 1: Neue Website. Keine Bühne, kein Haltepunkt: die Szene scrollt mit (Erik, 19.11.2026). Blöcke untereinander, Seiten im Wechsel: Vorspann (Überschrift, Zeile, Sätze), dann je Projekt
-       ein Block mit dem Gerät groß im .feld (Monitor rechts, Laptop links, Handy rechts) neben seinem Text. Das Gerät baut sich am Scrollweg auf, sobald sein Block ins Bild kommt, und steht, wenn er im
-       oberen Drittel angekommen ist (lage.js MITLAUF); die rote Linie läuft am Scrollen die Seite hinunter und über die Standlinie vor jedem Gerät (SVG .b-faden über dem ganzen Gang, seite.js ART.nw). -->
-  <section class="haus mitlauf" id="neue-website" data-haus="nw" aria-labelledby="t-neuewebsite">
+  <!-- Haus 1: Neue Website. Die Bühne steht sticky im Fenster (Scrollweg lage.js NW.strecke), links wechseln die Texte am Scrollen (data-halt, lage.js NW.rampe), rechts stehen Monitor, Laptop und Handy mit den Bildschirmfotos. -->
+  <section class="haus" id="neue-website" data-haus="nw" aria-labelledby="t-neuewebsite">
     <div class="gang">
-      <div class="block vorspann">
+      <div class="tafel">
         <div class="text auftakt" data-halt="wand">
           <h2 id="t-neuewebsite"><span>Neue</span> <b>Website</b></h2>
           <p class="zeile">Von der ersten Idee bis zum Livegang</p>
@@ -62,40 +60,33 @@
             <p>Danach bin ich weiter für Sie da.</p>
           </div>
         </div>
-      </div>
-      <div class="block geraet rechts" data-geraet="0">
         <article class="text projekt" data-halt="onkologie">
           <h3>Onkologie <b>Laatzen</b></h3>
           <p>Eine Praxis für Hämatologie und Onkologie braucht eine ruhige, klare Seite. In Laatzen habe ich sie gebaut, und ich betreue sie bis heute.</p>
           <a href="https://onkolaatzen.de/" target="_blank" rel="noopener" aria-label="Onkologie Laatzen: onkolaatzen.de öffnen (neuer Tab)">onkolaatzen.de</a>
         </article>
-        <div class="feld" aria-hidden="true"></div>
-      </div>
-      <div class="block geraet links" data-geraet="1">
         <article class="text projekt" data-halt="soundhealing">
           <h3>Soundhealing <b>Hamburg</b></h3>
           <p>Wer mit Klang arbeitet, braucht eine Seite mit Ruhe darin und einen Shop, der einfach funktioniert. Beides habe ich für Mindblossom und Soundhealing Hamburg gebaut und betreue es.</p>
           <a href="https://soundhealing-hamburg.de/" target="_blank" rel="noopener" aria-label="Soundhealing Hamburg: soundhealing-hamburg.de öffnen (neuer Tab)">soundhealing-hamburg.de</a>
         </article>
-        <div class="feld" aria-hidden="true"></div>
-      </div>
-      <div class="block geraet rechts" data-geraet="2">
         <article class="text projekt" data-halt="baeckerei">
           <h3>Bäckerei <b>Behrens</b></h3>
           <p>Die Bäckerei Behrens ist bei mir um die Ecke, in Plau am See. Die neue Website habe ich gebaut.</p>
           <a href="https://baeckerei-behrens-plau.de/" target="_blank" rel="noopener" aria-label="Bäckerei Behrens: baeckerei-behrens-plau.de öffnen (neuer Tab)">baeckerei-behrens-plau.de</a>
         </article>
-        <div class="feld" aria-hidden="true"></div>
       </div>
-      <!-- Linie über den ganzen Gang: Schiene links, Standlinie vor jedem Gerät, Schiene rechts, im Wechsel -->
-      <svg class="b-faden" focusable="false" aria-hidden="true"><path class="b-linie b-1"/><g class="b-knoten"></g><circle class="b-kugel" r="7"/></svg>
+      <!-- Bühne: Platz der Modelle (die Kamera wird auf sie gerechnet) und die rote Linie, die an den Geräten entlangläuft -->
+      <div class="buehne" aria-hidden="true">
+        <svg class="b-faden" focusable="false"><path class="b-linie b-1"/><g class="b-knoten"></g><circle class="b-kugel" r="7"/></svg>
+      </div>
     </div>
   </section>
 
   <!-- Haus 2: Modernisierung und Migration. Der Auftakt ist der erste Halt der Bühne (wie bei Neue Website und Shops): oben links die Überschrift, rechts daneben die Sätze, links darunter
        klappt der Röhrenmonitor auf und die Linie läuft hinein. Danach oben links die Texte, darunter Röhrenmonitor und Flachbildschirm, dazwischen der Transfer.
        Die Bühne steht sticky im Fenster, der Ablauf hängt stufenlos am Scrollen (Erik, 20.11.2026; kein Haltepunkt, keine Schritte). Lage und Scrollweg: lage.js MIG. -->
-  <section class="haus stetig" id="migration" data-haus="mig" aria-labelledby="t-migration">
+  <section class="haus" id="migration" data-haus="mig" aria-labelledby="t-migration">
     <div class="gang">
       <div class="tafel">
         <div class="text auftakt" data-halt="vorspann">

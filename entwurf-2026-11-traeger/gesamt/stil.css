@@ -237,10 +237,11 @@ h1, h2, h3, p { margin: 0; }
 .js .tafel .text { position: absolute; left: var(--rand); top: var(--oben, 14%); width: var(--spalte); }
 .js #migration .tafel .text { width: var(--spalte-m); }
 .js #shops .tafel .text { left: auto; right: var(--rand); width: var(--spalte-s); }
-/* Wechsel der Texte: der alte geht kurz, der neue kommt etwas später (kein Übereinander) */
-/* nicht aktive Texte bleiben für Hilfstechnik lesbar (nur durchsichtig), nehmen keine Maus und erscheinen, sobald die Tastatur in ihnen steht */
-.js .tafel .text { opacity: 0; pointer-events: none; transform: translateY(16px); transition: opacity .28s ease, transform .28s ease; }
-.js .tafel .text.an, .js .tafel .text:focus-within { opacity: 1; pointer-events: auto; transform: none; transition: opacity .6s ease .2s, transform .7s cubic-bezier(.2, .7, .2, 1) .2s; }
+/* Texte: stehen an ihrem Platz in der Bühne und wechseln am Scrollweg (--an 0 … 1 setzt seite.js textStetig, lage.js *.rampe; kein Übergang mit Zeit). Nicht aktive Texte bleiben für Hilfstechnik lesbar (nur durchsichtig),
+   nehmen keine Maus und erscheinen, sobald die Tastatur in ihnen steht */
+.js .tafel .text { opacity: var(--an, 0); pointer-events: none; transform: translateY(calc((1 - var(--an, 0)) * 16px)); }
+.js .tafel .text.an { pointer-events: auto; }
+.js .tafel .text:focus-within { opacity: 1; pointer-events: auto; transform: none; }
 /* ohne Skript: alles untereinander */
 html:not(.js) .tafel .text { padding: 0 var(--rand) 70px; }
 html:not(.js) .buehne { display: none; }
@@ -272,32 +273,6 @@ html:not(.js) .buehne { display: none; }
 /* Auslauf (nur, falls die Seite ohne Schluss endet): mindestens 1 − LINIE.hoehe Fensterhöhen, sonst erreicht der Scrollstand die letzte Marke der letzten Bühne nicht */
 .auslauf { height: 50vh; }
 
-/* ---------- Neue Website: Mitlauf (keine Bühne, kein Haltepunkt; Erik, 19.11.2026) ----------
-   Die Szene ist ein normaler Fluss aus Blöcken: Vorspann, dann je Projekt ein Block mit dem Gerät groß im .feld (der Canvas zeichnet es dort, seite.js und buehne3d.js) neben seinem Text,
-   Seiten im Wechsel (Monitor rechts, Laptop links, Handy rechts). Aufbau und Drehung der Geräte hängen an der Lage des Feldes im Fenster (lage.js MITLAUF), die Texte laufen mit der Seite
-   ein (--an setzt seite.js aus der Lage, kein Übergang mit Zeit). Die Linie (.b-faden) liegt über dem ganzen Gang. Die Höhe eines Blocks wächst, wenn der Text sonst bis an die Standlinie reichte. */
-.js .mitlauf .gang { display: block; height: auto; position: relative; }
-.mitlauf .block { position: relative; display: grid; column-gap: clamp(22px, 3.4vw, 64px); padding: 0 var(--rand); }
-.mitlauf .text { opacity: var(--an, 1); transform: translateY(calc((1 - var(--an, 1)) * 24px)); }
-.mitlauf .text:focus-within { opacity: 1; transform: none; }   /* ein Link im Text ist per Tastatur erreichbar, auch wenn der Text noch nicht eingelaufen ist */
-.mitlauf .vorspann { padding-top: clamp(24px, 6vh, 70px); padding-bottom: clamp(60px, 11vh, 140px); }
-.mitlauf .auftakt { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: clamp(24px, 4vw, 80px); align-items: end; }
-.mitlauf .auftakt h2 { grid-column: 1; grid-row: 1; }
-.mitlauf .auftakt .zeile { grid-column: 1; grid-row: 2; }
-.mitlauf .auftakt .saetze { grid-column: 2; grid-row: 1 / span 2; align-self: end; margin: 0 0 .3em; }
-.mitlauf .geraet { min-height: clamp(520px, 80vh, 840px); grid-template-columns: minmax(var(--spalte), 5fr) minmax(0, 7fr); }
-.mitlauf .geraet.links { grid-template-columns: minmax(0, 7fr) minmax(var(--spalte), 5fr); }
-.mitlauf .geraet .text { grid-column: 1; grid-row: 1; align-self: start; padding: clamp(40px, 10vh, 110px) 0 clamp(60px, 12vh, 130px); }
-.mitlauf .geraet .feld { grid-column: 2; grid-row: 1; position: relative; }
-.mitlauf .geraet[data-geraet="1"] { min-height: clamp(440px, 66vh, 700px); }              /* der Laptop ist flach: sein Block ist niedriger (Rhythmus), vorMessen lässt ihn trotzdem wachsen, wenn der Text es braucht */
-.mitlauf .geraet.links .text { grid-column: 2; }
-.mitlauf .geraet.links .feld { grid-column: 1; }
-.mitlauf .b-faden { z-index: 5; }
-
-/* Migration (stehendes Bild, Ablauf am Scrollen): die Texte stehen an ihrem Platz in der Bühne und wechseln am Scrollweg (--an setzt seite.js textStetig; kein Übergang mit Zeit) */
-.js .stetig .tafel .text, .js .stetig .tafel .text.an { opacity: var(--an, 0); transform: translateY(calc((1 - var(--an, 0)) * 16px)); transition: none; }
-.js .stetig .tafel .text:focus-within { opacity: 1; transform: none; }
-
 /* ---------- Schmal (Handy, nur technisch angelegt): Modelle oben in der Bühne, Text darunter, ohne Linie ---------- */
 @media (max-width: 820px) {
   .js .punkt { visibility: visible; }
@@ -310,12 +285,6 @@ html:not(.js) .buehne { display: none; }
   .womit .spalten { grid-template-columns: 1fr; }
   .halt p.paar { font-size: 2rem; }
   .js .tafel .text.auftakt { top: 50% !important; }
-  .mitlauf .auftakt, .mitlauf .geraet, .mitlauf .geraet.links { grid-template-columns: 1fr; }
-  .mitlauf .auftakt h2, .mitlauf .auftakt .zeile, .mitlauf .auftakt .saetze, .mitlauf .geraet .text, .mitlauf .geraet.links .text { grid-column: 1; grid-row: auto; }
-  .mitlauf .geraet, .mitlauf .geraet[data-geraet="1"] { min-height: 0; }
-  .mitlauf .geraet .feld, .mitlauf .geraet.links .feld { grid-column: 1; grid-row: 1; min-height: 54vh; }
-  .mitlauf .geraet .text, .mitlauf .geraet.links .text { grid-row: 2; padding: 14px 0 50px; }
-  .mitlauf .auftakt .saetze { margin-top: 1.2em; }
   .js .tafel .text.auftakt h2, .js #gestaltung .tafel .auftakt h2, .js #betreuung .tafel .auftakt h2 { font-size: 2.6rem; }
   .js #migration .auftakt .saetze { position: static; margin-top: 1.2em; }
   .halt p, .projekt p { font-size: .98rem; }

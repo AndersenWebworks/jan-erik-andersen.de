@@ -2,11 +2,10 @@
 // seite.js lädt diese Datei erst, wenn der erste Abschnitt naht (dynamischer Import, damit auch three.js), und ruft dann nur noch auf:
 //  - start(canvas, dpr), groesse(cw, ch, dpr), leeren()        Renderer und Canvas
 //  - await neueWebsite({ narrow }) / await migration({ narrow }) / await shops({ narrow })   baut eine Szene; Ergebnis: passen(W, H, region), weg(railX, exitX), zeichne(zustand, lage), verbergen(), bewegt(ms)
-//    (Neue Website anders: passen(felder), punkte(i), zeichne(i, u, dreh, lage), ein Feld je Gerät, siehe dort)
 //    (Shops und Betreuung dazu linie(szT): die Kamera fährt, die Linie wird je Bild neu projiziert; Schnittstellen dazu pan(szT): das Bild schiebt sich als Ganzes; siehe unten)
 // passen(): Kamera (Höhe und Sichtfeld aus lage.js, Blick geradeaus von vorn) so, dass die aufgebauten Geräte den Ausschnitt region (Pixel der Bühne W × H) füllen. Beim Zeichnen bekommt die Kamera
 // den Bildausschnitt der Bühne im Fenster (lage: Lage der Bühne), die Modelle stehen damit genau im Seitenlayout und scrollen mit ihm.
-// weg(): Weg der roten Linie in Bühnenpixeln. Neue Website: keiner (seite.js baut die Linie aus punkte()). Migration: drei Stücke wie migration-modelle (A in den
+// weg(): Weg der roten Linie in Bühnenpixeln. Neue Website: Schiene von oben, Bodenlinie vor den Geräten mit drei Halten, rechts hinunter. Migration: drei Stücke wie migration-modelle (A in den
 // Stecker des Röhrenmonitors, B in den Fuß des Flachbildschirms, C aus dem Fuß nach rechts und hinunter); dazwischen ist der Punkt im Gerät (Zeiger im Bildschirm). Dazu D, die Brücke zwischen
 // den Anschlüssen des Röhrenmonitors, die eingeblendet wird, wenn er sich flach legt (sonst risse die Linie im Endzustand ab).
 import * as THREE from "three";
@@ -21,7 +20,7 @@ import { modelle as modelleGes } from "./modelle-gestaltung.js";
 import { modelle as modelleWer } from "./modelle-werdegang.js";
 import { modelle as modelleEr } from "./modelle-eroeffnung.js";
 import { HZ, bVon, zeitVon, SHOP_B, SHOP_PUNKT, SHOP_HAKEN, SHOP_STEIN, shopKamBei, SST_B, sstPan, BET_B, betKamBei, WER_B } from "./ablauf.js";
-import { NW, MIG, SHOP, SST, BET, fassungGeraet, linieGeraet, fassungMig, wegMig, fassungShop, wegShop, fassungSst, wegSst, fassungBet, wegBet, KON, fassungKon, GES, fassungGes, WER, fassungWer, EROEFFNUNG, fassungEroeffnung } from "./lage.js";
+import { NW, MIG, SHOP, SST, BET, fassungNW, linieNW, fassungMig, wegMig, fassungShop, wegShop, fassungSst, wegSst, fassungBet, wegBet, KON, fassungKon, GES, fassungGes, WER, fassungWer, EROEFFNUNG, fassungEroeffnung } from "./lage.js";
 import { tronWeg } from "./tron.js";
 import { modelle as modelleZus } from "./modelle-zusammenarbeit.js";
 import { ZUS_B, zusPan, zusSchwenk } from "./ablauf.js";
@@ -123,28 +122,27 @@ export async function eroeffnung({ narrow }) {
 }
 
 // ---------- Neue Website ----------
-// Mitlauf (lage.js NW, MITLAUF): drei Geräte in EINER Szene, weit auseinander; jedes hat seine eigene Kamera auf das Feld seines Blocks (frontal von leicht oben, unten bündig: die Standlinie liegt
-// genau auf reg.y1). zeichne(i, u, L): Gerät i mit dem Fortschritt u (ablauf.js NW_BAU: Bauzustand b = i + u, die Fenster der Geräte liegen untereinander), Pseudokamera als Drehung des Geräts um
-// die Senkrechte durch seine Mitte (dreh Grad bei u = 0, frontal bei u = 1). passen(felder): je Gerät { W, H, reg } (Feld des Blocks in Pixeln, Ausschnitt darin). punkte(i): Bildpunkt der Standlinie
-// unter der Mitte des Geräts (dort dockt die Linie).
 export async function neueWebsite({ narrow }) {
   const fmt = narrow ? "n" : "d", k = kern(renderer, { narrow, name: "neuewebsite" });
   const m = await modelleNW(k.K, fmt);
   k.fertig();
-  const GS = m.GS;
-  const kams = GS.map(() => new THREE.PerspectiveCamera(30, 1, .4, 300));
-  const cams = GS.map((G, i) => { const b = G.box; return kamera(kams[i], NW.kamera, fmt, fassungGeraet(G), [G.cx, b.y1 / 2, (b.z0 + b.z1) / 2]); });
-  const g = k.group;
-  let yawIst = "";
+  const GS = m.GS, LN = linieNW(GS), P = fassungNW(GS);
+  const mitte = [(Math.min(...GS.map(g => g.box.x0)) + Math.max(...GS.map(g => g.box.x1))) / 2, 1.2, LN.z / 2];
+  const cam = kamera(k.camera, NW.kamera, fmt, P, mitte);
   return {
-    fmt, GS,
-    passen(felder) { felder.forEach((q, i) => { kams[i].clearViewOffset(); kams[i].aspect = q.W / q.H; cams[i].passen(q.W, q.H, { ...q.reg, anker: "unten" }); }); },
-    punkte(i) { const G = GS[i]; return { dock: cams[i].px(G.cx, 0, linieGeraet(G)) }; },
-    zeichne(i, u, dreh, L) {
-      const G = GS[i], a = dreh * RAD, c = Math.cos(a), s = Math.sin(a), px = G.cx, pz = (G.box.z0 + G.box.z1) / 2;
-      if (yawIst !== i + "|" + a) { yawIst = i + "|" + a; g.rotation.y = a; g.position.set(px - (c * px + s * pz), 0, pz - (-s * px + c * pz)); }
-      k.zeichne(i + u, 0, { ...L, W: cams[i].W, H: cams[i].H }, kams[i]);
+    fmt,
+    passen(W, H, reg) { k.groesse(W, H); cam.passen(W, H, reg); },
+    // Linie in Bühnenpixeln: Schiene bei railX von oben (−6) bis zur Bodenlinie, darauf nach rechts an den drei Geräten vorbei (Halte), bei exitX hinunter unter den Rand der Bühne.
+    // Ergebnis: d (SVG-Pfad), halte [{ x, y, l }] (l = Länge bis zum Halt), len
+    weg(railX, exitX, r = 28) {
+      const H = cam.H, y = cam.px(GS[0].cx, 0, LN.z)[1], xs = LN.xs.map(x => cam.px(x, 0, LN.z)[0]);
+      const d = `M${f1(railX)},-6` + ecken([railX, -6], [[railX, y], [exitX, y], [exitX, H + 30]], r);
+      const quer = (y + 6 - r) + Math.PI * r / 2;                                    // Länge bis zum Beginn der Bodenlinie
+      const halte = xs.map(x => ({ x, y, l: quer + (x - railX - r) }));
+      const len = quer + (exitX - railX - 2 * r) + Math.PI * r / 2 + (H + 30 - y - r);
+      return { d, halte, len, y };
     },
+    zeichne(b, L) { k.zeichne(b, 0, L); },
     verbergen: k.verbergen, bewegt: k.bewegt
   };
 }

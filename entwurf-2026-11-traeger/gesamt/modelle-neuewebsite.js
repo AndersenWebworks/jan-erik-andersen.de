@@ -4,7 +4,7 @@
 // und Bleistiftspur wie dort. Die Bildschirme sind die von bildschirm.js (Textur mit dem Bildschirmfoto; schirmLayout und SCHIRM aus entwurf-2026-11/seite/neuewebsite-schirme.js).
 // Weggelassen: Plakat, Projektnamen als Lettern, Satz und Adresse als Druck (die Texte stehen als HTML in der Seite), Bogen, Raster, Weg des Punktes (seite.js zeichnet die Linie).
 // Kein scharfes HTML über den Bildschirmen: der Laptop verdeckt den Monitor ein Stück, ein HTML-Bildschirm läge darüber. Die Links stehen im Text daneben.
-// Neu: weicher Schatten unter jedem Gerät, solange es steht. Stellung der Geräte: lage.js (NW; im Mitlauf stehen sie weit auseinander, jedes in seinem Block), Fenster des Aufbaus: ablauf.js (NW_BAU; Gerät i baut sich bei b = i … i + 1).
+// Neu: weicher Schatten unter jedem Gerät, solange es steht. Stellung der Geräte: lage.js (NW), Zeiten des Aufbaus: ablauf.js (NW_BAU).
 import { bildschirm, bildBereit } from "./bildschirm.js";
 import { PROJEKTE, LINK_LABEL } from "./inhalt/neuewebsite.js";
 import { geraeteNW } from "./lage.js";

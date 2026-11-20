@@ -1,3 +1,5 @@
+// STILLGELEGT (20.11.2026, Erik: „Alle wie Migration“): wird von keiner Szene mehr gebraucht und nicht mehr geladen (seite.js importiert es nicht). Alle Szenen stehen sticky und laufen am Scrollen, ohne Haltepunkte, Schritte und Eingriff
+// in Rad, Touch oder Tasten. Die Datei bleibt nur zur Erinnerung liegen; sie importiert lage.js SCHRITT, das es nicht mehr gibt, und liefe darum auch nicht mehr.
 // Schritt-Scrollen in den Bühnen (Erik, 19.11.2026: „INNERHALB der szenen kein echtes scrollen sondern scroll triggered move der linie zum haltepunkt bzw volles abspielen der jeweiligen
 // animation in festen speed“). Reine Steuerung ohne Zeichnen: seite.js meldet je Bühne ihre Anker (Scrollstand jedes Haltepunkts) und die Dauer jedes Schritts, dieser Regler fährt den
 // Scrollstand selbst von Anker zu Anker. Modelle, Linie und Texte hängen weiter am Scrollstand (seite.js liest stand()), Scrollleiste und Zustand stimmen darum immer überein.
