@@ -109,7 +109,7 @@ export const MIG_PLAN = zeitplan([
 // ---------- Shops ----------
 // Zeit szT der Szene, als Folge von Schritten (SHOP_PLAN; seite.js rechnet aus dem Scrollstand die Zeit, lage.js SHOP.anteil gibt jedem seinen Anteil am Scrollweg). Streng nacheinander (Erik, 19.11.2026:
 // „jede einzelanimation braucht einen“ [Haltepunkt]); die Kamera fährt in eigenen Schritten (ein Modell zeigt sich), der Punkt und der Lieferschein fahren ihr voraus:
-//   aufbau (b 0 → .17: Laptop und Handy), vorspann (Fahrt: der Punkt läuft zum Stecker; Überschrift und Einleitung), laptop (Ereignis: Lieferschein steht auf, Stempel, Steine legen sich; der
+//   aufbau (b .085 → .17: Laptop und Handy; das Gerüst beginnt bei .095, davor wäre der Scrollweg leer), vorspann (Fahrt: der Punkt läuft zum Stecker; Überschrift und Einleitung), laptop (Ereignis: Lieferschein steht auf, Stempel, Steine legen sich; der
 //   Punkt ist als Zeiger im Gerät), an-palette (Fahrt, der Lieferschein fährt mit), kamera-palette, palette (Ereignis: Stapel Lage für Lage, Stempel Gewicht und Fracht), an-hallen (Fahrt vor das Tor
 //   der mittleren Halle), kamera-hallen, hallen-bau (die drei Hallen bauen sich auf, das Rolltor fährt hoch), an-tor (Fahrt), haendler (der Punkt in der Halle, Haken „an Händler“), heraus (Fahrt
 //   zur Terrasse, der Lieferschein fährt mit), kamera-terrasse, haus-bau, terrasse-bau (Unterbau, Platten Reihe für Reihe, Treppe, Deko), an-haus (Fahrt vor die Treppe), geliefert (Haken
@@ -117,7 +117,7 @@ export const MIG_PLAN = zeitplan([
 // Bauzustand b wie in der Szene (laptop .435 statt .45: das Gerüst der Palette beginnt bei .445, palette .62); die Hallen bis .75, das Haus bis .84 (modelle-shops.js), Terrasse ab .845
 // (Platten .872–.95, Treppe .93–.96, Deko .955–1). Kamera als Folge von Halten, Punkt als Folge von Marken des Weges (lage.js wegShop).
 export const SHOP_PLAN = zeitplan([
-  an("aufbau", { dt: 10, b: [0, .17], tx: "vorspann" }),
+  an("aufbau", { dt: 10, b: [.085, .17], tx: "vorspann" }),
   fa("vorspann", { dt: 10 }),
   an("laptop", { dt: 10, b: [.17, .435], punkt: ["laptop", "laptop_aus"], tx: "laptop" }),
   fa("an-palette", { dt: 6, punkt: ["laptop_aus", "palette"] }),

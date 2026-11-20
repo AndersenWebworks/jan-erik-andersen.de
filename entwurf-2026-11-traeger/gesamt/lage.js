@@ -35,7 +35,9 @@ export const LINIE = { hoehe: .56, kFlug: .2, kWeg: .28, rand: 40, radius: 28,
   // (seite.js baut dann statt des Auslaufs einen Verbinder zur neuen Bühne; nichts weiter zu tun)
   anschluss: { ende: 18 },
   // Abstand eines Knotens/Halts zur Abbiegung am Ausgang einer Bühne (px, zusätzlich zum Radius): sonst sitzen Knoten und Ecke übereinander
-  frei: 22 };
+  frei: 22,
+  // Spitze der Linie in einer Bühne höchstens so viele px vor dem rechten Fensterrand (seite.js imBild): fährt sie der Kamera voraus, endet sie hier, bis die Kamera folgt
+  spitze: 24 };
 // ---------- Eröffnung: der Schreibtisch aus der Ursprungseröffnung (entwurf-2026-11/seite/eroeffnung.js, schreibtisch.js), frei auf dem Papier unter dem Namen ----------
 // Modell: modelle-eroeffnung.js, Bühne: buehne3d.js eroeffnung(), Aufbau, Drehung und Flug: seite.js (ER, bauePfad).
 export const EROEFFNUNG = {
@@ -196,8 +198,8 @@ export const SHOP = {
   //   an-haus (Fahrt vor die Treppe), geliefert (Animation: Haken „geliefert“, der letzte Stein legt sich in die Lücke), ausgang (Fahrt hinaus)
   // Scrollweg der Bühne in Bildschirmhöhen (Summe der Anteile · 2,8; Tempo wie Migration: 9 Bildschirmhöhen für Summe 3,54, also 2,5 je Anteil) und Anteil jedes Abschnitts daran (nur die Verhältnisse zählen);
   // rampe: Scrollweg des Textwechsels in Bildschirmhöhen (erst blendet der alte aus, dann der neue ein; seite.js textStetig)
-  strecke: 15,
-  anteil: { aufbau: .45, vorspann: .3, laptop: .6, "an-palette": .22, "kamera-palette": .25, palette: .5, "an-hallen": .2, "kamera-hallen": .25, "hallen-bau": .45, "an-tor": .12, haendler: .12, heraus: .18, "kamera-terrasse": .25, "haus-bau": .3, "terrasse-bau": .6, "an-haus": .12, geliefert: .15, ausgang: .3 },
+  strecke: 14.5,
+  anteil: { aufbau: .35, vorspann: .3, laptop: .6, "an-palette": .22, "kamera-palette": .25, palette: .5, "an-hallen": .2, "kamera-hallen": .25, "hallen-bau": .45, "an-tor": .12, haendler: .12, heraus: .18, "kamera-terrasse": .25, "haus-bau": .3, "terrasse-bau": .6, "an-haus": .12, geliefert: .15, ausgang: .3 },
   rampe: .09,
   // rote Linie: Ausgang rechts neben dem Haus (Einheiten)
   linie: { rechts: 1.1 }

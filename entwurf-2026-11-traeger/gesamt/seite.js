@@ -850,6 +850,18 @@ function bauePfad() {
   if (!gebaut) { gebaut = true; t0 = performance.now(); introBis = t0 + 1800; }
 }
 
+// Spitze immer im Bild: fährt die Linie in einer Bühne der Kamera oder dem Bild voraus (Shops, Schnittstellen, Betreuung, Zusammenarbeit) und läge ihre Spitze bei der Länge l rechts hinter dem Fensterrand,
+// endet sie am Rand (lage.js LINIE.spitze px davor), bis die Kamera folgt; so bleiben Punkt und Strich im Bild, und der Knoten am Gerät schaltet erst, wenn die Linie wirklich angekommen ist.
+function imBild(s, l) {
+  const M = s.h.M; if (yS < M.gTop - V.vh || yS > M.gBot + V.vh) return l;                // nur, solange die Bühne im Bild oder nahe ist
+  const T = s.el.getScreenCTM(); if (!T) return l;
+  const rand = V.W - LINIE.spitze, x = n => { const q = s.el.getPointAtLength(n); return T.a * q.x + T.c * q.y + T.e; };
+  if (x(l) <= rand) return l;
+  let lo = 0, hi = l;
+  for (let i = 0; i < 22; i++) { const m = (lo + hi) / 2; if (x(m) <= rand) lo = m; else hi = m; }
+  return lo;
+}
+
 // Ort und Richtung auf dem Flug bei der Länge l (Tabelle)
 const bei = l => {
   const n = tab.length - 1, x = Math.min(n, Math.max(0, l / len1 * n)), i = Math.min(n - 1, Math.floor(x)), u = x - i, a = tab[i], b = tab[i + 1];
@@ -879,6 +891,7 @@ function zeichneLinie(t) {
     if (s.dyn !== undefined) {
       // fahrende Kamera: Länge des Pfads ändert sich, Strichmuster je Bild neu
       l = kl(s.h.art.laenge(s.h, s, v), 0, s.len);
+      if (l > .5) l = imBild(s, l);
       if (s.ist === -2 || Math.abs(l - s.ist) > .05) { s.ist = l; s.el.style.strokeDasharray = `${f(s.len + 1)} ${f(s.len + 1)}`; s.el.style.strokeDashoffset = f(s.len + 1 - l); }
     } else if (s.eins) {
       if (intro) l = lAuftakt * weich;
@@ -898,7 +911,10 @@ function zeichneLinie(t) {
         if (s.ist === -3 || s.ist === -1) s.el.style.strokeDasharray = `${f(z.lenD + 1)} ${f(z.lenD + 1)}`;
         s.ist = lz; s.el.style.strokeDashoffset = f(z.lenD + 1 - lz);
       }
-    } else if (Math.abs(l - s.ist) > .05) { s.ist = l; s.el.style.strokeDashoffset = f(s.len + 1 - l); }
+    } else {
+      if (s.h && l > .5) l = imBild(s, l);
+      if (Math.abs(l - s.ist) > .05) { s.ist = l; s.el.style.strokeDashoffset = f(s.len + 1 - l); }
+    }
     if (s.aus) { const o = f(100 * (1 - kl((yy - s.aus[0]) / (s.aus[1] - s.aus[0])))) / 100; if (o !== s.op) { s.op = o; s.el.style.opacity = o; } }
     s.l = l;
     // der Punkt sitzt auf der letzten Strecke, die schon begonnen hat; im Gerät (Ende von A und B, solange die nächste nicht läuft) ist er der Zeiger im Bildschirm
