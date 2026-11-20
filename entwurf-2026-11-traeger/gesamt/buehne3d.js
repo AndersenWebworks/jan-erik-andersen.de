@@ -175,19 +175,33 @@ function wegPaket(wg) {
 // ---------- Eröffnung ----------
 // Der Schreibtisch unter dem Namen (modelle-eroeffnung.js). Feste Kamera (lage.js EROEFFNUNG.kamera); die Pseudokamera ist eine echte Drehung des Modells um die Mitte seiner Standfläche:
 // zustand.u (0 … 1, seite.js aus dem Scrollstand) führt von EROEFFNUNG.drehung.neigung/gier [0] (schräg von oben, während des Aufbaus) zu [1] (fast frontal). zustand.b = Bauzustand.
-// passen() rechnet die Kamera so, dass der Tisch in JEDER Lage der Drehung in den Ausschnitt passt. punkte(u): Bildpunkte vor den Vorderbeinen (dort fliegt der Flieger vorbei).
+// passen() rechnet die Kamera so, dass der Tisch in JEDER Lage der Drehung in den Ausschnitt passt. punkte(u): Bildpunkte vor den Vorderbeinen (EROEFFNUNG.flieger.fuesse). Breitbild: region.anker "unten" (seite.js), die Füße stehen knapp über der Bahn des Fliegers.
 export async function eroeffnung({ narrow }) {
   const fmt = narrow ? "n" : "d", k = kern(renderer, { narrow, name: "eroeffnung", schlicht: false });
   const m = await modelleEr(k.K, fmt);
   k.fertig();
-  const G = m.G, D = EROEFFNUNG.drehung, FL = EROEFFNUNG.flug, mitte = new THREE.Vector3(0, 0, (G.ZF + G.ZB) / 2);
+  const G = m.G, D = EROEFFNUNG.drehung, FL = EROEFFNUNG.flieger.fuesse, mitte = new THREE.Vector3(0, 0, (G.ZF + G.ZB) / 2);
   // Lage u: erst die Gier um die Senkrechte, dann die Neigung um die Waagerechte des Bildes
   const qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), AX = new THREE.Vector3(1, 0, 0), AY = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3();
   const winkel = u => qa.setFromAxisAngle(AX, (D.neigung[0] + (D.neigung[1] - D.neigung[0]) * u) * RAD).multiply(qb.setFromAxisAngle(AY, (D.gier[0] + (D.gier[1] - D.gier[0]) * u) * RAD));
   // Punkt p des Modells in der Lage u (Drehung um mitte)
   const dreh = (p, u) => v.set(p[0], p[1], p[2]).sub(mitte).applyQuaternion(winkel(u)).add(mitte).toArray();
   const P0 = fassungEroeffnung(G, !!narrow), FIT = [0, .25, .5, .75, 1].flatMap(u => P0.map(p => dreh(p, u)));
-  const cam = kamera(k.camera, EROEFFNUNG.kamera, fmt, FIT, [0, G.HT / 2, mitte.z]);
+  // EROEFFNUNG.kamera.annaeherung: der Ausschnitt wird je Lage eingepasst (nur die Punkte der Lage u): von schräg oben steht der Tisch etwas kleiner, fast frontal füllt er den Ausschnitt;
+  // so rückt der Blick beim Drehen an ihn heran wie in der alten Fahrt. Sonst passt er in jeder Lage in denselben Ausschnitt (FIT).
+  const AN = !!EROEFFNUNG.kamera.annaeherung && !narrow, ziel = [0, G.HT / 2, mitte.z];
+  // Solange Beine und Zarge noch flach auf dem Boden liegen (Skizze, Anfang des Aufbaus), ragen sie um die Tischhöhe über die Platte hinaus: dann passt auch ihre Spur in den Ausschnitt
+  // (Anteil s, weich bis zum Aufstehen, b EROEFFNUNG.kamera.liegend), der Tisch steht im ersten Bild ganz da, nichts angeschnitten.
+  const LG = EROEFFNUNG.kamera.liegend, HT = G.HT;
+  const flach = s => [[G.X0 - HT * s, 0, G.ZF], [G.X1 + HT * s, 0, G.ZF], [G.X0 - HT * s, 0, G.ZB], [G.X1 + HT * s, 0, G.ZB],
+    [G.X0, 0, G.ZF + HT * s], [G.X1, 0, G.ZF + HT * s], [G.X0, 0, G.ZB - HT * s], [G.X1, 0, G.ZB - HT * s]];
+  let cam = kamera(k.camera, EROEFFNUNG.kamera, fmt, FIT, ziel), reg = null, uFit = -1, sFit = -1;
+  const einpassen = (u, b = 1) => {
+    const x = Math.min(1, Math.max(0, (b - LG[0]) / (LG[1] - LG[0]))), s = AN ? Math.round((1 - x * x * (3 - 2 * x)) * 1000) / 1000 : 0;
+    if (!reg || (AN ? u === uFit && s === sFit : uFit >= 0)) return; uFit = u; sFit = s;
+    if (AN) cam = kamera(k.camera, EROEFFNUNG.kamera, fmt, [...P0, ...(s > 0 ? flach(s) : [])].map(p => dreh(p, u)), ziel);
+    cam.passen(reg.W, reg.H, reg.r);
+  };
   let uIst = -1;
   const lage = u => {
     if (u === uIst) return; uIst = u;
@@ -196,12 +210,13 @@ export async function eroeffnung({ narrow }) {
   };
   return {
     fmt, G,
-    passen(W, H, reg) { k.groesse(W, H); cam.passen(W, H, reg); },
+    passen(W, H, r) { k.groesse(W, H); reg = { W, H, r }; uFit = -1; einpassen(uIst < 0 ? 0 : uIst); },
     punkte(u) {
+      einpassen(u);
       const y = G.HT * FL.tiefe, z = G.ZF + FL.vorn;
       return { l: cam.px(...dreh([G.X0 + G.LW / 2, y, z], u)), r: cam.px(...dreh([G.X1 - G.LW / 2, y, z], u)) };
     },
-    zeichne(z, L) { lage(z.u); k.zeichne(z.b, 0, L); },
+    zeichne(z, L) { lage(z.u); einpassen(z.u, z.b); k.zeichne(z.b, 0, L); },
     verbergen: k.verbergen, bewegt: k.bewegt, klammer: k.klammer
   };
 }
