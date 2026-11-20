@@ -30,8 +30,8 @@
      Handy (Hochformat bis 820 px, 20.11.2026): dieselbe Seite, jede Bühne oben das Modellfeld, darunter der Text (seite.js handyLage, stil.css Ende, lage.js HANDY und *.handy); die Linie läuft als Schiene am linken Rand. -->
 
 <!-- Eröffnung: Name mit dem roten Punkt, Unterzeile, darunter das Feld des Schreibtischs aus der Ursprungseröffnung (3D, modelle-eroeffnung.js; er baut sich nach dem Laden auf
-     und dreht sich beim Scrollen von schräg oben fast frontal, lage.js EROEFFNUNG). Am Punkt beginnt die Linie, dort faltet sich der Flieger auf; er gleitet links neben dem Tisch hinab und vorn unter seinen Füßen vorbei, nie über Tisch oder Text.
-     Stehendes Bild: das Feld .kopf klebt sticky (stil.css .eroeffnung, Höhe aus seite.js), der Scrollstand baut den Tisch auf, dreht ihn und führt den Flieger vorbei; danach löst sich das Bild und der Flieger landet am Kernsatz. -->
+     und dreht sich beim Scrollen von schräg oben fast frontal, lage.js EROEFFNUNG). Am Punkt beginnt die Linie, dort faltet sich der Flieger auf; er zieht waagerecht nach rechts, rechts neben dem Tisch hinunter und vorn unter seinen Füßen quer (Tron, lage.js EROEFFNUNG.flieger), nie über Tisch oder Text.
+     Stehendes Bild: das Feld .kopf klebt sticky (stil.css .eroeffnung, Höhe aus seite.js), der Scrollstand baut den Tisch auf, dreht ihn und führt den Flieger vorbei; danach löst sich das Bild, der Flieger geht an der Schiene links hinunter und faltet sich am Kernsatz in den Punkt. -->
 <div class="eroeffnung">
 <header class="kopf">
   <div class="namenszug">
@@ -401,6 +401,7 @@
     <polygon class="fl-b" points="0,0 -72,0 -88,31"/>
     <polygon class="fl-kiel" points="0,0 -79,-7 -72,0 -79,7"/>
   </g>
+  <circle class="er-knoten" r="6"/><!-- EROEFFNUNG: Ursprung der Linie im Schlusspunkt des Namens, sobald der Punkt losgeflogen ist (seite.js) -->
   <circle class="kugel" r="7"/>
 </svg>
 
