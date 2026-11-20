@@ -372,8 +372,8 @@ export const SST = {
   //   wbg (Animation: Portal, Drehteller, Produkt), an-login (Fahrt vor die Login-Tafel), login (Animation: Tafel, Schloss, Kabel, Haken), ausgang (Fahrt hinaus)
   // Scrollweg der Bühne in Bildschirmhöhen (Summe der Anteile · 2,8; Tempo wie Migration: 9 Bildschirmhöhen für Summe 3,54, also 2,5 je Anteil) und Anteil jedes Abschnitts daran (nur die Verhältnisse zählen);
   // rampe: Scrollweg des Textwechsels in Bildschirmhöhen (erst blendet der alte aus, dann der neue ein; seite.js textStetig)
-  strecke: 11.5,
-  anteil: { aufbau: .35, vorspann: .3, geraete: .5, "an-erp": .25, erp: .5, "an-wbg": .3, pan: .4, wbg: .5, "an-login": .25, login: .5, ausgang: .3 },
+  strecke: 11,
+  anteil: { aufbau: .35, vorspann: .3, geraete: .5, "an-erp": .25, erp: .5, "an-wbg": .18, pan: .4, wbg: .5, "an-login": .25, login: .5, ausgang: .3 },
   rampe: .09
 };
 const C225 = Math.cos(22.5 * Math.PI / 180);
