@@ -68,8 +68,8 @@ export async function modelle(K, fmt) {
   const LAPC = c3("#dee1e6"), SCRC = c3("#3a3a3e");
   const { CW, RH, NR, PX0, PX1, SH, G: FUGE, ZFR, ZL, PZB, PZF, LW, LH, SHT, LX0, LX1, LZF, LZB, LEAN, PWD, PHG, PHX0, PHZ, AX0, AX1, AZ0, AZ1, AH, AP, NL, HL, gate, GX,
     ZH, TX0, TX1, TZB, TZF, TH, TB, SX0, SX1, NS, RS, TS, HX0, HX1, HD, HWL, HHS, P2X, SW, SHT2, KIPP, SN, XT, XB } = G;
-  // Zustand der Ereignisse (buehne3d.js setzt K.zs vor jedem Bild): s Punkt auf dem Weg, mk Marken des Weges, haken(i) 0 … 1, stein 0 … 1
-  const zs = () => K.zs || { s: 0, mk: null, haken: [0, 0], stein: 0, ruhe: false };
+  // Zustand der Ereignisse (buehne3d.js setzt K.zs vor jedem Bild): s Punkt auf dem Weg, mk Marken des Weges, haken(i) 0 … 1
+  const zs = () => K.zs || { s: 0, mk: null, haken: [0, 0], ruhe: false };
 
   // ---------- Fläche: Kontur mit Eckmarken (Quadratmeter) ----------
   const tick = .32, cm = [];
@@ -177,7 +177,7 @@ export async function modelle(K, fmt) {
 
   // ---------- Terrasse vor der Hauswand: Unterbau, Platten Reihe für Reihe, Treppe (Halt hallen, die Kamera steht davor) ----------
   // Neu gegenüber der Szene (Erik, 19.11.2026: „nicht genug vom Terrassenaufbau“): statt einer Platte mit aufgemalten Fugen legen sich die Platten einzeln auf den Unterbau, Reihe für Reihe
-  // von der Hauswand nach vorn (wie die Steine der Fläche am Halt laptop); in der vordersten Reihe bleibt die Lücke für den letzten Stein (lage.js SHOP.terrasse).
+  // von der Hauswand nach vorn (wie die Steine der Fläche am Halt laptop), erst nach dem Haken „geliefert“ (ablauf.js SHOP_PLAN).
   const TE = SHOP.terrasse, PW = TE.platte.w, PT = TE.platte.t, PL = TE.platte.d, NRP = Math.round((TZF - TZB) / PT);
   const BED = c3("#cfd2d7"), PLATTE2 = c3("#e1e4e9");
   const T0 = .845;
@@ -200,8 +200,6 @@ export async function modelle(K, fmt) {
     }
   }
   // Platten: Reihe j von der Hauswand (0) nach vorn (NRP − 1), Läuferverband (die vorderste Reihe beginnt mit einer ganzen Platte), Fugen wie die Fläche
-  const LJ = NRP - 1 - TE.luecke.reihe;
-  let LK = null;
   for (let j = 0; j < NRP; j++) {
     const za = TZB + j * PT, zf = za + PT, vorn = NRP - 1 - j, odd = vorn % 2 === 1;
     F.part("platten" + j, .872 + j * .06 / (NRP - 1), .02);
@@ -210,7 +208,6 @@ export async function modelle(K, fmt) {
     xs.push(TX1);
     for (let k = 0; k < xs.length - 1; k++) {
       const xa = xs[k], xb = xs[k + 1];
-      if (j === LJ && k === TE.luecke.platte) { LK = [xa, xb, zf, za]; continue; }
       const walls = (j === 0 ? "b" : "") + (j === NRP - 1 ? "f" : "") + (k === 0 ? "l" : "") + (k === xs.length - 2 ? "r" : "");
       slab(top, xa + FUGE / 2, xb - FUGE / 2, zf - FUGE / 2, za + FUGE / 2, PL, .872 + j * .06 / (NRP - 1) + (xa - TX0) * .001, .016, { walls, col: (j * 3 + k) % 5 === 0 ? PLATTE2 : TERRTOP, over: .05 });
     }
@@ -231,17 +228,6 @@ export async function modelle(K, fmt) {
       blk(seat, bx[0], bx[1], tz + .21, tz - .21, [.3], DT + .024, .014, CHR, CHR, seat.lvTop + 1);
     }
   }
-  // Der letzte Stein: legt sich am Ende des Halts hallen in die Lücke (eigenes Teil, vorher unsichtbar; Zeit aus K.zs.stein)
-  {
-    const sw = LK[1] - LK[0] - FUGE, sd = LK[2] - LK[3] - FUGE, g = new THREE.BoxGeometry(sw, PL, sd), st = new THREE.Mesh(g, K.paperMaterial("#e3e8ee"));
-    st.add(new THREE.LineSegments(new THREE.EdgesGeometry(g), new THREE.LineBasicMaterial({ color: 0x303033, transparent: true, opacity: .35, depthWrite: false })));
-    const x0 = (LK[0] + LK[1]) / 2, z0 = (LK[2] + LK[3]) / 2; st.visible = false; K.add(st);
-    K.anim(() => {
-      const k = zs().stein; st.visible = k > .001;
-      if (st.visible) { st.position.set(x0, TB + PL / 2 + .9 * (1 - k) * (1 - k), z0); st.rotation.z = .25 * (1 - k); }
-    });
-  }
-
   // ---------- Laptop und Handy: der echte Shop auf den Bildschirmen (Halt laptop) ----------
   F.part("laptop", .1, .04);
   const base = slab(R, LX0, LX1, LZF, LZB, LH, .102, .03, { walls: "flr", col: LAPC, over: .03 });

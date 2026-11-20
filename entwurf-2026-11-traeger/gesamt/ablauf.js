@@ -117,8 +117,9 @@ export const migFokusBei = t => kamFolge(MIG_FOKUS, t);
 //   aufbau (b .085 → .17: Laptop und Handy; das Gerüst beginnt bei .095, davor wäre der Scrollweg leer), vorspann (Fahrt: der Punkt läuft zum Stecker; Überschrift und Einleitung), laptop (Ereignis: Lieferschein steht auf, Stempel, Steine legen sich; der
 //   Punkt ist als Zeiger im Gerät), an-palette (Fahrt, der Lieferschein fährt mit), kamera-palette, palette (Ereignis: Stapel Lage für Lage, Stempel Gewicht und Fracht), an-hallen (Fahrt vor das Tor
 //   der mittleren Halle), kamera-hallen, hallen-bau (die drei Hallen bauen sich auf, das Rolltor fährt hoch), an-tor (Fahrt), haendler (der Punkt in der Halle, Haken „an Händler“), heraus (Fahrt
-//   zur Terrasse, der Lieferschein fährt mit), kamera-terrasse, haus-bau, terrasse-bau (Unterbau, Platten Reihe für Reihe, Treppe, Deko), an-haus (Fahrt vor die Treppe), geliefert (Haken
-//   „geliefert“, der letzte Stein legt sich in die Lücke), ausgang (Fahrt hinaus).
+//   zur Terrasse, der Lieferschein fährt mit), kamera-terrasse, haus-bau, geliefert (Haken „geliefert“, der Punkt steht am Lieferschein), terrasse-bau (aus der
+//   Lieferung: Unterbau, Platten Reihe für Reihe, Treppe, Deko), an-haus (Fahrt vor die Treppe), ausgang (Fahrt hinaus). Erst liefern, dann verlegen (Erik, 20.11.2026; vorher stand die Terrasse
+//   fertig, bevor geliefert war, und ein einzelner letzter Stein kam nach).
 // Bauzustand b wie in der Szene (laptop .435 statt .45: das Gerüst der Palette beginnt bei .445, palette .62); die Hallen bis .75, das Haus bis .84 (modelle-shops.js), Terrasse ab .845
 // (Platten .872–.95, Treppe .93–.96, Deko .955–1). Kamera als Folge von Halten, Punkt als Folge von Marken des Weges (lage.js wegShop).
 // Feinschliff 20.11.2026: b läuft in hallen-bau und terrasse-bau nicht gleichmäßig, sondern straft Strecken ohne sichtbare Veränderung: in hallen-bau steht das Bild von b .69 (Hallen fertig) bis .72
@@ -138,17 +139,17 @@ export const SHOP_PLAN = zeitplan([
   fa("heraus", { dt: 4, punkt: ["halle_aus", "ls_b"] }),
   an("kamera-terrasse", { dt: 6, kam: ["hallen", "terrasse"], tx: null }),
   an("haus-bau", { dt: 5, b: [.75, .84] }),
-  an("terrasse-bau", { dt: 10, b: [[.84, 0], [.872, .3], [.95, .42], [1, 1]], tx: "hallen" }),
+  an("geliefert", { dt: 1.6, tx: "hallen" }),
+  an("terrasse-bau", { dt: 10, b: [[.84, 0], [.872, .3], [.95, .42], [1, 1]] }),
   fa("an-haus", { dt: 3, punkt: ["ls_b", "haus"] }),
-  an("geliefert", { dt: 1.6 }),
   fa("ausgang", { dt: 5, punkt: ["haus", "ende"] })
 ], -10);
 const SHOP_T = tabelle(SHOP_PLAN);
 export const SHOP_B = kanal(SHOP_PLAN, "b");
 export const SHOP_KAM = kanal(SHOP_PLAN, "kam");
 export const SHOP_PUNKT = kanal(SHOP_PLAN, "punkt");
-// Häkchen „an Händler“ (der Punkt steht im Tor, Schritt haendler) und „geliefert“ (der Punkt steht vor der Treppe, Schritt geliefert), letzter Stein der Terrasse (im Schritt geliefert): [Anfang, Dauer] in szT
-export const SHOP_HAKEN = [[SHOP_T.haendler[0], 1.2], [SHOP_T.geliefert[0], 1.2]], SHOP_STEIN = [SHOP_T.geliefert[0] + .2, 1.4];
+// Häkchen „an Händler“ (der Punkt steht im Tor, Schritt haendler) und „geliefert“ (der Punkt steht am Lieferschein, Schritt geliefert, vor dem Terrassenbau): [Anfang, Dauer] in szT
+export const SHOP_HAKEN = [[SHOP_T.haendler[0], 1.2], [SHOP_T.geliefert[0], 1.2]];
 // Kamera zur Zeit t aus einer Folge [szT, Halt] (fahrende Kamera: Shops, Betreuung): [Halt a, Halt b, Anteil 0 … 1 (weich)]
 export function kamFolge(K, t) {
   if (t <= K[0][0]) return [K[0][1], K[0][1], 0];

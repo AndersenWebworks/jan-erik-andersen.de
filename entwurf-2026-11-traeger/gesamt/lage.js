@@ -235,7 +235,7 @@ export const SHOP = {
   hausH: 3.1,                                           // Höhe der Hauswand (shops-raum-masse.js HAUS_H)
   // Terrasse: Breite × Tiefe, Höhe der fertigen Fläche, Platten (Breite × Tiefe, Dicke; sie legen sich Reihe für Reihe von der Hauswand nach vorn auf den Unterbau), die Lücke des letzten Steins
   // (Reihe von vorn, Platte von links gezählt)
-  terrasse: { w: 5.2, t: 3.2, h: .24, platte: { w: .65, t: .4, d: .05 }, luecke: { reihe: 0, platte: 2 } },
+  terrasse: { w: 5.2, t: 3.2, h: .24, platte: { w: .65, t: .4, d: .05 } },
   // Lieferschein: Entwurfsmaß 344 × 388 (shops-schirme.js BELEG, scheinHB), Breite im Raum, Neigung nach hinten, Abstand des Blatts hinter dem Fußpunkt
   schein: { W: 344, H: 388, welt: { d: 1.5, n: 1.62 }, kipp: .1, tief: .16 },
   // Kamera je Halt: Höhe el in Grad (die Szene: laptop 22, palette 28, hallen 16), Sichtfeld fov. laptop 34: von oben liegt die Fläche hinter dem Deckel frei; terrasse 33: die Platten sind
@@ -245,7 +245,7 @@ export const SHOP = {
   // (Vorderkante, dort läuft die rote Linie) liegt unten bündig bei (1 − unten) der Höhe, an allen Halten gleich hoch. Hochkant: volle Breite, Text darunter (nur technisch).
   buehne: { links: 6, luft: 40, oben: .1, unten: .13 },
   // Texte der Bühne (data-halt), oben: Lage des Textes (Anteil der Höhe). vorspann: Überschrift und Einleitung (erster Halt wie NW wand; der Laptop baut sich daneben auf, der Punkt läuft in ihn hinein).
-  // Während einer Kamerafahrt steht kein Text (nichts fährt unter ihm durch); hallen steht erst, wenn das Haus steht (Schritt terrasse-bau; seine Wände klappen sonst über den Text, Feinschliff 20.11.2026).
+  // Während einer Kamerafahrt steht kein Text (nichts fährt unter ihm durch); hallen steht erst, wenn das Haus steht (Schritt geliefert; seine Wände klappen sonst über den Text, Feinschliff 20.11.2026).
   halte: [
     { name: "vorspann", oben: .15 },
     { name: "laptop", oben: .17 },
@@ -256,8 +256,8 @@ export const SHOP = {
   //   aufbau (Animation: Laptop und Handy bauen sich auf), vorspann (Fahrt: der Punkt läuft die Schiene hinunter in den Laptop), laptop (Animation: Lieferschein steht auf, Stempel, Steine legen sich),
   //   an-palette (Fahrt, der Lieferschein fährt mit), kamera-palette (Animation: die Kamera fährt zur Palette), palette (Animation: Stapel Lage für Lage, Stempel), an-hallen (Fahrt vor das Tor),
   //   kamera-hallen (Kamerafahrt), hallen-bau (Animation: die drei Hallen bauen sich auf), an-tor (Fahrt ins Tor), haendler (Animation: der Punkt in der Halle, Haken „an Händler“),
-  //   heraus (Fahrt zur Terrasse, der Lieferschein fährt mit), kamera-terrasse (Kamerafahrt), haus-bau (Animation: das Haus steht auf), terrasse-bau (Animation: Unterbau, Platten, Treppe, Deko),
-  //   an-haus (Fahrt vor die Treppe), geliefert (Animation: Haken „geliefert“, der letzte Stein legt sich in die Lücke), ausgang (Fahrt hinaus)
+  //   heraus (Fahrt zur Terrasse, der Lieferschein fährt mit), kamera-terrasse (Kamerafahrt), haus-bau (Animation: das Haus steht auf), geliefert (Animation: Haken „geliefert“),
+  //   terrasse-bau (Animation: aus der Lieferung Unterbau, Platten, Treppe, Deko), an-haus (Fahrt vor die Treppe), ausgang (Fahrt hinaus)
   // Scrollweg der Bühne in Bildschirmhöhen (Summe der Anteile · 2,55 (Feinschliff 20.11.2026: Strecken ohne sichtbare Veränderung gestrafft); Tempo wie Migration: 9 Bildschirmhöhen für Summe 3,54, also 2,5 je Anteil) und Anteil jedes Abschnitts daran (nur die Verhältnisse zählen);
   // rampe: Scrollweg des Textwechsels in Bildschirmhöhen (erst blendet der alte aus, dann der neue ein; seite.js textStetig)
   strecke: 12.6,
