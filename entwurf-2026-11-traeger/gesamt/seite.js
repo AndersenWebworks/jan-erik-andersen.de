@@ -1028,7 +1028,16 @@ window.__schritte = {
 };
 
 // ---------- Start, Größenänderung ----------
+// Trennpunkte der Stationsnamen (Werdegang, index.html .station): der Punkt gehört ans Ende des Eintrags davor; beginnt der nächste Eintrag eine neue Zeile, bleibt der Punkt am Zeilenende weg
+// (er stünde sonst einsam dort, und am Zeilenanfang darf nie ein Trennpunkt stehen). Nur sichtbar/unsichtbar, die Zeilen ändern sich dadurch nicht.
+function stationen() {
+  for (const h3 of d.querySelectorAll(".station")) {
+    const teile = [...h3.children];
+    teile.forEach((t, i) => { const p = t.querySelector("i"), n = teile[i + 1]; if (p) p.classList.toggle("aus", !!n && n.offsetTop - t.offsetTop > 4); });
+  }
+}
 function alles() {
+  stationen();
   messen();
   if (ER.szene && ER.M) ER.szene.passen(ER.M.BW, ER.M.bh, ER.M.region);
   for (const h of HAEUSER) anpassen(h);

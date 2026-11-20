@@ -591,14 +591,19 @@ export function fassungGes(G) {
 // Koordinaten: x die Treppe hinauf (Setzstufe 1 bei x 0), y oben, z zum Betrachter (Vorderkante der Stufen bei z W/2).
 export const WER = {
   // H Höhe einer Stufe, D Auftritt, W Breite (in die Tiefe), EXT Verlängerung der obersten Trittfläche hinter dem Zeichen der Stufe 5
-  treppe: { d: { H: .92, D: 1.74, W: 2.5, EXT: .6 }, n: { H: .92, D: 1.74, W: 2.5, EXT: .6 } },
+  // H .98 statt .92 (Feinschliff): die Treppe steigt etwas steiler und füllt so die Höhe des Bildes (rechts oben war Platz)
+  treppe: { d: { H: .98, D: 1.74, W: 2.5, EXT: .6 }, n: { H: .98, D: 1.74, W: 2.5, EXT: .6 } },
   // Zeichen: Maßstab gegenüber der Szene, Lage auf dem Auftritt (Anteil von der Setzstufe; Stufe 5: das Fensterpaar ist breiter), in der Tiefe (z der Mitte), Höhe ohne Maßstab (für den Ausschnitt)
-  zeichen: { sc: 1.34, x: [.5, .5, .5, .5, .62], z: .15, hoch: [.8, .62, .74, .82, .72] },
+  // Feinschliff (20.11.2026, Zeichen nur 118 bis 190 px): der Maßstab gilt je Zeichen (sc, Liste für Stufe 1 … 5), so dass jedes etwa gleich breit steht (1,52 Einheiten; breit = Breite des Zeichens ohne Maßstab):
+  // mehr als der Auftritt D (1,74) darf keines sein, sonst ragt es hinter die Seitenwand der nächsten Stufe (die Wange verdeckt es); 1,52 lässt .11 Einheiten Luft, auch für die Parallaxe der Wange.
+  // Stufe 5 hat Platz bis zum Ende der obersten Trittfläche. Rechnung: tmp/feinschliff-b/wer-rechnung.mjs
+  zeichen: { sc: [1.9, 1.26, 1.27, 1.85, 1.34], breit: [.8, 1.21, 1.2, .82, 1.4], x: [.5, .5, .5, .5, .62], z: .15, hoch: [.8, .62, .74, .82, .72] },
   kamera: { el: 17, fov: { d: 16, n: 30 } },
   // rote Linie: Mittellinie über der Fläche (c0), so weit hinter der Vorderkante der Stufen (hinten), Ecken an den Stufen (klein, px)
   linie: { c0: .035, hinten: .16, klein: 10 },
   // Ausschnitt (Breitbild): links ab dem Textrand der Seite + links px, rechts bis rechts px vor der Ecke der Linie am Ausgang, oben und unten Anteile der Höhe (die Treppe steht unten bündig)
-  buehne: { links: 90, rechts: 14, oben: .045, unten: .07, handy: { oben: .05, unten: .5, rand: 14 } },
+  // Feinschliff: links 30 statt 90 (die Treppe beginnt niedrig, links unter dem Text ist Platz; die Schiene steht rund 70 px weiter links), rechts 6 statt 14
+  buehne: { links: 30, rechts: 6, oben: .045, unten: .07, handy: { oben: .05, unten: .5, rand: 14 } },
   // Texte der Bühne (die Reihenfolge ist auch die Zählung der Zeit szT: modelle-werdegang.js, ablauf.js WER_PLAN). vorspann: Überschrift und Zeile links oben (erster Halt wie Shops; die Treppe baut
   // sich daneben auf, der Punkt läuft bis an den Fuß der ersten Stufe)
   halte: [
@@ -612,10 +617,11 @@ export const WER = {
   // Abschnitte der Bühne (ablauf.js WER_PLAN; jeder bekommt am Scrollweg seinen Anteil, nichts hängt an einer Dauer):
   //   aufbau (Animation: Gerüst, Stufe für Stufe hebt sich), lauf (Fahrt: die Schiene hinunter, am Boden bis an den Fuß der Setzstufe 1), hoch1 … hoch5 (Fahrt: die Setzstufe hinauf bis vor das Zeichen),
   //   stufe1 … stufe5 (Animation: das Zeichen der Stufe steht auf), ausgang (Fahrt: über die oberste Trittfläche hinaus, rechts hinunter)
-  // Scrollweg der Bühne in Bildschirmhöhen (Summe der Anteile · 2,8; Tempo wie Migration: 9 Bildschirmhöhen für Summe 3,54, also 2,5 je Anteil) und Anteil jedes Abschnitts daran (nur die Verhältnisse zählen);
-  // rampe: Scrollweg des Textwechsels in Bildschirmhöhen (erst blendet der alte aus, dann der neue ein; seite.js textStetig)
-  strecke: 9.5,
-  anteil: { aufbau: .6, lauf: .25, hoch1: .15, stufe1: .3, hoch2: .15, stufe2: .3, hoch3: .15, stufe3: .3, hoch4: .15, stufe4: .3, hoch5: .15, stufe5: .3, ausgang: .3 },
+  // Scrollweg der Bühne in Bildschirmhöhen (Summe der Anteile · 2,6; Tempo wie Migration: 9 Bildschirmhöhen für Summe 3,54, also 2,54 je Anteil) und Anteil jedes Abschnitts daran (nur die Verhältnisse zählen);
+  // rampe: Scrollweg des Textwechsels in Bildschirmhöhen (erst blendet der alte aus, dann der neue ein; seite.js textStetig).
+  // Feinschliff (20.11.2026): Ausgang .16 statt .30 (der Punkt fährt nur rund 270 px bis an die Ecke), Aufbau .55, Zeichen je .28 (ihre Abläufe enden bei .8 bis .95 des Fensters ev); Summe 3,1 → 8,1 statt 9,5.
+  strecke: 8.1,
+  anteil: { aufbau: .55, lauf: .25, hoch1: .15, stufe1: .28, hoch2: .15, stufe2: .28, hoch3: .15, stufe3: .28, hoch4: .15, stufe4: .28, hoch5: .15, stufe5: .28, ausgang: .16 },
   rampe: .09,
   // je Stufe: ev = [Anfang, Ende] des Ereignisses als Anteil der Zeit des Halts (szT 10 · i … 10 · i + 10; modelle-werdegang.js und ablauf.js WER_PLAN: stufe<k> läuft in diesem Fenster, davor fährt der Punkt)
   phase: { stufe1: { ev: [.24, .78] }, stufe2: { ev: [.25, .75] }, stufe3: { ev: [.25, .75] }, stufe4: { ev: [.25, .75] }, stufe5: { ev: [.27, .75] } }
@@ -623,8 +629,8 @@ export const WER = {
 // Lage aller Teile: Setzstufe k bei s(k), Ende der obersten Trittfläche SB, Vorderkante ZF, Linie ZL, Zeichen je Stufe (x Mitte, z, Höhe mit Maßstab)
 export function lageWer(f) {
   const T = WER.treppe[f], { H, D, W, EXT } = T, NS = 5, s = k => (k - 1) * D, SB = NS * D + EXT, ZF = W / 2, Z = WER.zeichen;
-  const zeichen = [1, 2, 3, 4, 5].map(k => ({ k, x: s(k) + D * Z.x[k - 1], z: Z.z, h: Z.hoch[k - 1] * Z.sc }));
-  return { N: f === "n", NS, H, D, W, EXT, s, SB, ZF, ZB: -W / 2, ZL: ZF - WER.linie.hinten, c0: WER.linie.c0, SC: Z.sc, zeichen, docks: zeichen.map(q => q.x) };
+  const zeichen = [1, 2, 3, 4, 5].map(k => ({ k, x: s(k) + D * Z.x[k - 1], z: Z.z, sc: Z.sc[k - 1], br: Z.breit[k - 1], h: Z.hoch[k - 1] * Z.sc[k - 1] }));
+  return { N: f === "n", NS, H, D, W, EXT, s, SB, ZF, ZB: -W / 2, ZL: ZF - WER.linie.hinten, c0: WER.linie.c0, zeichen, docks: zeichen.map(q => q.x) };
 }
 // Punkte, die im Ausschnitt stehen sollen (aufgebaut): Vorderkante unten (unten bündig), Setzstufe 1, oberste Trittfläche hinten, die Zeichen mit ihrer Höhe
 export function fassungWer(G) {

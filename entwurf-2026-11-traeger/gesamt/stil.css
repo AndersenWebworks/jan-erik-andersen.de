@@ -183,6 +183,7 @@ h1, h2, h3, p { margin: 0; }
 .station span { font-weight: 300; }
 .station b, .station span { white-space: nowrap; }   /* Umbruch nur an den Trennpunkten zwischen den Einträgen */
 .station i { font-style: normal; font-weight: 200; }
+.station i.aus { visibility: hidden; }   /* Trennpunkt am Ende einer Zeile, deren nächster Eintrag umbricht (seite.js stationen) */
 #werdegang .halt p { font-size: clamp(1.02rem, 1.3vw, 1.28rem); }
 .nachlauf { padding: clamp(70px, 13vh, 150px) var(--rand) clamp(20px, 4vh, 50px); }
 .womit h3 { font: 800 clamp(2rem, 3.3vw, 3.5rem)/1 var(--sans); letter-spacing: -.045em; margin-left: -.04em; }
