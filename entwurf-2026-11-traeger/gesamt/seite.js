@@ -629,6 +629,7 @@ function handyLage(h, bh, BW) {
   const x0 = H.links, x1 = BW - H.rechts, hMin = bh * H.minMod, hMax = bh * H.maxMod, frei = bh - H.oben - H.luft - tmax - H.unten;
   let hm = Math.min(hMax, Math.max(hMin, (x1 - x0) / hc.asp));
   if (hm > frei) hm = Math.max(hMin, frei);
+  if (!Number.isFinite(hm) || hm < 40) hm = Math.max(40, hMin || 200);                // Sicherung: Schrift noch nicht geladen oder Bühne nicht im Layout
   const block = hm + H.luft + tmax, y0 = Math.max(H.oben, (bh - block) * H.hoch), textTop = Math.round(y0 + hm + H.luft);
   tf.style.setProperty("--ht", textTop + "px");
   return { region: { x0, x1, y0, y1: y0 + hm }, textTop, tmax, hm, ueber: textTop + tmax + H.unten - bh };
@@ -722,10 +723,18 @@ function ladenEr() {
   })();
 }
 
+// Szene auf ihre Bühne rechnen: Breitbild die Bühne mit dem Ausschnitt der Modelle (region). Handy: die Kamera blickt auf einen Bildrahmen von der Höhe der Bühne (Perspektive wie im Breitbild), dessen MITTE auf der Mitte des Feldes
+// der Modelle liegt (zeichne3d verschiebt den Rahmen entsprechend). Läge das Feld außermittig im Rahmen, stünden die Modelle schräg im Bild (Parallaxe), und ihre Höhe käme anders heraus als gerechnet (Shops am Handy:
+// 202 statt 365 px, tmp/handy/t2.mjs); rechnete man auf einen Rahmen nur so hoch wie das Feld, wäre die Kamera viel zu nah (starke Perspektive).
+function passenFeld(szene, M) {
+  const R = M.region, fh = R.y1 - R.y0;
+  if (V.k) szene.passen(M.BW, M.bh, { x0: R.x0, x1: R.x1, y0: (M.bh - fh) / 2, y1: (M.bh + fh) / 2 });
+  else szene.passen(M.BW, M.bh, R);
+}
 // Szene auf ihre Bühne rechnen und den Weg der Linie in der Bühne bauen (ohne 3D: einfacher Ersatzweg)
 function anpassen(h) {
   const M = h.M;
-  if (h.szene) h.szene.passen(M.BW, M.bh, M.region);
+  if (h.szene) passenFeld(h.szene, M);
   if (h.szene && h.szene.maske) { const m = h.cfg.maske; h.szene.maske(m && !V.k ? V.sL + m.ab : -1, m ? V.sL + m.ab + m.breite : -1); }   // Bildschirme blenden links aus (lage.js *.maske)
   if (V.k) { h.weg = null; return; }                                            // hochkant: keine Linie
   h.svg.setAttribute("width", M.BW); h.svg.setAttribute("height", M.bh); h.svg.setAttribute("viewBox", `0 0 ${M.BW} ${M.bh}`);
@@ -1126,7 +1135,7 @@ function zeichne3d(jetzt) {
     for (const v of vis) {
       const M = v.h.M;
       if (V.k) { const q = feldRand(v); B3.klemme(q.x, q.y, q.w, q.h); }                // Handy: nur das Feld der Modelle (Schere der GPU)
-      v.h.szene.zeichne(v.z, { W: M.BW, H: M.bh, x: v.r.left, y: v.r.top, cw, ch });
+      v.h.szene.zeichne(v.z, { W: M.BW, H: M.bh, x: v.r.left, y: v.r.top + (V.k ? (M.region.y0 + M.region.y1 - M.bh) / 2 : 0), cw, ch });    // Handy: der Rahmen der Kamera liegt mit seiner Mitte auf der Mitte des Feldes (passenFeld)
       v.h.key = v.key; v.h.sicht = true;
     }
     if (V.k) { B3.klemmeAus(); klammerHandy(vis); }
@@ -1175,7 +1184,7 @@ function stationen() {
 function alles() {
   stationen();
   messen();
-  if (ER.szene && ER.M) ER.szene.passen(ER.M.BW, ER.M.bh, ER.M.region);
+  if (ER.szene && ER.M) passenFeld(ER.szene, ER.M);
   for (const h of HAEUSER) anpassen(h);
   if (V.k) bauePfadHandy(); else bauePfad();
   if (B3) { const w = d.documentElement.clientWidth, hh = fensterHoehe(); if (w !== cw || hh !== ch) { cw = w; ch = hh; canvas.style.height = klein.matches ? ch + "px" : ""; B3.groesse(cw, ch, dprFuer(cw, ch)); } }

@@ -147,7 +147,7 @@ export const NW = {
   strecke: 5.6,
   anteil: { aufbau: .70, "an-monitor": .30, monitor: .20, "an-laptop": .16, laptop: .20, "an-handy": .16, handy: .20, ausgang: .16 },
   // Handy: Fotos der Geräte am Scrollweg wie im Breitbild, die Fahrten des Punktes sind auf einen Hauch gekürzt (am Handy fährt nichts hinunter)
-  handy: { asp: 1.13, masse: 2.1, rampe: .12, anteil: { aufbau: .70, "an-monitor": .08, monitor: .20, "an-laptop": .08, laptop: .20, "an-handy": .08, handy: .20, ausgang: .06 } },
+  handy: { asp: 1.18, masse: 2.1, rampe: .12, anteil: { aufbau: .70, "an-monitor": .08, monitor: .20, "an-laptop": .08, laptop: .20, "an-handy": .08, handy: .20, ausgang: .06 } },
   rampe: .09
 };
 
@@ -187,7 +187,7 @@ export const MIG = {
   strecke: 9.69,
   anteil: { spur: .22, roehre: .30, stecker: .10, katalog: .60, abgang: .12, "fahrt-mit": .35, flach: .12, transfer: .50, "wechsel-seite": .15, "wechsel-html": .08, "neu-bedienen": .55, "neu-flach": .42, ausgang: .30 },
   // Handy: Röhrenmonitor links hinten, Flachbildschirm rechts vorn (diagonal, nichts verdeckt etwas; lage.js MIG.geraete.n); die Fahrten zum Flachbildschirm und hinaus sind gekürzt
-  handy: { asp: .87, masse: 2.0, rampe: .12, anteil: { spur: .22, roehre: .30, stecker: .04, katalog: .60, abgang: .12, "fahrt-mit": .12, flach: .12, transfer: .50, "wechsel-seite": .15, "wechsel-html": .08, "neu-bedienen": .55, "neu-flach": .42, ausgang: .08 } },
+  handy: { asp: .91, masse: 2.0, rampe: .12, anteil: { spur: .22, roehre: .30, stecker: .04, katalog: .60, abgang: .12, "fahrt-mit": .12, flach: .12, transfer: .50, "wechsel-seite": .15, "wechsel-html": .08, "neu-bedienen": .55, "neu-flach": .42, ausgang: .08 } },
   // Brücke der Linie: zerfällt der Röhrenmonitor im Abschnitt neu-flach, blendet zwischen seinen beiden Anschlüssen die Linie ein (Anteile des Abschnitts neu-flach), damit sie nicht abreißt;
   // erst wenn die Frontwand mit dem Bildschirm liegt (vorher läge die Linie quer über dem stehenden Gerät)
   bruecke: [.38, .55],
@@ -263,7 +263,7 @@ export const SHOP = {
   strecke: 12.6,
   anteil: { aufbau: .35, vorspann: .3, laptop: .6, "an-palette": .22, "kamera-palette": .25, palette: .5, "an-hallen": .2, "kamera-hallen": .25, "hallen-bau": .36, "an-tor": .12, haendler: .08, heraus: .18, "kamera-terrasse": .25, "haus-bau": .3, "terrasse-bau": .38, "an-haus": .12, geliefert: .15, ausgang: .3 },
   // Handy: die Fahrten des Punktes (vorspann, an-*, heraus, ausgang) sind gekürzt, Animationen und Kamerafahrten bleiben
-  handy: { asp: .95, masse: 2.0, rampe: .12, anteil: { aufbau: .35, vorspann: .06, laptop: .6, "an-palette": .05, "kamera-palette": .25, palette: .5, "an-hallen": .05, "kamera-hallen": .25, "hallen-bau": .36, "an-tor": .04, haendler: .1, heraus: .05, "kamera-terrasse": .25, "haus-bau": .3, "terrasse-bau": .38, "an-haus": .04, geliefert: .15, ausgang: .08 } },
+  handy: { asp: 1.17, masse: 2.0, rampe: .12, anteil: { aufbau: .35, vorspann: .06, laptop: .6, "an-palette": .05, "kamera-palette": .25, palette: .5, "an-hallen": .05, "kamera-hallen": .25, "hallen-bau": .36, "an-tor": .04, haendler: .1, heraus: .05, "kamera-terrasse": .25, "haus-bau": .3, "terrasse-bau": .38, "an-haus": .04, geliefert: .15, ausgang: .08 } },
   rampe: .09,
   // rote Linie: Ausgang rechts neben dem Haus (Einheiten)
   linie: { rechts: 1.1 },
@@ -619,7 +619,7 @@ export const GES = {
   strecke: 7.8,
   anteil: { aufbau: .52, lauf: .22, skizze: .28, baum: .28, "an-novum": .08, novum: .38, "an-audi": .08, audi: .38, "an-plakat": .08, plakat: .38, ausgang: .30 },
   // Handy: Fahrten gekürzt
-  handy: { asp: .71, masse: 2.0, rampe: .12, anteil: { aufbau: .52, lauf: .05, skizze: .28, baum: .28, "an-novum": .05, novum: .38, "an-audi": .05, audi: .38, "an-plakat": .05, plakat: .38, ausgang: .08 } },
+  handy: { asp: .8, masse: 2.0, rampe: .12, anteil: { aufbau: .52, lauf: .05, skizze: .28, baum: .28, "an-novum": .05, novum: .38, "an-audi": .05, audi: .38, "an-plakat": .05, plakat: .38, ausgang: .08 } },
   rampe: .09
 };
 // Lage aller Teile (lage() aus gestaltung-raum-masse.js ohne Überschrift; Wand und Fenster aus GES.wand, Baum aus GES.baum). Koordinaten: x rechts, z zum Betrachter, y oben.
@@ -759,7 +759,7 @@ export const ZUS = {
   strecke: 7.9,
   anteil: { aufbau: .46, vorspann: .24, band: .40, "an-agentur": .28, pan: .38, agentur: .24, "an-unternehmen": .12, unternehmen: .24, "an-team": .12, team: .24, ausgang: .30 },
   // Handy: Fahrten gekürzt, die Verschiebung des Bildes (pan) bleibt
-  handy: { asp: 1.13, masse: 2.0, rampe: .12, anteil: { aufbau: .46, vorspann: .05, band: .40, "an-agentur": .05, pan: .30, agentur: .24, "an-unternehmen": .05, unternehmen: .24, "an-team": .05, team: .24, ausgang: .08 } },
+  handy: { asp: 1.26, masse: 2.0, rampe: .12, anteil: { aufbau: .46, vorspann: .05, band: .40, "an-agentur": .05, pan: .30, agentur: .24, "an-unternehmen": .05, unternehmen: .24, "an-team": .05, team: .24, ausgang: .08 } },
   rampe: .09
 };
 // Lage aller Teile (Karte und Tor wie zusammenarbeit-mass.js format("d"); Band quer: halbe Breite BXh, Karte fährt von ZC0 nach ZCE)
