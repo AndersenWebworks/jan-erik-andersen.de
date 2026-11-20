@@ -199,14 +199,26 @@ h1, h2, h3, p { margin: 0; }
 .womit .leit { font-weight: 500; margin-bottom: .5em; }
 .womit .stack p:not(.leit) { color: var(--grau); }
 
-/* Zusammenarbeit: der Auftakt ist der erste Halt der Bühne (wie Werdegang): Überschrift und Zeile links oben über dem Band (der Ausschnitt der Modelle beginnt darunter, seite.js ART.zus.region),
-   oben nur ein schmaler Abstand zum Werdegang, darin quert der Verbinder (nicht durch „Womit ich arbeite“). In der Bühne die Texte rechts in einer Spalte (wie Gestaltung), links daneben groß je Motiv Prüfstrecke bzw. Teamtisch (Rhythmus nach dem Werdegang: Text links oben,
-   hier rechts). Halt band: Satz zur Arbeitsweise, darunter groß und hauchdünn der Satz zur Prüfung, „selbst geprüft“ sehr fett; Halte der Plätze: Name sehr fett, Satz.
+/* Zusammenarbeit (nach der Raumfassung der Stadthaus-Fassung, Erik 20.11.2026): der Auftakt ist der erste Halt der Bühne (wie Werdegang): Überschrift und Zeile links oben, das Band baut sich
+   darunter auf; oben nur ein schmaler Abstand zum Werdegang, darin quert der Verbinder (nicht durch „Womit ich arbeite“).
+   Halt band: links neben dem Tor der Satz zur Arbeitsweise (300), darunter der Anfang des Prüfsatzes klein und fett, „selbst“ / „geprüft“ sehr groß und sehr fett (900), „habe.“ hauchdünn auf
+   der Grundlinie von „geprüft“ (seite.js ART.zus.texte legt diese Grundlinie auf die Unterkante des Torbalkens, wie die Raumfassung).
+   Halte der Plätze: drei Spalten über den Monitoren (Lage und Breite --spw: seite.js ART.zus.texte): Name sehr fett, darunter läuft die rote Linie, dann der Satz. Die Namen stehen gemeinsam (--an),
+   jeder Satz fällt im Schritt seines Platzes in die Lage (--fall, leichte Drehung wie die Satz-Geste der Raumfassung) und bleibt.
    Die Linienebene trägt dieselbe Abbildung wie der Bildausschnitt der Modelle (seite.js ART.zus.vorher, --s = Maßstab): Ursprung oben links, Striche rechnen den Maßstab heraus */
-.js #zusammenarbeit .tafel .text { left: auto; right: var(--rand); width: var(--spalte-s); }
-#zusammenarbeit .halt p { font-size: clamp(1.02rem, calc(var(--vb) * .013), 1.28rem); }
-#zusammenarbeit .halt p.pruefsatz { margin: .7em 0 0 -.03em; font: 200 clamp(1.45rem, calc(var(--vb) * .021), 2.2rem)/1.14 var(--sans); letter-spacing: -.025em; }
-.pruefsatz b { font-weight: 800; }
+.js #zusammenarbeit .tafel .text.pruef { left: var(--rand); right: auto; }
+#zusammenarbeit .halt p { font-size: clamp(1.02rem, calc(var(--vb) * .0128), 1.26rem); }
+#zusammenarbeit .pruef p.satz { max-width: 30em; line-height: 1.55; }
+#zusammenarbeit .halt p.pruefsatz { margin: 2.2em 0 0; font: 700 clamp(.95rem, calc(var(--vb) * .0112), 1.12rem)/1.5 var(--sans); letter-spacing: -.005em; }
+.pruefsatz .vor { display: block; margin-bottom: 1.5em; }
+.pruefsatz b { display: inline-block; margin-left: -.06em; font: 900 clamp(4rem, calc(var(--vb) * .069), 7rem)/.84 var(--sans); letter-spacing: -.035em; }
+.pruefsatz .habe { margin-left: .45em; font: 200 clamp(1.1rem, calc(var(--vb) * .0128), 1.4rem)/1 var(--sans); }
+#zusammenarbeit .spalte h3.werk { margin: 0 0 0 -.04em; font: 900 min(calc(var(--spw, 340px) / 6.9), 3.2rem)/1 var(--sans); letter-spacing: -.035em; white-space: nowrap; }
+@media (min-width: 821px) {
+  .js #zusammenarbeit .tafel .text.spalte { right: auto; opacity: 1; transform: none; }
+  .js #zusammenarbeit .spalte h3 { opacity: var(--an, 0); transform: translateY(calc((1 - var(--an, 0)) * 12px)); }
+  .js #zusammenarbeit .spalte p { margin-top: 40px; opacity: var(--fall, 0); transform-origin: 50% 0; transform: perspective(900px) translateY(calc((1 - var(--fall, 0)) * -18px)) rotateX(calc((1 - var(--fall, 0)) * 60deg)); }
+}
 #zusammenarbeit .b-faden { transform-origin: 0 0; }
 #zusammenarbeit .b-linie { stroke-width: calc(2.5px / var(--s, 1)); }
 #zusammenarbeit .b-knoten circle { stroke-width: calc(1.2px / var(--s, 1)); }
@@ -331,7 +343,9 @@ html:not(.js) .buehne { display: none; }
   .js .text p.kennzeile { font-size: .875rem !important; line-height: 1.3; margin-bottom: .9em; }
   .js .text p.kennzeile.beleg { margin: 0; }
   .js .text p.stufen { font-size: 1.15rem !important; line-height: 1.32; }
-  .js .text p.pruefsatz { font-size: clamp(1.4rem, 6.4vw, 1.8rem) !important; line-height: 1.14; }
+  .js .text p.pruefsatz { font-size: 1rem !important; line-height: 1.45; margin-top: 1em; }
+  .pruefsatz .vor { margin-bottom: .7em; }
+  .pruefsatz b { font-size: clamp(2.6rem, 12.5vw, 3.4rem); }
   .js .text p.leistung { line-height: 1.2; }
   .js .text p.leit { font-weight: 500; }
   .projekt h3 { font-size: clamp(1.8rem, 8.6vw, 2.5rem); }

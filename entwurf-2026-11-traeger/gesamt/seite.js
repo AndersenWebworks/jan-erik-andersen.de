@@ -55,8 +55,9 @@
 //  - Vorspann als erster Halt über einem Modell, das den Ausschnitt sonst ganz füllt (Zusammenarbeit, Kontakt): region(h) beginnt unter dem Vorspann (vorspannUnten); Schritte und Texte nach Namen
 //    (S, textVon), nicht nach Stelle. Muster: zus, kon.
 //  - Sollen mehrere Texte zugleich stehen (Kontakt: Überschrift und Kontaktwege auf derselben Karte), liefert txIv(h) je Text die Scrollbereiche [von, bis], in denen er steht, statt der Texte aus ablauf.js (tx). Muster: kon.
-//  - Text rechts oben, Modelle in voller Breite darunter, zwei Motive in einer Reihe mit seitlicher Verschiebung des ganzen Bildes (wie sst) und einer leichten Drehung des Blicks beim Anrücken
-//    (Zusammenarbeit): die Linie ist EINE feste Strecke aus punkte(), der Punkt fährt mit der Verschiebung gleich weich mit. Muster: zus.
+//  - Zwei Motive vor- und hintereinander in EINEM perspektivischen Bild, je Motiv ein Bildausschnitt, dazwischen gleitet das Bild (wie sst, aber mit Maßstab), dazu eine leichte Drehung des Blicks
+//    beim Anrücken; Texte aus der Projektion an die Modelle gelegt, mehrere zugleich (Zusammenarbeit, nach der Raumfassung der Stadthaus-Fassung): die Linie ist EINE feste Strecke aus punkte(),
+//    der Punkt fährt mit dem Bild gleich weich mit. Muster: zus.
 import { zeitVon, steigend, PLAN, SHOP_PUNKT, BET_PUNKT, WER_BZ, WER_B } from "./ablauf.js";
 import { NW, MIG, SHOP, SST, GES, BET, WER, KON, ZUS, LINIE, EROEFFNUNG, SCHMAL, WEICH, HANDY, SEITE, ANLAUF } from "./lage.js";
 import Lenis from "./vendor/lenis.mjs";
@@ -475,52 +476,117 @@ const ART = {
       h.halte.forEach((q, i) => { const c = h.weg.knoten[i]; if (!c) return; c.classList.toggle("an", s.l >= q.l - 1); c.style.display = b >= WER_BZ.B0 + (i + 1) * WER_BZ.S - .01 ? "" : "none"; });
     }
   },
-  // Haus 8: Zusammenarbeit. Text rechts in einer Spalte, links daneben groß je Motiv: erst die Prüfstrecke (Halt band), dann zieht das Bild zum Teamtisch (Halte agentur, unternehmen, team;
-  // feste Kamera, je Motiv ein eigener Bildausschnitt aus Maßstab s und Verschiebung P, buehne3d.js zusammenarbeit). Eine Strecke im Grundbild F: Schiene von oben, Bodenlinie vor dem Band (Halt
-  // links vor dem Tor), weiter zum linken Tischbein, hinauf auf die Vorderkante der Platte, dort von Platz zu Platz, am rechten Tischbein hinunter, am Boden rechts hinaus und hinunter.
+  // Haus 8: Zusammenarbeit (ZUS; Fassung nach der Raumfassung der Stadthaus-Fassung, Erik 20.11.2026). Feste Kamera, je Motiv ein eigener Bildausschnitt aus Maßstab s und Verschiebung P
+  // (buehne3d.js zusammenarbeit): erst die Prüfstrecke (Tor rechts, links daneben der Satz mit „selbst geprüft“), im Schritt pan gleitet das Bild hinauf zum Teamtisch.
+  // EINE Strecke im Grundbild F: Schiene von oben, am Boden vor dem Band bis vor die Karte (Halt band), weiter nach rechts und dann links neben dem Tisch hinauf (am Tisch steht dieser Aufstieg
+  // auf der Schiene der Seite V.sL und kommt von unten ins Bild), auf der Höhe zwischen Namen und Sätzen der Spalten nach rechts (Halt je Spalte kurz vor ihr), am Ausgang hinunter und hinaus.
   // vorher(h) legt dieselbe Abbildung (Bühnenpixel = s · F − P) auf .b-faden; Schiene und Ausgang sind so gerechnet, dass sie am Band bzw. am Tisch genau auf V.sL bzw. V.exitX stehen.
-  // Erster Halt vorspann (Überschrift und Zeile links oben über dem Band; kein Vorlauf): Band und Tisch bauen sich darunter auf, der Blick dreht sich ein, der Punkt läuft bis vor das Tor.
+  // Texte (HTML, texte()): der Satz des Halts band links neben dem Tor (Grundlinie von „geprüft“ auf der Unterkante des Torbalkens, wie die Raumfassung), die drei Spalten über den Monitoren
+  // (linke Kante = Monitor, Linie zwischen Name und Satz). Die Namen stehen, sobald das Bild am Tisch ist (txIv: mehrere Texte zugleich, Muster kon), der Satz eines Platzes fällt in dessen
+  // Schritt in seine Lage (--fall, vorher) und bleibt. Am Handy wie bisher: ein Text je Halt unter dem Modellfeld.
   zus: {
     cfg: ZUS, bau: "zusammenarbeit",
-    // Ausschnitt links der Textspalte (ohne den Vorspann, er steht links oben), oben unter dem Vorspann
+    // Ausschnitte je Motiv (Breitbild): band rechts in der Spalte der Seite (lage.js ZUS.buehne.band), tisch über die ganze Breite zwischen Schiene und Ausgang, unter den Spalten
     region(h) {
-      const M = h.M, B = ZUS.buehne, tl = Math.min(...h.texte.filter(t => !t.classList.contains("auftakt")).map(t => t.offsetLeft || M.BW));
-      return { x0: V.rand + B.links, x1: tl - B.luft, y0: Math.max(M.bh * B.oben, vorspannUnten(h) + B.luftV), y1: M.bh * (1 - B.unten) };
+      const M = h.M, B = ZUS.buehne, cw = V.x1 - V.x0, b = B.band, t = B.tisch;
+      const band = { x0: V.x0 + cw * b.x0, x1: Math.min(V.x0 + cw * b.x1, V.exitX - LINIE.radius - LINIE.frei), y0: M.bh * b.y0, y1: M.bh * b.y1 };
+      const tisch = { x0: V.sL + t.links, x1: V.exitX - t.rechts, y0: M.bh * t.oben, y1: M.bh * (1 - t.unten) };
+      return { x0: Math.min(band.x0, tisch.x0), x1: Math.max(band.x1, tisch.x1), y0: Math.min(band.y0, tisch.y0), y1: Math.max(band.y1, tisch.y1), band, tisch };
     },
-    // Scrollstand → szT aus den Schritten (ablauf.js ZUS_PLAN, lage.js ZUS.weg)
+    // Scrollstand → szT aus den Schritten (ablauf.js ZUS_PLAN, lage.js ZUS.strecke, anteil)
     zeit(h) { return zeitT(h); },
+    // Texte an die Modelle legen (Tafel und Bühne teilen dieselbe Rasterzelle: Bühnenpixel = Lage in der Tafel). Ergebnis (Bühnenpixel am Tisch, Ansicht V1): Höhe y der Linie zwischen Namen und
+    // Sätzen, x der Halte (kurz vor jeder Spalte)
+    texte(h, P) {
+      const M = h.M, Sp = ZUS.spalten, V0 = h.szene.V0, V1 = h.szene.V1, bx = (A, x) => A.s * x - A.P[0], by = (A, y) => A.s * y - A.P[1], px = v => f(v) + "px";
+      // Halt band: links neben dem Tor, die Grundlinie von „geprüft“ auf der Unterkante des Torbalkens (Inter: Unterlänge rund .24 em unter der Grundlinie)
+      const tb = textVon(h, "band"), rb = M.region.band;
+      tb.style.width = px(Math.max(280, Math.min(640, rb.x0 - ZUS.satz.luft - V.rand)));
+      tb.style.top = "";
+      const b = tb.querySelector(".pruefsatz b");
+      if (b) {
+        const rg = d.createRange(); rg.selectNodeContents(b);
+        const rs = [...rg.getClientRects()].filter(q => q.width > 1), fs = parseFloat(getComputedStyle(b).fontSize);
+        if (rs.length) {
+          const grund = rs[rs.length - 1].bottom - tb.getBoundingClientRect().top - .24 * fs;
+          tb.style.top = px(Math.max(M.bh * ZUS.satz.oben, by(V0, P.balken) + ZUS.satz.grund - grund));
+        }
+      }
+      // Spalten über den Monitoren: linke Kante = linke Kante des Monitors, Breite bis kurz vor den nächsten; die Sätze enden luft über dem höchsten Monitor
+      const mon = P.mon.map(q => ({ x0: bx(V1, q.x0), x1: bx(V1, q.x1), y0: by(V1, q.y0) }));
+      const breite = mon[1].x0 - mon[0].x0 - Sp.spalt, sp = h.texte.filter(t => t.classList.contains("spalte"));
+      h.tafel.style.setProperty("--spw", f(breite) + "px");
+      sp.forEach((t, i) => { t.style.left = px(mon[i].x0); t.style.width = px(breite); t.style.top = "0px"; });
+      const kopf = sp[0].querySelector("h3"), kH = kopf.offsetHeight, pm = parseFloat(getComputedStyle(sp[0].querySelector("p")).marginTop) || 0;
+      const pH = Math.max(...sp.map(t => t.querySelector("p").offsetHeight));
+      const y = Math.min(...mon.map(q => q.y0)) - Sp.luft - pH - (pm - Sp.linie);
+      // Lage am Tisch (Ansicht V1); im Schritt pan rücken die Spalten mit dem Bild (vorher: dieselbe Abbildung, Ursprung in der Ecke der Tafel)
+      sp.forEach(t => { const top = y - Sp.linie - t.querySelector("h3").offsetHeight; t.style.top = px(top); t.style.transformOrigin = `${px(-t.offsetLeft)} ${px(-top)}`; t.style.transform = ""; t.dataset.tr = ""; });
+      if (y - Sp.linie - kH < M.bh * Sp.oben) console.warn("[gesamt] Zusammenarbeit: Spalten reichen höher als ZUS.spalten.oben", f(y - Sp.linie - kH));
+      return { y, x: mon.map(q => q.x0 - Sp.punkt) };
+    },
     weg(h, r) {
       const M = h.M;
       if (!h.szene) return { d: [`M${f(V.sL)},-6L${f(V.sL)},${f(M.bh + 30)}`], knoten: [], exitX: V.sL };
       // Bühnenpixel → Grundbild F für den Ausschnitt am Band (V0) bzw. am Tisch (V1)
       const P = h.szene.punkte(), V0 = h.szene.V0, V1 = h.szene.V1, inv = (A, x, y) => [(x + A.P[0]) / A.s, (y + A.P[1]) / A.s];
-      const a = inv(V0, V.sL, -6), yF = P.boden, k = ZUS.linie.klein / V1.s, [X, yE] = inv(V1, V.exitX, M.bh + 30);
-      const E = [[a[0], yF], [P.xL, yF], [P.xL, P.yT], [P.xR, P.yT], [P.xR, yF], [X, yF], [X, yE]], R = [r / V0.s, k, k, k, k, r / V1.s, 0];
+      const T = this.texte(h, P);
+      const a = inv(V0, V.sL, -6), yF = P.boden, yN = inv(V1, 0, T.y)[1], [X, yE] = inv(V1, V.exitX, M.bh + 30);
+      // Aufstieg: am Tisch ZUS.spalten.aufstieg px links neben der linken Kante des Tisches (nicht links der Schiene der Seite), mindestens drei Radien rechts vom Halt band
+      let xA = inv(V1, Math.max(V.sL, V1.s * P.tL - V1.P[0] - ZUS.spalten.aufstieg), 0)[0];
+      if (xA < P.band + 3 * r / V0.s) { console.warn("[gesamt] Zusammenarbeit: Aufstieg rechts vom Halt band verschoben (lage.js ZUS.band.x)"); xA = P.band + 3 * r / V0.s; }
+      const docks = T.x.map(x => inv(V1, x, 0)[0]);
+      const E = [[a[0], yF], [xA, yF], [xA, yN], [X, yN], [X, yE]], R = [r / V0.s, r / V1.s, r / V1.s, r / V1.s, 0];
       const zug = e => `M${f(a[0])},${f(a[1])}` + ecken(a, e, R);
-      // Länge bis zu jedem Halt: Teilweg bis dorthin messen (Halt band auf der Bodenlinie, die Plätze auf der Platte)
+      // Länge bis zu jedem Halt: Teilweg bis dorthin messen (Halt band am Boden, die Plätze auf der Linie der Spalten); lUnten: bis der Aufstieg am Tisch unten ins Bild kommt
       const p = h.pfade[0], bis = e => { p.setAttribute("d", zug(e)); return p.getTotalLength(); };
       h.halte = [{ x: P.band, y: yF, l: bis([[a[0], yF], [P.band, yF]]) },
-        ...P.docks.map(x => ({ x, y: P.yT, l: bis([[a[0], yF], [P.xL, yF], [P.xL, P.yT], [x, P.yT]]) }))];
-      h.pan = null;
+        ...docks.map(x => ({ x, y: yN, l: bis([[a[0], yF], [xA, yF], [xA, yN], [x, yN]]) }))];
+      h.lUnten = bis([[a[0], yF], [xA, yF], [xA, inv(V1, 0, M.bh)[1]]]);
+      h.pan = null; h.knAus = null;
       return { d: [zug(E)], knoten: h.halte.map(q => [q.x, q.y]), exitX: V.exitX };
     },
-    // Fahrten des Punktes: vorspann vor das Tor, an-agentur zum ersten Platz (rechts außerhalb des Bildes, danach zieht das Bild zum Tisch), an-unternehmen und an-team zu den Plätzen, ausgang rechts hinunter und hinaus; sonst steht er
+    // Fahrten des Punktes: vorspann vor die Karte, an-agentur hinauf und unter „Agentur“ (das erste Viertel des Schritts läuft er unter dem Bild bis an den unteren Rand), an-unternehmen und an-team
+    // unter den Namen, ausgang rechts hinunter und hinaus; sonst steht er (im Schritt pan rückt er mit dem Bild unten hinaus)
     strecken(h, s0) {
       const M = h.M, l0 = h.weg.len[0], k = h.kugel, ende = M.gBot - LINIE.hoehe * V.vh;
       if (!h.szene) return [{ el: h.pfade[0], len: l0, kn: steigend([[s0, 0], [ende, l0]]), kugel: k }];
-      const Lg = h.halte.map(q => q.l);                                                   // Länge bis vor das Tor (0) und zu den drei Plätzen (1 … 3)
+      const Lg = h.halte.map(q => q.l);
       const fo = [["vorspann", Lg[0]], ["an-agentur", Lg[1]], ["an-unternehmen", Lg[2]], ["an-team", Lg[3]]];
-      return [{ el: h.pfade[0], len: l0, kn: marken(h, s0, Lg[0], fo, ["ausgang", ende, l0, eckLaenge(h.pfade[0], l0, Lg[3])]), kugel: k }];
+      const kn = marken(h, s0, Lg[0], fo, ["ausgang", ende, l0, eckLaenge(h.pfade[0], l0, Lg[3])]);
+      const q = S(h, "an-agentur"), i = kn.findIndex(m => m[0] >= q.e - 1 && m[1] === Lg[1]);
+      if (i > 0 && h.lUnten > Lg[0] && h.lUnten < Lg[1]) kn.splice(i, 0, [q.a + q.w * .25, h.lUnten]);
+      return [{ el: h.pfade[0], len: l0, kn: steigend(kn), kugel: k }];
     },
     knoten(h) { if (!h.szene) return; const s = h.str[0]; h.halte.forEach((q, i) => h.weg.knoten[i] && h.weg.knoten[i].classList.toggle("an", s.l >= q.l - 1)); },
-    // je Bild: dieselbe Abbildung wie der Bildausschnitt der Kamera auf die Ebene der Linie (nur, wenn die Bühne nahe ist); Punkt, Knoten und Strich behalten ihre Größe (--s, stil.css)
+    // je Bild: dieselbe Abbildung wie der Bildausschnitt der Kamera auf die Ebene der Linie (nur, wenn die Bühne nahe ist); Punkt, Knoten und Strich behalten ihre Größe (--s, stil.css).
+    // Knoten: der am Band nur, solange das Bild dort ist, die an den Spalten erst am Tisch. --fall je Spalte: Fortschritt des Schritts ihres Platzes (der Satz fällt in seine Lage, stil.css)
     vorher(h) {
       if (!h.szene || !h.M) return;
       const y = yS; if (h.M.gTop - y > 2 * V.vh || y - h.M.gBot > V.vh) return;
       const A = h.szene.ansicht(zeitVon(y, h.M.zeit)), s = Math.round(A.s * 1e4) / 1e4, tr = `translate(${f(-A.P[0])}px,${f(-A.P[1])}px) scale(${s})`;
+      const kn = A.u < .5 ? "band" : A.u > .6 ? "tisch" : "";
+      if (kn !== h.knAus) { h.knAus = kn; h.weg.knoten.forEach((c, j) => { c.style.display = (j ? kn === "tisch" : kn === "band") ? "" : "none"; }); }
+      // Spalten: rücken mit dem Bild (Abbildung von V1 auf die jetzige Ansicht: Maßstab k, Verschiebung), der Satz fällt im Schritt seines Platzes (--fall)
+      const V1 = h.szene.V1, k = A.s / V1.s, sp = Math.abs(k - 1) < 1e-4 && Math.abs(A.P[0] - V1.P[0]) < .05 && Math.abs(A.P[1] - V1.P[1]) < .05 ? "" :
+        `translate(${f(k * V1.P[0] - A.P[0])}px,${f(k * V1.P[1] - A.P[1])}px) scale(${Math.round(k * 1e4) / 1e4})`;
+      if (!klein.matches) h.texte.forEach(t => {
+        if (!t.classList.contains("spalte")) return;
+        if (t.dataset.tr !== sp) { t.dataset.tr = sp; t.style.transform = sp; }
+        const q = S(h, t.dataset.halt), v = f(sanft((y - q.a) / q.w) * 1000) / 1000;
+        if (t.dataset.fall !== String(v)) { t.dataset.fall = v; t.style.setProperty("--fall", v); }
+      });
       if (tr === h.pan) return;
       h.pan = tr; h.svg.style.transform = tr; h.svg.style.setProperty("--s", s);
       h.kugel.setAttribute("r", f(7 / s)); for (const c of h.knotenG.children) c.setAttribute("r", f(5 / s));
+    },
+    // Breitbild: Vorspann bis zum Halt band, der Satz des Halts band bis in den Schritt pan, die Namen der Spalten ab dem Ende von pan (dann bleiben alle drei stehen; die Sätze steuert --fall).
+    // Handy: ein Text je Halt (textFenster)
+    txIv(h) {
+      if (klein.matches) return textFenster(h);
+      const q = n => S(h, n), am = (n, u) => q(n).a + q(n).w * u;
+      const tisch = [[am("pan", .72), Infinity]];
+      return [[[-Infinity, q("band").a]], [[q("band").a, am("pan", .3)]], tisch, tisch, tisch];
     }
   },
   // Haus 9: Kontakt (letzte Szene). Feste Kamera, die Tafel mit der Klappkarte über die ganze Breite. Überschrift und Satz (Text karte) und Kontaktwege (Text wege) liegen als HTML auf den
