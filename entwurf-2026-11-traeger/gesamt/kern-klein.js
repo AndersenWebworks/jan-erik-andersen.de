@@ -15,7 +15,7 @@ const PRINT_LIFT = .014;
 
 // schlicht: ohne Tasse, Becher, Pflanze, Lampe (schreibtisch.js); die Eröffnung baut ihren Schreibtisch mit ihnen (schlicht: false)
 // tiefe (optional): { far: [von, bis], near: [von, bis] } = Abstände von der Kamera, in denen Papier und Kanten zu Weiß verblassen (far, falt.js FAR 70 … 140) bzw. weggedithert werden (near);
-// nur für Szenen mit einer Kamera weit weg (Migration: lange Brennweite, Abstand 160), alle anderen behalten die Vorgabe.
+// nur für Szenen mit einer Kamera weit weg (lange Brennweite); zurzeit nutzt es keine Szene, alle behalten die Vorgabe.
 export function kern(renderer, { narrow, name, schlicht = true, tiefe = null }) {
   const tiefeMat = m => { if (tiefe && m.uniforms) { if (m.uniforms.uFar && tiefe.far) m.uniforms.uFar = { value: new THREE.Vector2(...tiefe.far) }; if (m.uniforms.uNear && tiefe.near) m.uniforms.uNear = { value: new THREE.Vector2(...tiefe.near) }; } return m; };
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, .4, 300), group = new THREE.Group();

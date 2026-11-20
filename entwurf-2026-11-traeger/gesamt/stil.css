@@ -83,8 +83,12 @@ h1, h2, h3, p { margin: 0; }
 .kopf2 { display: block; margin: 0 0 .55em -.04em; font: 200 clamp(1.9rem, 3vw, 3.3rem)/1 var(--sans); letter-spacing: -.045em; }
 .kopf2 span, .kopf2 b { display: block; }
 .kopf2 b { font-weight: 800; }
-/* Migration (Mitlauf, siehe unten): oben bleibt nur ein schmaler Abstand zu Neue Website, darin quert der Verbinder der Linie (lage.js LINIE.quer) */
+/* Auftakt der Migration als erster Halt der Bühne (kein Vorlauf): Überschrift und Zeile oben links über dem Röhrenmonitor (wo danach die Texte stehen), die Sätze rechts daneben,
+   neben dem Röhrenmonitor, der sich links darunter aufbaut (die rechte Hälfte ist bis zum Halt mit frei: der Flachbildschirm liegt noch flach). Oben bleibt nur ein schmaler Abstand
+   zu Neue Website, darin quert der Verbinder der Linie (lage.js LINIE.quer) */
 #migration { padding-top: clamp(70px, 14vh, 150px); }
+.js #migration .tafel .text.auftakt { width: auto; right: var(--rand); }
+.js #migration .auftakt .saetze { position: absolute; left: 50%; top: calc(var(--bh) * .34); margin: 0; }
 
 /* Auftakt als normaler Abschnitt vor der Bühne (die Linie quert oben und läuft links hinunter) */
 .vorlauf { padding: clamp(90px, 20vh, 220px) var(--rand) clamp(40px, 8vh, 90px); }
@@ -231,6 +235,7 @@ h1, h2, h3, p { margin: 0; }
 .tafel { z-index: 2; }
 .buehne { z-index: 5; pointer-events: none; }
 .js .tafel .text { position: absolute; left: var(--rand); top: var(--oben, 14%); width: var(--spalte); }
+.js #migration .tafel .text { width: var(--spalte-m); }
 .js #shops .tafel .text { left: auto; right: var(--rand); width: var(--spalte-s); }
 /* Wechsel der Texte: der alte geht kurz, der neue kommt etwas später (kein Übereinander) */
 /* nicht aktive Texte bleiben für Hilfstechnik lesbar (nur durchsichtig), nehmen keine Maus und erscheinen, sobald die Tastatur in ihnen steht */
@@ -289,20 +294,9 @@ html:not(.js) .buehne { display: none; }
 .mitlauf .geraet.links .feld { grid-column: 1; }
 .mitlauf .b-faden { z-index: 5; }
 
-/* Migration (Mitlauf, Erik, 20.11.2026: „So bauen“): nach dem Vorspann drei Stufen untereinander. Block 1: Text links, der Röhrenmonitor rechts im .feld; Block 2 und 3: die Texte untereinander rechts, der Flachbildschirm links daneben
-   (.feld von Block 3; der Canvas zeichnet beide Geräte in EINEM Bild, seite.js ART.mig). Die Standlinie der Röhre liegt lage.js MIG.block.fuss über der Unterkante von Block 1, die des Flachbildschirms ebenso über der von Block 3;
-   Block 1 und 3 haben unten Platz für beides (Luft zum Text + Fuß, seite.js vorMessen). Der Text von Block 1 steht unten bündig neben der Röhre. */
-.mitlauf .stufe { grid-template-columns: minmax(var(--spalte), 5fr) minmax(0, 7fr); }
-.mitlauf .stufe.links { grid-template-columns: minmax(0, 7fr) minmax(var(--spalte), 5fr); }
-.mitlauf .stufe .text { grid-column: 1; grid-row: 1; align-self: start; }
-.mitlauf .stufe .feld { grid-column: 2; grid-row: 1; position: relative; }
-.mitlauf .stufe.links .text { grid-column: 2; }
-.mitlauf .stufe.links .feld { grid-column: 1; }
-.mitlauf .stufe[data-stufe="alt"] { min-height: clamp(560px, 72vh, 720px); }
-.mitlauf .stufe[data-stufe="alt"] .text { align-self: end; padding-top: 40px; }                 /* der Text steht unten bündig neben der Röhre (seite.js vorMessen setzt den Fuß) */
-.mitlauf .stufe[data-stufe="mit"] .text { padding: 0 0 30px; }
-.mitlauf .stufe[data-stufe="neu"] { padding-bottom: 114px; }
-.mitlauf .stufe[data-stufe="neu"] .text { padding: 20px 0 0; }
+/* Migration (stehendes Bild, Ablauf am Scrollen): die Texte stehen an ihrem Platz in der Bühne und wechseln am Scrollweg (--an setzt seite.js textStetig; kein Übergang mit Zeit) */
+.js .stetig .tafel .text, .js .stetig .tafel .text.an { opacity: var(--an, 0); transform: translateY(calc((1 - var(--an, 0)) * 16px)); transition: none; }
+.js .stetig .tafel .text:focus-within { opacity: 1; transform: none; }
 
 /* ---------- Schmal (Handy, nur technisch angelegt): Modelle oben in der Bühne, Text darunter, ohne Linie ---------- */
 @media (max-width: 820px) {
@@ -311,7 +305,7 @@ html:not(.js) .buehne { display: none; }
   .unterzeile { text-align: left; }
   .kernsatz span { display: inline; }
   .tisch { aspect-ratio: auto; height: 56vh; }
-  .js .tafel .text, .js #shops .tafel .text, .js #schnittstellen .tafel .text, .js #gestaltung .tafel .text, .js #betreuung .tafel .text, .js #werdegang .tafel .text, .js #zusammenarbeit .tafel .text, .js #kontakt .tafel .text { top: 53% !important; left: var(--rand); width: auto; right: var(--rand); }
+  .js .tafel .text, .js #migration .tafel .text, .js #shops .tafel .text, .js #schnittstellen .tafel .text, .js #gestaltung .tafel .text, .js #betreuung .tafel .text, .js #werdegang .tafel .text, .js #zusammenarbeit .tafel .text, .js #kontakt .tafel .text { top: 53% !important; left: var(--rand); width: auto; right: var(--rand); }
   .js #werdegang .tafel .text.auftakt, .js #zusammenarbeit .tafel .text.auftakt, .js #kontakt .tafel .text.auftakt { right: var(--rand); width: auto; }
   .womit .spalten { grid-template-columns: 1fr; }
   .halt p.paar { font-size: 2rem; }
@@ -322,12 +316,8 @@ html:not(.js) .buehne { display: none; }
   .mitlauf .geraet .feld, .mitlauf .geraet.links .feld { grid-column: 1; grid-row: 1; min-height: 54vh; }
   .mitlauf .geraet .text, .mitlauf .geraet.links .text { grid-row: 2; padding: 14px 0 50px; }
   .mitlauf .auftakt .saetze { margin-top: 1.2em; }
-  .mitlauf .stufe, .mitlauf .stufe.links { grid-template-columns: 1fr; min-height: 0 !important; padding-bottom: 0 !important; }
-  .mitlauf .stufe .feld, .mitlauf .stufe.links .feld { grid-column: 1; grid-row: 1; min-height: 54vh; }
-  .mitlauf .stufe .text, .mitlauf .stufe.links .text { grid-column: 1; grid-row: 2; padding: 60px 0 50px !important; }
-  .mitlauf .stufe[data-stufe="mit"] .feld { min-height: 84vh; }                /* der Flachbildschirm ist hoch: sein Feld auch */
-  .mitlauf .stufe[data-stufe="neu"] .feld { display: none; }
   .js .tafel .text.auftakt h2, .js #gestaltung .tafel .auftakt h2, .js #betreuung .tafel .auftakt h2 { font-size: 2.6rem; }
+  .js #migration .auftakt .saetze { position: static; margin-top: 1.2em; }
   .halt p, .projekt p { font-size: .98rem; }
   .kopf2, .projekt h3 { font-size: 1.6rem; }
   .js #kontakt .karte-wege { top: 74% !important; }
