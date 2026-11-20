@@ -345,19 +345,22 @@ export const zusSchwenk = t => 1 - zusWeich(t, ZUS_T.aufbau[0], ZUS_T.aufbau[1])
 
 // ---------- Kontakt ----------
 // Bauzustand b wie die Szene (entwurf-2026-11/seite/kontakt.js B): Bleistiftspur, Gerüst der Tafel, die Tafel steht auf, das Blatt der Klappkarte klappt zu (bis eingang, im Schritt aufbau),
-// im Schritt auf klappt es wieder auf (bis offen). seite.js rechnet b direkt aus dem Scrollstand (KON_PLAN).
-// Feinschliff (20.11.2026, tote Strecken): eingang .215 statt .24 (das Blatt ist bei .21 zu), der Schritt auf läuft von .268 bis offen .392 statt .24 bis .42 (die Karte klappt von .27 bis .39 auf; in den
-// beiden Rändern des Schritts, zusammen einem Drittel, änderte sich nichts); dazwischen (.215 … .268) baut das Modell nichts.
-export const KON_BZ = { spur: .005, geruest: [.01, .06], tafel: [.05, .08], zu: [.13, .08], auf: [.27, .12], eingang: .215, aufVon: .268, offen: .392 };
-// Schritte (lage.js KON.anteil gibt jedem seinen Anteil am Scrollweg), streng nacheinander (Erik, 19.11.2026: „jede einzelanimation braucht einen“ [Haltepunkt]): aufbau (die Tafel steht auf, das Blatt klappt zu;
-// Überschrift und Zeile), lauf (Fahrt: am Boden zum linken Pfosten, hinauf in den Kartenrand), auf (die Karte klappt auf; Überschrift und Satz erscheinen, lage.js KON.text), wege (Halt: die
-// Kontaktwege erscheinen, der Punkt steckt in der Karte), los (Fahrt: der Punkt fällt aus dem Schlusspunkt durch die Karte in den unteren Rand der Tafel, dort nach rechts, am rechten Pfosten hinunter und hinaus).
+// im Schritt auf klappt es wieder auf (bis offen; es bleibt angelehnt, lage.js KON.blatt). seite.js rechnet b direkt aus dem Scrollstand (KON_PLAN).
+// Feinschliff (20.11.2026, tote Strecken): eingang .215 statt .24 (das Blatt ist bei .21 zu), der Schritt auf läuft von .268 bis offen .392; dazwischen (.215 … .268) baut das Modell nichts.
+// abflug [von, bis]: b im Schritt abflug (Bühne für den Papierflieger, Erik 20.11.2026: die Karte faltet sich zum Flieger und fliegt zur Eröffnung). Das Modell baut darin heute nichts;
+// wer die Faltung baut, liest konAbflug(b) (0 … 1) oder hängt K.anim(b) an die Karte (buehne3d.js kontakt().karte()).
+export const KON_BZ = { spur: .005, geruest: [.01, .06], tafel: [.05, .08], zu: [.13, .08], auf: [.27, .12], eingang: .215, aufVon: .268, offen: .392, abflug: [.392, .6] };
+export const konAbflug = b => Math.min(1, Math.max(0, (b - KON_BZ.abflug[0]) / (KON_BZ.abflug[1] - KON_BZ.abflug[0])));
+// Schritte (lage.js KON.anteil gibt jedem seinen Anteil am Scrollweg), streng nacheinander: aufbau (die Tafel steht auf, dreht sich in die Frontale, das Blatt klappt zu; Überschrift und Zeile),
+// lauf (Fahrt: Schiene, Boden, linker Pfosten, unterer Rand der Tafel bis unter den Schlusspunkt an die Unterkante der Karte), auf (die Karte klappt auf; die Überschrift erscheint, lage.js KON.text),
+// setzen (Fahrt: die Linie steigt in den Schlusspunkt hinter „geht“, dort endet sie), wege (Halt: die Kontaktwege und Impressum · Datenschutz erscheinen), abflug (Animation für den Papierflieger).
 export const KON_PLAN = zeitplan([
   an("aufbau", { b: [0, KON_BZ.eingang] }),
   fa("lauf"),
   an("auf", { b: [KON_BZ.aufVon, KON_BZ.offen] }),
+  fa("setzen"),
   ha("wege"),
-  fa("los")
+  an("abflug", { b: KON_BZ.abflug })
 ]);
 
 // ---------- Abschnitte aller Bühnen (Schlüssel wie data-haus in der Seite) ----------

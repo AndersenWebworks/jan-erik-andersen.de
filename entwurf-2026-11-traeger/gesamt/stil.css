@@ -221,8 +221,8 @@ h1, h2, h3, p { margin: 0; }
 .kkopf { font: 380 calc(var(--s, 1) * 54px)/1.16 var(--serif); letter-spacing: -.018em; margin-left: -.03em; }
 .kkopf > span, .kkopf em { display: block; }
 .kkopf em { font-style: italic; font-weight: 340; white-space: nowrap; }
-/* 14 px wie der Punkt der Linie (.b-kugel r 7, seite.js): beim Austritt wird aus dem Schlusspunkt der Punkt der Linie, ohne zu springen und ohne die Größe zu wechseln (Feinschliff 20.11.2026) */
-.schlusspunkt { display: inline-block; width: 14px; height: 14px; margin-left: .06em; border-radius: 50%; background: var(--rot); opacity: 0; transition: opacity .25s ease; }
+/* 14 px wie der Punkt der Linie (.b-kugel r 7, seite.js): die Linie steigt von unten in ihn hinein und endet dort; aus dem Punkt der Linie wird der Schlusspunkt, ohne zu springen und ohne die Größe zu wechseln */
+.schlusspunkt { display: inline-block; width: 14px; height: 14px; margin-left: .06em; border-radius: 50%; background: var(--rot); opacity: 0; }
 .schlusspunkt.an { opacity: 1; }
 .ksatz { margin-top: calc(var(--s, 1) * 26px); max-width: 24em; font-size: calc(var(--s, 1) * 20px); line-height: 1.45; }
 .wege { list-style: none; margin: 0; padding: 0; font-size: calc(var(--s, 1) * 20px); }
@@ -236,12 +236,23 @@ h1, h2, h3, p { margin: 0; }
 .wege a:hover .wert { background-image: linear-gradient(var(--tinte), var(--tinte)); }
 .wege a:focus-visible { outline: 2px solid var(--tinte); outline-offset: 4px; border-radius: 2px; }
 .wege .ort { padding-top: calc(var(--s, 1) * 18px); color: var(--grau); }
+/* Kontaktwege auf dem angelehnten Blatt der Klappkarte: seite.js ART.kon.karte setzt --blatt (matrix3d: flache Kartenhälfte → Bildpunkte des Blatts), dazu der Versatz beim Einblenden */
+.js #kontakt .karte-wege { transform-origin: 0 0; transform: var(--blatt, none) translateY(calc((1 - var(--an, 0)) * 16px)); }
+.js #kontakt .karte-wege:focus-within { transform: var(--blatt, none); }
+/* Impressum · Datenschutz: ruhige Zeile unten rechts in der Bühne, unter der Tafel (Pflicht; vor der Schleife zur Eröffnung immer erreichbar). Trefferfläche mindestens 24 px hoch */
+.js #kontakt .tafel .recht { top: auto; bottom: clamp(12px, 2.4vh, 34px); left: auto; right: var(--rand); width: auto; }
+.recht { font: 400 clamp(.78rem, calc(var(--vb) * .0058), .9rem)/1.4 var(--sans); letter-spacing: .04em; color: var(--grau); }
+.recht a { display: inline-block; padding: 6px 0; color: inherit; text-decoration: underline; text-decoration-color: rgba(102, 102, 106, .35); text-decoration-thickness: 1px; text-underline-offset: .25em; }
+.recht a:hover { color: var(--tinte); text-decoration-color: var(--tinte); }
+.recht a:focus-visible { outline: 2px solid var(--tinte); outline-offset: 3px; border-radius: 2px; }
 
-/* Schluss: der Name wie in der Eröffnung, der Punkt der Seite kommt dahinter zur Ruhe. Oben Platz für das letzte Stück der Linie (quert bei LINIE.quer des oberen Abstands).
-   Am Seitenende steht der Name auf 42 % der Fensterhöhe: der Punkt erreicht ihn, wenn er auf LINIE.hoehe (56 %) steht, danach bleibt Scrollweg, in dem die Linie ausblendet
-   (Erik, 10.11.2026: im Schlussbild keine Linie am Namen, nur der Punkt). Die Höhe hält das Ende der Bühne darüber aus dem Bild, sobald die Linie ausblendet. */
-.schluss { padding: clamp(120px, 26vh, 260px) var(--rand) 0; height: calc(clamp(120px, 26vh, 260px) + 100vh); }
-.schluss .marke { padding-top: calc(42vh - .78em); color: var(--tinte); }
+/* Schleife (schleife.js, lage.js SCHLEIFE): nach Kontakt das erste Fenster der Seite als Kopie (Höhen setzt das Skript), davor geht das Papier in den Himmel der Eröffnung über;
+   steht die Kopie genau im Fenster, springt die Seite an den Anfang. Nur Breitbild mit Maus; ohne Skript, am Handy und an Touchgeräten aus (.aus). */
+.schleife { position: relative; }
+.schleife-vor { background: linear-gradient(var(--licht), var(--himmel)); }
+.schleife-bild { position: relative; overflow: hidden; }
+.schleife-bild .eroeffnung { height: var(--er-gang, auto); }
+html:not(.js) .schleife, .schleife.aus { display: none; }
 
 /* ---------- Gang: Bühne und Texte teilen sich eine Rasterzelle (Höhe des Gangs: seite.js aus lage.js). Sticky ist nur der Träger: seite.js schiebt Tafel und Bühne
    zusätzlich per transform, so dass sie in der Szene langsam weiterziehen statt festzustehen (Slomo, lage.js SLOMO) ---------- */
@@ -360,10 +371,11 @@ html:not(.js) .buehne { display: none; }
   .wege .art { flex: 0 0 5em; font-size: .875rem; }
   .wege .wert { white-space: normal; overflow-wrap: anywhere; }
   .wege .ort { padding-top: 14px; }
-  .schlusspunkt { width: .15em; height: .15em; margin-left: .03em; opacity: 1; }
-
-  /* Schluss: Name am Ende; darunter bleibt so viel Platz, dass der Punkt der Linie ihn auf 42 % der Fensterhöhe erreicht (wie im Breitbild) */
-  .schluss { height: auto; padding: 110px var(--rand) 0; }
-  .schluss .marke { padding-top: 0; }
-  .schluss::after { content: ""; display: block; height: calc(var(--bh) * .58); }
+  .schlusspunkt { width: .15em; height: .15em; margin-left: .03em; }   /* erscheint, wenn die Schiene unten ankommt (seite.js zeichneLinieHandy) */
+  .js #kontakt .karte-wege { transform: translateY(calc((1 - var(--an, 0)) * 16px)); }
+  .js #kontakt .karte-wege:focus-within { transform: none; }
+  .js #kontakt .tafel .recht { top: auto !important; bottom: 14px; left: var(--rand) !important; right: var(--rand) !important; }
+  .recht { font-size: .875rem; }
+  .recht a { padding: 12px 0; }
+  .schleife { display: none; }
 }

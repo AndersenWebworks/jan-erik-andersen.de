@@ -3,9 +3,12 @@
 // übernommen: Tafel, Pfosten, Karte, Blatt, Farben, Bauzeiten in b (ablauf.js KON_BZ), Gerüst und Bleistiftspur.
 // Weggelassen: der Bogen, die Drucke der Überschrift und des Schlusspunkts, die Bildschirmflächen für Satz und Kontaktwege (alles steht als HTML auf der Karte, seite.js ART.kon), der Weg des
 // Punktes (die rote Linie zeichnet seite.js aus der Projektion, buehne3d.js kontakt) und die Hochkant-Karte (hochkant nur technisch: dieselbe Karte).
-// Geändert: Maße aus lage.js KON (Karte etwas höher, Pfosten etwas kürzer), weicher Schatten unter der Tafel.
+// Geändert: Maße aus lage.js KON (Karte etwas höher, Pfosten etwas kürzer), weicher Schatten unter der Tafel. Das Blatt klappt im Schritt auf nicht mehr flach, sondern bleibt um
+// KON.blatt.offen Grad angelehnt stehen (Erik, 20.11.2026: man soll die Klappkarte im fertigen Zustand sehen), dazu sein Schatten auf der Tafel.
+// Für den Papierflieger (eigener Helfer): die Rückgabe karte = { blatt (Knoten des Blatts), tafel (Knoten der Tafel), G (Lage in Welt: kx0 … ky1, falzX, ZB), winkel (Endwinkel des Blatts, rad) };
+// buehne3d.js kontakt().karte() reicht sie mit Kamera und Projektion weiter. Faltung und Flug baut dieser Helfer (Schritt abflug, ablauf.js KON_BZ.abflug), hier nichts davon.
 import * as THREE from "three";
-import { lageKon } from "./lage.js";
+import { lageKon, KON } from "./lage.js";
 import { KON_BZ as B } from "./ablauf.js";
 
 export async function modelle(K) {
@@ -27,7 +30,10 @@ export async function modelle(K) {
   // ---------- Klappkarte: fester Teil links, Blatt am Falz (klappt beim Aufbau zu, am Halt karte wieder auf; Rest .05 rad Spalt, damit nichts durchscheint) ----------
   const xF = G.falzX;
   F.poly(bd, [R2(G.kx0, G.ky0), R2(xF, G.ky0), R2(xF, G.ky1), R2(G.kx0, G.ky1)], TILE, [.5, 0, .5, .5], .0008);
-  const leaf = K.panel(bd, R2(xF, G.ky0), R2(xF, G.ky1), [1, 0], B.zu[0], B.zu[1], PI - .05, { over: 0, dn: { t0: B.auf[0], d: B.auf[1] } });
+  // Lauf des Blatts in b (eigene Kurve statt Mechanik und dn): zu von B.zu, wieder auf von B.auf bis auf den Rest w1 (= KON.blatt.offen Grad vor der Tafel)
+  const ZU = PI - .05, w1 = KON.blatt.offen * PI / 180 / ZU, t0 = B.zu[0], dT = B.auf[0] + B.auf[1] - t0, sm3 = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+  const lauf = x => { const b = t0 + x * dT; return sm3((b - B.zu[0]) / B.zu[1]) - (1 - w1) * sm3((b - B.auf[0]) / B.auf[1]); };
+  const leaf = K.panel(bd, R2(xF, G.ky0), R2(xF, G.ky1), [1, 0], t0, dT, ZU, { over: 0, ease: lauf });
   F.poly(leaf, [R2(xF, G.ky0), R2(G.kx1, G.ky0), R2(G.kx1, G.ky1), R2(xF, G.ky1)], TILE, [.5, .5, .5, .35]);
 
   // ---------- Tiefe (Feinschliff 20.11.2026: die Tafel wirkte flach): zwei Drucke auf der Tafel, weiche Schatten ----------
@@ -49,6 +55,19 @@ export async function modelle(K) {
     K.onPanel(bd, schein, G.bw / 2, (G.ky0 + G.ky1) / 2, 1, null, .0012);
   }
 
+  // Schatten des angelehnten Blatts auf der Tafel: ein Keil, der vom Falz nach rechts dunkler wird und etwas über die Kante hinausreicht (wo das Blatt die Tafel nicht mehr deckt); erst, wenn es aufgeklappt ist
+  {
+    const PXE = 150, w = G.cw / 2 + .35, h = G.ch + .2;
+    const keil = K.decal(Math.round(w * PXE), Math.round(h * PXE), (x, W, H) => {
+      const g = x.createLinearGradient(0, 0, W, 0);
+      g.addColorStop(0, "rgba(70,115,180,0)"); g.addColorStop(.55, `rgba(70,115,180,${.16 * KON.blatt.schatten})`); g.addColorStop(.86, `rgba(70,115,180,${.42 * KON.blatt.schatten})`); g.addColorStop(1, "rgba(70,115,180,0)");
+      x.fillStyle = g; x.fillRect(0, 0, W, H);
+      const v = x.createLinearGradient(0, 0, 0, H); v.addColorStop(0, "rgba(0,0,0,1)"); v.addColorStop(.12, "rgba(0,0,0,0)"); v.addColorStop(.88, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(0,0,0,1)");
+      x.globalCompositeOperation = "destination-out"; x.fillStyle = v; x.fillRect(0, 0, W, H);
+    }, w, h, B.auf[0] + B.auf[1] * .7, .05);
+    K.onPanel(bd, keil, xF - G.bx0 + w / 2 + .02, (G.ky0 + G.ky1) / 2 + .04, 1, null, .0010);
+  }
+
   // ---------- Schatten: weiches Oval unter der Tafel, solange sie steht (die Seite ist der Boden); etwas weiter nach vorn gezogen, damit die Tafel auf dem Papier steht ----------
   const t1 = B.tafel[0] + B.tafel[1];
   K.schatten(G.bx0 - .5, G.bx1 + .5, ZB - .45, ZB + .85, b => sm((b - (t1 - .03)) / .05));
@@ -56,5 +75,5 @@ export async function modelle(K) {
   // ---------- Konstruktionsphase: Gerüst der Tafel vor dem Aufstehen, Bleistiftspur (Flächen mit Text nur Eckmarken) ----------
   F.geruest({ tags: ["tafel"], t0: B.geruest[0], t1: B.geruest[1], du: .02, a: .5 });
   F.spur({ tags: ["tafel"], quiet: [bd, leaf], a: .3 });
-  return { G };
+  return { G, karte: { blatt: leaf, tafel: bd, G, winkel: w1 * ZU } };
 }

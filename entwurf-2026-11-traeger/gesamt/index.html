@@ -25,7 +25,7 @@
      Gestaltung aus inhalt/gestaltung.js (leistung, novum, audi, plakat; Zeile aus inhalt/eroeffnung.js)
      Betreuung aus inhalt/betreuung.js (Leistungssatz, uhr, kalender, beleg; Zeile aus inhalt/eroeffnung.js)
      Werdegang aus inhalt/werdegang.js (STUFEN: stufe, satz; OBEN: titel, text, felder, leitzeile, stack; Zeile aus inhalt/eroeffnung.js)
-     Kontakt aus inhalt/kontakt.js (kopf, satz, wege, ort; Zeile aus inhalt/eroeffnung.js, Station Kontakt)
+     Kontakt aus inhalt/kontakt.js (kopf, wege, ort; Zeile aus inhalt/eroeffnung.js, Station Kontakt; Impressum · Datenschutz wie die Fußzeile der Seite entwurf-2026-11/seite/index.html)
      (alle entwurf-2026-11/seite/). Lage der Modelle: lage.js.
      Handy (Hochformat bis 820 px, 20.11.2026): dieselbe Seite, jede Bühne oben das Modellfeld, darunter der Text (seite.js handyLage, stil.css Ende, lage.js HANDY und *.handy); die Linie läuft als Schiene am linken Rand. -->
 
@@ -353,9 +353,9 @@
   <!-- Weitere Szenen als <section class="haus" data-haus="…"> VOR #kontakt einfügen: Kontakt bleibt die letzte Szene. -->
 
   <!-- Haus 9: Kontakt (Endstation). Die Bühne steht: eine Tafel mit Klappkarte über die ganze Breite. Der Auftakt ist der erste Halt der Bühne (wie Shops): Überschrift und Zeile links oben,
-       die Tafel baut sich darunter auf (das Blatt klappt zu), der Punkt läuft bis an den linken Pfosten. Überschrift, Satz und Kontaktwege stehen als HTML auf der Karte (Lage aus der Projektion,
-       seite.js ART.kon); der Punkt steckt am linken Kartenrand ein und ist dann der Schlusspunkt hinter „geht“, fällt danach aus der Karte in den unteren Rand der Tafel, läuft dort nach rechts, am rechten Pfosten
-       hinunter und schließt den Kreis am Namen unten. Lage und Scrollweg: lage.js KON. -->
+       die Tafel baut sich darunter auf und dreht sich in die Frontale (das Blatt klappt zu). Die Linie läuft am linken Pfosten hinauf, im unteren Rand der Tafel bis unter „geht“ und wartet an der
+       Karte; die Karte klappt auf (das Blatt bleibt angelehnt, die Kontaktwege liegen darauf), dann steigt die Linie hinauf und endet als Schlusspunkt hinter „geht“, dem letzten Punkt der Seite
+       (seite.js ART.kon). Unten rechts die ruhige Zeile Impressum · Datenschutz. Danach (Schritt abflug) steht die Karte noch, für den Papierflieger. Lage und Scrollweg: lage.js KON. -->
   <section class="haus" id="kontakt" data-haus="kon" aria-labelledby="t-kontakt">
     <div class="gang">
       <div class="tafel">
@@ -374,18 +374,21 @@
             <li class="ort">Ich sitze im Raum Plau am See.</li>
           </ul>
         </div>
+        <p class="text recht" data-halt="recht"><a href="/de/impressum.html">Impressum</a><span aria-hidden="true"> · </span><a href="/de/datenschutz.html">Datenschutz</a></p>
       </div>
       <div class="buehne" aria-hidden="true">
-        <svg class="b-faden" focusable="false"><path class="b-linie b-a"/><path class="b-linie b-b"/><g class="b-knoten"></g><circle class="b-kugel" r="7"/></svg>
+        <svg class="b-faden" focusable="false"><path class="b-linie b-a"/><g class="b-knoten"></g><circle class="b-kugel" r="7"/></svg>
       </div>
     </div>
   </section>
 
-  <!-- Schluss: der Kreis zum Namen. Der Name wie in der Eröffnung; die Linie der Seite endet hier, der Punkt kommt als Schlusspunkt hinter „Andersen“ zur Ruhe (seite.js verbinder, .ziel).
-       Darunter Auslauf, damit der Scrollstand das Ende der Linie erreicht (stil.css .schluss). -->
-  <footer class="schluss">
-    <p class="marke">Jan-Erik <em>Andersen</em><span class="punkt ziel" aria-hidden="true"></span></p>
-  </footer>
+  <!-- Schleife (Erik, 20.11.2026): nach Kontakt kommt die Eröffnung zurück. .schleife-bild zeigt eine Kopie des ersten Fensters bei Scroll 0 (seite.js füllt sie, schleife.js); steht sie genau im
+       Fenster, springt die Seite unsichtbar an den Anfang. Nur Breitbild mit Maus; sonst ausgeblendet. Ohne Skript leer und unsichtbar. -->
+  <section class="schleife" aria-hidden="true" inert>
+    <div class="schleife-vor"></div>
+    <div class="schleife-bild"></div>
+    <div class="schleife-nach"></div>
+  </section>
 </main>
 
 <!-- Ein Canvas für alle Modelle der Seite (durchsichtig, liegt fest über dem Fenster, nimmt keine Maus) -->
