@@ -38,6 +38,27 @@ export const LINIE = { hoehe: .56, kFlug: .2, kWeg: .28, rand: 40, radius: 28,
   frei: 22,
   // Spitze der Linie in einer Bühne höchstens so viele px vor dem rechten Fensterrand (seite.js imBild): fährt sie der Kamera voraus, endet sie hier, bis die Kamera folgt
   spitze: 24 };
+
+// ---------- Handy (Hochkant, Fensterbreite bis SCHMAL) ----------
+// Jede Bühne ist oben das Modellfeld, darunter der Text, nie übereinander: seite.js handyLage misst den höchsten Text der Bühne (an der echten Schrift und Breite) und teilt die Höhe auf: das Modellfeld bekommt,
+// was nach dem Text übrig bleibt (höchstens so hoch, wie die Modelle bei voller Breite sind: handy.asp = Breite : Höhe ihrer Fassung, gerechnet mit tmp/handy/aspekt.mjs), der Block aus Modellfeld und Text steht
+// leicht über der Mitte der Bühne. Die Linie läuft schmal am linken Rand (LINIE_H), die Modelle beginnen rechts davon.
+// Je Szene steht unter handy: asp, masse (Bildschirmhöhen Scrollweg je Anteil, kürzer als im Breitbild: mit dem Daumen wischt man schneller), anteil (alle Abschnitte; Fahrten, in denen am Handy nur der Punkt
+// führe, sind auf einen Hauch gekürzt: die Linie am Rand fährt nicht in die Modelle), rampe (Scrollweg des Textwechsels).
+export const HANDY = {
+  links: 26, rechts: 18,       // Rand des Modellfelds (px); links bleibt Platz für die Linie
+  oben: 24,                    // Abstand des Modellfelds zur Oberkante der Bühne (px, mindestens)
+  luft: 18,                    // Abstand zwischen Modellfeld und Text (px)
+  unten: 22,                   // Abstand des Textes zur Unterkante der Bühne (px, mindestens)
+  minMod: .26, maxMod: .6,     // Höhe des Modellfelds in Anteilen der Bühnenhöhe (Grenzen)
+  hoch: .42,                   // der Block aus Modellfeld und Text sitzt so weit über der Mitte: Anteil des freien Rests oberhalb (0,5 = mittig)
+  rampe: .12,                  // Scrollweg des Textwechsels in Bildschirmhöhen (Breitbild .09)
+  schrift: { min: 16 },        // Fließtext mindestens 16 px
+  pixel: 1.75,                 // Pixelverhältnis des Canvas höchstens
+  maskeRand: 26,               // der Canvas blendet so viele px unter dem Modellfeld weich aus (liegende Teile, Kanten und Spuren unter dem Feld bleiben vom Text fern)
+  // Linie am Rand: x der Schiene, Radius der Ecken am Ende, quer = Abstand der Querung über dem Namen am Schluss unter dem Seitenrand des Schlusses (px), hoehe = wo im Fenster der Punkt läuft (Anteil)
+  linie: { x: 12, radius: 16, quer: 46, hoehe: .56 }
+};
 // ---------- Eröffnung: der Schreibtisch aus der Ursprungseröffnung (entwurf-2026-11/seite/eroeffnung.js, schreibtisch.js), frei auf dem Papier unter dem Namen ----------
 // Modell: modelle-eroeffnung.js, Bühne: buehne3d.js eroeffnung(), Aufbau, Drehung und Flug: seite.js (ER, bauePfad).
 export const EROEFFNUNG = {
@@ -67,9 +88,11 @@ export const EROEFFNUNG = {
   // stufenlos auf, dreht ihn und führt den Flieger am Tisch vorbei (flug), vorwärts wie rückwärts; danach löst sich das Bild, und der Flieger landet am Kernsatz.
   // an false = ohne stehendes Bild (Aufbau beim Wegscrollen über aufbau.scroll).
   halt: { an: true, strecke: 3.2 },
+  // Handy: Feld .tisch füllt den Rest der Bühne unter dem Namen (stil.css), der Tisch steht darin mit rand px Abstand, asp = Breite : Höhe seiner Fassung inklusive Schatten
+  handy: { asp: 1.25, rand: 30, strecke: 2.4 },
   // Ausschnitt im Feld .tisch (Anteile von Breite und Höhe): der Tisch wird so eingepasst, dass er in jeder Lage der Drehung hineinpasst. Unten bleibt ein Streifen frei (y1), darin fliegt der
   // Flieger unter den Füßen vorbei; oben bleibt der Name frei (y0). Handy: rand px, y0/y1 Anteile.
-  buehne: { x0: .30, x1: .80, y0: .17, y1: .83, handy: { rand: 14, y0: .06, y1: .97 } },
+  buehne: { x0: .30, x1: .80, y0: .17, y1: .83 },
   // Flug am Tisch vorbei (seite.js bauePfad), nie über Tisch oder Text: nach der Kehre unter dem Namen gleitet der Flieger links neben dem Tisch hinab und vorn unter seinen Füßen quer nach rechts
   // (vor dem Tisch auf dem Boden, unter dem Schatten), steigt rechts ein wenig, und nach dem Lösen des Bildes geht er hinunter und kehrt zur Landung am Kernsatz.
   // tiefe: Höhe der Bezugspunkte an den Vorderbeinen (Anteil der Tischhöhe; 0 = Füße), vorn: so weit vor den Beinen (Einheiten), unter: so viele px unter diesen Punkten fliegt er,
@@ -78,10 +101,12 @@ export const EROEFFNUNG = {
   // ersatz: ohne 3D Lage der Vorderfüße im Ausschnitt (Anteile x links, x rechts, y).
   flug: { tiefe: 0, vorn: .35, unter: 46, links: 70, rechts: 95, bogen: 10, durch: 10, ab: .12, an: .62, vorbei: 1, wende: .8, ersatz: [.08, .92, .97] }
 };
-export function fassungEroeffnung(G) {
-  // Punkte, die in den Ausschnitt passen müssen: Ecken des Tisches (Boden und Platte), hohe Teile (Lampe, Pflanze, Monitor)
+export function fassungEroeffnung(G, schatten = false) {
+  // Punkte, die in den Ausschnitt passen müssen: Ecken des Tisches (Boden und Platte), hohe Teile (Lampe, Pflanze, Monitor); am Handy auch der weiche Schatten unter dem Tisch (modelle-eroeffnung.js K.schatten),
+  // sonst ragt er seitlich über den Rand des Feldes
   const P = [];
   for (const x of [G.X0, G.X1]) for (const z of [G.ZB, G.ZF]) P.push([x, 0, z], [x, G.HT, z]);
+  if (schatten) for (const x of [G.X0 - .6, G.X1 + .6]) for (const z of [G.ZB - .5, G.ZF + .7]) P.push([x, 0, z]);
   return [...P, ...G.hoch];
 }
 
@@ -104,7 +129,7 @@ export const NW = {
   // Hochkant: volle Breite (rand px), oben/unten Anteile (der Text steht darunter).
   // Die Bodenlinie (Unterkante des Ausschnitts, die Geräte stehen unten bündig darauf) liegt bei (1 − unten) der Höhe, immer unter dem untersten Text (luft px); reicht ein Text tiefer, rücken die Texte hinauf
   // (seite.js ART.nw.region): die Linie schneidet so nie Text, auch bei niedrigem Fenster. Rechts rückt der Ausschnitt so weit ein, dass der Halt am Handy frei vor der Abbiegung liegt (LINIE.frei).
-  buehne: { spalte: 40, rechts: 10, oben: .07, unten: .05, luft: 44, handy: { oben: .05, unten: .5, rand: 14 } },
+  buehne: { spalte: 40, rechts: 10, oben: .07, unten: .05, luft: 44 },
   // Bodenlinie der roten Linie: so weit vor der vordersten Gerätekante (Einheiten)
   linie: { vorn: .5 },
   // Texte der Bühne (Reihenfolge = Reihenfolge im HTML, data-halt). oben: Lage des Textes in der Bühne (Anteil der Höhe).
@@ -119,6 +144,8 @@ export const NW = {
   // Feinschliff: die Fahrten zwischen den Geräten (der Punkt fährt rund 200 px) und der Ausgang waren auf .30 gesetzt, das war Zeitlupe: nur noch .16; Aufbau .70, Fotos .20.
   strecke: 5.6,
   anteil: { aufbau: .70, "an-monitor": .30, monitor: .20, "an-laptop": .16, laptop: .20, "an-handy": .16, handy: .20, ausgang: .16 },
+  // Handy: Fotos der Geräte am Scrollweg wie im Breitbild, die Fahrten des Punktes sind auf einen Hauch gekürzt (am Handy fährt nichts hinunter)
+  handy: { asp: 1.5, masse: 2.1, rampe: .12, anteil: { aufbau: .70, "an-monitor": .08, monitor: .20, "an-laptop": .08, laptop: .20, "an-handy": .08, handy: .20, ausgang: .06 } },
   rampe: .09
 };
 
@@ -131,11 +158,12 @@ export const MIG = {
   // roehre: x Mitte, z Vorderkante; flach: x Mitte des Fußes, z Hinterkante des Fußes (dort steht der Hals)
   geraete: {
     d: { roehre: { x: 0, z: 0 }, flach: { x: 5.3, z: .3 } },
-    n: { roehre: { x: 0, z: -2.6 }, flach: { x: 0, z: 3.2 } }
+    // Handy (20.11.2026): diagonal statt hintereinander. Hintereinander (Flachbildschirm vorn) verdeckte der Flachbildschirm den Röhrenmonitor ganz und beide standen nur rund 165 px breit; so stehen sie nebeneinander im Bild (Rechnung tmp/handy/mig.mjs)
+    n: { roehre: { x: -1.5, z: -2.0 }, flach: { x: 1.8, z: 1.5 } }
   },
   kamera: { el: 19, fov: { d: 30, n: 38 } },
   // Ausschnitt: links/rechts px vom Rand der Bühne (Breitbild), oben/unten Anteile der Bühnenhöhe; der Text steht oben links über dem Röhrenmonitor
-  buehne: { links: 0, rechts: 46, oben: .24, unten: .075, handy: { oben: .04, unten: .5, rand: 14 } },
+  buehne: { links: 0, rechts: 46, oben: .24, unten: .075 },
   // Texte der Bühne. vorspann: Überschrift und Einleitung (erster Halt wie NW wand und Shops, kein Vorlauf): Überschrift oben links über dem Röhrenmonitor, die Sätze rechts daneben (stil.css);
   // der Röhrenmonitor klappt daneben auf, der Punkt läuft an der Schiene hinunter in seinen Stecker. Die Texte stehen (Platz wie bisher, nichts liegt über einem Modell) und wechseln am Scrollen
   // (rampe: Scrollweg des Wechsels in Bildschirmhöhen, erst blendet der alte aus, dann der neue ein; seite.js textStetig). Welcher Text bei welchem Abschnitt steht: ablauf.js MIG_PLAN (tx).
@@ -156,6 +184,8 @@ export const MIG = {
   // (9 · 3,81 / 3,54), damit alle anderen Abschnitte genau so lang bleiben wie vorher.
   strecke: 9.69,
   anteil: { spur: .22, roehre: .30, stecker: .10, katalog: .60, abgang: .12, "fahrt-mit": .35, flach: .12, transfer: .50, "wechsel-seite": .15, "wechsel-html": .08, "neu-bedienen": .55, "neu-flach": .42, ausgang: .30 },
+  // Handy: Röhrenmonitor links hinten, Flachbildschirm rechts vorn (diagonal, nichts verdeckt etwas; lage.js MIG.geraete.n); die Fahrten zum Flachbildschirm und hinaus sind gekürzt
+  handy: { asp: .87, masse: 2.0, rampe: .12, anteil: { spur: .22, roehre: .30, stecker: .04, katalog: .60, abgang: .12, "fahrt-mit": .12, flach: .12, transfer: .50, "wechsel-seite": .15, "wechsel-html": .08, "neu-bedienen": .55, "neu-flach": .42, ausgang: .08 } },
   // Brücke der Linie: zerfällt der Röhrenmonitor im Abschnitt neu-flach, blendet zwischen seinen beiden Anschlüssen die Linie ein (Anteile des Abschnitts neu-flach), damit sie nicht abreißt;
   // erst wenn die Frontwand mit dem Bildschirm liegt (vorher läge die Linie quer über dem stehenden Gerät)
   bruecke: [.38, .55],
@@ -181,7 +211,7 @@ export const MIG = {
   // wende = wann sich ein Stück vom Druck zum Onlinekatalog wendet (Anteile seines Flugs; die Szene: .08 … .7). Breitbild erst nach dem Scheitel: oben zeigt es groß den Druck, beim Sinken wird es online.
   // Breitbild (Erik, 19.11.2026: Stücke flogen durch den Text): die Stücke steigen wenig und kommen weit nach vorn; so fliegen sie groß durch die freie Mitte zwischen den Geräten,
   // unter der Textspalte und über der Linie am Boden. breitMax: breiter als so viele Einheiten wird ein Stück im Flug nicht (die Leiste wächst darum nicht).
-  transfer: { d: { hover: 6.2, rise: 1.3, seite: 0, gross: 1.9, breitMax: 2.6, dauer: .34, wende: [.45, .8] }, n: { hover: .8, rise: 1.2, seite: -1.6, gross: 1.2, dauer: .2, wende: [.08, .7] } }
+  transfer: { d: { hover: 6.2, rise: 1.3, seite: 0, gross: 1.9, breitMax: 2.6, dauer: .34, wende: [.45, .8] }, n: { hover: .8, rise: 1.2, seite: 0, gross: 1.2, dauer: .2, wende: [.08, .7] } }
 };
 
 // ---------- Haus 3: Shops (Beleg Gerwing: Laptop und Handy mit dem Shop, Pflasterfläche, Palette, drei Händlerhallen, Haus mit Terrasse, Lieferschein) ----------
@@ -211,7 +241,7 @@ export const SHOP = {
   kamera: { el: { laptop: 34, palette: 26, hallen: 24, terrasse: 33 }, fov: { d: 30, n: 40 } },
   // Ausschnitt der Modelle je Halt (Breitbild): links ab dem Textrand der Seite + links px, rechts bis luft px vor der Textspalte (rechts), oben Anteil der Bühnenhöhe; die Lauflinie
   // (Vorderkante, dort läuft die rote Linie) liegt unten bündig bei (1 − unten) der Höhe, an allen Halten gleich hoch. Hochkant: volle Breite, Text darunter (nur technisch).
-  buehne: { links: 6, luft: 40, oben: .1, unten: .13, handy: { oben: .05, unten: .5, rand: 14 } },
+  buehne: { links: 6, luft: 40, oben: .1, unten: .13 },
   // Texte der Bühne (data-halt), oben: Lage des Textes (Anteil der Höhe). vorspann: Überschrift und Einleitung (erster Halt wie NW wand; der Laptop baut sich daneben auf, der Punkt läuft in ihn hinein).
   // Während einer Kamerafahrt steht kein Text (nichts fährt unter ihm durch); hallen steht erst, wenn das Haus steht (Schritt terrasse-bau; seine Wände klappen sonst über den Text, Feinschliff 20.11.2026).
   halte: [
@@ -230,6 +260,8 @@ export const SHOP = {
   // rampe: Scrollweg des Textwechsels in Bildschirmhöhen (erst blendet der alte aus, dann der neue ein; seite.js textStetig)
   strecke: 12.6,
   anteil: { aufbau: .35, vorspann: .3, laptop: .6, "an-palette": .22, "kamera-palette": .25, palette: .5, "an-hallen": .2, "kamera-hallen": .25, "hallen-bau": .36, "an-tor": .12, haendler: .08, heraus: .18, "kamera-terrasse": .25, "haus-bau": .3, "terrasse-bau": .38, "an-haus": .12, geliefert: .15, ausgang: .3 },
+  // Handy: die Fahrten des Punktes (vorspann, an-*, heraus, ausgang) sind gekürzt, Animationen und Kamerafahrten bleiben
+  handy: { asp: .95, masse: 2.0, rampe: .12, anteil: { aufbau: .35, vorspann: .06, laptop: .6, "an-palette": .05, "kamera-palette": .25, palette: .5, "an-hallen": .05, "kamera-hallen": .25, "hallen-bau": .36, "an-tor": .04, haendler: .1, heraus: .05, "kamera-terrasse": .25, "haus-bau": .3, "terrasse-bau": .38, "an-haus": .04, geliefert: .15, ausgang: .08 } },
   rampe: .09,
   // rote Linie: Ausgang rechts neben dem Haus (Einheiten)
   linie: { rechts: 1.1 },
@@ -382,7 +414,7 @@ export const SST = {
   kamera: { el: 24, fov: { d: 10, n: 16 } },
   // Ausschnitt (Breitbild): links ab dem Textrand + links px, rechts bis rechts px vor dem Rand (erstes Brett), oben Anteil der Höhe; die Bodenlinie liegt bei (1 − unten) der Höhe,
   // die Texte stehen luft px darunter; schild: Grundlinie der Gerätenamen so viele px über der hinteren Oberkante der Geräte. Hochkant: volle Breite, Text darunter (nur technisch).
-  buehne: { links: 0, rechts: 40, oben: .05, unten: .37, luft: 40, schild: 12, handy: { oben: .05, unten: .5, rand: 14 } },
+  buehne: { links: 0, rechts: 40, oben: .05, unten: .37, luft: 40, schild: 12 },
   // Lage des Bildes in der Bühne (buehne3d.js schnittstellen, lage(szT)). Lage 1 (Halte geraete, erp): das erste Brett rückt höchstens hoch (Anteil der Bühnenhöhe) hinauf, bis es oben am
   // Ausschnitt anliegt (sonst bliebe über ihm ein Streifen leeres Papier, das Portal des zweiten Bretts ist höher); die Texte stehen dann luft px unter seiner Bodenlinie.
   // Lage 2 (wbg, login): das zweite Brett in der vollen Höhe des Ausschnitts, Maßstab höchstens max; Bodenlinie wieder bei (1 − unten). Brett 1 wurde dichter gestellt (SST.lage d),
@@ -407,6 +439,8 @@ export const SST = {
   // rampe: Scrollweg des Textwechsels in Bildschirmhöhen (erst blendet der alte aus, dann der neue ein; seite.js textStetig)
   strecke: 9,
   anteil: { aufbau: .35, vorspann: .3, geraete: .5, "an-erp": .25, erp: .3, "an-wbg": .07, pan: .4, wbg: .5, "an-login": .25, login: .31, ausgang: .3 },
+  // Handy: Fahrten gekürzt (ohne Linie in den Modellen steht dort nur der Textwechsel)
+  handy: { asp: .95, masse: 2.0, rampe: .12, anteil: { aufbau: .35, vorspann: .06, geraete: .5, "an-erp": .06, erp: .3, "an-wbg": .04, pan: .4, wbg: .5, "an-login": .06, login: .31, ausgang: .08 } },
   rampe: .09
 };
 const C225 = Math.cos(22.5 * Math.PI / 180);
@@ -477,7 +511,7 @@ export const BET = {
   linie: { vorn: .55, stecker: .32, tief: .3 },
   // Ausschnitt (Breitbild): links ab der Textspalte + spalte px, rechts bis rechts px vor dem Rand, oben Anteil der Höhe; die Bodenlinie liegt bei (1 − unten) der Höhe, an allen Halten gleich.
   // Hochkant: volle Breite, Text darunter (nur technisch).
-  buehne: { spalte: 56, rechts: 70, oben: .07, unten: .12, handy: { oben: .05, unten: .5, rand: 14 } },
+  buehne: { spalte: 56, rechts: 70, oben: .07, unten: .12 },
   // Texte der Bühne. vorspann: Überschrift und Zeile (erster Halt wie SHOP vorspann; die Kamera steht am Bildschirm, er baut sich daneben auf, der Punkt läuft in seinen Fuß), titel: der Leistungssatz
   // zum Ereignis am Bildschirm. Während einer Kamerafahrt steht kein Text.
   halte: [
@@ -495,6 +529,8 @@ export const BET = {
   // rampe: Scrollweg des Textwechsels in Bildschirmhöhen (erst blendet der alte aus, dann der neue ein; seite.js textStetig)
   strecke: 9,
   anteil: { aufbau: .5, vorspann: .25, titel: .34, "an-uhr": .18, "kamera-uhr": .25, uhr: .36, "an-kalender": .18, "kamera-kalender": .25, kalender: .26, "an-beleg": .18, "kamera-beleg": .25, beleg: .2, ausgang: .3 },
+  // Handy: Fahrten des Punktes gekürzt, die Kamerafahrten (kamera-*) bleiben
+  handy: { asp: .86, masse: 2.0, rampe: .12, anteil: { aufbau: .5, vorspann: .06, titel: .34, "an-uhr": .05, "kamera-uhr": .25, uhr: .36, "an-kalender": .05, "kamera-kalender": .25, kalender: .26, "an-beleg": .05, "kamera-beleg": .25, beleg: .2, ausgang: .08 } },
   rampe: .09,
   // Maske links wie Shops (die Modelle gleiten bei der Kamerafahrt an der Schiene vorbei, nie liegt die Linie über einem Modell)
   maske: { ab: 8, breite: 36 }
@@ -555,7 +591,7 @@ export const GES = {
   // Ausschnitt (Breitbild): links ab dem Textrand der Seite + links px, rechts bis luft px vor der Textspalte (rechts), oben Anteil der Höhe; die Bodenlinie liegt unten bündig bei (1 − unten).
   // Hochkant: volle Breite, Text darunter (nur technisch).
   // links 90: im Klappen ragt die Tafel perspektivisch nach vorn und links über ihre Kante hinaus, sie bleibt so rechts der Schiene
-  buehne: { links: 90, luft: 50, oben: .06, unten: .075, handy: { oben: .05, unten: .5, rand: 14 } },
+  buehne: { links: 90, luft: 50, oben: .06, unten: .075 },
   // rote Linie: Bodenlinie so weit vor dem Fuß der Staffelei (Einheiten); Halt des ersten Textes so weit rechts vom linken Ende der Ablage
   linie: { vorn: .4, ersterHalt: .3 },
   // Texte der Bühne. vorspann: Überschrift und Zeile (erster Halt wie SHOP vorspann; die Staffelei baut sich daneben auf und dreht sich in die Frontalansicht, der Punkt läuft bis auf die Ablage),
@@ -578,6 +614,8 @@ export const GES = {
   // waren Zeitlupe (.20), jetzt .08 (Platz für den Textwechsel, rampe); der Ausgang bleibt .30 (der Punkt fährt rund 870 px bis an die Ecke). Summe 3,0 → 7,8 Bildschirmhöhen statt 10,5.
   strecke: 7.8,
   anteil: { aufbau: .52, lauf: .22, skizze: .28, baum: .28, "an-novum": .08, novum: .38, "an-audi": .08, audi: .38, "an-plakat": .08, plakat: .38, ausgang: .30 },
+  // Handy: Fahrten gekürzt
+  handy: { asp: .71, masse: 2.0, rampe: .12, anteil: { aufbau: .52, lauf: .05, skizze: .28, baum: .28, "an-novum": .05, novum: .38, "an-audi": .05, audi: .38, "an-plakat": .05, plakat: .38, ausgang: .08 } },
   rampe: .09
 };
 // Lage aller Teile (lage() aus gestaltung-raum-masse.js ohne Überschrift; Wand und Fenster aus GES.wand, Baum aus GES.baum). Koordinaten: x rechts, z zum Betrachter, y oben.
@@ -635,7 +673,7 @@ export const WER = {
   linie: { c0: .035, hinten: .16, klein: 10 },
   // Ausschnitt (Breitbild): links ab dem Textrand der Seite + links px, rechts bis rechts px vor der Ecke der Linie am Ausgang, oben und unten Anteile der Höhe (die Treppe steht unten bündig)
   // Feinschliff: links 30 statt 90 (die Treppe beginnt niedrig, links unter dem Text ist Platz; die Schiene steht rund 70 px weiter links), rechts 6 statt 14
-  buehne: { links: 30, rechts: 6, oben: .045, unten: .07, handy: { oben: .05, unten: .5, rand: 14 } },
+  buehne: { links: 30, rechts: 6, oben: .045, unten: .07 },
   // Texte der Bühne (die Reihenfolge ist auch die Zählung der Zeit szT: modelle-werdegang.js, ablauf.js WER_PLAN). vorspann: Überschrift und Zeile links oben (erster Halt wie Shops; die Treppe baut
   // sich daneben auf, der Punkt läuft bis an den Fuß der ersten Stufe)
   halte: [
@@ -654,6 +692,8 @@ export const WER = {
   // Feinschliff (20.11.2026): Ausgang .16 statt .30 (der Punkt fährt nur rund 270 px bis an die Ecke), Aufbau .55, Zeichen je .28 (ihre Abläufe enden bei .8 bis .95 des Fensters ev); Summe 3,1 → 8,1 statt 9,5.
   strecke: 8.1,
   anteil: { aufbau: .55, lauf: .25, hoch1: .15, stufe1: .28, hoch2: .15, stufe2: .28, hoch3: .15, stufe3: .28, hoch4: .15, stufe4: .28, hoch5: .15, stufe5: .28, ausgang: .16 },
+  // Handy: Fahrten (lauf, hoch1 … hoch5, ausgang) gekürzt; sie tragen am Handy nur den Textwechsel
+  handy: { asp: 1.6, masse: 2.0, rampe: .12, anteil: { aufbau: .55, lauf: .05, hoch1: .05, stufe1: .28, hoch2: .05, stufe2: .28, hoch3: .05, stufe3: .28, hoch4: .05, stufe4: .28, hoch5: .05, stufe5: .28, ausgang: .06 } },
   rampe: .09,
   // je Stufe: ev = [Anfang, Ende] des Ereignisses als Anteil der Zeit des Halts (szT 10 · i … 10 · i + 10; modelle-werdegang.js und ablauf.js WER_PLAN: stufe<k> läuft in diesem Fenster, davor fährt der Punkt)
   phase: { stufe1: { ev: [.24, .78] }, stufe2: { ev: [.25, .75] }, stufe3: { ev: [.25, .75] }, stufe4: { ev: [.25, .75] }, stufe5: { ev: [.27, .75] } }
@@ -692,7 +732,7 @@ export const ZUS = {
   // Ausschnitt (Breitbild): links ab dem Textrand der Seite + links px, rechts bis luft px vor der Textspalte, oben und unten Anteile der Höhe; jedes Motiv steht darin mittig
   // luftV: Abstand des Ausschnitts zur Unterkante des Vorspanns (Überschrift links oben über dem Band; seite.js ART.zus.region). Negativ: der obere Teil der Fassung des Bandes (Anfang
   // des Wegs der Karte hinter dem Tor) ist leeres Papier, das Tor steht rund 165 px tiefer; so bleibt das Band so groß wie ohne Vorspann und der Tisch rechts außerhalb des Bildes
-  buehne: { links: 40, luft: 56, luftV: -120, oben: .07, unten: .08, handy: { oben: .05, unten: .5, rand: 14 } },
+  buehne: { links: 40, luft: 56, luftV: -120, oben: .07, unten: .08 },
   // Texte der Bühne. vorspann: Überschrift und Zeile links oben (erster Halt wie Shops; das Band baut sich darunter auf, der Blick dreht sich ein, der Punkt läuft bis vor das Tor). Während der
   // Verschiebung des Bildes steht kein Text.
   halte: [
@@ -713,6 +753,8 @@ export const ZUS = {
   // Summe 3,0 → 7,9 Bildschirmhöhen statt 10,5.
   strecke: 7.9,
   anteil: { aufbau: .46, vorspann: .24, band: .40, "an-agentur": .28, pan: .38, agentur: .24, "an-unternehmen": .12, unternehmen: .24, "an-team": .12, team: .24, ausgang: .30 },
+  // Handy: Fahrten gekürzt, die Verschiebung des Bildes (pan) bleibt
+  handy: { asp: 1.13, masse: 2.0, rampe: .12, anteil: { aufbau: .46, vorspann: .05, band: .40, "an-agentur": .05, pan: .30, agentur: .24, "an-unternehmen": .05, unternehmen: .24, "an-team": .05, team: .24, ausgang: .08 } },
   rampe: .09
 };
 // Lage aller Teile (Karte und Tor wie zusammenarbeit-mass.js format("d"); Band quer: halbe Breite BXh, Karte fährt von ZC0 nach ZCE)
@@ -750,7 +792,7 @@ export const KON = {
   kamera: { el: 10, fov: { d: 22, n: 34 } },
   // Ausschnitt (Breitbild): links/rechts px innerhalb der Schiene bzw. des Ausgangs der Linie, oben/unten Anteile der Bühnenhöhe (die Bodenlinie liegt unten bündig)
   // Der Vorspann steht links oben über der Tafel: der Ausschnitt beginnt luftV px unter ihm (seite.js ART.kon.region), die Tafel steht dafür tiefer (unten .07 statt .16)
-  buehne: { innen: 64, luftV: 40, oben: .08, unten: .07, handy: { oben: .05, unten: .5, rand: 14 } },
+  buehne: { innen: 64, luftV: 40, oben: .08, unten: .07 },
   // Ecken der Linie an der Tafel (px): klein am Kartenrand, sonst LINIE.radius
   linie: { klein: 12 },
   // Texte der Bühne. vorspann: Überschrift und Zeile links oben (erster Halt wie Shops; die Tafel baut sich darunter auf, der Punkt läuft bis an den linken Pfosten)
@@ -769,6 +811,8 @@ export const KON = {
   // am unteren Rand der Tafel zum rechten Pfosten (rund 1500 px bis an die Ecke). Summe 1,66 → 4,3 Bildschirmhöhen statt 5.
   strecke: 4.3,
   anteil: { aufbau: .45, lauf: .26, auf: .30, wege: .15, los: .50 },
+  // Handy: Lauf und Ausgang gekürzt, die Kontaktwege bekommen Lesezeit
+  handy: { asp: 1.9, masse: 2.0, rampe: .12, anteil: { aufbau: .45, lauf: .08, auf: .30, wege: .20, los: .10 } },
   rampe: .09,
   // text: Anteil des Schritts auf, ab dem Überschrift und Satz auf der Karte erscheinen (der Punkt ist dann ihr Schlusspunkt)
   text: { karte: .85 }

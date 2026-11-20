@@ -101,7 +101,7 @@ export async function eroeffnung({ narrow }) {
   const winkel = u => qa.setFromAxisAngle(AX, (D.neigung[0] + (D.neigung[1] - D.neigung[0]) * u) * RAD).multiply(qb.setFromAxisAngle(AY, (D.gier[0] + (D.gier[1] - D.gier[0]) * u) * RAD));
   // Punkt p des Modells in der Lage u (Drehung um mitte)
   const dreh = (p, u) => v.set(p[0], p[1], p[2]).sub(mitte).applyQuaternion(winkel(u)).add(mitte).toArray();
-  const P0 = fassungEroeffnung(G), FIT = [0, .25, .5, .75, 1].flatMap(u => P0.map(p => dreh(p, u)));
+  const P0 = fassungEroeffnung(G, !!narrow), FIT = [0, .25, .5, .75, 1].flatMap(u => P0.map(p => dreh(p, u)));
   const cam = kamera(k.camera, EROEFFNUNG.kamera, fmt, FIT, [0, G.HT / 2, mitte.z]);
   let uIst = -1;
   const lage = u => {

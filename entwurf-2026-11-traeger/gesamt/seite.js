@@ -43,7 +43,7 @@
 //  - Text rechts oben, Modelle in voller Breite darunter, zwei Motive in einer Reihe mit seitlicher Verschiebung des ganzen Bildes (wie sst) und einer leichten Drehung des Blicks beim Anrücken
 //    (Zusammenarbeit): die Linie ist EINE feste Strecke aus punkte(), der Punkt fährt mit der Verschiebung gleich weich mit. Muster: zus.
 import { zeitVon, steigend, PLAN, SHOP_PUNKT, BET_PUNKT, WER_BZ, WER_B } from "./ablauf.js";
-import { NW, MIG, SHOP, SST, GES, BET, WER, KON, ZUS, LINIE, EROEFFNUNG, SCHMAL, WEICH } from "./lage.js";
+import { NW, MIG, SHOP, SST, GES, BET, WER, KON, ZUS, LINIE, EROEFFNUNG, SCHMAL, WEICH, HANDY } from "./lage.js";
 import Lenis from "./vendor/lenis.mjs";
 
 const d = document, $ = (s, r = d) => r.querySelector(s);
@@ -601,12 +601,42 @@ const erZustand = (jetzt, y) => {
 const bTop = (h, y) => { const M = h.M; return M.gTop + kl(y - M.gTop, 0, M.gBot - M.gTop - M.bh); };
 
 // ---------- Messen ----------
-// Scrollweg eines Abschnitts in Bildschirmhöhen: sein Anteil (lage.js *.anteil) an *.strecke
-const wegVon = (h, q) => h.cfg.strecke * h.cfg.anteil[q.n] / PLAN[h.id].reduce((a, p) => a + h.cfg.anteil[p.n], 0);
+// Scrollweg eines Abschnitts in Bildschirmhöhen: sein Anteil (lage.js *.anteil) an *.strecke; am Handy handy.masse · handy.anteil (lage.js: kürzer, Fahrten des Punktes nur ein Hauch)
+const wegVon = (h, q) => klein.matches && h.cfg.handy ? h.cfg.handy.masse * h.cfg.handy.anteil[q.n] : h.cfg.strecke * h.cfg.anteil[q.n] / PLAN[h.id].reduce((a, p) => a + h.cfg.anteil[p.n], 0);
+
+// ---------- Handy: Aufteilung der Bühne ----------
+// Überschriften, Zeilen und Zahlenpaare sind größer als die schmale Spalte: so weit verkleinern, dass das breiteste Wort hineinpasst (nichts darf überstehen); gemessen an der echten Schrift
+const PASSEN = "h2, h3, .zeile, .kopf2, .paar, .werk, .gross, .pruefsatz, .stufen, .station, .kkopf, .kennzeile, .marke, .wege a";
+function schriftPassen(wurzel) {
+  for (const el of wurzel.querySelectorAll(PASSEN)) {
+    el.style.fontSize = "";
+    for (let i = 0; i < 8; i++) {
+      const w = el.clientWidth;
+      if (!w || el.scrollWidth <= w + 1) break;
+      el.style.fontSize = parseFloat(getComputedStyle(el).fontSize) * Math.max(.7, w / el.scrollWidth * .98) + "px";
+    }
+  }
+}
+// Modellfeld und Text einer Bühne am Handy: der höchste Text der Bühne (an der echten Schrift und Breite gemessen) bestimmt, wie viel Höhe das Modellfeld bekommt; das Feld ist höchstens so hoch, wie die Modelle
+// bei voller Breite sind (handy.asp), der Block aus Feld und Text sitzt leicht über der Mitte der Bühne. Setzt --ht (Oberkante der Texte) auf der Tafel; Kontakt: --kh (Höhe der Überschrift, die Wege stehen darunter).
+function handyLage(h, bh, BW) {
+  const H = HANDY, hc = h.cfg.handy, tf = h.tafel;
+  schriftPassen(tf);
+  const hh = h.texte.map(t => t.offsetHeight);
+  let tmax = Math.max(...hh);
+  if (h.id === "kon") { const i = h.cfg.halte.findIndex(q => q.name === "karte"), j = h.cfg.halte.findIndex(q => q.name === "wege"), kh = hh[i] + 20; tf.style.setProperty("--kh", kh + "px"); tmax = Math.max(hh[0], kh + hh[j]); }
+  const x0 = H.links, x1 = BW - H.rechts, hMin = bh * H.minMod, hMax = bh * H.maxMod, frei = bh - H.oben - H.luft - tmax - H.unten;
+  let hm = Math.min(hMax, Math.max(hMin, (x1 - x0) / hc.asp));
+  if (hm > frei) hm = Math.max(hMin, frei);
+  const block = hm + H.luft + tmax, y0 = Math.max(H.oben, (bh - block) * H.hoch), textTop = Math.round(y0 + hm + H.luft);
+  tf.style.setProperty("--ht", textTop + "px");
+  return { region: { x0, x1, y0, y1: y0 + hm }, textTop, tmax, hm, ueber: textTop + tmax + H.unten - bh };
+}
 function messen() {
   const vh = innerHeight, W = d.documentElement.clientWidth, k = klein.matches;
   // stehendes Bild der Eröffnung: das Feld .kopf klebt sticky für EROEFFNUNG.halt.strecke Bildschirmhöhen; der Wrapper ist so viel höher
-  const er = EROEFFNUNG.halt.an && ER.feld ? Math.round(EROEFFNUNG.halt.strecke * vh) : 0, ew = $(".eroeffnung"), kopf = $(".kopf");
+  const er = EROEFFNUNG.halt.an && ER.feld ? Math.round((k ? EROEFFNUNG.handy.strecke : EROEFFNUNG.halt.strecke) * vh) : 0, ew = $(".eroeffnung"), kopf = $(".kopf");
+  if (k) for (const n of d.querySelectorAll(".namenszug, .schluss")) schriftPassen(n);
   if (ew && kopf) ew.style.setProperty("--er-gang", er > 0 ? Math.round(kopf.offsetHeight + er) + "px" : "");
   for (const h of HAEUSER) {
     // Sticky-Länge = Summe der Abschnitte (ablauf.js *_PLAN, lage.js *.strecke)
@@ -626,29 +656,40 @@ function messen() {
     });
     h.M = { gTop: g.y, gBot: g.y + g.h, bh, BW, st, sN: Object.fromEntries(st.map(q => [q.n, q])), sticky: g.y + g.h - bh };
     h.M.txIv = h.art.txIv ? h.art.txIv(h) : textFenster(h);                        // Scrollbereiche, in denen der Text j steht
-    const hb = h.cfg.buehne.handy;
-    h.M.region = k ? { x0: hb.rand, x1: BW - hb.rand, y0: bh * hb.oben, y1: bh * (1 - hb.unten) } : h.art.region(h);
+    if (k) { h.M.handy = handyLage(h, bh, BW); h.M.region = h.M.handy.region; } else h.M.region = h.art.region(h);
     h.M.zeit = h.art.zeit(h);
   }
   if (ER.feld) {
-    const BW = ER.feld.clientWidth || W, bh = ER.feld.offsetHeight || vh, B = EROEFFNUNG.buehne, hb = B.handy;
-    ER.M = { BW, bh, region: k ? { x0: hb.rand, x1: BW - hb.rand, y0: bh * hb.y0, y1: bh * hb.y1 } : { x0: BW * B.x0, x1: BW * B.x1, y0: bh * B.y0, y1: bh * B.y1 } };
+    const BW = ER.feld.clientWidth || W, bh = ER.feld.offsetHeight || vh, B = EROEFFNUNG.buehne, hb = EROEFFNUNG.handy;
+    // Handy: der Tisch steht mit hb.rand px Abstand mittig im Feld unter dem Namen (Höhe aus der Breite und hb.asp)
+    const hm = Math.min(bh * .92, (BW - 2 * hb.rand) / hb.asp), hy = Math.max(0, (bh - hm) * .46);
+    ER.M = { BW, bh, region: k ? { x0: hb.rand, x1: BW - hb.rand, y0: hy, y1: hy + hm } : { x0: BW * B.x0, x1: BW * B.x1, y0: bh * B.y0, y1: bh * B.y1 } };
   }
 }
 
 // ---------- 3D laden, einrichten ----------
 let B3 = null, B3laedt = null, introBis = 0;
 const modulB3 = import("./buehne3d.js");                                          // gleich beim Start holen, parallel zum Rest der Seite
-const dprFuer = (W, H) => { let p = Math.min(devicePixelRatio || 1, 1.75); while (p > 1 && W * H * p * p > 4.2e6) p -= .25; return Math.max(1, p); };
+const dprFuer = (W, H) => { let p = Math.min(devicePixelRatio || 1, klein.matches ? HANDY.pixel : 1.75); while (p > 1 && W * H * p * p > 4.2e6) p -= .25; return Math.max(1, p); };
 const leer = () => new Promise(r => window.requestIdleCallback ? requestIdleCallback(r, { timeout: 1200 }) : setTimeout(r, 200));
 const canvas = $("canvas.raum");
 let cw = 0, ch = 0;
+// Höhe des Canvas: Handy = große Fensterhöhe (100lvh; die Adressleiste fährt beim Wischen ein und aus, die Bühnen sind 100svh hoch), sonst die Fensterhöhe. Der Canvas bekommt am Handy diese Höhe in px,
+// damit er bei eingefahrener Adressleiste nicht gestreckt wird und sich die Bühnen nicht verschieben.
+let sonde = null;
+const fensterHoehe = () => {
+  if (!klein.matches) return innerHeight;
+  if (!sonde) { sonde = d.createElement("div"); sonde.setAttribute("aria-hidden", "true"); sonde.style.cssText = "position:fixed;left:0;top:0;width:1px;height:100vh;visibility:hidden;pointer-events:none"; d.body.appendChild(sonde); }
+  sonde.style.height = "100vh"; const a = sonde.offsetHeight; sonde.style.height = "100lvh"; const b = sonde.offsetHeight;
+  return Math.max(innerHeight, a, b);
+};
 async function basis() {
   if (B3laedt) return B3laedt;
   B3laedt = (async () => {
     // sofort: der Schreibtisch soll stehen, bevor man losscrollt (buehne3d.js und three.js lädt der Kopf schon als modulepreload)
     const mod = await modulB3;
-    cw = d.documentElement.clientWidth; ch = innerHeight;
+    cw = d.documentElement.clientWidth; ch = fensterHoehe();
+    canvas.style.height = klein.matches ? ch + "px" : "";
     mod.start(canvas, dprFuer(cw, ch)); mod.groesse(cw, ch);
     B3 = mod; return mod;
   })();
@@ -886,6 +927,31 @@ function bauePfad() {
   if (!gebaut) { gebaut = true; t0 = performance.now(); introBis = t0 + 1800; }
 }
 
+// ---------- Linie am Handy ----------
+// Vereinfacht: EINE Schiene am linken Rand durch die ganze Seite (x = HANDY.linie.x, links neben den Texten (--rand) und den Modellen (HANDY.links): sie liegt nie über einem Modell oder Text), vom Namen oben bis zum Namen am
+// Ende (dort quer über den Schluss und von oben in den Punkt, wie im Breitbild der Kreis). Der Punkt läuft am Scrollstand mit (auf LINIE.hoehe der Fensterhöhe), kein Flieger, nichts in den Bühnen.
+let hl = null;
+function bauePfadHandy() {
+  const { W } = V, r = HANDY.linie.radius, x = HANDY.linie.x, Hd = Math.max(d.body.scrollHeight, d.documentElement.scrollHeight);
+  svg.setAttribute("width", W); svg.setAttribute("height", Hd); svg.style.height = Hd + "px"; svg.style.transform = "";
+  // das Feld .kopf klebt in der Eröffnung sticky: gemessen wird seine Lage am Seitenanfang
+  const Mk = pos($(".marke")), z = ZIEL ? pos(ZIEL) : null, S = ZIEL ? ZIEL.closest(".schluss") : null, y0 = Mk.y - Math.min(scrollY, V.er) + Mk.h * .5;
+  const a = [x, y0];
+  const e = z ? [[x, pos(S).y + HANDY.linie.quer], [z.x + z.w / 2, pos(S).y + HANDY.linie.quer], [z.x + z.w / 2, z.y + z.h / 2]] : [[x, Hd - 20]];
+  lp0.setAttribute("d", `M${f(a[0])},${f(a[1])}` + ecken(a, e, r));
+  const len = lp0.getTotalLength();
+  lp0.style.strokeDasharray = `${f(len + 1)} ${f(len + 1)}`; lp0.style.strokeDashoffset = f(len + 1);
+  hl = { len, y0 };
+  svg.classList.remove("roh");
+}
+function zeichneLinieHandy() {
+  if (!hl) return;
+  const l = kl(scrollY + V.vh * HANDY.linie.hoehe - hl.y0, 0, hl.len);
+  lp0.style.strokeDashoffset = f(hl.len + 1 - l);
+  const P = lp0.getPointAtLength(l);
+  kugel.style.display = ""; kugel.setAttribute("cx", f(P.x)); kugel.setAttribute("cy", f(P.y));
+}
+
 // Spitze immer im Bild: fährt die Linie in einer Bühne der Kamera oder dem Bild voraus (Shops, Schnittstellen, Betreuung, Zusammenarbeit) und läge ihre Spitze bei der Länge l rechts hinter dem Fensterrand,
 // endet sie am Rand (lage.js LINIE.spitze px davor), bis die Kamera folgt; so bleiben Punkt und Strich im Bild, und der Knoten am Gerät schaltet erst, wenn die Linie wirklich angekommen ist.
 function imBild(s, l) {
@@ -908,7 +974,8 @@ const bei = l => {
 let yS = scrollY;
 // zeichnet die Linie für den Scrollstand yS; gibt wahr zurück, solange das Intro läuft
 function zeichneLinie(t) {
-  if (!gebaut || V.k) return false;
+  if (V.k) { zeichneLinieHandy(); return false; }
+  if (!gebaut) return false;
   const y = scrollY;
   // Haltepunkt der Eröffnung: das Feld .kopf steht, während die Seite weiterscrollt; der Weg des Fluges ist auf die Lage NACH dem Halt gerechnet (bauePfad), die Ebene rückt darum um den Rest des Halts hinauf
   const trEr = V.er > 0 && y < V.er ? `translateY(${f(y - V.er)}px)` : "";
@@ -988,7 +1055,7 @@ function textFenster(h) {
 // Der Text j braucht am Wechsel *.rampe Bildschirmhöhen Scrollweg: auf der ersten Hälfte blendet der alte aus, auf der zweiten der neue ein, sodass der neue ganz steht, wenn sein Abschnitt beginnt
 // (--an 0 … 1: Deckkraft und Versatz, stil.css; kein Übergang mit Zeit). Mehrere Bereiche eines Textes (Text kehrt nach einer Kamerafahrt zurück): der stärkste gilt.
 function textStetig(h, y) {
-  const r = h.cfg.rampe * V.vh, sm = x => { x = kl(x); return x * x * (3 - 2 * x); };
+  const r = (V.k && h.cfg.handy && h.cfg.handy.rampe ? h.cfg.handy.rampe : h.cfg.rampe) * V.vh, sm = x => { x = kl(x); return x * x * (3 - 2 * x); };
   h.texte.forEach((t, j) => {
     let an = 0;
     for (const [von, bis] of h.M.txIv[j]) {
@@ -1015,6 +1082,24 @@ function maskeSetzen(vis) {
   const [y, h, a, b] = key.split("|");
   canvas.style.setProperty("--mk-y", y + "px"); canvas.style.setProperty("--mk-h", h + "px"); canvas.style.setProperty("--mk-a", a + "px"); canvas.style.setProperty("--mk-b", b + "px");
   canvas.classList.add("maske");
+}
+// Handy: der Canvas zeigt nur das Feld der Modelle jeder sichtbaren Bühne (von der Oberkante der Bühne bis unter das Feld, unten weich): was beim Aufbau oder Zerfall unter das Feld ragt (liegende Teile, ihre
+// Kanten und Spuren), liegt nie über dem Text
+let maskeH = "";
+function maskeHandy(vis) {
+  if (!V || !V.k) { if (maskeH) { maskeH = ""; canvas.style.webkitMaskImage = canvas.style.maskImage = ""; } return; }
+  const pad = HANDY.maskeRand, B = vis.map(v => { const y0 = f(v.r.top), y1 = f(v.r.top + v.h.M.region.y1 + pad); return [y0, Math.max(1, y1 - y0)]; });
+  const key = B.map(q => q.join(",")).join("|"); if (key === maskeH) return; maskeH = key;
+  if (!B.length) { canvas.style.webkitMaskImage = canvas.style.maskImage = ""; return; }
+  const bild = `linear-gradient(#000 0, #000 calc(100% - ${pad}px), transparent 100%)`;
+  const set = (n, v) => { canvas.style[n] = v; };
+  for (const pre of ["", "webkit"]) {
+    const n = x => pre ? pre + x[0].toUpperCase() + x.slice(1) : x;
+    set(n("maskImage"), B.map(() => bild).join(","));
+    set(n("maskSize"), B.map(q => `100% ${q[1]}px`).join(","));
+    set(n("maskPosition"), B.map(q => `0 ${q[0]}px`).join(","));
+    set(n("maskRepeat"), "no-repeat");
+  }
 }
 function zeichne3d(jetzt) {
   if (!B3) return false;
@@ -1046,6 +1131,7 @@ function zeichne3d(jetzt) {
       v.h.key = v.key; v.h.sicht = true;
     }
     maskeSetzen(vis);
+    maskeHandy(vis);
   }
   // solange der Tisch sich in der Zeit aufbaut, läuft die Schleife weiter (danach Ruhe)
   const bautEr = ER.sicht && ER.t0 > 0 && jetzt < ER.t0 + EA.dauer * 1000 + 50;
@@ -1058,7 +1144,7 @@ function rahmen(t) {
   // 3D laden, wenn ein Abschnitt naht (zusätzlich zum IntersectionObserver: in einem iframe wirkt dessen rootMargin nicht)
   for (const h of HAEUSER) if (!h.laedt && h.M && h.M.gTop - scrollY < 2.2 * V.vh) laden(h);
   let weiter = false;
-  lenis.raf(t); if (lenis.isScrolling) weiter = true;                  // weiches Mausrad zwischen den Bühnen: läuft nur, solange es gleitet
+  if (lenis) { lenis.raf(t); if (lenis.isScrolling) weiter = true; }                  // weiches Mausrad zwischen den Bühnen: läuft nur, solange es gleitet
   yS = scrollY;                                                        // nach Lenis, im selben Bild für Linie, Modelle und Texte derselbe Stand
   texte();
   if (zeichneLinie(t)) weiter = true;
@@ -1067,7 +1153,8 @@ function rahmen(t) {
 }
 const ruf = () => { if (!wartet) { wartet = true; requestAnimationFrame(rahmen); } };
 // Weiches Mausrad (lage.js WEICH): Lenis glättet das Rad, getaktet von dieser Schleife (kein eigener Dauertakt); in Ruhe steht alles still. Sonst kein Eingriff in Rad, Touch oder Tasten.
-const lenis = new Lenis({ lerp: WEICH.lerp, wheelMultiplier: WEICH.rad, autoRaf: false });
+// Am Handy (schmales Fenster oder Touchgerät ohne Maus) gar nicht: dort scrollt der Finger nativ, kein Eingriff
+const lenis = klein.matches || matchMedia("(hover: none) and (pointer: coarse)").matches ? null : new Lenis({ lerp: WEICH.lerp, wheelMultiplier: WEICH.rad, autoRaf: false });
 addEventListener("wheel", ruf, { passive: true });
 addEventListener("scroll", () => { bewegtBis = performance.now() + 600; for (const h of HAEUSER) if (h.szene) h.szene.bewegt(160); ruf(); }, { passive: true });
 // Prüfhilfe (tmp/, Sichtproben): Zustand einer Bühne (Zeit, Abschnitte, Texte, Strecken des Punktes), welche Szenen gebaut sind
@@ -1091,8 +1178,8 @@ function alles() {
   messen();
   if (ER.szene && ER.M) ER.szene.passen(ER.M.BW, ER.M.bh, ER.M.region);
   for (const h of HAEUSER) anpassen(h);
-  if (!V.k) bauePfad();
-  if (B3) { const w = d.documentElement.clientWidth, hh = innerHeight; if (w !== cw || hh !== ch) { cw = w; ch = hh; B3.groesse(cw, ch, dprFuer(cw, ch)); } }
+  if (V.k) bauePfadHandy(); else bauePfad();
+  if (B3) { const w = d.documentElement.clientWidth, hh = fensterHoehe(); if (w !== cw || hh !== ch) { cw = w; ch = hh; canvas.style.height = klein.matches ? ch + "px" : ""; B3.groesse(cw, ch, dprFuer(cw, ch)); } }
   for (const h of HAEUSER) { h.key = ""; h.aktiv = -2; }
   ER.key = "";
   yS = scrollY;
@@ -1103,7 +1190,7 @@ let warten = 0, zuletzt = "";
 function neu() {
   clearTimeout(warten);
   warten = setTimeout(() => {
-    const k = d.documentElement.clientWidth + "x" + innerHeight + "|" + d.body.scrollHeight;
+    const k = d.documentElement.clientWidth + "x" + (klein.matches ? "" : innerHeight) + "|" + d.body.scrollHeight;     // Handy: die Höhe ändert sich beim Ein- und Ausfahren der Adressleiste, ohne dass sich etwas verschiebt
     if (k === zuletzt) return; zuletzt = k;
     // Wechsel zwischen Breitbild und hochkant: die Szenen sind für ein Format gebaut, dann neu laden
     if (HAEUSER.some(h => h.szene && h.fmt !== (klein.matches ? "n" : "d"))) { location.reload(); return; }
