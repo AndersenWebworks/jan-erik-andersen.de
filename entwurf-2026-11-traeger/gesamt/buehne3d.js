@@ -19,7 +19,7 @@ import { modelle as modelleKon } from "./modelle-kontakt.js";
 import { modelle as modelleGes } from "./modelle-gestaltung.js";
 import { modelle as modelleWer } from "./modelle-werdegang.js";
 import { modelle as modelleEr } from "./modelle-eroeffnung.js";
-import { HZ, bVon, zeitVon, SHOP_B, SHOP_PUNKT, SHOP_HAKEN, SHOP_STEIN, shopKamBei, SST_B, sstPan, BET_B, betKamBei, WER_B } from "./ablauf.js";
+import { HZ, bVon, zeitVon, SHOP_B, SHOP_PUNKT, SHOP_HAKEN, SHOP_STEIN, shopKamBei, SST_B, sstPan, sstFokusBei, migFokusBei, BET_B, betKamBei, WER_B } from "./ablauf.js";
 import { NW, MIG, SHOP, SST, BET, fassungNW, linieNW, fassungMig, wegMig, fassungShop, wegShop, fassungSst, wegSst, fassungBet, wegBet, KON, fassungKon, GES, fassungGes, WER, fassungWer, EROEFFNUNG, fassungEroeffnung } from "./lage.js";
 import { tronWeg } from "./tron.js";
 import { modelle as modelleZus } from "./modelle-zusammenarbeit.js";
@@ -117,7 +117,7 @@ export async function eroeffnung({ narrow }) {
       return { l: cam.px(...dreh([G.X0 + G.LW / 2, y, z], u)), r: cam.px(...dreh([G.X1 - G.LW / 2, y, z], u)) };
     },
     zeichne(z, L) { lage(z.u); k.zeichne(z.b, 0, L); },
-    verbergen: k.verbergen, bewegt: k.bewegt
+    verbergen: k.verbergen, bewegt: k.bewegt, klammer: k.klammer
   };
 }
 
@@ -143,7 +143,7 @@ export async function neueWebsite({ narrow }) {
       return { d, halte, len, y };
     },
     zeichne(b, L) { k.zeichne(b, 0, L); },
-    verbergen: k.verbergen, bewegt: k.bewegt
+    verbergen: k.verbergen, bewegt: k.bewegt, klammer: k.klammer
   };
 }
 
@@ -155,9 +155,19 @@ export async function migration({ narrow }) {
   k.fertig();
   const G = m.G;
   const cam = kamera(k.camera, MIG.kamera, fmt, fassungMig(G), [(G.X0 + G.XN + G.SW / 2) / 2, 1.8, (G.ZF + G.ZFB) / 2]);
+  // Handy: Bildausschnitt als Stationen (ablauf.js MIG_PLAN fok): groß auf dem Röhrenmonitor (Katalog), dann das ganze Bild mit beiden Geräten. Reine 2D-Abbildung des fertigen Bildes (Bühnenpixel = x + k · Bildpunkt),
+  // wie die Verschiebung der Schnittstellen und der Zusammenarbeit: die Bildschirme in der Seite folgen über den Bildausschnitt der Kamera
+  let FK = null;
+  const fokusMig = reg => {
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (const x of [G.X0, G.X1]) for (const p of [[x, 0, G.ZF], [x, G.CHT, G.ZF], [x, G.HB, G.ZF - G.DEP], [x, 0, G.ZF - G.DEP]]) { const [a, b] = cam.px(...p); x0 = Math.min(x0, a); x1 = Math.max(x1, a); y0 = Math.min(y0, b); y1 = Math.max(y1, b); }
+    const rw = reg.x1 - reg.x0, rh = reg.y1 - reg.y0, kk = Math.min(2.4, rw / ((x1 - x0) * 1.1), rh / ((y1 - y0) * 1.1));
+    return { beide: { k: 1, x: 0, y: 0 }, roehre: { k: kk, x: (reg.x0 + reg.x1) / 2 - kk * (x0 + x1) / 2, y: (reg.y0 + reg.y1) / 2 - kk * (y0 + y1) / 2 } };
+  };
+  const fokusBei = t => { const [a, b, u] = migFokusBei(t), A = FK[a], B = FK[b]; return { k: A.k + (B.k - A.k) * u, x: A.x + (B.x - A.x) * u, y: A.y + (B.y - A.y) * u }; };
   return {
     fmt, G,
-    passen(W, H, reg) { k.groesse(W, H); cam.passen(W, H, reg); },
+    passen(W, H, reg) { k.groesse(W, H); cam.passen(W, H, reg); FK = narrow ? fokusMig(reg) : null; },
     // Linie in Bühnenpixeln: A (Schiene bei railX von oben, am Boden zum Stecker), B (aus dem Röhrenmonitor in den Fuß des Flachbildschirms), C (aus dem Fuß nach rechts bis exitX, hinunter)
     weg(railX, exitX, r = 22) {
       const H = cam.H, yRow = cam.px(G.X0 - 1, G.c0, G.zL)[1];
@@ -177,8 +187,8 @@ export async function migration({ narrow }) {
       const da = PA[PA.length - 1], D = `M${f1(da[0])},${f1(da[1])}L${f1(PB[0][0])},${f1(PB[0][1])}`;
       return { A, B, C, D, docks: { alt: da, mit: PB[PB.length - 1] }, exitX: Math.max(exitX, p0[0] + 2 * r) };
     },
-    zeichne(szT, L) { k.zeichne(bVon(szT), szT, L); },
-    verbergen: k.verbergen, bewegt: k.bewegt
+    zeichne(szT, L) { const g = FK ? fokusBei(szT) : null; k.zeichne(bVon(szT), szT, g ? { ...L, W: L.W * g.k, H: L.H * g.k, x: L.x + g.x, y: L.y + g.y } : L); },
+    verbergen: k.verbergen, bewegt: k.bewegt, klammer: k.klammer
   };
 }
 
@@ -281,7 +291,7 @@ export async function shops({ narrow }) {
       cam.fov = fov / RAD; cam.position.set(c.T[0], c.T[1] + c.L * se, c.T[2] + c.L * ce); cam.lookAt(c.T[0], c.T[1], c.T[2]);
       k.zeichne(zeitVon(t, SHOP_B), t, L);
     },
-    verbergen: k.verbergen, bewegt: k.bewegt
+    verbergen: k.verbergen, bewegt: k.bewegt, klammer: k.klammer
   };
 }
 
@@ -298,7 +308,7 @@ export async function schnittstellen({ narrow }) {
   const m = await modelleSst(K, fmt);
   k.fertig();
   const G = m.G, FIT = fassungSst(G), fov = SST.kamera.fov[fmt] * RAD, tv = Math.tan(fov / 2), el = SST.kamera.el * RAD, se = Math.sin(el), ce = Math.cos(el);
-  let VW = 1, H = 1, D = 0, LG = [{ k: 1, x: 0, y: 0 }, { k: 1, x: 0, y: 0 }];
+  let VW = 1, H = 1, D = 0, LG = [{ k: 1, x: 0, y: 0 }, { k: 1, x: 0, y: 0 }], FK = null;
   const c = { T: [0, 0, 0], L: 40 };
   const proj = P => {
     const dx = P[0] - c.T[0], dy = P[1] - c.T[1] - c.L * se, dz = P[2] - c.T[2] - c.L * ce, zc = -dy * se - dz * ce, yc = dy * ce - dz * se;
@@ -316,7 +326,20 @@ export async function schnittstellen({ narrow }) {
     }
   }
   // Lage des Bildes zur Zeit szT: von Lage 1 nach Lage 2, weich (ablauf.js sstPan)
-  const lageBei = t => { const u = sstPan(t), [a, b] = LG; return { k: a.k + (b.k - a.k) * u, x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u }; };
+  const lageBei = t => {
+    // Handy: Stationen des Bildausschnitts (ablauf.js SST_PLAN fok), das Bild gleitet nicht nur zum zweiten Brett, sondern fährt groß an den Motiven entlang
+    if (FK) { const [fa, fb, fu] = sstFokusBei(t), A = FK[fa], B = FK[fb]; return { k: A.k + (B.k - A.k) * fu, x: A.x + (B.x - A.x) * fu, y: A.y + (B.y - A.y) * fu }; }
+    const u = sstPan(t), [a, b] = LG; return { k: a.k + (b.k - a.k) * u, x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u };
+  };
+  // Handy: Station = Ausschnitt der Weltbreite xa … xb (Einheiten) füllt die Breite des Feldes, die Bodenlinie steht m px über dem Rand des Feldes. Bildpunkte aus proj() im gedachten Bild (Bühnenpixel bei Maßstab 1).
+  const fokusSst = reg => {
+    const rw = reg.x1 - reg.x0, cx = (reg.x0 + reg.x1) / 2, m = 14, st = (xa, xb, kmax = 3.2) => {
+      const a = proj([xa, 0, G.FL]), b = proj([xb, 0, G.FL]), kk = Math.min(kmax, rw / (b[0] - a[0])), px = (a[0] + b[0]) / 2;
+      return { k: kk, x: cx - kk * px, y: reg.y1 - m - kk * a[1] };
+    };
+    return { web: st(G.M1X - G.M1W / 2 - .3, G.DEVX[0] + G.DW + .2), alle: st(G.M1X - G.M1W / 2 - .3, G.BX1 + .2), erp: st(G.sockX(G.IE, 0) - 2.4, G.sockX(G.IE, 1) + 1.5),
+      b2: st(G.B2X0 - .2, G.B2X1 + .2), login: st(G.LGX - G.LBW / 2 - 2.6, G.LGX + G.LBW / 2 + .9) };
+  };
   const cam = k.camera;
   return {
     fmt, G,
@@ -331,6 +354,7 @@ export async function schnittstellen({ narrow }) {
         VW += Dn - D; D = Dn;
       }
       einpassen(reg);
+      FK = narrow ? fokusSst(reg) : null;
       k.groesse(VW, h);
       cam.fov = fov / RAD; cam.position.set(c.T[0], c.T[1] + c.L * se, c.T[2] + c.L * ce); cam.lookAt(c.T[0], c.T[1], c.T[2]); cam.updateProjectionMatrix();
       // Lage 1: erstes Brett oben an den Ausschnitt (höchstens SST.lage1.hoch der Höhe); Lage 2: zweites Brett in die Höhe des Ausschnitts, mittig im Fenster, vor dem Ausgang
@@ -370,7 +394,7 @@ export async function schnittstellen({ narrow }) {
     },
     bAt: t => zeitVon(t, SST_B),
     zeichne(t, L) { const g = lageBei(t); k.zeichne(zeitVon(t, SST_B), t, { ...L, W: VW * g.k, H: L.H * g.k, x: L.x + g.x, y: L.y + g.y }); },
-    verbergen: k.verbergen, bewegt: k.bewegt
+    verbergen: k.verbergen, bewegt: k.bewegt, klammer: k.klammer
   };
 }
 
@@ -396,7 +420,7 @@ export async function gestaltung({ narrow }) {
       if (g.rotation.y !== a) { g.rotation.y = a; g.position.set(D.x - (c * D.x + s * D.z), 0, D.z - (-s * D.x + c * D.z)); }
       k.zeichne(b, 0, L);
     },
-    verbergen: k.verbergen, bewegt: k.bewegt
+    verbergen: k.verbergen, bewegt: k.bewegt, klammer: k.klammer
   };
 }
 
@@ -484,7 +508,7 @@ export async function betreuung({ narrow }) {
       cam.fov = fov / RAD; cam.position.set(c.T[0], c.T[1] + c.L * se, c.T[2] + c.L * ce); cam.lookAt(c.T[0], c.T[1], c.T[2]);
       k.zeichne(zeitVon(t, BET_B), t, L);
     },
-    verbergen: k.verbergen, bewegt: k.bewegt
+    verbergen: k.verbergen, bewegt: k.bewegt, klammer: k.klammer
   };
 }
 
@@ -509,7 +533,7 @@ export async function werdegang({ narrow }) {
         zeichen: G.zeichen.map(q => { const w = q.br * q.sc / 2 + .1, a = cam.px(q.x - w, q.k * G.H + q.h, q.z), b = cam.px(q.x + w, q.k * G.H + q.h, q.z); return { x0: a[0], x1: b[0], y0: Math.min(a[1], b[1]) }; }) };
     },
     zeichne(t, L) { k.zeichne(zeitVon(t, WER_B), t, L); },
-    verbergen: k.verbergen, bewegt: k.bewegt
+    verbergen: k.verbergen, bewegt: k.bewegt, klammer: k.klammer
   };
 }
 
@@ -565,7 +589,7 @@ export async function zusammenarbeit({ narrow }) {
       stellen(-ZUS.kamera.schwenk * RAD * zusSchwenk(t));
       k.zeichne(zeitVon(t, ZUS_B), t, { ...L, W: L.W * a.s, H: L.H * a.s, x: L.x - a.P[0], y: L.y - a.P[1] });
     },
-    verbergen: k.verbergen, bewegt: k.bewegt
+    verbergen: k.verbergen, bewegt: k.bewegt, klammer: k.klammer
   };
 }
 
@@ -588,6 +612,6 @@ export async function kontakt({ narrow }) {
         tafel: { x0: p(G.bx0, 0)[0], x1: p(G.bx1, 0)[0], y0: p(0, G.by1)[1] } };
     },
     zeichne(b, L) { k.zeichne(b, 0, L); },
-    verbergen: k.verbergen, bewegt: k.bewegt
+    verbergen: k.verbergen, bewegt: k.bewegt, klammer: k.klammer
   };
 }

@@ -299,11 +299,11 @@ html:not(.js) .buehne { display: none; }
 
   /* Eröffnung: Name und Unterzeile oben, das Feld des Tisches füllt den Rest der Bühne */
   .kopf { padding-top: 0; display: flex; flex-direction: column; min-height: var(--bh); }
-  .namenszug { position: relative; left: auto; top: auto; padding: clamp(44px, 7svh, 72px) var(--rand) 0; }
+  .namenszug { position: relative; left: auto; top: auto; padding: clamp(44px, 7vh, 72px) var(--rand) 0; }
   .marke { font-size: clamp(2.1rem, 9.6vw, 3.4rem); }
   .unterzeile { margin-top: 14px; text-align: left; font-size: 1rem; line-height: 1.4; letter-spacing: .02em; max-width: 22em; }
   .tisch { flex: 1 1 auto; aspect-ratio: auto; max-height: none; min-height: 260px; }
-  .kern { padding: clamp(36px, 7svh, 70px) var(--rand) clamp(90px, 18svh, 170px); }
+  .kern { padding: clamp(36px, 7vh, 70px) var(--rand) clamp(90px, 18vh, 170px); }
   .lande { height: 28px; }
   .kernsatz { font-size: clamp(1.6rem, 7vw, 2.2rem); line-height: 1.2; }
   .kernsatz span { display: inline; }
@@ -355,7 +355,7 @@ html:not(.js) .buehne { display: none; }
   .wege .art { flex: 0 0 5em; font-size: .8125rem; }
   .wege .wert { white-space: normal; overflow-wrap: anywhere; }
   .wege .ort { padding-top: 14px; }
-  .schlusspunkt { width: .15em; height: .15em; margin-left: .03em; }
+  .schlusspunkt { width: .15em; height: .15em; margin-left: .03em; opacity: 1; }
 
   /* Schluss: Name am Ende; darunter bleibt so viel Platz, dass der Punkt der Linie ihn auf 42 % der Fensterhöhe erreicht (wie im Breitbild) */
   .schluss { height: auto; padding: 110px var(--rand) 0; }

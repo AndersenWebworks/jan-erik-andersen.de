@@ -117,8 +117,10 @@ export function kern(renderer, { narrow, name, schlicht = true, tiefe = null }) 
     for (const f of posts) f(true);
   }
   const verbergen = () => { for (const f of posts) f(false); };
+  // Handy: die Bildschirme dieser Szene (HTML) nur innerhalb des Feldes der Modelle zeigen (clip-path, "" hebt auf); das Feld des Canvas setzt seite.js maskeHandy
+  const klammer = p => { const r = K.__bsWurzel; if (r) r.style.clipPath = r.style.webkitClipPath = p || ""; };
   const bewegt = ms => { ruheBis = performance.now() + ms; };
   // Seitenverhältnis der Bühne (ohne Ausschnitt; passen() in buehne3d.js rechnet die Kamera in Bühnenpixeln)
   function groesse(W, H) { camera.clearViewOffset(); camera.aspect = W / H; camera.updateProjectionMatrix(); }
-  return { K, F, R, THREE, camera, group, scene, fertig, zeichne, verbergen, bewegt, groesse, name, get modell() { return M; } };
+  return { K, F, R, THREE, camera, group, scene, fertig, zeichne, verbergen, bewegt, klammer, groesse, name, get modell() { return M; } };
 }

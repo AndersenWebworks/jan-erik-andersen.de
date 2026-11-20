@@ -90,13 +90,14 @@ export function bVon(t) {
 // Transfer (die Stücke fliegen, .2 … 1), der Bildschirm wechselt von der Produktseite zur Katalogseite (fahrt("neu") .3 … .6) und der Onlinekatalog erscheint (.8 … 1); Onlinekatalog bedienen
 // (Ereignis neu 0 … .72: Zeiger, Suche, Tippen, Produktseite, Zeile Blau), der Röhrenmonitor zerfällt Teil für Teil (.72 … 1, lage.js MIG.zerfall; Brücke der Linie), der Punkt fährt hinaus. Die Lücken in t (50 … 53, 56 … 58)
 // sind Zeit, in der nichts geschieht.
+// fok: Bildausschnitt am Handy (nur dort gelesen, buehne3d.js migration): bis zur Fahrt zum Flachbildschirm groß auf dem Röhrenmonitor, dann beide Geräte (Stationen lage.js / buehne3d.js fokus)
 export const MIG_PLAN = zeitplan([
-  an("spur", { t: [0, 10], tx: "vorspann" }),
+  an("spur", { t: [0, 10], tx: "vorspann", fok: ["roehre", "roehre"] }),
   an("roehre", { t: [10, 18] }),
   fa("stecker", { t: [18, 20] }),
   an("katalog", { t: [20, 30], tx: "alt" }),
   an("abgang", { t: [30, 32.6] }),
-  fa("fahrt-mit", { t: [32.6, 40] }),
+  fa("fahrt-mit", { t: [32.6, 40], fok: ["roehre", "beide"] }),
   an("flach", { t: [40, 42], tx: "mit" }),
   an("transfer", { t: [42, 50] }),
   an("wechsel-seite", { t: [53, 56], tx: "neu" }),
@@ -105,6 +106,10 @@ export const MIG_PLAN = zeitplan([
   an("neu-flach", { t: [67.2, 70] }),
   fa("ausgang", { t: [70, 80] })
 ]);
+
+// Bildausschnitt am Handy als Folge [szT, Station] (kamFolge): Station "roehre" = groß auf dem Röhrenmonitor, "beide" = ganzes Bild
+export const MIG_FOKUS = kanal(MIG_PLAN, "fok");
+export const migFokusBei = t => kamFolge(MIG_FOKUS, t);
 
 // ---------- Shops ----------
 // Zeit szT der Szene, als Folge von Schritten (SHOP_PLAN; seite.js rechnet aus dem Scrollstand die Zeit, lage.js SHOP.anteil gibt jedem seinen Anteil am Scrollweg). Streng nacheinander (Erik, 19.11.2026:
@@ -179,20 +184,24 @@ export function steigend(pts) { for (let i = 1; i < pts.length; i++) if (pts[i][
 // Bauzustand b wie in der Szene (entwurf-2026-11/seite/schnittstellen-raum-masse.js BAU: eingang .10, geraete .30, erp .50, wbg .70, login .90; die Fahrt zum Halt login baut dort nichts mehr
 // sichtbar: b läuft in ihr von .70 auf .716, wo die Uhr des Ereignisses login beginnt). Feinschliff 20.11.2026: in erp ist das Zwischenstück ab b .452 gesteckt, in login stehen die Bilder von b .767
 // bis .793 und ab .843 still; diese Strecken laufen schneller (Folge [[b, Anteil des Abschnitts]]).
+// fok: Bildausschnitt am Handy (nur dort gelesen, buehne3d.js schnittstellen): web (Website-Bildschirm groß), alle (das erste Brett ganz), erp (Warenwirtschaft), b2 (zweites Brett), login (Login-Tafel)
 export const SST_PLAN = zeitplan([
-  an("aufbau", { b: [0, .10], tx: "vorspann" }),
+  an("aufbau", { b: [0, .10], tx: "vorspann", fok: ["web", "web"] }),
   fa("vorspann"),
-  an("geraete", { b: [.10, .30], tx: "geraete" }),
-  fa("an-erp", { tx: "erp" }),
+  an("geraete", { b: [.10, .30], tx: "geraete", fok: [["web", 0], ["alle", .5], ["alle", 1]] }),    // zurück zum ganzen ersten Brett, während die Geräte aufstehen; die Kabel laufen im Gesamtbild
+  fa("an-erp", { tx: "erp", fok: ["alle", "erp"] }),
   an("erp", { b: [[.30, 0], [.452, .9], [.50, 1]] }),
   fa("an-wbg"),
-  an("pan", { pan: [0, 1], tx: null }),
+  an("pan", { pan: [0, 1], tx: null, fok: ["erp", "b2"] }),
   an("wbg", { b: [.50, .70], tx: "wbg" }),
-  fa("an-login", { b: [.70, .716], tx: "login" }),
+  fa("an-login", { b: [.70, .716], tx: "login", fok: ["b2", "login"] }),
   an("login", { b: [[.716, 0], [.7675, .478], [.7933, .495], [.843, .956], [.90, 1]] }),
   fa("ausgang")
 ], -10);
 export const SST_B = kanal(SST_PLAN, "b");
+// Bildausschnitt am Handy als Folge [szT, Station]
+export const SST_FOKUS = kanal(SST_PLAN, "fok");
+export const sstFokusBei = t => kamFolge(SST_FOKUS, t);
 // Verschiebung des Bildes (0 = erstes Brett, 1 = zweites Brett), weich
 export const SST_PAN = kanal(SST_PLAN, "pan");
 export function sstPan(t) { const u = zeitVon(t, SST_PAN); return u * u * (3 - 2 * u); }

@@ -588,12 +588,13 @@ const ER = { feld: $(".kopf .tisch"), szene: null, laedt: null, fehler: false, M
 const EA = EROEFFNUNG.aufbau, ED = EROEFFNUNG.drehung;
 const sanft = x => { x = kl(x); return x * x * (3 - 2 * x); };
 // Drehung zum Scrollstand y (0 = schräg von oben, 1 = fast frontal): im stehenden Bild gleichmäßig über seinen Scrollweg (drehung.halt), sonst über Fensterhöhen ab Seitenanfang (drehung.von, bis)
-const erDreh = y => V.er > 0 ? sanft((y / V.er - ED.halt[0]) / (ED.halt[1] - ED.halt[0])) : sanft((y / V.vh - ED.von) / (ED.bis - ED.von));
+const ph = () => V.k ? EROEFFNUNG.handy.tempo : 1;                              // Handy: der Aufbau ist früher fertig (kein Flug, der den Rest des stehenden Bildes füllt), lage.js EROEFFNUNG.handy.tempo
+const erDreh = y => V.er > 0 ? sanft((y / V.er * ph() - ED.halt[0]) / (ED.halt[1] - ED.halt[0])) : sanft((y / V.vh - ED.von) / (ED.bis - ED.von));
 // Bauzustand: Skizze in der Zeit (EA.skizze, die einzige Zeit der Seite), der Rest am Scrollstand (im stehenden Bild nach EA.plan, stückweise gleichmäßig); zurück baut er sich bis zur Skizze wieder ab.
 const erPlan = s => { const P = EA.plan; if (s <= P[0][0]) return P[0][1]; for (let i = 1; i < P.length; i++) if (s <= P[i][0]) return P[i - 1][1] + (P[i][1] - P[i - 1][1]) * (s - P[i - 1][0]) / (P[i][0] - P[i - 1][0]); return P[P.length - 1][1]; };
 const erZustand = (jetzt, y) => {
   const zt = ER.t0 < 0 ? 1 : ER.t0 ? sanft((jetzt - ER.t0) / (EA.dauer * 1000)) : 0, sk = EA.b[0] + (EA.b[1] - EA.b[0]) * EA.skizze * zt;
-  if (V.er > 0) return { b: Math.max(sk, erPlan(kl(y / V.er))), u: erDreh(y) };
+  if (V.er > 0) return { b: Math.max(sk, erPlan(kl(y / V.er * ph()))), u: erDreh(y) };
   const rest = sanft(y / (EA.scroll * V.vh));
   return { b: EA.b[0] + (EA.b[1] - EA.b[0]) * (EA.skizze * zt + (1 - EA.skizze) * rest), u: erDreh(y) };
 };
@@ -662,7 +663,7 @@ function messen() {
   if (ER.feld) {
     const BW = ER.feld.clientWidth || W, bh = ER.feld.offsetHeight || vh, B = EROEFFNUNG.buehne, hb = EROEFFNUNG.handy;
     // Handy: der Tisch steht mit hb.rand px Abstand mittig im Feld unter dem Namen (Höhe aus der Breite und hb.asp)
-    const hm = Math.min(bh * .92, (BW - 2 * hb.rand) / hb.asp), hy = Math.max(0, (bh - hm) * .46);
+    const hm = Math.min(bh * .92, (BW - 2 * hb.rand) / hb.asp), hy = Math.max(0, (bh - hm) * .4);
     ER.M = { BW, bh, region: k ? { x0: hb.rand, x1: BW - hb.rand, y0: hy, y1: hy + hm } : { x0: BW * B.x0, x1: BW * B.x1, y0: bh * B.y0, y1: bh * B.y1 } };
   }
 }
@@ -1083,23 +1084,25 @@ function maskeSetzen(vis) {
   canvas.style.setProperty("--mk-y", y + "px"); canvas.style.setProperty("--mk-h", h + "px"); canvas.style.setProperty("--mk-a", a + "px"); canvas.style.setProperty("--mk-b", b + "px");
   canvas.classList.add("maske");
 }
-// Handy: der Canvas zeigt nur das Feld der Modelle jeder sichtbaren Bühne (von der Oberkante der Bühne bis unter das Feld, unten weich): was beim Aufbau oder Zerfall unter das Feld ragt (liegende Teile, ihre
-// Kanten und Spuren), liegt nie über dem Text
+// Handy: Canvas und Bildschirme zeigen nur das Feld der Modelle jeder sichtbaren Bühne: von der Oberkante der Bühne bis unter das Feld (unten weich ausgeblendet) und zwischen den Rändern des Feldes (der Bildausschnitt
+// fährt am Handy groß an den Motiven entlang, dabei darf nichts über die Linie am Rand oder unter das Feld in den Text ragen; auch liegende Teile, ihre Kanten und Spuren unter dem Feld bleiben vom Text fern)
 let maskeH = "";
 function maskeHandy(vis) {
-  if (!V || !V.k) { if (maskeH) { maskeH = ""; canvas.style.webkitMaskImage = canvas.style.maskImage = ""; } return; }
-  const pad = HANDY.maskeRand, B = vis.map(v => { const y0 = f(v.r.top), y1 = f(v.r.top + v.h.M.region.y1 + pad); return [y0, Math.max(1, y1 - y0)]; });
-  const key = B.map(q => q.join(",")).join("|"); if (key === maskeH) return; maskeH = key;
-  if (!B.length) { canvas.style.webkitMaskImage = canvas.style.maskImage = ""; return; }
+  if (!V || !V.k) { if (maskeH) { maskeH = ""; canvas.style.webkitMaskImage = canvas.style.maskImage = canvas.style.clipPath = ""; } return; }
+  const pad = HANDY.maskeRand, rect = (x0, y0, x1, y1) => `M${x0} ${y0}H${x1}V${y1}H${x0}Z`;
+  const B = vis.map(v => { const R = v.h.M.region, y0 = f(v.r.top), y1 = f(v.r.top + R.y1 + pad); return { y0, h: Math.max(1, y1 - y0), r: rect(f(R.x0 - 4), y0, f(R.x1 + 6), y1), v }; });
+  const key = B.map(q => q.y0 + "," + q.h + "," + q.r).join("|"); if (key === maskeH) return; maskeH = key;
+  if (!B.length) { canvas.style.webkitMaskImage = canvas.style.maskImage = canvas.style.clipPath = ""; return; }
   const bild = `linear-gradient(#000 0, #000 calc(100% - ${pad}px), transparent 100%)`;
-  const set = (n, v) => { canvas.style[n] = v; };
   for (const pre of ["", "webkit"]) {
     const n = x => pre ? pre + x[0].toUpperCase() + x.slice(1) : x;
-    set(n("maskImage"), B.map(() => bild).join(","));
-    set(n("maskSize"), B.map(q => `100% ${q[1]}px`).join(","));
-    set(n("maskPosition"), B.map(q => `0 ${q[0]}px`).join(","));
-    set(n("maskRepeat"), "no-repeat");
+    canvas.style[n("maskImage")] = B.map(() => bild).join(",");
+    canvas.style[n("maskSize")] = B.map(q => `100% ${q.h}px`).join(",");
+    canvas.style[n("maskPosition")] = B.map(q => `0 ${q.y0}px`).join(",");
+    canvas.style[n("maskRepeat")] = "no-repeat";
   }
+  canvas.style.clipPath = `path("${B.map(q => q.r).join("")}")`;
+  for (const q of B) if (q.v.h.szene && q.v.h.szene.klammer) q.v.h.szene.klammer(`path("${q.r}")`);
 }
 function zeichne3d(jetzt) {
   if (!B3) return false;

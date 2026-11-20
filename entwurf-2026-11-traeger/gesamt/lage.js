@@ -88,8 +88,8 @@ export const EROEFFNUNG = {
   // stufenlos auf, dreht ihn und führt den Flieger am Tisch vorbei (flug), vorwärts wie rückwärts; danach löst sich das Bild, und der Flieger landet am Kernsatz.
   // an false = ohne stehendes Bild (Aufbau beim Wegscrollen über aufbau.scroll).
   halt: { an: true, strecke: 3.2 },
-  // Handy: Feld .tisch füllt den Rest der Bühne unter dem Namen (stil.css), der Tisch steht darin mit rand px Abstand, asp = Breite : Höhe seiner Fassung inklusive Schatten
-  handy: { asp: 1.25, rand: 30, strecke: 2.4 },
+  // Handy: Feld .tisch füllt den Rest der Bühne unter dem Namen (stil.css), der Tisch steht darin mit rand px Abstand, asp = Breite : Höhe seiner Fassung inklusive Schatten; tempo: Aufbau und Drehung laufen so viel schneller (fertig bei .74 / tempo des Scrollwegs, kein Flug am Handy)
+  handy: { asp: 1.25, rand: 30, strecke: 2.2, tempo: .8 },
   // Ausschnitt im Feld .tisch (Anteile von Breite und Höhe): der Tisch wird so eingepasst, dass er in jeder Lage der Drehung hineinpasst. Unten bleibt ein Streifen frei (y1), darin fliegt der
   // Flieger unter den Füßen vorbei; oben bleibt der Name frei (y0). Handy: rand px, y0/y1 Anteile.
   buehne: { x0: .30, x1: .80, y0: .17, y1: .83 },
@@ -121,7 +121,9 @@ export const NW = {
     // Breitbild (Feinschliff, 20.11.2026: Geräte zu klein, untere Bildhälfte leer): die Geräte staffeln sich als Treppe aus der Tiefe (Monitor hinten links, Laptop davor, Handy ganz vorn rechts) und stehen näher
     // beieinander: weniger Breite je Gerät, dafür Höhe im Bild; der Laptop verdeckt vom Foto des Monitors nur die untere rechte Ecke (rund 10 %, Rechnung tmp/feinschliff-b/nw-rechnung.mjs)
     d: { monitor: { x: 0, z: -.8 }, laptop: { x: 1.3, z: .9 }, handy: { x: 2.55, z: 2.0 } },
-    n: { monitor: { x: 0, z: -.7 }, laptop: { x: 2.3, z: .45 }, handy: { x: 3.78, z: .98 } }
+    // Handy (20.11.2026): Pyramide statt Reihe: der Monitor groß hinten in der Mitte, davor links der Laptop, rechts das Handy; die Geräte stehen so rund ein Fünftel größer im Bild (Reihe: Monitor 220 px, jetzt 268 px breit;
+    // Fassung 362 × 321 statt 362 × 219), die Oberkante des Laptops liegt an der Unterkante der Anzeige des Monitors, das Handy ragt nur mit einer Ecke (rund 2 %) in sie hinein (Rechnung tmp/handy/nw.mjs)
+    n: { monitor: { x: 0, z: -1.6 }, laptop: { x: -1.3, z: 1.5 }, handy: { x: 1.7, z: 1.6 } }
   },
   // Blick etwas steiler (20 statt 13 Grad): die Staffelung in der Tiefe füllt so die Höhe des Bildes
   kamera: { el: 20, fov: { d: 28, n: 34 } },
@@ -145,7 +147,7 @@ export const NW = {
   strecke: 5.6,
   anteil: { aufbau: .70, "an-monitor": .30, monitor: .20, "an-laptop": .16, laptop: .20, "an-handy": .16, handy: .20, ausgang: .16 },
   // Handy: Fotos der Geräte am Scrollweg wie im Breitbild, die Fahrten des Punktes sind auf einen Hauch gekürzt (am Handy fährt nichts hinunter)
-  handy: { asp: 1.5, masse: 2.1, rampe: .12, anteil: { aufbau: .70, "an-monitor": .08, monitor: .20, "an-laptop": .08, laptop: .20, "an-handy": .08, handy: .20, ausgang: .06 } },
+  handy: { asp: 1.13, masse: 2.1, rampe: .12, anteil: { aufbau: .70, "an-monitor": .08, monitor: .20, "an-laptop": .08, laptop: .20, "an-handy": .08, handy: .20, ausgang: .06 } },
   rampe: .09
 };
 
@@ -439,8 +441,10 @@ export const SST = {
   // rampe: Scrollweg des Textwechsels in Bildschirmhöhen (erst blendet der alte aus, dann der neue ein; seite.js textStetig)
   strecke: 9,
   anteil: { aufbau: .35, vorspann: .3, geraete: .5, "an-erp": .25, erp: .3, "an-wbg": .07, pan: .4, wbg: .5, "an-login": .25, login: .31, ausgang: .3 },
-  // Handy: Fahrten gekürzt (ohne Linie in den Modellen steht dort nur der Textwechsel)
-  handy: { asp: .95, masse: 2.0, rampe: .12, anteil: { aufbau: .35, vorspann: .06, geraete: .5, "an-erp": .06, erp: .3, "an-wbg": .04, pan: .4, wbg: .5, "an-login": .06, login: .31, ausgang: .08 } },
+  // Handy: das Bild ist ein Fries von rund 25 Einheiten, bei voller Breite wären die Geräte nur rund 80 px breit. Darum fährt der Bildausschnitt (ablauf.js SST_PLAN fok, buehne3d.js fokusSst) groß an den Motiven entlang:
+  // Website-Bildschirm, das erste Brett ganz, die Warenwirtschaft (Zwischenstück), das zweite Brett, die Login-Tafel; die Fahrten dorthin (an-erp, an-login) und die Verschiebung (pan) tragen die Bewegung.
+  // Das Feld ist niedrig (asp 1,2); die Fahrten ohne Bewegung (vorspann, an-wbg, ausgang) sind auf einen Hauch gekürzt.
+  handy: { asp: 1.2, masse: 2.0, rampe: .12, anteil: { aufbau: .35, vorspann: .06, geraete: .5, "an-erp": .16, erp: .3, "an-wbg": .04, pan: .45, wbg: .5, "an-login": .14, login: .31, ausgang: .08 } },
   rampe: .09
 };
 const C225 = Math.cos(22.5 * Math.PI / 180);
@@ -556,7 +560,7 @@ export function lageBet(f) {
 // Punkte, die am Halt im Ausschnitt stehen sollen (aufgebaut): Kasten des Motivs mit Luft links und rechts, dazu die Bodenlinie davor (unten bündig im Ausschnitt)
 export function fassungBet(G) {
   const R = BET.rahmen, K = G.kasten, box = ([a, b], l, r = l) => { const P = []; for (const x of [a[0] - l, b[0] + r]) for (const y of [a[1], b[1]]) for (const z of [a[2], b[2]]) P.push([x, y, z]); P.push([a[0] - l, 0, G.ZL], [b[0] + r, 0, G.ZL]); return P; };
-  return { titel: box(K.monitor, R.titel), uhr: box(K.uhr, R.uhr), kalender: box(K.kalender, R.kalender), beleg: box(K.schildchen, R.beleg, R.namen) };
+  return { titel: box(K.monitor, R.titel), uhr: box(K.uhr, R.uhr), kalender: box(K.kalender, R.kalender), beleg: box(K.schildchen, R.beleg, G.N ? R.beleg : R.namen) };   // Handy: die Namen stehen als Liste im Text, rechts neben den Schildchen bleibt kein Platz frei
 }
 // Weg der roten Linie (Tron, tron.js): von xs auf der Bodenlinie (dort kommt die Schiene der Seite an) je Gerät kurz nach hinten in die Mitte der Vorderkante seines Fußes (*_in, der Punkt ist
 // im Gerät), daneben wieder heraus (*_aus) und auf der Bodenlinie weiter: Bildschirm, Uhr, Kalender; vor der Mitte der Schildchen (beleg) und rechts hinaus (ende; von dort rechnet buehne3d.js in
