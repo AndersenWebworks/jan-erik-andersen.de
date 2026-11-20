@@ -539,10 +539,13 @@ export const GES = {
   //   aufbau (Animation: Bleistiftplan, Gerüst, die Staffelei steht auf, die Tafeln liegen auf, Wand mit Fenster, dabei die Drehung in die Frontalansicht dreh.bis), lauf (Fahrt: der Punkt läuft
   //   auf die Ablage), skizze (Animation: die Skizze des Baums auf dem Deckblatt), baum (Animation: der Baum steht im Fenster auf), an-novum, an-audi, an-plakat (Fahrt an die Tafel),
   //   novum, audi, plakat (Animation: die Tafel davor klappt weg und gibt die nächste frei), ausgang (Fahrt: rechts hinunter und hinaus)
-  // Scrollweg der Bühne in Bildschirmhöhen (Summe der Anteile · 2,8; Tempo wie Migration: 9 Bildschirmhöhen für Summe 3,54, also 2,5 je Anteil) und Anteil jedes Abschnitts daran (nur die Verhältnisse zählen);
-  // rampe: Scrollweg des Textwechsels in Bildschirmhöhen (erst blendet der alte aus, dann der neue ein; seite.js textStetig)
-  strecke: 10.5,
-  anteil: { aufbau: .6, lauf: .25, skizze: .3, baum: .3, "an-novum": .2, novum: .45, "an-audi": .2, audi: .45, "an-plakat": .2, plakat: .45, ausgang: .3 },
+  // Scrollweg der Bühne in Bildschirmhöhen (Summe der Anteile · 2,6; Tempo wie Migration: 9 Bildschirmhöhen für Summe 3,54, also 2,54 je Anteil) und Anteil jedes Abschnitts daran (nur die Verhältnisse zählen);
+  // rampe: Scrollweg des Textwechsels in Bildschirmhöhen (erst blendet der alte aus, dann der neue ein; seite.js textStetig).
+  // Feinschliff (20.11.2026, tote Strecken): die Animationen füllen jetzt ihren ganzen Abschnitt (ablauf.js GES_BZ: b-Fenster eng um das, was sich bewegt; vorher standen am Anfang und Ende von aufbau und
+  // der drei Tafeln Bilder ohne Veränderung), darum bleibt die Geschwindigkeit der Animationen gleich, obwohl die Abschnitte kürzer sind; die Fahrten an die Tafeln (der Punkt fährt nur 55 bis 75 px)
+  // waren Zeitlupe (.20), jetzt .08 (Platz für den Textwechsel, rampe); der Ausgang bleibt .30 (der Punkt fährt rund 870 px bis an die Ecke). Summe 3,0 → 7,8 Bildschirmhöhen statt 10,5.
+  strecke: 7.8,
+  anteil: { aufbau: .52, lauf: .22, skizze: .28, baum: .28, "an-novum": .08, novum: .38, "an-audi": .08, audi: .38, "an-plakat": .08, plakat: .38, ausgang: .30 },
   rampe: .09
 };
 // Lage aller Teile (lage() aus gestaltung-raum-masse.js ohne Überschrift; Wand und Fenster aus GES.wand, Baum aus GES.baum). Koordinaten: x rechts, z zum Betrachter, y oben.

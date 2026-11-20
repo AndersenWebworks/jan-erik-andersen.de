@@ -250,23 +250,27 @@ export const BET_PUNKT = kanal(BET_PLAN, "punkt");
 // (Bleistiftplan, Gerüst, Staffelei, Tafeln, Wand mit Fenster .15 bis .22, Laibung und Fensterkreuz bis .27; das Modell dreht sich dabei aus lage.js GES.dreh in die Frontalansicht; fertig im
 // Schritt aufbau, danach läuft der Punkt nur bis auf die Ablage), die Skizze .36 bis .40, der Baum .40 bis .50 (staffelei bis .52), novum bis .63 (Deckblatt klappt ab .535 nach hinten, Rückprall),
 // audi bis .74, plakat bis .85. fl: Anfang des Wegklappens je Tafel, fd: Dauer bis zum Anschlag (danach Rückprall bis fd + .038).
-export const GES_BZ = { aufbau: .34, staffelei: .52, novum: .63, audi: .74, plakat: .85,
-  skizze: [.36, .028], schraffur: [.381, .019], baum: .40, fl: { deck: .535, novum: .645, audi: .755 }, fd: .05 };
+// Feinschliff (20.11.2026, tote Strecken): jeder Schritt bekommt nur das b-Fenster, in dem das Modell wirklich etwas baut, sonst standen am Anfang und Ende der Schritte Bilder ohne Veränderung:
+// aufbau bis .30 (die Drehung in die Frontalansicht endet bei lage.js GES.dreh.bis = .30, Wand und Fensterkreuz stehen ab .27; vorher bis .34), skizze ab .358 (die erste Linie beginnt bei .36),
+// je Tafel von zwei Tausendstel vor dem Wegklappen (GES_BZ.fl) bis zwei Tausendstel nach dem Rückprall (fl + fd + .038; vorher .53 … .63 mit .015 leer am Anfang und .007 am Ende).
+export const GES_BZ = { aufbau: .30,
+  skizze: [.36, .028], schraffur: [.381, .019], baum: .40, fl: { deck: .535, novum: .645, audi: .755 }, fd: .05,
+  tafel: { novum: [.532, .626], audi: [.642, .736], plakat: [.752, .846] } };
 // Schritte (lage.js GES.anteil gibt jedem seinen Anteil am Scrollweg), streng nacheinander (Erik, 19.11.2026: „jede einzelanimation braucht einen“ [Haltepunkt]): aufbau (Staffelei, Tafeln, Wand mit Fenster, die
 // Drehung in die Frontalansicht), lauf (Fahrt: der Punkt läuft auf die Ablage), skizze (die Skizze des Baums auf dem Deckblatt), baum (der Baum steht im Fenster auf), je Tafel (novum, audi,
-// plakat) eine Fahrt an die Tafel und das Ereignis (die Tafel davor klappt weg und gibt sie frei), ausgang (Fahrt: rechts hinunter und hinaus). Zwischen .34 und .355 sowie .50 und .52 baut
-// das Modell nichts: b springt dort an der Schrittgrenze.
+// plakat) eine Fahrt an die Tafel und das Ereignis (die Tafel davor klappt weg und gibt sie frei), ausgang (Fahrt: rechts hinunter und hinaus). Zwischen .30 und .358, .50 und .532 sowie zwischen den
+// Tafeln baut das Modell nichts: b springt dort an der Schrittgrenze (in den Fahrten steht das Bild).
 export const GES_PLAN = zeitplan([
   an("aufbau", { b: [0, GES_BZ.aufbau], tx: "vorspann" }),
   fa("lauf"),
-  an("skizze", { b: [.355, GES_BZ.baum], tx: "staffelei" }),
+  an("skizze", { b: [GES_BZ.skizze[0] - .002, GES_BZ.baum], tx: "staffelei" }),
   an("baum", { b: [GES_BZ.baum, .50] }),
   fa("an-novum", { tx: "novum" }),
-  an("novum", { b: [GES_BZ.staffelei, GES_BZ.novum] }),
+  an("novum", { b: GES_BZ.tafel.novum }),
   fa("an-audi", { tx: "audi" }),
-  an("audi", { b: [GES_BZ.novum, GES_BZ.audi] }),
+  an("audi", { b: GES_BZ.tafel.audi }),
   fa("an-plakat", { tx: "plakat" }),
-  an("plakat", { b: [GES_BZ.audi, GES_BZ.plakat] }),
+  an("plakat", { b: GES_BZ.tafel.plakat }),
   fa("ausgang")
 ]);
 
