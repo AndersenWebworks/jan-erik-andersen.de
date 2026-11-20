@@ -290,7 +290,7 @@ export async function modelle(K, fmt) {
 
   // ---------- Lager: drei Händlerhallen hinter der Zufahrt, Weiche, zuständige Halle mit Rolltor (Aufbau in der Fahrt zum Halt hallen) ----------
   F.part("haendler", .62, .05);
-  const B_TOR = .72;
+  const B_TOR = .70;   // .70 statt .72 (Abnahme 20.11.2026): hallen-bau endet bei .735, bevor das Haus beginnt (ablauf.js SHOP_PLAN); das Tor ist dann offen
   const gateDraw = open => (Wm, Hm) => (x, W, H) => {
     const s = W / Wm, gw0 = 1.15 * s, gh = Math.min(.58 * s, H * .72), X = (W - gw0) / 2, Y = H - gh;
     if (open) {
@@ -332,7 +332,7 @@ export async function modelle(K, fmt) {
   F.geruest({ tags: ["laptop"], t0: .095, t1: .13, du: .025, a: .5 });
   F.geruest({ tags: ["palette"], t0: .445, t1: .48, du: .025, a: .5 });
   F.geruest({ tags: ["haendler"], t0: .625, t1: .665, du: .03, a: .5 });
-  F.geruest({ tags: ["haus"], t0: .735, t1: .78, du: .03, a: .5 });
+  F.geruest({ tags: ["haus"], t0: .745, t1: .78, du: .03, a: .5 });   // t0 .745 statt .735 (Abnahme 20.11.2026): das Gerüst stand sonst im Blick auf die Hallen (b .735, ablauf.js) rechts angeschnitten
   F.geruest({ tags: ["terrasse"], t0: .832, t1: .86, du: .02, a: .5 });
   F.spur({ tags: ["haus", "terrasse", "laptop", "palette", "haendler"], quiet: [house, scr, ph, pal.fr, pal.lf, pal.rt, base.top, ...halls.map(h => h.fr)], a: .3 });
 

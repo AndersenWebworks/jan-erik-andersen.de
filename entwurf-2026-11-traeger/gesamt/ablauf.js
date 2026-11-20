@@ -122,8 +122,8 @@ export const migFokusBei = t => kamFolge(MIG_FOKUS, t);
 //   fertig, bevor geliefert war, und ein einzelner letzter Stein kam nach).
 // Bauzustand b wie in der Szene (laptop .435 statt .45: das Gerüst der Palette beginnt bei .445, palette .62); die Hallen bis .75, das Haus bis .84 (modelle-shops.js), Terrasse ab .845
 // (Platten .872–.95, Treppe .93–.96, Deko .955–1). Kamera als Folge von Halten, Punkt als Folge von Marken des Weges (lage.js wegShop).
-// Feinschliff 20.11.2026: b läuft in hallen-bau und terrasse-bau nicht gleichmäßig, sondern straft Strecken ohne sichtbare Veränderung: in hallen-bau steht das Bild von b .69 (Hallen fertig) bis .72
-// (das Rolltor beginnt) still, in terrasse-bau legen sich die Platten (b .872–.95) kaum sichtbar auf das schon gezeichnete Fugenbild; beides läuft schneller (Folge [[b, Anteil des Abschnitts]]).
+// Feinschliff 20.11.2026: b läuft in hallen-bau und terrasse-bau nicht gleichmäßig, sondern straft Strecken ohne sichtbare Veränderung: in hallen-bau steht das Bild von b .69 (Hallen fertig) bis .70
+// (das Rolltor beginnt, modelle-shops.js B_TOR) still, in terrasse-bau legen sich die Platten (b .872–.95) kaum sichtbar auf das schon gezeichnete Fugenbild; beides läuft schneller (Folge [[b, Anteil des Abschnitts]]).
 export const SHOP_PLAN = zeitplan([
   an("aufbau", { dt: 10, b: [.085, .17], tx: "vorspann" }),
   fa("vorspann", { dt: 10 }),
@@ -133,12 +133,14 @@ export const SHOP_PLAN = zeitplan([
   an("palette", { dt: 10, b: [.435, .62], tx: "palette" }),
   fa("an-hallen", { dt: 5, punkt: ["palette", "ls_t"] }),
   an("kamera-hallen", { dt: 6, kam: ["palette", "hallen"], tx: null }),
-  an("hallen-bau", { dt: 8, b: [[.62, 0], [.69, .62], [.72, .66], [.75, 1]] }),
+  // hallen-bau endet bei b .735, nicht .75 (Abnahme 20.11.2026): ab .735 beginnen Gerüst und Wände des Hauses (modelle-shops.js), die im Blick auf die Hallen rechts angeschnitten als lose Striche
+  // standen; das Tor fährt dafür bei .70 hoch (B_TOR), das Haus baut sich erst in haus-bau vor der Terrassenkamera
+  an("hallen-bau", { dt: 8, b: [[.62, 0], [.69, .62], [.70, .66], [.735, 1]] }),
   fa("an-tor", { dt: 3, punkt: ["ls_t", "halle"] }),
   an("haendler", { dt: 1.4, punkt: ["halle", "halle_aus"] }),
   fa("heraus", { dt: 4, punkt: ["halle_aus", "ls_b"] }),
   an("kamera-terrasse", { dt: 6, kam: ["hallen", "terrasse"], tx: null }),
-  an("haus-bau", { dt: 5, b: [.75, .84] }),
+  an("haus-bau", { dt: 5, b: [.735, .84] }),
   // FLIEGER (20.11.2026, flieger3d.js fliegerShops): der Flieger bringt den Lieferschein. Er hat sich im Schritt heraus vor der Halle gefaltet und fliegt nach dem Hausbau zur Terrasse, dort entfaltet er sich
   an("anflug", { dt: 4 }),
   an("geliefert", { dt: 1.6, tx: "hallen" }),
@@ -187,12 +189,13 @@ export function steigend(pts) { for (let i = 1; i < pts.length; i++) if (pts[i][
 // Bauzustand b wie in der Szene (entwurf-2026-11/seite/schnittstellen-raum-masse.js BAU: eingang .10, geraete .30, erp .50, wbg .70, login .90; die Fahrt zum Halt login baut dort nichts mehr
 // sichtbar: b läuft in ihr von .70 auf .716, wo die Uhr des Ereignisses login beginnt). Feinschliff 20.11.2026: in erp ist das Zwischenstück ab b .452 gesteckt, in login stehen die Bilder von b .767
 // bis .793 und ab .843 still; diese Strecken laufen schneller (Folge [[b, Anteil des Abschnitts]]).
-// fok: Bildausschnitt am Handy (nur dort gelesen, buehne3d.js schnittstellen): web (Website-Bildschirm groß), alle (das erste Brett ganz), erp (Warenwirtschaft), b2 (zweites Brett ganz, bis zum Ende)
+// fok: Bildausschnitt am Handy (nur dort gelesen, buehne3d.js schnittstellen): web (Website-Bildschirm groß), geraete (die drei Geräte), alle (das erste Brett ganz; ungenutzt), erp (Warenwirtschaft), b2 (zweites Brett ganz, bis zum Ende)
 export const SST_PLAN = zeitplan([
   an("aufbau", { b: [0, .10], tx: "vorspann", fok: ["web", "web"] }),
   fa("vorspann"),
-  an("geraete", { b: [.10, .30], tx: "geraete", fok: [["web", 0], ["alle", .5], ["alle", 1]] }),    // zurück zum ganzen ersten Brett, während die Geräte aufstehen; die Kabel laufen im Gesamtbild
-  fa("an-erp", { tx: "erp", fok: ["alle", "erp"] }),
+  // Handy (Abnahme 20.11.2026): statt auf das ganze erste Brett hinauszuzoomen (die Geräte wären rund 50 px hoch) fährt der Blick vom Bildschirm an den drei Geräten entlang (fok geraete, buehne3d.js fokusSst)
+  an("geraete", { b: [.10, .30], tx: "geraete", fok: [["web", 0], ["web", .3], ["geraete", .75], ["geraete", 1]] }),
+  fa("an-erp", { tx: "erp", fok: ["geraete", "erp"] }),
   an("erp", { b: [[.30, 0], [.452, .9], [.50, 1]] }),
   fa("an-wbg"),
   an("pan", { pan: [0, 1], tx: null, fok: ["erp", "b2"] }),

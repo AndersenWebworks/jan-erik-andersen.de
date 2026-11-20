@@ -316,8 +316,9 @@ export async function shops({ narrow }) {
     const zc = -dy * se - dz * ce, yc = dy * ce - dz * se;
     return [W / 2 + dx / (zc * tv) * H / 2, H / 2 - yc / (zc * tv) * H / 2, zc];
   };
-  // Kamera eines Halts: Abstand und Blickpunkt so, dass die Punkte den Ausschnitt füllen, unten bündig (Lauflinie auf reg.y1), waagerecht mittig
-  function einpassen(pts, elG, reg) {
+  // Kamera eines Halts: Abstand und Blickpunkt so, dass die Punkte den Ausschnitt füllen, unten bündig (Lauflinie auf reg.y1), waagerecht mittig; anker "mitte" (lage.js SHOP.kamera.anker, hallen):
+  // senkrecht mittig im Ausschnitt statt unten bündig
+  function einpassen(pts, elG, reg, anker) {
     const el = elG * RAD, c = { T: [0, 0, 0], L: 24, el };
     for (const i of [0, 1, 2]) c.T[i] = pts.reduce((a, p) => a + p[i], 0) / pts.length;
     for (let i = 0; i < 18; i++) {
@@ -325,7 +326,7 @@ export async function shops({ narrow }) {
       for (const p of pts) { const [x, y] = proj(c, p); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
       const s = Math.max((x1 - x0) / (reg.x1 - reg.x0), (y1 - y0) / (reg.y1 - reg.y0));
       c.L = Math.min(200, Math.max(4, c.L * s));
-      const ppu = H / 2 / (c.L * tv), dx = (x0 + x1) / 2 - (reg.x0 + reg.x1) / 2, dy = y1 - reg.y1;
+      const ppu = H / 2 / (c.L * tv), dx = (x0 + x1) / 2 - (reg.x0 + reg.x1) / 2, dy = anker === "mitte" ? (y0 + y1) / 2 - (reg.y0 + reg.y1) / 2 : y1 - reg.y1;
       c.T[0] += dx / ppu; c.T[1] -= dy / ppu * Math.cos(el); c.T[2] += dy / ppu * Math.sin(el);
     }
     return c;
@@ -341,7 +342,7 @@ export async function shops({ narrow }) {
   return {
     fmt, G,
     // Ausschnitt reg gilt für alle Halte; die Kamera jedes Halts wird darauf gerechnet
-    passen(w, h, reg) { W = w; H = h; k.groesse(w, h); KAM = {}; for (const n of HALTE) KAM[n] = einpassen(FIT[n], SHOP.kamera.el[n], reg); },
+    passen(w, h, reg) { W = w; H = h; k.groesse(w, h); KAM = {}; for (const n of HALTE) KAM[n] = einpassen(FIT[n], SHOP.kamera.el[n], reg, SHOP.kamera.anker && SHOP.kamera.anker[n]); },
     // Weg im Raum: beginnt auf der Lauflinie dort, wo die Schiene der Seite (railX) am Halt laptop im Bild steht. Ergebnis: Marken (Bogenlänge)
     weg(railX, exitX, r = 22) {
       rail = railX; ausX = exitX; rad = r;
@@ -423,8 +424,10 @@ export async function schnittstellen({ narrow }) {
     };
     const web = quad(G.M1X - G.M1W / 2, G.M1X + G.M1W / 2, G.M1TOP, -.15, G.FD), dev = i => quad(G.DEVX[i], G.DEVX[i] + G.DW, G.BH + G.DH + .45, -G.DD, 0);
     // Die Grenzen der Ausschnitte liegen in den Lücken zwischen den Modellen: nur Brett und Kabel werden angeschnitten, nie ein Gerät oder Bildschirm
+    // geraete (Abnahme 20.11.2026): die drei Geräte rechts vom Website-Bildschirm füllen die Breite; in der Gesamtansicht alle (ganzes erstes Brett) waren die Geräte am Handy nur rund 50 px hoch,
+    // der Halt geraete fährt darum von web an den Geräten entlang statt auf das ganze Brett hinauszuzoomen (ablauf.js SST_PLAN fok)
     return { web: st(G.M1X - G.M1W / 2 - .3, G.DEVX[0] + G.DW + .2, web), alle: st(G.M1X - G.M1W / 2 - .3, G.BX1 + .2, FIT.g1), erp: st(G.DEVX[1] + G.DW + .3, G.BX1 + .1, dev(2), 3.8),
-      b2: st(G.B2X0 - .2, G.B2X1 + .2, FIT.g2.filter(p => p[1] >= 0)) };
+      geraete: st(G.DEVX[0] - .35, G.BX1 + .2, dev(1), 3.2), b2: st(G.B2X0 - .2, G.B2X1 + .2, FIT.g2.filter(p => p[1] >= 0)) };
   };
   const cam = k.camera;
   return {

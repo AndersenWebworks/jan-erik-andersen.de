@@ -51,6 +51,9 @@
 //  (bauePfadHandy, zeichneLinieHandy), kein Flieger, nichts in den Bühnen. Lenis aus, Canvas in der großen Fensterhöhe (fensterHoehe), die Höhe ändert beim Wischen keinen Neuaufbau (neu).
 //  Gestaltung 20.11.2026 abends: die Linie beginnt im Schlusspunkt des Namens (genau ein roter Punkt) und fährt im stehenden Bild der Eröffnung rechts um den Tisch an die Schiene; der Aufbau des ersten
 //  Modells jeder Szene läuft wie im Breitbild beim Hereinscrollen (HANDY.anlauf); Werdegang steht unten bündig auf der Setzstufe des Halts (fokusWer, WER.handy.maskeRand 0).
+//  Abnahme 20.11.2026 nachts: Tisch der Eröffnung breiter und tiefer (EROEFFNUNG.handy rand, hoch), Block aus Feld und Text mittig (HANDY.hoch .5), Textwechsel kürzer (HANDY.rampe .07), Kamerafahrten
+//  am Handy kurz (lage.js *.handy.anteil kamera-*, pan), Schere auch oben am Feld (HANDY.maskeOben), Schnittstellen fahren an den Geräten entlang statt auf das ganze Brett (fok geraete), Kontaktwege
+//  zusammen mit der Überschrift (ART.kon.txIv). Beide Formate: nach dem Vorwärmen einer Szene wird alles Sichtbare neu gezeichnet (laden), die Spitze der Linie ist nur bis M.sticky am Ausschnitt gehalten (imBild).
 //
 // Neue Szene einfügen (z. B. Werdegang zwischen Betreuung und Kontakt):
 //  - index.html: <section class="haus" id="…" data-haus="<art>"> mit optional .vorlauf (Überschrift, Sätze; der Verbinder quert oben darüber) oder dem Auftakt als erstem Halt der Bühne
@@ -733,8 +736,10 @@ const ART = {
       const q = S(h, "auf"), w = S(h, "wege");
       // FLIEGER: im Breitbild gehen Überschrift und Kontaktwege mit dem Beginn von abflug von der Karte (ihr Druck auf dem Flieger blendet zugleich ein, flieger3d.js; dann klappt sie zu und faltet sich);
       // die Zeile Impressum · Datenschutz bleibt. Am Handy kein Flieger, die Texte bleiben
-      const ab = S(h, "abflug"), bis = ab && !klein.matches ? ab.a + KON.rampe * V.vh : Infinity;
-      return [[[-Infinity, klein.matches ? q.a : Infinity]], [[q.a + q.w * KON.text.karte, bis]], [[w.a, bis]], [[w.a, Infinity]]];
+      const ab = S(h, "abflug"), bis = ab && !klein.matches ? ab.a + KON.rampe * V.vh : Infinity, k0 = q.a + q.w * KON.text.karte;
+      // Handy (Abnahme 20.11.2026): Kontaktwege und Impressum · Datenschutz kommen zusammen mit der Überschrift (sie stehen untereinander unter dem Feld; bis wege blieb sonst fast die halbe Höhe leer)
+      const w0 = klein.matches ? k0 : w.a;
+      return [[[-Infinity, klein.matches ? q.a : Infinity]], [[k0, bis]], [[w0, bis]], [[w0, Infinity]]];
     }
   }
 };
@@ -868,7 +873,7 @@ function messen() {
   if (ER.feld) {
     const BW = ER.feld.clientWidth || W, bh = ER.feld.offsetHeight || vh, B = EROEFFNUNG.buehne, hb = EROEFFNUNG.handy;
     // Handy: der Tisch steht mit hb.rand px Abstand mittig im Feld unter dem Namen (Höhe aus der Breite und hb.asp)
-    const hm = Math.min(bh * .92, (BW - 2 * hb.rand) / hb.asp), hy = Math.max(0, (bh - hm) * .4);
+    const hm = Math.min(bh * .92, (BW - 2 * hb.rand) / hb.asp), hy = Math.max(0, (bh - hm) * (hb.hoch ?? .4));
     ER.M = { BW, bh, region: { x0: hb.rand, x1: BW - hb.rand, y0: hy, y1: hy + hm } };
     // EROEFFNUNG Breitbild: das Feld .tisch ist das ganze Feld .kopf (eine Fensterhöhe). Bahn des Fliegers (bahn, Feldpixel): xR = Senkrechte rechts neben dem Tisch, yF = Waagerechte vorn
     // unter seinen Füßen; der Tisch steht im Ausschnitt dazwischen: unter der Unterzeile, ab EROEFFNUNG.buehne.links der Spalte, mit buehne.luft Abstand zur Bahn, unten bündig.
@@ -925,7 +930,9 @@ async function laden(h) {
     alles();
     // Vorwärmen (Feinschliff 20.11.2026: beim ersten Zeichnen einer Szene hakte es rund 0,3 s): Shader, Geometrie und Texturen gleich nach dem Bau im Leerlauf an die Grafikkarte geben, nicht erst,
     // wenn die Bühne ins Bild kommt (kern-klein.js vorwaermen: ein Bild in ein Pixel am Rand)
-    if (h.szene.vorwaermen) leer().then(() => { if (!h.sicht) h.szene.vorwaermen(); });
+    // Danach alles Sichtbare neu zeichnen (Abnahme 20.11.2026): der Canvas hat kein preserveDrawingBuffer, nach dem vorgewärmten Bild ist der Puffer leer; stand gerade ein ruhendes Bild (der Tisch der
+    // Eröffnung, während Neue Website 2,2 Fensterhöhen vor ihrem Anschlag lädt), blieb es bis zum nächsten Scrollen weg
+    if (h.szene.vorwaermen) leer().then(() => { if (!h.sicht) { h.szene.vorwaermen(); schmutzig = true; ruf(); } });
   } catch (e) { h.fehler = true; console.error("[gesamt] 3D nicht gestartet:", e); d.documentElement.classList.add("kein3d"); alles(); }
 }
 
@@ -1207,8 +1214,10 @@ function zeichneLinieHandy() {
 
 // Spitze immer im Bild: fährt die Linie in einer Bühne der Kamera oder dem Bild voraus (Shops, Schnittstellen, Betreuung, Zusammenarbeit) und läge ihre Spitze bei der Länge l rechts hinter dem Fensterrand,
 // endet sie am Rand (lage.js LINIE.spitze px davor), bis die Kamera folgt; so bleiben Punkt und Strich im Bild, und der Knoten am Gerät schaltet erst, wenn die Linie wirklich angekommen ist.
+// Nur solange die Bühne klebt (bis M.sticky): danach folgt keine Kamera mehr, der Ausgang muss hinunterlaufen (Abnahme 20.11.2026: bei Werdegang und Zusammenarbeit liegt der Ausschnitt links vom
+// Ausgang (region.x1 + spitze < exitX), die Senkrechte des Ausgangs blieb nach dem Lösen zurückgehalten, der Punkt stand oben an der Ecke und scrollte aus dem Bild, bis die Bühne eine Fensterhöhe weiter war)
 function imBild(s, l) {
-  const M = s.h.M; if (yS < M.gTop - V.vh || yS > M.gBot + V.vh) return l;                // nur, solange die Bühne im Bild oder nahe ist
+  const M = s.h.M; if (yS < M.gTop - V.vh || yS > M.sticky) return l;
   const T = s.el.getScreenCTM(); if (!T) return l;
   const rand = spitzeRand(s.h), x = n => { const q = s.el.getPointAtLength(n); return T.a * q.x + T.c * q.y + T.e; };
   if (x(l) <= rand) return l;
@@ -1345,7 +1354,8 @@ function maskeSetzen(vis) {
 // Handy: Canvas und Bildschirme zeigen nur das Feld der Modelle jeder sichtbaren Bühne (von der Oberkante der Bühne bis unter das Feld, zwischen den Rändern des Feldes): der Bildausschnitt fährt am Handy groß an den Motiven
 // entlang, dabei darf nichts über die Linie am Rand oder unter das Feld in den Text ragen; auch liegende Teile, ihre Kanten und Spuren unter dem Feld bleiben vom Text fern. Den Canvas begrenzt die Schere der GPU
 // (buehne3d.js klemme, kein CSS-Maskieren des bewegten Canvas: das kostet am Handy jedes Bild einen Durchgang), die HTML-Bildschirme der Szene ein clip-path (kern-klein.js klammer).
-const feldRand = (v, pad = v.h.cfg && v.h.cfg.handy && v.h.cfg.handy.maskeRand !== undefined ? v.h.cfg.handy.maskeRand : HANDY.maskeRand) => { const R = v.h.M.region; return { x: v.r.left + R.x0 - 4, y: v.r.top, w: R.x1 - R.x0 + 10, h: R.y1 + pad }; };
+// Oben schneidet die Schere HANDY.maskeOben px über dem Feld (Abnahme 20.11.2026: vorher ab der Oberkante der Bühne; im Schritt pan der Zusammenarbeit glitt das Bild über das Feld hinauf, die Monitore standen über dem Feld und rechts angeschnitten im Papier)
+const feldRand = (v, pad = v.h.cfg && v.h.cfg.handy && v.h.cfg.handy.maskeRand !== undefined ? v.h.cfg.handy.maskeRand : HANDY.maskeRand) => { const R = v.h.M.region, y0 = Math.max(0, R.y0 - HANDY.maskeOben); return { x: v.r.left + R.x0 - 4, y: v.r.top + y0, w: R.x1 - R.x0 + 10, h: R.y1 + pad - y0 }; };
 let klammerH = "";
 function klammerHandy(vis) {
   if (!V || !V.k) return;
@@ -1442,6 +1452,7 @@ addEventListener("scroll", () => { bewegtBis = performance.now() + 600; for (con
 window.__schritte = {
   szene: id => { const h = HAEUSER.find(q => q.id === id); return { szT: +zeitVon(yS, h.M.zeit).toFixed(3), y: Math.round(yS), gTop: h.M.gTop, gBot: h.M.gBot, bh: h.M.bh, st: h.M.st.map(q => [q.n, q.a, q.e]), an: h.texte.map(t => t.dataset.an), str: h.str.map(q => ({ l: +q.l.toFixed(1), len: +q.len.toFixed(1) })) }; },
   er: () => ({ er: V.er, y: Math.round(yS) }),
+  erSicht: () => ({ sicht: ER.sicht, key: ER.key, t0: ER.t0, region: ER.M && ER.M.region, feldTop: ER.feld && Math.round(ER.feld.getBoundingClientRect().top), cw, ch }),
   erStart: () => erStart(),
   haus: id => HAEUSER.find(q => q.id === id),
   schleife: () => SCH ? { aktiv: SCH.aktiv, oben: Math.round(SCH.oben()), y: Math.round(scrollY) } : null,

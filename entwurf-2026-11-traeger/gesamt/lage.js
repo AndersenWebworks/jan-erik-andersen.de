@@ -81,12 +81,13 @@ export const HANDY = {
   luft: 18,                    // Abstand zwischen Modellfeld und Text (px)
   unten: 22,                   // Abstand des Textes zur Unterkante der Bühne (px, mindestens)
   minMod: .26, maxMod: .6,     // Höhe des Modellfelds in Anteilen der Bühnenhöhe (Grenzen)
-  hoch: .42,                   // der Block aus Modellfeld und Text sitzt so weit über der Mitte: Anteil des freien Rests oberhalb (0,5 = mittig)
-  rampe: .12,                  // Scrollweg des Textwechsels in Bildschirmhöhen (Breitbild .09)
+  hoch: .5,                    // der Block aus Modellfeld und Text sitzt so weit über der Mitte: Anteil des freien Rests oberhalb (0,5 = mittig; Abnahme 20.11.2026: mit .42 blieben unter kurzen Texten 200–400 px leer, mittig teilt sich der Rest)
+  rampe: .07,                  // Scrollweg des Textwechsels in Bildschirmhöhen (Breitbild .09; Abnahme 20.11.2026: .12 ließ an kurzen Fahrten den ganzen Übergang ohne Text, der Daumen ist schnell)
   schrift: { min: 16 },        // Fließtext mindestens 16 px
   anlauf: .75,                 // der Aufbau des ersten Modells einer Szene läuft auf den letzten so vielen Fensterhöhen vor dem Anschlag der Bühne (wie ANLAUF.weg im Breitbild; das Feld steht oben in der Bühne)
   pixel: 1.75,                 // Pixelverhältnis des Canvas höchstens
   maskeRand: 14,               // der Canvas zeichnet höchstens so viele px unter dem Modellfeld (Schere der GPU; liegende Teile, Kanten und Spuren darunter bleiben vom Text fern), weniger als luft
+  maskeOben: 12,               // und höchstens so viele px über dem Feld (Abnahme 20.11.2026: Zusammenarbeit pan glitt sonst über das Feld hinauf ins Papier)
   // Linie am Rand: x der Schiene, Radius der Ecken, quer = Abstand der Querung über dem Namen am Schluss unter dem Seitenrand des Schlusses (px), hoehe = wo im Fenster der Punkt läuft (Anteil).
   // Eröffnung (seite.js bauePfadHandy): vom Schlusspunkt des Namens nach rechts, rechts = Abstand der rechten Senkrechten zum Fensterrand, unterTisch = Abstand der Querung unter dem Feld des Tisches,
   // bogen = bis zu diesem Anteil des stehenden Bildes hat der Punkt den Bogen um den Tisch gefahren, wachsen = auf so vielen px wächst er vom Punkt der Schrift zum Punkt der Linie
@@ -124,8 +125,10 @@ export const EROEFFNUNG = {
   // stufenlos auf, dreht ihn und führt den Flieger um den Tisch (flieger), vorwärts wie rückwärts; danach löst sich das Bild, und der Flieger faltet sich am Kernsatz in den Punkt.
   // an false = ohne stehendes Bild (Aufbau beim Wegscrollen über aufbau.scroll).
   halt: { an: true, strecke: 2.6 },
-  // Handy: Feld .tisch füllt den Rest der Bühne unter dem Namen (stil.css), der Tisch steht darin mit rand px Abstand, asp = Breite : Höhe seiner Fassung inklusive Schatten; tempo: Aufbau und Drehung laufen so viel schneller (kein Flug am Handy)
-  handy: { asp: 1.25, rand: 42, strecke: 2.2, tempo: .8 },
+  // Handy: Feld .tisch füllt den Rest der Bühne unter dem Namen (stil.css), der Tisch steht darin mit rand px Abstand, asp = Breite : Höhe seiner Fassung inklusive Schatten; tempo: Aufbau und Drehung laufen so viel schneller (kein Flug am Handy).
+  // hoch: der Tisch steht um diesen Anteil der freien Höhe des Feldes unter dem Namen (Abnahme 20.11.2026: mit rand 42 und .4 stand er klein in der Mitte, darunter fast ein halber Bildschirm leer;
+  // jetzt breiter und tiefer, die Linie quert dicht unter ihm, HANDY.linie.unterTisch)
+  handy: { asp: 1.25, rand: 24, hoch: .52, strecke: 2.2, tempo: .8 },
   // Ausschnitt des Tisches im Feld .kopf (Breitbild; seite.js messen, ER.M.region): links = linke Kante in Anteilen der Spalte (--vb) ab ihrem Rand, oben = Abstand unter der Unterzeile (px),
   // luft = Abstand zur Bahn des Fliegers rechts und unten (px; Bahn: flieger.rechts, flieger.unten), hoch = höchstens so hoch wie breit · hoch (breite Fenster: der Tisch steht dann mittig in
   // der Höhe). Der Tisch wird so eingepasst, dass er in JEDER Lage der Drehung hineinpasst, unten bündig (seine Füße stehen knapp über der Bahn, auf der der Flieger vorn vorbeizieht).
@@ -286,7 +289,9 @@ export const SHOP = {
   // von oben zu sehen, während sie sich legen. Der Wechsel der Höhe zwischen den Halten ist die leichte Drehung der Modelle in den Fahrten.
   // terrasse 44 statt 33 (Feinschliff 20.11.2026, Erik: „Bei Gerwing sehe ich mir noch nicht genug vom Terrassenaufbau“): der Blick kommt von weiter oben, die Hauswand wird im Bild niedriger, die
   // Terrassenfläche mit den Platten größer; die Kamera dreht sich auf der Fahrt von den Hallen (24) dorthin spürbar hinauf (die sparsame Drehung, die Erik meint).
-  kamera: { el: { laptop: 34, palette: 26, hallen: 24, terrasse: 44 }, fov: { d: 30, n: 40 } },
+  // anker (Abnahme 20.11.2026): die Motive stehen im Ausschnitt unten bündig (Lauflinie auf der Bodenhöhe); hallen mittig: die drei flachen Hallen füllen den Ausschnitt in der Breite und wären unten
+  // bündig nur rund 120 px hoch, darüber zwei Drittel leeres Papier (Erik). Mittig stehen sie auf halber Höhe, die Kamera gleitet in kamera-hallen hinauf und in kamera-terrasse wieder hinunter.
+  kamera: { el: { laptop: 34, palette: 26, hallen: 24, terrasse: 44 }, fov: { d: 30, n: 40 }, anker: { hallen: "mitte" } },
   // Ausschnitt der Modelle je Halt (Breitbild): links ab dem Textrand der Seite + links px, rechts bis luft px vor der Textspalte (rechts), oben Anteil der Bühnenhöhe; die Lauflinie
   // (Vorderkante, dort läuft die rote Linie) liegt unten bündig bei (1 − unten) der Höhe, an allen Halten gleich hoch. Hochkant: volle Breite, Text darunter (nur technisch).
   buehne: { links: 6, luft: 40, oben: .1, unten: .13 },
@@ -313,7 +318,7 @@ export const SHOP = {
   strecke: 13.37,
   anteil: { aufbau: .35, vorspann: .3, laptop: .6, "an-palette": .22, "kamera-palette": .25, palette: .5, "an-hallen": .2, "kamera-hallen": .25, "hallen-bau": .36, "an-tor": .12, haendler: .08, heraus: .18, "kamera-terrasse": .25, "haus-bau": .3, anflug: .3, "terrasse-bau": .38, "an-haus": .12, geliefert: .15, ausgang: .3 },
   // Handy: die Fahrten des Punktes (vorspann, an-*, heraus, ausgang) sind gekürzt, Animationen und Kamerafahrten bleiben
-  handy: { asp: 1.17, masse: 2.0, rampe: .12, anteil: { aufbau: .35, vorspann: .06, laptop: .6, "an-palette": .05, "kamera-palette": .25, palette: .5, "an-hallen": .05, "kamera-hallen": .25, "hallen-bau": .36, "an-tor": .04, haendler: .1, heraus: .05, "kamera-terrasse": .25, "haus-bau": .3, anflug: .04, "terrasse-bau": .38, "an-haus": .04, geliefert: .15, ausgang: .08 } },
+  handy: { asp: 1.17, masse: 2.0, rampe: .12, anteil: { aufbau: .35, vorspann: .06, laptop: .6, "an-palette": .05, "kamera-palette": .12, palette: .5, "an-hallen": .05, "kamera-hallen": .12, "hallen-bau": .36, "an-tor": .04, haendler: .1, heraus: .05, "kamera-terrasse": .12, "haus-bau": .3, anflug: .04, "terrasse-bau": .38, "an-haus": .04, geliefert: .15, ausgang: .08 } },
   rampe: .09,
   // rote Linie: Ausgang rechts neben dem Haus (Einheiten)
   linie: { rechts: 1.1 },
@@ -497,7 +502,7 @@ export const SST = {
   // Handy: das Bild ist ein Fries von rund 25 Einheiten, bei voller Breite wären die Geräte nur rund 80 px breit. Darum fährt der Bildausschnitt (ablauf.js SST_PLAN fok, buehne3d.js fokusSst) groß an den Motiven entlang:
   // Website-Bildschirm, das erste Brett ganz, die Warenwirtschaft (Zwischenstück), das zweite Brett ganz; die Fahrt dorthin (an-erp) und die Verschiebung (pan) tragen die Bewegung.
   // Das Feld ist niedrig (asp 1,2); die Fahrten ohne Bewegung (vorspann, an-wbg, an-login, ausgang) sind auf einen Hauch gekürzt.
-  handy: { asp: 1.2, masse: 2.0, rampe: .12, anteil: { aufbau: .35, vorspann: .06, geraete: .5, "an-erp": .16, erp: .3, "an-wbg": .04, pan: .45, wbg: .5, "an-login": .06, login: .31, ausgang: .08 } },
+  handy: { asp: 1.2, masse: 2.0, rampe: .12, anteil: { aufbau: .35, vorspann: .06, geraete: .5, "an-erp": .16, erp: .3, "an-wbg": .04, pan: .22, wbg: .5, "an-login": .06, login: .31, ausgang: .08 } },
   rampe: .09
 };
 const C225 = Math.cos(22.5 * Math.PI / 180);
@@ -589,7 +594,7 @@ export const BET = {
   strecke: 9,
   anteil: { aufbau: .5, vorspann: .25, titel: .34, "an-uhr": .18, "kamera-uhr": .25, uhr: .36, "an-kalender": .18, "kamera-kalender": .25, kalender: .26, "an-beleg": .18, "kamera-beleg": .25, beleg: .2, ausgang: .3 },
   // Handy: Fahrten des Punktes gekürzt, die Kamerafahrten (kamera-*) bleiben
-  handy: { asp: .86, masse: 2.0, rampe: .12, anteil: { aufbau: .5, vorspann: .06, titel: .34, "an-uhr": .05, "kamera-uhr": .25, uhr: .36, "an-kalender": .05, "kamera-kalender": .25, kalender: .26, "an-beleg": .05, "kamera-beleg": .25, beleg: .2, ausgang: .08 } },
+  handy: { asp: .86, masse: 2.0, rampe: .12, anteil: { aufbau: .5, vorspann: .06, titel: .34, "an-uhr": .05, "kamera-uhr": .12, uhr: .36, "an-kalender": .05, "kamera-kalender": .12, kalender: .26, "an-beleg": .05, "kamera-beleg": .12, beleg: .2, ausgang: .08 } },
   rampe: .09,
   // Maske links wie Shops (die Modelle gleiten bei der Kamerafahrt an der Schiene vorbei, nie liegt die Linie über einem Modell)
   maske: { ab: 8, breite: 36 }

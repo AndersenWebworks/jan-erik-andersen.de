@@ -92,10 +92,11 @@ function schildLayout(z) {
   return out;
 }
 
-// Fehlerbild: deckt die Liste (Deckkraft f, weicht mit m), Kasten mit dem Satz in zwei Zeilen
+// Fehlerbild: deckt die Liste (Deckkraft f, weicht mit m), Kasten mit dem Satz in zwei Zeilen.
+// Weichen auf m .05 … .4 (Abnahme 20.11.2026: vorher bis m .71, da stand „Wiederhergestellt“ (ab m .5) schon, während der Fehlersatz noch blass über der Liste lag): erst ist die Fehlerseite ganz fort, dann wechselt die Pille
 export function fehlerZeilen() { return umbrechen(TEXTE.bildschirm.fehler, FK.z, FK.wt, "inter", FK.w - 2 * FK.pad); }
 function fehlerLayout(z) {
-  const { f = 0, m = 0 } = z || {}, o = cl(f) * (1 - cl(m * 1.4));
+  const { f = 0, m = 0 } = z || {}, o = cl(f) * (1 - cl((m - .05) / .35));
   if (o <= .01) return [];
   const zeilen = fehlerZeilen(), kh = 2 * FK.pad + zeilen.length * FK.lh - (FK.lh - FK.z) * .5;
   const out = [{ t: "r", x: 0, y: 0, w: SCHIRM.W, h: SCHIRM.H, f: "#ffffff", o }];
