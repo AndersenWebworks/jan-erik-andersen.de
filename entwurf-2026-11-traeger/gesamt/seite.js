@@ -1086,25 +1086,18 @@ function maskeSetzen(vis) {
   canvas.style.setProperty("--mk-y", y + "px"); canvas.style.setProperty("--mk-h", h + "px"); canvas.style.setProperty("--mk-a", a + "px"); canvas.style.setProperty("--mk-b", b + "px");
   canvas.classList.add("maske");
 }
-// Handy: Canvas und Bildschirme zeigen nur das Feld der Modelle jeder sichtbaren Bühne: von der Oberkante der Bühne bis unter das Feld (unten weich ausgeblendet) und zwischen den Rändern des Feldes (der Bildausschnitt
-// fährt am Handy groß an den Motiven entlang, dabei darf nichts über die Linie am Rand oder unter das Feld in den Text ragen; auch liegende Teile, ihre Kanten und Spuren unter dem Feld bleiben vom Text fern)
-let maskeH = "";
-function maskeHandy(vis) {
-  if (!V || !V.k) { if (maskeH) { maskeH = ""; canvas.style.webkitMaskImage = canvas.style.maskImage = canvas.style.clipPath = ""; } return; }
-  const pad = HANDY.maskeRand, rect = (x0, y0, x1, y1) => `M${x0} ${y0}H${x1}V${y1}H${x0}Z`;
-  const B = vis.map(v => { const R = v.h.M.region, y0 = f(v.r.top), y1 = f(v.r.top + R.y1 + pad); return { y0, h: Math.max(1, y1 - y0), r: rect(f(R.x0 - 4), y0, f(R.x1 + 6), y1), v }; });
-  const key = B.map(q => q.y0 + "," + q.h + "," + q.r).join("|"); if (key === maskeH) return; maskeH = key;
-  if (!B.length) { canvas.style.webkitMaskImage = canvas.style.maskImage = canvas.style.clipPath = ""; return; }
-  const bild = `linear-gradient(#000 0, #000 calc(100% - ${pad}px), transparent 100%)`;
-  for (const pre of ["", "webkit"]) {
-    const n = x => pre ? pre + x[0].toUpperCase() + x.slice(1) : x;
-    canvas.style[n("maskImage")] = B.map(() => bild).join(",");
-    canvas.style[n("maskSize")] = B.map(q => `100% ${q.h}px`).join(",");
-    canvas.style[n("maskPosition")] = B.map(q => `0 ${q.y0}px`).join(",");
-    canvas.style[n("maskRepeat")] = "no-repeat";
+// Handy: Canvas und Bildschirme zeigen nur das Feld der Modelle jeder sichtbaren Bühne (von der Oberkante der Bühne bis unter das Feld, zwischen den Rändern des Feldes): der Bildausschnitt fährt am Handy groß an den Motiven
+// entlang, dabei darf nichts über die Linie am Rand oder unter das Feld in den Text ragen; auch liegende Teile, ihre Kanten und Spuren unter dem Feld bleiben vom Text fern. Den Canvas begrenzt die Schere der GPU
+// (buehne3d.js klemme, kein CSS-Maskieren des bewegten Canvas: das kostet am Handy jedes Bild einen Durchgang), die HTML-Bildschirme der Szene ein clip-path (kern-klein.js klammer).
+const feldRand = (v, pad = HANDY.maskeRand) => { const R = v.h.M.region; return { x: v.r.left + R.x0 - 4, y: v.r.top, w: R.x1 - R.x0 + 10, h: R.y1 + pad }; };
+let klammerH = "";
+function klammerHandy(vis) {
+  if (!V || !V.k) return;
+  const key = vis.map(v => { const q = feldRand(v); return [f(q.x), f(q.y), f(q.w), f(q.h)].join(","); }).join("|"); if (key === klammerH) return; klammerH = key;
+  for (const v of vis) {
+    const q = feldRand(v);
+    if (v.h.szene && v.h.szene.klammer) v.h.szene.klammer(`path("M${f(q.x)} ${f(q.y)}H${f(q.x + q.w)}V${f(q.y + q.h)}H${f(q.x)}Z")`);   // Lage im Fenster: die Wurzel der Bildschirme liegt auf dem Canvas
   }
-  canvas.style.clipPath = `path("${B.map(q => q.r).join("")}")`;
-  for (const q of B) if (q.v.h.szene && q.v.h.szene.klammer) q.v.h.szene.klammer(`path("${q.r}")`);
 }
 function zeichne3d(jetzt) {
   if (!B3) return false;
@@ -1132,11 +1125,12 @@ function zeichne3d(jetzt) {
     B3.leeren(); schmutzig = false;
     for (const v of vis) {
       const M = v.h.M;
+      if (V.k) { const q = feldRand(v); B3.klemme(q.x, q.y, q.w, q.h); }                // Handy: nur das Feld der Modelle (Schere der GPU)
       v.h.szene.zeichne(v.z, { W: M.BW, H: M.bh, x: v.r.left, y: v.r.top, cw, ch });
       v.h.key = v.key; v.h.sicht = true;
     }
+    if (V.k) { B3.klemmeAus(); klammerHandy(vis); }
     maskeSetzen(vis);
-    maskeHandy(vis);
   }
   // solange der Tisch sich in der Zeit aufbaut, läuft die Schleife weiter (danach Ruhe)
   const bautEr = ER.sicht && ER.t0 > 0 && jetzt < ER.t0 + EA.dauer * 1000 + 50;

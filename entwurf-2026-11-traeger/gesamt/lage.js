@@ -55,7 +55,7 @@ export const HANDY = {
   rampe: .12,                  // Scrollweg des Textwechsels in Bildschirmhöhen (Breitbild .09)
   schrift: { min: 16 },        // Fließtext mindestens 16 px
   pixel: 1.75,                 // Pixelverhältnis des Canvas höchstens
-  maskeRand: 26,               // der Canvas blendet so viele px unter dem Modellfeld weich aus (liegende Teile, Kanten und Spuren unter dem Feld bleiben vom Text fern)
+  maskeRand: 14,               // der Canvas zeichnet höchstens so viele px unter dem Modellfeld (Schere der GPU; liegende Teile, Kanten und Spuren darunter bleiben vom Text fern), weniger als luft
   // Linie am Rand: x der Schiene, Radius der Ecken am Ende, quer = Abstand der Querung über dem Namen am Schluss unter dem Seitenrand des Schlusses (px), hoehe = wo im Fenster der Punkt läuft (Anteil)
   linie: { x: 12, radius: 16, quer: 46, hoehe: .56 }
 };

@@ -37,7 +37,13 @@ export function start(canvas, dpr) {
   return renderer;
 }
 export function groesse(cw, ch, dpr) { if (dpr) renderer.setPixelRatio(dpr); renderer.setSize(cw, ch, false); }
-export function leeren() { renderer.clear(); }
+export function leeren() { renderer.setScissorTest(false); renderer.clear(); }
+// Handy: gezeichnet wird nur in das Rechteck (x, y von oben, Breite, Höhe in CSS-Pixeln des Canvas); klemmeAus hebt es auf
+export function klemme(x, y, w, h) {
+  const s = renderer.getSize(new THREE.Vector2()), x0 = Math.max(0, x), x1 = Math.min(s.x, x + w), y0 = Math.max(0, y), y1 = Math.min(s.y, y + h);
+  renderer.setScissor(x0, s.y - y1, Math.max(0, x1 - x0), Math.max(0, y1 - y0)); renderer.setScissorTest(true);
+}
+export function klemmeAus() { renderer.setScissorTest(false); }
 
 // Kamera mit fester Blickrichtung (Höhe el), auf einen Ausschnitt der Bühne gerechnet (aus migration-modelle/szene.js, passen)
 function kamera(camera, KAM, fmt, punkte, mitte) {
