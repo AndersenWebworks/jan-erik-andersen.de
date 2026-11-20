@@ -468,11 +468,11 @@ const ART = {
       const fo = [["lauf", h.lFuss], ...h.halte.map((q, i) => ["hoch" + (i + 1), q.l])];
       return [{ el: h.pfade[0], len: l0, kn: marken(h, s0, h.lFuss, fo, ["ausgang", M.gBot - LINIE.hoehe * V.vh, l0, eckLaenge(h.pfade[0], l0, h.halte[h.halte.length - 1].l)]), kugel: h.kugel }];
     },
-    // Knoten vor den Zeichen; ein Knoten erscheint erst, wenn seine Stufe steht (sonst hinge er beim Aufbau in der Luft)
+    // Knoten vor den Zeichen; ein Knoten erscheint erst, wenn seine Stufe steht (sonst hinge er beim Aufbau in der Luft; zwischen zwei Stufen ruht b um WER_BZ.ruhe vor dem nächsten Fenster)
     knoten(h) {
       if (!h.szene) return;
       const s = h.str[0], b = zeitVon(zeitVon(yS, h.M.zeit), WER_B);
-      h.halte.forEach((q, i) => { const c = h.weg.knoten[i]; if (!c) return; c.classList.toggle("an", s.l >= q.l - 1); c.style.display = b >= WER_BZ.B0 + (i + 1) * WER_BZ.S - .01 ? "" : "none"; });
+      h.halte.forEach((q, i) => { const c = h.weg.knoten[i]; if (!c) return; c.classList.toggle("an", s.l >= q.l - 1); c.style.display = b >= WER_BZ.B0 + (i + 1) * WER_BZ.S - WER_BZ.ruhe - .005 ? "" : "none"; });
     }
   },
   // Haus 8: Zusammenarbeit. Text rechts in einer Spalte, links daneben groß je Motiv: erst die Prüfstrecke (Halt band), dann zieht das Bild zum Teamtisch (Halte agentur, unternehmen, team;

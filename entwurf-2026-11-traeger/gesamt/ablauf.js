@@ -291,23 +291,31 @@ export const GES_PLAN = zeitplan([
 // ---------- Werdegang ----------
 // Zeit szT der Szene: −10 … 0 Aufbau der Treppe, Halt i läuft von 10 · i bis 10 · i + 10 (Halt 0 ist der Vorspann ohne Ereignis, stufe1 … stufe5 laufen 10 … 60; modelle-werdegang.js zählt die Halte
 // ebenso aus WER.halte und lässt das Zeichen der Stufe im Fenster lage.js WER.phase[name].ev des Halts aufstehen).
-// Bauzustand b wie die Szene (werdegang.js): Raster und Bastellinien bis B0, Stufe k im Fenster [B0 + (k − 1) · S, B0 + k · S]; hier steht die ganze Treppe nach dem Aufbau (fertig),
-// an den Halten ändert sich b nicht mehr (die Zeichen rechnen ihr Ereignis aus szT und lage.js WER.phase).
-export const WER_BZ = { B0: .1, S: .17, fertig: .95 };
-export const WER_B = [[-10, 0], [0, WER_BZ.fertig]];
-// Schritte (lage.js WER.anteil gibt jedem seinen Anteil am Scrollweg), streng nacheinander (Erik, 19.11.2026: „jede einzelanimation braucht einen“ [Haltepunkt]): aufbau (die Treppe baut sich auf), lauf (Fahrt
-// am Boden bis an den Fuß der Setzstufe 1), je Stufe k hoch<k> (Fahrt: der Punkt klettert die Setzstufe hinauf bis vor das Zeichen) und stufe<k> (das Zeichen steht auf: Zeit im Fenster
-// WER.phase[stufe<k>].ev des Halts), zuletzt ausgang (Fahrt über die oberste Trittfläche hinaus).
-// fok: Bildausschnitt am Handy (nur dort gelesen, buehne3d.js werdegang): alle (die ganze Treppe), s1 … s5 (groß auf dem Zeichen der Stufe, mit den Nachbarn); die Fahrt lauf zoomt auf Stufe 1, jede Fahrt hoch<k> folgt dem Punkt
+// Bauzustand b wie die Szene (werdegang.js): Raster und Bastellinien bis B0, Stufe k im Fenster [B0 + (k − 1) · S, B0 + k · S] (Gerüst, Hubplatte hebt sich, Setzstufe und Wangen klappen hoch).
+// Teleskop der Raumfassung (Erik, 20.11.2026: „Alte Details zurück“): die Treppe baut sich nicht mehr in einem Zug auf, jede Stufe hebt sich auf dem Weg zu ihrem Halt. Im Aufbau (Anlauf beim
+// Hereinscrollen; die Treppe steht unten in der Bühne und käme erst im letzten Augenblick ins Bild) liegt nur das Raster der Schneidematte; Stufe k hebt sich im Schritt bau<k> am Anfang ihres Halts
+// (der Punkt wartet davor am Boden bzw. auf der Trittstufe darunter), danach klettert er hinauf (hoch<k>). b kommt aus den Schritten (Kanal b, WER_B). ruhe: so weit vor dem Fenster der nächsten Stufe
+// steht b zwischen zwei bau<k> (ihr Gerüst beginnt kurz vor dem Fenster und stünde sonst schon im Bild; seite.js ART.wer.knoten rechnet damit). An den Halten ändert sich b nicht (die Zeichen und Drucke
+// rechnen ihr Ereignis aus szT und lage.js WER.phase).
+export const WER_BZ = { B0: .1, S: .17, fertig: .95, ruhe: .025 };
+// Schritte (lage.js WER.anteil gibt jedem seinen Anteil am Scrollweg), streng nacheinander (Erik, 19.11.2026: „jede einzelanimation braucht einen“ [Haltepunkt]): aufbau (Raster; Anlauf), lauf (Fahrt die
+// Schiene hinunter und am Boden bis an den Fuß der Setzstufe 1), dann je Stufe k bau<k> (Animation: Gerüst, die Stufe hebt sich aus der vorigen, der Text des Halts kommt), hoch<k> (Fahrt: der Punkt
+// klettert die Setzstufe hinauf bis vor das Zeichen) und stufe<k> (das Zeichen steht auf, der Druck auf der Wange erscheint: Zeit im Fenster WER.phase[stufe<k>].ev des Halts), zuletzt ausgang
+// (Fahrt über die oberste Trittfläche hinaus). bau<k> nimmt den Anteil lage.js WER.bauZeit der Zeit vor dem Ereignis, hoch<k> den Rest.
+// fok: Bildausschnitt am Handy (nur dort gelesen, buehne3d.js werdegang): alle (die ganze Treppe), s1 … s5 (groß auf dem Zeichen der Stufe, mit den Nachbarn); die Fahrt lauf zoomt auf Stufe 1, bau<k> gleitet
+// zur neuen Stufe, hoch<k> steht dort
 export const WER_PLAN = (() => {
-  const liste = [an("aufbau", { t: [-10, 0], tx: "vorspann", fok: ["alle", "alle"] }), fa("lauf", { t: [0, 10], fok: ["alle", "s1"] })];
+  const { B0, S, ruhe, fertig } = WER_BZ, p0 = k => B0 + (k - 1) * S;
+  const liste = [an("aufbau", { t: [-10, 0], tx: "vorspann", b: [0, B0 - ruhe], fok: ["alle", "alle"] }), fa("lauf", { t: [0, 10], fok: ["alle", "s1"] })];
   for (let k = 1; k <= 5; k++) {
-    const n = "stufe" + k, i = WER.halte.findIndex(q => q.name === n), e = WER.phase[n].ev;
-    liste.push(fa("hoch" + k, { t: [10 * i, 10 * i + 10 * e[0]], tx: n, fok: ["s" + Math.max(1, k - 1), "s" + k] }), an(n, { t: [10 * i + 10 * e[0], 10 * i + 10 * e[1]] }));
+    const n = "stufe" + k, i = WER.halte.findIndex(q => q.name === n), e = WER.phase[n].ev, tb = 10 * i + 10 * e[0] * WER.bauZeit;
+    liste.push(an("bau" + k, { t: [10 * i, tb], tx: n, b: [p0(k) - ruhe, k === 5 ? fertig : p0(k + 1) - ruhe], fok: ["s" + Math.max(1, k - 1), "s" + k] }),
+      fa("hoch" + k, { t: [tb, 10 * i + 10 * e[0]], fok: ["s" + k, "s" + k] }), an(n, { t: [10 * i + 10 * e[0], 10 * i + 10 * e[1]] }));
   }
   liste.push(fa("ausgang", { t: [10 * WER.halte.length, 10 * WER.halte.length + 10], fok: ["s5", "alle"] }));
   return zeitplan(liste);
 })();
+export const WER_B = kanal(WER_PLAN, "b");
 export const WER_FOKUS = kanal(WER_PLAN, "fok");
 export const werFokusBei = t => kamFolge(WER_FOKUS, t);
 

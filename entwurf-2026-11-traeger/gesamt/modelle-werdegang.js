@@ -2,13 +2,18 @@
 // je Stufe ein Zeichen auf der Trittstufe: Pixelkachel mit Raster und Mauszeiger (Pixel Arrays), Steuerkreuz (Games), Laptop mit Website (Webprojekte), Tangram (Tangram, Andersen Webworks),
 // zwei Browserfenster (Runden Group).
 // Aus werdegang.js der Szene (entwurf-2026-11/seite/, Stand 10.11.2026) übernommen: Modellcode der Treppe und der Zeichen mit ihren Drucken und Abläufen, Gerüst und Bleistiftspur.
-// Weggelassen: Bogen, Raster, Lettern „Werdegang“, Text auf den Setzstufen und die Seite „Womit ich arbeite“ (Texte stehen als HTML in der Seite), der Weg des Punktes (die Linie zeichnet seite.js).
+// Aus der Raumfassung (werdegang-raum.js, 12.11.2026) zurückgeholt (Erik, 20.11.2026: „Alte Details zurück“): das Teleskop Stufe für Stufe (jede Stufe hebt sich auf dem Weg zu ihrem Halt, ablauf.js
+// WER_PLAN bau<k>, mit Gerüst und Bleistiftspur), das Raster der Schneidematte vor der ersten Stufe (Druck auf dem Boden, geht, wenn Stufe 1 steht), und je Stufe ein Druck auf der vorderen Wange:
+// Ordnungszahl hauchdünn (Inter 100), daneben auf derselben Grundlinie der Stationsname sehr fett (Inter 800) mit dünnen Zeiträumen (Inter 300), Texte aus inhalt/werdegang.js; Zahl und Name
+// drucken sich nacheinander im Ereignis des Halts (Zeiten der alten Szene). Lage und Maße der Drucke: lage.js WER.druck, WER.raster.
+// Weggelassen: Bogen, Lettern „Werdegang“, der Satz des Halts auf der Stufe und die Seite „Womit ich arbeite“ (Texte stehen als HTML in der Seite), der Weg des Punktes (die Linie zeichnet seite.js).
 // Geändert: die Treppe steht von der Seite gesehen und steigt nach rechts (Grundriss der Szene um 90° gedreht: dort lief sie nach hinten), schmaler und mit kurzer oberster Trittfläche
-// (lage.js WER); die Zeichen bleiben stehen (die Kamera sieht die ganze Treppe: der Weg bis hierher), etwas größer; die Treppe steht beim Anrücken ganz auf (ablauf.js WER_B), die Zeichen
-// stehen in ihrem Halt auf (Zeit aus szT, lage.js WER.phase); weicher Schatten. Keine roten Teile (Rot gehört auf der Seite nur Punkt und Linie).
+// (lage.js WER); die Zeichen bleiben stehen (die Kamera sieht die ganze Treppe: der Weg bis hierher), etwas größer; die Zeichen stehen in ihrem Halt auf (Zeit aus szT, lage.js WER.phase);
+// helles Papier statt grauer Flächen; weicher Schatten. Keine roten Teile (Rot gehört auf der Seite nur Punkt und Linie).
 import * as THREE from "three";
 import { WER, lageWer } from "./lage.js";
 import { WER_BZ } from "./ablauf.js";
+import { STUFEN } from "./inhalt/werdegang.js";
 
 const ink = a => `rgba(48,48,51,${a})`;
 function rr(x, X, Y, w, h, r) { x.beginPath(); x.roundRect(X, Y, w, h, r); }
@@ -70,11 +75,27 @@ function drawWindow(x, W, H) {
   x.strokeStyle = ink(.35); x.lineWidth = Math.max(1, W * .006); x.strokeRect(0, 0, W, H);
 }
 
+// ---------- Drucke auf den Wangen (Raumfassung: Ordnungszahl hauchdünn, Name sehr fett, Zeiträume dünn; werdegang-raum.js istZeitraum) ----------
+const istZeitraum = s => /^(\d{4}|seit )/.test(s);
+const schrift = (wt, e) => `${wt} ${e}px Inter, system-ui, sans-serif`;
+const messLw = document.createElement("canvas").getContext("2d");
+const breite = (t, wt, e) => { messLw.font = schrift(wt, e); return messLw.measureText(t).width; };
+// Satz eines Stationsnamens in Einheiten: Zeilen aus Teilen („ · “), Zeiträume dünn; die Teile laufen in einer Zeile, solange sie in max passen, ein Zeitraum bleibt bei seinem Namen
+function satzName(stufe, e, max) {
+  const teile = stufe.split(" · ").map(t => ({ t, wt: istZeitraum(t) ? 300 : 800 })), sep = breite(" · ", 300, e), zeilen = [];
+  for (const q of teile) {
+    const w = breite(q.t, q.wt, e), z = zeilen[zeilen.length - 1];
+    if (z && (z.w + sep + w <= max || q.wt === 300 && z.w + sep + w <= max * 1.15)) { z.teile.push(q); z.w += sep + w; } else zeilen.push({ teile: [q], w });
+  }
+  return { zeilen, w: Math.max(...zeilen.map(z => z.w)), sep };
+}
+
 export async function modelle(K, fmt) {
   const { F, R, PI, Q, EPS, sm, clamp } = K;
   F.edgeOwn(true);
   const c3 = s => { const c = new THREE.Color(s); return [c.r, c.g, c.b]; };
-  const TREAD = c3("#e3e6eb"), RISER = c3("#f6f8fe"), WANGE = c3("#d9dce1"), BLATT = c3("#eef1f6");
+  // helles Papier wie die Raumfassung (vorher graue Wangen #d9dce1, Trittstufen #e3e6eb: ein Stapel grauer Kisten); die Drucke stehen in Tinte darauf
+  const TREAD = c3("#eaedf2"), RISER = c3("#f6f8fe"), WANGE = c3("#eef1f6"), BLATT = c3("#f1f4f9");
   const CARD = "#f3f6fb", GREY = "#d4d7dc";
   const G = lageWer(fmt), { NS, H, D, W, SB } = G, ZB = -W / 2, ZF = W / 2;
   const { B0, S } = WER_BZ, p0 = k => B0 + (k - 1) * S;
@@ -96,15 +117,63 @@ export async function modelle(K, fmt) {
     K.rect(riser, 0, 0, W, H, RISER);
     const sw = { nocut: 1, nofold: 1, over: .035, lv: par.lvl + 1 };
     K.rect(K.panel(par, [SB, ZB], [x, ZB], [0, 1], a + .47 * S, .3 * S, Q, sw), 0, 0, SB - x, H, WANGE);
-    K.rect(K.panel(par, [x, ZF], [SB, ZF], [0, -1], a + .47 * S, .3 * S, Q, sw), 0, 0, SB - x, H, WANGE);
+    const vorn = K.panel(par, [x, ZF], [SB, ZF], [0, -1], a + .47 * S, .3 * S, Q, sw); K.rect(vorn, 0, 0, SB - x, H, WANGE);
     const L = F.lift(par, H - 2 * EPS, a + .12 * S, .4 * S, { over: .03, lv: par.lvl + 2 });
     F.poly(L, [[x, ZB], [x, ZF], [SB, ZF], [SB, ZB]], k === NS ? BLATT : TREAD, .5);
-    steps.push({ k, a, x, riser, L });
+    steps.push({ k, a, x, riser, vorn, L });
     par = L;
   }
   // Konstruktionsphase: Gerüst je Stufe kurz vor ihrem Heben, Bleistiftspur (auf den Setzstufen nur Eckmarken)
   steps.forEach(st => F.geruest({ tags: ["stufe" + st.k], t0: st.a + .004, t1: st.a + .12 * S, du: .02, a: .5 }));
   F.spur({ tags: steps.map(st => "stufe" + st.k), quiet: steps.map(st => st.riser), a: .3 });
+
+  // ---------- Raster der Schneidematte vor der ersten Stufe (Raumfassung: die Treppe entsteht auf der Matte; im Aufbau ein, geht, während Stufe 1 sich hebt) ----------
+  {
+    const RA = WER.raster, x0 = -RA.rand, x1 = SB + RA.rand, z0 = ZB - RA.rand, z1 = ZF + RA.rand, w = x1 - x0, d = z1 - z0, PXR = 160;
+    const pr = K.decal(Math.round(w * PXR), Math.round(d * PXR), (x, cw, ch) => {
+      const c = RA.zelle * PXR, n = RA.n;
+      for (let i = 0; i * c <= cw; i++) { x.strokeStyle = ink(i % n ? .07 : .14); x.lineWidth = i % n ? 1 : 1.6; x.beginPath(); x.moveTo(i * c, 0); x.lineTo(i * c, ch); x.stroke(); }
+      for (let j = 0; j * c <= ch; j++) { x.strokeStyle = ink(j % n ? .07 : .14); x.lineWidth = j % n ? 1 : 1.6; x.beginPath(); x.moveTo(0, j * c); x.lineTo(cw, j * c); x.stroke(); }
+      // weich zum Rand hin (keine Kante, kein Rahmen)
+      x.globalCompositeOperation = "destination-in";
+      const gx = x.createLinearGradient(0, 0, cw, 0); gx.addColorStop(0, "rgba(0,0,0,0)"); gx.addColorStop(.12, "#000"); gx.addColorStop(.88, "#000"); gx.addColorStop(1, "rgba(0,0,0,0)");
+      x.fillStyle = gx; x.fillRect(0, 0, cw, ch);
+      const gy = x.createLinearGradient(0, 0, 0, ch); gy.addColorStop(0, "rgba(0,0,0,0)"); gy.addColorStop(.25, "#000"); gy.addColorStop(.75, "#000"); gy.addColorStop(1, "rgba(0,0,0,0)");
+      x.fillStyle = gy; x.fillRect(0, 0, cw, ch);
+    }, w, d, 0);
+    K.onFlat(R, pr, (x0 + x1) / 2, (z0 + z1) / 2, .003);
+    pr.sched = b => sm(b / .05) * (1 - sm((b - B0) / S));
+  }
+
+  // ---------- Drucke auf den vorderen Wangen: Ordnungszahl und Stationsname mit Zeiträumen, je Stufe im Ereignis ihres Halts (Zahl zuerst, dann der Name) ----------
+  if (document.fonts) { try { await Promise.all([100, 300, 800].map(wt => document.fonts.load(schrift(wt, 64)))); } catch (e) { /* Ersatzschrift */ } }
+  const DR = WER.druck, PXD = DR.px;
+  for (const st of steps) {
+    const name = "stufe" + st.k, T = STUFEN[st.k - 1], lb = SB - st.x, E = 100;                  // E: Messgröße in px je Einheit Schrift
+    const zahl = String(st.k).padStart(2, "0"), zw = breite(zahl, 100, E) / E * DR.zahl, cap = .727 * DR.zahl;
+    // Platz für den Namen: bis vor das Ende der Wange (oberste Stufe: kurz), höchstens DR.breit; passt ein Teil nicht, wird der Name kleiner
+    const max = Math.min(DR.breit, lb - DR.rand - DR.ende - zw - DR.luft);
+    let en = DR.name, sn = satzName(T.stufe, E, max / en * E);
+    const teilMax = Math.max(...T.stufe.split(" · ").map(t => breite(t, istZeitraum(t) ? 300 : 800, E) / E));
+    if (teilMax * en > max) { en = max / teilMax; sn = satzName(T.stufe, E, max / en * E); }
+    const lh = en * DR.zeile, bas = (H + cap) / 2;                                                 // Grundlinie der Zahl und der letzten Namenszeile (von oben)
+    const wName = sn.w / E * en, wp = DR.rand + zw + DR.luft + wName + .1;
+    const zd = K.decal(Math.round(wp * PXD), Math.round(H * PXD), (x, cw) => {
+      const s = cw / wp; x.fillStyle = ink(.92); x.font = schrift(100, DR.zahl * s); x.textBaseline = "alphabetic"; x.fillText(zahl, DR.rand * s, bas * s);
+    }, wp, H, 0);
+    const nd = K.decal(Math.round(wp * PXD), Math.round(H * PXD), (x, cw) => {
+      const s = cw / wp, e = en * s, x0 = (DR.rand + zw + DR.luft) * s; x.textBaseline = "alphabetic";
+      sn.zeilen.forEach((z, i) => {
+        let u = x0; const y = (bas - (sn.zeilen.length - 1 - i) * lh) * s;
+        z.teile.forEach((q, j) => {
+          if (j) { x.font = schrift(300, e); x.fillStyle = ink(.5); x.fillText(" · ", u, y); u += x.measureText(" · ").width; }
+          x.font = schrift(q.wt, e); x.fillStyle = ink(q.wt === 300 ? .78 : .9); x.fillText(q.t, u, y); u += x.measureText(q.t).width;
+        });
+      });
+    }, wp, H, 0);
+    for (const pr of [zd, nd]) K.onPanel(st.vorn, pr, wp / 2, H / 2, DR.seite || 1);
+    zd.sched = () => es(evOf(name), ...DR.zeit.zahl); nd.sched = () => es(evOf(name), ...DR.zeit.name);
+  }
 
   // ---------- Zeichen auf den Trittstufen (Bestand): eigene Papierteile, stehen im Ereignis ihres Halts auf ----------
   const PX = 600;
@@ -189,6 +258,6 @@ export async function modelle(K, fmt) {
   steps.forEach(st => zeichen[st.k - 1](st.L, st.k, "stufe" + st.k));
 
   // ---------- Schatten: weiches Oval unter der Treppe, sobald sie steht (die Seite ist der Boden) ----------
-  K.schatten(-.7, SB + .5, ZB - .5, ZF + .75, b => sm((b - B0) / (WER_BZ.fertig - B0)));
+  K.schatten(-.7, SB + .5, ZB - .5, ZF + .75, b => .55 * sm((b - B0) / S) + .45 * sm((b - B0 - S) / (WER_BZ.fertig - B0 - S)));
   return { G };
 }
