@@ -2,6 +2,16 @@
 // die Bühne klebt (sticky) für lage.js <Szene>.strecke Bildschirmhöhen im Fenster, die Seite scrollt nativ (Lenis glättet nur das Mausrad), und der Scrollstand yS treibt Modelle, Linie, Punkt und Texte
 // stufenlos an, vorwärts wie rückwärts. Keine Haltepunkte, keine Schritte, keine Mindestdauer, kein Tempolimit; kein Eingriff in Rad, Touch oder Tasten (schritte.js ist stillgelegt und wird nicht geladen).
 // Danach löst sich das Bild und scrollt mit dem Rest weg.
+// Grundlage (Erik, 20.11.2026; für alle Szenen-Helfer):
+//  - Spalte: Die Seite ist höchstens lage.js SEITE.breite px breit und steht darüber mittig (stil.css --vb, --rand); das Papier läuft links und rechts weiter. messen() setzt V.x0 / V.x1 (Spaltenränder in
+//    Seitenpixeln; bis zur Höchstbreite 0 und Fensterbreite). Ausschnitte der Modelle enden rechts an V.x1 (nie an M.BW, der Bühnenbreite), die Schiene V.sL liegt links neben dem Text, der Ausgang
+//    V.exitX spiegelbildlich dazu; die Spitze der Linie (imBild, spitzeRand) bleibt am Ausschnitt bzw. in der Spalte. Bühne, Canvas und SVG bleiben fensterbreit (alle Koordinaten sind Seitenpixel).
+//  - Sektionsstart ohne Halt: Die Abschnitte vor der ersten Fahrt (der Aufbau des ersten Modells, ablauf.js *_PLAN; anlaufN) laufen auf den letzten lage.js ANLAUF.weg Fensterhöhen VOR dem Anschlag der
+//    Bühne, während die Sektion von unten ins Bild scrollt (a < gTop). Rastet die Bühne ein, steht das Modell, und die erste Fahrt (vorspann, lauf, an-monitor …) beginnt bei gTop: die Linie dockt nie an
+//    einem halb gebauten Modell an. Die Sticky-Länge (--gang) enthält den Anlauf nicht mehr. Wer eine Szene baut: erster Abschnitt eine Animation (Aufbau), danach die Fahrt in das Modell; mehr ist nicht nötig.
+//  - Andocken (Tron im Bild): Die Linie in einer Bühne besteht aus Waagerechten, Senkrechten und Viertelkreisen (LINIE.radius bzw. der an weg()/linie() übergebene Radius). Szenen mit einem Weg im Raum
+//    (mig, shop, sst, bet) bauen ihn über buehne3d.js tron2d aus dem projizierten Raumweg; Szenen mit festem Bild (nw, ges, wer, zus, kon) direkt mit ecken(). Je Gerät EIN Knoten: wo die Linie in ein
+//    Gerät geht und wieder herauskommt, kommt sie aus demselben Knoten (tron2d o.start), außer Ein- und Ausstieg liegen weit auseinander (Migration, Portal). Genau ein Punkt, immer auf der Linie.
 // Aufgaben:
 //  1. Messen: Lage der Abschnitte, Höhe der Gänge (messen(): jeder Abschnitt des Ablaufs, ablauf.js *_PLAN, bekommt am Scrollweg seinen Anteil: strecke · anteil / Summe der Anteile, lage.js), je Abschnitt a … e im Scrollstand.
 //  2. EINE rote Linie durch die ganze Seite, zusammengesetzt aus Strecken, die nacheinander gezeichnet werden (Liste STR, Reihenfolge = Reihenfolge auf der Seite):
@@ -48,7 +58,7 @@
 //  - Text rechts oben, Modelle in voller Breite darunter, zwei Motive in einer Reihe mit seitlicher Verschiebung des ganzen Bildes (wie sst) und einer leichten Drehung des Blicks beim Anrücken
 //    (Zusammenarbeit): die Linie ist EINE feste Strecke aus punkte(), der Punkt fährt mit der Verschiebung gleich weich mit. Muster: zus.
 import { zeitVon, steigend, PLAN, SHOP_PUNKT, BET_PUNKT, WER_BZ, WER_B } from "./ablauf.js";
-import { NW, MIG, SHOP, SST, GES, BET, WER, KON, ZUS, LINIE, EROEFFNUNG, SCHMAL, WEICH, HANDY } from "./lage.js";
+import { NW, MIG, SHOP, SST, GES, BET, WER, KON, ZUS, LINIE, EROEFFNUNG, SCHMAL, WEICH, HANDY, SEITE, ANLAUF } from "./lage.js";
 import Lenis from "./vendor/lenis.mjs";
 
 const d = document, $ = (s, r = d) => r.querySelector(s);
@@ -76,9 +86,12 @@ function eckLaenge(el, len, ab = 0) {
   for (let i = 0; i < 26; i++) { const m = (lo + hi) / 2; if (el.getPointAtLength(m).x >= X - .5) hi = m; else lo = m; }
   return hi;
 }
-// Länge auf dem Pfad el (Länge len), bis zu der seine Spitze im Bild bleibt (LINIE.spitze px vor dem rechten Fensterrand, Bild nicht verschoben); danach wartete sie am Rand, bis das Bild nachrückt (imBild)
-function randLaenge(el, len) {
-  const rand = V.W - LINIE.spitze; if (el.getPointAtLength(len).x <= rand) return len;
+// Rechte Grenze für die Spitze der Linie einer Bühne (Seitenpixel): LINIE.spitze px rechts vom Ausschnitt der Modelle, nie über den Spaltenrand hinaus (lage.js SEITE); so läuft sie einer
+// Kamera oder dem Bild voraus nur bis dorthin, nicht bis an den Fensterrand ins Leere
+const spitzeRand = h => Math.min(V.x1, (h.M && h.M.region ? h.M.region.x1 : V.x1) + LINIE.spitze);
+// Länge auf dem Pfad el (Länge len), bis zu der seine Spitze im Bild bleibt (bis rand, Bild nicht verschoben); danach wartete sie am Rand, bis das Bild nachrückt (imBild)
+function randLaenge(el, len, rand) {
+  if (el.getPointAtLength(len).x <= rand) return len;
   let lo = 0, hi = len;
   for (let i = 0; i < 26; i++) { const m = (lo + hi) / 2; if (el.getPointAtLength(m).x <= rand) lo = m; else hi = m; }
   return lo;
@@ -114,7 +127,7 @@ const ART = {
       // rechte Kante der Schrift (nicht der Spalte)
       let tr = 0;
       for (const t of h.texte) { const rg = d.createRange(); rg.selectNodeContents(t); for (const r of rg.getClientRects()) if (r.width > 1) tr = Math.max(tr, r.right - br.left); }
-      return { x0: tr + B.spalte, x1: M.BW - B.rechts, y0: bh * B.oben, y1, anker: "unten" };
+      return { x0: tr + B.spalte, x1: V.x1 - B.rechts, y0: bh * B.oben, y1, anker: "unten" };
     },
     zeit(h) { return stuetz(h.M, q => q.b); },
     weg(h, r) {
@@ -148,7 +161,7 @@ const ART = {
   // daneben auf (Schritt roehre), A läuft in seinen Stecker (Schritt stecker). B in den Fuß des Flachbildschirms (fahrt-mit), D Brücke (blendet im Schritt neu-flach ein, wenn der Röhrenmonitor flach liegt), C hinaus (ausgang).
   mig: {
     cfg: MIG, bau: "migration",
-    region(h) { const M = h.M, B = MIG.buehne; return { x0: V.rand + B.links, x1: M.BW - B.rechts, y0: M.bh * B.oben, y1: M.bh * (1 - B.unten) }; },
+    region(h) { const M = h.M, B = MIG.buehne; return { x0: V.rand + B.links, x1: V.x1 - B.rechts, y0: M.bh * B.oben, y1: M.bh * (1 - B.unten) }; },
     zeit(h) { return zeitT(h); },
     weg(h) {
       if (!h.szene) return { d: [`M${f(V.sL)},-6L${f(V.sL)},${f(h.M.bh + 30)}`, "M0,0", "M0,0", "M0,0"], knoten: [], exitX: V.sL };
@@ -239,7 +252,7 @@ const ART = {
     region(h) {
       const M = h.M, B = SST.buehne, y1 = Math.round(M.bh * (1 - B.unten));
       h.texte.forEach(t => { t.style.top = y1 + B.luft + "px"; });                  // Texte unter der Bodenlinie
-      return { x0: V.rand + B.links, x1: M.BW - B.rechts, y0: M.bh * B.oben, y1, aus: V.exitX - LINIE.radius - LINIE.frei - 40 };
+      return { x0: V.rand + B.links, x1: V.x1 - B.rechts, y0: M.bh * B.oben, y1, aus: V.exitX - LINIE.radius - LINIE.frei - 40 };
     },
     // Scrollstand → szT aus den Schritten (ablauf.js SST_PLAN, lage.js SST.weg)
     zeit(h) { return zeitT(h); },
@@ -261,7 +274,7 @@ const ART = {
     strecken(h, s0) {
       const M = h.M, P = h.pfade, k = h.kugel, L = h.weg.len, ende = M.gBot - LINIE.hoehe * V.vh;
       if (!h.szene) return [{ el: P[0], len: L[0], kn: steigend([[s0, 0], [ende, L[0]]]), kugel: k }];
-      const w = h.wegS, a = S(h, "an-erp"), b = S(h, "an-wbg"), c = S(h, "an-login"), lR = Math.max(w.lErp, randLaenge(P[1], L[1]));
+      const w = h.wegS, a = S(h, "an-erp"), b = S(h, "an-wbg"), c = S(h, "an-login"), lR = Math.max(w.lErp, randLaenge(P[1], L[1], spitzeRand(h)));
       return [
         { el: P[0], len: L[0], kn: marken(h, s0, L[0], [["vorspann", L[0]]]), kugel: k, innen: true },      // A endet im Schritt vorspann (der Punkt ist im Fuß)
         // B: vor die Warenwirtschaft, dort warten (erp), dann bis in den Fuß des Portals (rechts außerhalb des Bildes; danach schiebt sich das Bild dorthin)
@@ -333,7 +346,7 @@ const ART = {
     region(h) {
       const M = h.M, B = BET.buehne, y1 = Math.round(M.bh * (1 - B.unten));
       const rechts = Math.max(...h.texte.map(t => t.offsetLeft + t.offsetWidth));
-      return { x0: rechts + B.spalte, x1: M.BW - B.rechts, y0: M.bh * B.oben, y1 };
+      return { x0: rechts + B.spalte, x1: V.x1 - B.rechts, y0: M.bh * B.oben, y1 };
     },
     // Scrollstand → szT aus den Schritten (ablauf.js BET_PLAN, lage.js BET.weg)
     zeit(h) { return zeitT(h); },
@@ -356,7 +369,7 @@ const ART = {
     },
     // Bogenlänge q (zwischen a und b) auf dem Pfad i (B, C, D), bis zu der seine Spitze bei der Kamera zur Zeit t im Bild bleibt (am rechten Fensterrand); b, wenn der ganze Weg im Bild liegt
     randBogen(h, i, t, a, b) {
-      const G = this.geo(h, t), l = randLaenge(h.pfade[i], G.len[i]);
+      const G = this.geo(h, t), l = randLaenge(h.pfade[i], G.len[i], spitzeRand(h));
       if (l >= G.len[i] - .5) return b;
       let lo = a, hi = b;
       for (let n = 0; n < 30; n++) { const m = (lo + hi) / 2; if (G.g.len[i](m) <= l) lo = m; else hi = m; }
@@ -609,6 +622,9 @@ const bTop = (h, y) => { const M = h.M; return M.gTop + kl(y - M.gTop, 0, M.gBot
 // ---------- Messen ----------
 // Scrollweg eines Abschnitts in Bildschirmhöhen: sein Anteil (lage.js *.anteil) an *.strecke; am Handy handy.masse · handy.anteil (lage.js: kürzer, Fahrten des Punktes nur ein Hauch)
 const wegVon = (h, q) => klein.matches && h.cfg.handy ? h.cfg.handy.masse * h.cfg.handy.anteil[q.n] : h.cfg.strecke * h.cfg.anteil[q.n] / PLAN[h.id].reduce((a, p) => a + h.cfg.anteil[p.n], 0);
+// Anlauf (lage.js ANLAUF): so viele Abschnitte am Anfang des Plans (die Animationen vor der ersten Fahrt: der Aufbau des ersten Modells) laufen, während die Sektion von unten ins Bild
+// scrollt, auf den letzten ANLAUF.weg Fensterhöhen vor dem Anschlag der Bühne; die Bühne klebt erst ab der ersten Fahrt. Nur Breitbild (am Handy 0: Aufbau im stehenden Bild wie bisher).
+const anlaufN = h => klein.matches ? 0 : Math.max(0, PLAN[h.id].findIndex(q => q.art !== "anim"));
 
 // ---------- Handy: Aufteilung der Bühne ----------
 // Überschriften, Zeilen und Zahlenpaare sind größer als die schmale Spalte: so weit verkleinern, dass das breiteste Wort hineinpasst (nichts darf überstehen); gemessen an der echten Schrift
@@ -646,19 +662,23 @@ function messen() {
   if (k) for (const n of d.querySelectorAll(".namenszug, .schluss")) schriftPassen(n);
   if (ew && kopf) ew.style.setProperty("--er-gang", er > 0 ? Math.round(kopf.offsetHeight + er) + "px" : "");
   for (const h of HAEUSER) {
-    // Sticky-Länge = Summe der Abschnitte (ablauf.js *_PLAN, lage.js *.strecke)
-    const bh = h.buehne.offsetHeight || vh, sum = PLAN[h.id].reduce((a, q) => a + wegVon(h, q), 0);
+    // Sticky-Länge = Summe der Abschnitte (ablauf.js *_PLAN, lage.js *.strecke) ohne den Anlauf (er läuft vor dem Anschlag)
+    const bh = h.buehne.offsetHeight || vh, sum = PLAN[h.id].slice(anlaufN(h)).reduce((a, q) => a + wegVon(h, q), 0);
     h.gang.style.setProperty("--gang", Math.round(bh * (1 + sum)) + "px");
   }
   const rand = pos($(".kern .lande")).x, sL = rand - Math.min(LINIE.rand, rand * .5);
-  V = { vh, W, k, sL, rand, exitX: W - sL, er };
+  // Spalte der Seite (lage.js SEITE.breite, stil.css --vb): x0 … x1 in Seitenpixeln, bis zur Höchstbreite das ganze Fenster; der Ausgang der Linie liegt spiegelbildlich zur Schiene
+  const B = Math.min(W, SEITE.breite), x0 = Math.round((W - B) / 2);
+  V = { vh, W, k, sL, rand, exitX: W - sL, er, x0, x1: W - x0 };
   for (const h of HAEUSER) {
     const g = pos(h.gang), bh = h.buehne.offsetHeight || vh, BW = h.buehne.clientWidth || W;
-    // Abschnitte: je Abschnitt von a bis e im Scrollstand (ab dem Anschlag der Bühne, streng nacheinander, ganze Pixel)
-    let c = 0;
-    const st = PLAN[h.id].map(q => {
-      const w = wegVon(h, q), a = Math.round(g.y + c * bh); c += w;
-      const e = Math.round(g.y + c * bh);
+    // Abschnitte: je Abschnitt von a bis e im Scrollstand, streng nacheinander, ganze Pixel. Die nA Anlauf-Abschnitte teilen sich die letzten ANLAUF.weg Fensterhöhen vor dem Anschlag
+    // der Bühne (anteilig), alle weiteren folgen ab dem Anschlag mit ihrem Scrollweg
+    const P = PLAN[h.id], nA = anlaufN(h), sA = P.slice(0, nA).reduce((a, q) => a + wegVon(h, q), 0), wA = nA ? ANLAUF.weg * vh : 0;
+    let y = g.y - wA;
+    const st = P.map((q, i) => {
+      const w = i < nA ? wA * wegVon(h, q) / sA : bh * wegVon(h, q), a = Math.round(y); y += w;
+      const e = Math.round(y);
       return { ...q, a, e, w: e - a };
     });
     h.M = { gTop: g.y, gBot: g.y + g.h, bh, BW, st, sN: Object.fromEntries(st.map(q => [q.n, q])), sticky: g.y + g.h - bh };
@@ -972,7 +992,7 @@ function zeichneLinieHandy() {
 function imBild(s, l) {
   const M = s.h.M; if (yS < M.gTop - V.vh || yS > M.gBot + V.vh) return l;                // nur, solange die Bühne im Bild oder nahe ist
   const T = s.el.getScreenCTM(); if (!T) return l;
-  const rand = V.W - LINIE.spitze, x = n => { const q = s.el.getPointAtLength(n); return T.a * q.x + T.c * q.y + T.e; };
+  const rand = spitzeRand(s.h), x = n => { const q = s.el.getPointAtLength(n); return T.a * q.x + T.c * q.y + T.e; };
   if (x(l) <= rand) return l;
   let lo = 0, hi = l;
   for (let i = 0; i < 22; i++) { const m = (lo + hi) / 2; if (x(m) <= rand) lo = m; else hi = m; }

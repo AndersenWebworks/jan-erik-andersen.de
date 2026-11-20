@@ -8,6 +8,8 @@
 // weg(): Weg der roten Linie in Bühnenpixeln. Neue Website: Schiene von oben, Bodenlinie vor den Geräten mit drei Halten, rechts hinunter. Migration: drei Stücke wie migration-modelle (A in den
 // Stecker des Röhrenmonitors, B in den Fuß des Flachbildschirms, C aus dem Fuß nach rechts und hinunter); dazwischen ist der Punkt im Gerät (Zeiger im Bildschirm). Dazu D, die Brücke zwischen
 // den Anschlüssen des Röhrenmonitors, die eingeblendet wird, wenn er sich flach legt (sonst risse die Linie im Endzustand ab).
+// Wege im Raum (Migration, Shops, Schnittstellen, Betreuung) werden nicht Punkt für Punkt projiziert, sondern im Bild nach dem Tron-Prinzip neu gebaut (tron2d, unten; Erik, 20.11.2026): nur Waagerechte,
+// Senkrechte und Viertelkreise, ein Knoten je Gerät (die Linie kommt aus dem Knoten wieder heraus, in dem sie hineinging).
 import * as THREE from "three";
 import { kern } from "./kern-klein.js";
 import { modelle as modelleNW } from "./modelle-neuewebsite.js";
@@ -93,6 +95,83 @@ function ecken(a, e, r) {
   return s;
 }
 
+// ---------- Linie im Bild nach dem Tron-Prinzip (Erik, 20.11.2026: „nur gerade Stücke parallel zu den Achsen und Viertelkreise“, Befund: S-Kurve vor dem Laptop) ----------
+// Der Weg der Linie liegt im Raum (lage.js weg*, tron.js: achsparallele Geraden, Viertelkreise). Projiziert man ihn Punkt für Punkt, werden Strecken in die Tiefe (z) oder Höhe (y) durch die
+// Perspektive schräg und die Bögen zu Ellipsen. Darum wird das Stück im BILD neu gebaut: Geraden entlang x bleiben waagerecht (gleiche Höhe und Tiefe = dieselbe Bildzeile), jede Folge von
+// y/z-Geraden wird EINE Senkrechte am Bildpunkt ihres Zielknotens (Stecker, Gerät; ein erster senkrechter Lauf am Bildpunkt seines Anfangs bzw. o.start), dazwischen Viertelkreise mit Radius r
+// (px, höchstens die halbe Stücklänge, wie ecken()). Die Bogenlänge s im Raum (Marken, Fortschritt des Punktes, Lieferschein) wird stückweise linear auf die Länge im Bild abgebildet (len(s)).
+//   WEG: { pts, s, st: stuecke, mk } aus tronWeg; proj(p) → [x, y] Bildpunkt (Bühnenpixel); q0 … q1 Bogenlängen des Stücks; r Radius der Ecken (px)
+//   o.start [x, y]: das Stück beginnt in diesem Bildpunkt (der Knoten des Geräts, aus dem die Linie wieder herauskommt; dann ein Knoten je Gerät statt Ein- und Ausstieg nebeneinander)
+//   o.x0: links davon wird nichts gezeichnet (Schiene; fährt die Kamera, liefe die Bodenlinie sonst über die Ecke der Schiene hinaus), o.x1: rechts davon nichts (weit außerhalb des Bildes)
+// Ergebnis: K Knoten [{ x, y, s, eck }], d (SVG, beginnt mit M), len(s) → px, at(s) → [x, y] auf dem Stück, total, ende [x, y] (vor dem Schnitt an x1), gekappt (an x1 geschnitten); null ohne Weg
+const QL = 1.62322;                      // Länge eines Viertelkreises, wie ecken() ihn zeichnet (quadratische Kurve mit der Ecke als Stützpunkt), je px Radius
+function tron2d(WEG, proj, q0, q1, r, o = {}) {
+  const G = WEG.st.filter(st => st.art === "gerade" && st.s1 > q0 + 1e-6 && st.s0 < q1 - 1e-6);
+  if (!G.length) return null;
+  const AXI = { x: 0, y: 1, z: 2 }, zw = (a, b, u) => a.map((v, j) => v + (b[j] - v) * u);
+  // Läufe: w = entlang x (im Bild waagerecht), sonst senkrecht; Anfang und Ende auf q0 … q1 geschnitten
+  const L = G.map(st => { const sa = Math.max(st.s0, q0), sb = Math.min(st.s1, q1), d = Math.max(1e-9, st.s1 - st.s0); return { w: st.achse === "x", a: zw(st.a, st.b, (sa - st.s0) / d), b: zw(st.a, st.b, (sb - st.s0) / d), sa, sb, ax: AXI[st.achse] }; });
+  // Knoten des Weges: Anfang, je Übergang die Ecke (im Raum die Mitte des Bogens; die Ecke ist das Ende der Geraden davor, in deren Achse auf den Anfang der Geraden danach gesetzt), Ende
+  const N = [{ p: L[0].a, s: L[0].sa }];
+  for (let i = 1; i < L.length; i++) { const c = L[i - 1].b.slice(); c[L[i - 1].ax] = L[i].a[L[i - 1].ax]; N.push({ p: c, s: (L[i - 1].sb + L[i].sa) / 2 }); }
+  N.push({ p: L[L.length - 1].b, s: L[L.length - 1].sb });
+  const P2 = N.map(n => proj(n.p));
+  // Gruppen aufeinanderfolgender senkrechter Läufe; Spalte x je Gruppe = Bildpunkt des Knotens nach ihrem letzten Lauf (erste Gruppe am Anfang des Stücks: ihr Anfang bzw. o.start)
+  const grp = []; let g = -1;
+  L.forEach((l, i) => { if (l.w) grp.push(-1); else { if (!(i > 0 && !L[i - 1].w)) g++; grp.push(g); } });
+  const col = [];
+  L.forEach((l, i) => { if (!l.w && (i === L.length - 1 || L[i + 1].w)) col[grp[i]] = P2[i + 1][0]; });
+  if (!L[0].w) col[0] = o.start ? o.start[0] : P2[0][0];
+  const row = L.map((l, i) => l.w ? P2[i][1] : null);      // Bildzeile eines waagerechten Laufs: die seines Anfangsknotens
+  // Bildpunkte der Knoten: Knoten i liegt zwischen Lauf i − 1 (vor) und Lauf i (nach)
+  const K = N.map((n, i) => {
+    const vor = i > 0 ? L[i - 1] : null, nach = i < L.length ? L[i] : null;
+    let x, y, eck = false;
+    if (vor && nach && vor.w !== nach.w) { eck = true; x = vor.w ? col[grp[i]] : col[grp[i - 1]]; y = vor.w ? row[i - 1] : row[i]; }
+    else if ((vor && !vor.w) || (nach && !nach.w)) { x = col[grp[vor && !vor.w ? i - 1 : i]]; y = P2[i][1]; }
+    else { x = P2[i][0]; y = vor ? row[i - 1] : row[i]; }
+    return { x, y, s: n.s, eck };
+  });
+  if (o.start) { K[0].x = o.start[0]; K[0].y = o.start[1]; }
+  const ende = [K[K.length - 1].x, K[K.length - 1].y];
+  let gekappt = false;
+  // Schnitt links (x0) und rechts (x1): auf der Waagerechten, die die Grenze kreuzt (s dort linear); liegt alles jenseits, bleibt ein Punkt (Länge 0)
+  const schnitt = (i, X) => { const a = K[i - 1], b = K[i], u = (X - a.x) / (b.x - a.x); return { x: X, y: a.y, s: a.s + (b.s - a.s) * u, eck: false }; };
+  if (o.x0 !== undefined) {
+    const i = K.findIndex(k => k.x >= o.x0);
+    if (i < 0) K.splice(0, K.length - 1); else if (i > 0) K.splice(0, i, schnitt(i, o.x0));
+  }
+  if (o.x1 !== undefined) {
+    const i = K.findIndex(k => k.x > o.x1);
+    if (i === 0) { K.splice(1); gekappt = true; } else if (i > 0) { K.splice(i, K.length - i, schnitt(i, o.x1)); gekappt = true; }
+  }
+  // Geometrie: Anfang, Ecken, Ende; Radien wie ecken(); Länge im Bild je Knoten = Polygonzug bis dorthin abzüglich der Verkürzung der Ecken davor (2 r − Bogen), an einer Ecke bis zur Bogenmitte
+  const Gm = K.filter((k, i) => i === 0 || i === K.length - 1 || k.eck), pt = k => [k.x, k.y], dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const rr = Gm.map((k, i) => i === 0 || i === Gm.length - 1 ? 0 : Math.min(r, dist(Gm[i - 1], k) / 2, dist(k, Gm[i + 1]) / 2));
+  const Lk = new Array(K.length); let D = 0, kurz = 0, j = 0;
+  for (let i = 0; i < K.length; i++) {
+    if (i) D += dist(K[i - 1], K[i]);
+    if (Gm[j] === K[i]) { const p = rr[j]; Lk[i] = D - kurz - p + QL * p / 2; kurz += p * (2 - QL); j++; } else Lk[i] = D - kurz;
+  }
+  const total = Lk[K.length - 1];
+  const d = `M${f1(K[0].x)},${f1(K[0].y)}` + (Gm.length > 1 ? ecken(pt(Gm[0]), Gm.slice(1).map(pt), r) : "");
+  const zwischen = (s, fn) => { if (s <= K[0].s) return fn(0, 0); for (let i = 1; i < K.length; i++) if (s <= K[i].s) return fn(i, (s - K[i - 1].s) / Math.max(1e-9, K[i].s - K[i - 1].s)); return fn(K.length - 1, 0); };
+  const len = s => zwischen(s, (i, u) => i ? Lk[i - 1] + (Lk[i] - Lk[i - 1]) * u : 0);
+  const at = s => zwischen(s, (i, u) => i ? [K[i - 1].x + (K[i].x - K[i - 1].x) * u, K[i - 1].y + (K[i].y - K[i - 1].y) * u] : pt(K[0]));
+  return { K, d, len, at, total, ende, gekappt };
+}
+// Schiene von oben (x = rail, ab y = oben) bis auf die Bildzeile row, Viertelkreis nach rechts, dann das Stück T (links auf rail + r geschnitten: tron2d mit o.x0 = rail + r); ohne T endet sie am Bogen
+function mitSchiene(rail, oben, row, r, T) {
+  let d = `M${f1(rail)},${f1(oben)}L${f1(rail)},${f1(row - r)}Q${f1(rail)},${f1(row)} ${f1(rail + r)},${f1(row)}`;
+  if (T && T.K.length > 1) { const Gm = T.K.filter((k, i) => i === 0 || i === T.K.length - 1 || k.eck).map(k => [k.x, k.y]); d += ecken(Gm[0], Gm.slice(1), r); }
+  return d;
+}
+// Bogenlängen s je Punkt des Tron-Wegs und das Paket, das tron2d liest
+function wegPaket(wg) {
+  const s = [0]; for (let i = 1; i < wg.pts.length; i++) { const a = wg.pts[i - 1], b = wg.pts[i]; s.push(s[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2])); }
+  return { pts: wg.pts, s, st: wg.stuecke, mk: wg.marken };
+}
+
 // ---------- Eröffnung ----------
 // Der Schreibtisch unter dem Namen (modelle-eroeffnung.js). Feste Kamera (lage.js EROEFFNUNG.kamera); die Pseudokamera ist eine echte Drehung des Modells um die Mitte seiner Standfläche:
 // zustand.u (0 … 1, seite.js aus dem Scrollstand) führt von EROEFFNUNG.drehung.neigung/gier [0] (schräg von oben, während des Aufbaus) zu [1] (fast frontal). zustand.b = Bauzustand.
@@ -174,24 +253,23 @@ export async function migration({ narrow }) {
   return {
     fmt, G,
     passen(W, H, reg) { k.groesse(W, H); cam.passen(W, H, reg); FK = narrow ? fokusMig(reg) : null; },
-    // Linie in Bühnenpixeln: A (Schiene bei railX von oben, am Boden zum Stecker), B (aus dem Röhrenmonitor in den Fuß des Flachbildschirms), C (aus dem Fuß nach rechts bis exitX, hinunter)
+    // Linie in Bühnenpixeln (im Bild nach dem Tron-Prinzip, tron2d): A (Schiene bei railX von oben, am Boden zum Stecker, senkrecht hinauf in den Stecker), B (rechts aus dem Röhrenmonitor
+    // senkrecht hinunter, am Boden zum Flachbildschirm, senkrecht vor auf die Höhe des Fußes, in den Fuß), C (aus dem Fuß nach rechts bis exitX, hinunter). Ein- und Ausstieg am
+    // Röhrenmonitor liegen weit auseinander (links hinein, rechts heraus), darum bleibt der Ausstieg ein eigenes Stück (D überbrückt sie, wenn der Monitor zerfällt).
     weg(railX, exitX, r = 22) {
       const H = cam.H, yRow = cam.px(G.X0 - 1, G.c0, G.zL)[1];
       const xs = cam.aufEbeneZ(railX, yRow, G.zL).x;
       const wg = tronWeg(wegMig(G, xs), { r: .3 });
       if (wg.fehler && wg.fehler.length) console.warn("[gesamt] Weg der Linie (Migration):", wg.fehler);
-      const s = [0]; for (let i = 1; i < wg.pts.length; i++) { const a = wg.pts[i - 1], b = wg.pts[i]; s.push(s[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2])); }
+      const WEG = wegPaket(wg), s = WEG.s, mk = wg.marken, pr = p => cam.px(...p);
       const bei = q => { let i = 1; while (i < s.length - 1 && s[i] < q) i++; const a = wg.pts[i - 1], b = wg.pts[i], u = (q - s[i - 1]) / Math.max(1e-9, s[i] - s[i - 1]); return a.map((v, j) => v + (b[j] - v) * u); };
-      const stueck = (q0, q1) => { const out = [bei(q0)]; for (let i = 0; i < s.length; i++) if (s[i] > q0 + 1e-6 && s[i] < q1 - 1e-6) out.push(wg.pts[i]); out.push(bei(q1)); return out.map(p => cam.px(...p)); };
-      const kette = P => P.map(([x, y]) => `L${f1(x)},${f1(y)}`).join("");
-      const mk = wg.marken;
-      const PA = stueck(0, mk.alt_in), yA = PA[0][1], PA2 = PA.filter(p => p[0] > railX + r + .5);
-      const A = `M${f1(railX)},-6L${f1(railX)},${f1(yA - r)}Q${f1(railX)},${f1(yA)} ${f1(railX + r)},${f1(yA)}${kette(PA2)}`;
-      const PB = stueck(mk.alt_aus, mk.mit_in), B = `M${f1(PB[0][0])},${f1(PB[0][1])}${kette(PB.slice(1))}`;
-      const p0 = cam.px(...bei(mk.puls));
+      const TA = tron2d(WEG, pr, 0, mk.alt_in, r, { x0: railX + r }), yA = pr(wg.pts[0])[1];
+      const A = mitSchiene(railX, -6, yA, r, TA), da = TA ? TA.ende : [railX + r, yA];
+      const TB = tron2d(WEG, pr, mk.alt_aus, mk.mit_in, r), B = TB ? TB.d : `M${f1(da[0])},${f1(da[1])}`, b0 = TB ? [TB.K[0].x, TB.K[0].y] : da;
+      const p0 = pr(bei(mk.puls));
       const C = `M${f1(p0[0])},${f1(p0[1])}` + ecken(p0, [[Math.max(exitX, p0[0] + 2 * r), p0[1]], [Math.max(exitX, p0[0] + 2 * r), H + 30]], r);
-      const da = PA[PA.length - 1], D = `M${f1(da[0])},${f1(da[1])}L${f1(PB[0][0])},${f1(PB[0][1])}`;
-      return { A, B, C, D, docks: { alt: da, mit: PB[PB.length - 1] }, exitX: Math.max(exitX, p0[0] + 2 * r) };
+      const D = `M${f1(da[0])},${f1(da[1])}L${f1(b0[0])},${f1(b0[1])}`;
+      return { A, B, C, D, docks: { alt: da, mit: TB ? TB.ende : da }, exitX: Math.max(exitX, p0[0] + 2 * r) };
     },
     zeichne(szT, L) { const g = FK ? fokusBei(szT) : null; k.zeichne(bVon(szT), szT, g ? { ...L, W: L.W * g.k, H: L.H * g.k, x: L.x + g.x, y: L.y + g.y } : L); },
     verbergen: k.verbergen, bewegt: k.bewegt, klammer: k.klammer
@@ -237,28 +315,8 @@ export async function shops({ narrow }) {
   // Punkt auf dem Weg (Bogenlänge) zur Zeit szT: Folge der Marken (ablauf.js SHOP_PUNKT)
   const punktBei = t => { if (!WEG) return 0; const P = SHOP_PUNKT.map(([tt, n]) => [tt, WEG.mk[n]]); return zeitVon(t, P); };
   const win = (t, [t0, d]) => Math.min(1, Math.max(0, (t - t0) / d));
-  const bei = s => { const S = WEG.s; let i = 1; while (i < S.length - 1 && S[i] < s) i++; const a = WEG.pts[i - 1], b = WEG.pts[i], u = (s - S[i - 1]) / Math.max(1e-9, S[i] - S[i - 1]); return a.map((v, j) => v + (b[j] - v) * u); };
-  // Stück des Weges von q0 bis q1 als Bildpunkte [x, y, s] (s = Bogenlänge im Raum)
-  const stueck = (c, q0, q1) => { const out = [[...proj(c, bei(q0)).slice(0, 2), q0]]; for (let i = 0; i < WEG.s.length; i++) if (WEG.s[i] > q0 + 1e-6 && WEG.s[i] < q1 - 1e-6) out.push([...proj(c, WEG.pts[i]).slice(0, 2), WEG.s[i]]); out.push([...proj(c, bei(q1)).slice(0, 2), q1]); return out; };
-  const kette = P => P.map(p => `L${f1(p[0])},${f1(p[1])}`).join("");
-  // Teil eines Stücks rechts von x0 (der Anfang wird auf x0 geschnitten, s mitgeführt)
-  const rechtsVon = (P, x0) => {
-    const i = P.findIndex(p => p[0] >= x0); if (i < 0) return [P[P.length - 1], P[P.length - 1]]; if (i === 0) return P;
-    const a = P[i - 1], b = P[i], u = (x0 - a[0]) / Math.max(1e-9, b[0] - a[0]);
-    return [[x0, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u], ...P.slice(i)];
-  };
-  // Teil eines Stücks bis x1 (das Ende wird auf x1 geschnitten, s mitgeführt); liegt alles links davon, bleibt das Stück, wie es ist (dasselbe Feld)
-  const bisRechts = (P, x1) => {
-    const i = P.findIndex(p => p[0] > x1); if (i < 0) return P; if (i === 0) return [P[0], P[0]];
-    const a = P[i - 1], b = P[i], u = (x1 - a[0]) / Math.max(1e-9, b[0] - a[0]);
-    return [...P.slice(0, i), [x1, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u]];
-  };
-  const RANDX = 160;
-  // gezeichnete Länge (px) eines Stücks [x, y, s] bis zur Bogenlänge q
-  const laengeBis = P => {
-    const L = [0]; for (let i = 1; i < P.length; i++) L.push(L[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
-    return q => { if (q <= P[0][2]) return 0; for (let i = 1; i < P.length; i++) if (q <= P[i][2]) return L[i - 1] + (L[i] - L[i - 1]) * (q - P[i - 1][2]) / Math.max(1e-9, P[i][2] - P[i - 1][2]); return L[L.length - 1]; };
-  };
+  const RANDX = 160;                                                                 // rechts davon (px hinter dem Rand der Bühne) wird nichts gezeichnet: Pfade mit Koordinaten bis 7000 px zeichnet der Browser beim Wechsel der Dashmuster mit Resten
+  const null0 = () => 0;
   let rail = 0, ausX = 0, rad = 22;
   return {
     fmt, G,
@@ -271,24 +329,21 @@ export async function shops({ narrow }) {
       const xs = c.T[0] + (railX - W / 2) * zc * tv / (H / 2);
       const wg = tronWeg(wegShop(G, xs), { r: .3 });
       if (wg.fehler && wg.fehler.length) console.warn("[gesamt] Weg der Linie (Shops):", wg.fehler);
-      const s = [0]; for (let i = 1; i < wg.pts.length; i++) { const a = wg.pts[i - 1], b = wg.pts[i]; s.push(s[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2])); }
-      WEG = { pts: wg.pts, s, mk: wg.marken };
+      WEG = wegPaket(wg);
       return { marken: WEG.mk };
     },
-    // Linie für die Kamera zur Zeit szT: Pfade A, B, C (SVG, Bühnenpixel), Länge von B und C bis zu einer Bogenlänge (C: bis zum Ende des Weges im Raum, danach Ausgang in der Ebene
-    // des Bildes, lenC0 = Länge bis dorthin), Knoten (Stecker, Tor; links der Schiene ausgeblendet)
+    // Linie für die Kamera zur Zeit szT, im Bild nach dem Tron-Prinzip (tron2d): Pfade A, B, C (SVG, Bühnenpixel), Länge von B und C bis zu einer Bogenlänge (C: bis zum Ende des Weges im Raum,
+    // danach Ausgang in der Ebene des Bildes, lenC0 = Länge bis dorthin), Knoten (Laptop, Tor; links der Schiene ausgeblendet). B kommt aus dem Knoten des Laptops wieder heraus, C aus dem des Tors
+    // (senkrecht hinunter auf die Lauflinie): ein Knoten je Gerät, der Punkt tritt dort aus, wo er hineinging.
     linie(t) {
-      const c = kamBei(t), r = rad, mk = WEG.mk, x0 = rail + r;
-      const PA = stueck(c, 0, mk.laptop), yA = PA[0][1], PA2 = PA.filter(p => p[0] > x0 + .5);
-      const A = `M${f1(rail)},-6L${f1(rail)},${f1(yA - r)}Q${f1(rail)},${f1(yA)} ${f1(x0)},${f1(yA)}${kette(PA2)}`;
-      const PB = bisRechts(rechtsVon(stueck(c, mk.laptop_aus, mk.halle), x0), W + RANDX);
-      const B = `M${f1(PB[0][0])},${f1(PB[0][1])}${kette(PB.slice(1))}`;
-      const PC0 = rechtsVon(stueck(c, mk.halle_aus, mk.ende), x0), PC = bisRechts(PC0, W + RANDX), pe = PC0[PC0.length - 1], X = Math.max(ausX, pe[0] + 2 * r);
-      // Ende des Weges weit rechts außerhalb des Bildes (Kamera am Laptop): gekappt, ohne Ausgang (Pfade mit Koordinaten bis 7000 px zeichnet der Browser beim Wechsel der Dashmuster mit Resten)
-      const C = `M${f1(PC[0][0])},${f1(PC[0][1])}${kette(PC.slice(1))}` + (PC === PC0 ? ecken(pe, [[X, pe[1]], [X, H + 30]], r) : "");
-      const lenC = laengeBis(PC);
-      const kA = PA[PA.length - 1], kB = stueck(c, mk.halle, mk.halle)[0];
-      return { A, B, C, lenB: laengeBis(PB), lenC, lenC0: lenC(mk.ende), knoten: [kA, kB], links: x0, exitX: X };
+      const c = kamBei(t), r = rad, mk = WEG.mk, x0 = rail + r, pr = P => proj(c, P), yA = pr(WEG.pts[0])[1];
+      const TA = tron2d(WEG, pr, 0, mk.laptop, r, { x0 }), kA = TA ? TA.ende : [x0, yA];
+      const A = mitSchiene(rail, -6, yA, r, TA);
+      const TB = tron2d(WEG, pr, mk.laptop_aus, mk.halle, r, { start: kA, x0, x1: W + RANDX }), kB = TB ? TB.ende : kA;
+      const TC = tron2d(WEG, pr, mk.halle_aus, mk.ende, r, { start: kB, x0, x1: W + RANDX }), pe = TC ? TC.ende : kB, X = Math.max(ausX, pe[0] + 2 * r);
+      // Ende des Weges weit rechts außerhalb des Bildes (Kamera am Laptop): gekappt, dann ohne Ausgang
+      const C = (TC ? TC.d : `M${f1(pe[0])},${f1(pe[1])}`) + (TC && !TC.gekappt ? ecken(pe, [[X, pe[1]], [X, H + 30]], r) : "");
+      return { A, B: TB ? TB.d : `M${f1(kA[0])},${f1(kA[1])}`, C, lenB: TB ? TB.len : null0, lenC: TC ? TC.len : null0, lenC0: TC ? TC.total : 0, knoten: [kA, kB], links: x0, exitX: X };
     },
     maske: bsMaske(K),
     zeichne(t, L) {
@@ -387,20 +442,17 @@ export async function schnittstellen({ narrow }) {
       const xs = c.T[0] + (railX - VW / 2) * zc * tv / (H / 2);
       const wg = tronWeg(wegSst(G, xs), { r: .3 });
       if (wg.fehler && wg.fehler.length) console.warn("[gesamt] Weg der Linie (Schnittstellen):", wg.fehler);
-      const s = [0]; for (let i = 1; i < wg.pts.length; i++) { const a = wg.pts[i - 1], b = wg.pts[i]; s.push(s[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2])); }
-      const bei = q => { let i = 1; while (i < s.length - 1 && s[i] < q) i++; const a = wg.pts[i - 1], b = wg.pts[i], u = (q - s[i - 1]) / Math.max(1e-9, s[i] - s[i - 1]); return a.map((v, j) => v + (b[j] - v) * u); };
-      const stueck = (q0, q1) => { const out = [bei(q0)]; for (let i = 0; i < s.length; i++) if (s[i] > q0 + 1e-6 && s[i] < q1 - 1e-6) out.push(wg.pts[i]); out.push(bei(q1)); return out.map(p => proj(p).slice(0, 2)); };
-      const kette = P => P.map(p => `L${f1(p[0])},${f1(p[1])}`).join("");
-      const laenge = P => { let l = 0; for (let i = 1; i < P.length; i++) l += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); return l; };
-      const mk = wg.marken;
-      const PA = stueck(0, mk.m1_in), yA = PA[0][1], PA2 = PA.filter(p => p[0] > railX + r + .5);
-      const A = `M${f1(railX)},${f1(oben)}L${f1(railX)},${f1(yA - r)}Q${f1(railX)},${f1(yA)} ${f1(railX + r)},${f1(yA)}${kette(PA2)}`;
-      const PB1 = stueck(mk.m1_aus, mk.erp), PB = [...PB1, ...stueck(mk.erp, mk.m2_in).slice(1)];
-      const B = `M${f1(PB[0][0])},${f1(PB[0][1])}${kette(PB.slice(1))}`;
-      const PC1 = stueck(mk.m2_aus, mk.login), PC = [...PC1, ...stueck(mk.login, mk.ende).slice(1)], pe = PC[PC.length - 1], X = Math.max(ausX, pe[0] + 2 * r / L2.k);
-      const C = `M${f1(PC[0][0])},${f1(PC[0][1])}${kette(PC.slice(1))}` + ecken(pe, [[X, pe[1]], [X, unten]], r / L2.k);
+      // im Bild nach dem Tron-Prinzip (tron2d): A Schiene und waagerecht in den Fuß des Website-Bildschirms; B kommt aus demselben Knoten senkrecht hinunter auf die Bodenlinie (ein Knoten je Gerät),
+      // Halt erp, senkrecht hinauf auf das zweite Brett, waagerecht in den Fuß des Portals; C aus dem Portal rechts heraus (Ausstieg weit vom Einstieg, eigenes Stück), Halt login, Brettkante, Ausgang
+      const WEG = wegPaket(wg), mk = wg.marken, pr = p => proj(p), yA = pr(wg.pts[0])[1];
+      const TA = tron2d(WEG, pr, 0, mk.m1_in, r, { x0: railX + r }), kA = TA ? TA.ende : [railX + r, yA];
+      const A = mitSchiene(railX, oben, yA, r, TA);
+      const TB = tron2d(WEG, pr, mk.m1_aus, mk.m2_in, r, { start: kA }), kB = TB ? TB.ende : kA;
+      const TC = tron2d(WEG, pr, mk.m2_aus, mk.ende, r / L2.k), pe = TC ? TC.ende : kB, X = Math.max(ausX, pe[0] + 2 * r / L2.k);
+      const C = (TC ? TC.d : `M${f1(pe[0])},${f1(pe[1])}`) + ecken(pe, [[X, pe[1]], [X, unten]], r / L2.k);
       const schilder = m.schilder.map(q => { const [x, y] = proj(q.p); return { text: q.text, x, y, on: q.on }; });
-      return { A, B, C, lErp: laenge(PB1), lLogin: laenge(PC1), knoten: [PA[PA.length - 1], PB1[PB1.length - 1], PB[PB.length - 1], PC1[PC1.length - 1]], schilder, exitX: L2.x + L2.k * X };
+      return { A, B: TB ? TB.d : `M${f1(kA[0])},${f1(kA[1])}`, C, lErp: TB ? TB.len(mk.erp) : 0, lLogin: TC ? TC.len(mk.login) : 0,
+        knoten: [kA, TB ? TB.at(mk.erp) : kA, kB, TC ? TC.at(mk.login) : pe], schilder, exitX: L2.x + L2.k * X };
     },
     bAt: t => zeitVon(t, SST_B),
     zeichne(t, L) { const g = lageBei(t); k.zeichne(zeitVon(t, SST_B), t, { ...L, W: VW * g.k, H: L.H * g.k, x: L.x + g.x, y: L.y + g.y }); },
@@ -466,22 +518,7 @@ export async function betreuung({ narrow }) {
     return c;
   }
   const kamBei = t => { const [a, b, u] = betKamBei(t), A = KAM[a], B = KAM[b]; return { T: A.T.map((v, i) => v + (B.T[i] - v) * u), L: A.L + (B.L - A.L) * u, el: A.el + (B.el - A.el) * u }; };
-  const bei = s => { const S = WEG.s; let i = 1; while (i < S.length - 1 && S[i] < s) i++; const a = WEG.pts[i - 1], b = WEG.pts[i], u = (s - S[i - 1]) / Math.max(1e-9, S[i] - S[i - 1]); return a.map((v, j) => v + (b[j] - v) * u); };
-  // Stück des Weges von q0 bis q1 als Bildpunkte [x, y, s] (s = Bogenlänge im Raum)
-  const stueck = (c, q0, q1) => { const out = [[...proj(c, bei(q0)).slice(0, 2), q0]]; for (let i = 0; i < WEG.s.length; i++) if (WEG.s[i] > q0 + 1e-6 && WEG.s[i] < q1 - 1e-6) out.push([...proj(c, WEG.pts[i]).slice(0, 2), WEG.s[i]]); out.push([...proj(c, bei(q1)).slice(0, 2), q1]); return out; };
-  const kette = P => P.map(p => `L${f1(p[0])},${f1(p[1])}`).join("");
-  const zug = P => `M${f1(P[0][0])},${f1(P[0][1])}${kette(P.slice(1))}`;
-  // Stück nur rechts von x0 (links der Schiene zeichnet die Bühne nichts: sonst liefe die Bodenlinie während der Fahrt über die Ecke der Schiene hinaus bis an den Fensterrand)
-  const rechtsVon = (P, x0) => {
-    const i = P.findIndex(p => p[0] >= x0); if (i < 0) return [P[P.length - 1], P[P.length - 1]]; if (i === 0) return P;
-    const a = P[i - 1], b = P[i], u = (x0 - a[0]) / Math.max(1e-9, b[0] - a[0]);
-    return [[x0, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u], ...P.slice(i)];
-  };
-  // gezeichnete Länge (px) eines Stücks bis zur Bogenlänge q
-  const laengeBis = P => {
-    const LB = [0]; for (let i = 1; i < P.length; i++) LB.push(LB[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
-    return q => { if (q <= P[0][2]) return 0; for (let i = 1; i < P.length; i++) if (q <= P[i][2]) return LB[i - 1] + (LB[i] - LB[i - 1]) * (q - P[i - 1][2]) / Math.max(1e-9, P[i][2] - P[i - 1][2]); return LB[LB.length - 1]; };
-  };
+  const null0 = () => 0;
   let rail = 0, ausX = 0, rad = 22;
   return {
     fmt, G,
@@ -494,20 +531,23 @@ export async function betreuung({ narrow }) {
       const xs = Math.min(c.T[0] + (railX - W / 2) * zc * tv / (H / 2), G.MX - BET.linie.stecker - 1);
       const wg = tronWeg(wegBet(G, xs), { r: .3 });
       if (wg.fehler && wg.fehler.length) console.warn("[gesamt] Weg der Linie (Betreuung):", wg.fehler);
-      const s = [0]; for (let i = 1; i < wg.pts.length; i++) { const a = wg.pts[i - 1], b = wg.pts[i]; s.push(s[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2])); }
-      WEG = { pts: wg.pts, s, mk: wg.marken };
+      WEG = wegPaket(wg);
       return { marken: WEG.mk };
     },
-    // Linie für die Kamera zur Zeit szT: Pfade A … E (SVG, Bühnenpixel), Längenfunktionen der Stücke B, C, D (Bogenlänge → px), Knoten (Fuß von Bildschirm, Uhr, Kalender), Ausgang
+    // Linie für die Kamera zur Zeit szT, im Bild nach dem Tron-Prinzip (tron2d): Pfade A … E (SVG, Bühnenpixel), Längenfunktionen der Stücke B, C, D (Bogenlänge → px), Knoten (Fuß von Bildschirm,
+    // Uhr, Kalender), Ausgang. B, C, D kommen aus dem Knoten des Geräts davor wieder heraus (senkrecht hinunter auf die Bodenlinie): ein Knoten je Gerät, kein Ausstieg daneben.
+    // Links der Schiene (x0) zeichnet die Bühne nichts: sonst liefe die Bodenlinie während der Fahrt über die Ecke der Schiene hinaus bis an den Rand.
     linie(t) {
-      const c = kamBei(t), r = rad, mk = WEG.mk;
-      const PA = stueck(c, 0, mk.monitor_in), yA = PA[0][1], PA2 = PA.filter(p => p[0] > rail + r + .5);
-      const A = `M${f1(rail)},-6L${f1(rail)},${f1(yA - r)}Q${f1(rail)},${f1(yA)} ${f1(rail + r)},${f1(yA)}${kette(PA2)}`;
-      const x0 = rail + r, PB = rechtsVon(stueck(c, mk.monitor_aus, mk.uhr_in), x0), PC = rechtsVon(stueck(c, mk.uhr_aus, mk.kal_in), x0), PD = rechtsVon(stueck(c, mk.kal_aus, mk.beleg), x0);
-      const PE = rechtsVon(stueck(c, mk.beleg, mk.ende), x0);
-      const pe = PE[PE.length - 1], X = Math.max(ausX, pe[0] + 2 * r);
-      const E = zug(PE) + ecken(pe, [[X, pe[1]], [X, H + 30]], r);
-      return { A, B: zug(PB), C: zug(PC), D: zug(PD), E, len: [null, laengeBis(PB), laengeBis(PC), laengeBis(PD), null], knoten: [PA[PA.length - 1], PB[PB.length - 1], PC[PC.length - 1]], exitX: X };
+      const c = kamBei(t), r = rad, mk = WEG.mk, x0 = rail + r, pr = P => proj(c, P), yA = pr(WEG.pts[0])[1];
+      const TA = tron2d(WEG, pr, 0, mk.monitor_in, r, { x0 }), kA = TA ? TA.ende : [x0, yA];
+      const A = mitSchiene(rail, -6, yA, r, TA);
+      const TB = tron2d(WEG, pr, mk.monitor_aus, mk.uhr_in, r, { start: kA, x0 }), kB = TB ? TB.ende : kA;
+      const TC = tron2d(WEG, pr, mk.uhr_aus, mk.kal_in, r, { start: kB, x0 }), kC = TC ? TC.ende : kB;
+      const TD = tron2d(WEG, pr, mk.kal_aus, mk.beleg, r, { start: kC, x0 }), kD = TD ? TD.ende : kC;
+      const TE = tron2d(WEG, pr, mk.beleg, mk.ende, r, { x0 }), pe = TE ? TE.ende : kD, X = Math.max(ausX, pe[0] + 2 * r);
+      const M0 = p => `M${f1(p[0])},${f1(p[1])}`;
+      const E = (TE ? TE.d : M0(pe)) + ecken(pe, [[X, pe[1]], [X, H + 30]], r);
+      return { A, B: TB ? TB.d : M0(kA), C: TC ? TC.d : M0(kB), D: TD ? TD.d : M0(kC), E, len: [null, TB ? TB.len : null0, TC ? TC.len : null0, TD ? TD.len : null0, null], knoten: [kA, kB, kC], exitX: X };
     },
     // Lage der Namen der Belege im Bild am Halt beleg (die Kamera steht dort, wenn sie erscheinen)
     belege() { return m.belege.map(q => { const [x, y] = proj(KAM.beleg, q.p); return { x, y, on: q.on, mehr: !!q.mehr }; }); },

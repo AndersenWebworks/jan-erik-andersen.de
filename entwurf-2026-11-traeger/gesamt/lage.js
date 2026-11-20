@@ -12,10 +12,27 @@
 //   - Transfer (Höhepunkt der Migration): MIG.transfer, Lage der beiden Geräte MIG.geraete, Kamera MIG.kamera.
 //   - Shops: SHOP (Lage je Format, Kamera je Halt, Ausschnitt, Texte und Wege der Schritte); Ablauf in szT: ablauf.js SHOP_PLAN.
 //   - Schnittstellen: SST (Verschub des zweiten Bretts, Kamera, Ausschnitt, Texte und Wege der Schritte); Ablauf in szT: ablauf.js SST_PLAN.
+//   - Seite als Ganzes (20.11.2026): SEITE.breite (Höchstbreite, darüber steht alles mittig in einer Spalte), ANLAUF.weg (der Aufbau des ersten Modells läuft beim Hereinscrollen, kein Halt am
+//     Sektionsstart), LINIE.spitze (Spitze der Linie bleibt am Ausschnitt), Andocken nach dem Tron-Prinzip im Bild (buehne3d.js tron2d, Kommentar bei LINIE).
 import { monitorMass } from "./monitor.js";
 
 // Unter dieser Fensterbreite gilt das Format n (Modelle über dem Text, keine rote Linie)
 export const SCHMAL = 820;
+
+// ---------- Spalte der Seite (Erik, 20.11.2026: „rechts und links ein bisschen Weißraum lassen“) ----------
+// breite: Höchstbreite der Seite in px. Bis dahin ist die Spalte das Fenster (bei 1440 × 900 ändert sich nichts); darüber steht sie mittig, Text, Modelle und Linie bleiben in ihr, das Papier
+// läuft links und rechts weiter. stil.css rechnet denselben Wert als --vb (Breite der Spalte, höchstens 100vw): alle Maße, die am Fenster hingen (vw), hängen an der Spalte, --rand wächst um den
+// Rand der Spalte; so stehen Modell und Schrift bei 2560 im selben Verhältnis wie bei 1440. seite.js: V.x0 / V.x1 (Spaltenränder in Seitenpixeln), die Ausschnitte der Modelle enden an V.x1,
+// die Spitze der Linie (LINIE.spitze) und der Ausgang (V.exitX, spiegelbildlich zur Schiene) bleiben in der Spalte. Handy (SCHMAL) unberührt.
+export const SEITE = { breite: 1520 };
+
+// ---------- Anlauf einer Szene (Erik, 20.11.2026: „den Haltepunkt am Anfang der Sektion weglassen … die ersten Modellaufbauten brauchen keinen Haltepunkt“) ----------
+// Die Abschnitte vor der ersten Fahrt (ablauf.js *_PLAN: der Aufbau des ersten Modells, bei der Migration Bastelspur und Röhrenmonitor) laufen nicht mehr bei stehender Bühne, sondern
+// während die Sektion von unten ins Bild scrollt: auf den letzten weg Fensterhöhen vor dem Anschlag der Bühne (1 = ab dem Augenblick, in dem die Oberkante der Bühne unten ins Fenster kommt).
+// Rastet die Bühne oben ein, steht das Modell fertig, und der Punkt läuft (erste Fahrt) hinein. Die Bühne klebt nur noch für die Abschnitte danach: das stehende Bild ist um den Anteil der
+// Anlauf-Abschnitte kürzer, die übrigen Abschnitte behalten ihren Scrollweg (*.strecke · Anteil / Summe aller Anteile, seite.js messen). Nur Breitbild; am Handy bleibt der Aufbau wie bisher
+// im stehenden Bild (eigener Pfad).
+export const ANLAUF = { weg: 1 };
 
 // ---------- Rote Linie der Seite (wie entwurf-2026-11-einfach/linie.js) ----------
 // hoehe: auf welcher Höhe des Fensters der Punkt läuft (Anteil), kFlug/kWeg: Scrollweg je Pixel Linie im Flug bzw. auf den Schienen,
@@ -36,8 +53,14 @@ export const LINIE = { hoehe: .56, kFlug: .2, kWeg: .28, rand: 40, radius: 28,
   anschluss: { ende: 18 },
   // Abstand eines Knotens/Halts zur Abbiegung am Ausgang einer Bühne (px, zusätzlich zum Radius): sonst sitzen Knoten und Ecke übereinander
   frei: 22,
-  // Spitze der Linie in einer Bühne höchstens so viele px vor dem rechten Fensterrand (seite.js imBild): fährt sie der Kamera voraus, endet sie hier, bis die Kamera folgt
+  // Spitze der Linie in einer Bühne (seite.js imBild, spitzeRand): fährt sie der Kamera oder dem Bild voraus, endet sie höchstens so viele px rechts vom Ausschnitt der Modelle (region.x1)
+  // und nie über den rechten Spaltenrand (SEITE, V.x1) hinaus, bis die Kamera folgt; vorher lief sie bis an den Fensterrand (Erik, 20.11.2026: „endet mitten im Leeren“)
   spitze: 24 };
+// Andocken (Erik, 20.11.2026, Tron-Prinzip auch in der Bühne): Die Linie in einer Bühne besteht im BILD nur aus Waagerechten, Senkrechten und Viertelkreisen (buehne3d.js tron2d), auch wenn ihr
+// Weg im Raum (weg*, tron.js) in die Tiefe geht: eine Strecke in die Tiefe oder Höhe wird eine Senkrechte am Bildpunkt des Geräts. Je Gerät EIN Knoten: wo Ein- und Ausstieg des Raumwegs nahe
+// beieinander liegen (Shops Laptop und Tor, Betreuung, Schnittstellen Website-Bildschirm), kommt die Linie aus demselben Knoten wieder heraus (Senkrechte hinunter, dann weiter); nur wo der
+// Ausstieg weit vom Einstieg liegt (Migration: links hinein, rechts heraus; Portal der Schnittstellen), bleibt er getrennt. Der Punkt sitzt immer auf der gezeichneten Linie (am Ende eines
+// Stücks im Knoten).
 
 // ---------- Handy (Hochkant, Fensterbreite bis SCHMAL) ----------
 // Jede Bühne ist oben das Modellfeld, darunter der Text, nie übereinander: seite.js handyLage misst den höchsten Text der Bühne (an der echten Schrift und Breite) und teilt die Höhe auf: das Modellfeld bekommt,
@@ -354,13 +377,15 @@ export function fassungMig(G) {
 }
 // Weg der roten Linie in der Migration (Tron: achsparallele Geraden und Viertelkreise, tron.js): von xs (links des Röhrenmonitors, auf der Lauflinie) zum Stecker (alt_in: der Punkt ist im Gerät der Zeiger),
 // rechts wieder hinaus (alt_aus), in den Fuß des Flachbildschirms (mit_in), nach dem Ereignis neu als Datenimpuls heraus (puls). Ab puls rechnet buehne3d.js den Rest in der Ebene des Bildes (rechts, dann hinunter).
+// Breitbild: rechts am Röhrenmonitor geht es hinunter und gleich nach vorn auf die Tiefe des Fußes (zm), dann auf dieser Linie in den Fuß; im Bild (buehne3d.js tron2d) ist das EINE Senkrechte und
+// EINE Waagerechte. Vorher lief der Weg erst auf der Lauflinie zL ein kurzes Stück nach rechts und dann nach vorn: zwei Ecken dicht hintereinander, im Bild ein S (Erik, 20.11.2026).
 export function wegMig(G, xs) {
   const { X1, XN, ZFB, NH, FW, SW, c0, zL, crtPlugX, yIn } = G, RH = .15;
   const w = (x, y, z, o = {}) => ({ p: [x, y, z], ...o });
   const A = [w(xs, c0, zL, { name: "start" }), w(crtPlugX, c0, zL, { r: RH }), w(crtPlugX, yIn, zL, { name: "alt_in", aus: true, r: .09 }),
     w(X1 + .2, yIn, zL, { name: "alt_aus", an: true, r: .09 }), w(X1 + .2, c0, zL, { r: .09 })];
   const zm = ZFB + NH / 2, xl = XN - SW / 2 - .06;
-  if (xl >= X1 + .2 + .4) return [...A, w(xl, c0, zL, { r: .15 }), w(xl, c0, zm, { r: .15 }), w(XN - FW / 2 - .05, c0, zm, { name: "mit_in", aus: true }), w(XN + FW / 2 + .06, c0, zm, { name: "puls", an: true })];
+  if (xl >= X1 + .2 + .4) return [...A, w(X1 + .2, c0, zm, { r: .15 }), w(XN - FW / 2 - .05, c0, zm, { name: "mit_in", aus: true }), w(XN + FW / 2 + .06, c0, zm, { name: "puls", an: true })];
   // hochkant: rechts am Schirm vorbei, von rechts in den Fuß
   const xv = Math.max(X1 + .2 + .6, XN + SW / 2 + .35);
   return [...A, w(xv, c0, zL, { r: .5 }), w(xv, c0, zm, { r: .5 }), w(XN + FW / 2 + .03, c0, zm, { name: "mit_in", aus: true }), w(XN, c0, zm, { r: .1 }), w(XN, c0, ZFB + NH + .06, { name: "puls", an: true })];
