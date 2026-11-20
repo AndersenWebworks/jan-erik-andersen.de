@@ -1045,8 +1045,10 @@ function textFenster(h) {
   const st = h.M.st, iv = h.cfg.halte.map(() => []);
   let cur = -1, von = 0, tx = null;
   const zu = bis => { if (cur >= 0) iv[cur].push([von === st[0].a ? -Infinity : von, bis]); };
-  for (const q of st) {
-    if (q.tx !== undefined) tx = q.tx;
+  // Handy: der Text steht unter dem Modellfeld, nichts fährt unter ihm durch: ein Abschnitt ohne Text (tx: null, Kamerafahrt) bekommt den Text des nächsten Halts schon zu Beginn der Fahrt (statt leer zu bleiben)
+  const eff = st.map((q, i) => { if (q.tx !== null || !klein.matches) return q.tx; const n = st.slice(i + 1).find(p => p.tx !== undefined && p.tx !== null); return n ? n.tx : null; });
+  for (const [i, q] of st.entries()) {
+    if (eff[i] !== undefined) tx = eff[i];
     const j = tx === null ? -1 : h.cfg.halte.findIndex(c => c.name === tx);
     if (j !== cur) { zu(q.a); cur = j; von = q.a; }
   }
