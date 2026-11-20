@@ -84,10 +84,13 @@ export const HANDY = {
   hoch: .42,                   // der Block aus Modellfeld und Text sitzt so weit über der Mitte: Anteil des freien Rests oberhalb (0,5 = mittig)
   rampe: .12,                  // Scrollweg des Textwechsels in Bildschirmhöhen (Breitbild .09)
   schrift: { min: 16 },        // Fließtext mindestens 16 px
+  anlauf: .75,                 // der Aufbau des ersten Modells einer Szene läuft auf den letzten so vielen Fensterhöhen vor dem Anschlag der Bühne (wie ANLAUF.weg im Breitbild; das Feld steht oben in der Bühne)
   pixel: 1.75,                 // Pixelverhältnis des Canvas höchstens
   maskeRand: 14,               // der Canvas zeichnet höchstens so viele px unter dem Modellfeld (Schere der GPU; liegende Teile, Kanten und Spuren darunter bleiben vom Text fern), weniger als luft
-  // Linie am Rand: x der Schiene, Radius der Ecken am Ende, quer = Abstand der Querung über dem Namen am Schluss unter dem Seitenrand des Schlusses (px), hoehe = wo im Fenster der Punkt läuft (Anteil)
-  linie: { x: 12, radius: 16, quer: 46, hoehe: .56 }
+  // Linie am Rand: x der Schiene, Radius der Ecken, quer = Abstand der Querung über dem Namen am Schluss unter dem Seitenrand des Schlusses (px), hoehe = wo im Fenster der Punkt läuft (Anteil).
+  // Eröffnung (seite.js bauePfadHandy): vom Schlusspunkt des Namens nach rechts, rechts = Abstand der rechten Senkrechten zum Fensterrand, unterTisch = Abstand der Querung unter dem Feld des Tisches,
+  // bogen = bis zu diesem Anteil des stehenden Bildes hat der Punkt den Bogen um den Tisch gefahren, wachsen = auf so vielen px wächst er vom Punkt der Schrift zum Punkt der Linie
+  linie: { x: 12, radius: 16, quer: 46, hoehe: .56, rechts: 12, unterTisch: 26, bogen: .8, wachsen: 50 }
 };
 // ---------- Eröffnung: der Schreibtisch aus der Ursprungseröffnung (entwurf-2026-11/seite/eroeffnung.js, schreibtisch.js), frei auf dem Papier unter dem Namen ----------
 // Modell: modelle-eroeffnung.js, Bühne: buehne3d.js eroeffnung(), Aufbau, Drehung und Flug: seite.js (ER, bauePfad).
@@ -122,7 +125,7 @@ export const EROEFFNUNG = {
   // an false = ohne stehendes Bild (Aufbau beim Wegscrollen über aufbau.scroll).
   halt: { an: true, strecke: 2.6 },
   // Handy: Feld .tisch füllt den Rest der Bühne unter dem Namen (stil.css), der Tisch steht darin mit rand px Abstand, asp = Breite : Höhe seiner Fassung inklusive Schatten; tempo: Aufbau und Drehung laufen so viel schneller (kein Flug am Handy)
-  handy: { asp: 1.25, rand: 30, strecke: 2.2, tempo: .8 },
+  handy: { asp: 1.25, rand: 42, strecke: 2.2, tempo: .8 },
   // Ausschnitt des Tisches im Feld .kopf (Breitbild; seite.js messen, ER.M.region): links = linke Kante in Anteilen der Spalte (--vb) ab ihrem Rand, oben = Abstand unter der Unterzeile (px),
   // luft = Abstand zur Bahn des Fliegers rechts und unten (px; Bahn: flieger.rechts, flieger.unten), hoch = höchstens so hoch wie breit · hoch (breite Fenster: der Tisch steht dann mittig in
   // der Höhe). Der Tisch wird so eingepasst, dass er in JEDER Lage der Drehung hineinpasst, unten bündig (seine Füße stehen knapp über der Bahn, auf der der Flieger vorn vorbeizieht).
@@ -351,8 +354,9 @@ export function fassungShop(G) {
     laptop: [...quader(G.PX0, G.PX1, .15, G.PZB, G.PZF), ...quader(G.LX0, G.LX1, G.LH, G.LZB, G.LZF), ...[G.LX0, G.LX1].map(x => [x, G.LH + G.SHT * Math.cos(G.LEAN), G.LZB - G.SHT * Math.sin(G.LEAN)]),
       ...quader(G.PHX0, G.PHX0 + G.PWD, G.PHG, G.PHZ - .32, G.PHZ - .28), ...scheinBox(G, G.P2X, G.ZL), ...lauf(G.LX0 + .4, G.P2X + G.SW / 2)],
     palette: [...quader(G.AX0, G.AX1, G.AH, G.AZ1, G.AZ0), ...scheinBox(G, G.P3X, G.ZL), ...lauf(G.P3X - G.SW / 2, G.AX1)],
-    // im Vorbeifahren: die drei Hallen, der Lieferschein wartet vor dem Tor (Breitbild); hochkant wie bisher alles in einem Bild
-    hallen: G.N ? [...hallen, ...haus, ...scheinBox(G, G.GX, G.ZHS), [G.XR, 0, G.ZHS], ...lauf(G.HL[0][0] - .3, G.XR)] : [...hallen, ...scheinBox(G, G.XT, G.ZL), ...lauf(G.HL[0][0] - .3, G.HL[2][0] + G.HL[2][2] + .3)],
+    // im Vorbeifahren: die drei Hallen, der Lieferschein wartet vor dem Tor (Breitbild); hochkant die Hallen mit dem Lieferschein groß (20.11.2026: vorher mit Haus und Terrasse in einem Bild,
+    // die Hallen standen rund 70 px klein unten im Feld), das ganze Bild erst am Halt terrasse
+    hallen: G.N ? [...hallen, ...scheinBox(G, G.GX, G.ZHS), ...lauf(G.HL[0][0] - .3, G.HL[2][0] + G.HL[2][2] + .3)] : [...hallen, ...scheinBox(G, G.XT, G.ZL), ...lauf(G.HL[0][0] - .3, G.HL[2][0] + G.HL[2][2] + .3)],
     terrasse: G.N ? [...hallen, ...haus, ...scheinBox(G, G.GX, G.ZHS), [G.XR, 0, G.ZHS], ...lauf(G.HL[0][0] - .3, G.XR)] : [...haus, ...scheinBox(G, G.XB, G.ZL), ...lauf(G.XB - G.SW / 2, G.HX1)]
   };
 }
@@ -762,7 +766,8 @@ export const WER = {
   bauZeit: .55,
   // Handy: die Treppe ist nur rund 360 px breit, die Zeichen wären 60 px klein; der Bildausschnitt steht groß auf dem Zeichen der Stufe mit seinen Nachbarn (ablauf.js WER_PLAN fok, buehne3d.js fokusWer, Rechnung tmp/handy/wer.mjs) und folgt
   // dem Punkt in den Fahrten (lauf zoomt auf Stufe 1, hoch2 … hoch5 gleiten von Zeichen zu Zeichen, ausgang zoomt heraus); darum haben diese Fahrten am Handy Weg.
-  handy: { asp: 1.6, masse: 2.0, rampe: .12, anteil: { aufbau: .55, lauf: .12, bau1: .12, hoch1: .05, stufe1: .28, bau2: .12, hoch2: .06, stufe2: .28, bau3: .12, hoch3: .06, stufe3: .28, bau4: .12, hoch4: .06, stufe4: .28, bau5: .12, hoch5: .06, stufe5: .28, ausgang: .10 } },
+  // maskeRand 0: die Schere schneidet genau an der Unterkante des Feldes (= Unterkante der Setzstufe des Halts), keine Reste der tieferen Stufen über dem Text (20.11.2026)
+  handy: { asp: 1.35, maskeRand: 0, masse: 2.0, rampe: .12, anteil: { aufbau: .55, lauf: .12, bau1: .12, hoch1: .05, stufe1: .28, bau2: .12, hoch2: .06, stufe2: .28, bau3: .12, hoch3: .06, stufe3: .28, bau4: .12, hoch4: .06, stufe4: .28, bau5: .12, hoch5: .06, stufe5: .28, ausgang: .10 } },
   rampe: .09,
   // je Stufe: ev = [Anfang, Ende] des Ereignisses als Anteil der Zeit des Halts (szT 10 · i … 10 · i + 10; modelle-werdegang.js und ablauf.js WER_PLAN: stufe<k> läuft in diesem Fenster, davor fährt der Punkt)
   phase: { stufe1: { ev: [.24, .78] }, stufe2: { ev: [.25, .75] }, stufe3: { ev: [.25, .75] }, stufe4: { ev: [.25, .75] }, stufe5: { ev: [.27, .75] } }

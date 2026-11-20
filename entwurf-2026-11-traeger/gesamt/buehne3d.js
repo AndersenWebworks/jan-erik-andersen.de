@@ -599,12 +599,16 @@ export async function werdegang({ narrow }) {
   // das Zeichen mit seinen Nachbarn (nichts davon angeschnitten) füllt die Breite des Feldes, das Zeichen steht senkrecht mittig; „alle“ ist das ganze Bild
   let FK = null;
   const fokusWer = reg => {
-    const rw = reg.x1 - reg.x0, cx = (reg.x0 + reg.x1) / 2, cy = (reg.y0 + reg.y1) / 2, S = { alle: { k: 1, x: 0, y: 0 } };
+    const rw = reg.x1 - reg.x0, rh = reg.y1 - reg.y0, cx = (reg.x0 + reg.x1) / 2, cy = (reg.y0 + reg.y1) / 2, S = { alle: { k: 1, x: 0, y: 0 } };
     const bx = z => { const w = z.br * z.sc / 2; return [cam.px(z.x - w, 0, z.z)[0], cam.px(z.x + w, 0, z.z)[0]]; };
     for (const q of G.zeichen) {
-      // das Zeichen mit seinen Nachbarn (nichts davon angeschnitten) füllt die Breite des Feldes, das Zeichen steht senkrecht mittig
-      const nb = G.zeichen.filter(z => Math.abs(z.k - q.k) <= 1), u0 = Math.min(...nb.map(z => bx(z)[0])), u1 = Math.max(...nb.map(z => bx(z)[1])), kk = Math.min(2.1, (rw - 12) / (u1 - u0)), py = cam.px(q.x, q.k * G.H + q.h / 2, q.z)[1];
-      S["s" + q.k] = { k: kk, x: cx - kk * (u0 + u1) / 2, y: cy + 8 - kk * py };
+      // das Zeichen mit seinen Nachbarn (nichts davon angeschnitten) füllt die Breite des Feldes; senkrecht steht das Zeichen MIT der Setzstufe darunter (Druck der Wange, Zählung) ganz im Feld
+      // (20.11.2026: vorher stand nur das Zeichen mittig, die Setzstufe lief unten aus dem Feld)
+      const nb = G.zeichen.filter(z => Math.abs(z.k - q.k) <= 1), u0 = Math.min(...nb.map(z => bx(z)[0])), u1 = Math.max(...nb.map(z => bx(z)[1]));
+      const yt = cam.px(q.x, q.k * G.H + q.h, q.z)[1], yb = cam.px(q.x, (q.k - 1) * G.H, G.ZF)[1];
+      const kk = Math.min(2.1, (rw - 12) / (u1 - u0), (rh - 20) / Math.max(1, yb - yt));
+      // unten bündig: die Unterkante der Setzstufe liegt auf der Unterkante des Feldes (dort schneidet die Schere glatt wie eine Bodenlinie, lage.js WER.handy.maskeRand 0), tiefere Stufen liegen darunter
+      S["s" + q.k] = { k: kk, x: cx - kk * (u0 + u1) / 2, y: reg.y1 - kk * yb };
     }
     return S;
   };
