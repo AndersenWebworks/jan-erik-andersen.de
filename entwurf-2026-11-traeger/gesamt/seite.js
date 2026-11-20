@@ -46,6 +46,8 @@
 //  lage.js HANDY und *.handy: asp, masse, anteil, rampe); die Kamera blickt auf die Mitte des Feldes (passenFeld, zeichne3d), gezeichnet wird nur im Feld (Schere der GPU, buehne3d.js klemme; Bildschirme: clip-path, klammerHandy).
 //  Migration, Schnittstellen und Werdegang fahren mit einem Bildausschnitt groß an den Motiven entlang (Stationen ablauf.js *_PLAN fok, buehne3d.js fokusMig, fokusSst, fokusWer). Die Linie ist eine Schiene am linken Rand
 //  (bauePfadHandy, zeichneLinieHandy), kein Flieger, nichts in den Bühnen. Lenis aus, Canvas in der großen Fensterhöhe (fensterHoehe), die Höhe ändert beim Wischen keinen Neuaufbau (neu).
+//  Gestaltung 20.11.2026 abends: die Linie beginnt im Schlusspunkt des Namens (genau ein roter Punkt) und fährt im stehenden Bild der Eröffnung rechts um den Tisch an die Schiene; der Aufbau des ersten
+//  Modells jeder Szene läuft wie im Breitbild beim Hereinscrollen (HANDY.anlauf); Werdegang steht unten bündig auf der Setzstufe des Halts (fokusWer, WER.handy.maskeRand 0).
 //
 // Neue Szene einfügen (z. B. Werdegang zwischen Betreuung und Kontakt):
 //  - index.html: <section class="haus" id="…" data-haus="<art>"> mit optional .vorlauf (Überschrift, Sätze; der Verbinder quert oben darüber) oder dem Auftakt als erstem Halt der Bühne
@@ -784,8 +786,10 @@ const bTop = (h, y) => { const M = h.M; return M.gTop + kl(y - M.gTop, 0, M.gBot
 // Scrollweg eines Abschnitts in Bildschirmhöhen: sein Anteil (lage.js *.anteil) an *.strecke; am Handy handy.masse · handy.anteil (lage.js: kürzer, Fahrten des Punktes nur ein Hauch)
 const wegVon = (h, q) => klein.matches && h.cfg.handy ? h.cfg.handy.masse * h.cfg.handy.anteil[q.n] : h.cfg.strecke * h.cfg.anteil[q.n] / PLAN[h.id].reduce((a, p) => a + h.cfg.anteil[p.n], 0);
 // Anlauf (lage.js ANLAUF): so viele Abschnitte am Anfang des Plans (die Animationen vor der ersten Fahrt: der Aufbau des ersten Modells) laufen, während die Sektion von unten ins Bild
-// scrollt, auf den letzten ANLAUF.weg Fensterhöhen vor dem Anschlag der Bühne; die Bühne klebt erst ab der ersten Fahrt. Nur Breitbild (am Handy 0: Aufbau im stehenden Bild wie bisher).
-const anlaufN = h => klein.matches ? 0 : Math.max(0, PLAN[h.id].findIndex(q => q.art !== "anim"));
+// scrollt, auf den letzten ANLAUF.weg Fensterhöhen vor dem Anschlag der Bühne; die Bühne klebt erst ab der ersten Fahrt. Am Handy ebenso, auf den letzten HANDY.anlauf Fensterhöhen (20.11.2026:
+// vorher baute sich das Modell erst im stehenden Bild, beim Hereinscrollen stand ein leeres Feld unter dem Text davor).
+const anlaufN = h => Math.max(0, PLAN[h.id].findIndex(q => q.art !== "anim"));
+const anlaufWeg = () => klein.matches ? HANDY.anlauf : ANLAUF.weg;
 
 // ---------- Handy: Aufteilung der Bühne ----------
 // Überschriften, Zeilen und Zahlenpaare sind größer als die schmale Spalte: so weit verkleinern, dass das breiteste Wort hineinpasst (nichts darf überstehen); gemessen an der echten Schrift
@@ -835,7 +839,7 @@ function messen() {
     const g = pos(h.gang), bh = h.buehne.offsetHeight || vh, BW = h.buehne.clientWidth || W;
     // Abschnitte: je Abschnitt von a bis e im Scrollstand, streng nacheinander, ganze Pixel. Die nA Anlauf-Abschnitte teilen sich die letzten ANLAUF.weg Fensterhöhen vor dem Anschlag
     // der Bühne (anteilig), alle weiteren folgen ab dem Anschlag mit ihrem Scrollweg
-    const P = PLAN[h.id], nA = anlaufN(h), sA = P.slice(0, nA).reduce((a, q) => a + wegVon(h, q), 0), wA = nA ? ANLAUF.weg * vh : 0;
+    const P = PLAN[h.id], nA = anlaufN(h), sA = P.slice(0, nA).reduce((a, q) => a + wegVon(h, q), 0), wA = nA ? anlaufWeg() * vh : 0;
     let y = g.y - wA;
     const st = P.map((q, i) => {
       const w = i < nA ? wA * wegVon(h, q) / sA : bh * wegVon(h, q), a = Math.round(y); y += w;
@@ -1131,31 +1135,55 @@ function bauePfad() {
 // ---------- Linie am Handy ----------
 // Vereinfacht: EINE Schiene am linken Rand durch die ganze Seite (x = HANDY.linie.x, links neben den Texten (--rand) und den Modellen (HANDY.links): sie liegt nie über einem Modell oder Text), vom Namen oben bis zum Namen am
 // Ende (dort quer über den Schluss und von oben in den Punkt, wie im Breitbild der Kreis). Der Punkt läuft am Scrollstand mit (auf LINIE.hoehe der Fensterhöhe), kein Flieger, nichts in den Bühnen.
+// Handy, Eröffnung (20.11.2026): die Linie beginnt im Schlusspunkt des Namens (der Punkt der Linie IST der Punkt hinter „Andersen“, so groß wie er; .punkt bleibt verborgen), läuft nach Tron
+// waagerecht nach rechts, am rechten Rand neben Unterzeile und Tisch hinunter, unter dem Tisch quer nach links an die Schiene und dort weiter. Im stehenden Bild der Eröffnung (V.er) fährt der
+// Punkt diesen Bogen um den Tisch (wie im Breitbild der Flieger); die Ebene rückt dabei wie im Breitbild um den Rest des Halts hinauf (der Weg ist auf die Lage NACH dem Halt gerechnet).
 let hl = null;
 function bauePfadHandy() {
   const { W } = V, r = HANDY.linie.radius, x = HANDY.linie.x, Hd = Math.max(d.body.scrollHeight, d.documentElement.scrollHeight);
-  svg.setAttribute("width", W); svg.setAttribute("height", Hd); svg.style.height = Hd + "px"; svg.style.transform = "";
-  // das Feld .kopf klebt in der Eröffnung sticky: gemessen wird seine Lage am Seitenanfang
-  const Mk = pos($(".marke")), z = ZIEL ? pos(ZIEL) : null, S = ZIEL ? ZIEL.closest(".schluss") : null, y0 = Mk.y - Math.min(scrollY, V.er) + Mk.h * .5;
-  const a = [x, y0];
+  svg.setAttribute("width", W); svg.setAttribute("height", Hd); svg.style.height = Hd + "px"; svg.style.transform = ""; zeichneLinieHandy.tr = "";
+  // Lage im Feld .kopf, gerechnet auf das Ende des stehenden Bildes (das Feld klebt bis V.er oben)
+  const nachHalt = y => y - Math.min(scrollY, V.er) + V.er;
+  const pe = $(".marke .punkt"), pp = pe ? pos(pe) : pos($(".marke")), pk = [pp.x + pp.w / 2, nachHalt(pp.y + pp.h / 2)], pr = Math.max(2, pp.w / 2);
+  const xR = W - HANDY.linie.rechts, ft = ER.feld ? nachHalt(pos(ER.feld).y) : pk[1] + 200;
+  const yB = ER.M && ER.feld ? ft + ER.M.region.y1 + HANDY.linie.unterTisch : ft + 200;
+  const z = ZIEL ? pos(ZIEL) : null, S = ZIEL ? ZIEL.closest(".schluss") : null;
   // ohne Schluss (Kontakt endet im Schlusspunkt, danach am Handy keine Schleife): die Schiene endet auf der Höhe des Schlusspunkts hinter „geht“, wenn die Bühne unten im Gang steht
   const kon = HAEUSER.find(h => h.art.ende && h.M), sp = kon ? $(".schlusspunkt", kon.sec) : null;
   const yEnde = sp ? kon.M.gBot - kon.M.bh + sp.getBoundingClientRect().top - kon.tafel.getBoundingClientRect().top + sp.offsetHeight / 2 : Hd - 20;
   const e = z ? [[x, pos(S).y + HANDY.linie.quer], [z.x + z.w / 2, pos(S).y + HANDY.linie.quer], [z.x + z.w / 2, z.y + z.h / 2]] : [[x, yEnde]];
-  lp0.setAttribute("d", `M${f(a[0])},${f(a[1])}` + ecken(a, e, r));
+  const bogen = [[xR, pk[1]], [xR, yB], [x, yB]];
+  lp0.setAttribute("d", `M${f(pk[0])},${f(pk[1])}` + ecken(pk, [...bogen, ...e], r));
   const len = lp0.getTotalLength();
+  // Länge bis zur Schiene links unter dem Tisch (Ende des Bogens um den Tisch)
+  lp0.setAttribute("d", `M${f(pk[0])},${f(pk[1])}` + ecken(pk, bogen, r));
+  const lK = lp0.getTotalLength();
+  lp0.setAttribute("d", `M${f(pk[0])},${f(pk[1])}` + ecken(pk, [...bogen, ...e], r));
   lp0.style.strokeDasharray = `${f(len + 1)} ${f(len + 1)}`; lp0.style.strokeDashoffset = f(len + 1);
-  hl = { len, y0, ende: !z && !!sp, sp: !z ? sp : null, da: null };
+  if (erKnoten) { erKnoten.setAttribute("cx", f(pk[0])); erKnoten.setAttribute("cy", f(pk[1])); erKnoten.setAttribute("r", f(pr + .6)); }
+  hl = { len, lK, yK: yB, pr, ende: !z && !!sp, sp: !z ? sp : null, da: null, r: -1, kn: null };
   svg.classList.remove("roh");
 }
 function zeichneLinieHandy() {
   if (!hl) return;
-  const l = kl(scrollY + V.vh * HANDY.linie.hoehe - hl.y0, 0, hl.len);
+  const y = scrollY, H = HANDY.linie;
+  // stehendes Bild der Eröffnung: die Ebene rückt mit dem klebenden Feld
+  const tr = V.er > 0 && y < V.er ? `translateY(${f(y - V.er)}px)` : "";
+  if (tr !== zeichneLinieHandy.tr) { zeichneLinieHandy.tr = tr; svg.style.transform = tr; }
+  // im Halt fährt der Punkt den Bogen um den Tisch (bis H.bogen des Halts), danach läuft er auf H.hoehe der Fensterhöhe die Schiene hinunter
+  const lB = V.er > 0 ? hl.lK * sanft(y / (V.er * H.bogen)) : 0;
+  const l = kl(y < V.er ? lB : Math.max(lB, hl.lK + y + V.vh * H.hoehe - hl.yK), 0, hl.len);
   lp0.style.strokeDashoffset = f(hl.len + 1 - l);
   const P = lp0.getPointAtLength(l);
   // am Ende geht der Punkt der Schiene in den Schlusspunkt hinter „geht“ über (höchstens ein roter Punkt)
   const da = hl.ende && l >= hl.len - .5;
   kugel.style.display = da ? "none" : ""; kugel.setAttribute("cx", f(P.x)); kugel.setAttribute("cy", f(P.y));
+  // am Anfang so groß wie der Punkt der Schrift, auf den ersten H.wachsen px zur Größe des Punktes der Linie
+  const rr = f(hl.pr + (7 - hl.pr) * sanft(l / H.wachsen));
+  if (rr !== hl.r) { hl.r = rr; kugel.setAttribute("r", rr); }
+  // der Ursprung bleibt als Knoten im Schlusspunkt des Namens, sobald der Punkt fort ist (wie im Breitbild)
+  const kn = l > 6;
+  if (erKnoten && kn !== hl.kn) { hl.kn = kn; erKnoten.style.display = kn ? "inline" : "none"; }
   if (hl.sp && da !== hl.da) { hl.da = da; hl.sp.classList.toggle("an", da); }
 }
 
@@ -1299,7 +1327,7 @@ function maskeSetzen(vis) {
 // Handy: Canvas und Bildschirme zeigen nur das Feld der Modelle jeder sichtbaren Bühne (von der Oberkante der Bühne bis unter das Feld, zwischen den Rändern des Feldes): der Bildausschnitt fährt am Handy groß an den Motiven
 // entlang, dabei darf nichts über die Linie am Rand oder unter das Feld in den Text ragen; auch liegende Teile, ihre Kanten und Spuren unter dem Feld bleiben vom Text fern. Den Canvas begrenzt die Schere der GPU
 // (buehne3d.js klemme, kein CSS-Maskieren des bewegten Canvas: das kostet am Handy jedes Bild einen Durchgang), die HTML-Bildschirme der Szene ein clip-path (kern-klein.js klammer).
-const feldRand = (v, pad = HANDY.maskeRand) => { const R = v.h.M.region; return { x: v.r.left + R.x0 - 4, y: v.r.top, w: R.x1 - R.x0 + 10, h: R.y1 + pad }; };
+const feldRand = (v, pad = v.h.cfg && v.h.cfg.handy && v.h.cfg.handy.maskeRand !== undefined ? v.h.cfg.handy.maskeRand : HANDY.maskeRand) => { const R = v.h.M.region; return { x: v.r.left + R.x0 - 4, y: v.r.top, w: R.x1 - R.x0 + 10, h: R.y1 + pad }; };
 let klammerH = "";
 function klammerHandy(vis) {
   if (!V || !V.k) return;

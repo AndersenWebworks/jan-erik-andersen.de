@@ -336,8 +336,8 @@ html:not(.js) .buehne { display: none; }
 @media (max-width: 820px) {
   :root { --vb: 100vw; --rand: clamp(22px, 8vw, 44px); }
   .faden { display: block; }
-  .b-faden, .flieger, .fl-schatten, .er-knoten { display: none !important; }
-  .js .punkt { visibility: visible; }
+  .b-faden, .flieger, .fl-schatten { display: none !important; }
+  .er-knoten { display: none; stroke-width: 1.6; }   /* Ursprung im Schlusspunkt des Namens, sobald der Punkt fort ist (seite.js zeichneLinieHandy); der Punkt selbst ist der Punkt der Linie */
 
   /* Eröffnung: Name und Unterzeile oben, das Feld des Tisches füllt den Rest der Bühne */
   .kopf { padding-top: 0; display: flex; flex-direction: column; min-height: var(--bh); }
@@ -385,6 +385,10 @@ html:not(.js) .buehne { display: none; }
   .belege li { font-size: 1rem; }
   .belege li.mehr { font-size: 1.3rem; }
   .js .belege li, .js .belege li.mehr { position: static; transform: none; opacity: 1; text-align: left; margin-top: .5em; white-space: normal; }
+
+  /* Zusammenarbeit: die Namen der Plätze (Agentur, Unternehmen, Team) so groß wie die Projektnamen, nicht über die ganze Breite; der Satz mit Abstand darunter */
+  #zusammenarbeit .spalte h3.werk { font-size: clamp(1.8rem, 8.4vw, 2.3rem); }
+  .js #zusammenarbeit .spalte p { margin-top: .55em; }
 
   /* Werdegang: „Womit ich arbeite“ unter der Bühne, eine Spalte */
   .nachlauf { padding: 56px var(--rand) 20px; }
