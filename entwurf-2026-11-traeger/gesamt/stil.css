@@ -77,6 +77,14 @@ h1, h2, h3, p { margin: 0; }
 .projekt a:hover { text-decoration-color: var(--tinte); }
 .projekt a:hover::after { transform: translate(2px, -2px); }
 .projekt a:focus-visible { outline: 2px solid var(--tinte); outline-offset: 4px; border-radius: 2px; }
+/* Neue Website, Feinschliff (20.11.2026: der Text links war zu klein): Sätze, Projektnamen, Beschreibung und Adresse rund 15 % größer; die Spalte bleibt (lage.js NW: die Geräte stehen rechts daneben).
+   Obergrenzen so, dass „Soundhealing“ bei 1920 px in die Spalte von 470 px passt. Nur Breitbild: die Handy-Regeln unten bleiben. */
+@media (min-width: 821px) {
+  #neue-website .saetze { font-size: clamp(1.18rem, 1.62vw, 1.5rem); }
+  #neue-website .projekt h3 { font-size: clamp(2.1rem, 4.2vw, 3.9rem); }
+  #neue-website .projekt p { font-size: clamp(1.12rem, 1.56vw, 1.4rem); }
+  #neue-website .projekt a { font-size: clamp(1.06rem, 1.36vw, 1.28rem); }
+}
 
 /* Halte der Migration: die ersten Wörter als Kopf in zwei Gewichten, dann der Satz */
 .halt p { font-size: clamp(1.02rem, 1.3vw, 1.28rem); line-height: 1.52; }

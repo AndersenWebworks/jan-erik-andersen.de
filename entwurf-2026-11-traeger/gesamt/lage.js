@@ -86,29 +86,32 @@ export function fassungEroeffnung(G) {
 export const NW = {
   // Standort je Gerät: x = Mitte, z = Scharnier am Boden (Monitor und Handy: Unterkante; Laptop: Scharnier des Deckels, die Tastatur liegt davor)
   geraete: {
-    // Breitbild eng gestellt (Erik, 19.11.2026: Geräte zu klein): der Laptop steht vor der rechten unteren Ecke des Monitors, das Handy vor der rechten Kante des Laptops
-    d: { monitor: { x: 0, z: -.7 }, laptop: { x: 2.05, z: .5 }, handy: { x: 3.4, z: 1.4 } },
+    // Breitbild (Feinschliff, 20.11.2026: Geräte zu klein, untere Bildhälfte leer): die Geräte staffeln sich als Treppe aus der Tiefe (Monitor hinten links, Laptop davor, Handy ganz vorn rechts) und stehen näher
+    // beieinander: weniger Breite je Gerät, dafür Höhe im Bild; der Laptop verdeckt vom Foto des Monitors nur die untere rechte Ecke (rund 10 %, Rechnung tmp/feinschliff-b/nw-rechnung.mjs)
+    d: { monitor: { x: 0, z: -.8 }, laptop: { x: 1.3, z: .9 }, handy: { x: 2.55, z: 2.0 } },
     n: { monitor: { x: 0, z: -.7 }, laptop: { x: 2.3, z: .45 }, handy: { x: 3.78, z: .98 } }
   },
-  kamera: { el: 13, fov: { d: 28, n: 34 } },
+  // Blick etwas steiler (20 statt 13 Grad): die Staffelung in der Tiefe füllt so die Höhe des Bildes
+  kamera: { el: 20, fov: { d: 28, n: 34 } },
   // Ausschnitt der Geräte in der Bühne. Breitbild: links ab der Textspalte (rechte Kante aus dem DOM) + spalte px, rechts bis rechts px vor dem Rand; oben/unten: Anteile der Bühnenhöhe.
   // Hochkant: volle Breite (rand px), oben/unten Anteile (der Text steht darunter).
-  // Die Bodenlinie (Unterkante des Ausschnitts, die Geräte stehen unten bündig darauf) liegt luft px unter dem untersten Text der Bühne, höchstens bei (1 − unten) der Höhe:
-  // die Linie schneidet so nie Text, auch bei niedrigem Fenster. Rechts rückt der Ausschnitt so weit ein, dass der Halt am Handy frei vor der Abbiegung liegt (LINIE.frei).
+  // Die Bodenlinie (Unterkante des Ausschnitts, die Geräte stehen unten bündig darauf) liegt bei (1 − unten) der Höhe, immer unter dem untersten Text (luft px); reicht ein Text tiefer, rücken die Texte hinauf
+  // (seite.js ART.nw.region): die Linie schneidet so nie Text, auch bei niedrigem Fenster. Rechts rückt der Ausschnitt so weit ein, dass der Halt am Handy frei vor der Abbiegung liegt (LINIE.frei).
   buehne: { spalte: 40, rechts: 10, oben: .07, unten: .05, luft: 44, handy: { oben: .05, unten: .5, rand: 14 } },
   // Bodenlinie der roten Linie: so weit vor der vordersten Gerätekante (Einheiten)
   linie: { vorn: .5 },
   // Texte der Bühne (Reihenfolge = Reihenfolge im HTML, data-halt). oben: Lage des Textes in der Bühne (Anteil der Höhe).
   halte: [
     { name: "wand", oben: .13 },
-    { name: "onkologie", oben: .32 },
-    { name: "soundhealing", oben: .32 },
-    { name: "baeckerei", oben: .32 }
+    { name: "onkologie", oben: .34 },
+    { name: "soundhealing", oben: .34 },
+    { name: "baeckerei", oben: .34 }
   ],
-  // Scrollweg der Bühne in Bildschirmhöhen (Summe der Anteile · 2,8; Tempo wie Migration: 9 Bildschirmhöhen für Summe 3,54, also 2,5 je Anteil) und Anteil jedes Abschnitts daran (nur die Verhältnisse zählen);
-  // rampe: Scrollweg des Textwechsels in Bildschirmhöhen (erst blendet der alte aus, dann der neue ein; seite.js textStetig)
-  strecke: 7.5,
-  anteil: { aufbau: .80, "an-monitor": .30, monitor: .22, "an-laptop": .30, laptop: .22, "an-handy": .30, handy: .22, ausgang: .30 },
+  // Scrollweg der Bühne in Bildschirmhöhen (Summe der Anteile · 2,6; Tempo wie Migration: 9 Bildschirmhöhen für Summe 3,54, also 2,54 je Anteil) und Anteil jedes Abschnitts daran (nur die Verhältnisse zählen);
+  // rampe: Scrollweg des Textwechsels in Bildschirmhöhen (erst blendet der alte aus, dann der neue ein; seite.js textStetig).
+  // Feinschliff: die Fahrten zwischen den Geräten (der Punkt fährt rund 200 px) und der Ausgang waren auf .30 gesetzt, das war Zeitlupe: nur noch .16; Aufbau .70, Fotos .20.
+  strecke: 5.6,
+  anteil: { aufbau: .70, "an-monitor": .30, monitor: .20, "an-laptop": .16, laptop: .20, "an-handy": .16, handy: .20, ausgang: .16 },
   rampe: .09
 };
 

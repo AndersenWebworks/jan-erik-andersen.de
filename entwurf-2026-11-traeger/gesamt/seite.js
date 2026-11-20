@@ -94,15 +94,15 @@ const ART = {
     cfg: NW, bau: "neueWebsite",
     region(h) {
       const M = h.M, B = NW.buehne, bh = M.bh, br = h.buehne.getBoundingClientRect();
-      // unterster Text: liegt er zu tief für die Linie, rücken die Texte hinauf
+      // unterster Text: liegt er zu tief für die Linie, rücken die Texte hinauf (die Bodenlinie liegt immer bei (1 − unten) der Höhe, die Geräte stehen bis dorthin: Feinschliff, die untere Bildhälfte bleibt nicht leer)
       const unten = () => Math.max(...h.texte.map(t => t.offsetTop + t.offsetHeight));
       h.texte.forEach(t => { t.style.top = ""; });
-      const zuviel = unten() + B.luft - bh * (1 - B.unten);
+      const y1 = bh * (1 - B.unten), zuviel = unten() + B.luft - y1;
       if (zuviel > 0) h.texte.forEach(t => { t.style.top = Math.max(bh * .03, t.offsetTop - zuviel) + "px"; });
       // rechte Kante der Schrift (nicht der Spalte)
       let tr = 0;
       for (const t of h.texte) { const rg = d.createRange(); rg.selectNodeContents(t); for (const r of rg.getClientRects()) if (r.width > 1) tr = Math.max(tr, r.right - br.left); }
-      return { x0: tr + B.spalte, x1: M.BW - B.rechts, y0: bh * B.oben, y1: Math.min(bh * (1 - B.unten), unten() + B.luft), anker: "unten" };
+      return { x0: tr + B.spalte, x1: M.BW - B.rechts, y0: bh * B.oben, y1, anker: "unten" };
     },
     zeit(h) { return stuetz(h.M, q => q.b); },
     weg(h, r) {
