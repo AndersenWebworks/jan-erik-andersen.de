@@ -331,14 +331,18 @@ export async function schnittstellen({ narrow }) {
     if (FK) { const [fa, fb, fu] = sstFokusBei(t), A = FK[fa], B = FK[fb]; return { k: A.k + (B.k - A.k) * fu, x: A.x + (B.x - A.x) * fu, y: A.y + (B.y - A.y) * fu }; }
     const u = sstPan(t), [a, b] = LG; return { k: a.k + (b.k - a.k) * u, x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u };
   };
-  // Handy: Station = Ausschnitt der Weltbreite xa … xb (Einheiten) füllt die Breite des Feldes, die Bodenlinie steht m px über dem Rand des Feldes. Bildpunkte aus proj() im gedachten Bild (Bühnenpixel bei Maßstab 1).
+  // Handy: Station = Ausschnitt der Weltbreite xa … xb (Einheiten) füllt die Breite des Feldes (höchstens kmax mal), die Höhe des Motivs ref (Weltpunkte) steht mittig im Feld. Bildpunkte aus proj() im gedachten Bild (Bühnenpixel bei Maßstab 1).
   const fokusSst = reg => {
-    const rw = reg.x1 - reg.x0, cx = (reg.x0 + reg.x1) / 2, m = 14, st = (xa, xb, kmax = 3.2) => {
-      const a = proj([xa, 0, G.FL]), b = proj([xb, 0, G.FL]), kk = Math.min(kmax, rw / (b[0] - a[0])), px = (a[0] + b[0]) / 2;
-      return { k: kk, x: cx - kk * px, y: reg.y1 - m - kk * a[1] };
+    const rw = reg.x1 - reg.x0, cx = (reg.x0 + reg.x1) / 2, cy = (reg.y0 + reg.y1) / 2;
+    const quad = (x0, x1, y1, z0, z1) => { const P = []; for (const x of [x0, x1]) for (const z of [z0, z1]) P.push([x, 0, z], [x, y1, z]); return P; };
+    const st = (xa, xb, ref, kmax = 3.2) => {
+      const a = proj([xa, 0, G.FL]), b = proj([xb, 0, G.FL]), kk = Math.min(kmax, rw / (b[0] - a[0])), px = (a[0] + b[0]) / 2, R = box(ref);
+      return { k: kk, x: cx - kk * px, y: cy - kk * (R.y0 + R.y1) / 2 };
     };
-    return { web: st(G.M1X - G.M1W / 2 - .3, G.DEVX[0] + G.DW + .2), alle: st(G.M1X - G.M1W / 2 - .3, G.BX1 + .2), erp: st(G.sockX(G.IE, 0) - 2.4, G.sockX(G.IE, 1) + 1.5),
-      b2: st(G.B2X0 - .2, G.B2X1 + .2), login: st(G.LGX - G.LBW / 2 - 2.6, G.LGX + G.LBW / 2 + .9) };
+    const web = quad(G.M1X - G.M1W / 2, G.M1X + G.M1W / 2, G.M1TOP, -.15, G.FD), dev = i => quad(G.DEVX[i], G.DEVX[i] + G.DW, G.BH + G.DH + .45, -G.DD, 0);
+    // Die Grenzen der Ausschnitte liegen in den Lücken zwischen den Modellen: nur Brett und Kabel werden angeschnitten, nie ein Gerät oder Bildschirm
+    return { web: st(G.M1X - G.M1W / 2 - .3, G.DEVX[0] + G.DW + .2, web), alle: st(G.M1X - G.M1W / 2 - .3, G.BX1 + .2, FIT.g1), erp: st(G.DEVX[1] + G.DW + .3, G.BX1 + .1, dev(2), 3.8),
+      b2: st(G.B2X0 - .2, G.B2X1 + .2, FIT.g2.filter(p => p[1] >= 0)) };
   };
   const cam = k.camera;
   return {

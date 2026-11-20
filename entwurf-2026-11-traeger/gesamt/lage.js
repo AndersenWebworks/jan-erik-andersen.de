@@ -442,9 +442,9 @@ export const SST = {
   strecke: 9,
   anteil: { aufbau: .35, vorspann: .3, geraete: .5, "an-erp": .25, erp: .3, "an-wbg": .07, pan: .4, wbg: .5, "an-login": .25, login: .31, ausgang: .3 },
   // Handy: das Bild ist ein Fries von rund 25 Einheiten, bei voller Breite wären die Geräte nur rund 80 px breit. Darum fährt der Bildausschnitt (ablauf.js SST_PLAN fok, buehne3d.js fokusSst) groß an den Motiven entlang:
-  // Website-Bildschirm, das erste Brett ganz, die Warenwirtschaft (Zwischenstück), das zweite Brett, die Login-Tafel; die Fahrten dorthin (an-erp, an-login) und die Verschiebung (pan) tragen die Bewegung.
-  // Das Feld ist niedrig (asp 1,2); die Fahrten ohne Bewegung (vorspann, an-wbg, ausgang) sind auf einen Hauch gekürzt.
-  handy: { asp: 1.2, masse: 2.0, rampe: .12, anteil: { aufbau: .35, vorspann: .06, geraete: .5, "an-erp": .16, erp: .3, "an-wbg": .04, pan: .45, wbg: .5, "an-login": .14, login: .31, ausgang: .08 } },
+  // Website-Bildschirm, das erste Brett ganz, die Warenwirtschaft (Zwischenstück), das zweite Brett ganz; die Fahrt dorthin (an-erp) und die Verschiebung (pan) tragen die Bewegung.
+  // Das Feld ist niedrig (asp 1,2); die Fahrten ohne Bewegung (vorspann, an-wbg, an-login, ausgang) sind auf einen Hauch gekürzt.
+  handy: { asp: 1.2, masse: 2.0, rampe: .12, anteil: { aufbau: .35, vorspann: .06, geraete: .5, "an-erp": .16, erp: .3, "an-wbg": .04, pan: .45, wbg: .5, "an-login": .06, login: .31, ausgang: .08 } },
   rampe: .09
 };
 const C225 = Math.cos(22.5 * Math.PI / 180);

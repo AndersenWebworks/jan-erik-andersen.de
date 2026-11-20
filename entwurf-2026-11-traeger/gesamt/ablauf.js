@@ -184,7 +184,7 @@ export function steigend(pts) { for (let i = 1; i < pts.length; i++) if (pts[i][
 // Bauzustand b wie in der Szene (entwurf-2026-11/seite/schnittstellen-raum-masse.js BAU: eingang .10, geraete .30, erp .50, wbg .70, login .90; die Fahrt zum Halt login baut dort nichts mehr
 // sichtbar: b läuft in ihr von .70 auf .716, wo die Uhr des Ereignisses login beginnt). Feinschliff 20.11.2026: in erp ist das Zwischenstück ab b .452 gesteckt, in login stehen die Bilder von b .767
 // bis .793 und ab .843 still; diese Strecken laufen schneller (Folge [[b, Anteil des Abschnitts]]).
-// fok: Bildausschnitt am Handy (nur dort gelesen, buehne3d.js schnittstellen): web (Website-Bildschirm groß), alle (das erste Brett ganz), erp (Warenwirtschaft), b2 (zweites Brett), login (Login-Tafel)
+// fok: Bildausschnitt am Handy (nur dort gelesen, buehne3d.js schnittstellen): web (Website-Bildschirm groß), alle (das erste Brett ganz), erp (Warenwirtschaft), b2 (zweites Brett ganz, bis zum Ende)
 export const SST_PLAN = zeitplan([
   an("aufbau", { b: [0, .10], tx: "vorspann", fok: ["web", "web"] }),
   fa("vorspann"),
@@ -194,7 +194,7 @@ export const SST_PLAN = zeitplan([
   fa("an-wbg"),
   an("pan", { pan: [0, 1], tx: null, fok: ["erp", "b2"] }),
   an("wbg", { b: [.50, .70], tx: "wbg" }),
-  fa("an-login", { b: [.70, .716], tx: "login", fok: ["b2", "login"] }),
+  fa("an-login", { b: [.70, .716], tx: "login" }),
   an("login", { b: [[.716, 0], [.7675, .478], [.7933, .495], [.843, .956], [.90, 1]] }),
   fa("ausgang")
 ], -10);
