@@ -67,7 +67,7 @@ export async function modelle(K, fmt) {
   const HOUSEC = c3("#eaedf2"), STONE = COL.STONE, STONE2 = COL.STONE2, OLD = COL.OLD;
   const TERR = c3("#dcdfe4"), TERRTOP = c3("#e7eaef"), PALC = c3("#dfe2e7"), HALLC = c3("#e9ecf1"), ROOFC = c3("#d5d8dd");
   const LAPC = c3("#dee1e6"), SCRC = c3("#3a3a3e");
-  const { CW, RH, NR, PX0, PX1, SH, G: FUGE, ZFR, ZL, PZB, PZF, LW, LH, SHT, LX0, LX1, LZF, LZB, LEAN, PWD, PHG, PHX0, PHZ, AX0, AX1, AZ0, AZ1, AH, AP, NL, HL, gate, GX,
+  const { CW, RH, NR, PX0, PX1, SH, G: FUGE, ZFR, ZL, PZB, PZF, LW, LH, SHT, LX0, LX1, LZF, LZB, LEAN, PWD, PHG, PHX0, PHZ, AX0, AX1, AZ0, AZ1, AH, AP, NL, HL, FH, GX,
     ZH, TX0, TX1, TZB, TZF, TH, TB, SX0, SX1, NS, RS, TS, HX0, HX1, HD, HWL, HHS, P2X, SW, SHT2, KIPP, SN, XT, XB } = G;
   // Zustand der Ereignisse (buehne3d.js setzt K.zs vor jedem Bild): s Punkt auf dem Weg, mk Marken des Weges, haken(i) 0 … 1
   const zs = () => K.zs || { s: 0, mk: null, haken: [0, 0], ruhe: false };
@@ -288,44 +288,67 @@ export async function modelle(K, fmt) {
     for (let r = 0; r * rh < H; r++) for (let X = (r % 2 ? cw / 2 : cw); X < W - 2; X += cw) { x.beginPath(); x.moveTo(X, r * rh); x.lineTo(X, Math.min(H, (r + 1) * rh)); x.stroke(); }
   }, faceW, faceD, .59), (AX0 + AX1) / 2, (AZ0 + AZ1) / 2, .004);
 
-  // ---------- Lager: drei Händlerhallen hinter der Zufahrt, Weiche, zuständige Halle mit Rolltor (Aufbau in der Fahrt zum Halt hallen) ----------
+  // ---------- Lager: drei Händlerhallen, zuständige Halle mit Rolltor (Aufbau in der Fahrt zum Halt hallen) ----------
+  // Runde 2 (22.11.2026, Erik: „die Hallen wirken klotzig … etwas Charakter, Proportion, Dachkante, Tor“): statt Würfeln mit flachem Deckel flache Hallen mit Satteldach (lage.js SHOP.halle.dach):
+  // Giebelwände vorn und hinten, Seitenwände in Traufhöhe, zwei Dachflächen klappen von den Seitenwänden zum First (wie der Deckel einer Faltschachtel); auf dem Dach Trapezblech, im Giebel eine
+  // Lüftung, über dem Tor eine Blende. Die Weiche (graue Haarlinien zu den Toren der anderen Hallen) ist weg: sie lag schräg unter den Hallen und sah wie ein Fehler aus.
   F.part("haendler", .62, .05);
   const B_TOR = .70;   // .70 statt .72 (Abnahme 20.11.2026): hallen-bau endet bei .735, bevor das Haus beginnt (ablauf.js SHOP_PLAN); das Tor ist dann offen
-  const gateDraw = open => (Wm, Hm) => (x, W, H) => {
-    const s = W / Wm, gw0 = Math.min(1.5 * s, W * .66), gh = Math.min(1.05 * s, H * .6), X = (W - gw0) / 2, Y = H - gh;   // Tor 1,5 × 1,05 statt 1,15 × 0,58 (Runde 1: die Hallen sind höher, lage.js SHOP.lage.d HL)
+  const DACH = SHOP.halle.dach * PI / 180;
+  // Vorderseite (Giebelwand) als Druck: Tor, Blende darüber, Sockel, im Giebel eine Lüftung; Wm × Hm = Breite × Firsthöhe, h Traufhöhe
+  const gateDraw = open => (Wm, Hm, h) => (x, W, H) => {
+    const s = W / Wm, Y = v => H - v * s, gw0 = Math.min(1.5 * s, W * .56), gh = Math.min(1.0 * s, h * s * .66), X = (W - gw0) / 2, Yt = H - gh;
+    x.fillStyle = ink(.07); x.fillRect(0, H - .1 * s, W, .1 * s);                                       // Sockel
     if (open) {
-      x.fillStyle = "#505153"; x.fillRect(X, Y, gw0, gh);
-      x.fillStyle = "#d2d5da"; x.fillRect(X, Y, gw0, gh * .2);
-      x.strokeStyle = ink(.26); x.lineWidth = Math.max(1, .008 * s); for (let k = 1; k < 3; k++) { x.beginPath(); x.moveTo(X, Y + k * gh * .2 / 3); x.lineTo(X + gw0, Y + k * gh * .2 / 3); x.stroke(); }
+      x.fillStyle = "#505153"; x.fillRect(X, Yt, gw0, gh);
+      x.fillStyle = "#d2d5da"; x.fillRect(X, Yt, gw0, gh * .2);
+      x.strokeStyle = ink(.26); x.lineWidth = Math.max(1, .008 * s); for (let k = 1; k < 3; k++) { x.beginPath(); x.moveTo(X, Yt + k * gh * .2 / 3); x.lineTo(X + gw0, Yt + k * gh * .2 / 3); x.stroke(); }
     } else {
-      x.fillStyle = "#d2d5da"; x.fillRect(X, Y, gw0, gh);
-      x.strokeStyle = ink(.26); x.lineWidth = Math.max(1, .008 * s); for (let k = 1; k < 8; k++) { x.beginPath(); x.moveTo(X, Y + k * gh / 8); x.lineTo(X + gw0, Y + k * gh / 8); x.stroke(); }
+      x.fillStyle = "#d2d5da"; x.fillRect(X, Yt, gw0, gh);
+      x.strokeStyle = ink(.26); x.lineWidth = Math.max(1, .008 * s); for (let k = 1; k < 8; k++) { x.beginPath(); x.moveTo(X, Yt + k * gh / 8); x.lineTo(X + gw0, Yt + k * gh / 8); x.stroke(); }
     }
-    x.strokeStyle = ink(.42); x.lineWidth = Math.max(1.5, .012 * s); x.strokeRect(X, Y, gw0, gh);
-    x.fillStyle = ink(.12); x.fillRect(.18 * s, .08 * s, W - .36 * s, .1 * s);
+    x.strokeStyle = ink(.42); x.lineWidth = Math.max(1.5, .012 * s); x.strokeRect(X, Yt, gw0, gh);
+    if (open) return;                                                                                // das offene Tor liegt als zweiter Druck über dem geschlossenen
+    x.fillStyle = ink(.1); x.fillRect(X - .1 * s, Yt - .2 * s, gw0 + .2 * s, .1 * s);                  // Blende über dem Tor
+    x.fillStyle = ink(.08); x.fillRect(.12 * s, Y(h) , W - .24 * s, .05 * s);                          // Traufkante
+    const lr = .17 * s, ly = Y(h + (Hm - h) * .42);                                                   // Lüftung im Giebel
+    x.fillStyle = "#e1e4e9"; x.beginPath(); x.arc(W / 2, ly, lr, 0, 2 * PI); x.fill();
+    x.strokeStyle = ink(.4); x.lineWidth = Math.max(1.2, .01 * s); x.stroke();
+    x.strokeStyle = ink(.28); for (let k = -2; k <= 2; k++) { const yy = ly + k * lr * .36, hw = Math.sqrt(Math.max(0, lr * lr - (k * lr * .36) ** 2)) * .8; x.beginPath(); x.moveTo(W / 2 - hw, yy); x.lineTo(W / 2 + hw, yy); x.stroke(); }
+  };
+  // Trapezblech: Rippen in Fallrichtung (v vom Scharnier weg), Wm × Hm = Tiefe × Länge der Dachfläche
+  const blech = (Wm, Hm) => (x, W, H) => {
+    const s = W / Wm; x.strokeStyle = ink(.16); x.lineWidth = Math.max(1, .008 * s);
+    for (let u = .22; u < Wm - .1; u += .22) { x.beginPath(); x.moveTo(u * s, .04 * s); x.lineTo(u * s, H - .02 * s); x.stroke(); }
+    x.fillStyle = ink(.1); x.fillRect(0, H - .05 * s, W, .05 * s);                                     // First
   };
   const halls = [];
   for (let i = 0; i < HL.length; i++) {
-    const [x0, z0, w, d, h] = HL[i];
-    const hl = slab(R, x0, x0 + w, z0, z0 - d, h, [.635, .625, .645][i], .05, { walls: "flrb", col: HALLC, top: ROOFC, over: .03 });
-    const on = [.665, .655, .675][i], dc = K.decal(Math.round(w * 360), Math.round(h * 360), gateDraw(false)(w, h), w, h, on);
-    K.onPanel(hl.fr, dc, w / 2, h / 2, -1, null, .004);
+    const [x0, z0, w, d, h] = HL[i], x1 = x0 + w, z1 = z0 - d, fh = FH(w), t0 = [.635, .625, .645][i], dd = .045, op = { over: .03 };
+    const giebel = [[0, 0], [w, 0], [w, h], [w / 2, h + fh], [0, h]];
+    const fr = K.panel(R, [x0, z0], [x1, z0], [0, 1], t0, dd, Q, op); K.P(fr, giebel, HALLC);
+    const bk = K.panel(R, [x0, z1], [x1, z1], [0, -1], t0, dd, Q, op); K.P(bk, giebel, HALLC);
+    const lf = K.panel(R, [x0, z0], [x0, z1], [-1, 0], t0 + .006, dd, Q, op); K.rect(lf, 0, 0, d, h, HALLC);
+    const rt = K.panel(R, [x1, z0], [x1, z1], [1, 0], t0 + .006, dd, Q, op); K.rect(rt, 0, 0, d, h, HALLC);
+    // Dachflächen: an der Oberkante der Seitenwände, um (90° − Neigung) nach innen geklappt, treffen sich im First
+    const L = w / 2 / Math.cos(DACH) - .004, td = t0 + .012;                                         // klappt schon, während die Wände stehen (sonst ragt die Fläche kurz senkrecht über die Wand)
+    for (const [wd, xa] of [[lf, x0 - h], [rt, x1 + h]]) {
+      const n = wd === lf ? [-1, 0] : [1, 0], dach = K.panel(wd, [xa, z0], [xa, z1], n, td, .042, Q - DACH, op);
+      K.rect(dach, 0, 0, d, L, ROOFC);
+      K.onPanel(dach, K.decal(Math.round(d * 300), Math.round(L * 300), blech(d, L), d, L, td + .02), d / 2, L / 2, -1, null, .004);
+    }
+    const on = [.665, .655, .675][i], dc = K.decal(Math.round(w * 360), Math.round((h + fh) * 360), gateDraw(false)(w, h + fh, h), w, h + fh, on);
+    K.onPanel(fr, dc, w / 2, (h + fh) / 2, -1, null, .004);
     // Rolltor der mittleren (zuständigen) Halle: fährt bei B_TOR hoch (das geschlossene Tor blendet aus, das offene ein)
-    if (i === 1) { dc.sched = b => sm((b - on) / .025) * (1 - sm((b - B_TOR) / .03)); K.onPanel(hl.fr, K.decal(Math.round(w * 360), Math.round(h * 360), gateDraw(true)(w, h), w, h, B_TOR, .03), w / 2, h / 2, -1, null, .0075); }
-    halls.push(hl);
+    if (i === 1) { dc.sched = b => sm((b - on) / .025) * (1 - sm((b - B_TOR) / .03)); K.onPanel(fr, K.decal(Math.round(w * 360), Math.round((h + fh) * 360), gateDraw(true)(w, h + fh, h), w, h + fh, B_TOR, .03), w / 2, (h + fh) / 2, -1, null, .0075); }
+    halls.push({ fr });
   }
-  // Weiche an der Lauflinie vor der ersten Halle: Haarlinien zum Tor der ersten und der dritten Halle (die rote Linie führt zur zweiten)
-  const WJ = [HL[0][0] + .15, ZL], g0 = gate(0), g2 = gate(2), LV2 = ZL + .38;
-  F.sketch(R, [
-    [[WJ[0] + .1, ZL - .1], [g0, ZL - .48]], [[g0, ZL - .48], [g0, ZFR]],
-    [[WJ[0] + .12, ZL + .06], [WJ[0] + .5, LV2]], [[WJ[0] + .5, LV2], [g2 - .5, LV2]], [[g2 - .5, LV2], [g2, LV2 - .38]], [[g2, LV2 - .38], [g2, ZFR]]
-  ], .69, .04, { a: .55 });
 
   // ---------- Schatten: weiches Oval unter den Modellen, solange sie stehen (die Seite ist der Boden) ----------
   const auf = (b0, b1) => b => sm((b - b0) / (b1 - b0));
   K.schatten(LX0 - .3, PHX0 + PWD + .7, LZB - .5, LZF + .45, auf(.11, .15));
   K.schatten(AX0 - .35, AX1 + .8, AZ1 - .35, AZ0 + .45, auf(.46, .5));
-  K.schatten(HL[0][0] - .4, HL[2][0] + HL[2][2] + .9, ZFR - 1.6, ZFR + .45, auf(.64, .68));
+  K.schatten(HL[0][0] - .4, HL[2][0] + HL[2][2] + .9, Math.min(...HL.map(q => q[1] - q[3])) + .6, ZFR + .45, auf(.64, .68));
   K.schatten(HX0 - .4, HX1 + .9, ZH - HD - .4, TZF + .5, auf(.76, .84));
 
   // ---------- Konstruktionsphase: Gerüst je Bauabschnitt kurz vor dem Hochklappen, Bleistiftspur auf den Flächen ----------

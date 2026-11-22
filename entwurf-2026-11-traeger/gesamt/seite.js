@@ -246,7 +246,12 @@ const ART = {
     cfg: SHOP, bau: "shops",
     region(h) {
       const M = h.M, B = SHOP.buehne, tl = Math.min(...h.texte.map(t => t.offsetLeft || M.BW));
-      return { x0: V.rand + B.links, x1: tl - B.luft, y0: bandY(h, B.oben), y1: bandY(h, 1 - B.unten) };
+      const r = { x0: V.rand + B.links, x1: tl - B.luft, y0: bandY(h, B.oben), y1: bandY(h, 1 - B.unten) };
+      // Halt hallen (Runde 2, 22.11.2026, Erik: „oben und rechts fast ein halbes Bild leeres Papier“): dort steht kein Text (lage.js SHOP.halte, Text hallen erst an der Terrasse), der Ausschnitt reicht
+      // spiegelbildlich zur Schiene über die ganze Spalte; die anderen Halte bleiben links der Textspalte
+      const H = SHOP.hallenAusschnitt;
+      r.hallen = { ...r, x1: V.x0 + V.x1 - r.x0, y0: bandY(h, H.oben), y1: bandY(h, 1 - H.unten) };
+      return r;
     },
     // Scrollstand → szT aus den Schritten (ablauf.js SHOP_PLAN, lage.js SHOP.weg)
     zeit(h) { return zeitT(h); },
