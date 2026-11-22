@@ -148,7 +148,8 @@ export async function modelle(K, fmt) {
   // Bauzeiten wie die Szene, um OT verschoben: der Tisch baut sich im Schritt pan auf (b tisch0 … tisch), hinter dem Band, während das Bild zu ihm hinaufgleitet
   // tt(a): Bauzeit a der Szene (a .04 … .365: Gerüst bis Stifte) → b; td(d): Dauer. Handy: um OT = tisch0 − .04 verschoben wie bisher. Breitbild (Runde 4): ab dem Anteil ZUS.pan.tisch des Schritts pan
   // (vorher stand das Gerüst schon bei pan .05 rechts außerhalb und lief hart über den Fensterrand), gestaucht so, dass er bei b tisch fertig ist
-  const A0 = .04, A1 = .365, T0 = N ? Z.tisch0 : Z.tisch0 + (Z.tisch - Z.tisch0) * ZUS.pan.tisch, TS = N ? 1 : (Z.tisch - .004 - T0) / (A1 - A0);
+  // Runde 6b (Handy, Befund: das Gerüst stand bei pan .1 im Ausschnitt des Bandes und lief rechts oben aus dem Bild): am Handy ebenso, ab dem Anteil ZUS.handy.tisch (nach Tor, Band und Gleiten)
+  const A0 = .04, A1 = .365, T0 = Z.tisch0 + (Z.tisch - Z.tisch0) * (N ? ZUS.handy.tisch : ZUS.pan.tisch), TS = (Z.tisch - .004 - T0) / (A1 - A0);
   const tt = a => T0 + (a - A0) * TS, td = d => d * TS;
   const z = v => G.TZ + v;                                    // Tiefe relativ zur Tischmitte (Maße der Szene) → Welt
   const { HT, LW } = G, X0 = G.X0, X1 = G.X1, ZF = z(G.ZF), ZB = z(G.ZB), AP = .5;
@@ -164,7 +165,8 @@ export async function modelle(K, fmt) {
   // Stirnseiten der Beine: liegen vor dem Abklappen flach nach außen, um die Beinlänge über die Tischkanten hinaus (Runde 4: rechts bis über den Fensterrand). Im Breitbild bleiben sie
   // dabei unsichtbar (eigener Bewegungszustand statt dem der gehobenen Platte, ohne Schnitt- und Falzlinien: flach liegendes Papier hat die Farbe der Seite) und erscheinen erst beim Abklappen
   // (sie klappen dazu schnell an und langsam aus: wenn ihre Kanten erscheinen, im ersten Siebtel ihres Fensters, stehen sie schon steil, statt waagerecht über den Fensterrand zu ragen)
-  const stirn = t => N ? down : { ...down, fresh: true, nocut: true, nofold: true, fn: b => { const x = clamp((b - t) / TD, 0, 1); return 1 - (1 - x) ** 5; } };
+  // Runde 6b: am Handy ebenso (vorher lagen sie dort bei pan .3 … .4 flach über die Ränder des Feldes hinaus)
+  const stirn = t => ({ ...down, fresh: true, nocut: true, nofold: true, fn: b => { const x = clamp((b - t) / TD, 0, 1); return 1 - (1 - x) ** 5; } });
   K.rect(K.panel(top, [X0, ZF], [X0, ZF - LW], [-1, 0], lt + td(.002), TD, -Q, stirn(lt + td(.002))), 0, 0, LW, HT, LEG);
   K.rect(K.panel(top, [X0, ZB + LW], [X0, ZB], [-1, 0], lt + td(.012), TD, -Q, stirn(lt + td(.012))), 0, 0, LW, HT, LEG);
   K.rect(K.panel(top, [X1, ZF], [X1, ZF - LW], [1, 0], lt + td(.002), TD, -Q, stirn(lt + td(.002))), 0, 0, LW, HT, LEG);

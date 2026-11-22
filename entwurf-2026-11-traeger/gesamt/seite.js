@@ -835,10 +835,19 @@ const ART = {
       if (kn !== h.knAus) { h.knAus = kn; h.weg.knoten.forEach((c, j) => { c.style.display = (j ? kn === "tisch" : kn === "band") ? "" : "none"; }); }
     },
     // Breitbild: Vorspann bis zum Halt band, der Satz des Halts band bis in den Schritt pan, die Namen der Spalten ab dem Ende von pan (dann bleiben alle drei stehen; die Sätze steuert --fall).
-    // Handy: ein Text je Halt (textFenster)
+    // Handy: ein Text je Halt (textFenster). Runde 6b: im Schritt pan steht der Satz des Bandes, bis Tor und Karte fort sind (ZUS.handy.text.band), „Agentur“ erst mit dem fertigen Tisch
+    // (ZUS.handy.text.namen); dazwischen baut sich der Tisch ohne Text auf (vorher stand „Agentur“ ab Beginn von pan über Tor und Karte)
     txIv(h) {
-      if (klein.matches) return textFenster(h);
-      const q = n => S(h, n), am = (n, u) => q(n).a + q(n).w * u, P = ZUS.pan;
+      const q = n => S(h, n), am = (n, u) => q(n).a + q(n).w * u;
+      if (klein.matches) {
+        const iv = textFenster(h), T = ZUS.handy.text, pa = q("pan").a;
+        iv.forEach((r, j) => r.forEach(v => {
+          if (h.cfg.halte[j].name === "band" && v[1] === pa) v[1] = am("pan", T.band);
+          if (h.cfg.halte[j].name === "agentur" && v[0] === pa) v[0] = am("pan", T.namen);
+        }));
+        return iv;
+      }
+      const P = ZUS.pan;
       const tisch = [[am("pan", P.namen), Infinity]];
       return [[[-Infinity, q("band").a]], [[q("band").a, am("pan", P.band)]], tisch, tisch, tisch];
     }

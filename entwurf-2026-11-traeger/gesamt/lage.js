@@ -938,7 +938,13 @@ export const ZUS = {
   // Handy: Fahrten gekürzt, die Verschiebung des Bildes (pan) bleibt
   // pan (Runde 2): am Handy gleitet das Bild nur in diesem Fenster des Schritts pan (Anteile): das Band ist dann verblasst, das Tor liegt fast, der Tisch hebt erst seine Platte; vorher glitt der
   // halb gebaute Tisch über den ganzen Schritt oben und rechts angeschnitten durchs Feld
-  handy: { asp: 1.5, masse: 2.0, rampe: .12, pan: [.24, .32], anteil: { aufbau: .46, vorspann: .05, band: .40, pan: .36, "an-agentur": .05, agentur: .24, "an-unternehmen": .05, unternehmen: .24, "an-team": .05, team: .24, ausgang: .08 } },
+  // Runde 6b (22.11.2026, Befund Handy: zu Beginn des Pans stand schon „Agentur“, während Tor und Karte noch standen, und das Tischgerüst lief rechts oben aus dem Bild): am Handy streng
+  // nacheinander. Tor und Karte liegen bei pan ≈ .28 flach, das Band ist bei ≈ .33 verblasst (modelle-zusammenarbeit.js LEGEN, VERBLASSEN); erst dann gleitet das Bild (pan [.28, .36], vorher
+  // .24 … .32), tisch = ab diesem Anteil baut sich der Tisch auf, ganz im Feld (vorher ab pan 0 im Ausschnitt des Bandes), fertig bei b tisch; text: band = bis zu diesem Anteil steht der Satz
+  // mit „selbst geprüft“ (blendet über die halbe rampe davor aus, bis der Tisch kommt; vorher schon vor pan), namen = ab diesem Anteil steht „Agentur“ (mit dem fertigen Tisch; vorher ab pan 0,
+  // seite.js ART.zus.txIv). anteil.pan .6 statt .36: der Tisch braucht für seinen Aufbau Scrollweg (sonst rund 0,4 Fensterhöhen)
+  handy: { asp: 1.5, masse: 2.0, rampe: .12, pan: [.28, .36], tisch: .36, text: { band: .45, namen: .97 },
+    anteil: { aufbau: .46, vorspann: .05, band: .40, pan: .6, "an-agentur": .05, agentur: .24, "an-unternehmen": .05, unternehmen: .24, "an-team": .05, team: .24, ausgang: .08 } },
   rampe: .09
 };
 // Lage aller Teile (Maße der Karte und des Tors wie zusammenarbeit-mass.js; das Band läuft entlang x wie in der Raumfassung)
