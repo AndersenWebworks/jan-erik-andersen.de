@@ -874,7 +874,7 @@ export const ZUS = {
   kamera: { el: 15, fov: { d: 30, n: 34 }, L: 13.6, schwenk: 9 },
   // Ausschnitte (Breitbild). band: Anteile der Spalte der Seite (x) und der Bühnenhöhe (y), in denen das Tor mit dem Boden davor steht (Raumfassung: Tor rechts, x .5 … .94);
   // tisch: links / rechts px neben Schiene bzw. Ausgang der Linie, oben / unten Anteile der Höhe; der Tisch steht darin mittig. Darüber stehen die Spalten (spalten).
-  buehne: { band: { x0: .5, x1: .93, y0: .46, y1: .78 }, tisch: { links: 40, rechts: 26, oben: .45, unten: .06 } },
+  buehne: { band: { x0: .5, x1: .93, y0: .46, y1: .78 }, tisch: { links: 40, rechts: 26, oben: .40, unten: .06 } },
   // Spalten über den Plätzen (seite.js ART.zus): luft = px zwischen Satz und Oberkante der Monitore, spalt = px zwischen zwei Spalten, punkt = Halt des Punktes so viele px links vor der Spalte,
   // linie = px zwischen Name und Linie (der Satz beginnt stil.css 40 px unter dem Namen), oben = höchstens so hoch beginnt der Name (Anteil der Höhe; sonst Warnung in der Konsole),
   // aufstieg = so viele px links neben der linken Kante des Tisches steigt die Linie auf
@@ -895,7 +895,9 @@ export const ZUS = {
   // heben (Runde 2, 22.11.2026, statt punkt): [von, bis] Anteile des Schritts pan, in denen sich der Boden zwischen Schiene und Aufstieg bis auf die Linie unter den Namen hebt und der
   // Aufstieg auf null schrumpft (Erik: das schmale hohe U am Tisch wirkte wie ein Umweg); von nach dem Verblassen des Bandes und dem Satz des Bandes (band), bis vor dem Ende, damit die Linie
   // ruhig steht, wenn die Namen da sind. Der Punkt fährt ab ecke auf dem Aufstieg mit hinauf und steht am Ende auf der Linie der Namen.
-  pan: { band: .3, namen: .62, ecke: .3, heben: [.36, .9], unten: 34 },
+  // tisch (Runde 4, 22.11.2026, Befund: das Tisch-Skelett baute sich ab pan .05 rechts außerhalb auf und lief hart über den Fensterrand): im Breitbild beginnt der Aufbau des Tisches erst
+  // bei diesem Anteil des Schritts (1440 × 900: ab rund .45 steht er ganz im Fenster) und ist bei b tisch fertig (modelle-zusammenarbeit.js tt); Handy wie bisher
+  pan: { band: .3, namen: .62, ecke: .3, heben: [.36, .9], unten: 34, tisch: .5 },
   // Texte der Bühne. vorspann: Überschrift und Zeile links oben (das Band baut sich darunter auf, der Blick dreht sich ein, der Punkt läuft bis vor die Karte). Lage der übrigen: seite.js ART.zus
   halte: [
     { name: "vorspann", oben: .05 },
@@ -992,9 +994,10 @@ export const KON = {
   rampe: .09,
   // text: Anteil des Schritts auf, ab dem die Überschrift auf der Karte erscheint
   text: { karte: .85 },
-  // abbau (Runde 2, nur Breitbild): im Schritt abflug legt sich die leere Tafel ab diesem Anteil flach ins Papier zurück (bis zum Ende des Schritts; Farbe und Kanten blassen dabei aus, falt.js dn),
-  // der Flieger ist dann schon hoch oben rechts; nach dem Lösen scrollt nur noch Papier mit Impressum · Datenschutz in den Himmel der Schleife
-  abbau: [.72, 1]
+  // abbau (nur Breitbild): im Schritt abflug faltet sich die leere Tafel von von bis bis (Anteile des Schritts) zusammen, der Flieger ist dann schon hoch oben rechts (modelle-kontakt.js).
+  // Runde 4 (22.11.2026, Befund „Tischplatte mit Beinen“): im ersten Anteil beine klappen die Pfosten nach hinten ein und die Fläche sinkt aufs Papier, danach legt sie sich um ihre Unterkante
+  // flach zurück; Farbe, Kanten, Rahmen und Blatt blassen dabei ganz aus. bis .97 statt 1: das Bild ist leer, bevor sich die Bühne löst (danach kommt gleich die Schleife, SCHLEIFE.vor)
+  abbau: { von: .7, bis: .97, beine: .4 }
 };
 // Lage der Tafel und der Karte (Welt). Die Tafel steht mit der Vorderseite bei z = 0, die Karte liegt mittig darauf; Linie C0 vor der Fläche.
 export function lageKon() {
@@ -1018,7 +1021,9 @@ export function fassungKon(G) {
 // schleife.js: unter Kontakt steht ein Abschnitt, der das erste Fenster der Seite (die Eröffnung bei Scroll 0) als Kopie zeigt; füllt er das Fenster genau, springt die Seite unsichtbar an
 // den Anfang (nur vorwärts, nur Breitbild mit Lenis). vor: Übergang davor in Fensterhöhen (das Papier geht in den Himmel der Eröffnung über), nach: Scrollweg hinter der Sprungstelle in
 // Fensterhöhen (damit Rad und Tasten die Sprungstelle in Fahrt überqueren, statt am Seitenende abzubremsen; Ende-Taste landet dort und springt mit).
-export const SCHLEIFE = { an: true, vor: .45, nach: .6 };
+// Runde 4 (22.11.2026, Befund: nach dem Abflug rund 1,3 Fensterhöhen fast leeres Papier): vor .12 statt .45 – sobald sich die Bühne von Kontakt löst, steigt der Himmel der Eröffnung
+// gleich darunter herauf (nur ein schmaler Saum Papier → Himmel), die Bühne mit Impressum · Datenschutz geht oben hinaus; Abbau der Tafel davor fertig (KON.abbau.bis)
+export const SCHLEIFE = { an: true, vor: .12, nach: .6 };
 // ---------- Papierflieger (Erik, 20.11.2026: Migration, Shops, Kontakt; flieger3d.js) ----------
 // Ein Faltmodul für alle drei Auftritte: ein Blatt faltet sich zum Pfeilflieger (Ecken auf die Mitte, Kanten noch einmal auf die Mitte, Mitte nach hinten, Flügel zurück), fliegt eine ruhige Bahn und
 // entfaltet sich am Ziel wieder (Shops) oder taucht ein (Migration: in den Flachbildschirm) bzw. fliegt aus dem Bild (Kontakt). Papierfarben wie die Modelle, nie rot; er ersetzt nicht die Linie.

@@ -6,9 +6,11 @@
 // Geändert (20.11.2026, Fassung nach der Raumfassung): das Band steht vor dem Tisch und links der Mitte (lage.js ZUS); der Tisch baut sich erst nach dem Halt band auf, während das Bild zu ihm
 // hinaufgleitet (alle Zeiten des Tisches um OT = tisch0 − .04 verschoben, ablauf.js ZUS_BZ). Haken und Akzente blau statt rot (Rot nur Punkt und Linie), Pflanzenblätter grau-blau,
 // die Bildschirme gehen erst am Halt ihres Platzes an (vorher hell und leer), weiche Schatten, Gerüst und Bleistiftspur beim Aufbau.
+// Runde 4 (22.11.2026, Befund „Tisch-Skelett am rechten Fensterrand angeschnitten“): im Breitbild baut sich der Tisch erst auf, wenn er ins Bild passt (lage.js ZUS.pan.tisch), dafür
+// gestaucht bis zum selben Ende (b tisch); am Handy wie bisher (tt unten).
 // Runde 1 (22.11.2026): das Band ist ein Druck und verblasst im Schritt pan mit dem Flachlegen des Tores (die Linie läuft danach dort, wo es lag).
 import * as THREE from "three";
-import { lageZus } from "./lage.js";
+import { lageZus, ZUS } from "./lage.js";
 import { ZUS_BZ } from "./ablauf.js";
 import { monitor as monitorBau } from "./monitor.js";
 import { dtTastatur, dtMaus, dtTasse, dtBecher, dtPflanze, dtLampe } from "./schreibtisch.js";
@@ -142,36 +144,43 @@ export async function modelle(K, fmt) {
 
   // ---------- Teamtisch mit drei Plätzen (Halte agentur, unternehmen, team) ----------
   // Bauzeiten wie die Szene, um OT verschoben: der Tisch baut sich im Schritt pan auf (b tisch0 … tisch), hinter dem Band, während das Bild zu ihm hinaufgleitet
-  const OT = Z.tisch0 - .04;
+  // tt(a): Bauzeit a der Szene (a .04 … .365: Gerüst bis Stifte) → b; td(d): Dauer. Handy: um OT = tisch0 − .04 verschoben wie bisher. Breitbild (Runde 4): ab dem Anteil ZUS.pan.tisch des Schritts pan
+  // (vorher stand das Gerüst schon bei pan .05 rechts außerhalb und lief hart über den Fensterrand), gestaucht so, dass er bei b tisch fertig ist
+  const A0 = .04, A1 = .365, T0 = N ? Z.tisch0 : Z.tisch0 + (Z.tisch - Z.tisch0) * ZUS.pan.tisch, TS = N ? 1 : (Z.tisch - .004 - T0) / (A1 - A0);
+  const tt = a => T0 + (a - A0) * TS, td = d => d * TS;
   const z = v => G.TZ + v;                                    // Tiefe relativ zur Tischmitte (Maße der Szene) → Welt
   const { HT, LW } = G, X0 = G.X0, X1 = G.X1, ZF = z(G.ZF), ZB = z(G.ZB), AP = .5;
   const down = { own: R, over: .035 };
-  F.part("tisch", OT + .06, .05);
-  const top = F.lift(R, HT, OT + .10, .08, { over: .02 });
+  F.part("tisch", tt(.06), td(.05));
+  const top = F.lift(R, HT, tt(.10), td(.08), { over: .02 });
   F.poly(top, [[X0, ZF], [X1, ZF], [X1, ZB], [X0, ZB]], DESK, .5);
-  const lt = OT + .10 + .08 * .55, TD = .08;
+  const lt = tt(.10 + .08 * .55), TD = td(.08);
   for (const [p, q] of [[X0, X0 + LW], [X1 - LW, X1]]) {
     K.rect(K.panel(top, [p, ZF], [q, ZF], [0, 1], lt, TD, -Q, down), 0, 0, LW, HT, LEG);
-    K.rect(K.panel(top, [p, ZB], [q, ZB], [0, -1], lt + .004, TD, -Q, down), 0, 0, LW, HT, LEG);
+    K.rect(K.panel(top, [p, ZB], [q, ZB], [0, -1], lt + td(.004), TD, -Q, down), 0, 0, LW, HT, LEG);
   }
-  K.rect(K.panel(top, [X0, ZF], [X0, ZF - LW], [-1, 0], lt + .002, TD, -Q, down), 0, 0, LW, HT, LEG);
-  K.rect(K.panel(top, [X0, ZB + LW], [X0, ZB], [-1, 0], lt + .012, TD, -Q, down), 0, 0, LW, HT, LEG);
-  K.rect(K.panel(top, [X1, ZF], [X1, ZF - LW], [1, 0], lt + .002, TD, -Q, down), 0, 0, LW, HT, LEG);
-  K.rect(K.panel(top, [X1, ZB + LW], [X1, ZB], [1, 0], lt + .012, TD, -Q, down), 0, 0, LW, HT, LEG);
-  K.rect(K.panel(top, [X0 + LW, ZF], [X1 - LW, ZF], [0, 1], lt + .01, .075, -Q, down), 0, 0, X1 - X0 - 2 * LW, AP, LEG);
+  // Stirnseiten der Beine: liegen vor dem Abklappen flach nach außen, um die Beinlänge über die Tischkanten hinaus (Runde 4: rechts bis über den Fensterrand). Im Breitbild bleiben sie
+  // dabei unsichtbar (eigener Bewegungszustand statt dem der gehobenen Platte, ohne Schnitt- und Falzlinien: flach liegendes Papier hat die Farbe der Seite) und erscheinen erst beim Abklappen
+  // (sie klappen dazu schnell an und langsam aus: wenn ihre Kanten erscheinen, im ersten Siebtel ihres Fensters, stehen sie schon steil, statt waagerecht über den Fensterrand zu ragen)
+  const stirn = t => N ? down : { ...down, fresh: true, nocut: true, nofold: true, fn: b => { const x = clamp((b - t) / TD, 0, 1); return 1 - (1 - x) ** 5; } };
+  K.rect(K.panel(top, [X0, ZF], [X0, ZF - LW], [-1, 0], lt + td(.002), TD, -Q, stirn(lt + td(.002))), 0, 0, LW, HT, LEG);
+  K.rect(K.panel(top, [X0, ZB + LW], [X0, ZB], [-1, 0], lt + td(.012), TD, -Q, stirn(lt + td(.012))), 0, 0, LW, HT, LEG);
+  K.rect(K.panel(top, [X1, ZF], [X1, ZF - LW], [1, 0], lt + td(.002), TD, -Q, stirn(lt + td(.002))), 0, 0, LW, HT, LEG);
+  K.rect(K.panel(top, [X1, ZB + LW], [X1, ZB], [1, 0], lt + td(.012), TD, -Q, stirn(lt + td(.012))), 0, 0, LW, HT, LEG);
+  K.rect(K.panel(top, [X0 + LW, ZF], [X1 - LW, ZF], [0, 1], lt + td(.01), td(.075), -Q, down), 0, 0, X1 - X0 - 2 * LW, AP, LEG);
 
   // Arbeitsplätze: der gemeinsame Monitor (monitor.js) mit heller, leerer Anzeige; die Seite des Platzes geht im Ereignis seines Halts an. Platzset davor.
   const HALTE = ["agentur", "unternehmen", "team"], vorher = { agentur: Z.tisch, unternehmen: Z.agentur, team: Z.unternehmen };
   const PX = 400, matDecal = (xk, on, kb) => K.onFlat(top, K.decal(Math.round(1.9 * PX), Math.round(.9 * PX), matDraw(kb), 1.9, .9, on, .02), xk, z(.78));
-  F.part("monitore", OT + .07, .05);
+  F.part("monitore", tt(.07), td(.05));
   G.platz.forEach((xk, i) => {
-    const t0 = OT + .17 + .008 * i;
+    const t0 = .17 + .008 * i;
     const m = monitorBau(K, { par: top, x: xk, z: z(G.MZ), breite: G.DXM, neigung: .1, px: PX,
-      zeit: { fuss: [t0 - .03, .05], hals: [t0 - .01, .07], schirm: [t0 + .04, .07], rahmen: [t0 + .06, .03] } });
+      zeit: { fuss: [tt(t0 - .03), td(.05)], hals: [tt(t0 - .01), td(.07)], schirm: [tt(t0 + .04), td(.07)], rahmen: [tt(t0 + .06), td(.03)] } });
     const A = m.anzeige, schirm = K.decal(Math.round(A.w * PX), Math.round(A.h * PX), SCREENS[i], A.w, A.h, 0, .01), b0 = vorher[HALTE[i]], b1 = Z[HALTE[i]];
     schirm.sched = b => sm(win(b, b0, b1) * 1.2 - .1);                    // geht über fast den ganzen Schritt des Platzes an
     m.aufsetzen(schirm, .02);
-    matDecal(xk, OT + .20 + .01 * i, i === 1);
+    matDecal(xk, tt(.20 + .01 * i), i === 1);
   });
 
   // Schreibtischdinge (schreibtisch.js, helle Papiertöne, kein Text): je Platz eine andere Mischung (wie die Szene; die Deko gilt hier, K.schlicht nicht)
@@ -180,7 +189,7 @@ export async function modelle(K, fmt) {
     becher: { side: "#cdcfd5", top: "#9fa1a6", pens: ["#f1f3f9", "#bfc1c7", "#dadde2", "#dfe2e7"] },
     pflanze: { pot: "#c9ccd1", soil: "#8d9096", leaves: ["#b4c3d8", "#c6d2e4"] }              // Blätter im Grau-Blau der Seite (die Szene: Oliv)
   };
-  const [P1, P2, P3] = G.platz, ZM = z(.78), KD = Object.create(K, { schlicht: { value: false } }), o = ([a, d]) => [OT + a, d];
+  const [P1, P2, P3] = G.platz, ZM = z(.78), KD = Object.create(K, { schlicht: { value: false } }), o = ([a, d]) => [tt(a), td(d)];
   dtPflanze(KD, { top, cx: X0 + .4, cz: z(-.75), t: o([.20, .05]), tl: o([.245, .04]), tag: "d1pflanze", tagL: "d1blaetter", col: HELL.pflanze });
   dtTasse(KD, { top, cx: P1 - .85, cz: ZM - .1, t: o([.235, .045]), th: o([.275, .02]), tag: "d1tasse", tagH: "d1henkel" });
   dtTastatur(K, { top, x0: P1 - .56, x1: P1 + .56, z0: ZM - .22, z1: ZM + .22, t: o([.245, .035]), tag: "d1tastatur" });
@@ -194,11 +203,11 @@ export async function modelle(K, fmt) {
 
   // Konstruktionsphase: Gerüst vor dem Aufstehen, Bleistiftspur (wie Werdegang)
   F.geruest({ tags: ["rahmen"], t0: .02, t1: .075, du: .02, a: .5 });
-  F.geruest({ tags: ["tisch"], t0: OT + .04, t1: OT + .10, du: .02, a: .5 });
+  F.geruest({ tags: ["tisch"], t0: tt(.04), t1: tt(.10), du: .02, a: .5 });
   F.spur({ tags: ["rahmen", "tisch"], a: .3 });
 
   // weiche Schatten unter Tor und Tisch, sobald sie stehen (die Seite ist der Boden)
   K.schatten(XG - FO - .4, XG + FO + .4, ZH - BZ - .3, ZH + BZ + .2, b => sm((b - .06) / .08) * .7 * weg(b));
-  K.schatten(X0 - .4, X1 + .4, ZB - .5, ZF + .45, b => sm((b - OT - .12) / .15));
+  K.schatten(X0 - .4, X1 + .4, ZB - .5, ZF + .45, b => sm((b - tt(.12)) / td(.15)));
   return { G };
 }

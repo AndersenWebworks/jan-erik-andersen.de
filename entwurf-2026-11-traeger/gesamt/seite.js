@@ -763,13 +763,19 @@ const ART = {
         const q = S(h, t.dataset.halt), v = f(sanft((y - q.a) / q.w) * 1000) / 1000;
         if (t.dataset.fall !== String(v)) { t.dataset.fall = v; t.style.setProperty("--fall", v); }
       });
-      if (tr === h.pan) return;
+      // Runde 4 (22.11.2026, Befund C8: am Anfang von pan lagen Punkt und Ring des Halts band kurz übereinander wie ein doppelter Knoten): der Ring am Band steht nur bis zum Beginn von pan,
+      // solange liegt der Punkt auf ihm; verlässt er ihn, ist der Ring schon fort (rückwärts kommt er mit dem Halt wieder)
+      const vorPan = y < S(h, "pan").a + 1;
+      if (tr === h.pan) { this.knotenSicht(h, A, vorPan); return; }
       h.pan = tr; h.svg.style.transform = tr; h.svg.style.setProperty("--s", s);
       h.kugel.setAttribute("r", f(7 / s)); for (const c of h.knotenG.children) c.setAttribute("r", f(5 / s));
       const G = this.geo(h, A);
       h.zl = G.L; h.weg.len[0] = G.len; h.halte.forEach((q, i) => { q.l = G.L[i ? i + 3 : 1]; });
       if (h.str && h.str[0]) { h.str[0].len = G.len; h.str[0].ist = -2; }
-      const kn = (A.u < .5 && G.bandAuf ? "band" : "") + (A.u > .6 ? "tisch" : "");
+      h.bandAuf = G.bandAuf; this.knotenSicht(h, A, vorPan);
+    },
+    knotenSicht(h, A, vorPan) {
+      const kn = (vorPan && A.u < .5 && h.bandAuf ? "band" : "") + (A.u > .6 ? "tisch" : "");
       if (kn !== h.knAus) { h.knAus = kn; h.weg.knoten.forEach((c, j) => { c.style.display = (j ? kn === "tisch" : kn === "band") ? "" : "none"; }); }
     },
     // Breitbild: Vorspann bis zum Halt band, der Satz des Halts band bis in den Schritt pan, die Namen der Spalten ab dem Ende von pan (dann bleiben alle drei stehen; die Sätze steuert --fall).
