@@ -482,6 +482,10 @@ export const SST = {
   // luft: so viele px bleiben über der Hülle des ersten Bretts frei (der Website-Bildschirm steht rund 35 px über seine Hülle in fassungSst hinaus; Sichtprüfung 19.11.2026)
   lage1: { hoch: .12, luft: 35 },
   lage2: { max: 1.1 },
+  // Schiene nach der Verschiebung (Runde 1, 22.11.2026; Befund: ab dem Pan kam die Linie am zweiten Brett waagerecht vom linken Fensterrand): ist das erste Brett ganz links an der Schiene
+  // vorbei (rechte Kante luft px links von V.sL), schneidet seite.js ART.sst die Bodenlinie an der Schiene ab, und die Linie steigt dort in einem Viertelkreis senkrecht bis an den oberen Rand
+  // (wie Betreuung, rechtsVon). Sie wächst über weg px Verschiebung (höchstens bis zum Ende des Pans) aus der Ecke hinauf; am zweiten Brett kommt sie so von oben aus der Spalte, nicht vom Fensterrand.
+  schiene: { luft: 8, weg: 160 },
   // Texte der Bühne (data-halt). vorspann: Überschrift und Zeile (erster Halt wie Shops, kein Vorlauf) unter dem Fries wie die übrigen Texte; das erste
   // Brett mit dem Website-Bildschirm baut sich darüber auf, der Punkt läuft an der Schiene hinunter in seinen Fuß. Während der Verschiebung des Bildes steht kein Text.
   halte: [

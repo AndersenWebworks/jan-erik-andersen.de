@@ -292,6 +292,14 @@ const ART = {
         g.appendChild(t); return { el: t, on: q.on, an: null };
       });
       h.pan = null;
+      // Schiene nach der Verschiebung (lage.js SST.schiene): eigener Pfad vor B und ein Schnitt für B (Lage je Bild in vorher)
+      if (!h.schiene) {
+        const sch = d.createElementNS(NS, "path"), cp = d.createElementNS(NS, "clipPath"), rc = d.createElementNS(NS, "rect"), defs = d.createElementNS(NS, "defs");
+        sch.setAttribute("class", "b-linie b-schiene"); sch.style.display = "none";
+        cp.id = "sst-schnitt"; rc.setAttribute("y", "-100000"); rc.setAttribute("width", "1000000"); rc.setAttribute("height", "200000");
+        cp.appendChild(rc); defs.appendChild(cp); h.svg.insertBefore(defs, h.svg.firstChild); h.pfade[1].parentNode.insertBefore(sch, h.pfade[1]);
+        h.schiene = { el: sch, rc, an: false };
+      }
       // Texte luft px unter der Bodenlinie ihrer Lage (Halte vor wbg: Lage 1, das erste Brett steht höher)
       const [L1] = h.szene.lagen, iW = h.cfg.halte.findIndex(q => q.name === "wbg"), y1 = h.M.region.y1;
       h.texte.forEach((t, i) => { t.style.top = Math.round(y1 + (i < iW ? L1.y : 0) + SST.buehne.luft) + "px"; });
@@ -324,8 +332,28 @@ const ART = {
         h.pan = p; const st = h.svg.style;
         st.transformOrigin = "0 0"; st.transform = `translate(${f(g.x)}px,${f(g.y)}px) scale(${sk})`; st.setProperty("--sk", sk);
         h.kugel.setAttribute("r", f(7 / g.k)); h.weg.knoten.forEach(c => c.setAttribute("r", f(5 / g.k)));
+        this.schiene(h, g);
       }
       for (const q of h.schilder || []) { const an = b >= q.on; if (an !== q.an) { q.an = an; q.el.classList.toggle("an", an); } }
+    },
+    // Schiene nach der Verschiebung (lage.js SST.schiene): ist das erste Brett links an der Schiene V.sL vorbei, endet B links an der Schiene (Schnitt), Knoten links davon gehen aus,
+    // und aus der Ecke steigt die Linie senkrecht bis an den oberen Rand der Bühne (wächst mit der Verschiebung über weg px). Alles im gedachten Bild (Pfade), g = Lage des Bildes.
+    schiene(h, g) {
+      const S = h.schiene, w = h.wegS; if (!S || !w || !h.szene.brett1) return;
+      const C = SST.schiene, L2 = h.szene.lagen[1], xb = h.szene.brett1.x1, gr = V.sL - C.luft;
+      const xe = g.x + g.k * xb, xeEnd = L2.x + L2.k * xb, weg = Math.min(C.weg, gr - xeEnd);
+      const q = weg > 1 ? kl((gr - xe) / weg) : 0, K = h.weg.knoten;
+      if (q <= 0) {
+        if (S.an) { S.an = false; S.el.style.display = "none"; h.pfade[1].removeAttribute("clip-path"); K.forEach(c => { c.style.display = ""; }); }
+        return;
+      }
+      const r = LINIE.radius / g.k, xr = (V.sL - g.x) / g.k, yt = (-6 - g.y) / g.k, yF = w.knoten[1][1];
+      S.el.setAttribute("d", `M${f(xr + r)},${f(yF)}Q${f(xr)},${f(yF)} ${f(xr)},${f(yF - r)}L${f(xr)},${f(yt)}`);
+      const len = S.el.getTotalLength();
+      S.el.style.strokeDasharray = `${f(len + 1)} ${f(len + 1)}`; S.el.style.strokeDashoffset = f((len + 1) * (1 - q));
+      S.rc.setAttribute("x", f(xr + r));
+      if (!S.an) { S.an = true; S.el.style.display = ""; h.pfade[1].setAttribute("clip-path", "url(#sst-schnitt)"); }
+      K.forEach((c, j) => { c.style.display = w.knoten[j][0] < xr + r ? "none" : ""; });
     }
   },
   // Haus 4b: Gestaltung. Feste Kamera, keine Fahrt: links die Staffelei mit den vier Tafeln, dahinter die Wand mit Fenster und Baum, rechts die Texte (wie Shops). Eine Strecke: Schiene von oben, Bodenlinie vor den Füßen,

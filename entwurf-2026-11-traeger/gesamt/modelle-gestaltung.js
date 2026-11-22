@@ -126,7 +126,9 @@ export async function modelle(K, fmt) {
     const f = K.panel(board, board.uv(uu(sd * CL), VHk - CH), board.uv(uu(sd * CL), VHk + CH), [sd, 0], tB + .06, .05, Q, { over: 0, ...FLAT });
     K.rect(f, 0, -CH, 2 * CH, CH, CLAMP, .5);
   }
-  const leg = K.panel(board, board.uv(uu(-LEGW / 2), VHk), board.uv(uu(LEGW / 2), VHk), [0, -1], tB + .06, .09, -(FB + FRr), { over: 0, lv: 1, nocut: 1 });
+  // Stützbein klappt gleichzeitig mit dem Brett (Runde 1, 22.11.2026; vorher ab tB + .06: es stand dann als Verlängerung des Bretts senkrecht über der Klemme und ragte beim Hereinscrollen
+  // durch den Text der Schnittstellen). Gleiches Fenster: es bleibt hinten auf dem Boden (Winkel −FRr · Fortschritt), der Fuß kommt nie über die Klemme.
+  const leg = K.panel(board, board.uv(uu(-LEGW / 2), VHk), board.uv(uu(LEGW / 2), VHk), [0, -1], tB, dB, -(FB + FRr), { over: 0, lv: 1, nocut: 1 });
   K.rect(leg, 0, 0, LEGW, LEGL, WOOD2, .5);
 
   // ---------- Wand mit Fenster (gestaltung-raum.js, freigestellt): steht auf, sobald die Staffelei steht; Laibung, Brüstung, Fensterkreuz ----------
