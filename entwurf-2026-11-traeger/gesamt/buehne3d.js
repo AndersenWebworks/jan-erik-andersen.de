@@ -302,8 +302,9 @@ export async function migration({ narrow }) {
 // je Bild neu projiziert (linie(szT)): A Schiene von oben, auf der Lauflinie in den Laptop; B aus dem Laptop an Lieferschein und Palette vorbei ins Tor der mittleren Halle;
 // C daneben aus dem Tor heraus, auf der Lauflinie zur Terrasse, vor die Treppe, rechts hinaus und hinunter. B und C enden links an der Schiene (railX + r): fährt die Kamera nach rechts,
 // liefe die Lauflinie sonst links über die Ecke der Schiene hinaus (T-Stoß; wie Betreuung).
-// Bildschirme (HTML-Wurzel dieser Szene) links ausblenden: von x0 px (ganz weg) bis x1 px (ganz da); x0 < 0 hebt die Maske auf (lage.js SHOP.maske, BET.maske; seite.js anpassen und maskeSetzen)
-const bsMaske = K => (x0, x1) => { const r = K.__bsWurzel; if (r) r.style.webkitMaskImage = r.style.maskImage = x0 < 0 ? "" : `linear-gradient(to right, transparent ${x0}px, #000 ${x1}px)`; };
+// Bildschirme (HTML-Wurzel dieser Szene) links ausblenden: von x0 px (ganz weg) bis x1 px (ganz da); x0 < 0 hebt die Maske auf (lage.js SHOP.maske, BET.maske; seite.js anpassen und maskeSetzen).
+// Runde 2 (22.11.2026): als Klasse und Variablen statt inline, damit stil.css .bildschirme.maske die Spaltenblende (html.spalte, --sp-*) mit hineinrechnen kann
+const bsMaske = K => (x0, x1) => { const r = K.__bsWurzel; if (!r) return; r.classList.toggle("maske", x0 >= 0); if (x0 >= 0) { r.style.setProperty("--mk-a", x0 + "px"); r.style.setProperty("--mk-b", x1 + "px"); } };
 export async function shops({ narrow }) {
   const fmt = narrow ? "n" : "d", k = kern(renderer, { narrow, name: "shops" }), K = k.K;
   const m = await modelleShop(K, fmt);
@@ -368,6 +369,7 @@ export async function shops({ narrow }) {
       return { A, B: TB ? TB.d : `M${f1(kA[0])},${f1(kA[1])}`, C, lenB: TB ? TB.len : null0, lenC: TC ? TC.len : null0, lenC0: TC ? TC.total : 0, knoten: [kA, kB], links: x0, exitX: X };
     },
     maske: bsMaske(K),
+    vorschau: k.vorschau,     // Kamerafahrt: Vorschau-Linien zurück (seite.js fahrtAnteil)
     zeichne(t, L) {
       const c = kamBei(t), cam = k.camera, se = Math.sin(c.el), ce = Math.cos(c.el);
       K.zs = { s: punktBei(t), mk: WEG && WEG.mk, haken: SHOP_HAKEN.map(w => win(t, w)) };
@@ -580,6 +582,7 @@ export async function betreuung({ narrow }) {
     belege() { return m.belege.map(q => { const [x, y] = proj(KAM.beleg, q.p); return { x, y, on: q.on, mehr: !!q.mehr }; }); },
     bAt: t => zeitVon(t, BET_B),
     maske: bsMaske(K),
+    vorschau: k.vorschau,     // Kamerafahrt: Vorschau-Linien zurück (seite.js fahrtAnteil)
     zeichne(t, L) {
       const c = kamBei(t), cam = k.camera, se = Math.sin(c.el), ce = Math.cos(c.el);
       cam.fov = fov / RAD; cam.position.set(c.T[0], c.T[1] + c.L * se, c.T[2] + c.L * ce); cam.lookAt(c.T[0], c.T[1], c.T[2]);

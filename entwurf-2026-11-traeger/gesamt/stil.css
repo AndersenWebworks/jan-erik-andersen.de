@@ -272,9 +272,10 @@ h1, h2, h3, p { margin: 0; }
 .js #kontakt .karte-wege:focus-within { transform: var(--blatt, none); }
 /* Impressum · Datenschutz: ruhige Zeile unten rechts in der Bühne, unter der Tafel (Pflicht; vor der Schleife zur Eröffnung immer erreichbar). Trefferfläche mindestens 24 px hoch */
 .js #kontakt .tafel .recht { top: auto; bottom: clamp(12px, 2.4vh, 34px); left: auto; right: var(--rand); width: auto; }
-.recht { font: 400 clamp(.78rem, calc(var(--vb) * .0058), .9rem)/1.4 var(--sans); letter-spacing: .04em; color: var(--grau); }
-.recht a { display: inline-block; padding: 6px 0; color: inherit; text-decoration: underline; text-decoration-color: rgba(102, 102, 106, .35); text-decoration-thickness: 1px; text-underline-offset: .25em; }
-.recht a:hover { color: var(--tinte); text-decoration-color: var(--tinte); }
+/* Runde 2 (22.11.2026): vorher 12 px hellgrau, die kleinste Schrift der Seite. Jetzt in Tinte und so groß wie die Zeilen der Karte (15 px, Handy 16 px), leise durch Gewicht und dünne Unterstreichung */
+.recht { font: 400 .9375rem/1.4 var(--sans); letter-spacing: .02em; color: var(--tinte); }
+.recht a { display: inline-block; padding: 6px 0; color: inherit; text-decoration: underline; text-decoration-color: rgba(48, 48, 51, .3); text-decoration-thickness: 1px; text-underline-offset: .25em; }
+.recht a:hover { text-decoration-color: var(--tinte); }
 .recht a:focus-visible { outline: 2px solid var(--tinte); outline-offset: 3px; border-radius: 2px; }
 
 /* Schleife (schleife.js, lage.js SCHLEIFE): nach Kontakt das erste Fenster der Seite als Kopie (Höhen setzt das Skript), davor geht das Papier in den Himmel der Eröffnung über;
@@ -306,10 +307,20 @@ html:not(.js) .buehne { display: none; }
 /* ---------- Modelle und Bildschirme ---------- */
 .raum { position: fixed; left: 0; top: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none; display: block; }
 .bildschirme { z-index: 4 !important; }
-/* Maske links (lage.js SHOP.maske, BET.maske; seite.js maskeSetzen): im Feld der Bühne (--mk-y Oberkante, --mk-h Höhe) blendet der Canvas von --mk-a bis --mk-b px von links ein; darüber und darunter bleibt alles */
-.raum.maske { -webkit-mask-image: linear-gradient(#000, #000), linear-gradient(to right, transparent var(--mk-a), #000 var(--mk-b)), linear-gradient(#000, #000); mask-image: linear-gradient(#000, #000), linear-gradient(to right, transparent var(--mk-a), #000 var(--mk-b)), linear-gradient(#000, #000);
+/* Spaltenblende (Runde 2, 22.11.2026; nur über der Höchstbreite, seite.js spalteSetzen aus lage.js SEITE.blende): Canvas und Bildschirme blenden an den Rändern der Spalte weich aus, von --sp-a0 (nichts) bis
+   --sp-a1 (voll) links und von --sp-b1 (voll) bis --sp-b0 (nichts) rechts, damit Kamerafahrten nicht in den Papierrand zeichnen. Ohne html.spalte liegen die Stopps außerhalb des Fensters: ohne Wirkung.
+   :where hält die Spezifität niedrig, damit die Maske links (.maske, unten) darüber gewinnt; sie rechnet die rechte Blende selbst mit. */
+:root { --sp-a0: -2px; --sp-a1: -1px; --sp-b1: calc(100% + 1px); --sp-b0: calc(100% + 2px); }
+:where(html.spalte) .raum, :where(html.spalte) .bildschirme {
+  -webkit-mask-image: linear-gradient(to right, transparent var(--sp-a0), #000 var(--sp-a1), #000 var(--sp-b1), transparent var(--sp-b0));
+  mask-image: linear-gradient(to right, transparent var(--sp-a0), #000 var(--sp-a1), #000 var(--sp-b1), transparent var(--sp-b0)); }
+/* Maske links (lage.js SHOP.maske, BET.maske; seite.js maskeSetzen): im Feld der Bühne (--mk-y Oberkante, --mk-h Höhe) blendet der Canvas von --mk-a bis --mk-b px von links ein; darüber und darunter bleibt alles
+   (bis auf die Spaltenblende). Die Bildschirme der Szene (buehne3d.js bsMaske: Klasse maske, --mk-a/--mk-b auf der Wurzel) blenden gleich. */
+.raum.maske { -webkit-mask-image: linear-gradient(to right, transparent var(--sp-a0), #000 var(--sp-a1), #000 var(--sp-b1), transparent var(--sp-b0)), linear-gradient(to right, transparent var(--mk-a), #000 var(--mk-b), #000 var(--sp-b1), transparent var(--sp-b0)), linear-gradient(to right, transparent var(--sp-a0), #000 var(--sp-a1), #000 var(--sp-b1), transparent var(--sp-b0));
+  mask-image: linear-gradient(to right, transparent var(--sp-a0), #000 var(--sp-a1), #000 var(--sp-b1), transparent var(--sp-b0)), linear-gradient(to right, transparent var(--mk-a), #000 var(--mk-b), #000 var(--sp-b1), transparent var(--sp-b0)), linear-gradient(to right, transparent var(--sp-a0), #000 var(--sp-a1), #000 var(--sp-b1), transparent var(--sp-b0));
   -webkit-mask-size: 100% max(var(--mk-y), 0px), 100% var(--mk-h), 100% 100%; mask-size: 100% max(var(--mk-y), 0px), 100% var(--mk-h), 100% 100%;
   -webkit-mask-position: 0 0, 0 var(--mk-y), 0 calc(var(--mk-y) + var(--mk-h)); mask-position: 0 0, 0 var(--mk-y), 0 calc(var(--mk-y) + var(--mk-h)); -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
+.bildschirme.maske { -webkit-mask-image: linear-gradient(to right, transparent var(--mk-a), #000 var(--mk-b), #000 var(--sp-b1), transparent var(--sp-b0)); mask-image: linear-gradient(to right, transparent var(--mk-a), #000 var(--mk-b), #000 var(--sp-b1), transparent var(--sp-b0)); }
 .kein3d .raum { display: none; }
 
 /* ---------- Rote Linie in den Bühnen ---------- */
@@ -413,7 +424,7 @@ html:not(.js) .buehne { display: none; }
   .js #kontakt .karte-wege { transform: translateY(calc((1 - var(--an, 0)) * 16px)); }
   .js #kontakt .karte-wege:focus-within { transform: none; }
   .js #kontakt .tafel .recht { top: auto !important; bottom: 14px; left: var(--rand) !important; right: var(--rand) !important; }
-  .recht { font-size: .875rem; }
+  .recht { font-size: 1rem; }
   .recht a { padding: 12px 0; }
   .schleife { display: none; }
 }

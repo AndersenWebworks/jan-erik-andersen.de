@@ -79,7 +79,7 @@
 //  - Zwei Motive vor- und hintereinander in EINEM perspektivischen Bild, je Motiv ein Bildausschnitt, dazwischen gleitet das Bild (wie sst, aber mit Maßstab), dazu eine leichte Drehung des Blicks
 //    beim Anrücken; Texte aus der Projektion an die Modelle gelegt, mehrere zugleich (Zusammenarbeit, nach der Raumfassung der Stadthaus-Fassung): die Linie ist EINE feste Strecke aus punkte(),
 //    der Punkt fährt mit dem Bild gleich weich mit. Muster: zus.
-import { zeitVon, steigend, PLAN, SHOP_PUNKT, BET_PUNKT, WER_BZ, WER_B, shopKamBei, SHOP_B } from "./ablauf.js";
+import { zeitVon, steigend, PLAN, SHOP_PUNKT, BET_PUNKT, WER_BZ, WER_B, shopKamBei, betKamBei, SHOP_B } from "./ablauf.js";
 import { NW, MIG, SHOP, SST, GES, BET, WER, KON, ZUS, LINIE, EROEFFNUNG, SCHMAL, WEICH, HANDY, SEITE, ANLAUF, FLIEGER, fliegerKonHalb } from "./lage.js";
 import Lenis from "./vendor/lenis.mjs";
 import { schleife } from "./schleife.js";
@@ -112,6 +112,10 @@ function eckLaenge(el, len, ab = 0) {
 // Rechte Grenze für die Spitze der Linie einer Bühne (Seitenpixel): LINIE.spitze px rechts vom Ausschnitt der Modelle, nie über den Spaltenrand hinaus (lage.js SEITE); so läuft sie einer
 // Kamera oder dem Bild voraus nur bis dorthin, nicht bis an den Fensterrand ins Leere
 const spitzeRand = h => Math.min(V.x1, (h.M && h.M.region ? h.M.region.x1 : V.x1) + LINIE.spitze);
+// Kamerafahrt einer Bühne (Runde 2, 22.11.2026; Szenen mit fahrender Kamera tragen ART.*.kamBei, ablauf.js kamFolge: [Halt a, Halt b, Anteil]): 0 an den Halten, 1 in der Mitte einer Fahrt,
+// weich dazwischen. Gemeinsamer Wert für alles, was während der Fahrt anders ist: die Blende an der Schiene wird breit (maskeSetzen, lage.js *.maske.fahrt), die Vorschau-Linien noch nicht
+// stehender Teile (falt.js Gerüst, Schnitt und Falz) nehmen sich zurück (zeichne3d → szene.vorschau), damit keine losen Striche in leeren Flächen stehen, an denen die Kamera gerade vorbeifährt.
+const fahrtAnteil = h => { if (!h.art || !h.art.kamBei || !h.M) return 0; const [a, b, u] = h.art.kamBei(zeitVon(yS, h.M.zeit)); return a === b ? 0 : Math.sin(Math.PI * u); };
 // Länge auf dem Pfad el (Länge len), bis zu der seine Spitze im Bild bleibt (bis rand, Bild nicht verschoben); danach wartete sie am Rand, bis das Bild nachrückt (imBild)
 function randLaenge(el, len, rand) {
   if (el.getPointAtLength(len).x <= rand) return len;
@@ -302,13 +306,8 @@ const ART = {
       return Math.min(v, s.len);
     },
     knoten(h) { if (!h.szene) return; h.weg.knoten.forEach((c, j) => c.classList.toggle("an", h.str[j].l >= h.str[j].len - .5)); },
-    // Maske an der Schiene (Runde 1, 22.11.2026: „harte Clip-Kante am Schienenrand bei den Kamerafahrten“): während die Kamera fährt, gleiten die Modelle links an der Schiene vorbei; die Blende
-    // wird dann weich und breit (lage.js SHOP.maske.fahrt px mehr, am stärksten in der Mitte der Fahrt), an den Halten bleibt sie schmal (die Modelle beginnen dort knapp rechts der Schiene)
-    maskeJetzt(h) {
-      const m = SHOP.maske; if (!h.M || !m.fahrt) return m;
-      const [a, b, u] = shopKamBei(zeitVon(yS, h.M.zeit)), w = a === b ? 0 : Math.sin(Math.PI * u);
-      return { ab: m.ab, breite: m.breite + Math.round(m.fahrt * w / 4) * 4 };
-    }
+    // Kamerafahrten (ablauf.js SHOP_KAM): fahrtAnteil verbreitert währenddessen die Blende an der Schiene (lage.js SHOP.maske.fahrt) und nimmt die Vorschau-Linien zurück
+    kamBei: shopKamBei
   },
   // Haus 4: Schnittstellen. Die Modelle stehen als Fries über den Texten (Texte darunter links). Erster Halt vorspann (Überschrift und Zeile unter dem Fries, kein Vorlauf, wie shop):
   // das erste Brett baut sich darüber auf, A läuft in den Fuß des Website-Bildschirms. Feste Kamera; im Schritt pan (zwischen erp und wbg) gleitet das Bild als Ganzes von Lage 1 (erstes Brett,
@@ -439,6 +438,8 @@ const ART = {
   // Links der Schiene zeichnet die Bühne nichts (buehne3d.js linie: die Bodenlinie beginnt an der Ecke der Schiene, Knoten dort sind aus).
   bet: {
     cfg: BET, bau: "betreuung",
+    // Kamerafahrten (ablauf.js BET_KAM): wie shop, Blende an der Schiene breit und Vorschau-Linien zurück (fahrtAnteil)
+    kamBei: betKamBei,
     region(h) {
       const B = BET.buehne, y1 = Math.round(bandY(h, 1 - B.unten));
       const rechts = Math.max(...h.texte.map(t => t.offsetLeft + t.offsetWidth));
@@ -940,6 +941,7 @@ function messen() {
   // Spalte der Seite (lage.js SEITE.breite, stil.css --vb): x0 … x1 in Seitenpixeln, bis zur Höchstbreite das ganze Fenster; der Ausgang der Linie liegt spiegelbildlich zur Schiene
   const B = Math.min(W, SEITE.breite), x0 = Math.round((W - B) / 2);
   V = { vh, W, k, sL, rand, exitX: W - sL, er, x0, x1: W - x0 };
+  spalteSetzen();
   for (const h of HAEUSER) {
     const g = pos(h.gang), bh = h.buehne.offsetHeight || vh, BW = h.buehne.clientWidth || W;
     // Abschnitte: je Abschnitt von a bis e im Scrollstand, streng nacheinander, ganze Pixel. Die nA Anlauf-Abschnitte teilen sich die letzten ANLAUF.weg Fensterhöhen vor dem Anschlag
@@ -1430,18 +1432,33 @@ function texte() { for (const h of HAEUSER) if (h.M) textStetig(h, yS); }
 let wartet = false, bewegtBis = 0, schmutzig = false;
 // Maske links für Bühnen mit fahrender Kamera (lage.js *.maske: Shops, Betreuung): im Feld der Bühne blendet der Canvas links der Modelle aus (ab px rechts der Schiene auf breite px), damit die senkrechte
 // Schiene der Linie nie über einem vorbeigleitenden Modell liegt. Der Canvas ist für alle Szenen derselbe, darum gilt die Maske nur im Feld (Oberkante, Höhe) der Bühne und nur, solange sie im Bild ist.
+// Während einer Kamerafahrt (fahrtAnteil, lage.js *.maske.fahrt) wird die Blende breit und weich, am stärksten in der Mitte der Fahrt (Runde 1 Shops, Runde 2 für alle Szenen mit kamBei):
+// die vorbeigleitenden Modelle enden sonst hart neben der Schiene; an den Halten bleibt sie schmal (die Modelle beginnen dort knapp rechts der Schiene).
 let maskeKey = "";
 function maskeSetzen(vis) {
   const q = V && !V.k ? vis.find(v => v.h.cfg && v.h.cfg.maske) : null;
-  const m = q ? (q.h.art.maskeJetzt ? q.h.art.maskeJetzt(q.h) : q.h.cfg.maske) : null;       // die Art darf die Maske mit dem Scrollstand ändern (Shops: breiter während der Kamerafahrten)
-  const key = q ? [f(q.r.top), q.h.M.bh, f(V.sL + m.ab), f(V.sL + m.ab + m.breite)].join("|") : "";
+  let key = "", a = 0, b = 0;
+  if (q) {
+    const m = q.h.cfg.maske, w = m.fahrt ? fahrtAnteil(q.h) : 0;
+    a = V.sL + m.ab; b = a + m.breite + Math.round((m.fahrt || 0) * w / 4) * 4;
+    key = [f(q.r.top), q.h.M.bh, f(a), f(b)].join("|");
+  }
   if (key === maskeKey) return;
   maskeKey = key;
-  if (q && q.h.art.maskeJetzt && q.h.szene && q.h.szene.maske) q.h.szene.maske(V.sL + m.ab, V.sL + m.ab + m.breite);
+  if (q && q.h.szene && q.h.szene.maske) q.h.szene.maske(a, b);                     // Bildschirme der Szene (HTML) blenden gleich (buehne3d.js bsMaske)
   if (!q) { canvas.classList.remove("maske"); return; }
-  const [y, h, a, b] = key.split("|");
-  canvas.style.setProperty("--mk-y", y + "px"); canvas.style.setProperty("--mk-h", h + "px"); canvas.style.setProperty("--mk-a", a + "px"); canvas.style.setProperty("--mk-b", b + "px");
+  const [y, h, ma, mb] = key.split("|");
+  canvas.style.setProperty("--mk-y", y + "px"); canvas.style.setProperty("--mk-h", h + "px"); canvas.style.setProperty("--mk-a", ma + "px"); canvas.style.setProperty("--mk-b", mb + "px");
   canvas.classList.add("maske");
+}
+// Spaltenblende (Runde 2, 22.11.2026; Breitbild über der Höchstbreite, lage.js SEITE.blende): Canvas und Bildschirme blenden an beiden Rändern der Spalte weich aus (stil.css html.spalte),
+// damit Kamerafahrten und Verschübe (erstes Brett der Schnittstellen im pan, Belege der Betreuung) nicht in den Papierrand zeichnen. Bis zur Höchstbreite ist die Spalte das Fenster: nichts zu tun.
+function spalteSetzen() {
+  const R = d.documentElement, an = !V.k && V.x0 > 0, b = SEITE.blende;
+  R.classList.toggle("spalte", an);
+  if (!an) { for (const n of ["--sp-a0", "--sp-a1", "--sp-b1", "--sp-b0"]) R.style.removeProperty(n); return; }
+  R.style.setProperty("--sp-a0", (V.x0 - b.aussen) + "px"); R.style.setProperty("--sp-a1", (V.x0 + b.innen) + "px");
+  R.style.setProperty("--sp-b1", (V.x1 - b.innen) + "px"); R.style.setProperty("--sp-b0", (V.x1 + b.aussen) + "px");
 }
 // Handy: Canvas und Bildschirme zeigen nur das Feld der Modelle jeder sichtbaren Bühne (von der Oberkante der Bühne bis unter das Feld, zwischen den Rändern des Feldes): der Bildausschnitt fährt am Handy groß an den Motiven
 // entlang, dabei darf nichts über die Linie am Rand oder unter das Feld in den Text ragen; auch liegende Teile, ihre Kanten und Spuren unter dem Feld bleiben vom Text fern. Den Canvas begrenzt die Schere der GPU
@@ -1497,6 +1514,7 @@ function zeichne3d(jetzt) {
       if (V.k) { const q = feldRand(v); B3.klemme(q.x, q.y, q.w, q.h); }                // Handy: nur das Feld der Modelle (Schere der GPU)
       else if (v.h.cfg && v.h.cfg.klemme) B3.klemme(v.r.left, v.r.top, v.r.width, v.r.height);   // Breitbild, Szenen mit Verschub (lage.js *.klemme, Zusammenarbeit): nur in der Bühne
       else B3.klemmeAus();
+      if (v.h.szene.vorschau) v.h.szene.vorschau(1 - fahrtAnteil(v.h));              // Kamerafahrt: Vorschau-Linien noch nicht stehender Teile zurücknehmen (falt.js F.vorschau)
       v.h.szene.zeichne(v.z, { W: M.BW, H: M.bh, x: v.r.left, y: v.r.top + (V.k ? (M.region.y0 + M.region.y1 - M.bh) / 2 : 0), cw, ch });    // Handy: der Rahmen der Kamera liegt mit seiner Mitte auf der Mitte des Feldes (passenFeld)
       v.h.key = v.key; v.h.sicht = true;
     }

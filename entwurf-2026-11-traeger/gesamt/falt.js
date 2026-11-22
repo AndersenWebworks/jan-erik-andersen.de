@@ -220,21 +220,22 @@ const GER_VERT = `
     vL = uRot * (wp.xyz - uOrg);
     gl_Position = projectionMatrix * viewMatrix * wp;
   }`;
+// uVor: Deckkraft der Vorschau (F.vorschau, Kamerafahrt der Gesamtfassung); das Gerüst steht nur, bevor das Teil einrastet, also ganz als Vorschau
 const GER_FRAG = `
-  uniform float uB; uniform vec4 uClip;
+  uniform float uB; uniform float uVor; uniform vec4 uClip;
   varying vec4 vC; varying vec4 vP; varying float vF; varying vec3 vL;
   void main() {
     ${CLIP_GLSL}
     float g = clamp((uB - vP.x) / vP.y, 0.0, 1.0);
     g = g * (2.0 - g);
     if (g <= 0.0 || vP.z > g + 0.0001) discard;
-    float a = vC.a * vF * (1.0 + 0.6 * (1.0 - step(0.999, g)));
+    float a = vC.a * vF * uVor * (1.0 + 0.6 * (1.0 - step(0.999, g)));
     if (a < 0.004) discard;
     gl_FragColor = vec4(vC.rgb, min(a, 1.0));
     #include <colorspace_fragment>
   }`;
 export function geruestMaterial() {
-  return new THREE.ShaderMaterial({ uniforms: { uB: { value: 0 }, ...frameUniforms() }, vertexShader: GER_VERT, fragmentShader: GER_FRAG, transparent: true, depthWrite: false });
+  return new THREE.ShaderMaterial({ uniforms: { uB: { value: 0 }, uVor: { value: 1 }, ...frameUniforms() }, vertexShader: GER_VERT, fragmentShader: GER_FRAG, transparent: true, depthWrite: false });
 }
 export function edgeMaterial() {
   return new THREE.ShaderMaterial({
@@ -308,6 +309,9 @@ export function Model() {
   }
   const F = {
     root, nodes, ohneBogen: false,
+    // vorschau 0 … 1 (Gesamtfassung, Runde 2, 22.11.2026; seite.js fahrtAnteil → kern-klein.js vorschau): Deckkraft der Vorschau-Linien noch nicht stehender Teile (Gerüst, Schnitt, Falz).
+    // Während eine Kamera fährt, geht sie zurück: Teile, die erst am nächsten Halt aufstehen, stünden sonst als lose graue Striche in leeren Flächen, an denen die Kamera gerade vorbeifährt.
+    vorschau: 1,
     // Teil: alle folgenden Knoten gehören dazu; ihre Bastellinien zeichnen sich im Fenster [t0, t0 + d] von b.
     // o.lift: Bastellinien des Teils liegen um lift höher (stimmen: über einem gestapelten Leporello)
     part(name, t0, d, o = {}) { tag = name; if (!parts.has(name)) parts.set(name, { t0, d, lift: o.lift || 0 }); return name; },
@@ -503,9 +507,10 @@ export function Model() {
         }
       }
       const geoG = gerOpts.length ? geruestAll() : null;
-      let lastB = NaN, lastT = NaN;
+      let lastB = NaN, lastT = NaN, lastV = NaN;
       function update(b, t) {
-        if (b === lastB && t === lastT) return false; lastB = b; lastT = t;
+        const vs = F.vorschau;
+        if (b === lastB && t === lastT && vs === lastV) return false; lastB = b; lastT = t; lastV = vs;
         solve(b, t);
         xf(restT, nT, posT); xf(restL, nL, posL); xf(restR, nR, posR);
         for (let j = 0; j < NTP; j++) { const hn = holeOf.get(j), nd = nodes[nT[j]]; if (nd === root && !hn) continue; const k = hn ? hn.mv : nd.mv; for (let c = 0; c < 3; c++) colT[j * 3 + c] = PAPER[c] + (baseC[j * 3 + c] - PAPER[c]) * k; if (!hn) gT[j] = 1 - k; }
@@ -519,11 +524,13 @@ export function Model() {
         const fort = nd => { const z = dnVon(nd); return Math.max(mvOf(nd), z && b >= z.t0 ? 1 : 0); };
         // Bleistiftspur ohne Bogen: geht mit dem Zurücklegen weg
         const spurWeg = nd => { const z = dnVon(nd); if (!z) return 1; const y = clamp((b - z.t0) / z.d, 0, 1); return 1 - y * y * (3 - 2 * y); };
+        // Vorschau (F.vorschau < 1, Kamerafahrt, nur ohne Bogen): Schnitt, Falz und Bleistiftspur eines Teils, das noch ganz flach liegt (fort 0), nur mit vorschau; hebt es sich, zählen sie voll (weich ab fort .3)
+        const vor = fo => vs >= 1 || !F.ohneBogen ? 1 : Math.max(vs, Math.min(1, fo / .3));
         segs.forEach((s, i) => {
           let a = s.a;
-          if (s.kind === "c") a *= F.ohneBogen ? 1 - fort(s.ch) : 1 - .45 * mvOf(s.ch);
-          else if (s.kind === "f") a *= 1 - (F.ohneBogen ? fort(s.ch) : mvOf(s.ch));
-          else { if (s.sk.fade) a *= s.sk.fade(b); if (F.ohneBogen) a *= spurWeg(s.sk.nd); }
+          if (s.kind === "c") { const fo = fort(s.ch); a *= F.ohneBogen ? (1 - fo) * vor(fo) : 1 - .45 * mvOf(s.ch); }
+          else if (s.kind === "f") { const fo = fort(s.ch); a *= F.ohneBogen ? (1 - fo) * vor(fo) : 1 - mvOf(s.ch); }
+          else { if (s.sk.fade) a *= s.sk.fade(b); if (F.ohneBogen) a *= spurWeg(s.sk.nd) * vor(fort(s.sk.nd)); }
           colR[i * 8 + 3] = colR[i * 8 + 7] = a;
         });
         geoT.attributes.position.needsUpdate = true; geoL.attributes.position.needsUpdate = true; geoL.attributes.aCol.needsUpdate = true;

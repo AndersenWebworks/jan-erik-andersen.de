@@ -102,7 +102,7 @@ export function kern(renderer, { narrow, name, schlicht = true, tiefe = null }) 
     K.szT = szT;
     M.update(b, 0);
     rissMat.uniforms.uB.value = b;
-    if (gerMat) gerMat.uniforms.uB.value = b;
+    if (gerMat) { gerMat.uniforms.uB.value = b; gerMat.uniforms.uVor.value = F.vorschau; }
     for (const a of anims) a(b, 0);
     group.updateMatrixWorld(true);
     for (const pr of prints) {
@@ -132,7 +132,9 @@ export function kern(renderer, { narrow, name, schlicht = true, tiefe = null }) 
   // Handy: die Bildschirme dieser Szene (HTML) nur innerhalb des Feldes der Modelle zeigen (clip-path, "" hebt auf); das Feld des Canvas setzt seite.js maskeHandy
   const klammer = p => { const r = K.__bsWurzel; if (r) r.style.clipPath = r.style.webkitClipPath = p || ""; };
   const bewegt = ms => { ruheBis = performance.now() + ms; };
+  // Vorschau-Linien (falt.js F.vorschau, 0 … 1): während einer Kamerafahrt nimmt seite.js (fahrtAnteil) Gerüst, Schnitt und Falz noch nicht stehender Teile zurück; Szenen mit Fahrt reichen es durch (buehne3d.js vorschau)
+  const vorschau = v => { F.vorschau = Math.min(1, Math.max(0, v)); };
   // Seitenverhältnis der Bühne (ohne Ausschnitt; passen() in buehne3d.js rechnet die Kamera in Bühnenpixeln)
   function groesse(W, H) { camera.clearViewOffset(); camera.aspect = W / H; camera.updateProjectionMatrix(); }
-  return { K, F, R, THREE, camera, group, scene, fertig, zeichne, verbergen, vorwaermen, bewegt, klammer, groesse, name, get modell() { return M; } };
+  return { K, F, R, THREE, camera, group, scene, fertig, zeichne, verbergen, vorwaermen, bewegt, klammer, vorschau, groesse, name, get modell() { return M; } };
 }

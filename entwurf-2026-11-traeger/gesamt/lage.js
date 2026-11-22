@@ -31,7 +31,10 @@ export const SCHMAL = 820;
 // 16:9-Fenstern blieb darum über den unten bündigen Modellen ein Drittel leer. Jede Bühne rechnet Ausschnitte und Texte jetzt auf ein Bildband von höchstens Spaltenbreite · band px Höhe,
 // mittig in der Bühne (seite.js messen: M.by0, M.bH; bandY). Bei 1440 × 900 ist das Band die ganze Bühne (1440 · .66 = 950 > 900), nichts ändert sich; bei 2560 × 1440 ist es 1003 px hoch, oben und
 // unten bleiben je rund 220 px Papier, Modell und Text stehen mittig. Handy unberührt.
-export const SEITE = { breite: 1520, band: .66 };
+// blende (Runde 2, 22.11.2026, Erik: bei 2560 zeichnen Kamerafahrten über die Spalte hinaus in den Papierrand): über der Höchstbreite blenden Canvas und Bildschirme an beiden Spaltenrändern weich aus,
+// von innen px innerhalb des Randes (volle Deckung) bis aussen px außerhalb (nichts mehr; seite.js spalteSetzen, stil.css html.spalte). Bis zur Höchstbreite ist die Spalte das Fenster, nichts ändert sich.
+// innen bleibt unter dem kleinsten rechten Rand der Ausschnitte, der bei 2560 wirklich erreicht wird (Neue Website: Handy endet rund 40 px vor dem Rand; Werdegang-Treppe 120 px).
+export const SEITE = { breite: 1520, band: .66, blende: { innen: 28, aussen: 20 } };
 
 // ---------- Anlauf einer Szene (Erik, 20.11.2026: „den Haltepunkt am Anfang der Sektion weglassen … die ersten Modellaufbauten brauchen keinen Haltepunkt“) ----------
 // Die Abschnitte vor der ersten Fahrt (ablauf.js *_PLAN: der Aufbau des ersten Modells, bei der Migration Bastelspur und Röhrenmonitor) laufen nicht mehr bei stehender Bühne, sondern
@@ -327,6 +330,7 @@ export const SHOP = {
   // Maske links: fährt die Kamera, gleiten die Modelle an der senkrechten Schiene der Linie vorbei. Damit die Linie nie über einem Modell liegt, blenden sie ab ab px rechts der Schiene
   // auf breite px aus (Canvas und Bildschirme; seite.js maskeSetzen, buehne3d.js maske). Die Summe bleibt unter dem Abstand der Modelle zur Schiene (LINIE.rand + links).
   // fahrt (Runde 1, 22.11.2026): während der Kamerafahrten blendet die Maske über so viele px mehr aus (Mitte der Fahrt), damit die vorbeigleitenden Modelle nicht hart an der Schiene enden
+  // (gemeinsam für alle Szenen mit Kamerafahrt: seite.js fahrtAnteil über ART.*.kamBei; Runde 2)
   maske: { ab: 8, breite: 36, fahrt: 220 },
   // Knoten erst, wenn ihr Gerät steht (Bauzustand b, modelle-shops.js): Laptop (Deckel ab .115 … .16), Tor der mittleren Halle (Hallen .635 … .685); vorher hing der Ring des Tors im Leeren
   knotenAb: [.15, .68]
@@ -605,8 +609,9 @@ export const BET = {
   // Handy: Fahrten des Punktes gekürzt, die Kamerafahrten (kamera-*) bleiben
   handy: { asp: .86, masse: 2.0, rampe: .12, anteil: { aufbau: .5, vorspann: .06, titel: .34, "an-uhr": .05, "kamera-uhr": .12, uhr: .36, "an-kalender": .05, "kamera-kalender": .12, kalender: .26, "an-beleg": .05, "kamera-beleg": .12, beleg: .2, ausgang: .08 } },
   rampe: .09,
-  // Maske links wie Shops (die Modelle gleiten bei der Kamerafahrt an der Schiene vorbei, nie liegt die Linie über einem Modell)
-  maske: { ab: 8, breite: 36 }
+  // Maske links wie Shops (die Modelle gleiten bei der Kamerafahrt an der Schiene vorbei, nie liegt die Linie über einem Modell); fahrt wie SHOP.maske (Runde 2, 22.11.2026: Monitor und Uhr
+  // endeten in kamera-uhr / kamera-kalender hart neben der Schiene)
+  maske: { ab: 8, breite: 36, fahrt: 220 }
 };
 const RAD_B = Math.PI / 180;
 // Lage aller Teile (Maße wie betreuung-raum-masse.js lage(), Stellung aus BET.lage)
