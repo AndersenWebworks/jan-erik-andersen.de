@@ -287,10 +287,14 @@ export const SHOP = {
   // Haus und Terrasse rechts neben den Hallen vorn an der Lauflinie (Erik, 19.11.2026: „nicht genug vom Terrassenaufbau“): die Kamera fährt seitlich von den Hallen zur Terrasse und zeigt ihren Aufbau groß.
   lage: {
     d: { NC: 5, NR: 12, PX0: -7.9, ZFR: -1.4, ZPAV: 1.85, LW: 2.75, SHT: 1.7, LD: 1.5, LX0: -9.3, PWD: .64, PHG: 1.2, PHX0: -6.95, PHV: .45, P2X: -5.48, AX0: 1.1, P3X: .15,
-      HL: [[9.7, 2.9, 3.1, 1.5, 1.3], [12.8, 3.4, 3.5, 1.75, 0], [16.4, 2.9, 3.1, 1.5, 1.3]], ZH: -4.9, HX0: 20.6, HX1: 28.5, TX0: 22.8 },
+      HL: [[9.7, 2.9, 3.1, 1.5, 1.3], [12.8, 3.4, 3.5, 1.75, 0], [16.4, 2.9, 3.1, 1.5, 1.3]], ZH: -4.9, HX0: 23.6, HX1: 31.5, TX0: 25.8 },
+    // Runde 4 (22.11.2026): Haus und Terrasse 3 weiter rechts (HX0 20,6 → 23,6, HX1 28,5 → 31,5, TX0 22,8 → 25,8): am Halt terrasse stand die rechte Halle als grauer Keil neben der Schiene,
+    // und am Halt hallen lagen die flachen Teile des Hauses (Schnittlinien) oben rechts im Bild
     // Handy, Runde 2 (22.11.2026): Palette und Lieferschein an ihr um .75 nach links (AX0 7,65 → 6,9, P3X 8,85 → 8,1): ihr rechter Rand ragte bei Hallen und Terrasse links als Splitter ins Feld
+    // Runde 4 (22.11.2026, Befund „Haus, Hallen und Lieferschein stapeln sich im Feld“): Haus und Terrasse stehen auch hochkant rechts neben den Hallen (vorher dahinter, ZH −8,8, HX0 13,3),
+    // die Kamera fährt wie im Breitbild zu ihnen; der Lieferschein steht dann links vor der Terrasse (lageShop SN, modelle-shops.js)
     n: { NC: 5, NR: 10, PX0: 1.925, ZFR: -.6, ZPAV: 1.2, LW: 1.5, SHT: .93, LX0: 2.0, PHX0: 3.75, PHV: .1, P2X: 5.05, AX0: 6.9, P3X: 8.1,
-      HL: [[11.0, 2.1, 1.9, 1.05, 1.1], [12.75, 2.5, 2.2, 1.25, 0], [14.9, 2.1, 1.9, 1.05, 1.1]], ZH: -8.8, HX0: 13.3, HX1: 20.3, TX0: 14.3 }
+      HL: [[11.0, 2.1, 1.9, 1.05, 1.1], [12.75, 2.5, 2.2, 1.25, 0], [14.9, 2.1, 1.9, 1.05, 1.1]], ZH: -4.0, HX0: 19.6, HX1: 26.6, TX0: 20.6 }
   },
   // Hallen (Runde 2, 22.11.2026, Erik: „die Hallen wirken klotzig“): HL je Halle [x0, Breite, Tiefe, Traufhöhe, Versatz nach hinten]; Satteldach mit dach Grad Neigung (First längs in die Tiefe,
   // Giebel nach vorn), die zuständige mittlere Halle größer und vorn, die beiden anderen um den Versatz zurück (Tiefe im Bild statt einer Reihe gleicher Würfel). Der Lieferschein wartet links
@@ -337,8 +341,9 @@ export const SHOP = {
   // Scrollweg der Bühne in Bildschirmhöhen (Summe der Anteile · 2,55 (Feinschliff 20.11.2026: Strecken ohne sichtbare Veränderung gestrafft); Tempo wie Migration: 9 Bildschirmhöhen für Summe 3,54, also 2,5 je Anteil) und Anteil jedes Abschnitts daran (nur die Verhältnisse zählen);
   // rampe: Scrollweg des Textwechsels in Bildschirmhöhen (erst blendet der alte aus, dann der neue ein; seite.js textStetig)
   // FLIEGER (20.11.2026): anflug .3 dazu (der Flieger bringt den Lieferschein, flieger3d.js), strecke im selben Verhältnis länger (12,6 · 5,21 / 4,91), alle anderen Abschnitte bleiben gleich lang
-  strecke: 13.37,
-  anteil: { aufbau: .35, vorspann: .3, laptop: .6, "an-palette": .22, "kamera-palette": .25, palette: .5, "an-hallen": .2, "kamera-hallen": .25, "hallen-bau": .36, "an-tor": .12, haendler: .08, heraus: .18, "kamera-terrasse": .25, "haus-bau": .3, anflug: .3, "terrasse-bau": .38, "an-haus": .12, geliefert: .15, ausgang: .3 },
+  // Runde 4 (22.11.2026, Befund „kamera-palette und kamera-hallen fast leere Bilder“): beide Fahrten .25 → .13, die Strecke im selben Verhältnis kürzer (13,37 · 4,97 / 5,21)
+  strecke: 12.75,
+  anteil: { aufbau: .35, vorspann: .3, laptop: .6, "an-palette": .22, "kamera-palette": .13, palette: .5, "an-hallen": .2, "kamera-hallen": .13, "hallen-bau": .36, "an-tor": .12, haendler: .08, heraus: .18, "kamera-terrasse": .25, "haus-bau": .3, anflug: .3, "terrasse-bau": .38, "an-haus": .12, geliefert: .15, ausgang: .3 },
   // Handy: die Fahrten des Punktes (vorspann, an-*, heraus, ausgang) sind gekürzt, Animationen und Kamerafahrten bleiben
   handy: { asp: 1.17, masse: 2.0, rampe: .12, anteil: { aufbau: .35, vorspann: .06, laptop: .6, "an-palette": .05, "kamera-palette": .12, palette: .5, "an-hallen": .05, "kamera-hallen": .12, "hallen-bau": .36, "an-tor": .04, haendler: .1, heraus: .05, "kamera-terrasse": .12, "haus-bau": .3, anflug: .04, "terrasse-bau": .38, "an-haus": .04, geliefert: .15, ausgang: .08 } },
   rampe: .09,
@@ -368,8 +373,9 @@ export function lageShop(f) {
   const ZHS = ZH + 4.1, XHS = (SX0 + SX1) / 2;
   const P2X = LG.P2X, P3X = LG.P3X, S = SHOP.schein;
   const SW = S.welt[f], SHT2 = SW * S.H / S.W, KIPP = S.kipp;
-  // Handy: der Lieferschein steht fest (SN). Runde 2: links neben der Terrasse und so weit hinter der mittleren Halle, dass er über ihrem First frei steht (vorher lugte er hinter der rechten Halle hervor)
-  const SN = N ? { x: TX0 - SW / 2 - .1, z: HL[1][1] - HL[1][3] - 2.7, born: .7 } : { x: SX0 - 1.5, z: ZHS + .25, born: .7 };
+  // Handy: der Lieferschein steht an den Hallen fest (SN; Runde 4: x nicht mehr an TX0 gebunden, die Terrasse steht jetzt rechts); in kamera-terrasse geht er dort weg (b weg) und steht
+  // während des Hausbaus links vor der Terrasse wieder auf (b neu, Lage XB wie im Breitbild). Runde 2: links neben der Terrasse und so weit hinter der mittleren Halle, dass er über ihrem First frei steht (vorher lugte er hinter der rechten Halle hervor)
+  const SN = N ? { x: HL[1][0] + .64, z: HL[1][1] - HL[1][3] - 2.7, born: .7, weg: [.745, .76], neu: [.815, .84] } : { x: SX0 - 1.5, z: ZHS + .25, born: .7 };
   // Lieferschein: wartet links neben der ersten Halle (XT; Runde 2: vorher vor dem Tor der mittleren Halle, er verdeckte die linke Halle und das Tor), steht am Ende links vor der Terrasse (XB), beide auf der Lauflinie
   const XT = HL[0][0] - SHOP.halle.warten - SW / 2, XB = TX0 - SW / 2 - .25;
   return { N, CW, RH, NC, NR, PX0, PX1, SH, G, ZFR, ZL, ZFF, PZB, PZF, LW, LD, LH, SHT, LX0, LX1, LZF, LZB, LEAN, PWD, PHG, PHX0, PHZ, AX0, AX1, AZ0, AZ1, AH, AP, NL, HL, FH, gate, GX,
@@ -389,7 +395,8 @@ export function fassungShop(G) {
     // im Vorbeifahren: die drei Hallen, der Lieferschein wartet vor dem Tor (Breitbild); hochkant die Hallen mit dem Lieferschein groß (20.11.2026: vorher mit Haus und Terrasse in einem Bild,
     // die Hallen standen rund 70 px klein unten im Feld), das ganze Bild erst am Halt terrasse
     hallen: G.N ? [...hallen, ...scheinBox(G, G.SN.x, G.SN.z), ...lauf(G.HL[0][0] - .3, G.HL[2][0] + G.HL[2][2] + .3)] : [...hallen, ...scheinBox(G, G.XT, G.ZL), ...lauf(G.XT - G.SW / 2, G.HL[2][0] + G.HL[2][2] + .3)],
-    terrasse: G.N ? [...hallen, ...haus, ...scheinBox(G, G.SN.x, G.SN.z), [G.XR, 0, G.ZHS], ...lauf(G.HL[0][0] - .3, G.XR)] : [...haus, ...scheinBox(G, G.XB, G.ZL), ...lauf(G.XB - G.SW / 2, G.HX1)]
+    // Runde 4: hochkant nur noch Haus, Terrasse und Lieferschein (die Hallen stehen links daneben, außerhalb); im Breitbild Luft links vom Lieferschein (er stand eingeklemmt an der Schiene)
+    terrasse: G.N ? [...haus, ...scheinBox(G, G.XB, G.ZL), ...lauf(G.XB - G.SW / 2 - .3, G.HX1)] : [...haus, ...scheinBox(G, G.XB, G.ZL), ...lauf(G.XB - G.SW / 2 - 1.0, G.HX1)]
   };
 }
 // Weg der roten Linie in der Szene (Tron: achsparallele Geraden und Viertelkreise, tron.js; wie weg() in shops-raum-masse.js ohne das Plakat): von xs auf der Lauflinie (dort kommt die Schiene
@@ -1029,11 +1036,13 @@ export const FLIEGER = {
   papier: "#f6f8fe", kante: .5,
   falt: { kiel: .34, halb: 178.5, ecke: 178.6, kante: 177.6, fluegel: 74, mitte: 82,
     fenster: { halb: [0, .22], eL: [0, .2], eR: [.08, .28], kL: [.3, .48], kR: [.38, .56], mitte: [.6, .84], fluegel: [.72, .98] } },
-  bahn: { neigung: 7, max: .5, einschwenken: .16, legen: .8, entfalten: [.25, 1] },
+  // legen .55 statt .8, shop.falten [.04, .6] statt [.06, .94] (Runde 4, 22.11.2026, Befund „der faltende Lieferschein steht als Dreieck auf der Spitze“): er legt sich schon während der
+  // Mittelfalte in die wartende Lage, das hohe schmale Dreieck steht nicht mehr; nur Shops nutzt legen (plan.rast)
+  bahn: { neigung: 7, max: .5, einschwenken: .16, legen: .55, entfalten: [.25, 1] },
   // flug bis .64 statt 1 (Feinschliff 20.11.2026: die zuletzt fliegenden Stücke, Leiste und Zeile Blau, verdeckten den Flieger beim Eintauchen; jetzt taucht er ein, während sie noch vor dem Röhrenmonitor sind)
   mig: { seite: 46, falten: [0, .24], flug: [.26, .64], ein: .12, heben: .9, lift: .035, gross: 1.6,
     bahn: [[.22, .8, 1.8], [.5, 1.2, 3.2], [.8, .8, 2.2]] },
-  shop: { falten: [.06, .94], rast: [0, .02, -.45], flug: [0, .78], landen: [.78, 1], heben: [0, .3, -.2],
+  shop: { falten: [.04, .6], rast: [0, .02, -.45], flug: [0, .78], landen: [.78, 1], heben: [0, .3, -.2],
     bahn: [[-6, 7.0, .2], [-1.5, 5.6, .4], [3.8, 2.8, 1.0], [4.6, 2.2, 2.2], [2.6, 1.5, 2.4]], anflug: [1.0, .7, 1.2] },
   // flug bis 1.6 (Feinschliff 20.11.2026): der Flieger war bei rund 80 % des Schritts oben aus dem Bild, danach lief der Scrollweg leer. Der Flug ist auf den Schritt gerechnet, als ginge er
   // darüber hinaus: am Ende des Schritts ist er bei knapp der Hälfte der Bahn, also gerade hinter dem oberen Rand (1440 × 900, Sichtprüfung: die Nase verlässt das Bild bei rund 95 %),

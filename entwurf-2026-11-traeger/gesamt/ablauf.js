@@ -129,13 +129,14 @@ export const SHOP_PLAN = zeitplan([
   fa("vorspann", { dt: 10 }),
   an("laptop", { dt: 10, b: [.17, .435], punkt: ["laptop", "laptop_aus"], tx: "laptop" }),
   fa("an-palette", { dt: 6, punkt: ["laptop_aus", "palette"] }),
-  an("kamera-palette", { dt: 6, kam: ["laptop", "palette"], tx: null }),
-  an("palette", { dt: 10, b: [.435, .62], tx: "palette" }),
+  // Runde 4 (22.11.2026, Befund „fast leere Bilder in den Fahrten“): Palette und Hallen beginnen in der zweiten Hälfte ihrer Kamerafahrt aufzustehen (wie das Haus in kamera-terrasse)
+  an("kamera-palette", { dt: 6, kam: ["laptop", "palette"], tx: null, b: [[.435, .45], [.46, 1]] }),
+  an("palette", { dt: 10, b: [.46, .62], tx: "palette" }),
   fa("an-hallen", { dt: 5, punkt: ["palette", "ls_t"] }),
-  an("kamera-hallen", { dt: 6, kam: ["palette", "hallen"], tx: null }),
+  an("kamera-hallen", { dt: 6, kam: ["palette", "hallen"], tx: null, b: [[.62, .45], [.645, 1]] }),
   // hallen-bau endet bei b .735, nicht .75 (Abnahme 20.11.2026): ab .735 beginnen Gerüst und Wände des Hauses (modelle-shops.js), die im Blick auf die Hallen rechts angeschnitten als lose Striche
   // standen; das Tor fährt dafür bei .70 hoch (B_TOR), das Haus baut sich erst in haus-bau vor der Terrassenkamera
-  an("hallen-bau", { dt: 8, b: [[.62, 0], [.69, .62], [.70, .66], [.735, 1]] }),
+  an("hallen-bau", { dt: 8, b: [[.645, 0], [.69, .5], [.70, .56], [.735, 1]] }),
   fa("an-tor", { dt: 3, punkt: ["ls_t", "halle"] }),
   an("haendler", { dt: 1.4, punkt: ["halle", "halle_aus"] }),
   fa("heraus", { dt: 4, punkt: ["halle_aus", "ls_b"] }),
