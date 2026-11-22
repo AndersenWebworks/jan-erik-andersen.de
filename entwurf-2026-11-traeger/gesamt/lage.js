@@ -275,7 +275,7 @@ export const SHOP = {
   // Haus und Terrasse rechts neben den Hallen vorn an der Lauflinie (Erik, 19.11.2026: „nicht genug vom Terrassenaufbau“): die Kamera fährt seitlich von den Hallen zur Terrasse und zeigt ihren Aufbau groß.
   lage: {
     d: { NC: 5, NR: 12, PX0: -7.9, ZFR: -1.4, ZPAV: 1.85, LW: 2.75, SHT: 1.7, LD: 1.5, LX0: -9.3, PWD: .64, PHG: 1.2, PHX0: -6.95, PHV: .45, P2X: -5.48, AX0: 1.1, P3X: .15,
-      HL: [[9.4, 2.2, 1.2, .8], [12.3, 2.4, 1.2, .95], [15.7, 2.2, 1.2, .8]], ZH: -4.9, HX0: 20.6, HX1: 28.5, TX0: 22.8 },
+      HL: [[9.6, 2.3, 2.4, 1.9], [12.2, 2.5, 2.4, 2.2], [15.0, 2.3, 2.4, 1.9]], ZH: -4.9, HX0: 20.6, HX1: 28.5, TX0: 22.8 },
     n: { NC: 5, NR: 10, PX0: 1.925, ZFR: -.6, ZPAV: 1.2, LW: 1.5, SHT: .93, LX0: 2.0, PHX0: 3.75, PHV: .1, P2X: 5.05, AX0: 7.65, P3X: 8.85,
       HL: [[10.95, 2.2, 1.2, .8], [13.85, 2.4, 1.2, .95], [17.25, 2.2, 1.2, .8]], ZH: -10.4, HX0: 13.3, HX1: 20.3, TX0: 14.3 }
   },
@@ -291,7 +291,9 @@ export const SHOP = {
   // Terrassenfläche mit den Platten größer; die Kamera dreht sich auf der Fahrt von den Hallen (24) dorthin spürbar hinauf (die sparsame Drehung, die Erik meint).
   // anker (Abnahme 20.11.2026): die Motive stehen im Ausschnitt unten bündig (Lauflinie auf der Bodenhöhe); hallen mittig: die drei flachen Hallen füllen den Ausschnitt in der Breite und wären unten
   // bündig nur rund 120 px hoch, darüber zwei Drittel leeres Papier (Erik). Mittig stehen sie auf halber Höhe, die Kamera gleitet in kamera-hallen hinauf und in kamera-terrasse wieder hinunter.
-  kamera: { el: { laptop: 34, palette: 26, hallen: 24, terrasse: 44 }, fov: { d: 30, n: 40 }, anker: { hallen: "mitte" } },
+  // Runde 1 (22.11.2026, Befund „die Hallen stehen winzig in einer fast leeren Fläche“): Hallen im Breitbild höher und tiefer (lage.d HL: Höhe 1,9 … 2,2 statt 0,8 … 0,95, Tiefe 2,4 statt 1,2), enger
+  // beieinander (Reihe 7,7 statt 8,5 breit), Blick hallen 28 statt 24: Dächer und Tiefe kommen ins Bild, die Reihe füllt den Ausschnitt auch in der Höhe.
+  kamera: { el: { laptop: 34, palette: 26, hallen: 28, terrasse: 44 }, fov: { d: 30, n: 40 }, anker: { hallen: "mitte" } },
   // Ausschnitt der Modelle je Halt (Breitbild): links ab dem Textrand der Seite + links px, rechts bis luft px vor der Textspalte (rechts), oben Anteil der Bühnenhöhe; die Lauflinie
   // (Vorderkante, dort läuft die rote Linie) liegt unten bündig bei (1 − unten) der Höhe, an allen Halten gleich hoch. Hochkant: volle Breite, Text darunter (nur technisch).
   buehne: { links: 6, luft: 40, oben: .1, unten: .13 },
@@ -324,7 +326,10 @@ export const SHOP = {
   linie: { rechts: 1.1 },
   // Maske links: fährt die Kamera, gleiten die Modelle an der senkrechten Schiene der Linie vorbei. Damit die Linie nie über einem Modell liegt, blenden sie ab ab px rechts der Schiene
   // auf breite px aus (Canvas und Bildschirme; seite.js maskeSetzen, buehne3d.js maske). Die Summe bleibt unter dem Abstand der Modelle zur Schiene (LINIE.rand + links).
-  maske: { ab: 8, breite: 36 }
+  // fahrt (Runde 1, 22.11.2026): während der Kamerafahrten blendet die Maske über so viele px mehr aus (Mitte der Fahrt), damit die vorbeigleitenden Modelle nicht hart an der Schiene enden
+  maske: { ab: 8, breite: 36, fahrt: 220 },
+  // Knoten erst, wenn ihr Gerät steht (Bauzustand b, modelle-shops.js): Laptop (Deckel ab .115 … .16), Tor der mittleren Halle (Hallen .635 … .685); vorher hing der Ring des Tors im Leeren
+  knotenAb: [.15, .68]
 };
 // Lage aller Teile der Szene (wie lage() in shops-raum-masse.js; nur die Herkunft der Zahlen ist SHOP.lage)
 export function lageShop(f) {
