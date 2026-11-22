@@ -360,7 +360,11 @@ export function fliegerKontakt(K, o) {
     .then(() => { karteDruck(G, druck, lage); fl.druckNeu(); });
   const mitte = V3((G.kx0 + G.kx1) / 2, (G.ky0 + G.ky1) / 2, G.ZB + M.z), q0 = new THREE.Quaternion();
   const deck = new THREE.Mesh(new THREE.PlaneGeometry(G.cw + .03, G.ch + .03), K.paperMaterial("#e9ecf1"));
-  deck.position.set(mitte.x, mitte.y, G.ZB + M.zDeck); deck.visible = false; deck.frustumCulled = false; K.add(deck);
+  deck.visible = false; deck.frustumCulled = false; K.add(deck);
+  // Runde 2 (22.11.2026): das Deckblatt liegt auf der Tafelfläche (o.tafel, Knoten des Faltmodells) und legt sich mit ihr flach, wenn sie sich am Ende des Abflugs zurücklegt (lage.js KON.abbau);
+  // ohne Knoten steht es wie bisher frei vor der Tafel
+  if (o.tafel && K.onPanel) K.onPanel(o.tafel, { mesh: deck }, G.bw / 2, (G.ky0 + G.ky1) / 2, 1, null, M.zDeck);
+  else deck.position.set(mitte.x, mitte.y, G.ZB + M.zDeck);
   // Schein der Karte und Keil (Schatten des angelehnten Blatts, modelle-kontakt.js) gehen mit dem Zuklappen der Karte weg (Fenster halb des Faltens, lage.js fliegerKonHalb)
   const [xH0, xH1] = fliegerKonHalb(), bH0 = b0 + (b1 - b0) * xH0, bH1 = b0 + (b1 - b0) * xH1;
   for (const pr of [o.schein, o.keil]) if (pr) { const an = pr.sched; pr.sched = b => (an ? an(b) : K.sm((b - pr.on) / pr.fade)) * (1 - weich((b - bH0) / (bH1 - bH0))); }
@@ -371,7 +375,7 @@ export function fliegerKontakt(K, o) {
   // Stand bei b (auch von außen: buehne3d.js nase(b) ruft ihn vor dem Zeichnen, damit der Punkt der Seite im selben Bild an der Nase sitzt)
   const bei = b => {
     const x = (b - b0) / (b1 - b0);
-    deck.visible = x > 0;
+    deck.visible = x > 0 && !(o.ausAb !== undefined && b >= o.ausAb);           // liegt die Tafel flach (Abbau), geht das Deckblatt mit ihrer Farbe (o.ausAb, modelle-kontakt.js)
     if (!(x > 0 && x < 1)) { fl.aus(); return; }
     fl.druckAn(M.druck > 0 ? x / M.druck : 1);
     // ruhiger Kopf bis falten[0]: das Blatt liegt wie die echte Karte (angelehnt, halbVon), nur sein Druck blendet ein, während das HTML der Karte ausblendet

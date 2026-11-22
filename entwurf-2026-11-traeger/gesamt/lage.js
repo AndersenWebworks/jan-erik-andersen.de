@@ -82,16 +82,20 @@ export const HANDY = {
   unten: 22,                   // Abstand des Textes zur Unterkante der Bühne (px, mindestens)
   minMod: .26, maxMod: .6,     // Höhe des Modellfelds in Anteilen der Bühnenhöhe (Grenzen)
   hoch: .5,                    // der Block aus Modellfeld und Text sitzt so weit über der Mitte: Anteil des freien Rests oberhalb (0,5 = mittig; Abnahme 20.11.2026: mit .42 blieben unter kurzen Texten 200–400 px leer, mittig teilt sich der Rest)
+  konFuge: 34,                 // Kontakt: Abstand der Kontaktwege unter der Überschrift (px; Runde 2: 20 → 34, in der Fuge läuft die Linie unter „worum es geht“ in den Schlusspunkt)
+  bezug: "mittel",             // Runde 2: der Block steht mittig für die mittlere Texthöhe der Bühne ("mittel"; sonst für die größte), der längste Text reicht tiefer, bleibt aber über unten
   rampe: .07,                  // Scrollweg des Textwechsels in Bildschirmhöhen (Breitbild .09; Abnahme 20.11.2026: .12 ließ an kurzen Fahrten den ganzen Übergang ohne Text, der Daumen ist schnell)
   schrift: { min: 16 },        // Fließtext mindestens 16 px
   anlauf: .75,                 // der Aufbau des ersten Modells einer Szene läuft auf den letzten so vielen Fensterhöhen vor dem Anschlag der Bühne (wie ANLAUF.weg im Breitbild; das Feld steht oben in der Bühne)
   pixel: 1.75,                 // Pixelverhältnis des Canvas höchstens
   maskeRand: 14,               // der Canvas zeichnet höchstens so viele px unter dem Modellfeld (Schere der GPU; liegende Teile, Kanten und Spuren darunter bleiben vom Text fern), weniger als luft
   maskeOben: 12,               // und höchstens so viele px über dem Feld (Abnahme 20.11.2026: Zusammenarbeit pan glitt sonst über das Feld hinauf ins Papier)
+  schere: { schiene: 6 },      // waagerecht zeichnet der Canvas ab so vielen px rechts der Schiene bis an den Fensterrand (Runde 2: Fahrten enden an Linie bzw. Fensterrand, nicht mitten im Papier)
   // Linie am Rand: x der Schiene, Radius der Ecken, quer = Abstand der Querung über dem Namen am Schluss unter dem Seitenrand des Schlusses (px), hoehe = wo im Fenster der Punkt läuft (Anteil).
   // Eröffnung (seite.js bauePfadHandy): vom Schlusspunkt des Namens nach rechts, rechts = Abstand der rechten Senkrechten zum Fensterrand, unterTisch = Abstand der Querung unter dem Feld des Tisches,
   // bogen = bis zu diesem Anteil des stehenden Bildes hat der Punkt den Bogen um den Tisch gefahren, wachsen = auf so vielen px wächst er vom Punkt der Schrift zum Punkt der Linie
-  linie: { x: 12, radius: 16, quer: 46, hoehe: .56, rechts: 12, unterTisch: 26, bogen: .8, wachsen: 50 }
+  // endeWeg (Runde 2): Scrollweg in Fensterhöhen vor dem Seitenende, auf dem der Punkt den Haken unter der Überschrift von Kontakt in den Schlusspunkt fährt (seite.js zeichneLinieHandy)
+  linie: { x: 12, radius: 16, quer: 46, hoehe: .56, rechts: 12, unterTisch: 26, bogen: .8, wachsen: 50, endeWeg: .4 }
 };
 // ---------- Eröffnung: der Schreibtisch aus der Ursprungseröffnung (entwurf-2026-11/seite/eroeffnung.js, schreibtisch.js), frei auf dem Papier unter dem Namen ----------
 // Modell: modelle-eroeffnung.js, Bühne: buehne3d.js eroeffnung(), Aufbau, Drehung und Flug: seite.js (ER, bauePfad).
@@ -128,7 +132,10 @@ export const EROEFFNUNG = {
   // Handy: Feld .tisch füllt den Rest der Bühne unter dem Namen (stil.css), der Tisch steht darin mit rand px Abstand, asp = Breite : Höhe seiner Fassung inklusive Schatten; tempo: Aufbau und Drehung laufen so viel schneller (kein Flug am Handy).
   // hoch: der Tisch steht um diesen Anteil der freien Höhe des Feldes unter dem Namen (Abnahme 20.11.2026: mit rand 42 und .4 stand er klein in der Mitte, darunter fast ein halber Bildschirm leer;
   // jetzt breiter und tiefer, die Linie quert dicht unter ihm, HANDY.linie.unterTisch)
-  handy: { asp: 1.25, rand: 24, hoch: .52, strecke: 2.2, tempo: .8 },
+  // Runde 2 (22.11.2026, Erik: „Tisch eher klein, viel Papier darunter“): annaeherung wie im Breitbild (fast frontal füllt er die Breite, vorher passte er in jeder Lage in denselben Ausschnitt und stand
+  // am Ende rund 240 px breit), anker "unten" (er steht unten im Ausschnitt, die Linie quert dicht unter ihm)
+  // hoch .42 statt .52: mit anker "unten" steht der Tisch tiefer im Ausschnitt; so bleibt über ihm und unter der Linie etwa gleich viel Papier
+  handy: { asp: 1.25, rand: 24, hoch: .42, strecke: 2.2, tempo: .8, annaeherung: true, anker: "unten" },
   // Ausschnitt des Tisches im Feld .kopf (Breitbild; seite.js messen, ER.M.region): links = linke Kante in Anteilen der Spalte (--vb) ab ihrem Rand, oben = Abstand unter der Unterzeile (px),
   // luft = Abstand zur Bahn des Fliegers rechts und unten (px; Bahn: flieger.rechts, flieger.unten), hoch = höchstens so hoch wie breit · hoch (breite Fenster: der Tisch steht dann mittig in
   // der Höhe). Der Tisch wird so eingepasst, dass er in JEDER Lage der Drehung hineinpasst, unten bündig (seine Füße stehen knapp über der Bahn, auf der der Flieger vorn vorbeizieht).
@@ -276,7 +283,8 @@ export const SHOP = {
   lage: {
     d: { NC: 5, NR: 12, PX0: -7.9, ZFR: -1.4, ZPAV: 1.85, LW: 2.75, SHT: 1.7, LD: 1.5, LX0: -9.3, PWD: .64, PHG: 1.2, PHX0: -6.95, PHV: .45, P2X: -5.48, AX0: 1.1, P3X: .15,
       HL: [[9.6, 2.3, 2.4, 1.9], [12.2, 2.5, 2.4, 2.2], [15.0, 2.3, 2.4, 1.9]], ZH: -4.9, HX0: 20.6, HX1: 28.5, TX0: 22.8 },
-    n: { NC: 5, NR: 10, PX0: 1.925, ZFR: -.6, ZPAV: 1.2, LW: 1.5, SHT: .93, LX0: 2.0, PHX0: 3.75, PHV: .1, P2X: 5.05, AX0: 7.65, P3X: 8.85,
+    // Handy, Runde 2 (22.11.2026): Palette und Lieferschein an ihr um .75 nach links (AX0 7,65 → 6,9, P3X 8,85 → 8,1): ihr rechter Rand ragte bei Hallen und Terrasse links als Splitter ins Feld
+    n: { NC: 5, NR: 10, PX0: 1.925, ZFR: -.6, ZPAV: 1.2, LW: 1.5, SHT: .93, LX0: 2.0, PHX0: 3.75, PHV: .1, P2X: 5.05, AX0: 6.9, P3X: 8.1,
       HL: [[10.95, 2.2, 1.2, .8], [13.85, 2.4, 1.2, .95], [17.25, 2.2, 1.2, .8]], ZH: -10.4, HX0: 13.3, HX1: 20.3, TX0: 14.3 }
   },
   hausH: 3.1,                                           // Höhe der Hauswand (shops-raum-masse.js HAUS_H)
@@ -781,7 +789,8 @@ export const WER = {
   // Handy: die Treppe ist nur rund 360 px breit, die Zeichen wären 60 px klein; der Bildausschnitt steht groß auf dem Zeichen der Stufe mit seinen Nachbarn (ablauf.js WER_PLAN fok, buehne3d.js fokusWer, Rechnung tmp/handy/wer.mjs) und folgt
   // dem Punkt in den Fahrten (lauf zoomt auf Stufe 1, hoch2 … hoch5 gleiten von Zeichen zu Zeichen, ausgang zoomt heraus); darum haben diese Fahrten am Handy Weg.
   // maskeRand 0: die Schere schneidet genau an der Unterkante des Feldes (= Unterkante der Setzstufe des Halts), keine Reste der tieferen Stufen über dem Text (20.11.2026)
-  handy: { asp: 1.35, maskeRand: 0, masse: 2.0, rampe: .12, anteil: { aufbau: .55, lauf: .12, bau1: .12, hoch1: .05, stufe1: .28, bau2: .12, hoch2: .06, stufe2: .28, bau3: .12, hoch3: .06, stufe3: .28, bau4: .12, hoch4: .06, stufe4: .28, bau5: .12, hoch5: .06, stufe5: .28, ausgang: .10 } },
+  // splitter (Runde 2): das Zeichen zwei Stufen tiefer bleibt mit seinem rechten Rand so viele px links der Feldkante (hinter der Schere an der Schiene, HANDY.schere; buehne3d.js fokusWer)
+  handy: { asp: 1.35, maskeRand: 0, splitter: 12, masse: 2.0, rampe: .12, anteil: { aufbau: .55, lauf: .12, bau1: .12, hoch1: .05, stufe1: .28, bau2: .12, hoch2: .06, stufe2: .28, bau3: .12, hoch3: .06, stufe3: .28, bau4: .12, hoch4: .06, stufe4: .28, bau5: .12, hoch5: .06, stufe5: .28, ausgang: .10 } },
   rampe: .09,
   // je Stufe: ev = [Anfang, Ende] des Ereignisses als Anteil der Zeit des Halts (szT 10 · i … 10 · i + 10; modelle-werdegang.js und ablauf.js WER_PLAN: stufe<k> läuft in diesem Fenster, davor fährt der Punkt)
   phase: { stufe1: { ev: [.24, .78] }, stufe2: { ev: [.25, .75] }, stufe3: { ev: [.25, .75] }, stufe4: { ev: [.25, .75] }, stufe5: { ev: [.27, .75] } }
@@ -859,7 +868,9 @@ export const ZUS = {
   strecke: 8.2,
   anteil: { aufbau: .46, vorspann: .24, band: .40, pan: .50, "an-agentur": .24, agentur: .24, "an-unternehmen": .14, unternehmen: .24, "an-team": .14, team: .24, ausgang: .30 },
   // Handy: Fahrten gekürzt, die Verschiebung des Bildes (pan) bleibt
-  handy: { asp: 1.5, masse: 2.0, rampe: .12, anteil: { aufbau: .46, vorspann: .05, band: .40, pan: .36, "an-agentur": .05, agentur: .24, "an-unternehmen": .05, unternehmen: .24, "an-team": .05, team: .24, ausgang: .08 } },
+  // pan (Runde 2): am Handy gleitet das Bild nur in diesem Fenster des Schritts pan (Anteile): das Band ist dann verblasst, das Tor liegt fast, der Tisch hebt erst seine Platte; vorher glitt der
+  // halb gebaute Tisch über den ganzen Schritt oben und rechts angeschnitten durchs Feld
+  handy: { asp: 1.5, masse: 2.0, rampe: .12, pan: [.24, .32], anteil: { aufbau: .46, vorspann: .05, band: .40, pan: .36, "an-agentur": .05, agentur: .24, "an-unternehmen": .05, unternehmen: .24, "an-team": .05, team: .24, ausgang: .08 } },
   rampe: .09
 };
 // Lage aller Teile (Maße der Karte und des Tors wie zusammenarbeit-mass.js; das Band läuft entlang x wie in der Raumfassung)
@@ -927,13 +938,19 @@ export const KON = {
   // Scrollweg der Bühne in Bildschirmhöhen (rund 2,6 je Anteil wie bisher) und Anteil jedes Abschnitts daran (nur die Verhältnisse zählen); rampe: Scrollweg des Textwechsels in Bildschirmhöhen.
   // abflug .4 statt .5 (Feinschliff 20.11.2026: der Flieger war nach rund 80 % des Schritts aus dem Bild, danach rund 230 px Scrollweg ohne Bewegung); strecke im selben Verhältnis kürzer (4,6 · 1,68 / 1,78),
   // alle anderen Abschnitte bleiben gleich lang
-  strecke: 4.34,
-  anteil: { aufbau: .45, lauf: .26, auf: .30, setzen: .12, wege: .15, abflug: .4 },
-  // Handy: Lauf gekürzt, die Kontaktwege bekommen Lesezeit (kein Flieger am Handy: abflug nur ein Hauch, die Karte bleibt offen)
-  handy: { asp: 1.9, masse: 2.0, rampe: .12, anteil: { aufbau: .45, lauf: .08, auf: .30, setzen: .04, wege: .20, abflug: .04 } },
+  // Runde 2 (22.11.2026, Erik: „beim Abflug endet die Schiene ohne Punkt … danach steht die leere Tafel noch eine Fensterhöhe“): Schritt einzug vor abflug (.22, Tempo wie die Schienen, LINIE.kWeg):
+  // die Linie wird von der Schiene her in den Schlusspunkt eingezogen, ihr Ende bleibt im Punkt; strecke um seinen Anteil länger (4,34 · 1,90 / 1,68), alle anderen Abschnitte gleich lang.
+  strecke: 4.91,
+  anteil: { aufbau: .45, lauf: .26, auf: .30, setzen: .12, wege: .15, einzug: .22, abflug: .4 },
+  // Handy: Lauf gekürzt, die Kontaktwege bekommen Lesezeit (kein Flieger am Handy: einzug und abflug nur ein Hauch, die Karte bleibt offen, die Linie endet im Schlusspunkt)
+  // text (Runde 2): am Handy erscheint die Überschrift unter dem Feld schon ab diesem Anteil des Schritts auf, bis dahin bleibt der Vorspann (vorher stand das Aufklappen lang ohne Text)
+  handy: { asp: 1.9, masse: 2.0, rampe: .12, text: .3, anteil: { aufbau: .45, lauf: .08, auf: .30, setzen: .04, wege: .20, einzug: .01, abflug: .04 } },
   rampe: .09,
   // text: Anteil des Schritts auf, ab dem die Überschrift auf der Karte erscheint
-  text: { karte: .85 }
+  text: { karte: .85 },
+  // abbau (Runde 2, nur Breitbild): im Schritt abflug legt sich die leere Tafel ab diesem Anteil flach ins Papier zurück (bis zum Ende des Schritts; Farbe und Kanten blassen dabei aus, falt.js dn),
+  // der Flieger ist dann schon hoch oben rechts; nach dem Lösen scrollt nur noch Papier mit Impressum · Datenschutz in den Himmel der Schleife
+  abbau: [.72, 1]
 };
 // Lage der Tafel und der Karte (Welt). Die Tafel steht mit der Vorderseite bei z = 0, die Karte liegt mittig darauf; Linie C0 vor der Fläche.
 export function lageKon() {

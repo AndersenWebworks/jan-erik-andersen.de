@@ -67,7 +67,8 @@ export async function modelle(K, fmt) {
   const ohne = !mitMonitor && !N;
   const DK = schreibtisch(K, { top, HT, MX, anzeige: () => {}, L: ohne ? E.deko.lage : undefined, lampe: ohne ? E.deko.lampe : undefined });
   const [lx, lz] = DK.L.lamp, [px, pz] = DK.L.plant, ld = ohne ? E.deko.lampe : [1, 0];
-  hoch.push([lx, HT + 1.75, lz], [lx + ld[0] * 1.15, HT + 1.6, lz + ld[1] * 1.15], [px, HT + .95, pz]);
+  // Handy (Runde 2): Gelenk und Schirm der Lampe reichen höher als 1,75; seit der Tisch am Handy je Lage eingepasst wird (EROEFFNUNG.handy.annaeherung), schnitt die Schere oben am Feld den Arm ab
+  hoch.push([lx, HT + (N ? 2.1 : 1.75), lz], [lx + ld[0] * 1.15, HT + (N ? 2.0 : 1.6), lz + ld[1] * 1.15], [px, HT + .95, pz]);
 
   // ---------- Gerüst und Bleistiftspur (eroeffnung.js; ohne Rechner) ----------
   const tags = mitMonitor ? ["tisch", "blatt"] : ["tisch"];

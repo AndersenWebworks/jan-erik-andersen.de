@@ -220,7 +220,8 @@ export async function modelle(K, fmt) {
       const lid = scharnier(h.S, 0, .06, -BD);
       lid.add(rechteck(1.2, .76, GREY));
       const aus = druck(lid, drawScreenAus, 1.2, .76, 0, .38), ein = druck(lid, drawScreenEin, 1.2, .76, 0, .38, .008);
-      keys.sched = () => es(evOf(name), .05, .2); aus.sched = () => es(evOf(name), .15, .15); ein.sched = () => es(evOf(name), .62, .3);
+      // Runde 2 (22.11.2026, Befund „Laptop auf Stufe 3 steht kurz mit schwarzem Bildschirm“): die Website geht an, während der Deckel aufklappt (vorher erst ab .62, dazwischen lag die dunkle Anzeige lang da)
+      keys.sched = () => es(evOf(name), .05, .2); aus.sched = () => es(evOf(name), .15, .15); ein.sched = () => es(evOf(name), .3, .22);
       K.anim(() => { const e = evOf(name); h.G.visible = e > 0; base.scale.y = Math.max(.02, es(e, 0, .15)); lid.rotation.x = PI / 2 - (PI / 2 + .3) * es(e, .1, .45); });
     },
     // 7.4 Tangram: Tafel steht auf, sieben Teile legen sich zu einem Quadrat zusammen

@@ -355,6 +355,8 @@ export const ZUS_B = kanal(ZUS_PLAN, "b");
 const zusWeich = (t, a, b) => { const u = Math.min(1, Math.max(0, (t - a) / (b - a))); return u * u * (3 - 2 * u); };
 // Verschiebung des Bildes (0 am Band … 1 am Tisch) und Drehung des Blicks beim Anrücken (1 … 0)
 export const zusPan = t => zusWeich(t, ZUS_T.pan[0], ZUS_T.pan[1]);
+// Handy (Runde 2): Verschiebung nur im Fenster w = [von, bis] (Anteile des Schritts pan), lage.js ZUS.handy.pan
+export const zusPanIn = (t, w) => { const [a, e] = ZUS_T.pan, d = e - a; return zusWeich(t, a + d * w[0], a + d * w[1]); };
 export const zusSchwenk = t => 1 - zusWeich(t, ZUS_T.aufbau[0], ZUS_T.aufbau[1]);
 
 // ---------- Kontakt ----------
@@ -368,13 +370,16 @@ export const konAbflug = b => Math.min(1, Math.max(0, (b - KON_BZ.abflug[0]) / (
 // Schritte (lage.js KON.anteil gibt jedem seinen Anteil am Scrollweg), streng nacheinander: aufbau (die Tafel steht auf, dreht sich in die Frontale, das Blatt klappt zu; Überschrift und Zeile),
 // lauf (Fahrt: Schiene, Boden, linker Pfosten, unterer Rand der Tafel bis unter den Schlusspunkt an die Unterkante der Karte), auf (die Karte klappt auf; die Überschrift erscheint, lage.js KON.text),
 // setzen (Fahrt: die Linie steigt in den Schlusspunkt hinter „geht“, dort endet sie), wege (Halt: die Kontaktwege und Impressum · Datenschutz erscheinen),
-// abflug (Animation: der Punkt löst sich aus dem Schlusspunkt an die Nase der Karte, die Karte klappt zu und faltet sich zum Flieger, die Linie zieht sich zurück, der Flieger fliegt mit dem Punkt hinaus).
+// einzug (Fahrt, Runde 2, 22.11.2026: „die Schiene endet ohne Punkt, Ende im Leeren“): die Linie wird von ihrem Anfang an der Schiene her in den Schlusspunkt eingezogen, der Punkt bleibt an ihrem Ende,
+// abflug (Animation: der Punkt löst sich aus dem Schlusspunkt an die Nase der Karte, die Karte klappt zu und faltet sich zum Flieger, der Flieger fliegt mit dem Punkt hinaus; die leere Tafel legt sich
+// zum Schluss flach ins Papier zurück, lage.js KON.abbau).
 export const KON_PLAN = zeitplan([
   an("aufbau", { b: [0, KON_BZ.eingang] }),
   fa("lauf"),
   an("auf", { b: [KON_BZ.aufVon, KON_BZ.offen] }),
   fa("setzen"),
   ha("wege"),
+  fa("einzug"),
   an("abflug", { b: KON_BZ.abflug })
 ]);
 
