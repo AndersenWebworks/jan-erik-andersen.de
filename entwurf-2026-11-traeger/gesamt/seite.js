@@ -412,6 +412,14 @@ const ART = {
           if (K[j].getAttribute("opacity") !== t) { if (t === null) K[j].removeAttribute("opacity"); else K[j].setAttribute("opacity", t); }
         }
       }
+      // Runde 8 (B1 „leerer Andockring“): der Ring am Adapter der Warenwirtschaft (K[1]) verblasst im Pan mit seinem Gerät über die Blende links (maske, lage.js SST.maske): nichts am
+      // Anfang a, voll am Ende b, wie die Schilder. Vorher stand er nach dem Gerät noch rund 0,23 vh als leere Perle auf der Bodenlinie und glitt zur Schiene. Attribut wie oben (K[0] trägt
+      // im Pan style.opacity aus schiene(), sein Ring vergeht dort schon vorher mit dem Fuß).
+      if (K[1] && h.M) {
+        const g1 = h.szene.lage(zeitVon(yS, h.M.zeit)), [ma, mb] = this.maske(h, SST.maske, g1);
+        const o1 = g1.x > -.5 ? 1 : kl((g1.x + g1.k * +K[1].getAttribute("cx") - ma) / Math.max(1, mb - ma)), t = o1 >= 1 ? null : String(f(o1 * 100) / 100);
+        if (K[1].getAttribute("opacity") !== t) { if (t === null) K[1].removeAttribute("opacity"); else K[1].setAttribute("opacity", t); }
+      }
     },
     // je Bild: Ebene der Linie mit dem Bild verschieben, Schilder mit den Geräten zeigen (nur, wenn die Bühne nahe ist)
     vorher(h) {

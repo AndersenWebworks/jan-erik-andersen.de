@@ -375,7 +375,7 @@ export async function shops({ narrow }) {
     vorschau: k.vorschau,     // Kamerafahrt: Vorschau-Linien zurück (seite.js fahrtAnteil)
     zeichne(t, L) {
       const c = kamBei(t), cam = k.camera, se = Math.sin(c.el), ce = Math.cos(c.el);
-      K.zs = { s: punktBei(t), mk: WEG && WEG.mk, haken: SHOP_HAKEN.map(w => win(t, w)) };
+      K.zs = { s: punktBei(t), mk: WEG && WEG.mk, haken: SHOP_HAKEN.map(w => win(t, w)), kam: shopKamBei(t) };
       cam.fov = fov / RAD; cam.position.set(c.T[0], c.T[1] + c.L * se, c.T[2] + c.L * ce); cam.lookAt(c.T[0], c.T[1], c.T[2]);
       k.zeichne(zeitVon(t, SHOP_B), t, L);
     },

@@ -377,17 +377,39 @@ export async function modelle(K, fmt) {
     st.position.copy(tp).add(foot).multiplyScalar(.5); st.rotation.x = Math.atan2(tp.z - foot.z, tp.y - foot.y); st.add(edgeOf(sg)); slip.add(st);
     slip.visible = false; K.add(slip);
   }
+  // Runde 8 (C3 „Quadrat am Handy“): der Lieferschein erscheint und vergeht über die Deckkraft in voller Größe, nicht mehr über den Maßstab (er wuchs aus einem Punkt und stand am Handy bei
+  // haus-bau ≈ .9 als 12-px-Quadrat unter dem Haus, im Breitbild am Anfang von laptop ebenso klein). Das Papier hat im Kern keine Deckkraft (falt.js PAPER_FRAG schreibt 1.0): seine beiden
+  // Materialien bekommen hier eine eigene (uA), durchsichtig nur während des Ein- und Ausblendens; die Kanten gehen mit (Grundwert .4), der Beleg (bildschirm.js) über pr.sched.
+  const slipMats = [], slipKanten = [];
+  slip.traverse(o => { if (o.isLineSegments) slipKanten.push(o.material); else if (o.isMesh && o.material.uniforms) slipMats.push(o.material); });
+  for (const m of slipMats) {
+    m.uniforms.uA = { value: 1 };
+    m.fragmentShader = m.fragmentShader.replace("void main() {", "uniform float uA;\n  void main() {").replace("gl_FragColor = vec4(mix(vec3(1.0), c, k), 1.0);", "gl_FragColor = vec4(mix(vec3(1.0), c, k), uA);");
+  }
+  let slipOp = 1;
+  const slipDeckkraft = o => {
+    o = o > .999 ? 1 : o; if (o === slipOp) return; slipOp = o;
+    const t = o < 1;
+    for (const m of slipMats) { m.uniforms.uA.value = o; if (m.transparent !== t) { m.transparent = t; m.needsUpdate = true; } }
+    for (const m of slipKanten) m.opacity = .4 * o;
+  };
   let PS = ROWS.map(() => 0);
   const lsBeleg = bildschirm(K, { name: "shops-lieferschein", W: SCW, H: SCH, w: SW, h: SHT2, layout: z => lieferscheinBeleg(LS, z.ps).el, zustand: () => ({ ps: PS.map(q => Math.round(q * 40) / 40) }),
     sicht: () => 0, textur: 3,
-    aufsetzen: pr => { pr.on = -1; pr.mat.opacity = 1; pr.mesh.position.set(0, SHT2 / 2, .0105); blatt.add(pr.mesh); } });
+    aufsetzen: pr => { pr.on = -1; pr.mat.opacity = 1; pr.sched = () => slipOp; pr.mesh.position.set(0, SHT2 / 2, .0105); blatt.add(pr.mesh); } });
   // Weg des Lieferscheins (Marken des Weges): bis ls_a steht er an seiner Station am Halt laptop, von ls_a bis ls_t läuft er mit dem Punkt auf der Lauflinie und wartet links vor dem Tor
   // der mittleren Halle (XT), solange der Punkt in der Halle ist; ab halle_aus fährt er auf der Lauflinie mit zur Terrasse und steht ab ls_b links vor ihr (XB)
   // Handy (Runde 4): an den Hallen bei SN, ab SN.weg[1] links vor der Terrasse (XB auf der Lauflinie, wie im Breitbild)
-  const slipXZ = (s, MK, out, b) => {
+  // Runde 8 (B2 „Lieferschein angeschnitten am rechten Rand“): das Stück ls_a → palette legt er nicht mehr in an-palette zurück (die Kamera steht dann noch am Laptop, die Palettenstation P3X
+  // liegt bei 1366/1440 genau am rechten Fensterrand, dort stand er angeschnitten, bis die Kamera anfuhr), sondern im Takt der Kamerafahrt laptop → palette (kam: ablauf.js shopKamBei):
+  // er bleibt neben dem Laptop stehen, während der Punkt vorausläuft, und ist in beiden Halten ganz im Bild. Ab palette wie zuvor mit dem Punkt.
+  const slipXZ = (s, MK, out, b, kam) => {
     if (N) return b < SN.weg[1] ? out.set(SN.x, 0, SN.z) : out.set(XB, 0, ZL);
     if (!MK || s <= MK.ls_a) return out.set(P2X, 0, ZL);
-    if (s <= MK.ls_t) return out.set(P2X + (s - MK.ls_a), 0, ZL);
+    if (s <= MK.ls_t) {
+      const v = !kam || kam[0] !== "laptop" ? 1 : kam[1] === "palette" ? kam[2] : 0;
+      return out.set(P2X + (Math.min(s, MK.palette) - MK.ls_a) * v + Math.max(0, s - MK.palette), 0, ZL);
+    }
     if (s <= MK.halle_aus) return out.set(XT, 0, ZL);
     const u = Math.min(1, (s - MK.halle_aus) / Math.max(1e-6, MK.ls_b - MK.halle_aus));
     return out.set(XT + (XB - XT) * u, 0, ZL);
@@ -398,8 +420,8 @@ export async function modelle(K, fmt) {
       : sm((b - STEMPEL.born) / .025);
     slip.visible = born > .001; if (!slip.visible) return;
     const Z = zs();
-    slipXZ(Z.s, Z.mk, tmpP, b);
-    slip.position.set(tmpP.x, 0, tmpP.z); slip.scale.setScalar(Math.max(.001, born));
+    slipXZ(Z.s, Z.mk, tmpP, b, Z.kam);
+    slip.position.set(tmpP.x, 0, tmpP.z); slipDeckkraft(born);
     PS = [...STEMPEL.b.map(t0 => K.win(b, t0, STEMPEL.d)), Z.haken[0], Z.haken[1]];
     const bump = Math.max(...PS.map(q => Math.sin(PI * K.win(q, .38, .3))));
     blatt.rotation.x = -KIPP - .035 * bump;
