@@ -380,8 +380,9 @@ export async function modelle(K, fmt) {
     aufsetzen: pr => { pr.on = -1; pr.mat.opacity = 1; pr.mesh.position.set(0, SHT2 / 2, .0105); blatt.add(pr.mesh); } });
   // Weg des Lieferscheins (Marken des Weges): bis ls_a steht er an seiner Station am Halt laptop, von ls_a bis ls_t läuft er mit dem Punkt auf der Lauflinie und wartet links vor dem Tor
   // der mittleren Halle (XT), solange der Punkt in der Halle ist; ab halle_aus fährt er auf der Lauflinie mit zur Terrasse und steht ab ls_b links vor ihr (XB)
-  const slipXZ = (s, MK, out) => {
-    if (N) return out.set(SN.x, 0, SN.z);
+  // Handy (Runde 4): an den Hallen bei SN, ab SN.weg[1] links vor der Terrasse (XB auf der Lauflinie, wie im Breitbild)
+  const slipXZ = (s, MK, out, b) => {
+    if (N) return b < SN.weg[1] ? out.set(SN.x, 0, SN.z) : out.set(XB, 0, ZL);
     if (!MK || s <= MK.ls_a) return out.set(P2X, 0, ZL);
     if (s <= MK.ls_t) return out.set(P2X + (s - MK.ls_a), 0, ZL);
     if (s <= MK.halle_aus) return out.set(XT, 0, ZL);
@@ -390,10 +391,11 @@ export async function modelle(K, fmt) {
   };
   const tmpP = new THREE.Vector3();
   K.anim(b => {
-    const born = N ? sm((b - SN.born) / .03) : sm((b - STEMPEL.born) / .025);
+    const born = N ? (b < SN.weg[1] ? sm((b - SN.born) / .03) * (1 - sm((b - SN.weg[0]) / (SN.weg[1] - SN.weg[0]))) : sm((b - SN.neu[0]) / (SN.neu[1] - SN.neu[0])))
+      : sm((b - STEMPEL.born) / .025);
     slip.visible = born > .001; if (!slip.visible) return;
     const Z = zs();
-    slipXZ(Z.s, Z.mk, tmpP);
+    slipXZ(Z.s, Z.mk, tmpP, b);
     slip.position.set(tmpP.x, 0, tmpP.z); slip.scale.setScalar(Math.max(.001, born));
     PS = [...STEMPEL.b.map(t0 => K.win(b, t0, STEMPEL.d)), Z.haken[0], Z.haken[1]];
     const bump = Math.max(...PS.map(q => Math.sin(PI * K.win(q, .38, .3))));
