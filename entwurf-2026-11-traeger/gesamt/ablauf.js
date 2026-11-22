@@ -139,8 +139,10 @@ export const SHOP_PLAN = zeitplan([
   fa("an-tor", { dt: 3, punkt: ["ls_t", "halle"] }),
   an("haendler", { dt: 1.4, punkt: ["halle", "halle_aus"] }),
   fa("heraus", { dt: 4, punkt: ["halle_aus", "ls_b"] }),
-  an("kamera-terrasse", { dt: 6, kam: ["hallen", "terrasse"], tx: null }),
-  an("haus-bau", { dt: 5, b: [.735, .84] }),
+  // Runde 1 (22.11.2026, Befund „fast leeres Bild beim Halt kamera-terrasse“): das Haus beginnt sich in der zweiten Hälfte der Fahrt aufzubauen (die Hallen sind dann aus dem Bild), sonst kam die Kamera
+  // an einer leeren Fläche an
+  an("kamera-terrasse", { dt: 6, kam: ["hallen", "terrasse"], tx: null, b: [[.735, .45], [.775, 1]] }),
+  an("haus-bau", { dt: 5, b: [.775, .84] }),
   // FLIEGER (20.11.2026, flieger3d.js fliegerShops): der Flieger bringt den Lieferschein. Er hat sich im Schritt heraus vor der Halle gefaltet und fliegt nach dem Hausbau zur Terrasse, dort entfaltet er sich
   an("anflug", { dt: 4 }),
   an("geliefert", { dt: 1.6, tx: "hallen" }),

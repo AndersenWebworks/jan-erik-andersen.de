@@ -241,14 +241,14 @@ export async function modelle(K, fmt) {
     const bz = .06 * SPX;
     x.fillStyle = "#2f2f33"; rr(x, 0, 0, W, H, .04 * SPX); x.fill();
     x.fillStyle = "#ffffff"; x.fillRect(bz, bz, W - 2 * bz, H - 2 * bz);
-  }, LW, SHT, .14), LW / 2, SHT / 2, 1, null, .004);
+  }, LW, SHT, .1), LW / 2, SHT / 2, 1, null, .004);   // .1 statt .14 (Runde 1, 22.11.2026: „schwarzer Klotz beim Laptop-Aufbau“): Rahmen und helle Fläche stehen schon, während der Deckel aufklappt (.115 … .16)
   const ph = K.panel(R, [PHX0, PHZ - .3], [PHX0 + PWD, PHZ - .3], [0, -1], .125, .04, Q, { over: .05 });
   K.rect(ph, 0, 0, PWD, PHG, SCRC);
   const PPX = 560;
   K.onPanel(ph, K.decal(Math.round(PWD * PPX), Math.round(PHG * PPX), (x, W, H) => {
     x.fillStyle = "#2f2f33"; rr(x, 0, 0, W, H, .06 * PPX); x.fill();
     const bz = .03 * PPX, iy = bz * 2.2; x.fillStyle = "#ffffff"; x.fillRect(bz, iy, W - 2 * bz, H - iy - bz * 1.5);
-  }, PWD, PHG, .15), PWD / 2, PHG / 2, 1, null, .004);
+  }, PWD, PHG, .11), PWD / 2, PHG / 2, 1, null, .004);   // .11 statt .15: wie der Laptop, das Handy steht nicht als dunkler Block auf (Flächen ab .125)
   // Bildschirme (bildschirm.js): Textur mit dem Foto, sobald der Bildschirm steht (wie Neue Website ohne HTML darüber: die Geräte stehen auf der Seite kleiner als in der Welt)
   bildschirm(K, { name: "shops-laptop", W: SC.laptop.W, H: SC.laptop.H, w: SC.laptop.w, h: SC.laptop.h, layout: () => laptopLayout(fmt), zustand: () => ({}), sicht: () => 0, textur: 1.8,
     aufsetzen: pr => { pr.on = .15; K.onPanel(scr, pr, LW / 2, SHT / 2, 1, null, .006); } });
@@ -292,7 +292,7 @@ export async function modelle(K, fmt) {
   F.part("haendler", .62, .05);
   const B_TOR = .70;   // .70 statt .72 (Abnahme 20.11.2026): hallen-bau endet bei .735, bevor das Haus beginnt (ablauf.js SHOP_PLAN); das Tor ist dann offen
   const gateDraw = open => (Wm, Hm) => (x, W, H) => {
-    const s = W / Wm, gw0 = 1.15 * s, gh = Math.min(.58 * s, H * .72), X = (W - gw0) / 2, Y = H - gh;
+    const s = W / Wm, gw0 = Math.min(1.5 * s, W * .66), gh = Math.min(1.05 * s, H * .6), X = (W - gw0) / 2, Y = H - gh;   // Tor 1,5 × 1,05 statt 1,15 × 0,58 (Runde 1: die Hallen sind höher, lage.js SHOP.lage.d HL)
     if (open) {
       x.fillStyle = "#505153"; x.fillRect(X, Y, gw0, gh);
       x.fillStyle = "#d2d5da"; x.fillRect(X, Y, gw0, gh * .2);

@@ -79,7 +79,7 @@
 //  - Zwei Motive vor- und hintereinander in EINEM perspektivischen Bild, je Motiv ein Bildausschnitt, dazwischen gleitet das Bild (wie sst, aber mit Maßstab), dazu eine leichte Drehung des Blicks
 //    beim Anrücken; Texte aus der Projektion an die Modelle gelegt, mehrere zugleich (Zusammenarbeit, nach der Raumfassung der Stadthaus-Fassung): die Linie ist EINE feste Strecke aus punkte(),
 //    der Punkt fährt mit dem Bild gleich weich mit. Muster: zus.
-import { zeitVon, steigend, PLAN, SHOP_PUNKT, BET_PUNKT, WER_BZ, WER_B } from "./ablauf.js";
+import { zeitVon, steigend, PLAN, SHOP_PUNKT, BET_PUNKT, WER_BZ, WER_B, shopKamBei, SHOP_B } from "./ablauf.js";
 import { NW, MIG, SHOP, SST, GES, BET, WER, KON, ZUS, LINIE, EROEFFNUNG, SCHMAL, WEICH, HANDY, SEITE, ANLAUF, FLIEGER, fliegerKonHalb } from "./lage.js";
 import Lenis from "./vendor/lenis.mjs";
 import { schleife } from "./schleife.js";
@@ -118,6 +118,20 @@ function randLaenge(el, len, rand) {
   let lo = 0, hi = len;
   for (let i = 0; i < 26; i++) { const m = (lo + hi) / 2; if (el.getPointAtLength(m).x <= rand) lo = m; else hi = m; }
   return lo;
+}
+// Migration: Pfade vor und nach dem Zerfall des Röhrenmonitors (ART.mig.vorher). w: Ergebnis von buehne3d.js migration().weg (A Schiene → Boden → senkrecht hinauf in den Stecker, B rechts aus dem Gerät
+// senkrecht hinunter, D Brücke Stecker → Anfang von B). neu: A endet auf seiner Bodenzeile unter dem Stecker, D läuft auf derselben Zeile weiter und biegt im Viertelkreis in B hinunter, B beginnt unter dem Bogen.
+// null, wenn A nicht in den Stecker ansteigt oder B nicht senkrecht beginnt (dann bleibt alles wie gebaut).
+function migZerfall(w) {
+  const num = s => (String(s).match(/-?\d+(?:\.\d+)?/g) || []).map(Number), a = num(w.A), dd = num(w.D), b = num(w.B), kopf = String(w.A).match(/^M[^LQ]*L[^LQ]*Q[^LQ]*/);
+  if (a.length < 8 || dd.length < 4 || b.length < 4 || !kopf) return null;
+  const yA = a[5], [dx, dy, bx, by] = dd;
+  if (dy >= yA - .5 || Math.abs(b[2] - bx) > .5 || b[3] <= yA || bx - dx < 4) return null;
+  const rr = Math.max(0, Math.min(a[6] - a[0], b[3] - yA, (bx - dx) / 2));              // Radius wie die Ecke an der Schiene (a[6] − a[0])
+  return {
+    alt: { A: w.A, B: w.B, D: w.D, kn: [dx, dy] },
+    neu: { A: `${kopf[0]}L${f(dx)},${f(yA)}`, D: `M${f(dx)},${f(yA)}L${f(bx - rr)},${f(yA)}Q${f(bx)},${f(yA)} ${f(bx)},${f(yA + rr)}`, B: String(w.B).replace(/^M[^LQ]*/, `M${f(bx)},${f(yA + rr)}`), kn: [dx, yA] }
+  };
 }
 d.documentElement.classList.add("js");
 let V = null;                                    // Maße der Seite (messen)
@@ -192,18 +206,37 @@ const ART = {
     weg(h) {
       if (!h.szene) return { d: [`M${f(V.sL)},-6L${f(V.sL)},${f(h.M.bh + 30)}`, "M0,0", "M0,0", "M0,0"], knoten: [], exitX: V.sL };
       const w = h.szene.weg(V.sL, V.exitX, 22);
+      h.migZ = migZerfall(w); h.migAuf = null;
       return { d: [w.A, w.B, w.C, w.D], knoten: [w.docks.alt, w.docks.mit], exitX: w.exitX };
     },
     strecken(h, s0) {
       const M = h.M, L = h.weg.len, P = h.pfade, Br = MIG.bruecke, n = S(h, "neu-flach"), fm = S(h, "fahrt-mit"), au = S(h, "ausgang"), k = h.kugel;
+      h.migAuf = null;                                                               // vorher setzt die Pfade für den Scrollstand neu (Längen L sind die vor dem Zerfall)
       return [
-        { el: P[0], len: L[0], kn: steigend([[s0, 0], [M.gTop, Math.min(Math.max(0, M.gTop - s0), .5 * L[0])], [S(h, "stecker").e, L[0]]]), kugel: k, innen: true },       // A: mit der Seite bis zum Anschlag (Anlauf), dann gleichmäßig am Scrollweg bis in den Stecker (Ende des Abschnitts stecker), nicht erst im letzten Stück
-        { el: P[1], len: L[1], kn: steigend([[fm.a, 0], [fm.e, L[1]]]), kugel: k, innen: true },
+        { el: P[0], len: L[0], len0: L[0], dyn: 0, kn: steigend([[s0, 0], [M.gTop, Math.min(Math.max(0, M.gTop - s0), .5 * L[0])], [S(h, "stecker").e, L[0]]]), kugel: k, innen: true },       // A: mit der Seite bis zum Anschlag (Anlauf), dann gleichmäßig am Scrollweg bis in den Stecker (Ende des Abschnitts stecker), nicht erst im letzten Stück
+        { el: P[1], len: L[1], len0: L[1], dyn: 1, kn: steigend([[fm.a, 0], [fm.e, L[1]]]), kugel: k, innen: true },
         { el: P[3], len: L[3], kn: steigend([[n.a + n.w * Br[0], 0], [n.a + n.w * Br[1], 1]]), blende: true },
         { el: P[2], len: L[2], kn: steigend([[au.a, 0], [au.e, eckLaenge(P[2], L[2])], [M.gBot - LINIE.hoehe * V.vh, L[2]]]), kugel: k }
       ];
     },
-    knoten(h) { h.weg.knoten.forEach((c, j) => c.classList.toggle("an", h.str[j].l >= h.str[j].len - .5)); }
+    // Röhrenmonitor zerfallen (Runde 1, 22.11.2026: „Knotenring bleibt im Leeren stehen“): sobald seine Frontwand liegt (Beginn der Brücke, MIG.bruecke[0]), laufen A, Brücke und B auf der
+    // Bodenzeile von A durch (migZerfall: ohne den Anstieg in den Stecker, die Brücke biegt mit einem Viertelkreis in B hinunter); der Knoten des Steckers blendet mit der Brücke aus. Rückwärts zurück.
+    vorher(h) {
+      const Z = h.migZ; if (!Z || !h.M || !h.str || h.str.length < 2) return;
+      const n = S(h, "neu-flach"), auf = yS >= n.a + n.w * MIG.bruecke[0];
+      if (auf === h.migAuf) return;
+      h.migAuf = auf; const q = auf ? Z.neu : Z.alt, P = h.pfade;
+      P[0].setAttribute("d", q.A); P[1].setAttribute("d", q.B); P[3].setAttribute("d", q.D); P[3].style.strokeDashoffset = "0";   // Brücke: blendet nur ein (ohne Strichmuster)
+      [0, 1].forEach(i => { const s = h.str[i]; s.len = P[i].getTotalLength(); s.ist = -2; });
+      const c = h.weg.knoten[0]; if (c) { c.setAttribute("cx", f(q.kn[0])); c.setAttribute("cy", f(q.kn[1])); }
+    },
+    // A und B: gezeichnete Länge im Verhältnis (die Marken sind auf die Längen vor dem Zerfall gerechnet; danach sind beide ganz gezeichnet)
+    laenge(h, s, v) { return s.len0 ? v * s.len / s.len0 : v; },
+    knoten(h) {
+      h.weg.knoten.forEach((c, j) => c.classList.toggle("an", h.str[j].l >= h.str[j].len - .5));
+      const c = h.weg.knoten[0], o = h.migZ && h.str[2] ? 1 - kl(h.str[2].l) : 1;    // Knoten des Steckers geht mit der Brücke (str[2]: Deckkraft 0 … 1)
+      if (c && c.ioMig !== o) { c.ioMig = o; c.style.opacity = o; c.style.display = o < .01 ? "none" : ""; }
+    }
   },
   // Haus 3: Shops. Erster Halt vorspann (Überschrift und Einleitung, wie nw wand; kein Vorlauf, der Verbinder quert im oberen Abstand des Abschnitts): die Kamera steht am Laptop, er baut
   // sich daneben auf, A läuft in ihn hinein. Dann fährt die Kamera von Halt zu Halt (laptop, palette, Hallen, Terrasse; je in eigenem Schritt, der Punkt fährt ihr voraus), der Text steht rechts und nur, solange die Kamera steht. Die Linie in der Bühne
@@ -257,7 +290,9 @@ const ART = {
       const G = this.geo(h, t);
       h.str.forEach((s, i) => { s.len = G.len[i]; s.ist = -2; });
       // Knoten links der Schiene (Kamera weiter rechts) ausblenden
-      G.g.knoten.forEach((p, j) => { const c = h.weg.knoten[j]; if (c) { c.setAttribute("cx", f(p[0])); c.setAttribute("cy", f(p[1])); c.style.display = p[0] < G.g.links ? "none" : ""; } });
+      // und Knoten, deren Gerät noch nicht steht (Runde 1, 22.11.2026: kein Knoten ohne Gerät; lage.js SHOP.knotenAb: Laptop, Tor der mittleren Halle)
+      const b = zeitVon(t, SHOP_B), ab = SHOP.knotenAb || [];
+      G.g.knoten.forEach((p, j) => { const c = h.weg.knoten[j]; if (c) { c.setAttribute("cx", f(p[0])); c.setAttribute("cy", f(p[1])); c.style.display = p[0] < G.g.links || b < (ab[j] || 0) ? "none" : ""; } });
     },
     // gezeichnete Länge einer Strecke aus ihrem Fortschritt v (A: px; B, C: Bogenlänge im Raum; C hinter dem Ende des Weges: Anteil des Ausgangs in der Ebene des Bildes)
     laenge(h, s, v) {
@@ -266,7 +301,14 @@ const ART = {
       if (s.dyn === 2) return v <= mk.ende ? g.lenC(v) : g.lenC0 + (v - mk.ende) * (s.len - g.lenC0);
       return Math.min(v, s.len);
     },
-    knoten(h) { if (!h.szene) return; h.weg.knoten.forEach((c, j) => c.classList.toggle("an", h.str[j].l >= h.str[j].len - .5)); }
+    knoten(h) { if (!h.szene) return; h.weg.knoten.forEach((c, j) => c.classList.toggle("an", h.str[j].l >= h.str[j].len - .5)); },
+    // Maske an der Schiene (Runde 1, 22.11.2026: „harte Clip-Kante am Schienenrand bei den Kamerafahrten“): während die Kamera fährt, gleiten die Modelle links an der Schiene vorbei; die Blende
+    // wird dann weich und breit (lage.js SHOP.maske.fahrt px mehr, am stärksten in der Mitte der Fahrt), an den Halten bleibt sie schmal (die Modelle beginnen dort knapp rechts der Schiene)
+    maskeJetzt(h) {
+      const m = SHOP.maske; if (!h.M || !m.fahrt) return m;
+      const [a, b, u] = shopKamBei(zeitVon(yS, h.M.zeit)), w = a === b ? 0 : Math.sin(Math.PI * u);
+      return { ab: m.ab, breite: m.breite + Math.round(m.fahrt * w / 4) * 4 };
+    }
   },
   // Haus 4: Schnittstellen. Die Modelle stehen als Fries über den Texten (Texte darunter links). Erster Halt vorspann (Überschrift und Zeile unter dem Fries, kein Vorlauf, wie shop):
   // das erste Brett baut sich darüber auf, A läuft in den Fuß des Website-Bildschirms. Feste Kamera; im Schritt pan (zwischen erp und wbg) gleitet das Bild als Ganzes von Lage 1 (erstes Brett,
@@ -1343,9 +1385,11 @@ let wartet = false, bewegtBis = 0, schmutzig = false;
 let maskeKey = "";
 function maskeSetzen(vis) {
   const q = V && !V.k ? vis.find(v => v.h.cfg && v.h.cfg.maske) : null;
-  const key = q ? [f(q.r.top), q.h.M.bh, f(V.sL + q.h.cfg.maske.ab), f(V.sL + q.h.cfg.maske.ab + q.h.cfg.maske.breite)].join("|") : "";
+  const m = q ? (q.h.art.maskeJetzt ? q.h.art.maskeJetzt(q.h) : q.h.cfg.maske) : null;       // die Art darf die Maske mit dem Scrollstand ändern (Shops: breiter während der Kamerafahrten)
+  const key = q ? [f(q.r.top), q.h.M.bh, f(V.sL + m.ab), f(V.sL + m.ab + m.breite)].join("|") : "";
   if (key === maskeKey) return;
   maskeKey = key;
+  if (q && q.h.art.maskeJetzt && q.h.szene && q.h.szene.maske) q.h.szene.maske(V.sL + m.ab, V.sL + m.ab + m.breite);
   if (!q) { canvas.classList.remove("maske"); return; }
   const [y, h, a, b] = key.split("|");
   canvas.style.setProperty("--mk-y", y + "px"); canvas.style.setProperty("--mk-h", h + "px"); canvas.style.setProperty("--mk-a", a + "px"); canvas.style.setProperty("--mk-b", b + "px");
