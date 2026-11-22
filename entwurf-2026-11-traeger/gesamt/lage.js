@@ -835,7 +835,9 @@ export const ZUS = {
   // Aufstieg und so weit hinauf, dass er auf diesem Anteil der Bühnenhöhe (am Tisch, Ansicht V1) steht, statt mit dem Band unten aus dem Bild zu rutschen (seite.js ART.zus.strecken, txIv)
   // (namen .62: bei .5 standen die Namen noch oben angeschnitten; punkt .5: bei .8 blieb der Punkt bis zum Ende des Verschubs unter dem Fensterrand, weil das ganze Bild dabei nach unten rückt;
   // ecke: bis zu diesem Anteil des Schritts fährt der Punkt am Boden bis an den Fuß des Aufstiegs, danach klettert er: so ist er schon oben, während das Band nach unten hinausgleitet)
-  pan: { band: .3, namen: .62, ecke: .3, punkt: .5 },
+  // unten (Runde 1, 22.11.2026: „die Linie reißt nach dem Pan ab“): der Boden der Linie bleibt höchstens so viele px über der Unterkante des Bildbands; rutscht das Band tiefer, läuft sie dort
+  // von der Schiene zum Aufstieg (seite.js ART.zus.geo), statt unten aus dem Bild zu gehen. Das Band ist dann verblasst (modelle-zusammenarbeit.js, verblassen: b-Fenster ab tisch0)
+  pan: { band: .3, namen: .62, ecke: .3, punkt: .5, unten: 34 },
   // Texte der Bühne. vorspann: Überschrift und Zeile links oben (das Band baut sich darunter auf, der Blick dreht sich ein, der Punkt läuft bis vor die Karte). Lage der übrigen: seite.js ART.zus
   halte: [
     { name: "vorspann", oben: .05 },

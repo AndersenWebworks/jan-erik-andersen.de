@@ -578,52 +578,67 @@ const ART = {
       if (y - Sp.linie - kH < bandY(h, Sp.oben)) console.warn("[gesamt] Zusammenarbeit: Spalten reichen höher als ZUS.spalten.oben", f(y - Sp.linie - kH));
       return { y, x: mon.map(q => q.x0 - Sp.punkt) };
     },
+    // Weg der Linie (Runde 1 vor dem Livegang, 22.11.2026: „die rote Linie reißt nach dem Pan ab“): bis dahin lag die ganze Strecke starr im Grundbild F und rückte mit dem Bild; am Tisch
+    // stand die Schiene bei x −1000, der Boden weit unter dem Fenster, und der Aufstieg kam von unten aus dem Leeren (nach dem Lösen endete er an der Unterkante der Bühne). Jetzt baut geo() den Weg
+    // je Bild in Bühnenpixeln: die Schiene steht fest auf V.sL (von oben, wo der Verbinder ankommt), der Boden liegt vor dem Band, höchstens ZUS.pan.unten px über der Unterkante des Bildbands
+    // (rutscht das Band hinaus, bleibt der Boden im Bild; das Band ist dann schon verblasst, modelle-zusammenarbeit.js), Aufstieg links neben dem Tisch, Linie unter den Namen und Ausgang hängen am Bild.
+    // Ergebnis in F (vorher legt die Abbildung des Bildausschnitts darauf), Längen bis zu den Ankern L: 0 Anfang, 1 Halt band, 2 Fuß des Aufstiegs, 3 Aufstieg auf ZUS.pan.punkt der Höhe,
+    // 4 … 6 die Plätze, 7 Ecke des Ausgangs, 8 Ende. Die Scrollmarken des Punktes zählen in Ankern (strecken), laenge() rechnet sie auf den Weg des jeweiligen Bildes um.
+    geo(h, A) {
+      const M = h.M, Z = h.zw, r = h.zr, s = A.s, X = x => s * x - A.P[0], Y = y => s * y - A.P[1], inv = ([x, y]) => [(x + A.P[0]) / s, (y + A.P[1]) / s];
+      const yFl = Y(Z.yF), yH = Math.min(yFl, bandY(h, 1) - ZUS.pan.unten), xA = X(Z.xA), yN = Y(Z.yN), xB = X(Z.band);
+      const ySicht = Math.max(yN + 2 * r, Math.min(yH - 2 * r, bandY(h, ZUS.pan.punkt)));
+      const a = inv([V.sL, -6]), c1 = [V.sL, yH], c2 = [xA, yH], c3 = [xA, yN];
+      const zug = e => `M${f(a[0])},${f(a[1])}` + ecken(a, e.map(inv), r / s);
+      const p = h.pfade[0], bis = e => { p.setAttribute("d", zug(e)); return p.getTotalLength(); };
+      const L = [0, bis([c1, [Math.max(xB, V.sL + 2 * r), yH]]), bis([c1, c2]), bis([c1, c2, [xA, ySicht]]), ...Z.docks.map(x => bis([c1, c2, c3, [X(x), yN]]))];
+      const d = zug([c1, c2, c3, [V.exitX, yN], [V.exitX, M.bh + 30]]);
+      p.setAttribute("d", d); const len = p.getTotalLength();
+      L.push(eckLaenge(p, len, L[6]), len);
+      for (let i = 1; i < L.length; i++) L[i] = Math.max(L[i], L[i - 1]);
+      return { d, L, len, bandAuf: yH > yFl - .5 && xB > V.sL + 2 * r };
+    },
+    // Ansicht für die Linie: wie der Bildausschnitt (Maßstab gerundet wie im transform von .b-faden)
+    ansichtBei(h, y) { const A = h.szene.ansicht(h.M.zeit ? zeitVon(y, h.M.zeit) : 0); return { u: A.u, s: Math.round(A.s * 1e4) / 1e4, P: A.P }; },
     weg(h, r) {
       const M = h.M;
       if (!h.szene) return { d: [`M${f(V.sL)},-6L${f(V.sL)},${f(M.bh + 30)}`], knoten: [], exitX: V.sL };
       // Bühnenpixel → Grundbild F für den Ausschnitt am Band (V0) bzw. am Tisch (V1)
       const P = h.szene.punkte(), V0 = h.szene.V0, V1 = h.szene.V1, inv = (A, x, y) => [(x + A.P[0]) / A.s, (y + A.P[1]) / A.s];
       const T = this.texte(h, P);
-      const a = inv(V0, V.sL, -6), yF = P.boden, yN = inv(V1, 0, T.y)[1], [X, yE] = inv(V1, V.exitX, M.bh + 30);
+      const yN = inv(V1, 0, T.y)[1];
       // Aufstieg: am Tisch ZUS.spalten.aufstieg px links neben der linken Kante des Tisches (nicht links der Schiene der Seite), mindestens drei Radien rechts vom Halt band
-      let xA = inv(V1, Math.max(V.sL, V1.s * P.tL - V1.P[0] - ZUS.spalten.aufstieg), 0)[0];
+      let xA = inv(V1, Math.max(V.sL + 2 * r, V1.s * P.tL - V1.P[0] - ZUS.spalten.aufstieg), 0)[0];
       if (xA < P.band + 3 * r / V0.s) { console.warn("[gesamt] Zusammenarbeit: Aufstieg rechts vom Halt band verschoben (lage.js ZUS.band.x)"); xA = P.band + 3 * r / V0.s; }
-      const docks = T.x.map(x => inv(V1, x, 0)[0]);
-      const E = [[a[0], yF], [xA, yF], [xA, yN], [X, yN], [X, yE]], R = [r / V0.s, r / V1.s, r / V1.s, r / V1.s, 0];
-      const zug = e => `M${f(a[0])},${f(a[1])}` + ecken(a, e, R);
-      // Länge bis zu jedem Halt: Teilweg bis dorthin messen (Halt band am Boden, die Plätze auf der Linie der Spalten); lUnten: bis der Aufstieg am Tisch unten ins Bild kommt
-      const p = h.pfade[0], bis = e => { p.setAttribute("d", zug(e)); return p.getTotalLength(); };
-      h.halte = [{ x: P.band, y: yF, l: bis([[a[0], yF], [P.band, yF]]) },
-        ...docks.map(x => ({ x, y: yN, l: bis([[a[0], yF], [xA, yF], [xA, yN], [x, yN]]) }))];
-      h.lEcke = bis([[a[0], yF], [xA, yF]]);                                                  // bis an den Fuß des Aufstiegs (Schritt pan, ZUS.pan.ecke)
-      h.lSicht = bis([[a[0], yF], [xA, yF], [xA, inv(V1, 0, M.bh * ZUS.pan.punkt)[1]]]);   // bis der Aufstieg am Tisch auf ZUS.pan.punkt der Höhe steht (Ende des Verschubs)
+      h.zw = { yF: P.boden, xA, yN, band: P.band, docks: T.x.map(x => inv(V1, x, 0)[0]) }; h.zr = r;
+      const G = this.geo(h, { u: 0, s: V0.s, P: V0.P });
+      h.zl = G.L;
+      h.halte = [{ x: P.band, y: P.boden, l: G.L[1] }, ...h.zw.docks.map((x, i) => ({ x, y: yN, l: G.L[4 + i] }))];
       h.pan = null; h.knAus = null;
-      return { d: [zug(E)], knoten: h.halte.map(q => [q.x, q.y]), exitX: V.exitX };
+      return { d: [G.d], knoten: h.halte.map(q => [q.x, q.y]), exitX: V.exitX };
     },
-    // Fahrten des Punktes: vorspann vor die Karte, an-agentur hinauf und unter „Agentur“ (das erste Viertel des Schritts läuft er unter dem Bild bis an den unteren Rand), an-unternehmen und an-team
-    // unter den Namen, ausgang rechts hinunter und hinaus; sonst steht er (im Schritt pan rückt er mit dem Bild unten hinaus)
+    // Fahrten des Punktes (in Ankern, geo): vorspann vor die Karte, im Schritt pan bis an den Fuß des Aufstiegs (ZUS.pan.ecke) und hinauf auf ZUS.pan.punkt der Höhe (so bleibt er im Bild,
+    // statt mit dem Band unten hinauszurutschen; Erik, 20.11.2026), an-agentur weiter unter „Agentur“, an-unternehmen und an-team unter die Namen, ausgang bis an die Ecke rechts und mit der Seite hinunter
     strecken(h, s0) {
-      const M = h.M, l0 = h.weg.len[0], k = h.kugel, ende = M.gBot - LINIE.hoehe * V.vh;
-      if (!h.szene) return [{ el: h.pfade[0], len: l0, kn: steigend([[s0, 0], [ende, l0]]), kugel: k }];
-      const Lg = h.halte.map(q => q.l);
-      const fo = [["vorspann", Lg[0]], ["an-agentur", Lg[1]], ["an-unternehmen", Lg[2]], ["an-team", Lg[3]]];
-      const kn = marken(h, s0, Lg[0], fo, ["ausgang", ende, l0, eckLaenge(h.pfade[0], l0, Lg[3])]);
-      // Schritt pan (lage.js ZUS.pan.punkt): der Punkt fährt schon während des Verschubs vom Halt band an den Aufstieg und hinauf bis auf diesen Anteil der Bühnenhöhe (am Tisch), so bleibt er im Bild,
-      // statt mit dem Band unten hinauszurutschen (Erik, 20.11.2026); an-agentur setzt von dort fort
-      // (die Marke [Anfang an-agentur, Lg0] aus marken() wird dafür ersetzt, sonst zöge sie den Punkt dort wieder an den Halt band zurück)
-      const p = S(h, "pan"), q = S(h, "an-agentur"), i = kn.findIndex(m => m[0] === q.a && m[1] === Lg[0]);
-      if (i > 0 && h.lSicht > Lg[0] && h.lSicht < Lg[1]) kn.splice(i, 1, [p.a, Lg[0]], [p.a + p.w * ZUS.pan.ecke, Math.max(Lg[0], h.lEcke)], [p.e, h.lSicht]);
-      return [{ el: h.pfade[0], len: l0, kn: steigend(kn), kugel: k }];
+      const M = h.M, k = h.kugel, ende = M.gBot - LINIE.hoehe * V.vh;
+      if (!h.szene) return [{ el: h.pfade[0], len: h.weg.len[0], kn: steigend([[s0, 0], [ende, h.weg.len[0]]]), kugel: k }];
+      const L0 = this.geo(h, { u: 0, s: h.szene.V0.s, P: h.szene.V0.P }).L, q = n => S(h, n), p = q("pan");
+      const an = Math.min(Math.max(0, M.gTop - s0), .5 * L0[1]) / Math.max(1, L0[1]);
+      const kn = [[s0, 0], [M.gTop, an], [q("vorspann").a, an], [q("vorspann").e, 1], [p.a, 1], [p.a + p.w * ZUS.pan.ecke, 2], [p.e, 3]];
+      ["an-agentur", "an-unternehmen", "an-team", "ausgang"].forEach((n, i) => kn.push([q(n).a, 3 + i], [q(n).e, 4 + i]));
+      kn.push([ende, 8]);
+      const G = this.geo(h, this.ansichtBei(h, yS)); h.zl = G.L; h.pan = null;
+      return [{ el: h.pfade[0], dyn: 0, len: G.len, kn: steigend(kn), kugel: k }];
     },
+    laenge(h, s, v) { const L = h.zl; if (!L) return Math.min(v, s.len); const i = Math.max(0, Math.min(L.length - 2, Math.floor(v))); return L[i] + (L[i + 1] - L[i]) * kl(v - i); },
     knoten(h) { if (!h.szene) return; const s = h.str[0]; h.halte.forEach((q, i) => h.weg.knoten[i] && h.weg.knoten[i].classList.toggle("an", s.l >= q.l - 1)); },
     // je Bild: dieselbe Abbildung wie der Bildausschnitt der Kamera auf die Ebene der Linie (nur, wenn die Bühne nahe ist); Punkt, Knoten und Strich behalten ihre Größe (--s, stil.css).
-    // Knoten: der am Band nur, solange das Bild dort ist, die an den Spalten erst am Tisch. --fall je Spalte: Fortschritt des Schritts ihres Platzes (der Satz fällt in seine Lage, stil.css)
+    // Ändert sich der Ausschnitt (Schritt pan), baut geo() den Weg neu. Knoten: der am Band nur, solange das Bild dort ist und der Boden noch vor dem Band liegt, die an den Spalten erst am Tisch.
+    // --fall je Spalte: Fortschritt des Schritts ihres Platzes (der Satz fällt in seine Lage, stil.css)
     vorher(h) {
-      if (!h.szene || !h.M) return;
+      if (!h.szene || !h.M || !h.zw) return;
       const y = yS; if (h.M.gTop - y > 2 * V.vh || y - h.M.gBot > V.vh) return;
-      const A = h.szene.ansicht(zeitVon(y, h.M.zeit)), s = Math.round(A.s * 1e4) / 1e4, tr = `translate(${f(-A.P[0])}px,${f(-A.P[1])}px) scale(${s})`;
-      const kn = A.u < .5 ? "band" : A.u > .6 ? "tisch" : "";
-      if (kn !== h.knAus) { h.knAus = kn; h.weg.knoten.forEach((c, j) => { c.style.display = (j ? kn === "tisch" : kn === "band") ? "" : "none"; }); }
+      const A = this.ansichtBei(h, y), s = A.s, tr = `translate(${f(-A.P[0])}px,${f(-A.P[1])}px) scale(${s})`;
       // Spalten: rücken mit dem Bild (Abbildung von V1 auf die jetzige Ansicht: Maßstab k, Verschiebung), der Satz fällt im Schritt seines Platzes (--fall)
       const V1 = h.szene.V1, k = A.s / V1.s, sp = Math.abs(k - 1) < 1e-4 && Math.abs(A.P[0] - V1.P[0]) < .05 && Math.abs(A.P[1] - V1.P[1]) < .05 ? "" :
         `translate(${f(k * V1.P[0] - A.P[0])}px,${f(k * V1.P[1] - A.P[1])}px) scale(${Math.round(k * 1e4) / 1e4})`;
@@ -636,6 +651,11 @@ const ART = {
       if (tr === h.pan) return;
       h.pan = tr; h.svg.style.transform = tr; h.svg.style.setProperty("--s", s);
       h.kugel.setAttribute("r", f(7 / s)); for (const c of h.knotenG.children) c.setAttribute("r", f(5 / s));
+      const G = this.geo(h, A);
+      h.zl = G.L; h.weg.len[0] = G.len; h.halte.forEach((q, i) => { q.l = G.L[i ? i + 3 : 1]; });
+      if (h.str && h.str[0]) { h.str[0].len = G.len; h.str[0].ist = -2; }
+      const kn = (A.u < .5 && G.bandAuf ? "band" : "") + (A.u > .6 ? "tisch" : "");
+      if (kn !== h.knAus) { h.knAus = kn; h.weg.knoten.forEach((c, j) => { c.style.display = (j ? kn === "tisch" : kn === "band") ? "" : "none"; }); }
     },
     // Breitbild: Vorspann bis zum Halt band, der Satz des Halts band bis in den Schritt pan, die Namen der Spalten ab dem Ende von pan (dann bleiben alle drei stehen; die Sätze steuert --fall).
     // Handy: ein Text je Halt (textFenster)
