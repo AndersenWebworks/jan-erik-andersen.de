@@ -6,6 +6,7 @@
 // Geändert (20.11.2026, Fassung nach der Raumfassung): das Band steht vor dem Tisch und links der Mitte (lage.js ZUS); der Tisch baut sich erst nach dem Halt band auf, während das Bild zu ihm
 // hinaufgleitet (alle Zeiten des Tisches um OT = tisch0 − .04 verschoben, ablauf.js ZUS_BZ). Haken und Akzente blau statt rot (Rot nur Punkt und Linie), Pflanzenblätter grau-blau,
 // die Bildschirme gehen erst am Halt ihres Platzes an (vorher hell und leer), weiche Schatten, Gerüst und Bleistiftspur beim Aufbau.
+// Runde 1 (22.11.2026): das Band ist ein Druck und verblasst im Schritt pan mit dem Flachlegen des Tores (die Linie läuft danach dort, wo es lag).
 import * as THREE from "three";
 import { lageZus } from "./lage.js";
 import { ZUS_BZ } from "./ablauf.js";
@@ -93,12 +94,19 @@ export async function modelle(K, fmt) {
 
   // ---------- Prüfstrecke (Halt band): das Band läuft nach rechts durch das Tor, die Karte kommt von links (wie die Raumfassung) ----------
   const { FZ, BK, ZG, ZH, BZ, ZC, CW, CH, PO, HP, FO, XG, X0K, XE, BX0, BX1, Y0 } = G;
-  // Band: flacher Streifen auf dem Papier mit Kanten und Teilung
-  F.poly(R, [[BX0, ZH - BZ], [BX1, ZH - BZ], [BX1, ZH + BZ], [BX0, ZH + BZ]], c3("#e4e7ec"), .5, .0004);
-  K.onFlat(R, K.decal(Math.round(240 * (BX1 - BX0)), Math.round(240 * 2 * BZ), bandDraw, BX1 - BX0, 2 * BZ, .02, .03), (BX0 + BX1) / 2, ZH, .001);
   // Tor über dem Band: zwei Pfosten und ein schmaler Sturz. Ist die Karte geprüft, legt es sich am Anfang des Schritts pan nach hinten flach (dn; wie ein Pop-up-Buch beim Umblättern),
   // die Karte geht mit: so steht beim Blick auf den Tisch nichts davor (das Band steht vor dem Tisch, lage.js ZUS.band.vor)
   const LEGEN = { t0: Z.tisch0, d: .1 }, weg = b => 1 - sm(clamp((b - LEGEN.t0) / LEGEN.d, 0, 1));
+  // Band: flacher Streifen auf dem Papier mit Kanten und Teilung, als Druck (Runde 1, 22.11.2026; vorher F.poly im Faltmodell, das nicht verblassen kann): er verblasst, während sich das Tor
+  // flach legt (VERBLASSEN, im Schritt pan), bevor der Punkt links neben dem Tisch aufsteigt. Sonst läge die Linie im Verschub über dem Band (Aufstieg und Boden, seite.js ART.zus.geo).
+  const VERBLASSEN = { t0: Z.tisch0 + .02, d: .07 };
+  const band = K.decal(Math.round(240 * (BX1 - BX0)), Math.round(240 * 2 * BZ), (x, W, H) => {
+    x.fillStyle = "#e4e7ec"; x.fillRect(0, 0, W, H);
+    x.strokeStyle = ink(.42); x.lineWidth = 2; x.strokeRect(1, 1, W - 2, H - 2);
+    bandDraw(x, W, H);
+  }, BX1 - BX0, 2 * BZ, .02, .03);
+  band.sched = b => sm(clamp((b - .02) / .03, 0, 1)) * (1 - sm(clamp((b - VERBLASSEN.t0) / VERBLASSEN.d, 0, 1)));
+  K.onFlat(R, band, (BX0 + BX1) / 2, ZH, .001);
   F.part("rahmen", .03, .05);
   const fr = K.panel(R, [XG - FO, ZG], [XG + FO, ZG], [0, -1], .075, .07, Q, { over: .05, dn: LEGEN });
   K.P(fr, [[0, 0], [PO, 0], [PO, HP], [0, HP]], FRAMEC, [.5, .5, 0, .5]);
