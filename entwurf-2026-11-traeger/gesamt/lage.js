@@ -533,7 +533,11 @@ export const SST = {
   // Kabelbündel und erstes Brett lösen sich im Pan vor der Schiene auf, und am Halt login kommen die Kabel zum ersten Brett mit Abstand zur Senkrechten weich aus dem Papier, statt sie zu
   // kreuzen (Runde 3 B2). Über der Höchstbreite (SEITE.blende) liegt die Maske nie links der Spaltenblende.
   // Die Gerätenamen (SVG-Schilder) blenden über dieselbe Zone aus (im Pan stand „Warenwirtschaft“ sonst als „…ARENWIRTSCHAFT“ an der Schiene).
-  maske: { ab: 6, abFahrt: 26, breite: 16, fahrt: 150, anlauf: 24 },
+  // Runde 6 (22.11.2026, B5): die Zone (166 px) war schmaler als ein Gerät (150 – 200 px), im Pan stand darum ein halb aufgelöster Kasten mit harter rechter Kante an der Schiene. Im Pan
+  // rückt ihr Anfang über die ersten weitAnlauf px Verschub um bis zu weitAb px ab und sie wird um bis zu weit px breiter (rund zwei Gerätebreiten); über die letzten rueck px Weg des zweiten
+  // Bretts geht das zurück, und sie endet immer vorB2 px vor dessen linker Kante; an den Halten wie zuvor (seite.js ART.sst.maske). Erreicht die rechte Kante des ersten Bretts (plus nachB1 px
+  // Schatten) die Blende, rückt deren Anfang ihr eilen-mal so schnell entgegen (das Brett-Ende vergeht in rund 40 % der Breite).
+  maske: { ab: 6, abFahrt: 26, breite: 16, fahrt: 150, anlauf: 24, weit: 400, weitAb: 150, weitAnlauf: 220, rueck: 190, vorB2: 70, nachB1: 30, eilen: 1.6 },
   // Portal (Runde 3 B1, Regel „genau ein roter Punkt“): der Punkt steckt nicht mehr unsichtbar im Gerät, sondern sitzt im Andockring (Fuß des Website-Bildschirms, Fuß des Portals). Aus dem
   // Portal kommt C rechts aus dem Fuß heraus (Ausstieg weit vom Einstieg): auf dem ersten Anteil durchFuss des Schritts an-login gleitet der Punkt durch den Fuß dorthin, statt zu springen.
   punkt: { durchFuss: .3 },

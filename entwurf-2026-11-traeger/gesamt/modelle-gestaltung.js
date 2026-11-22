@@ -272,7 +272,9 @@ export async function modelle(K, fmt) {
     .012, .04, { a: .3, fade: b => 1 - sm((b - (tW + .005)) / .04) });
   // Runde 4 (22.11.2026, C2 „Staffelei als dünner Mast unter dem Text der Schnittstellen“): das Gerüst der Staffelei zeichnet sich mit dem der Wand (vorher .01 … .055: beim Hereinscrollen
   // stand nur seine Spitze als hohes Linienbündel allein am unteren Fensterrand)
-  F.geruest({ tags: ["gest-staffelei"], t0: .085, t1: .13, du: .025, a: .5, bAt: .3 });
-  F.geruest({ tags: ["gest-wand"], t0: .09, t1: .15, du: .03, a: .45 });
+  // Runde 6 (22.11.2026, C6 „Gerüstreste am unteren Rand im Anlauf“): beide Gerüste beginnen später (vorher .085 bzw. .09: bei rund .7 Fensterhöhen vor der Bühne standen die ersten
+  // Striche der Klemme allein am Fensterrand), erst wenn die Spitze der Staffelei ein Stück im Fenster steht; Größe und Bauzeiten der Staffelei unverändert
+  F.geruest({ tags: ["gest-staffelei"], t0: .115, t1: .145, du: .022, a: .5, bAt: .3 });
+  F.geruest({ tags: ["gest-wand"], t0: .115, t1: .155, du: .025, a: .45 });
   return { G };
 }

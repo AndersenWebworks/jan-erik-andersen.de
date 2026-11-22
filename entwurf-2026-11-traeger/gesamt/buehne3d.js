@@ -396,7 +396,7 @@ export async function schnittstellen({ narrow }) {
   const m = await modelleSst(K, fmt);
   k.fertig();
   const G = m.G, FIT = fassungSst(G), fov = SST.kamera.fov[fmt] * RAD, tv = Math.tan(fov / 2), el = SST.kamera.el * RAD, se = Math.sin(el), ce = Math.cos(el);
-  let VW = 1, H = 1, D = 0, LG = [{ k: 1, x: 0, y: 0 }, { k: 1, x: 0, y: 0 }], FK = null;
+  let VW = 1, H = 1, D = 0, LG = [{ k: 1, x: 0, y: 0 }, { k: 1, x: 0, y: 0 }], FK = null, X1 = -1e9, X2 = 1e9;
   const c = { T: [0, 0, 0], L: 40 };
   const proj = P => {
     const dx = P[0] - c.T[0], dy = P[1] - c.T[1] - c.L * se, dz = P[2] - c.T[2] - c.L * ce, zc = -dy * se - dz * ce, yc = dy * ce - dz * se;
@@ -456,8 +456,12 @@ export async function schnittstellen({ narrow }) {
       const U = Math.max(0, Math.min(B1.y0 - reg.y0 - SST.lage1.luft, SST.lage1.hoch * h));
       const k2 = Math.min(SST.lage2.max, (reg.y1 - reg.y0) / (B2.y1 - B2.y0), (aus - reg.x0) / (B2.x1 - B2.x0));
       LG = [{ k: 1, x: 0, y: -U }, { k: k2, x: Math.min(w / 2 - k2 * (B2.x0 + B2.x1) / 2, aus - k2 * B2.x1), y: reg.y1 - k2 * B2.y1 }];
+      X1 = B1.x1; X2 = B2.x0;
     },
     get D() { return D; },
+    // rechte Kante des ersten und linke Kante des zweiten Bretts im gedachten Bild (Runde 6: seite.js ART.sst.maske richtet daran die Blende im Pan aus)
+    get b1x1() { return X1; },
+    get b2x0() { return X2; },
     // Lage des Bildes (Verschiebung, Maßstab) zur Zeit szT; lagen: beide Lagen (seite.js setzt die Texte unter die Bodenlinie ihrer Lage)
     lage: lageBei,
     get lagen() { return LG; },

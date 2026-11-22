@@ -36,7 +36,15 @@ export async function modelle(K) {
   // eigene Kurve fn = dieselbe Mechanik wie ohne fn (falt.js mech); sie stellt zugleich das Ausblassen der Kinder (blassen), bevor diese im selben Bild gerechnet werden
   const kinder = [];
   const blass = b => dnLegen ? 1 - Math.min(1, Math.max(0, ((b - dnLegen.t0) / dnLegen.d - .8) / .2)) : 1;            // wie falt.js dn: Haarkanten und Farbe gehen im letzten Fünftel
-  const blassen = b => { for (const nd of kinder) { const m = Math.min(1, Math.max(0, (b - nd.t0o) / nd.d * 7)) * blass(b); nd.t0 = ab && b >= ab.tm ? b - m / 7 * nd.d : nd.t0o; } };
+  // Runde 6 (C2 „zwei Striche in der flach liegenden Tafel“): die Karte – ihre feste Hälfte (eigener ruhender Knoten karte, unten) und das zugeklappte Blatt, das deckungsgleich darauf liegt –
+  // blasst schon in der ersten Hälfte des Einklappens der Pfosten aus (die Karte ist dann als Flieger fort); vorher blieben ihre Ober- und Unterkante bis zum letzten Fünftel als zwei Striche
+  // in der flach liegenden Tafel. fresh: im Abbau zählt nur der eigene Anteil, nicht der der Fläche (falt.js mv)
+  const frueh = [];
+  const blassK = b => ab ? 1 - sm3((b - ab.t0) / ((ab.tm - ab.t0) * .5)) : 1;
+  const blassen = b => {
+    for (const nd of kinder) { const m = Math.min(1, Math.max(0, (b - nd.t0o) / nd.d * 7)) * blass(b); nd.t0 = ab && b >= ab.tm ? b - m / 7 * nd.d : nd.t0o; }
+    for (const nd of frueh) { const an = b >= ab.t0, m = Math.min(1, Math.max(0, (b - nd.t0o) / nd.d * 7)) * blassK(b); nd.t0 = an ? b - m / 7 * nd.d : nd.t0o; nd.fresh = an || nd.fresh0; }
+  };
   const bd = K.panel(R, [G.bx0, ZB], [G.bx1, ZB], [0, -1], B.tafel[0], B.tafel[1], Q, { over: .05, dn: dnLegen, fn: b => { blassen(b); return K.mech((b - B.tafel[0]) / B.tafel[1], .05); } });
   // Fläche (mit Karte, Blatt, Drucken): gleitet beim Einklappen der Pfosten um deren Höhe hinunter (Ruhelage: + z = abwärts der stehenden Tafel)
   const flaeche = ab ? F.slide(bd, [0, 0, M.fuss], B.tafel[0], B.tafel[1], { fn: b => 1 - Math.cos(Q * uBeine(b)) }) : bd;
@@ -53,7 +61,9 @@ export async function modelle(K) {
 
   // ---------- Klappkarte: fester Teil links, Blatt am Falz (klappt beim Aufbau zu, am Halt karte wieder auf; Rest .05 rad Spalt, damit nichts durchscheint) ----------
   const xF = G.falzX;
-  F.poly(flaeche, [R2(G.kx0, G.ky0), R2(xF, G.ky0), R2(xF, G.ky1), R2(G.kx0, G.ky1)], TILE, [.5, 0, .5, .5], .0008);
+  // feste Hälfte auf einem eigenen ruhenden Knoten (fresh: Haarkanten und Farbe nach eigenem Anteil, blassen oben), im Aufbau wie die Fläche
+  const karte = ab ? F.slide(flaeche, [0, 0, 0], B.tafel[0], B.tafel[1], { fresh: true, fn: () => 0 }) : null;
+  F.poly(karte || flaeche, [R2(G.kx0, G.ky0), R2(xF, G.ky0), R2(xF, G.ky1), R2(G.kx0, G.ky1)], TILE, [.5, 0, .5, .5], .0008);
   // Lauf des Blatts in b (eigene Kurve fn statt Mechanik und dn, falt.js): zu von B.zu, wieder auf von B.auf bis auf den Rest w1 (= KON.blatt.offen Grad vor der Tafel); im Schritt abflug (B.abflug,
   // Papierflieger) schließt es im Fenster des Zuklappens des Fliegers (lage.js fliegerKonHalb) ganz auf 180° (hinter das Deckblatt des Fliegers, flieger3d.js fliegerKontakt). t0/d bleiben das Fenster
   // zu … auf: nur darin laufen die Bastellinien des Blatts (mit fn klappt es später, ohne dass sie wieder erscheinen)
@@ -64,7 +74,8 @@ export async function modelle(K) {
   const leaf = K.panel(flaeche, R2(xF, G.ky0), R2(xF, G.ky1), [1, 0], t0, dT, ZU, { over: 0, fn: lauf });
   F.poly(leaf, [R2(xF, G.ky0), R2(G.kx1, G.ky0), R2(G.kx1, G.ky1), R2(xF, G.ky1)], TILE, [.5, .5, .5, .35]);
   // Ausblassen im Abbau: Gleitknoten, Pfosten und Blatt (falt.js: mv = größer von Eltern und eigenem Anteil, ihr eigener bliebe 1) – ihr Fenster t0 wird im Zurücklegen so gelegt, dass ihr Anteil mit der Tafel ausgeht
-  if (ab) for (const nd of [flaeche, ...pf, leaf]) { nd.t0o = nd.t0; kinder.push(nd); }
+  if (ab) for (const nd of [flaeche, ...pf]) { nd.t0o = nd.t0; kinder.push(nd); }
+  if (ab) for (const nd of [karte, leaf]) { nd.t0o = nd.t0; nd.fresh0 = nd.fresh; frueh.push(nd); }
 
   // ---------- Tiefe (Feinschliff 20.11.2026: die Tafel wirkte flach): zwei Drucke auf der Tafel, weiche Schatten ----------
   // Rahmenlinie nahe am Rand der Tafel (wie die Kante eines dicken Kartons; die Linie der Seite läuft mit Abstand dazwischen im Rand) und der Schatten der Karte auf der Tafel (die Karte liegt auf ihr),
@@ -107,7 +118,7 @@ export async function modelle(K) {
 
   // ---------- Konstruktionsphase: Gerüst der Tafel vor dem Aufstehen, Bleistiftspur (Flächen mit Text nur Eckmarken) ----------
   F.geruest({ tags: ["tafel"], t0: B.geruest[0], t1: B.geruest[1], du: .02, a: .5 });
-  F.spur({ tags: ["tafel"], quiet: [flaeche, leaf], a: .3 });
+  F.spur({ tags: ["tafel"], quiet: [flaeche, leaf, ...(karte ? [karte] : [])], a: .3 });
   // ---------- FLIEGER (20.11.2026, flieger3d.js): im Schritt abflug (ablauf.js KON_BZ.abflug) klappt die Karte zu, faltet sich zum Papierflieger und fliegt mit dem Punkt hinaus (nur Breitbild).
   // Das echte Blatt schließt dabei im selben Fenster von KON.blatt.offen auf 180° (lauf oben), der Flieger beginnt bei KON.blatt.offen; sein Deckblatt deckt die Karte, Schein und Keil gehen mit ----------
   // Deckblatt des Fliegers (Tafelfarbe über der Karte, flieger3d.js): Runde 4 – es bleibt bis zum Ende des Abbaus liegen und blasst mit der Tafel aus (vorher verschwand es bei .8 des Zurücklegens,

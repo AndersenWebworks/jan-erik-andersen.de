@@ -395,6 +395,21 @@ const ART = {
       if (!h.szene) return;
       const [A, B, C] = h.str, K = h.weg.knoten, w = h.wegS;
       [A.l >= A.len - .5, B.l >= w.lErp - 1, B.l >= B.len - .5, C.l >= w.lLogin - 1, yS >= C.kn[0][0]].forEach((an, j) => K[j] && K[j].classList.toggle("an", an));
+      // Runde 6 (C5 „zwei Ringe am Portal-Fuß“): am Fuß des Portals steht immer nur ein Ring, der mit dem Punkt geht – bis zum Schritt an-login der Andockring (Einstieg, Punkt darin), während
+      // der Punkt durch den Fuß gleitet (SST.punkt.durchFuss), blendet er in den Austrittsring über, danach nur dieser (C kommt aus ihm). B endet dann im Fuß, nicht im Leeren.
+      // Attribut opacity statt style.opacity: schiene() setzt die Inline-Deckkraft der Knoten im Pan.
+      // Über der Höchstbreite (Spalte) blenden die Knoten des zweiten Bretts an der rechten Spaltenblende aus wie der Canvas (SEITE.blende; Runde 5 stand im Pan bei 1920 der Ring des
+      // Halts login allein rechts neben der Spalte im Papierrand)
+      if (K[2] && K[4]) {
+        const c = S(h, "an-login"), v = kl((yS - c.a) / Math.max(1, c.w * SST.punkt.durchFuss)), e = v * v * (3 - 2 * v);
+        const sp = !V.k && V.x0 > 0, g = sp && h.M ? h.szene.lage(zeitVon(yS, h.M.zeit)) : null, bl = SEITE.blende;
+        const rand = j => g ? kl((V.x1 + bl.aussen - (g.x + g.k * +K[j].getAttribute("cx"))) / (bl.innen + bl.aussen)) : 1;
+        const op = [, , (1 - e) * rand(2), rand(3), e * rand(4)];
+        for (const j of [2, 3, 4]) {
+          const t = op[j] >= 1 ? null : String(f(op[j] * 100) / 100);
+          if (K[j].getAttribute("opacity") !== t) { if (t === null) K[j].removeAttribute("opacity"); else K[j].setAttribute("opacity", t); }
+        }
+      }
     },
     // je Bild: Ebene der Linie mit dem Bild verschieben, Schilder mit den Geräten zeigen (nur, wenn die Bühne nahe ist)
     vorher(h) {
@@ -424,8 +439,23 @@ const ART = {
     // bis zum Ende der Szene breit; über der Höchstbreite nie links der Spaltenblende (lage.js SEITE.blende), damit das erste Brett nicht im Papierrand auftaucht. g: Lage des Bildes (sonst aus dem Scrollstand)
     maske(h, m, g) {
       if (!g) { if (!h.szene || !h.M) return [V.sL + m.ab, V.sL + m.ab + m.breite]; g = h.szene.lage(zeitVon(yS, h.M.zeit)); }
-      const w = kl(-g.x / m.anlauf), a = Math.max(V.sL + m.ab + Math.round((m.abFahrt || 0) * w / 2) * 2, V.x0 - SEITE.blende.aussen);
-      return [a, Math.max(a + m.breite + Math.round(m.fahrt * w / 4) * 4, V.x0 + SEITE.blende.innen)];
+      const w = kl(-g.x / m.anlauf);
+      let a = Math.max(V.sL + m.ab + Math.round((m.abFahrt || 0) * w / 2) * 2, V.x0 - SEITE.blende.aussen);
+      let b = Math.max(a + m.breite + Math.round(m.fahrt * w / 4) * 4, V.x0 + SEITE.blende.innen);
+      // Runde 6 (B5 „Geisterkästen“): im Pan rückt der durchsichtige Anfang der Blende um bis zu weitAb px von der Schiene ab und die Blende wird so breit wie zwei Geräte (weit): ein Gerät
+      // vergeht als Ganzes weich und ist fort, bevor seine rechte Kante die Schiene erreicht (vorher stand es als halber Kasten mit harter rechter Kante daneben). Beides geht über die letzten
+      // rueck px Weg des zweiten Bretts zurück (das erste ist dann ganz vorbei), und die Blende reicht nie näher als vorB2 px an dessen linke Kante: an den Halten wie zuvor.
+      // Kommt die rechte Kante des ersten Bretts (samt Schatten, nachB1 px) in die Blende, rückt ihr der Anfang um das eilen-fache entgegen: das Ende des Bretts ist schon vor der Mitte der
+      // Blende fort, statt als blasser Kasten durch ihre ganze Breite zu gleiten (bei 1366 blieb sonst bei pan .65 ein Kasten mit rund 25 % Deckkraft stehen).
+      if (m.weit && !V.k && h.szene && h.szene.b2x0 !== undefined) {
+        const L2 = h.szene.lagen[1], x1 = g.x + g.k * h.szene.b1x1 + m.nachB1, x2 = g.x + g.k * h.szene.b2x0, x2e = L2.x + L2.k * h.szene.b2x0;
+        const v = kl(-g.x / m.weitAnlauf), r = kl((x2 - x2e) / m.rueck), e = v * v * (3 - 2 * v) * r * r * (3 - 2 * r), W = m.weit * e, kap = x2 - m.vorB2;
+        let aa = a + m.weitAb * e;
+        aa += Math.min(W + m.breite, Math.max(0, aa + m.breite + W - x1) * m.eilen) * e;
+        a = Math.max(a, Math.round(Math.min(aa, kap - m.breite) / 2) * 2);
+        b = Math.max(b, a + m.breite, Math.round(Math.min(a + m.breite + W, kap) / 4) * 4);
+      }
+      return [a, b];
     },
     // Schiene fest an V.sL (lage.js SST.schiene), je Bildlage g im gedachten Bild (Pfade) gerechnet. Ruhe (Lage 1, g.x = 0): A, B und Knoten wie gebaut. Verschoben: ein eigener Pfad S ersetzt A und
     // den Anfang von B (A ausgeblendet, B ab xs geschnitten) – solange der Fußknoten des Website-Bildschirms rechts der Schiene liegt, als Stufe: Schiene hinunter auf die Zeile des Fußes, waagerecht
@@ -1697,7 +1727,7 @@ addEventListener("wheel", ruf, { passive: true });
 addEventListener("scroll", () => { bewegtBis = performance.now() + 600; for (const h of HAEUSER) if (h.szene) h.szene.bewegt(160); ruf(); }, { passive: true });
 // Prüfhilfe (tmp/, Sichtproben): Zustand einer Bühne (Zeit, Abschnitte, Texte, Strecken des Punktes), welche Szenen gebaut sind
 window.__schritte = {
-  szene: id => { const h = HAEUSER.find(q => q.id === id); return { szT: +zeitVon(yS, h.M.zeit).toFixed(3), y: Math.round(yS), gTop: h.M.gTop, gBot: h.M.gBot, bh: h.M.bh, st: h.M.st.map(q => [q.n, q.a, q.e]), an: h.texte.map(t => t.dataset.an), str: h.str.map(q => ({ l: +q.l.toFixed(1), len: +q.len.toFixed(1) })) }; },
+  szene: id => { const h = HAEUSER.find(q => q.id === id); return { szT: +zeitVon(yS, h.M.zeit).toFixed(3), y: Math.round(yS), gTop: h.M.gTop, gBot: h.M.gBot, bh: h.M.bh, st: h.M.st.map(q => [q.n, q.a, q.e]), an: h.texte.map(t => t.dataset.an), str: h.str.map(q => ({ l: q.l == null ? -1 : +q.l.toFixed(1), len: q.len == null ? -1 : +q.len.toFixed(1) })) }; },
   er: () => ({ er: V.er, y: Math.round(yS) }),
   erSicht: () => ({ sicht: ER.sicht, key: ER.key, t0: ER.t0, region: ER.M && ER.M.region, feldTop: ER.feld && Math.round(ER.feld.getBoundingClientRect().top), cw, ch }),
   erStart: () => erStart(),
