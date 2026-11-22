@@ -250,6 +250,8 @@ export const MIG = {
   // Runde 2 (22.11.2026, Erik: „beim Einblenden der Brücke liegt die rote Linie kurz über den flach liegenden Monitorteilen“): erst, wenn die Frontwand nicht nur liegt (u ≈ .475), sondern ins Papier
   // verblasst ist (u ≈ .525, MIG.zerfall front + blass); vorher lag die Brücke auf ihrer Scharnierkante. Die übrigen Teile fallen nach außen, hinten oder innen und liegen nie auf der Bodenzeile.
   bruecke: [.53, .62],
+  // Vorschau-Linien des flach liegenden Flachbildschirms (Runde 4, C5; seite.js ART.mig.vorschau): blenden in szT aus[0] … aus[1] (Fahrt in den Stecker) aus und an[0] … an[1] (Ende der Fahrt zu ihm, bis er sich hebt) wieder ein; der Knoten an seinem Fuß ebenso
+  vorschau: { aus: [18, 20], an: [38, 40.3] },
   // Zerfall des Röhrenmonitors (modelle-migration.js), Zeiten als Anteile des Abschnitts neu-flach (0 … 1). Die Teile gehen nacheinander, jedes für sich: es löst sich (kippt um kipp seines
   // Winkels, fängt sich zu vier Zehnteln wieder: Zögern), fällt mit Gewicht (beschleunigt, Fenster fall) und prallt zweimal ab (Höhen prall als Anteil des Stehwinkels, Dauer des ersten
   // Pralls prallZeit · Wurzel(Höhe / .1), jeder weitere ballistisch kürzer). Liegt es, gehen Farbe, Kanten und Bleistiftspur in blass weg (es wird wieder Papier der Seite, nichts bleibt liegen).
@@ -647,11 +649,14 @@ export const BET = {
   strecke: 9,
   anteil: { aufbau: .5, vorspann: .25, titel: .34, "an-uhr": .18, "kamera-uhr": .25, uhr: .36, "an-kalender": .18, "kamera-kalender": .25, kalender: .26, "an-beleg": .18, "kamera-beleg": .25, beleg: .2, ausgang: .3 },
   // Handy: Fahrten des Punktes gekürzt, die Kamerafahrten (kamera-*) bleiben
-  handy: { asp: .86, masse: 2.0, rampe: .12, anteil: { aufbau: .5, vorspann: .06, titel: .34, "an-uhr": .05, "kamera-uhr": .12, uhr: .36, "an-kalender": .05, "kamera-kalender": .12, kalender: .26, "an-beleg": .05, "kamera-beleg": .12, beleg: .2, ausgang: .08 } },
+  handy: { asp: .86, masse: 2.0, rampe: .12, anteil: { aufbau: .5, vorspann: .06, titel: .34, "an-uhr": .05, "kamera-uhr": .12, uhr: .36, "an-kalender": .05, "kamera-kalender": .12, kalender: .26, "an-beleg": .05, "kamera-beleg": .12, beleg: .2, ausgang: .08 },
+    // Runde 4 (22.11.2026, B9): Blende an der Schiene während der Kamerafahrten wie im Breitbild (seite.js maskeSetzen): ab px rechts der Schiene (hinter der Schere, HANDY.schere.schiene),
+    // in der Mitte der Fahrt fahrt px breit; an den Halten aus
+    maske: { ab: 6, breite: 24, fahrt: 90, leer: .2 } },
   rampe: .09,
   // Maske links wie Shops (die Modelle gleiten bei der Kamerafahrt an der Schiene vorbei, nie liegt die Linie über einem Modell); fahrt wie SHOP.maske (Runde 2, 22.11.2026: Monitor und Uhr
-  // endeten in kamera-uhr / kamera-kalender hart neben der Schiene)
-  maske: { ab: 8, breite: 36, fahrt: 220 }
+  // endeten in kamera-uhr / kamera-kalender hart neben der Schiene). leer (Runde 4, C10: am Schienenfuß blieb ein Splitter des Monitorfußes): so viel der Fahrt-Breite ist vorn ganz durchsichtig
+  maske: { ab: 8, breite: 36, fahrt: 220, leer: .35 }
 };
 const RAD_B = Math.PI / 180;
 // Lage aller Teile (Maße wie betreuung-raum-masse.js lage(), Stellung aus BET.lage)
@@ -709,7 +714,7 @@ export const GES = {
   // Ausschnitt (Breitbild): links ab dem Textrand der Seite + links px, rechts bis luft px vor der Textspalte (rechts), oben Anteil der Höhe; die Bodenlinie liegt unten bündig bei (1 − unten).
   // Hochkant: volle Breite, Text darunter (nur technisch).
   // links 90: im Klappen ragt die Tafel perspektivisch nach vorn und links über ihre Kante hinaus, sie bleibt so rechts der Schiene
-  buehne: { links: 90, luft: 50, oben: .06, unten: .075 },
+    buehne: { links: 90, luft: 50, oben: .06, unten: .075 },
   // rote Linie: Bodenlinie so weit vor dem Fuß der Staffelei (Einheiten); Halt des ersten Textes so weit rechts vom linken Ende der Ablage
   linie: { vorn: .4, ersterHalt: .3 },
   // Texte der Bühne. vorspann: Überschrift und Zeile (erster Halt wie SHOP vorspann; die Staffelei baut sich daneben auf und dreht sich in die Frontalansicht, der Punkt läuft bis auf die Ablage),
@@ -768,6 +773,9 @@ export function fassungGes(G) {
   for (const x of [-(G.FS + G.LW / 2), G.FS + G.LW / 2]) P.push([x, 0, G.ZB]);
   P.push([0, 0, G.zFuss], [G.xL - .1, 0, G.zF], [G.xR + .1, 0, G.zF]);
   for (const x of [G.WX0, G.WX1]) P.push([x, 0, G.ZW], [x, G.WH, G.ZW]);
+  // Runde 4 (22.11.2026, C6 „das Deckblatt klappt über den oberen Fensterrand“): beim Wegklappen steht jede Tafel kurz senkrecht über der Klemme; im Breitbild gehört ihre Oberkante dann
+  // in den Ausschnitt (das Bild wird so weit kleiner, dass sie unter dem oberen Rand bleibt). Am Handy schneidet die Schere über dem Feld (HANDY.maskeOben), dort bleibt das Bild groß.
+  if (!G.N) for (const x of [-G.SW / 2, G.SW / 2]) P.push([x, G.RY + G.CH + G.SH, G.zKl]);
   return P;
 }
 

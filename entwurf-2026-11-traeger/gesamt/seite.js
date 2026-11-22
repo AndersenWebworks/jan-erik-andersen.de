@@ -214,7 +214,8 @@ const ART = {
       if (!h.szene) return { d: [`M${f(V.sL)},-6L${f(V.sL)},${f(h.M.bh + 30)}`, "M0,0", "M0,0", "M0,0"], knoten: [], exitX: V.sL };
       const w = h.szene.weg(V.sL, V.exitX, 22);
       h.migZ = migZerfall(w); h.migAuf = null;
-      return { d: [w.A, w.B, w.C, w.D], knoten: [w.docks.alt, w.docks.mit], exitX: w.exitX };
+      // Runde 4 (22.11.2026, C1 „die Linie tritt unter dem Röhrenmonitor ohne Knoten hervor“): Knoten am Ausstieg (Anfang von B rechts neben dem Gehäuse), geht wie der des Steckers mit der Brücke
+      return { d: [w.A, w.B, w.C, w.D], knoten: [w.docks.alt, w.docks.mit, w.docks.aus], exitX: w.exitX };
     },
     strecken(h, s0) {
       const M = h.M, L = h.weg.len, P = h.pfade, Br = MIG.bruecke, n = S(h, "neu-flach"), fm = S(h, "fahrt-mit"), au = S(h, "ausgang"), k = h.kugel;
@@ -237,12 +238,20 @@ const ART = {
       [0, 1].forEach(i => { const s = h.str[i]; s.len = P[i].getTotalLength(); s.ist = -2; });
       const c = h.weg.knoten[0]; if (c) { c.setAttribute("cx", f(q.kn[0])); c.setAttribute("cy", f(q.kn[1])); }
     },
+    // Vorschau-Linien (Runde 4, C5 „Vorschau-Gerüst des Flachbildschirms als angeschnittene Kiste am unteren Rand“): Schnitt und Falz des noch flach liegenden Flachbildschirms nehmen sich
+    // zurück, während der Punkt in den Stecker läuft, und kommen erst auf der Fahrt zu ihm wieder (lage.js MIG.vorschau, szT); der Röhrenmonitor steht dann schon, ihn betrifft das nicht
+    vorschau(t) { const q = MIG.vorschau, g = x => { x = kl(x); return x * x * (3 - 2 * x); }; return t < q.an[0] ? 1 - g((t - q.aus[0]) / (q.aus[1] - q.aus[0])) : g((t - q.an[0]) / (q.an[1] - q.an[0])); },
     // A und B: gezeichnete Länge im Verhältnis (die Marken sind auf die Längen vor dem Zerfall gerechnet; danach sind beide ganz gezeichnet)
     laenge(h, s, v) { return s.len0 ? v * s.len / s.len0 : v; },
     knoten(h) {
-      h.weg.knoten.forEach((c, j) => c.classList.toggle("an", h.str[j].l >= h.str[j].len - .5));
-      const c = h.weg.knoten[0], o = h.migZ && h.str[2] ? 1 - kl(h.str[2].l) : 1;    // Knoten des Steckers geht mit der Brücke (str[2]: Deckkraft 0 … 1)
-      if (c && c.ioMig !== o) { c.ioMig = o; c.style.opacity = o; c.style.display = o < .01 ? "none" : ""; }
+      const K = h.weg.knoten;
+      [0, 1].forEach(j => K[j] && K[j].classList.toggle("an", h.str[j].l >= h.str[j].len - .5));
+      if (K[2]) K[2].classList.toggle("an", h.str[1].l > .5);                         // Ausstieg: an, sobald B aus dem Gerät läuft
+      const o = h.migZ && h.str[2] ? 1 - kl(h.str[2].l) : 1;                         // Knoten des Steckers und des Ausstiegs gehen mit der Brücke (str[2]: Deckkraft 0 … 1)
+      for (const c of [K[0], K[2]]) if (c && c.ioMig !== o) { c.ioMig = o; c.style.opacity = o; c.style.display = o < .01 ? "none" : ""; }
+      // Knoten am Fuß des Flachbildschirms: kommt und geht mit dessen Vorschau-Linien (sonst stünde er im Katalog als leerer Ring allein im Papier; Runde 4, C5)
+      const vm = h.M && h.M.zeit ? f(this.vorschau(zeitVon(yS, h.M.zeit)) * 100) / 100 : 1;
+      if (K[1] && K[1].ioVor !== vm) { K[1].ioVor = vm; K[1].style.opacity = vm; K[1].style.display = vm < .01 ? "none" : ""; }
     }
   },
   // Haus 3: Shops. Erster Halt vorspann (Überschrift und Einleitung, wie nw wand; kein Vorlauf, der Verbinder quert im oberen Abstand des Abschnitts): die Kamera steht am Laptop, er baut
@@ -1542,18 +1551,31 @@ let wartet = false, bewegtBis = 0, schmutzig = false;
 // Schiene der Linie nie über einem vorbeigleitenden Modell liegt. Der Canvas ist für alle Szenen derselbe, darum gilt die Maske nur im Feld (Oberkante, Höhe) der Bühne und nur, solange sie im Bild ist.
 // Während einer Kamerafahrt (fahrtAnteil, lage.js *.maske.fahrt) wird die Blende breit und weich, am stärksten in der Mitte der Fahrt (Runde 1 Shops, Runde 2 für alle Szenen mit kamBei):
 // die vorbeigleitenden Modelle enden sonst hart neben der Schiene; an den Halten bleibt sie schmal (die Modelle beginnen dort knapp rechts der Schiene).
-let maskeKey = "";
+let maskeKey = "", maskeH = null;
 function maskeSetzen(vis) {
-  const q = V && !V.k ? vis.find(v => v.h.cfg && v.h.cfg.maske) : null;
+  // Runde 4 (22.11.2026, Befund B9 „Kalender am Handy hart an der Schiene geschnitten“): am Handy dieselbe Blende für Szenen mit *.handy.maske (Betreuung), nur während einer Kamerafahrt
+  // (an den Halten passt jedes Modell ins Feld, die Schere genügt; so kostet das CSS-Maskieren des Canvas am Handy nur auf den kurzen Fahrten). Sie liegt rechts der Schere (HANDY.schere.schiene),
+  // die harte Kante der Schere fällt damit ins Durchsichtige.
+  const mk = v => v.h.cfg && (V.k ? v.h.cfg.handy && v.h.cfg.handy.maske : v.h.cfg.maske);
+  let q = V ? vis.find(mk) : null;
   let key = "", a = 0, b = 0;
   if (q) {
-    const m = q.h.cfg.maske;
-    if (q.h.art && q.h.art.maske) [a, b] = q.h.art.maske(q.h, m);                   // die Art rechnet die Stopps selbst (Schnittstellen: mit dem Verschub des Bildes, nie links der Spaltenblende; Runde 4)
-    else { const w = m.fahrt ? fahrtAnteil(q.h) : 0; a = V.sL + m.ab; b = a + m.breite + Math.round((m.fahrt || 0) * w / 4) * 4; }
-    key = [f(q.r.top), q.h.M.bh, f(a), f(b)].join("|");
+    const m = mk(q), w = m.fahrt ? fahrtAnteil(q.h) : 0;
+    if (q.h.art && q.h.art.maske) {                                                    // die Art rechnet die Stopps selbst (Schnittstellen: mit dem Verschub des Bildes, nie links der Spaltenblende; Runde 4)
+      [a, b] = q.h.art.maske(q.h, m);
+      key = [f(q.r.top), q.h.M.bh, f(a), f(b)].join("|");
+    } else if (V.k && w < .02) q = null;
+    else {
+      // leer (Runde 4, C10 Betreuung): ein Teil der Fahrt-Breite ist ganz durchsichtig (der Anfang der Blende rückt mit), sonst bleibt vom herausgleitenden Fuß ein Splitter an der Schiene
+      const z = Math.round((m.leer || 0) * (m.fahrt || 0) * w / 4) * 4;
+      a = (V.k ? HANDY.linie.x : V.sL) + m.ab + z; b = a + m.breite + Math.round((m.fahrt || 0) * w / 4) * 4;
+      key = [f(q.r.top), q.h.M.bh, f(a), f(b)].join("|");
+    }
   }
   if (key === maskeKey) return;
   maskeKey = key;
+  if (V.k && maskeH && maskeH !== (q && q.h) && maskeH.szene && maskeH.szene.maske) maskeH.szene.maske(-1, -1);   // Handy: nach der Fahrt Bildschirme wieder ohne Blende
+  maskeH = q && q.h;
   if (q && q.h.szene && q.h.szene.maske) q.h.szene.maske(a, b);                     // Bildschirme der Szene (HTML) blenden gleich (buehne3d.js bsMaske)
   if (!q) { canvas.classList.remove("maske"); return; }
   const [y, h, ma, mb] = key.split("|");
@@ -1629,7 +1651,7 @@ function zeichne3d(jetzt) {
       if (V.k) { const q = feldRand(v); B3.klemme(q.x, q.y, q.w, q.h); }                // Handy: nur das Feld der Modelle (Schere der GPU)
       else if (v.h.cfg && v.h.cfg.klemme) B3.klemme(v.r.left, v.r.top, v.r.width, v.r.height);   // Breitbild, Szenen mit Verschub (lage.js *.klemme, Zusammenarbeit): nur in der Bühne
       else B3.klemmeAus();
-      if (v.h.szene.vorschau) v.h.szene.vorschau(1 - fahrtAnteil(v.h));              // Kamerafahrt: Vorschau-Linien noch nicht stehender Teile zurücknehmen (falt.js F.vorschau)
+      if (v.h.szene.vorschau) v.h.szene.vorschau(v.h.art && v.h.art.vorschau ? v.h.art.vorschau(v.z) : 1 - fahrtAnteil(v.h));   // Kamerafahrt: Vorschau-Linien noch nicht stehender Teile zurücknehmen (falt.js F.vorschau); Migration eigener Verlauf
       v.h.szene.zeichne(v.z, { W: M.BW, H: M.bh, x: v.r.left, y: v.r.top + (V.k ? (M.region.y0 + M.region.y1 - M.bh) / 2 : 0), cw, ch });    // Handy: der Rahmen der Kamera liegt mit seiner Mitte auf der Mitte des Feldes (passenFeld)
       v.h.key = v.key; v.h.sicht = true;
     }

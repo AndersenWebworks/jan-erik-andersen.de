@@ -212,6 +212,11 @@ h1, h2, h3, p { margin: 0; }
 .felder dd { margin: 0 0 .85em; }
 .womit .leit { font-weight: 500; margin-bottom: .5em; }
 .womit .stack p:not(.leit) { color: var(--grau); }
+/* Runde 4 (22.11.2026, C9 „lange graue Liste, die Linie 30 px daneben“): jeder Eintrag bleibt ganz (Umbruch nur zwischen den Einträgen, der Trennpunkt steht am Zeilenende, keine Zeile beginnt mit „·“),
+   etwas kleiner mit mehr Zeilenabstand; die Spalte endet mit Abstand vor der Ausgangslinie des Werdegangs, die rechts daneben hinunterläuft */
+.womit .stack { padding-right: clamp(24px, 3.2vw, 64px); }
+.womit .liste { font-size: .94em; line-height: 1.72; }
+.womit .liste span { white-space: nowrap; }
 
 /* Zusammenarbeit (nach der Raumfassung der Stadthaus-Fassung, Erik 20.11.2026): der Auftakt ist der erste Halt der Bühne (wie Werdegang): Überschrift und Zeile links oben, das Band baut sich
    darunter auf; oben nur ein schmaler Abstand zum Werdegang, darin quert der Verbinder (nicht durch „Womit ich arbeite“).
@@ -411,6 +416,8 @@ html:not(.js) .buehne { display: none; }
   .nachlauf { padding: 56px var(--rand) 20px; }
   .womit h3 { font-size: 2rem; }
   .womit .spalten { grid-template-columns: 1fr; gap: 22px; font-size: 1rem; }
+  .womit .stack { padding-right: 0; }
+  .womit .liste { font-size: 1rem; }
 
   /* Kontakt: Überschrift und Wege stehen unter dem Modellfeld (die Tafel ist am Handy zu klein für Text auf der Karte) */
   .kkopf { font-size: clamp(1.8rem, 8.4vw, 2.4rem); }
