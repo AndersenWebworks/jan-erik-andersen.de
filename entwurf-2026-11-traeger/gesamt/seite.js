@@ -688,13 +688,19 @@ const ART = {
         t.style.left = px(mon[i].x0); t.style.width = px(breite); t.style.top = "0px";
         const p = t.querySelector("p"); p.style.hyphens = tr; p.style.webkitHyphens = tr; p.style.textWrap = tr ? "pretty" : "";
       });
-      const kopf = sp[0].querySelector("h3"), kH = kopf.offsetHeight, pm = parseFloat(getComputedStyle(sp[0].querySelector("p")).marginTop) || 0;
-      const pH = Math.max(...sp.map(t => t.querySelector("p").offsetHeight));
-      const y = Math.min(...mon.map(q => q.y0)) - Sp.luft - pH - (pm - Sp.linie);
+      const kopf = sp[0].querySelector("h3"), kH = kopf.offsetHeight, ps = sp.map(t => t.querySelector("p")), pm = parseFloat(getComputedStyle(ps[0]).marginTop) || 0;
+      ps.forEach(p => { p.style.fontSize = ""; });
+      const lage = () => Math.min(...mon.map(q => q.y0)) - Sp.luft - Math.max(...ps.map(p => p.offsetHeight)) - (pm - Sp.linie);
+      let y = lage();
+      // Runde 6 (Befund A1): reichen die Namen höher als ZUS.spalten.oben (Fenster mit wenig Höhe für ihre Breite: 1366 × 768, 1280 × 720, 1536 × 864), werden die Sätze in halben Pixeln
+      // kleiner gesetzt, höchstens bis ZUS.spalten.schrift (die Schrift der Seite rechnet nur mit der Breite); der Rest bleibt weg() (Tisch tiefer)
+      const grenze = bandY(h, Sp.oben);
+      if (!klein.matches) for (let fs = parseFloat(getComputedStyle(ps[0]).fontSize); y - Sp.linie - kH < grenze - .5 && fs > Sp.schrift; ) {
+        fs = Math.max(Sp.schrift, fs - .5); ps.forEach(p => { p.style.fontSize = fs + "px"; }); y = lage();
+      }
       // Lage am Tisch (Ansicht V1); im Schritt pan rücken die Spalten mit dem Bild (vorher: dieselbe Abbildung, Ursprung in der Ecke der Tafel)
       sp.forEach(t => { const top = y - Sp.linie - t.querySelector("h3").offsetHeight; t.style.top = px(top); t.style.transformOrigin = `${px(-t.offsetLeft)} ${px(-top)}`; t.style.transform = ""; t.dataset.tr = ""; });
-      if (y - Sp.linie - kH < bandY(h, Sp.oben)) console.warn("[gesamt] Zusammenarbeit: Spalten reichen höher als ZUS.spalten.oben", f(y - Sp.linie - kH));
-      return { y, x: mon.map(q => q.x0 - Sp.punkt) };
+      return { y, x: mon.map(q => q.x0 - Sp.punkt), oben: y - Sp.linie - kH };
     },
     // Weg der Linie (Runde 1 vor dem Livegang, 22.11.2026: „die rote Linie reißt nach dem Pan ab“): bis dahin lag die ganze Strecke starr im Grundbild F und rückte mit dem Bild; am Tisch
     // stand die Schiene bei x −1000, der Boden weit unter dem Fenster, und der Aufstieg kam von unten aus dem Leeren (nach dem Lösen endete er an der Unterkante der Bühne). Jetzt baut geo() den Weg
@@ -728,8 +734,19 @@ const ART = {
       const M = h.M;
       if (!h.szene) return { d: [`M${f(V.sL)},-6L${f(V.sL)},${f(M.bh + 30)}`], knoten: [], exitX: V.sL };
       // Bühnenpixel → Grundbild F für den Ausschnitt am Band (V0) bzw. am Tisch (V1)
-      const P = h.szene.punkte(), V0 = h.szene.V0, V1 = h.szene.V1, inv = (A, x, y) => [(x + A.P[0]) / A.s, (y + A.P[1]) / A.s];
-      const T = this.texte(h, P);
+      // Runde 6 (22.11.2026, Befund A1: bei 1366 × 768 standen die Namen 15 px über dem oberen Fensterrand): texte() setzt die Sätze dann kleiner (bis ZUS.spalten.schrift px); reicht das
+      // nicht, rückt der ganze Tisch-Ausschnitt um den Rest tiefer, höchstens um ZUS.spalten.senken seines Abstands zur Unterkante (gleiche Größe, also gleich breite Spalten; ein kleinerer
+      // Tisch hülfe nicht: die Spalten würden schmaler und die Sätze länger). Die Spalten stehen weiter ZUS.spalten.luft über den Monitoren, laufen also nie in den Tisch.
+      const P = h.szene.punkte(), inv = (A, x, y) => [(x + A.P[0]) / A.s, (y + A.P[1]) / A.s], R = M.region, grenze = bandY(h, ZUS.spalten.oben);
+      let T = this.texte(h, P);
+      if (T.oben < grenze - .5 && R.tisch) {
+        const t = R.tisch, d = Math.min(grenze - T.oben, (bandY(h, 1) - t.y1) * ZUS.spalten.senken);
+        t.y0 += d; t.y1 += d; R.y1 = Math.max(R.band.y1, t.y1);
+        h.szene.passen(M.BW, M.bh, R);
+        T = this.texte(h, P);
+      }
+      if (T.oben < grenze - .5) console.warn("[gesamt] Zusammenarbeit: Spalten reichen höher als ZUS.spalten.oben", f(T.oben));
+      const V0 = h.szene.V0, V1 = h.szene.V1;
       const yN = inv(V1, 0, T.y)[1];
       // Aufstieg: am Tisch ZUS.spalten.aufstieg px links neben der linken Kante des Tisches (nicht links der Schiene der Seite), mindestens drei Radien rechts vom Halt band
       let xA = inv(V1, Math.max(V.sL + 2 * r, V1.s * P.tL - V1.P[0] - ZUS.spalten.aufstieg), 0)[0];

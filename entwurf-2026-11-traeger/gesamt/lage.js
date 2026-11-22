@@ -893,7 +893,10 @@ export const ZUS = {
   // Grundlinie des Namens und der ersten Zeile des Satzes (vorher klebte sie wie eine Unterstreichung am Namen); die Sätze werden nicht mehr getrennt (seite.js ART.zus.texte, hyphens manual,
   // text-wrap pretty); luft 28 statt 34 gibt den Platz dafür über den Monitoren her, oben .05 statt .07; spalt 22 statt 30: ohne Trennung brauchte der Satz von „Unternehmen“ bei 1440 sonst
   // eine neunte Zeile (die Namen stießen oben an, „umstellen.“ stand allein), die Lücke zwischen den Spalten bleibt so 23 bis 27 px
-  spalten: { luft: 28, spalt: 22, punkt: 18, linie: 22, oben: .05, aufstieg: 64 },
+  // Runde 6 (22.11.2026, Befund A1: bei 1366 × 768 standen die Namen 15 px über dem oberen Fensterrand, die Warnung allein half nicht): reichen die Spalten höher als oben, setzt seite.js
+  // ART.zus.texte die Sätze kleiner, höchstens bis schrift px (die Schrift der Seite rechnet nur mit der Breite, 16:9-Laptops haben dafür zu wenig Höhe), und rückt danach den Tisch-Ausschnitt
+  // um den Rest tiefer, höchstens um senken seines Abstands zur Unterkante des Bildbands (ZUS.buehne.tisch.unten)
+  spalten: { luft: 28, spalt: 22, punkt: 18, linie: 22, oben: .05, aufstieg: 64, schrift: 16, senken: .6 },
   // Satz des Halts band links neben dem Tor: luft = px Abstand zum Ausschnitt des Tors, oben = höchstens so hoch (Anteil), grund = Versatz der Grundlinie von „geprüft“ unter dem Balken (px)
   satz: { luft: 48, oben: .08, grund: 0 },
   // Übergang vom Band zum Tisch (Schritt pan; Feinschliff 20.11.2026, Erik: „Linie und Punkt sind kurz ganz aus dem Bild und kein Text steht“): band = bis zu diesem Anteil des Schritts steht der Satz
@@ -908,7 +911,11 @@ export const ZUS = {
   // ruhig steht, wenn die Namen da sind. Der Punkt fährt ab ecke auf dem Aufstieg mit hinauf und steht am Ende auf der Linie der Namen.
   // tisch (Runde 4, 22.11.2026, Befund: das Tisch-Skelett baute sich ab pan .05 rechts außerhalb auf und lief hart über den Fensterrand): im Breitbild beginnt der Aufbau des Tisches erst
   // bei diesem Anteil des Schritts (1440 × 900: ab rund .45 steht er ganz im Fenster) und ist bei b tisch fertig (modelle-zusammenarbeit.js tt); Handy wie bisher
-  pan: { band: .3, namen: .62, ecke: .3, heben: [.36, .9], unten: 34, tisch: .5 },
+  // Runde 6 (22.11.2026, Befund B2: zwischen pan .3 und .5 stand das Fenster leer, nur Linie und Punkt): band .53 statt .3 – der Satz mit „selbst geprüft“ bleibt stehen, bis der Tisch kommt
+  // (er blendet über die halbe rampe vor diesem Anteil aus, bei rund .46 … .50; der Punkt klettert bis dahin in allen Fenstern rechts neben oder unter ihm, 1440 × 900: 49 px Luft).
+  // tisch bleibt .5: bei 1440 × 900 passt der Tisch erst ab rund .48 ins Fenster (rechte Kante bei .45 noch 1456 px). Das Band als Druck verblasst später (modelle-zusammenarbeit.js
+  // VERBLASSEN, bis pan ≈ .33, vor heben und bevor der Boden der Linie unten anschlägt)
+  pan: { band: .53, namen: .62, ecke: .3, heben: [.36, .9], unten: 34, tisch: .5 },
   // Texte der Bühne. vorspann: Überschrift und Zeile links oben (das Band baut sich darunter auf, der Blick dreht sich ein, der Punkt läuft bis vor die Karte). Lage der übrigen: seite.js ART.zus
   halte: [
     { name: "vorspann", oben: .05 },
