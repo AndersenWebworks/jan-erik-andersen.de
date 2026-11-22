@@ -71,7 +71,8 @@
 //    Längen der Strecken nachführen, Strecke mit dyn markieren), laenge(h, strecke, v) (gezeichnete Länge aus dem Fortschritt v der Scrollmarken). Kamerafahrten sind eigene Abschnitte (ablauf.js, art "anim", tx: null
 //    nimmt den Text weg). Muster: shop.
 //  - Schiebt sich nur das Bild als Ganzes (Schnittstellen: feste Kamera, breiter Fries), bleiben die Pfade fest: vorher(h) setzt dann nur transform auf .b-faden (gleich weit wie der
-//    Bildausschnitt der Kamera, buehne3d.js pan). Muster: sst.
+//    Bildausschnitt der Kamera, buehne3d.js pan); nur die Schiene bleibt in der Seite fest und wird je Bild ins verschobene Bild gerechnet (ART.sst.schiene, eigener Pfad .b-schiene
+//    vor A und B mit Schnitt), der Canvas blendet an der Schiene weich aus (ART.sst.maske). Muster: sst.
 //  - Fahrende Kamera mit eigenem Ausschnitt je Halt (Betreuung: Text links, je Halt ein Motiv groß rechts daneben): region(h) liefert zusätzlich Teilausschnitte je Haltname
 //    ({ …, titel: {…}, uhr: {…} }), die Baufunktion nimmt reg[halt] || reg. Muster: bet (dazu Namen der Belege als HTML in der Tafel, Lage aus der Projektion).
 //  - Feste Kamera mit einer Treppenfigur und Ecken verschiedener Größe (Werdegang): ecken(a, e, r) nimmt für r auch eine Liste (je Ecke). Muster: wer.
@@ -321,8 +322,10 @@ const ART = {
   // hoch im Bild) zu Lage 2 (zweites Brett, eigener Maßstab): Bildausschnitt der Kamera (buehne3d.js lage) und die Ebene der Bühnenlinie (Pfade, Knoten, Schilder; hier per transform)
   // rücken gleich, die Pfade selbst bleiben fest. Strich, Punkt und Knoten werden gegen den Maßstab gerechnet (--sk), damit sie so stark bleiben wie die Linie der Seite.
   // A Schiene von oben links in den Fuß des Website-Bildschirms, B vorn hinaus auf die Bodenlinie, Halt vor der Warenwirtschaft, dann zum Fuß des Portals (rechts außerhalb des Bildes; erst danach schiebt sich das Bild dorthin), C vor die Login-Tafel und rechts hinaus.
+  // Runde 4 (22.11.2026): nur die Schiene bleibt fest an V.sL – schiene(h, g) rechnet sie je Bildlage neu und löst die Stufe zum Fuß des Website-Bildschirms stetig auf (lage.js SST.schiene);
+  // der Canvas blendet an der Schiene weich aus (maske, lage.js SST.maske), der Punkt sitzt sichtbar im Andockring statt unsichtbar im Gerät (punktBei, SST.punkt). rb: Radius der Ecken in der Bühne (px im gedachten Bild).
   sst: {
-    cfg: SST, bau: "schnittstellen",
+    cfg: SST, bau: "schnittstellen", rb: 22,
     region(h) {
       const B = SST.buehne, y1 = Math.round(bandY(h, 1 - B.unten));
       h.texte.forEach(t => { t.style.top = y1 + B.luft + "px"; });                  // Texte unter der Bodenlinie
@@ -333,14 +336,14 @@ const ART = {
     weg(h, r) {
       const g = h.svg.querySelector(".b-schilder"); if (g) g.textContent = "";
       if (!h.szene) return { d: [`M${f(V.sL)},-6L${f(V.sL)},${f(h.M.bh + 30)}`, "M0,0", "M0,0"], knoten: [], exitX: V.sL };
-      const w = h.wegS = h.szene.weg(V.sL, V.exitX, 22);
+      const w = h.wegS = h.szene.weg(V.sL, V.exitX, this.rb);
       // Namen der Geräte als Schilder über den Geräten (erscheinen mit der Front des Geräts)
       h.schilder = w.schilder.map(q => {
         const t = d.createElementNS(NS, "text"); t.setAttribute("x", f(q.x)); t.setAttribute("y", f(q.y - SST.buehne.schild)); t.textContent = q.text.toLocaleUpperCase("de-DE");
         g.appendChild(t); return { el: t, on: q.on, an: null, x: q.x };
       });
       h.pan = null;
-      // Schiene nach der Verschiebung (lage.js SST.schiene): eigener Pfad vor B und ein Schnitt für B (Lage je Bild in vorher)
+      // Schiene während der Verschiebung (lage.js SST.schiene): eigener Pfad vor B und ein Schnitt für B (Lage je Bild in vorher → schiene)
       if (!h.schiene) {
         const sch = d.createElementNS(NS, "path"), cp = d.createElementNS(NS, "clipPath"), rc = d.createElementNS(NS, "rect"), defs = d.createElementNS(NS, "defs");
         sch.setAttribute("class", "b-linie b-schiene"); sch.style.display = "none";
@@ -351,25 +354,38 @@ const ART = {
       // Texte luft px unter der Bodenlinie ihrer Lage (Halte vor wbg: Lage 1, das erste Brett steht höher)
       const [L1] = h.szene.lagen, iW = h.cfg.halte.findIndex(q => q.name === "wbg"), y1 = h.M.region.y1;
       h.texte.forEach((t, i) => { t.style.top = Math.round(y1 + (i < iW ? L1.y : 0) + SST.buehne.luft) + "px"; });
-      return { d: [w.A, w.B, w.C], knoten: w.knoten, exitX: w.exitX };
+      // fünfter Knoten (Runde 4): der Austritt von C rechts aus dem Fuß des Portals (Ein- und Ausstieg liegen dort weit auseinander, wie am Röhrenmonitor der Migration); vorher kam C ohne Knoten aus dem Fuß
+      const c0 = String(w.C).match(/^M(-?[\d.]+),(-?[\d.]+)/), kC = c0 ? [+c0[1], +c0[2]] : w.knoten[2];
+      return { d: [w.A, w.B, w.C], knoten: [...w.knoten, kC], exitX: w.exitX };
     },
     strecken(h, s0) {
       const M = h.M, P = h.pfade, k = h.kugel, L = h.weg.len, ende = M.gBot - LINIE.hoehe * V.vh;
       if (!h.szene) return [{ el: P[0], len: L[0], kn: steigend([[s0, 0], [ende, L[0]]]), kugel: k }];
       const w = h.wegS, a = S(h, "an-erp"), b = S(h, "an-wbg"), c = S(h, "an-login"), lR = Math.max(w.lErp, randLaenge(P[1], L[1], spitzeRand(h)));
+      // Runde 4 (Regel „genau ein roter Punkt“): A und B ohne innen – am Ende von A und B sitzt der Punkt sichtbar im Andockring (Fuß des Website-Bildschirms, Fuß des Portals) statt unsichtbar im Gerät;
+      // C beginnt erst nach dem ersten Anteil durchFuss des Schritts an-login, so lange gleitet der Punkt durch den Fuß des Portals an den Anfang von C (punktBei)
       return [
-        { el: P[0], len: L[0], kn: marken(h, s0, L[0], [["vorspann", L[0]]]), kugel: k, innen: true },      // A endet im Schritt vorspann (der Punkt ist im Fuß)
+        { el: P[0], len: L[0], kn: marken(h, s0, L[0], [["vorspann", L[0]]]), kugel: k },                   // A endet im Schritt vorspann (der Punkt sitzt im Ring am Fuß)
         // B: vor die Warenwirtschaft, dort warten (erp), dann bis in den Fuß des Portals (rechts außerhalb des Bildes; danach schiebt sich das Bild dorthin)
         // Im Schritt an-wbg läuft die Spitze nur so weit, wie sie im Bild bleibt (lR: am rechten Fensterrand); der Rest des Weges liegt außerhalb und wird zu Beginn der Verschiebung (pan) gesetzt, dort hält der Rand die Spitze, bis das Bild nachrückt
-        { el: P[1], len: L[1], kn: steigend([[a.a, 0], [a.e, w.lErp], [b.a, w.lErp], [b.e, lR], [S(h, "pan").a + 1, L[1]]]), kugel: k, innen: true },
-        { el: P[2], len: L[2], kn: steigend([[c.a, 0], [c.e, w.lLogin], [S(h, "ausgang").a, w.lLogin], [S(h, "ausgang").e, eckLaenge(P[2], L[2], w.lLogin)], [ende, L[2]]]), kugel: k }
+        { el: P[1], len: L[1], kn: steigend([[a.a, 0], [a.e, w.lErp], [b.a, w.lErp], [b.e, lR], [S(h, "pan").a + 1, L[1]]]), kugel: k },
+        { el: P[2], len: L[2], kn: steigend([[c.a + Math.round(c.w * SST.punkt.durchFuss), 0], [c.e, w.lLogin], [S(h, "ausgang").a, w.lLogin], [S(h, "ausgang").e, eckLaenge(P[2], L[2], w.lLogin)], [ende, L[2]]]), kugel: k }
       ];
     },
-    // Knoten: Fuß des Website-Bildschirms, Halt vor der Warenwirtschaft, Fuß des Portals, Halt vor der Login-Tafel
+    // Punkt im Fuß des Portals (Ende von B): mit Beginn des Schritts an-login gleitet er auf dem Anteil SST.punkt.durchFuss des Schritts durch den Fuß an die Stelle, an der C herauskommt
+    // (Ein- und Ausstieg liegen am Portal weit auseinander); sonst undefined = auf der Linie
+    punktBei(h, s, l) {
+      if (!h.szene || !h.str || s !== h.str[1] || l < s.len - .5) return undefined;
+      const c = S(h, "an-login"), u = (yS - c.a) / Math.max(1, c.w * SST.punkt.durchFuss);
+      if (u <= 0) return undefined;
+      const v = kl(u), e = v * v * (3 - 2 * v), [ax, ay] = h.wegS.knoten[2], P = h.pfade[2].getPointAtLength(0);
+      return [ax + (P.x - ax) * e, ay + (P.y - ay) * e];
+    },
+    // Knoten: Fuß des Website-Bildschirms, Halt vor der Warenwirtschaft, Fuß des Portals (Einstieg), Halt vor der Login-Tafel, Austritt aus dem Fuß des Portals (an, sobald der Punkt dort angekommen ist: Beginn von C)
     knoten(h) {
       if (!h.szene) return;
       const [A, B, C] = h.str, K = h.weg.knoten, w = h.wegS;
-      [A.l >= A.len - .5, B.l >= w.lErp - 1, B.l >= B.len - .5, C.l >= w.lLogin - 1].forEach((an, j) => K[j] && K[j].classList.toggle("an", an));
+      [A.l >= A.len - .5, B.l >= w.lErp - 1, B.l >= B.len - .5, C.l >= w.lLogin - 1, yS >= C.kn[0][0]].forEach((an, j) => K[j] && K[j].classList.toggle("an", an));
     },
     // je Bild: Ebene der Linie mit dem Bild verschieben, Schilder mit den Geräten zeigen (nur, wenn die Bühne nahe ist)
     vorher(h) {
@@ -382,38 +398,59 @@ const ART = {
         h.kugel.setAttribute("r", f(7 / g.k)); h.weg.knoten.forEach(c => c.setAttribute("r", f(5 / g.k)));
         this.schiene(h, g);
       }
-      // Schilder: an mit der Front ihres Geräts; im Pan blendet ein Name aus, bevor sein linkes Ende die Schiene erreicht (lage.js SST.schiene.rand), nie angeschnitten am Fensterrand
-      const R = SST.schiene.rand || 0;
+      // Schilder: an mit der Front ihres Geräts; im Pan blendet ein Name über die Zone der Maske aus (lage.js SST.maske), bevor sein linkes Ende die Schiene erreicht, nie angeschnitten am Fensterrand
+      const [ma, mb] = this.maske(h, SST.maske, g);
       for (const q of h.schilder || []) {
         const an = b >= q.on; if (an !== q.an) { q.an = an; q.el.classList.toggle("an", an); }
         let o = "";
-        if (an && R > 0) {
+        if (an) {
           if (!q.ws) q.ws = q.el.getComputedTextLength() * g.k;                   // Breite in Bildpunkten (die Schrift ist auf dem Schirm immer gleich groß, stil.css --sk)
-          const v = kl((g.x + g.k * q.x - q.ws / 2 - V.sL) / R);
+          const v = kl((g.x + g.k * q.x - q.ws / 2 - ma) / Math.max(1, mb - ma));
           if (v < 1) o = String(f(v * 100) / 100);
         }
         if (o !== q.o) { q.o = o; q.el.style.transition = o ? "none" : ""; q.el.style.opacity = o; }
       }
     },
-    // Schiene nach der Verschiebung (lage.js SST.schiene): ist das erste Brett links an der Schiene V.sL vorbei, endet B links an der Schiene (Schnitt), Knoten links davon gehen aus,
-    // und aus der Ecke steigt die Linie senkrecht bis an den oberen Rand der Bühne (wächst mit der Verschiebung über weg px). Alles im gedachten Bild (Pfade), g = Lage des Bildes.
+    // Stopps der Maske links (maskeSetzen; lage.js SST.maske): [von (nichts) … bis (voll)] in Seitenpixeln. In Lage 1 schmal, mit den ersten anlauf px Verschub des Bildes um fahrt px breiter,
+    // bis zum Ende der Szene breit; über der Höchstbreite nie links der Spaltenblende (lage.js SEITE.blende), damit das erste Brett nicht im Papierrand auftaucht. g: Lage des Bildes (sonst aus dem Scrollstand)
+    maske(h, m, g) {
+      if (!g) { if (!h.szene || !h.M) return [V.sL + m.ab, V.sL + m.ab + m.breite]; g = h.szene.lage(zeitVon(yS, h.M.zeit)); }
+      const w = kl(-g.x / m.anlauf), a = Math.max(V.sL + m.ab + Math.round((m.abFahrt || 0) * w / 2) * 2, V.x0 - SEITE.blende.aussen);
+      return [a, Math.max(a + m.breite + Math.round(m.fahrt * w / 4) * 4, V.x0 + SEITE.blende.innen)];
+    },
+    // Schiene fest an V.sL (lage.js SST.schiene), je Bildlage g im gedachten Bild (Pfade) gerechnet. Ruhe (Lage 1, g.x = 0): A, B und Knoten wie gebaut. Verschoben: ein eigener Pfad S ersetzt A und
+    // den Anfang von B (A ausgeblendet, B ab xs geschnitten) – solange der Fußknoten des Website-Bildschirms rechts der Schiene liegt, als Stufe: Schiene hinunter auf die Zeile des Fußes, waagerecht
+    // bis zum Fuß, senkrecht auf die Bodenlinie, Viertelkreis in B. Ihre Breite b schrumpft mit dem Verschub, die Radien der Stufe mit ihr (höchstens b/2 je Ecke; am Fuß wächst der Radius erst,
+    // während sein Ring über SST.schiene.ring verblasst, bis dahin ist die Ecke unter dem Ring scharf wie gebaut), bis die Stufe ohne Sprung in der Senkrechten aufgeht. Danach steht die Senkrechte
+    // von oben bis auf die Bodenlinie und biegt dort in B ein. Knoten links der Schiene gehen aus. Rückwärts dasselbe (alles hängt nur an g).
     schiene(h, g) {
-      const S = h.schiene, w = h.wegS; if (!S || !w || !h.szene.brett1) return;
-      const C = SST.schiene, L2 = h.szene.lagen[1], xb = h.szene.brett1.x1, gr = V.sL - C.luft;
-      // weg ≤ 1 (Runde 2): die Senkrechte steht sofort ganz, sobald das Brett vorbei ist (kein loses Ende oben, während sie wüchse)
-      const xe = g.x + g.k * xb, xeEnd = L2.x + L2.k * xb, voll = gr - xeEnd, weg = Math.min(C.weg, voll);
-      const q = voll <= 0 ? 0 : weg > 1 ? kl((gr - xe) / weg) : gr - xe > 0 ? 1 : 0, K = h.weg.knoten;
-      if (q <= 0) {
-        if (S.an) { S.an = false; S.el.style.display = "none"; h.pfade[1].removeAttribute("clip-path"); K.forEach(c => { c.style.display = ""; }); }
+      const S = h.schiene, w = h.wegS; if (!S || !w) return;
+      const K = h.weg.knoten, P = h.pfade;
+      if (g.x > -.5) {
+        if (S.an) { S.an = false; S.el.style.display = "none"; P[0].style.visibility = ""; P[1].removeAttribute("clip-path"); K.forEach(c => { c.style.display = ""; c.style.opacity = ""; }); }
         return;
       }
-      const r = LINIE.radius / g.k, xr = (V.sL - g.x) / g.k, yt = (-6 - g.y) / g.k, yF = w.knoten[1][1];
-      S.el.setAttribute("d", `M${f(xr + r)},${f(yF)}Q${f(xr)},${f(yF)} ${f(xr)},${f(yF - r)}L${f(xr)},${f(yt)}`);
-      const len = S.el.getTotalLength();
-      S.el.style.strokeDasharray = `${f(len + 1)} ${f(len + 1)}`; S.el.style.strokeDashoffset = f((len + 1) * (1 - q));
-      S.rc.setAttribute("x", f(xr + r));
-      if (!S.an) { S.an = true; S.el.style.display = ""; h.pfade[1].setAttribute("clip-path", "url(#sst-schnitt)"); }
-      K.forEach((c, j) => { c.style.display = w.knoten[j][0] < xr + r ? "none" : ""; });
+      const r = this.rb, C = SST.schiene, [kx, yA] = w.knoten[0], yF = w.knoten[1][1];
+      const xr = (V.sL - g.x) / g.k, yt = (-6 - g.y) / g.k, b = kx - xr;
+      // Ecke (x, y) von Richtung (dx1, dy1) nach (dx2, dy2) mit Radius rr: Viertelkreis; unter .3 px eine scharfe Ecke (kein entarteter Bogen)
+      const ecke = (x, y, dx1, dy1, dx2, dy2, rr) => rr < .3 ? `L${f(x)},${f(y)}` : `L${f(x - dx1 * rr)},${f(y - dy1 * rr)}Q${f(x)},${f(y)} ${f(x + dx2 * rr)},${f(y + dy2 * rr)}`;
+      let d, xs, o = 0;
+      if (b > .5) {
+        o = kl((b - C.ring[0]) / (C.ring[1] - C.ring[0]));                          // Ring des Fußes: 1 weit rechts der Schiene, 0 nahe
+        const r2 = Math.min(r * (1 - o), b / 2, (yF - yA) / 2), r1 = Math.min(r, b - r2), r3 = Math.min(r, (yF - yA) / 2);
+        d = `M${f(xr)},${f(yt)}` + ecke(xr, yA, 0, 1, 1, 0, r1) + ecke(kx, yA, 1, 0, 0, 1, r2) + ecke(kx, yF, 0, 1, 1, 0, r3);
+        xs = kx + r3;
+      } else {
+        d = `M${f(xr)},${f(yt)}` + ecke(xr, yF, 0, 1, 1, 0, r);
+        xs = xr + r;
+      }
+      S.el.setAttribute("d", d); S.rc.setAttribute("x", f(xs));
+      if (!S.an) { S.an = true; S.el.style.display = ""; P[0].style.visibility = "hidden"; P[1].setAttribute("clip-path", "url(#sst-schnitt)"); }
+      K.forEach((c, j) => {
+        const aus = j === 0 ? o <= 0 : +c.getAttribute("cx") < xr + r, op = j === 0 && o < 1 ? String(f(o * 100) / 100) : "";
+        if (c.style.display !== (aus ? "none" : "")) c.style.display = aus ? "none" : "";
+        if (c.style.opacity !== op) c.style.opacity = op;
+      });
     }
   },
   // Haus 4b: Gestaltung. Feste Kamera, keine Fahrt: links die Staffelei mit den vier Tafeln, dahinter die Wand mit Fenster und Baum, rechts die Texte (wie Shops). Eine Strecke: Schiene von oben, Bodenlinie vor den Füßen,
@@ -1504,8 +1541,9 @@ function maskeSetzen(vis) {
   const q = V && !V.k ? vis.find(v => v.h.cfg && v.h.cfg.maske) : null;
   let key = "", a = 0, b = 0;
   if (q) {
-    const m = q.h.cfg.maske, w = m.fahrt ? fahrtAnteil(q.h) : 0;
-    a = V.sL + m.ab; b = a + m.breite + Math.round((m.fahrt || 0) * w / 4) * 4;
+    const m = q.h.cfg.maske;
+    if (q.h.art && q.h.art.maske) [a, b] = q.h.art.maske(q.h, m);                   // die Art rechnet die Stopps selbst (Schnittstellen: mit dem Verschub des Bildes, nie links der Spaltenblende; Runde 4)
+    else { const w = m.fahrt ? fahrtAnteil(q.h) : 0; a = V.sL + m.ab; b = a + m.breite + Math.round((m.fahrt || 0) * w / 4) * 4; }
     key = [f(q.r.top), q.h.M.bh, f(a), f(b)].join("|");
   }
   if (key === maskeKey) return;

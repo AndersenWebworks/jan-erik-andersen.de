@@ -511,13 +511,23 @@ export const SST = {
   // das erste Brett steht jetzt so viel tiefer, die Texte darunter rücken mit (unter ihnen ist Papier frei)
   lage1: { hoch: .12, luft: 88 },
   lage2: { max: 1.1 },
-  // Schiene nach der Verschiebung (Runde 1, 22.11.2026; Befund: ab dem Pan kam die Linie am zweiten Brett waagerecht vom linken Fensterrand): ist das erste Brett ganz links an der Schiene
-  // vorbei (rechte Kante luft px links von V.sL), schneidet seite.js ART.sst die Bodenlinie an der Schiene ab, und die Linie steigt dort in einem Viertelkreis senkrecht bis an den oberen Rand
-  // (wie Betreuung, rechtsVon). Sie wächst über weg px Verschiebung (höchstens bis zum Ende des Pans) aus der Ecke hinauf; am zweiten Brett kommt sie so von oben aus der Spalte, nicht vom Fensterrand.
-  // Runde 2 (22.11.2026, Erik: gegen Ende des Pans wuchs die Senkrechte oben als loses Ende ohne Punkt): weg 0 = die Senkrechte steht sofort ganz, von der Ecke bis an den oberen Rand,
-  // wo der Verbinder von Shops auf der Schiene ankommt (> 1: wächst wie vorher über so viele px Verschiebung). rand: Gerätenamen (SVG-Schilder) blenden über so viele px aus, bevor ihr
-  // linkes Ende die Schiene V.sL erreicht (im Pan stand „Warenwirtschaft“ sonst als „…ARENWIRTSCHAFT“ am Fensterrand)
-  schiene: { luft: 8, weg: 0, rand: 60 },
+  // Schiene während der Verschiebung (Runde 4, 22.11.2026; Runden 1 bis 3: die Schiene wanderte mit der Linienebene nach links, dann kam die Bodenlinie vom Fensterrand, erst mit dem
+  // ersten Brett ganz vorbei stand die neue Senkrechte). Jetzt steht die Schiene den ganzen Pan über fest an V.sL, seite.js ART.sst.schiene rechnet sie je Bild ins verschobene Bild:
+  //   - solange der Fußknoten des Website-Bildschirms rechts der Schiene liegt, zeichnet ein eigener Pfad die Stufe Schiene → Zeile des Fußes → Fuß → senkrecht auf die Bodenlinie (A ist
+  //     dann ausgeblendet, B ab der Ecke an der Bodenlinie geschnitten). Mit dem Verschub wird die Stufe schmaler, ihre Radien schrumpfen stetig bis null, der Ring des Fußes blendet über
+  //     ring px Stufenbreite aus ([aus, an]: bei an ganz da, bei aus fort); ist der Fuß an der Schiene, steht die Senkrechte von oben bis auf die Bodenlinie und biegt dort in B ein.
+  //   - rückwärts dasselbe (alles ist eine Funktion der Bildlage), kein Sprung, kein loses Ende, nichts vom Fensterrand.
+  // Damit die feste Schiene nie über einem vorbeigleitenden Modell liegt, blendet der Canvas an der Schiene weich aus (maske unten).
+  schiene: { ring: [44, 88] },
+  // Maske links wie Shops und Betreuung (seite.js maskeSetzen → ART.sst.maske): in Lage 1 schmal (ab px rechts der Schiene nichts, auf breite px voll; der Website-Bildschirm steht nur rund
+  // 30 px rechts der Schiene), mit den ersten anlauf px Verschub rückt sie um abFahrt px von der Schiene ab und wird um fahrt px breiter, so bleibt sie bis zum Ende der Szene: Monitor,
+  // Kabelbündel und erstes Brett lösen sich im Pan vor der Schiene auf, und am Halt login kommen die Kabel zum ersten Brett mit Abstand zur Senkrechten weich aus dem Papier, statt sie zu
+  // kreuzen (Runde 3 B2). Über der Höchstbreite (SEITE.blende) liegt die Maske nie links der Spaltenblende.
+  // Die Gerätenamen (SVG-Schilder) blenden über dieselbe Zone aus (im Pan stand „Warenwirtschaft“ sonst als „…ARENWIRTSCHAFT“ an der Schiene).
+  maske: { ab: 6, abFahrt: 26, breite: 16, fahrt: 150, anlauf: 24 },
+  // Portal (Runde 3 B1, Regel „genau ein roter Punkt“): der Punkt steckt nicht mehr unsichtbar im Gerät, sondern sitzt im Andockring (Fuß des Website-Bildschirms, Fuß des Portals). Aus dem
+  // Portal kommt C rechts aus dem Fuß heraus (Ausstieg weit vom Einstieg): auf dem ersten Anteil durchFuss des Schritts an-login gleitet der Punkt durch den Fuß dorthin, statt zu springen.
+  punkt: { durchFuss: .3 },
   // Texte der Bühne (data-halt). vorspann: Überschrift und Zeile (erster Halt wie Shops, kein Vorlauf) unter dem Fries wie die übrigen Texte; das erste
   // Brett mit dem Website-Bildschirm baut sich darüber auf, der Punkt läuft an der Schiene hinunter in seinen Fuß. Während der Verschiebung des Bildes steht kein Text.
   halte: [

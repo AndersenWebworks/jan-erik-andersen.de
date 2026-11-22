@@ -460,8 +460,6 @@ export async function schnittstellen({ narrow }) {
     // Lage des Bildes (Verschiebung, Maßstab) zur Zeit szT; lagen: beide Lagen (seite.js setzt die Texte unter die Bodenlinie ihrer Lage)
     lage: lageBei,
     get lagen() { return LG; },
-    // Hülle des ersten Bretts im gedachten Bild (seite.js ART.sst: ab wann es ganz links an der Schiene vorbei ist)
-    get brett1() { return box(FIT.g1); },
     // Linie im gedachten Bild: railX, exitX in Seitenpixeln der Bühne (exitX gilt nach der Verschiebung, im gedachten Bild also exitX + D). Ergebnis: Pfade A, B, C, Längen bis zu den Halten
     // erp (auf B) und login (auf C), Knoten (Fuß Website, erp, Fuß Portal, login), Schilder der Geräte (Bildpunkte, Zeit in b)
     weg(railX, exitX, r = 22) {
