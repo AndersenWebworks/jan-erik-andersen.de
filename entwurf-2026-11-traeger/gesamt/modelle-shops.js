@@ -355,7 +355,10 @@ export async function modelle(K, fmt) {
   F.geruest({ tags: ["laptop"], t0: .095, t1: .13, du: .025, a: .5 });
   F.geruest({ tags: ["palette"], t0: .445, t1: .48, du: .025, a: .5 });
   F.geruest({ tags: ["haendler"], t0: .625, t1: .665, du: .03, a: .5 });
-  F.geruest({ tags: ["haus"], t0: .745, t1: .78, du: .03, a: .5 });   // t0 .745 statt .735 (Abnahme 20.11.2026): das Gerüst stand sonst im Blick auf die Hallen (b .735, ablauf.js) rechts angeschnitten
+  // t0 .745 statt .735 (Abnahme 20.11.2026): das Gerüst stand sonst im Blick auf die Hallen (b .735, ablauf.js) rechts angeschnitten.
+  // Runde 6 (22.11.2026, Befund „zwei Haarlinien oben rechts in kamera-terrasse“): t1 .80 statt .78, du .02 statt .03. falt.js geruestOf verteilt die Striche auf t1 − t0 − 1,9 · du;
+  // mit .78/.03 war das negativ, die rechten Kanten des Hauses begannen schon bei b ≈ .723, also während der Fahrt (b .735) ohne Haus
+  F.geruest({ tags: ["haus"], t0: .745, t1: .80, du: .02, a: .5 });
   F.geruest({ tags: ["terrasse"], t0: .832, t1: .86, du: .02, a: .5 });
   F.spur({ tags: ["haus", "terrasse", "laptop", "palette", "haendler"], quiet: [house, scr, ph, pal.fr, pal.lf, pal.rt, base.top, ...halls.map(h => h.fr)], a: .3 });
 

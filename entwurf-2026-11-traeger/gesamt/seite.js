@@ -299,7 +299,9 @@ const ART = {
       kC.push([ende, mk.ende + 1]);
       return [
         { el: P[0], dyn: 0, len: L[0], kn: marken(h, s0, lA, [["vorspann", lA]]), kugel: k, innen: true },
-        { el: P[1], dyn: 1, len: L[1], kn: steigend(SHOP_PUNKT.slice(iB, jB + 1).map(([t, n]) => [sv(t), mk[n]])), kugel: k, innen: true },
+        // B ohne innen (Runde 6, 22.11.2026, Regel „genau ein roter Punkt“): im Halt haendler sitzt der Punkt sichtbar im Ring am Tor statt unsichtbar hinter der dunklen Torfläche;
+        // C beginnt am selben Knoten (buehne3d.js linie, start kB), der Punkt springt also nicht
+        { el: P[1], dyn: 1, len: L[1], kn: steigend(SHOP_PUNKT.slice(iB, jB + 1).map(([t, n]) => [sv(t), mk[n]])), kugel: k },
         { el: P[2], dyn: 2, len: L[2], kn: steigend(kC), kugel: k }
       ];
     },

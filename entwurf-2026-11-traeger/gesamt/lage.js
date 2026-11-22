@@ -376,8 +376,8 @@ export function lageShop(f) {
   const P2X = LG.P2X, P3X = LG.P3X, S = SHOP.schein;
   const SW = S.welt[f], SHT2 = SW * S.H / S.W, KIPP = S.kipp;
   // Handy: der Lieferschein steht an den Hallen fest (SN; Runde 4: x nicht mehr an TX0 gebunden, die Terrasse steht jetzt rechts); in kamera-terrasse geht er dort weg (b weg) und steht
-  // während des Hausbaus links vor der Terrasse wieder auf (b neu, Lage XB wie im Breitbild). Runde 2: links neben der Terrasse und so weit hinter der mittleren Halle, dass er über ihrem First frei steht (vorher lugte er hinter der rechten Halle hervor)
-  const SN = N ? { x: HL[1][0] + .64, z: HL[1][1] - HL[1][3] - 2.7, born: .7, weg: [.745, .76], neu: [.815, .84] } : { x: SX0 - 1.5, z: ZHS + .25, born: .7 };
+  // während des Hausbaus links vor der Terrasse wieder auf (b neu, Lage XB wie im Breitbild; Runde 6: neu [.83, .84] statt [.815, .84], das winzige Blatt im Aufwachsen stand als graues Quadrat unter dem Haus). Runde 2: links neben der Terrasse und so weit hinter der mittleren Halle, dass er über ihrem First frei steht (vorher lugte er hinter der rechten Halle hervor)
+  const SN = N ? { x: HL[1][0] + .64, z: HL[1][1] - HL[1][3] - 2.7, born: .7, weg: [.745, .76], neu: [.83, .84] } : { x: SX0 - 1.5, z: ZHS + .25, born: .7 };
   // Lieferschein: wartet links neben der ersten Halle (XT; Runde 2: vorher vor dem Tor der mittleren Halle, er verdeckte die linke Halle und das Tor), steht am Ende links vor der Terrasse (XB), beide auf der Lauflinie
   const XT = HL[0][0] - SHOP.halle.warten - SW / 2, XB = TX0 - SW / 2 - .25;
   return { N, CW, RH, NC, NR, PX0, PX1, SH, G, ZFR, ZL, ZFF, PZB, PZF, LW, LD, LH, SHT, LX0, LX1, LZF, LZB, LEAN, PWD, PHG, PHX0, PHZ, AX0, AX1, AZ0, AZ1, AH, AP, NL, HL, FH, gate, GX,
@@ -1081,12 +1081,18 @@ export const FLIEGER = {
     fenster: { halb: [0, .22], eL: [0, .2], eR: [.08, .28], kL: [.3, .48], kR: [.38, .56], mitte: [.6, .84], fluegel: [.72, .98] } },
   // legen .55 statt .8, shop.falten [.04, .6] statt [.06, .94] (Runde 4, 22.11.2026, Befund „der faltende Lieferschein steht als Dreieck auf der Spitze“): er legt sich schon während der
   // Mittelfalte in die wartende Lage, das hohe schmale Dreieck steht nicht mehr; nur Shops nutzt legen (plan.rast)
-  bahn: { neigung: 7, max: .5, einschwenken: .16, legen: .55, entfalten: [.25, 1] },
+  // Runde 6 (22.11.2026, Befund „steht in heraus .15 … .35 noch als Dreieck“): legen 0, shop.falten [.04, .45]: er neigt sich vom ersten Falz an nach hinten und liegt, bevor die Mittelfalte ihn spitz macht;
+  // dazu shop.heben [0, 1.2, −1.2] statt [0, .3, −.2] und rast z −.75 statt −.45: beim Kippen ragte eine Flügelspitze unter die rote Lauflinie
+  bahn: { neigung: 7, max: .5, einschwenken: .16, legen: 0, entfalten: [.25, 1] },
   // flug bis .64 statt 1 (Feinschliff 20.11.2026: die zuletzt fliegenden Stücke, Leiste und Zeile Blau, verdeckten den Flieger beim Eintauchen; jetzt taucht er ein, während sie noch vor dem Röhrenmonitor sind)
   mig: { seite: 46, falten: [0, .24], flug: [.26, .64], ein: .12, heben: .9, lift: .035, gross: 1.6,
     bahn: [[.22, .8, 1.8], [.5, 1.2, 3.2], [.8, .8, 2.2]] },
-  shop: { falten: [.04, .6], rast: [0, .02, -.45], flug: [0, .78], landen: [.78, 1], heben: [0, .3, -.2],
-    bahn: [[-6, 7.0, .2], [-1.5, 5.6, .4], [3.8, 2.8, 1.0], [4.6, 2.2, 2.2], [2.6, 1.5, 2.4]], anflug: [1.0, .7, 1.2] },
+  // Runde 6 (22.11.2026, Befund „der Flieger kommt im anflug vom linken Fensterrand, die Schiene läuft quer über ihn“): seit Runde 4 (Terrassen-Ausschnitt 1,0 weiter links, Haus 3 weiter
+  // rechts) lag bahn[0] (vorher [−6, 7, .2]) im Bild links der Schiene. Jetzt steigt er hoch und nach hinten ([−1,5, 15, −3,5]: rechts der Schiene weit über dem oberen Bildrand, er kreuzt
+  // die Schiene nur außerhalb des Bildes, auch bei 2560) und kommt fast senkrecht von oben herein ([2,2, 6,4, −.2]). flug [−.9, .78] statt [0, .78]: der unsichtbare Steigflug beginnt schon
+  // im Hausbau (die Halle ist dann aus dem Bild), so ist er im anflug ab rund .25 … .3 im Bild statt erst ab .55 (vorher stand die erste Hälfte von anflug still)
+  shop: { falten: [.04, .45], rast: [0, .02, -.75], flug: [-.9, .78], landen: [.78, 1], heben: [0, 1.2, -1.2],
+    bahn: [[-1.5, 15, -3.5], [2.2, 6.4, -.2], [3.8, 2.8, 1.0], [4.6, 2.2, 2.2], [2.6, 1.5, 2.4]], anflug: [1.0, .7, 1.2] },
   // flug bis 1.6 (Feinschliff 20.11.2026): der Flieger war bei rund 80 % des Schritts oben aus dem Bild, danach lief der Scrollweg leer. Der Flug ist auf den Schritt gerechnet, als ginge er
   // darüber hinaus: am Ende des Schritts ist er bei knapp der Hälfte der Bahn, also gerade hinter dem oberen Rand (1440 × 900, Sichtprüfung: die Nase verlässt das Bild bei rund 95 %),
   // der Rest der Bahn liegt außerhalb und wird nie gezeigt
