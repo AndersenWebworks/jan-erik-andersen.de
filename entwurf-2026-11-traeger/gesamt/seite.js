@@ -335,7 +335,7 @@ const ART = {
       // Namen der Geräte als Schilder über den Geräten (erscheinen mit der Front des Geräts)
       h.schilder = w.schilder.map(q => {
         const t = d.createElementNS(NS, "text"); t.setAttribute("x", f(q.x)); t.setAttribute("y", f(q.y - SST.buehne.schild)); t.textContent = q.text.toLocaleUpperCase("de-DE");
-        g.appendChild(t); return { el: t, on: q.on, an: null };
+        g.appendChild(t); return { el: t, on: q.on, an: null, x: q.x };
       });
       h.pan = null;
       // Schiene nach der Verschiebung (lage.js SST.schiene): eigener Pfad vor B und ein Schnitt für B (Lage je Bild in vorher)
@@ -380,15 +380,27 @@ const ART = {
         h.kugel.setAttribute("r", f(7 / g.k)); h.weg.knoten.forEach(c => c.setAttribute("r", f(5 / g.k)));
         this.schiene(h, g);
       }
-      for (const q of h.schilder || []) { const an = b >= q.on; if (an !== q.an) { q.an = an; q.el.classList.toggle("an", an); } }
+      // Schilder: an mit der Front ihres Geräts; im Pan blendet ein Name aus, bevor sein linkes Ende die Schiene erreicht (lage.js SST.schiene.rand), nie angeschnitten am Fensterrand
+      const R = SST.schiene.rand || 0;
+      for (const q of h.schilder || []) {
+        const an = b >= q.on; if (an !== q.an) { q.an = an; q.el.classList.toggle("an", an); }
+        let o = "";
+        if (an && R > 0) {
+          if (!q.ws) q.ws = q.el.getComputedTextLength() * g.k;                   // Breite in Bildpunkten (die Schrift ist auf dem Schirm immer gleich groß, stil.css --sk)
+          const v = kl((g.x + g.k * q.x - q.ws / 2 - V.sL) / R);
+          if (v < 1) o = String(f(v * 100) / 100);
+        }
+        if (o !== q.o) { q.o = o; q.el.style.transition = o ? "none" : ""; q.el.style.opacity = o; }
+      }
     },
     // Schiene nach der Verschiebung (lage.js SST.schiene): ist das erste Brett links an der Schiene V.sL vorbei, endet B links an der Schiene (Schnitt), Knoten links davon gehen aus,
     // und aus der Ecke steigt die Linie senkrecht bis an den oberen Rand der Bühne (wächst mit der Verschiebung über weg px). Alles im gedachten Bild (Pfade), g = Lage des Bildes.
     schiene(h, g) {
       const S = h.schiene, w = h.wegS; if (!S || !w || !h.szene.brett1) return;
       const C = SST.schiene, L2 = h.szene.lagen[1], xb = h.szene.brett1.x1, gr = V.sL - C.luft;
-      const xe = g.x + g.k * xb, xeEnd = L2.x + L2.k * xb, weg = Math.min(C.weg, gr - xeEnd);
-      const q = weg > 1 ? kl((gr - xe) / weg) : 0, K = h.weg.knoten;
+      // weg ≤ 1 (Runde 2): die Senkrechte steht sofort ganz, sobald das Brett vorbei ist (kein loses Ende oben, während sie wüchse)
+      const xe = g.x + g.k * xb, xeEnd = L2.x + L2.k * xb, voll = gr - xeEnd, weg = Math.min(C.weg, voll);
+      const q = voll <= 0 ? 0 : weg > 1 ? kl((gr - xe) / weg) : gr - xe > 0 ? 1 : 0, K = h.weg.knoten;
       if (q <= 0) {
         if (S.an) { S.an = false; S.el.style.display = "none"; h.pfade[1].removeAttribute("clip-path"); K.forEach(c => { c.style.display = ""; }); }
         return;
@@ -567,8 +579,13 @@ const ART = {
     strecken(h, s0) {
       const M = h.M, l0 = h.weg.len[0];
       if (!h.szene) return [{ el: h.pfade[0], len: l0, kn: steigend([[s0, 0], [M.gBot - LINIE.hoehe * V.vh, l0]]), kugel: h.kugel }];
-      const fo = [["lauf", h.lFuss], ...h.halte.map((q, i) => ["hoch" + (i + 1), q.l])];
-      return [{ el: h.pfade[0], len: l0, kn: marken(h, s0, h.lFuss, fo, ["ausgang", M.gBot - LINIE.hoehe * V.vh, l0, eckLaenge(h.pfade[0], l0, h.halte[h.halte.length - 1].l)]), kugel: h.kugel }];
+      // Ausgang (Runde 2, 22.11.2026: rückwärts stand am Ausgang ein Strichrest von rund 13 px unter dem Punkt): der Pfad reicht 30 px unter die Bühne (Überlappung mit dem Verbinder). Bisher fuhr
+      // der Punkt bis ans Ende dieser Zugabe und sprang dann auf den Anfang des Verbinders (30 px höher), die Zugabe blieb unter ihm stehen. Jetzt endet die Fahrt an der Unterkante der Bühne
+      // (dort beginnt der Verbinder, der Punkt geht ohne Sprung über), die Zugabe wächst danach unter dem Punkt auf dem Verbinder nach (gleiches Tempo: der Punkt läuft dort mit der Seite).
+      const fo = [["lauf", h.lFuss], ...h.halte.map((q, i) => ["hoch" + (i + 1), q.l])], ende = M.gBot - LINIE.hoehe * V.vh, lU = l0 - 30;
+      const kn = marken(h, s0, h.lFuss, fo, ["ausgang", ende, lU, eckLaenge(h.pfade[0], lU, h.halte[h.halte.length - 1].l)]);
+      kn.push([kn[kn.length - 1][0] + 30, l0]);
+      return [{ el: h.pfade[0], len: l0, kn, kugel: h.kugel }];
     },
     // Knoten vor den Zeichen; ein Knoten erscheint erst, wenn seine Stufe steht (sonst hinge er beim Aufbau in der Luft; zwischen zwei Stufen ruht b um WER_BZ.ruhe vor dem nächsten Fenster)
     knoten(h) {
@@ -617,7 +634,12 @@ const ART = {
       const mon = P.mon.map(q => ({ x0: bx(V1, q.x0), x1: bx(V1, q.x1), y0: by(V1, q.y0) }));
       const breite = mon[1].x0 - mon[0].x0 - Sp.spalt, sp = h.texte.filter(t => t.classList.contains("spalte"));
       h.tafel.style.setProperty("--spw", f(breite) + "px");
-      sp.forEach((t, i) => { t.style.left = px(mon[i].x0); t.style.width = px(breite); t.style.top = "0px"; });
+      // Sätze ohne Silbentrennung, ausgeglichener Umbruch (Runde 2; stil.css trennt sonst „Abläu-fen“, „umris-sen“ in den schmalen Spalten); am Handy bleibt stil.css
+      const tr = klein.matches ? "" : "manual";
+      sp.forEach((t, i) => {
+        t.style.left = px(mon[i].x0); t.style.width = px(breite); t.style.top = "0px";
+        const p = t.querySelector("p"); p.style.hyphens = tr; p.style.webkitHyphens = tr; p.style.textWrap = tr ? "pretty" : "";
+      });
       const kopf = sp[0].querySelector("h3"), kH = kopf.offsetHeight, pm = parseFloat(getComputedStyle(sp[0].querySelector("p")).marginTop) || 0;
       const pH = Math.max(...sp.map(t => t.querySelector("p").offsetHeight));
       const y = Math.min(...mon.map(q => q.y0)) - Sp.luft - pH - (pm - Sp.linie);
@@ -630,17 +652,23 @@ const ART = {
     // stand die Schiene bei x −1000, der Boden weit unter dem Fenster, und der Aufstieg kam von unten aus dem Leeren (nach dem Lösen endete er an der Unterkante der Bühne). Jetzt baut geo() den Weg
     // je Bild in Bühnenpixeln: die Schiene steht fest auf V.sL (von oben, wo der Verbinder ankommt), der Boden liegt vor dem Band, höchstens ZUS.pan.unten px über der Unterkante des Bildbands
     // (rutscht das Band hinaus, bleibt der Boden im Bild; das Band ist dann schon verblasst, modelle-zusammenarbeit.js), Aufstieg links neben dem Tisch, Linie unter den Namen und Ausgang hängen am Bild.
-    // Ergebnis in F (vorher legt die Abbildung des Bildausschnitts darauf), Längen bis zu den Ankern L: 0 Anfang, 1 Halt band, 2 Fuß des Aufstiegs, 3 Aufstieg auf ZUS.pan.punkt der Höhe,
+    // Ergebnis in F (vorher legt die Abbildung des Bildausschnitts darauf), Längen bis zu den Ankern L: 0 Anfang, 1 Halt band, 2 Fuß des Aufstiegs, 3 obere Ecke des Aufstiegs (Runde 2, siehe unten),
     // 4 … 6 die Plätze, 7 Ecke des Ausgangs, 8 Ende. Die Scrollmarken des Punktes zählen in Ankern (strecken), laenge() rechnet sie auf den Weg des jeweiligen Bildes um.
+    // Runde 2 (22.11.2026, Erik: am Tisch lief die Linie als schmales hohes U, die Schiene hinunter, unten kurz nach rechts, neben dem Tisch wieder hinauf – wirkt wie ein Umweg): im zweiten Teil
+    // des Pans (lage.js ZUS.pan.heben, das Band ist dann verblasst, sein Satz fort) hebt sich der Boden zwischen Schiene und Aufstieg bis auf die Höhe der Linie unter den Namen, der Aufstieg
+    // schrumpft dabei auf null. Am Tisch biegt die Linie so direkt von der Schiene unter die Namen ab (Schiene, Viertelkreis, Gerade). Der Punkt klettert im Pan auf dem schrumpfenden Aufstieg
+    // mit (Anker 2 → 3) und steht am Ende auf der Linie der Namen; Anker 3 ist jetzt die obere Ecke des Aufstiegs (vorher ZUS.pan.punkt der Höhe).
     geo(h, A) {
       const M = h.M, Z = h.zw, r = h.zr, s = A.s, X = x => s * x - A.P[0], Y = y => s * y - A.P[1], inv = ([x, y]) => [(x + A.P[0]) / s, (y + A.P[1]) / s];
-      const yFl = Y(Z.yF), yH = Math.min(yFl, bandY(h, 1) - ZUS.pan.unten), xA = X(Z.xA), yN = Y(Z.yN), xB = X(Z.band);
-      const ySicht = Math.max(yN + 2 * r, Math.min(yH - 2 * r, bandY(h, ZUS.pan.punkt)));
-      const a = inv([V.sL, -6]), c1 = [V.sL, yH], c2 = [xA, yH], c3 = [xA, yN];
+      const P = ZUS.pan, u0 = sanft(P.heben[0]), u1 = sanft(P.heben[1]), w = sanft((A.u - u0) / (u1 - u0));
+      const yFl = Y(Z.yF), yB = Math.min(yFl, bandY(h, 1) - P.unten), xA = X(Z.xA), yN = Y(Z.yN), xB = X(Z.band);
+      const yH = Math.max(yN, yB + (yN - yB) * w), flach = yH - yN < .5;
+      const a = inv([V.sL, -6]), c1 = [V.sL, yH], c2 = [xA, yH], c3 = [xA, yN], zu = flach ? [[V.sL, yN]] : [c1, c2, c3];
       const zug = e => `M${f(a[0])},${f(a[1])}` + ecken(a, e.map(inv), r / s);
       const p = h.pfade[0], bis = e => { p.setAttribute("d", zug(e)); return p.getTotalLength(); };
-      const L = [0, bis([c1, [Math.max(xB, V.sL + 2 * r), yH]]), bis([c1, c2]), bis([c1, c2, [xA, ySicht]]), ...Z.docks.map(x => bis([c1, c2, c3, [X(x), yN]]))];
-      const d = zug([c1, c2, c3, [V.exitX, yN], [V.exitX, M.bh + 30]]);
+      const l2 = flach ? bis([zu[0], [xA, yN]]) : bis([c1, c2]);
+      const L = [0, bis([c1, [Math.max(xB, V.sL + 2 * r), yH]]), l2, flach ? l2 : bis([c1, c2, c3]), ...Z.docks.map(x => bis([...zu, [X(x), yN]]))];
+      const d = zug([...zu, [V.exitX, yN], [V.exitX, M.bh + 30]]);
       p.setAttribute("d", d); const len = p.getTotalLength();
       L.push(eckLaenge(p, len, L[6]), len);
       for (let i = 1; i < L.length; i++) L[i] = Math.max(L[i], L[i - 1]);
@@ -665,7 +693,7 @@ const ART = {
       h.pan = null; h.knAus = null;
       return { d: [G.d], knoten: h.halte.map(q => [q.x, q.y]), exitX: V.exitX };
     },
-    // Fahrten des Punktes (in Ankern, geo): vorspann vor die Karte, im Schritt pan bis an den Fuß des Aufstiegs (ZUS.pan.ecke) und hinauf auf ZUS.pan.punkt der Höhe (so bleibt er im Bild,
+    // Fahrten des Punktes (in Ankern, geo): vorspann vor die Karte, im Schritt pan bis an den Fuß des Aufstiegs (ZUS.pan.ecke) und auf dem Aufstieg hinauf, der sich mit dem Boden bis auf die Linie der Namen hebt (so bleibt er im Bild,
     // statt mit dem Band unten hinauszurutschen; Erik, 20.11.2026), an-agentur weiter unter „Agentur“, an-unternehmen und an-team unter die Namen, ausgang bis an die Ecke rechts und mit der Seite hinunter
     strecken(h, s0) {
       const M = h.M, k = h.kugel, ende = M.gBot - LINIE.hoehe * V.vh;

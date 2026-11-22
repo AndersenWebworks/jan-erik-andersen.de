@@ -499,12 +499,17 @@ export const SST = {
   // Lage 2 (wbg, login): das zweite Brett in der vollen Höhe des Ausschnitts, Maßstab höchstens max; Bodenlinie wieder bei (1 − unten). Brett 1 wurde dichter gestellt (SST.lage d),
   // damit seine Geräte größer stehen (Erik, 19.11.2026: Geräte zu klein).
   // luft: so viele px bleiben über der Hülle des ersten Bretts frei (der Website-Bildschirm steht rund 35 px über seine Hülle in fassungSst hinaus; Sichtprüfung 19.11.2026)
-  lage1: { hoch: .12, luft: 35 },
+  // Runde 2 (22.11.2026): luft 88 statt 35 – die Rückwände der Geräte klappen im Schritt geraete hoch über ihre Hülle hinaus und ragten bis an den oberen Fensterrand (Deckel „Kundendaten“);
+  // das erste Brett steht jetzt so viel tiefer, die Texte darunter rücken mit (unter ihnen ist Papier frei)
+  lage1: { hoch: .12, luft: 88 },
   lage2: { max: 1.1 },
   // Schiene nach der Verschiebung (Runde 1, 22.11.2026; Befund: ab dem Pan kam die Linie am zweiten Brett waagerecht vom linken Fensterrand): ist das erste Brett ganz links an der Schiene
   // vorbei (rechte Kante luft px links von V.sL), schneidet seite.js ART.sst die Bodenlinie an der Schiene ab, und die Linie steigt dort in einem Viertelkreis senkrecht bis an den oberen Rand
   // (wie Betreuung, rechtsVon). Sie wächst über weg px Verschiebung (höchstens bis zum Ende des Pans) aus der Ecke hinauf; am zweiten Brett kommt sie so von oben aus der Spalte, nicht vom Fensterrand.
-  schiene: { luft: 8, weg: 160 },
+  // Runde 2 (22.11.2026, Erik: gegen Ende des Pans wuchs die Senkrechte oben als loses Ende ohne Punkt): weg 0 = die Senkrechte steht sofort ganz, von der Ecke bis an den oberen Rand,
+  // wo der Verbinder von Shops auf der Schiene ankommt (> 1: wächst wie vorher über so viele px Verschiebung). rand: Gerätenamen (SVG-Schilder) blenden über so viele px aus, bevor ihr
+  // linkes Ende die Schiene V.sL erreicht (im Pan stand „Warenwirtschaft“ sonst als „…ARENWIRTSCHAFT“ am Fensterrand)
+  schiene: { luft: 8, weg: 0, rand: 60 },
   // Texte der Bühne (data-halt). vorspann: Überschrift und Zeile (erster Halt wie Shops, kein Vorlauf) unter dem Fries wie die übrigen Texte; das erste
   // Brett mit dem Website-Bildschirm baut sich darüber auf, der Punkt läuft an der Schiene hinunter in seinen Fuß. Während der Verschiebung des Bildes steht kein Text.
   halte: [
@@ -847,7 +852,11 @@ export const ZUS = {
   // Spalten über den Plätzen (seite.js ART.zus): luft = px zwischen Satz und Oberkante der Monitore, spalt = px zwischen zwei Spalten, punkt = Halt des Punktes so viele px links vor der Spalte,
   // linie = px zwischen Name und Linie (der Satz beginnt stil.css 40 px unter dem Namen), oben = höchstens so hoch beginnt der Name (Anteil der Höhe; sonst Warnung in der Konsole),
   // aufstieg = so viele px links neben der linken Kante des Tisches steigt die Linie auf
-  spalten: { luft: 34, spalt: 30, punkt: 18, linie: 14, oben: .07, aufstieg: 64 },
+  // Runde 2 (22.11.2026, Erik: Linie zwischen Überschrift und Absatz und Trennungen in den schmalen Spalten sauber setzen): linie 22 statt 14 – die Linie steht optisch mittig zwischen der
+  // Grundlinie des Namens und der ersten Zeile des Satzes (vorher klebte sie wie eine Unterstreichung am Namen); die Sätze werden nicht mehr getrennt (seite.js ART.zus.texte, hyphens manual,
+  // text-wrap pretty); luft 28 statt 34 gibt den Platz dafür über den Monitoren her, oben .05 statt .07; spalt 22 statt 30: ohne Trennung brauchte der Satz von „Unternehmen“ bei 1440 sonst
+  // eine neunte Zeile (die Namen stießen oben an, „umstellen.“ stand allein), die Lücke zwischen den Spalten bleibt so 23 bis 27 px
+  spalten: { luft: 28, spalt: 22, punkt: 18, linie: 22, oben: .05, aufstieg: 64 },
   // Satz des Halts band links neben dem Tor: luft = px Abstand zum Ausschnitt des Tors, oben = höchstens so hoch (Anteil), grund = Versatz der Grundlinie von „geprüft“ unter dem Balken (px)
   satz: { luft: 48, oben: .08, grund: 0 },
   // Übergang vom Band zum Tisch (Schritt pan; Feinschliff 20.11.2026, Erik: „Linie und Punkt sind kurz ganz aus dem Bild und kein Text steht“): band = bis zu diesem Anteil des Schritts steht der Satz
@@ -857,7 +866,10 @@ export const ZUS = {
   // ecke: bis zu diesem Anteil des Schritts fährt der Punkt am Boden bis an den Fuß des Aufstiegs, danach klettert er: so ist er schon oben, während das Band nach unten hinausgleitet)
   // unten (Runde 1, 22.11.2026: „die Linie reißt nach dem Pan ab“): der Boden der Linie bleibt höchstens so viele px über der Unterkante des Bildbands; rutscht das Band tiefer, läuft sie dort
   // von der Schiene zum Aufstieg (seite.js ART.zus.geo), statt unten aus dem Bild zu gehen. Das Band ist dann verblasst (modelle-zusammenarbeit.js, verblassen: b-Fenster ab tisch0)
-  pan: { band: .3, namen: .62, ecke: .3, punkt: .5, unten: 34 },
+  // heben (Runde 2, 22.11.2026, statt punkt): [von, bis] Anteile des Schritts pan, in denen sich der Boden zwischen Schiene und Aufstieg bis auf die Linie unter den Namen hebt und der
+  // Aufstieg auf null schrumpft (Erik: das schmale hohe U am Tisch wirkte wie ein Umweg); von nach dem Verblassen des Bandes und dem Satz des Bandes (band), bis vor dem Ende, damit die Linie
+  // ruhig steht, wenn die Namen da sind. Der Punkt fährt ab ecke auf dem Aufstieg mit hinauf und steht am Ende auf der Linie der Namen.
+  pan: { band: .3, namen: .62, ecke: .3, heben: [.36, .9], unten: 34 },
   // Texte der Bühne. vorspann: Überschrift und Zeile links oben (das Band baut sich darunter auf, der Blick dreht sich ein, der Punkt läuft bis vor die Karte). Lage der übrigen: seite.js ART.zus
   halte: [
     { name: "vorspann", oben: .05 },
