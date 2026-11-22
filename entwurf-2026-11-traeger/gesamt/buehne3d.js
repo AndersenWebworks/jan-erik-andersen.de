@@ -25,7 +25,7 @@ import { HZ, bVon, zeitVon, SHOP_B, SHOP_PUNKT, SHOP_HAKEN, shopKamBei, SST_B, s
 import { NW, MIG, SHOP, SST, BET, fassungNW, linieNW, fassungMig, wegMig, fassungShop, wegShop, fassungSst, wegSst, fassungBet, wegBet, KON, fassungKon, GES, fassungGes, WER, fassungWer, EROEFFNUNG, fassungEroeffnung } from "./lage.js";
 import { tronWeg } from "./tron.js";
 import { modelle as modelleZus } from "./modelle-zusammenarbeit.js";
-import { ZUS_B, zusPan, zusSchwenk, KON_BZ, konAbflug } from "./ablauf.js";
+import { ZUS_B, zusPan, zusPanIn, zusSchwenk, KON_BZ, konAbflug } from "./ablauf.js";
 import { ZUS, fassungZus } from "./lage.js";
 
 const RAD = Math.PI / 180, f1 = v => Math.round(v * 10) / 10;
@@ -194,7 +194,8 @@ export async function eroeffnung({ narrow }) {
   const P0 = fassungEroeffnung(G, !!narrow), FIT = [0, .25, .5, .75, 1].flatMap(u => P0.map(p => dreh(p, u)));
   // EROEFFNUNG.kamera.annaeherung: der Ausschnitt wird je Lage eingepasst (nur die Punkte der Lage u): von schräg oben steht der Tisch etwas kleiner, fast frontal füllt er den Ausschnitt;
   // so rückt der Blick beim Drehen an ihn heran wie in der alten Fahrt. Sonst passt er in jeder Lage in denselben Ausschnitt (FIT).
-  const AN = !!EROEFFNUNG.kamera.annaeherung && !narrow, ziel = [0, G.HT / 2, mitte.z];
+  // Handy (Runde 2, 22.11.2026: „Tisch eher klein, viel Papier darunter“): ebenso, wenn EROEFFNUNG.handy.annaeherung (vorher passte er in jeder Lage in denselben Ausschnitt und stand am Ende rund 240 px breit)
+  const AN = !!EROEFFNUNG.kamera.annaeherung && (!narrow || !!EROEFFNUNG.handy.annaeherung), ziel = [0, G.HT / 2, mitte.z];
   // Solange Beine und Zarge noch flach auf dem Boden liegen (Skizze, Anfang des Aufbaus), ragen sie um die Tischhöhe über die Platte hinaus: dann passt auch ihre Spur in den Ausschnitt
   // (Anteil s, weich bis zum Aufstehen, b EROEFFNUNG.kamera.liegend), der Tisch steht im ersten Bild ganz da, nichts angeschnitten.
   const LG = EROEFFNUNG.kamera.liegend, HT = G.HT;
@@ -613,11 +614,20 @@ export async function werdegang({ narrow }) {
     for (const q of G.zeichen) {
       // das Zeichen mit seinen Nachbarn (nichts davon angeschnitten) füllt die Breite des Feldes; senkrecht steht das Zeichen MIT der Setzstufe darunter (Druck der Wange, Zählung) ganz im Feld
       // (20.11.2026: vorher stand nur das Zeichen mittig, die Setzstufe lief unten aus dem Feld)
-      const nb = G.zeichen.filter(z => Math.abs(z.k - q.k) <= 1), u0 = Math.min(...nb.map(z => bx(z)[0])), u1 = Math.max(...nb.map(z => bx(z)[1]));
+      // Runde 2 (22.11.2026): an der obersten Stufe auch das Ende der Treppe (sonst liefe der Druck der obersten Wange, „Runden Group 2023 bis 2025“, rechts aus dem Bild)
+      const nb = G.zeichen.filter(z => Math.abs(z.k - q.k) <= 1), u0 = Math.min(...nb.map(z => bx(z)[0]));
+      const u1 = Math.max(...nb.map(z => bx(z)[1]), q.k === G.NS ? cam.px(G.SB, (q.k - 1) * G.H, G.ZF)[0] + 4 : -1e9);
       const yt = cam.px(q.x, q.k * G.H + q.h, q.z)[1], yb = cam.px(q.x, (q.k - 1) * G.H, G.ZF)[1];
-      const kk = Math.min(2.1, (rw - 12) / (u1 - u0), (rh - 20) / Math.max(1, yb - yt));
+      let kk = Math.min(2.1, (rw - 12) / (u1 - u0), (rh - 20) / Math.max(1, yb - yt)), x = cx - kk * (u0 + u1) / 2;
+      // Runde 2: das Zeichen zwei Stufen tiefer ragte links als Splitter ins Feld (Steuerkreuz bei Stufe 4, Laptop bei Stufe 5). Der Ausschnitt rückt so, dass sein rechter Rand links der Schere
+      // liegt (lage.js WER.handy.splitter px links der Feldkante); reicht der Platz rechts bis zum Fensterrand nicht, wird er so weit kleiner, dass beides passt
+      const lo = G.zeichen.find(z => z.k === q.k - 2);
+      if (lo) {
+        const gl = bx(lo)[1], lim = reg.x0 - WER.handy.splitter, maxR = reg.x1 + 12;
+        if (kk * gl + x > lim) { x = lim - kk * gl; if (kk * u1 + x > maxR) { kk = Math.min(kk, (maxR - lim) / (u1 - gl)); x = lim - kk * gl; } }
+      }
       // unten bündig: die Unterkante der Setzstufe liegt auf der Unterkante des Feldes (dort schneidet die Schere glatt wie eine Bodenlinie, lage.js WER.handy.maskeRand 0), tiefere Stufen liegen darunter
-      S["s" + q.k] = { k: kk, x: cx - kk * (u0 + u1) / 2, y: reg.y1 - kk * yb };
+      S["s" + q.k] = { k: kk, x, y: reg.y1 - kk * yb };
     }
     return S;
   };
@@ -660,7 +670,8 @@ export async function zusammenarbeit({ narrow }) {
     const s = Math.min((reg.x1 - reg.x0) / (B.x1 - B.x0), (reg.y1 - reg.y0) / (B.y1 - B.y0));
     return { s, P: [s * (B.x0 + B.x1) / 2 - (reg.x0 + reg.x1) / 2, unten ? s * B.y1 - reg.y1 : s * (B.y0 + B.y1) / 2 - (reg.y0 + reg.y1) / 2] };
   };
-  const ansicht = t => { const u = zusPan(t); return { u, s: V0.s + (V1.s - V0.s) * u, P: [V0.P[0] + (V1.P[0] - V0.P[0]) * u, V0.P[1] + (V1.P[1] - V0.P[1]) * u] }; };
+  // Handy (Runde 2, Befund „während des Verschubs ist der Tisch rechts angeschnitten“): das Bild gleitet nur kurz, nachdem Band und Tor gegangen sind (lage.js ZUS.handy.pan), der Tisch baut sich danach im Feld auf
+  const ansicht = t => { const u = narrow && ZUS.handy.pan ? zusPanIn(t, ZUS.handy.pan) : zusPan(t); return { u, s: V0.s + (V1.s - V0.s) * u, P: [V0.P[0] + (V1.P[0] - V0.P[0]) * u, V0.P[1] + (V1.P[1] - V0.P[1]) * u] }; };
   const cam = k.camera, piv = G.piv;
   // Kamera stellen; az: Drehung des Blicks um die Mitte des Bandes (rad, um die Senkrechte)
   const stellen = az => {
