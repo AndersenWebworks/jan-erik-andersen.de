@@ -290,9 +290,10 @@ export async function migration({ narrow }) {
       const p0 = pr(bei(mk.puls));
       const C = `M${f1(p0[0])},${f1(p0[1])}` + ecken(p0, [[Math.max(exitX, p0[0] + 2 * r), p0[1]], [Math.max(exitX, p0[0] + 2 * r), H + 30]], r);
       const D = `M${f1(da[0])},${f1(da[1])}L${f1(b0[0])},${f1(b0[1])}`;
-      return { A, B, C, D, docks: { alt: da, mit: TB ? TB.ende : da }, exitX: Math.max(exitX, p0[0] + 2 * r) };
+      return { A, B, C, D, docks: { alt: da, mit: TB ? TB.ende : da, aus: b0 }, exitX: Math.max(exitX, p0[0] + 2 * r) };
     },
     zeichne(szT, L) { const g = FK ? fokusBei(szT) : null; k.zeichne(bVon(szT), szT, g ? { ...L, W: L.W * g.k, H: L.H * g.k, x: L.x + g.x, y: L.y + g.y } : L); },
+    vorschau: k.vorschau,     // Vorschau-Linien des flach liegenden Flachbildschirms (seite.js ART.mig.vorschau, Runde 4)
     verbergen: k.verbergen, vorwaermen: k.vorwaermen, bewegt: k.bewegt, klammer: k.klammer
   };
 }

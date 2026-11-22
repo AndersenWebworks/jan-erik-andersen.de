@@ -255,7 +255,9 @@ export async function modelle(K, fmt) {
   ], 0, .04, { a: .34, fade: b => 1 - sm((b - (tB + .01)) / .04) });
   F.sketch(R, [...plan([[WX0, ZW], [WX1, ZW], [WX1, ZW - WH], [WX0, ZW - WH]]), ...plan([[O0, ZW - S0], [O1, ZW - S0], [O1, ZW - S1], [O0, ZW - S1]])],
     .012, .04, { a: .3, fade: b => 1 - sm((b - (tW + .005)) / .04) });
-  F.geruest({ tags: ["gest-staffelei"], t0: .01, t1: .055, du: .025, a: .5, bAt: .3 });
+  // Runde 4 (22.11.2026, C2 „Staffelei als dünner Mast unter dem Text der Schnittstellen“): das Gerüst der Staffelei zeichnet sich mit dem der Wand (vorher .01 … .055: beim Hereinscrollen
+  // stand nur seine Spitze als hohes Linienbündel allein am unteren Fensterrand)
+  F.geruest({ tags: ["gest-staffelei"], t0: .085, t1: .13, du: .025, a: .5, bAt: .3 });
   F.geruest({ tags: ["gest-wand"], t0: .09, t1: .15, du: .03, a: .45 });
   return { G };
 }
