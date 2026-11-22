@@ -711,6 +711,10 @@ export const GES = {
   // des Aufbaus, ablauf.js GES_BZ.aufbau) in die Frontalansicht zurück; Drehachse senkrecht durch (x, z). Danach steht es fest (die Linie dockt an der Frontalansicht an).
   dreh: { winkel: 4, bis: .3, x: 1.2, z: 0 },
   kamera: { el: 7, fov: { d: 26, n: 40 } },
+  // Wegklappen einer Tafel (Runde 5, modelle-gestaltung.js sheetOf): Abschnitte als Anteile von GES_BZ.fd; heb: an der Klemme nach vorn hoch bis winkel Grad über waagerecht,
+  // schub: flach über die Klemme nach hinten (um hub Einheiten von der Klemme abgehoben), ab: hinten hinunter auf das Stützbein (danach Rückprall wie vorher)
+  // blass: Bild und Skizze beginnen bei diesem Anteil auszublassen (in .01 bzw. .012 b, also bis die Tafel waagerecht liegt)
+  klapp: { winkel: 6, hub: .1, heb: [0, .42], schub: [.36, .74], ab: [.68, 1], blass: .16 },
   // Ausschnitt (Breitbild): links ab dem Textrand der Seite + links px, rechts bis luft px vor der Textspalte (rechts), oben Anteil der Höhe; die Bodenlinie liegt unten bündig bei (1 − unten).
   // Hochkant: volle Breite, Text darunter (nur technisch).
   // links 90: im Klappen ragt die Tafel perspektivisch nach vorn und links über ihre Kante hinaus, sie bleibt so rechts der Schiene
@@ -773,9 +777,8 @@ export function fassungGes(G) {
   for (const x of [-(G.FS + G.LW / 2), G.FS + G.LW / 2]) P.push([x, 0, G.ZB]);
   P.push([0, 0, G.zFuss], [G.xL - .1, 0, G.zF], [G.xR + .1, 0, G.zF]);
   for (const x of [G.WX0, G.WX1]) P.push([x, 0, G.ZW], [x, G.WH, G.ZW]);
-  // Runde 4 (22.11.2026, C6 „das Deckblatt klappt über den oberen Fensterrand“): beim Wegklappen steht jede Tafel kurz senkrecht über der Klemme; im Breitbild gehört ihre Oberkante dann
-  // in den Ausschnitt (das Bild wird so weit kleiner, dass sie unter dem oberen Rand bleibt). Am Handy schneidet die Schere über dem Feld (HANDY.maskeOben), dort bleibt das Bild groß.
-  if (!G.N) for (const x of [-G.SW / 2, G.SW / 2]) P.push([x, G.RY + G.CH + G.SH, G.zKl]);
+  // Runde 5 (22.11.2026): die Oberkante der senkrecht stehenden Tafel (Runde 4, C6) gehört nicht mehr zur Fassung, das Bild ist wieder so groß wie vorher; die Tafeln klappen
+  // stattdessen flach über die Klemme (GES.klapp), ihr höchster Punkt liegt nur knapp über der Klemme
   return P;
 }
 

@@ -9,7 +9,7 @@
 import * as THREE from "three";
 import { bildBereit } from "./bildschirm.js";
 import { TEXTE } from "./inhalt/gestaltung.js";
-import { lageGes, bildflaecheGes, skizzeGes } from "./lage.js";
+import { GES, lageGes, bildflaecheGes, skizzeGes } from "./lage.js";
 import { GES_BZ as Z } from "./ablauf.js";
 
 const BILD = { novum: "bilder/gestaltung-novum.webp", audi: "bilder/gestaltung-audi.webp", plakat: "bilder/gestaltung-plakat.webp" };
@@ -176,20 +176,35 @@ export async function modelle(K, fmt) {
 
   // ---------- Tafeln (Bestand): liegen gestaffelt auf dem Brett (Deckblatt zuoberst), klappen über die Klemme nach hinten auf das Stützbein (Anschlag, Rückprall) ----------
   F.part("gest-tafeln", .1, .05);
-  const ORDER = ["deck", "novum", "audi", "plakat"], NP = ORDER.length, STEP = 4, PA = PI + FB + FRr - GAP, RB = N ? .02 : .025, LIFT = .0012;
+  const ORDER = ["deck", "novum", "audi", "plakat"], NP = ORDER.length, STEP = 4, RB = N ? .02 : .025, LIFT = .0012, KL = { ...GES.klapp, e: GES.klapp.winkel * PI / 180 };
   const X0 = -SW / 2;
   const sheetOf = k => {
     const lv = 2 + (NP - 1 - k) * STEP, a = [X0, ZR], b = [X0 + SW, ZR], f = FL[ORDER[k]];
     const mkN = (par, ang, t0, d) => K.panel(par, a, b, [0, 1], t0, d, ang, { nocut: 1, nofold: 1, over: 0, lv });
     let C;
     if (f === undefined) C = mkN(board, 0, 0, .01);
-    else { const A = mkN(board, PA, f, FD), Bn = mkN(A, -RB, f + FD + .004, .014); C = mkN(Bn, RB, f + FD + .02, .018); }
+    else {
+      // Runde 5 (22.11.2026, Erik: Staffelei wieder in alter Größe, ohne dass ein Blatt über den oberen Fensterrand klappt): die Tafel schwingt nicht mehr senkrecht über die Klemme
+      // (Spitze eine ganze Tafelhöhe darüber), sondern hebt sich nach vorn bis knapp über waagerecht (KL.heb, von vorn fast nur noch eine Kante), gleitet flach und um KL.hub
+      // angehoben über die Klemme nach hinten (KL.schub, der Hub geht mit dem Ende des Schubs zurück) und legt sich dort auf das Stützbein (KL.ab, Rückprall wie vorher). Höchster Punkt: Klemme + SH · sin(KL.e) + KL.hub.
+      // Bild und Skizze blassen aus, während sie sich hebt (KL.blass), flach von oben zeigt sie nur noch Papier
+      const [h0, h1] = KL.heb, [s0, s1] = KL.schub, [a0, a1] = KL.ab, e = KL.e;
+      const A = mkN(board, FB + e, f + FD * h0, FD * (h1 - h0));
+      const S0 = F.slide(A, [0, 0, -SH], f + FD * s0, FD * (s1 - s0), { lv, over: 0, nocut: 1, nofold: 1 });
+      // Hub über die Klemme: hebt sich mit dem Anfang des Schubs ab und setzt sich mit seinem Ende wieder auf (hinten liegt die Tafel wie vorher an der Klemme, kein Streifen darüber)
+      const hb = (cv, u0, u1) => sm((cv - f - FD * u0) / (FD * (u1 - u0)));
+      const S = F.slide(S0, [0, KL.hub, 0], f + FD * s0, FD * (s1 - s0), { lv, nocut: 1, nofold: 1, fn: cv => hb(cv, s0, s0 + .14) * (1 - hb(cv, s1 - .12, s1 + .04)) });
+      // Scharnier jetzt an der früheren Unterkante (sie liegt nach dem Schub an der Klemme); negativ: der hintere Teil senkt sich zur Rückseite der Tafel hin
+      const mkH = (par, ang, t0, d) => K.panel(par, [X0, ZR + SH], [X0 + SW, ZR + SH], [0, -1], t0, d, ang, { nocut: 1, nofold: 1, over: 0, lv });
+      const Ab = mkH(S, -(FRr - GAP - e), f + FD * a0, FD * (a1 - a0)), Bn = mkH(Ab, RB, f + FD + .004, .014), Cn = mkH(Bn, -RB, f + FD + .02, .018);
+      C = mkN(Cn, 0, 0, .001);                                                       // Fläche im Rahmen der Tafel (Bild und Skizze stehen richtig herum)
+    }
     K.rect(C, 0, 0, SW, SH, PAGE, .5);
     return C;
   };
-  // Bild einer Tafel: blendet ein, sobald die Tafel darüber sie freigibt, und geht, wenn sie selbst wegklappt (ihre Rückseite zeigt dann nach vorn)
+  // Bild einer Tafel: blendet ein, sobald die Tafel darüber sie freigibt, und geht, wenn sie selbst wegklappt (Runde 5: während sie sich nach vorn hebt, lage.js GES.klapp.blass)
   const bild = (nd, k) => {
-    const b = bildflaecheGes(fmt, k), PXU = 520, on = AUF[k], off = FL[k] !== undefined ? FL[k] + FD * .35 : null;
+    const b = bildflaecheGes(fmt, k), PXU = 520, on = AUF[k], off = FL[k] !== undefined ? FL[k] + FD * KL.blass : null;
     const pr = K.decal(Math.round(b.w * PXU), Math.round(b.h * PXU), (x, W, H) => drawWork(x, W, H, BMP[k], TEXTE[k] && TEXTE[k].zeichen), b.w, b.h, on, .02);
     pr.sched = bb => sm((bb - on) / .02) * (off === null ? 1 : 1 - sm((bb - off) / .01));
     K.onPanel(nd, pr, b.u + b.w / 2, b.v + b.h / 2, 1, [0, -1], LIFT * .5);
@@ -236,7 +251,7 @@ export async function modelle(K, fmt) {
     for (let k = 0; k < 6; k++) { const y = .18 + k * .19; hatch.push([.03, y, .12, y + .1]); }
     // Tafel liegt im Plan von der Klemme (ZR) nach +z; v nach unten = +z
     const seg = s => [[X0 + X(s[0]), ZR + Y(s[1])], [X0 + X(s[2]), ZR + Y(s[3])]];
-    const skFade = b => 1 - sm((b - (FL.deck + FD * .3)) / .02);
+    const skFade = b => 1 - sm((b - (FL.deck + FD * KL.blass)) / .012);   // Runde 5: geht mit dem Heben des Deckblatts (vorher FD · .3 … + .02)
     F.sketch(C, raw.map(seg), Z.skizze[0], Z.skizze[1], { a: .62, dy: .0009, fade: skFade });
     F.sketch(C, hatch.map(seg), Z.schraffur[0], Z.schraffur[1], { a: .32, dy: .0009, fade: skFade });
   }
