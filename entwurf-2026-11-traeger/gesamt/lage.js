@@ -240,7 +240,9 @@ export const MIG = {
   handy: { asp: .91, masse: 2.0, rampe: .12, anteil: { spur: .22, roehre: .30, stecker: .04, katalog: .60, abgang: .12, "fahrt-mit": .12, flach: .12, transfer: .50, "wechsel-seite": .15, "wechsel-html": .08, "neu-bedienen": .55, "neu-flach": .42, ausgang: .08 } },
   // Brücke der Linie: zerfällt der Röhrenmonitor im Abschnitt neu-flach, blendet zwischen seinen beiden Anschlüssen die Linie ein (Anteile des Abschnitts neu-flach), damit sie nicht abreißt;
   // erst wenn die Frontwand mit dem Bildschirm liegt (vorher läge die Linie quer über dem stehenden Gerät)
-  bruecke: [.38, .55],
+  // Runde 2 (22.11.2026, Erik: „beim Einblenden der Brücke liegt die rote Linie kurz über den flach liegenden Monitorteilen“): erst, wenn die Frontwand nicht nur liegt (u ≈ .475), sondern ins Papier
+  // verblasst ist (u ≈ .525, MIG.zerfall front + blass); vorher lag die Brücke auf ihrer Scharnierkante. Die übrigen Teile fallen nach außen, hinten oder innen und liegen nie auf der Bodenzeile.
+  bruecke: [.53, .62],
   // Zerfall des Röhrenmonitors (modelle-migration.js), Zeiten als Anteile des Abschnitts neu-flach (0 … 1). Die Teile gehen nacheinander, jedes für sich: es löst sich (kippt um kipp seines
   // Winkels, fängt sich zu vier Zehnteln wieder: Zögern), fällt mit Gewicht (beschleunigt, Fenster fall) und prallt zweimal ab (Höhen prall als Anteil des Stehwinkels, Dauer des ersten
   // Pralls prallZeit · Wurzel(Höhe / .1), jeder weitere ballistisch kürzer). Liegt es, gehen Farbe, Kanten und Bleistiftspur in blass weg (es wird wieder Papier der Seite, nichts bleibt liegen).
@@ -278,10 +280,14 @@ export const SHOP = {
   // Haus und Terrasse rechts neben den Hallen vorn an der Lauflinie (Erik, 19.11.2026: „nicht genug vom Terrassenaufbau“): die Kamera fährt seitlich von den Hallen zur Terrasse und zeigt ihren Aufbau groß.
   lage: {
     d: { NC: 5, NR: 12, PX0: -7.9, ZFR: -1.4, ZPAV: 1.85, LW: 2.75, SHT: 1.7, LD: 1.5, LX0: -9.3, PWD: .64, PHG: 1.2, PHX0: -6.95, PHV: .45, P2X: -5.48, AX0: 1.1, P3X: .15,
-      HL: [[9.6, 2.3, 2.4, 1.9], [12.2, 2.5, 2.4, 2.2], [15.0, 2.3, 2.4, 1.9]], ZH: -4.9, HX0: 20.6, HX1: 28.5, TX0: 22.8 },
+      HL: [[9.7, 2.9, 3.1, 1.5, 1.3], [12.8, 3.4, 3.5, 1.75, 0], [16.4, 2.9, 3.1, 1.5, 1.3]], ZH: -4.9, HX0: 20.6, HX1: 28.5, TX0: 22.8 },
     n: { NC: 5, NR: 10, PX0: 1.925, ZFR: -.6, ZPAV: 1.2, LW: 1.5, SHT: .93, LX0: 2.0, PHX0: 3.75, PHV: .1, P2X: 5.05, AX0: 7.65, P3X: 8.85,
-      HL: [[10.95, 2.2, 1.2, .8], [13.85, 2.4, 1.2, .95], [17.25, 2.2, 1.2, .8]], ZH: -10.4, HX0: 13.3, HX1: 20.3, TX0: 14.3 }
+      HL: [[11.0, 2.1, 1.9, 1.05, 1.1], [12.75, 2.5, 2.2, 1.25, 0], [14.9, 2.1, 1.9, 1.05, 1.1]], ZH: -8.8, HX0: 13.3, HX1: 20.3, TX0: 14.3 }
   },
+  // Hallen (Runde 2, 22.11.2026, Erik: „die Hallen wirken klotzig“): HL je Halle [x0, Breite, Tiefe, Traufhöhe, Versatz nach hinten]; Satteldach mit dach Grad Neigung (First längs in die Tiefe,
+  // Giebel nach vorn), die zuständige mittlere Halle größer und vorn, die beiden anderen um den Versatz zurück (Tiefe im Bild statt einer Reihe gleicher Würfel). Der Lieferschein wartet links
+  // neben der Reihe (warten: Abstand seiner rechten Kante zur ersten Halle), nicht mehr vor den Toren.
+  halle: { dach: 17, warten: .4 },
   hausH: 3.1,                                           // Höhe der Hauswand (shops-raum-masse.js HAUS_H)
   // Terrasse: Breite × Tiefe, Höhe der fertigen Fläche, Platten (Breite × Tiefe, Dicke; sie legen sich Reihe für Reihe von der Hauswand nach vorn auf den Unterbau), die Lücke des letzten Steins
   // (Reihe von vorn, Platte von links gezählt)
@@ -296,10 +302,13 @@ export const SHOP = {
   // bündig nur rund 120 px hoch, darüber zwei Drittel leeres Papier (Erik). Mittig stehen sie auf halber Höhe, die Kamera gleitet in kamera-hallen hinauf und in kamera-terrasse wieder hinunter.
   // Runde 1 (22.11.2026, Befund „die Hallen stehen winzig in einer fast leeren Fläche“): Hallen im Breitbild höher und tiefer (lage.d HL: Höhe 1,9 … 2,2 statt 0,8 … 0,95, Tiefe 2,4 statt 1,2), enger
   // beieinander (Reihe 7,7 statt 8,5 breit), Blick hallen 28 statt 24: Dächer und Tiefe kommen ins Bild, die Reihe füllt den Ausschnitt auch in der Höhe.
-  kamera: { el: { laptop: 34, palette: 26, hallen: 28, terrasse: 44 }, fov: { d: 30, n: 40 }, anker: { hallen: "mitte" } },
+  // Runde 2: hallen 34 statt 28 (die Satteldächer kommen ins Bild, die Reihe füllt den Ausschnitt auch in der Höhe)
+  kamera: { el: { laptop: 34, palette: 26, hallen: 40, terrasse: 44 }, fov: { d: 30, n: 40 }, anker: { hallen: "mitte" } },
   // Ausschnitt der Modelle je Halt (Breitbild): links ab dem Textrand der Seite + links px, rechts bis luft px vor der Textspalte (rechts), oben Anteil der Bühnenhöhe; die Lauflinie
   // (Vorderkante, dort läuft die rote Linie) liegt unten bündig bei (1 − unten) der Höhe, an allen Halten gleich hoch. Hochkant: volle Breite, Text darunter (nur technisch).
   buehne: { links: 6, luft: 40, oben: .1, unten: .13 },
+  // Ausschnitt am Halt hallen (Runde 2): volle Spalte (seite.js ART.shop.region), oben/unten Anteile des Bildbands
+  hallenAusschnitt: { oben: .13, unten: .09 },
   // Texte der Bühne (data-halt), oben: Lage des Textes (Anteil der Höhe des Bildbands); mitte: statt oben die Mitte des Textblocks auf diesem Anteil (seite.js messen). vorspann: Überschrift und
   // Einleitung (erster Halt wie NW wand; der Laptop baut sich daneben auf, der Punkt läuft in ihn hinein). laptop und palette bleiben oben (.17): in den Fahrten an-palette und an-hallen reist der
   // Lieferschein mit dem Punkt auf der Lauflinie unter der Textspalte hindurch, tiefer gesetzter Text läge auf ihm (Sichtprüfung 20.11.2026); hallen steht auf der Höhe von Haus und Terrasse (mitte),
@@ -343,7 +352,7 @@ export function lageShop(f) {
   const LW = LG.LW, LD = LG.LD || 1.0, LH = .07, SHT = LG.SHT, LX0 = LG.LX0, LZF = ZFR, LX1 = LX0 + LW, LZB = LZF - LD, LEAN = .2;
   const PWD = LG.PWD || .5, PHG = LG.PHG || .94, PHX0 = LG.PHX0, PHZ = ZFR + (LG.PHV || 0);
   const AX0 = LG.AX0, AX1 = AX0 + 2.4, AZ0 = ZFR, AZ1 = ZFR - 1.4, AH = 1.42, AP = .3, NL = 8;
-  const HL = LG.HL.map(([x0, w, d, h]) => [x0, ZFR, w, d, h]);
+  const HL = LG.HL.map(([x0, w, d, h, zur = 0]) => [x0, ZFR - zur, w, d, h]), FH = w => w / 2 * Math.tan(SHOP.halle.dach * Math.PI / 180);
   const gate = i => HL[i][0] + HL[i][2] / 2;
   const GX = (HL[1][0] + HL[1][2] + HL[2][0]) / 2;
   const ZH = LG.ZH, TX0 = LG.TX0, TX1 = TX0 + TE.w, TZB = ZH, TZF = ZH + TE.t, TH = TE.h, TB = TH - TE.platte.d, SX0 = TX0 + 2.9, SX1 = TX0 + 4.5, NS = 2, RS = TB / NS, TS = .36;
@@ -351,10 +360,11 @@ export function lageShop(f) {
   const ZHS = ZH + 4.1, XHS = (SX0 + SX1) / 2;
   const P2X = LG.P2X, P3X = LG.P3X, S = SHOP.schein;
   const SW = S.welt[f], SHT2 = SW * S.H / S.W, KIPP = S.kipp;
-  const SN = { x: SX0 - 1.5, z: ZHS + .25, born: .7 };
-  // Lieferschein: wartet links vor dem Tor der mittleren Halle (XT), steht am Ende links vor der Terrasse (XB), beide auf der Lauflinie
-  const XT = gate(1) - .575 - SW / 2 - .15, XB = TX0 - SW / 2 - .25;
-  return { N, CW, RH, NC, NR, PX0, PX1, SH, G, ZFR, ZL, ZFF, PZB, PZF, LW, LD, LH, SHT, LX0, LX1, LZF, LZB, LEAN, PWD, PHG, PHX0, PHZ, AX0, AX1, AZ0, AZ1, AH, AP, NL, HL, gate, GX,
+  // Handy: der Lieferschein steht fest (SN). Runde 2: links neben der Terrasse und so weit hinter der mittleren Halle, dass er über ihrem First frei steht (vorher lugte er hinter der rechten Halle hervor)
+  const SN = N ? { x: TX0 - SW / 2 - .1, z: HL[1][1] - HL[1][3] - 2.7, born: .7 } : { x: SX0 - 1.5, z: ZHS + .25, born: .7 };
+  // Lieferschein: wartet links neben der ersten Halle (XT; Runde 2: vorher vor dem Tor der mittleren Halle, er verdeckte die linke Halle und das Tor), steht am Ende links vor der Terrasse (XB), beide auf der Lauflinie
+  const XT = HL[0][0] - SHOP.halle.warten - SW / 2, XB = TX0 - SW / 2 - .25;
+  return { N, CW, RH, NC, NR, PX0, PX1, SH, G, ZFR, ZL, ZFF, PZB, PZF, LW, LD, LH, SHT, LX0, LX1, LZF, LZB, LEAN, PWD, PHG, PHX0, PHZ, AX0, AX1, AZ0, AZ1, AH, AP, NL, HL, FH, gate, GX,
     ZH, TX0, TX1, TZB, TZF, TH, TB, SX0, SX1, NS, RS, TS, HX0, HX1, HD, HWL, HHS, ZHS, XHS, P2X, P3X, SW, SHT2, KIPP, SN, XT, XB, XR: HX1 + SHOP.linie.rechts, c0: .035 };
 }
 // Umriss des stehenden Lieferscheins bei (x, z) (das Blatt steht tief hinter dem Fußpunkt und ist um kipp nach hinten geneigt)
@@ -363,15 +373,15 @@ const quader = (x0, x1, y1, z0, z1) => { const P = []; for (const x of [x0, x1])
 // Punkte, die am Halt im Ausschnitt stehen sollen (aufgebaut), je Halt; dazu die Lauflinie vorn (unten bündig im Ausschnitt). Laptop: Unterteil und Oberkante des Deckels (der Deckel steht hinten).
 export function fassungShop(G) {
   const lauf = (x0, x1) => [[x0, 0, G.ZL], [x1, 0, G.ZL]];
-  const hallen = G.HL.flatMap(([x0, z0, w, d, h]) => quader(x0, x0 + w, h, z0 - d, z0)), haus = [...quader(G.HX0, G.HX1, G.HHS, G.ZH - G.HD, G.ZH), ...quader(G.TX0, G.TX1, .95, G.TZB, G.TZF + .8)];
+  const hallen = G.HL.flatMap(([x0, z0, w, d, h]) => [...quader(x0, x0 + w, h, z0 - d, z0), [x0 + w / 2, h + G.FH(w), z0], [x0 + w / 2, h + G.FH(w), z0 - d]]), haus = [...quader(G.HX0, G.HX1, G.HHS, G.ZH - G.HD, G.ZH), ...quader(G.TX0, G.TX1, .95, G.TZB, G.TZF + .8)];
   return {
     laptop: [...quader(G.PX0, G.PX1, .15, G.PZB, G.PZF), ...quader(G.LX0, G.LX1, G.LH, G.LZB, G.LZF), ...[G.LX0, G.LX1].map(x => [x, G.LH + G.SHT * Math.cos(G.LEAN), G.LZB - G.SHT * Math.sin(G.LEAN)]),
       ...quader(G.PHX0, G.PHX0 + G.PWD, G.PHG, G.PHZ - .32, G.PHZ - .28), ...scheinBox(G, G.P2X, G.ZL), ...lauf(G.LX0 + .4, G.P2X + G.SW / 2)],
     palette: [...quader(G.AX0, G.AX1, G.AH, G.AZ1, G.AZ0), ...scheinBox(G, G.P3X, G.ZL), ...lauf(G.P3X - G.SW / 2, G.AX1)],
     // im Vorbeifahren: die drei Hallen, der Lieferschein wartet vor dem Tor (Breitbild); hochkant die Hallen mit dem Lieferschein groß (20.11.2026: vorher mit Haus und Terrasse in einem Bild,
     // die Hallen standen rund 70 px klein unten im Feld), das ganze Bild erst am Halt terrasse
-    hallen: G.N ? [...hallen, ...scheinBox(G, G.GX, G.ZHS), ...lauf(G.HL[0][0] - .3, G.HL[2][0] + G.HL[2][2] + .3)] : [...hallen, ...scheinBox(G, G.XT, G.ZL), ...lauf(G.HL[0][0] - .3, G.HL[2][0] + G.HL[2][2] + .3)],
-    terrasse: G.N ? [...hallen, ...haus, ...scheinBox(G, G.GX, G.ZHS), [G.XR, 0, G.ZHS], ...lauf(G.HL[0][0] - .3, G.XR)] : [...haus, ...scheinBox(G, G.XB, G.ZL), ...lauf(G.XB - G.SW / 2, G.HX1)]
+    hallen: G.N ? [...hallen, ...scheinBox(G, G.SN.x, G.SN.z), ...lauf(G.HL[0][0] - .3, G.HL[2][0] + G.HL[2][2] + .3)] : [...hallen, ...scheinBox(G, G.XT, G.ZL), ...lauf(G.XT - G.SW / 2, G.HL[2][0] + G.HL[2][2] + .3)],
+    terrasse: G.N ? [...hallen, ...haus, ...scheinBox(G, G.SN.x, G.SN.z), [G.XR, 0, G.ZHS], ...lauf(G.HL[0][0] - .3, G.XR)] : [...haus, ...scheinBox(G, G.XB, G.ZL), ...lauf(G.XB - G.SW / 2, G.HX1)]
   };
 }
 // Weg der roten Linie in der Szene (Tron: achsparallele Geraden und Viertelkreise, tron.js; wie weg() in shops-raum-masse.js ohne das Plakat): von xs auf der Lauflinie (dort kommt die Schiene
@@ -380,16 +390,16 @@ export function fassungShop(G) {
 // vor der Terrasse (ls_b), vor die Treppe des Hauses (haus) und rechts hinaus (ende). Marken ls_a, ls_t, halle_aus, ls_b: Weg des Lieferscheins (modelle-shops.js).
 export function wegShop(G, xs) {
   const R2 = .3, R1 = .15, w = (x, z, o = {}) => ({ p: [x, G.c0, z], ...o });
-  const xL = G.LX0 + .4, xL2 = xL + .7, zI = G.LZF - .3, xT = G.gate(1), xH = xT - .3, xH2 = xT + .3, zH = G.ZFR - .4;
+  const xL = G.LX0 + .4, xL2 = xL + .7, zI = G.LZF - .3, xT = G.gate(1), xH = xT - .3, xH2 = xT + .3, zT = G.HL[1][1], zH = zT - .4;
   return [
     w(xs, G.ZL, { name: "start" }),
     w(xL, G.ZL, { r: R2 }), w(xL, G.LZF, { name: "laptop", aus: true }),
     w(xL, zI, { r: R1 }), w(xL2, zI, { r: R1 }),
     w(xL2, G.LZF, { name: "laptop_aus", an: true }), w(xL2, G.ZL, { r: R2 }),
     w(G.P2X, G.ZL, { name: "ls_a" }), w(G.P3X, G.ZL, { name: "palette" }), w(G.XT, G.ZL, { name: "ls_t" }),
-    w(xH, G.ZL, { r: R2 }), w(xH, G.ZFR, { name: "halle", aus: true }),
+    w(xH, G.ZL, { r: R2 }), w(xH, zT, { name: "halle", aus: true }),
     w(xH, zH, { r: R1 }), w(xH2, zH, { r: R1 }),
-    w(xH2, G.ZFR, { name: "halle_aus", an: true }), w(xH2, G.ZL, { r: R2 }),
+    w(xH2, zT, { name: "halle_aus", an: true }), w(xH2, G.ZL, { r: R2 }),
     w(G.XB, G.ZL, { name: "ls_b" }), w(G.XHS, G.ZL, { name: "haus" }), w(G.XR, G.ZL, { name: "ende" })
   ];
 }

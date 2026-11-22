@@ -343,7 +343,8 @@ export async function shops({ narrow }) {
   return {
     fmt, G,
     // Ausschnitt reg gilt für alle Halte; die Kamera jedes Halts wird darauf gerechnet
-    passen(w, h, reg) { W = w; H = h; k.groesse(w, h); KAM = {}; for (const n of HALTE) KAM[n] = einpassen(FIT[n], SHOP.kamera.el[n], reg, SHOP.kamera.anker && SHOP.kamera.anker[n]); },
+    // Ausschnitt reg gilt für alle Halte, außer der Halt hat einen eigenen (reg.hallen, seite.js ART.shop.region; Runde 2)
+    passen(w, h, reg) { W = w; H = h; k.groesse(w, h); KAM = {}; for (const n of HALTE) KAM[n] = einpassen(FIT[n], SHOP.kamera.el[n], reg[n] || reg, SHOP.kamera.anker && SHOP.kamera.anker[n]); },
     // Weg im Raum: beginnt auf der Lauflinie dort, wo die Schiene der Seite (railX) am Halt laptop im Bild steht. Ergebnis: Marken (Bogenlänge)
     weg(railX, exitX, r = 22) {
       rail = railX; ausX = exitX; rad = r;
