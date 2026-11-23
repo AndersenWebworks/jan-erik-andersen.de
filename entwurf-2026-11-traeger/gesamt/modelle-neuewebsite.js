@@ -8,7 +8,7 @@
 import { bildschirm, bildBereit } from "./bildschirm.js";
 import { PROJEKTE, LINK_LABEL } from "./inhalt/neuewebsite.js";
 import { geraeteNW } from "./lage.js";
-import { NW_BAU } from "./ablauf.js";
+import { NW_BAU, NW_B, nwDreh, zeitVon } from "./ablauf.js";
 
 const ink = a => `rgba(48,48,51,${a})`;
 const SCR = "#3a3a3e";
@@ -29,6 +29,48 @@ function schirmLayout(z, p, f, label) {
     { t: "i", x: 0, y: 0, w: W, h: H, src: p.bild, o: +z.foto.toFixed(3) },
     { t: "a", x: 0, y: 0, w: W, h: H, href: p.url, target: "_blank", rel: "noopener", label }
   ];
+}
+// Bleistiftskizze auf der noch leeren Anzeige (Polish C3, Muss; Befund: weiße Bildschirme bis zum Halt): ein Seitenentwurf in feinen Strichen, wie mit dem Bleistift auf das Papier gezogen
+// (Kopfleiste mit Navigation, Bildfläche mit Kreuz, Zeilen, drei Karten; hochkant untereinander). Keine Schrift. Das Bildschirmfoto blendet darüber ein, wenn der Punkt zum Gerät fährt.
+// X, Y, w, h: Anzeige in Bildpunkten des Drucks; hoch: Handy
+function skizze(x, X, Y, w, h, hoch) {
+  const lw = Math.max(1, Math.min(w, h) * .006), m = Math.min(w, h) * (hoch ? .07 : .05);
+  x.save(); x.beginPath(); x.rect(X, Y, w, h); x.clip();
+  x.lineCap = "round"; x.lineJoin = "round";
+  // Strich mit kleinem Überstand an beiden Enden (Bleistift), leicht versetzter zweiter Zug bei langen Linien
+  const zug = (a, b, c, d, al = .26) => {
+    const L = Math.hypot(c - a, d - b) || 1, ux = (c - a) / L, uy = (d - b) / L, o = lw * 2.2;
+    x.strokeStyle = ink(al); x.lineWidth = lw; x.beginPath(); x.moveTo(a - ux * o, b - uy * o); x.lineTo(c + ux * o, d + uy * o); x.stroke();
+    if (L > w * .3) { x.strokeStyle = ink(al * .45); x.beginPath(); x.moveTo(a + ux * L * .04, b + uy * L * .04 + lw * .9); x.lineTo(c - ux * L * .1, d - uy * L * .1 + lw * .7); x.stroke(); }
+  };
+  const box = (a, b, c, d, al) => { zug(a, b, c, b, al); zug(c, b, c, d, al); zug(c, d, a, d, al); zug(a, d, a, b, al); };
+  const zeilen = (a, b, c, n, g, al = .2) => { for (let i = 0; i < n; i++) zug(a, b + i * g, i === n - 1 ? a + (c - a) * .62 : c, b + i * g, al); };
+  const x0 = X + m, x1 = X + w - m, y0 = Y + m;
+  if (!hoch) {
+    const kh = h * .12;
+    zug(X, Y + kh, X + w, Y + kh, .22);                                                          // Kopfleiste
+    box(x0, Y + kh * .32, x0 + w * .1, Y + kh * .68, .3);                                       // Marke
+    for (let i = 0; i < 4; i++) { const a = x1 - w * (.36 - i * .09); zug(a, Y + kh * .5, a + w * .055, Y + kh * .5, .22); }
+    const hy0 = Y + kh + m, hy1 = hy0 + h * .42, hx1 = x0 + w * .52;
+    box(x0, hy0, hx1, hy1, .28); zug(x0, hy0, hx1, hy1, .12); zug(hx1, hy0, x0, hy1, .12);     // Bildfläche mit Kreuz
+    const tx = hx1 + w * .05; zug(tx, hy0 + h * .04, x1, hy0 + h * .04, .34);                    // Titel und Zeilen daneben
+    zeilen(tx, hy0 + h * .12, x1, 4, h * .055);
+    box(tx, hy1 - h * .085, tx + w * .16, hy1, .3);                                             // Knopf
+    const cy0 = hy1 + m * 1.2, cy1 = Y + h - m * .6, cw = (x1 - x0 - 2 * m) / 3;
+    for (let i = 0; i < 3; i++) { const a = x0 + i * (cw + m); box(a, cy0, a + cw, cy1, .22); }
+  } else {
+    const kh = h * .07;
+    zug(X, Y + kh, X + w, Y + kh, .22);
+    box(x0, Y + kh * .3, x0 + w * .22, Y + kh * .7, .3);
+    for (let i = 0; i < 3; i++) zug(x1 - w * .14, Y + kh * (.34 + i * .16), x1, Y + kh * (.34 + i * .16), .24);   // Menü
+    const hy0 = Y + kh + m, hy1 = hy0 + h * .3;
+    box(x0, hy0, x1, hy1, .28); zug(x0, hy0, x1, hy1, .12); zug(x1, hy0, x0, hy1, .12);
+    zug(x0, hy1 + h * .05, x1 - w * .1, hy1 + h * .05, .34);
+    zeilen(x0, hy1 + h * .1, x1, 5, h * .04);
+    box(x0, hy1 + h * .33, x0 + w * .5, hy1 + h * .38, .3);
+    box(x0, hy1 + h * .44, x1, Y + h - m, .2);
+  }
+  x.restore();
 }
 // Tastatur des Laptops (aus entwurf-2026-11/seite/zeichnungen.js, keyboard)
 function tastatur(x, W, H) {
@@ -62,6 +104,7 @@ export async function modelle(K, fmt) {
       x.fillStyle = SCR; rr(x, 0, 0, Wp, Hp, s.rad * q); x.fill();
       if (art === "handy") { x.fillStyle = "#55555a"; rr(x, Wp / 2 - .14 * q, .05 * q, .28 * q, .032 * q, .016 * q); x.fill(); }
       x.fillStyle = "#eef1f6"; rr(x, s.bx * q, s.bt * q, s.dw * q, s.dh * q, Math.min(s.dw, s.dh) * q * .018); x.fill();
+      skizze(x, s.bx * q, s.bt * q, s.dw * q, s.dh * q, art === "handy");
     }, W, Hs, bs(.7), ds(.7, 1));
     let nd, vDisp;
     if (art === "laptop") {
@@ -99,13 +142,14 @@ export async function modelle(K, fmt) {
     });
     B.pr.on = f0; B.pr.fade = f1 - f0;
     schirme.push(B);
-    // Schatten unter dem Gerät, sobald es steht
-    const [s0, s1] = NW_BAU.schatten(i), b = G.box;
-    K.schatten(b.x0, b.x1, b.z0, b.z1, x => sm((x - s0) / (s1 - s0)) * .9);
+    // Schatten unter dem Gerät, sobald es steht. Monitor (Polish P2): nur unter dem Standfuß (vorher so breit wie der Bildschirm: ein blauer Streifen links neben dem Fuß im Papier)
+    const [s0, s1] = NW_BAU.schatten(i), b = G.box, fb = art === "monitor" ? { x0: cx - .575 * k, x1: cx + .575 * k } : b;
+    K.schatten(fb.x0, fb.x1, b.z0, b.z1, x => sm((x - s0) / (s1 - s0)) * .9);
   }
 
   // Konstruktionsphase: Gerüst (Umrisse des fertigen Geräts bauen sich, bevor das Gerät steht) und Bleistiftspur
   GS.forEach((G, i) => { const w = NW_BAU.geruest(i); F.geruest({ tags: ["nw-g" + i], t0: w[0], t1: w[1], du: .012, a: .5 }); });
   F.spur({ tags, quiet, a: .3 });
-  return { GS, schirme };
+  // Zeit der Bühne (szT, ablauf.js NW_PLAN) → Bauzustand b und Anteil der Drehung (lage.js NW.dreh)
+  return { GS, schirme, bVon: t => zeitVon(t, NW_B), drehVon: nwDreh };
 }

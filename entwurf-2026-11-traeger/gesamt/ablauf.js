@@ -42,16 +42,28 @@ export const NW_BAU = {
 };
 // Abschnitte der Bühne (Scrollweg: lage.js NW.anteil): der Aufbau der drei Geräte, dann fährt der Punkt von Gerät zu Gerät (der Text des Projekts kommt mit der Fahrt dorthin), an jedem zeigt sich sein Bildschirmfoto
 // (Abschnitte monitor, laptop, handy; der Punkt steht), zuletzt rechts hinunter.
+// Polish P2 (23.11.2026):
+//  - Lesestrecke (Erik: „der Vorspann verschwindet zu früh, bevor Onkologie kommt“): nach dem Aufbau (Anlauf, vor dem Anschlag der Bühne) folgt die Fahrt vorspann, eine halbe Fensterhöhe im stehenden Bild,
+//    in der Überschrift und Einleitung stehen bleiben, während der Punkt die Schiene hinunter und um die Ecke auf die Bodenlinie läuft und sich das Handy fertig aufbaut (b .5 → .6). Kein Halt:
+//    Punkt, Aufbau und Drehung (lage.js NW.dreh) laufen weiter; erst mit der Fahrt zum Monitor blendet der Text zu Onkologie über.
+//  - Foto mit der Fahrt (Polish C3, Muss; Befund: der Text wechselte, während das Gerät noch leer war): das Bildschirmfoto eines Geräts blendet ein, während der Punkt zu ihm fährt (an-monitor,
+//    an-laptop, an-handy: b je ein Fenster von NW_BAU.foto), und steht ganz, wenn er ankommt. Die Halte monitor, laptop, handy sind Lesestrecken (nur die Drehung läuft).
+//  Die Zeit der Bühne ist szT (zeitplan, je Abschnitt 10); b und die Drehung kommen daraus (NW_B, nwDreh; modelle-neuewebsite.js bVon/drehVon).
 export const NW_PLAN = zeitplan([
-  an("aufbau", { b: [0, .6], tx: "wand" }),
-  fa("an-monitor", { tx: "onkologie" }),
-  an("monitor", { b: [.6, .7333] }),
-  fa("an-laptop", { tx: "soundhealing" }),
-  an("laptop", { b: [.7333, .8667] }),
-  fa("an-handy", { tx: "baeckerei" }),
-  an("handy", { b: [.8667, 1] }),
+  an("aufbau", { b: [0, .5], tx: "wand" }),
+  fa("vorspann", { b: [.5, .6] }),
+  fa("an-monitor", { tx: "onkologie", b: [.6, .7333] }),
+  ha("monitor"),
+  fa("an-laptop", { tx: "soundhealing", b: [.7333, .8667] }),
+  ha("laptop"),
+  fa("an-handy", { tx: "baeckerei", b: [.8667, 1] }),
+  ha("handy"),
   fa("ausgang")
 ]);
+export const NW_B = kanal(NW_PLAN, "b");
+// Pseudokamera (lage.js NW.dreh): Anteil 0 … 1 der Drehung zur Zeit t, gleichmäßig vom Anfang des Aufbaus bis zum Ende des Halts handy, weich an beiden Enden
+const NW_T = tabelle(NW_PLAN);
+export const nwDreh = t => { const a = NW_T.aufbau[0], e = NW_T.handy[1], u = Math.min(1, Math.max(0, (t - a) / (e - a))); return u * u * (3 - 2 * u); };
 
 // ---------- Migration ----------
 // Wie entwurf-2026-11-traeger/migration-modelle/ablauf.js (Szene entwurf-2026-11/seite/migration-raum-masse.js): vier Halte satz, alt, mit, neu mit den Bauzuständen satz .12, alt .30, mit .62, neu 1;
@@ -91,12 +103,16 @@ export function bVon(t) {
 // (Ereignis neu 0 … .72: Zeiger, Suche, Tippen, Produktseite, Zeile Blau), der Röhrenmonitor zerfällt Teil für Teil (.72 … 1, lage.js MIG.zerfall; Brücke der Linie), der Punkt fährt hinaus. Die Lücken in t (50 … 53, 56 … 58)
 // sind Zeit, in der nichts geschieht.
 // fok: Bildausschnitt am Handy (nur dort gelesen, buehne3d.js migration): bis zur Fahrt zum Flachbildschirm groß auf dem Röhrenmonitor, dann beide Geräte (Stationen lage.js / buehne3d.js fokus)
+// fokD: Bildausschnitt im Breitbild (Polish C4/A3, 23.11.2026, Befund: am Halt alt blieb die rechte Hälfte zwei Fensterhöhen leer): nach dem Auftakt gleitet das Bild im eigenen Schritt nah
+// (Text alt kommt, der Katalog wartet noch: szT 20 … 20,6 = Ereignis alt e 0 … .06, vor dem Aufgehen des HTML) groß auf den Röhrenmonitor rechts neben den Text (lage.js MIG.fokus), im Schritt
+// abgang („der Betrachter zoomt heraus“) zurück auf beide Geräte; erst dann fährt der Punkt zum Flachbildschirm (nie zwei Bewegungen zugleich)
 export const MIG_PLAN = zeitplan([
-  an("spur", { t: [0, 10], tx: "vorspann", fok: ["roehre", "roehre"] }),
+  an("spur", { t: [0, 10], tx: "vorspann", fok: ["roehre", "roehre"], fokD: ["beide", "beide"] }),
   an("roehre", { t: [10, 18] }),
   fa("stecker", { t: [18, 20] }),
-  an("katalog", { t: [20, 30], tx: "alt" }),
-  an("abgang", { t: [30, 32.6] }),
+  an("nah", { t: [20, 20.6], tx: "alt", fokD: ["beide", "roehre"] }),
+  an("katalog", { t: [20.6, 30] }),
+  an("abgang", { t: [30, 32.6], fokD: ["roehre", "beide"] }),
   fa("fahrt-mit", { t: [32.6, 40], fok: ["roehre", "beide"] }),
   an("flach", { t: [40, 42], tx: "mit" }),
   an("transfer", { t: [42, 50] }),
@@ -107,9 +123,9 @@ export const MIG_PLAN = zeitplan([
   fa("ausgang", { t: [70, 80] })
 ]);
 
-// Bildausschnitt am Handy als Folge [szT, Station] (kamFolge): Station "roehre" = groß auf dem Röhrenmonitor, "beide" = ganzes Bild
-export const MIG_FOKUS = kanal(MIG_PLAN, "fok");
-export const migFokusBei = t => kamFolge(MIG_FOKUS, t);
+// Bildausschnitt am Handy als Folge [szT, Station] (kamFolge): Station "roehre" = groß auf dem Röhrenmonitor, "beide" = ganzes Bild; breit: die Folge des Breitbilds (fokD)
+export const MIG_FOKUS = kanal(MIG_PLAN, "fok"), MIG_FOKUS_D = kanal(MIG_PLAN, "fokD");
+export const migFokusBei = (t, breit = false) => kamFolge(breit ? MIG_FOKUS_D : MIG_FOKUS, t);
 
 // ---------- Shops ----------
 // Zeit szT der Szene, als Folge von Schritten (SHOP_PLAN; seite.js rechnet aus dem Scrollstand die Zeit, lage.js SHOP.anteil gibt jedem seinen Anteil am Scrollweg). Streng nacheinander (Erik, 19.11.2026:

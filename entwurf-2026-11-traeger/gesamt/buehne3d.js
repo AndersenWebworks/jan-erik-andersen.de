@@ -237,32 +237,69 @@ export async function eroeffnung({ narrow }) {
 }
 
 // ---------- Neue Website ----------
+// Zeit der Bühne ist szT (ablauf.js NW_PLAN); Bauzustand b und Anteil der Drehung kommen aus modelle-neuewebsite.js (bVon, drehVon). Polish P2 (23.11.2026):
+//  - Pseudokamera (lage.js NW.dreh, nur Breitbild): die Gruppe der Geräte dreht sich sparsam um die Senkrechte durch die Mitte ihrer Standflächen (Muster gestaltung); die Kamera ist auf alle Lagen
+//    der Drehung eingepasst, die Geräte bleiben in jeder Lage im Ausschnitt.
+//  - Fluchtpunkt in der Mitte des Ausschnitts (lage.js NW.mitte): die Kamera wird auf eine um sx verschobene Bühne gerechnet (deren Mitte die Mitte des Ausschnitts ist) und mit demselben Versatz
+//    gezeichnet (Bildausschnitt L.x + sx); alle Bildpunkte (Linie, Halte) bekommen sx dazu. Die Senkrechten der Geräte stehen so gerade, statt am rechten Rand nach außen zu kippen.
+//  - Halte der Linie wandern mit ihren Geräten (halteBei(t), seite.js ART.nw.vorher); die Bodenzeile steht fest, in jeder Lage der Drehung vor den Geräten (tiefster Bildpunkt der Bodenlinie).
 export async function neueWebsite({ narrow }) {
   const fmt = narrow ? "n" : "d", k = kern(renderer, { narrow, name: "neuewebsite" });
   const m = await modelleNW(k.K, fmt);
   k.fertig();
   const GS = m.GS, LN = linieNW(GS), P = fassungNW(GS);
-  const mitte = [(Math.min(...GS.map(g => g.box.x0)) + Math.max(...GS.map(g => g.box.x1))) / 2, 1.2, LN.z / 2];
-  const cam = kamera(k.camera, NW.kamera, fmt, P, mitte);
+  const xa = Math.min(...GS.map(g => g.box.x0)), xb = Math.max(...GS.map(g => g.box.x1));
+  const mitte = [(xa + xb) / 2, 1.2, LN.z / 2];
+  const DR = narrow ? null : NW.dreh, ax = mitte[0], az = (Math.min(...GS.map(g => g.box.z0)) + Math.max(...GS.map(g => g.box.z1))) / 2;
+  const gier = u => DR ? (DR.gier[0] + (DR.gier[1] - DR.gier[0]) * u) * RAD : 0;
+  // Punkt p in der Lage a (Drehung um die Senkrechte durch ax, az; wie group.rotation.y = a)
+  const dreh = (p, a) => { const c = Math.cos(a), s = Math.sin(a), dx = p[0] - ax, dz = p[2] - az; return [ax + c * dx + s * dz, p[1], az - s * dx + c * dz]; };
+  const LAGEN = DR ? [0, .25, .5, .75, 1] : [0];
+  const cam = kamera(k.camera, NW.kamera, fmt, LAGEN.flatMap(u => P.map(p => dreh(p, gier(u)))), mitte);
+  let sx = 0, aIst = null;
+  const px = p => { const q = cam.px(...p); return [q[0] + sx, q[1]]; };
+  const lage = a => {
+    if (a === aIst) return; aIst = a;
+    const c = Math.cos(a), s = Math.sin(a), g = k.group;
+    g.rotation.y = a; g.position.set(ax - (c * ax + s * az), 0, az - (-s * ax + c * az));
+  };
+  // Projektion ohne den Bildausschnitt des letzten Zeichnens (kern-klein.js zeichne setzt setViewOffset; px rechnet in Bühnenpixeln)
+  const roh = () => { if (k.camera.view && k.camera.view.enabled) k.camera.clearViewOffset(); };
+  // Halte: Bildpunkt der Vorderkante jedes Geräts (Mitte) in der Lage a
+  const halteX = a => { roh(); return GS.map(g => px(dreh([g.cx, 0, g.box.z1], a))[0]); };
   return {
     fmt,
-    passen(W, H, reg) { k.groesse(W, H); cam.passen(W, H, reg); },
+    passen(W, H, reg) {
+      k.groesse(W, H);
+      sx = !narrow && NW.mitte ? (reg.x0 + reg.x1) / 2 - W / 2 : 0;
+      cam.passen(W, H, { ...reg, x0: reg.x0 - sx, x1: reg.x1 - sx });
+    },
     // Linie in Bühnenpixeln: Schiene bei railX von oben (−6) bis zur Bodenlinie, darauf nach rechts an den drei Geräten vorbei (Halte), bei exitX hinunter unter den Rand der Bühne.
-    // Ergebnis: d (SVG-Pfad), halte [{ x, y, l }] (l = Länge bis zum Halt), len
-    weg(railX, exitX, r = 28) {
-      const H = cam.H, y = cam.px(GS[0].cx, 0, LN.z)[1], xs = LN.xs.map(x => cam.px(x, 0, LN.z)[0]);
+    // Ergebnis: d (SVG-Pfad), halte [{ x, y, l }] (l = Länge bis zum Halt, Lage der Drehung zur Zeit t), len, y, quer (Länge bis zum Beginn der Bodenlinie)
+    weg(railX, exitX, r = 28, t = 0) {
+      roh();
+      const H = cam.H, enden = [[xa, 0, LN.z], [xb, 0, LN.z], ...GS.map(g => [g.cx, 0, LN.z])];
+      const y = Math.max(...LAGEN.flatMap(u => enden.map(p => px(dreh(p, gier(u)))[1])));
+      const xs = halteX(gier(m.drehVon(t)));
       const d = `M${f1(railX)},-6` + ecken([railX, -6], [[railX, y], [exitX, y], [exitX, H + 30]], r);
-      const quer = (y + 6 - r) + Math.PI * r / 2;                                    // Länge bis zum Beginn der Bodenlinie
+      const quer = (y + 6 - r) + Math.PI * r / 2;
       const halte = xs.map(x => ({ x, y, l: quer + (x - railX - r) }));
       const len = quer + (exitX - railX - 2 * r) + Math.PI * r / 2 + (H + 30 - y - r);
-      return { d, halte, len, y };
+      return { d, halte, len, y, quer };
     },
-    zeichne(b, L) { k.zeichne(b, 0, L); },
+    // Halte (Bildpunkte x) zur Zeit t: sie wandern mit der Drehung
+    halteBei: t => halteX(gier(m.drehVon(t))),
+    zeichne(t, L) { lage(gier(m.drehVon(t))); k.zeichne(m.bVon(t), 0, sx ? { ...L, x: L.x + sx } : L); },
     verbergen: k.verbergen, vorwaermen: k.vorwaermen, bewegt: k.bewegt, klammer: k.klammer
   };
 }
 
 // ---------- Migration ----------
+// Bildausschnitt (fokus) als reine 2D-Abbildung des fertigen Bildes: Bühnenpixel = x + k · Bildpunkt; die Bildschirme in der Seite folgen über den Bildausschnitt der Kamera.
+//  - Handy (ablauf.js MIG_PLAN fok): groß auf dem Röhrenmonitor (Katalog), dann das ganze Bild mit beiden Geräten.
+//  - Breitbild (Polish C4/A3, 23.11.2026; ablauf.js MIG_PLAN fokD, lage.js MIG.fokus): im Schritt nah gleitet das Bild groß auf den Röhrenmonitor rechts neben den Text des Halts alt
+//    (Rechteck region.nah aus seite.js ART.mig.region), im Schritt abgang zurück. Die Linie baut seite.js ART.mig.vorher dafür mit weg(…, g) im verschobenen Bild neu: die Schiene bleibt
+//    an ihrem Ort, Bodenzeile, Stecker und Knoten rücken mit dem Gerät.
 export async function migration({ narrow }) {
   const fmt = narrow ? "n" : "d", k = kern(renderer, { narrow, name: "migration" }), K = k.K;
   K.hz = HZ; K.szT = 0;
@@ -270,28 +307,45 @@ export async function migration({ narrow }) {
   k.fertig();
   const G = m.G;
   const cam = kamera(k.camera, MIG.kamera, fmt, fassungMig(G), [(G.X0 + G.XN + G.SW / 2) / 2, 1.8, (G.ZF + G.ZFB) / 2]);
-  // Handy: Bildausschnitt als Stationen (ablauf.js MIG_PLAN fok): groß auf dem Röhrenmonitor (Katalog), dann das ganze Bild mit beiden Geräten. Reine 2D-Abbildung des fertigen Bildes (Bühnenpixel = x + k · Bildpunkt),
-  // wie die Verschiebung der Schnittstellen und der Zusammenarbeit: die Bildschirme in der Seite folgen über den Bildausschnitt der Kamera
   let FK = null;
-  const fokusMig = reg => {
+  // Umriss des Röhrenmonitors im Bild (ungezoomt)
+  const roehreBox = () => {
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
     for (const x of [G.X0, G.X1]) for (const p of [[x, 0, G.ZF], [x, G.CHT, G.ZF], [x, G.HB, G.ZF - G.DEP], [x, 0, G.ZF - G.DEP]]) { const [a, b] = cam.px(...p); x0 = Math.min(x0, a); x1 = Math.max(x1, a); y0 = Math.min(y0, b); y1 = Math.max(y1, b); }
-    const rw = reg.x1 - reg.x0, rh = reg.y1 - reg.y0, kk = Math.min(2.4, rw / ((x1 - x0) * 1.1), rh / ((y1 - y0) * 1.1));
-    return { beide: { k: 1, x: 0, y: 0 }, roehre: { k: kk, x: (reg.x0 + reg.x1) / 2 - kk * (x0 + x1) / 2, y: (reg.y0 + reg.y1) / 2 - kk * (y0 + y1) / 2 } };
+    return { x0, y0, x1, y1 };
   };
-  const fokusBei = t => { const [a, b, u] = migFokusBei(t), A = FK[a], B = FK[b]; return { k: A.k + (B.k - A.k) * u, x: A.x + (B.x - A.x) * u, y: A.y + (B.y - A.y) * u }; };
+  // Station "roehre": der Röhrenmonitor füllt das Rechteck R (Zugabe z je Seite, Anteil), höchstens um kmax vergrößert, mittig darin
+  const fokus = (R, z, kmax) => {
+    const b = roehreBox(), kk = Math.min(kmax, (R.x1 - R.x0) / ((b.x1 - b.x0) * (1 + 2 * z)), (R.y1 - R.y0) / ((b.y1 - b.y0) * (1 + 2 * z)));
+    return { beide: { k: 1, x: 0, y: 0 }, roehre: { k: kk, x: (R.x0 + R.x1) / 2 - kk * (b.x0 + b.x1) / 2, y: (R.y0 + R.y1) / 2 - kk * (b.y0 + b.y1) / 2 } };
+  };
+  // Breitbild: der Röhrenmonitor gleitet nie über den Text des Halts alt (oben links): hin zur Station roehre führt die Waagerechte (erst nach rechts, dann hinauf), zurück die Senkrechte
+  // (erst hinunter, dann nach links); Maßstab dazwischen. u kommt schon weich aus kamFolge, hier nur wieder entzerrt und je Achse versetzt.
+  const ss = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+  const lin = u => { let lo = 0, hi = 1; for (let i = 0; i < 18; i++) { const m = (lo + hi) / 2; if (ss(m) < u) lo = m; else hi = m; } return (lo + hi) / 2; };
+  const fokusBei = t => {
+    const [a, b, u] = migFokusBei(t, !narrow), A = FK[a], B = FK[b];
+    let ux = u, uy = u;
+    if (!narrow && a !== b) { const v = lin(u), vor = ss(v / .65), nach = ss((v - .35) / .65); if (b === "roehre") { ux = vor; uy = nach; } else { ux = nach; uy = vor; } }
+    return { k: A.k + (B.k - A.k) * u, x: A.x + (B.x - A.x) * ux, y: A.y + (B.y - A.y) * uy };
+  };
   return {
     fmt, G,
-    passen(W, H, reg) { k.groesse(W, H); cam.passen(W, H, reg); FK = narrow ? fokusMig(reg) : null; },
+    passen(W, H, reg) { k.groesse(W, H); cam.passen(W, H, reg); FK = narrow ? fokus(reg, .05, 2.4) : reg.nah ? fokus(reg.nah, MIG.fokus.rand, MIG.fokus.gross) : null; },
+    // Bildausschnitt zur Zeit szT ({ k, x, y }; null ohne Fokus)
+    fokusBei: t => FK ? fokusBei(t) : null,
     // Linie in Bühnenpixeln (im Bild nach dem Tron-Prinzip, tron2d): A (Schiene bei railX von oben, am Boden zum Stecker, senkrecht hinauf in den Stecker), B (rechts aus dem Röhrenmonitor
     // senkrecht hinunter, am Boden zum Flachbildschirm, senkrecht vor auf die Höhe des Fußes, in den Fuß), C (aus dem Fuß nach rechts bis exitX, hinunter). Ein- und Ausstieg am
     // Röhrenmonitor liegen weit auseinander (links hinein, rechts heraus), darum bleibt der Ausstieg ein eigenes Stück (D überbrückt sie, wenn der Monitor zerfällt).
-    weg(railX, exitX, r = 22) {
-      const H = cam.H, yRow = cam.px(G.X0 - 1, G.c0, G.zL)[1];
-      const xs = cam.aufEbeneZ(railX, yRow, G.zL).x;
+    // g (optional, Breitbild): Bildausschnitt { k, x, y } – die Bildpunkte der Geräte werden damit abgebildet, die Schiene bei railX bleibt
+    weg(railX, exitX, r = 22, g = null) {
+      if (k.camera.view && k.camera.view.enabled) k.camera.clearViewOffset();      // Projektion ohne den Bildausschnitt des letzten Zeichnens (Aufruf je Bild aus seite.js ART.mig.vorher)
+      const H = cam.H, T = g && Math.abs(g.k - 1) + Math.abs(g.x) + Math.abs(g.y) > 1e-4 ? g : null;
+      const yRow = cam.px(G.X0 - 1, G.c0, G.zL)[1];
+      const xs = cam.aufEbeneZ(T ? (railX - T.x) / T.k : railX, yRow, G.zL).x;
       const wg = tronWeg(wegMig(G, xs), { r: .3 });
       if (wg.fehler && wg.fehler.length) console.warn("[gesamt] Weg der Linie (Migration):", wg.fehler);
-      const WEG = wegPaket(wg), s = WEG.s, mk = wg.marken, pr = p => cam.px(...p);
+      const WEG = wegPaket(wg), s = WEG.s, mk = wg.marken, pr = p => { const q = cam.px(...p); return T ? [T.x + T.k * q[0], T.y + T.k * q[1]] : q; };
       const bei = q => { let i = 1; while (i < s.length - 1 && s[i] < q) i++; const a = wg.pts[i - 1], b = wg.pts[i], u = (q - s[i - 1]) / Math.max(1e-9, s[i] - s[i - 1]); return a.map((v, j) => v + (b[j] - v) * u); };
       const TA = tron2d(WEG, pr, 0, mk.alt_in, r, { x0: railX + r }), yA = pr(wg.pts[0])[1];
       const A = mitSchiene(railX, -6, yA, r, TA), da = TA ? TA.ende : [railX + r, yA];
@@ -564,9 +618,7 @@ export async function betreuung({ narrow }) {
     }
     return c;
   }
-  // Polish P4 (23.11.2026, Vorgriff): die Kamera eilt bei der Fahrt voraus (lage.js BET.fahrt.vorgriff) – das neue Motiv kommt früh ins Bild, sie setzt sich zuletzt sanft an; immer vorwärts (monoton)
-  const VG = (BET.fahrt && BET.fahrt.vorgriff) || 1;
-  const kamBei = t => { const [a, b, u0] = betKamBei(t), A = KAM[a], B = KAM[b], u = a === b ? u0 : 1 - (1 - u0) ** VG; return { T: A.T.map((v, i) => v + (B.T[i] - v) * u), L: A.L + (B.L - A.L) * u, el: A.el + (B.el - A.el) * u }; };
+  const kamBei = t => { const [a, b, u] = betKamBei(t), A = KAM[a], B = KAM[b]; return { T: A.T.map((v, i) => v + (B.T[i] - v) * u), L: A.L + (B.L - A.L) * u, el: A.el + (B.el - A.el) * u }; };
   const null0 = () => 0, RANDX = 160;                                                 // links davon (px vor der Bühne) wird nichts gezeichnet (wie shops)
   let rail = 0, ausX = 0, rad = 22;
   return {

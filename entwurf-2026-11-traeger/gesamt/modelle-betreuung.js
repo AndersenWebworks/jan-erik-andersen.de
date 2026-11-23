@@ -22,24 +22,10 @@ const KB = B.bau1 / .38, kb = v => +(v * KB).toFixed(4);
 const FOTO = { gerwing: "bilder/betreuung-gerwing.webp", woodshed: "bilder/betreuung-woodshed.webp", darkfortress: "bilder/betreuung-darkfortress.webp" };
 
 // ---------- Uhr: Front als Druck (Rahmen, Zifferblatt mit zwölf Strichen, keine Ziffern) ----------
-// Polish P4 (23.11.2026, Plan C8 Kann „Uhrgehäuse mit Fase“): umlaufende Fase am Rand der Front (oben und links im Licht, unten und rechts im Schatten, Licht von links oben wie die Schatten
-// der Seite), Lünette als schmaler Ring mit leichtem Schatten nach innen; kein neues Teil
 const clockFront = CLK => (x, W, H) => {
-  const s = W / CLK.W, cx = W / 2, cy = (CLK.H - CLK.cv) * s, r = CLK.r * s, f = .09 * s;
-  const fase = (pts, c) => { x.fillStyle = c; x.beginPath(); pts.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.closePath(); x.fill(); };
-  fase([[0, 0], [W, 0], [W - f, f], [f, f]], "rgba(255,255,255,.55)");
-  fase([[0, 0], [f, f], [f, H - f], [0, H]], "rgba(255,255,255,.32)");
-  fase([[W, 0], [W, H], [W - f, H - f], [W - f, f]], "rgba(70,90,120,.1)");
-  fase([[0, H], [f, H - f], [W - f, H - f], [W, H]], "rgba(70,90,120,.16)");
+  const s = W / CLK.W, cx = W / 2, cy = (CLK.H - CLK.cv) * s, r = CLK.r * s;
   x.strokeStyle = ink(.3); x.lineWidth = .014 * s; rr(x, .05 * s, .05 * s, W - .1 * s, H - .1 * s, .04 * s); x.stroke();
-  const lu = x.createRadialGradient(cx, cy, r * .9, cx, cy, r * 1.14);
-  lu.addColorStop(0, "rgba(70,90,120,.16)"); lu.addColorStop(1, "rgba(70,90,120,0)");
-  x.fillStyle = lu; x.beginPath(); x.arc(cx, cy, r * 1.14, 0, Math.PI * 2); x.fill();
   x.fillStyle = "#ffffff"; x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.fill();
-  const ib = x.createRadialGradient(cx - r * .2, cy - r * .25, r * .6, cx, cy, r);
-  ib.addColorStop(0, "rgba(70,90,120,0)"); ib.addColorStop(1, "rgba(70,90,120,.09)");
-  x.fillStyle = ib; x.fill();
-  x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2);
   x.strokeStyle = ink(.6); x.lineWidth = .02 * s; x.stroke();
   x.lineCap = "round";
   for (let i = 0; i < 12; i++) {

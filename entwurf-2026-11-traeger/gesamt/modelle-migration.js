@@ -141,11 +141,35 @@ export async function modelle(K, fmt) {
   const MON = monitor(K, { par: R, x: XN, z: ZFB, breite: DX, hoehe: DY, kinn: CH, hals: NH, halsBreite: NW, fuss: FW, fussTiefe: NH, rand: G.rand, rahmen: BZB, neigung: LEAN, px: N ? PX : 260,
     zeit: { fuss: [b3(0), b3(.08) - b3(0)], hals: [b3(.03), b3(.12) - b3(.03)], schirm: [b3(.08), b3(.2) - b3(.08)], rahmen: [b3(.14), .03] } });
   const { scr } = MON;
+  // Polish C4 (Sollte, 23.11.2026; Befund: heller Rahmen plus dunkler Innenrahmen, Fuß blass): Rahmen einfarbig wie der Monitor der Neuen Website – ein Druck über dem ganzen Blatt in
+  // RAHMEN_NEU mit der Anzeige ausgespart (die Bildschirme liegen darüber), blendet mit dem Rahmendruck von monitor.js ein; Fuß und Hals bekommen einen kräftigeren Druck (FUSS_NEU, Haarkante)
+  const RAHMEN_NEU = "#3a3d42", FUSS_NEU = "#c1c4c9";
+  if (!N) {
+    const PXR = 220, { SL: SLm } = MON.M, rx = (SW - DX) / 2, ry = SLm - CH - DY;
+    const rahmenNeu = K.decal(Math.round(SW * PXR), Math.round(SLm * PXR), (x, Wp, Hp) => {
+      const q = Wp / SW;
+      x.fillStyle = RAHMEN_NEU; rr(x, 0, 0, Wp, Hp, .1 * q); x.fill();
+      x.clearRect(rx * q, ry * q, DX * q, DY * q);
+      x.fillStyle = "#55585e"; rr(x, Wp / 2 - .05 * q, Hp - CH * q * .55, .1 * q, .1 * q, .05 * q); x.fill();   // Lämpchen im Kinn
+    }, SW, SLm, b3(.14), .03);
+    K.onPanel(scr, rahmenNeu, U(0), SLm / 2, -1, null, .017);
+    const fuss = K.decal(Math.round(FW * 160), Math.round(NH * 160), (x, Wp, Hp) => {
+      x.fillStyle = FUSS_NEU; rr(x, 0, 0, Wp, Hp, Hp * .22); x.fill();
+      x.strokeStyle = ink(.34); x.lineWidth = Math.max(1.5, Hp * .025); rr(x, 1, 1, Wp - 2, Hp - 2, Hp * .22); x.stroke();
+    }, FW, NH, b3(.06), .03);
+    K.onFlat(R, fuss, XN, ZFB + NH / 2, .046);
+    const hals = K.decal(Math.round(NW * 220), Math.round(NH * 220), (x, Wp, Hp) => {
+      x.fillStyle = FUSS_NEU; x.fillRect(0, 0, Wp, Hp);
+      x.strokeStyle = ink(.3); x.lineWidth = Math.max(1.5, Wp * .03); x.beginPath(); x.moveTo(1, 0); x.lineTo(1, Hp); x.moveTo(Wp - 1, 0); x.lineTo(Wp - 1, Hp); x.stroke();
+    }, NW, NH, b3(.1), .03);
+    K.onPanel(MON.neck, hals, NW / 2, NH / 2, -1, null, .012);
+  }
 
   // ---------- Schatten: weiches Oval unter jedem Gerät, solange es steht (die Seite ist der Boden) ----------
+  // Flachbildschirm (Polish P2): unter dem Fuß (seiner Standfläche), nicht unter dem ganzen Bildschirm (vorher eine breite Wolke rechts neben dem Fuß)
   const schatten = K.schatten;
   schatten(X0, X1, ZF - DEP, ZF, b => sm((b - bAlt(.1)) / (bAlt(.3) - bAlt(.1))) * (1 - sm((b - bU(Z.schatten[0])) / (bU(Z.schatten[1]) - bU(Z.schatten[0])))));
-  schatten(XN - SW / 2, XN + SW / 2, ZFB - G.zurueck, ZFB + NH, b => sm((b - b3(.06)) / (b3(.2) - b3(.06))));
+  schatten(XN - FW / 2, XN + FW / 2, ZFB, ZFB + NH, b => sm((b - b3(.06)) / (b3(.2) - b3(.06))));
 
   // ---------- Bildschirme: HTML im Ereignis, Textur unterwegs (schirme.js; Ablauf wie migration-schirme.js) ----------
   const kA = DW / ALT[fmt].W, kN = DX / NEU_R[fmt].W;

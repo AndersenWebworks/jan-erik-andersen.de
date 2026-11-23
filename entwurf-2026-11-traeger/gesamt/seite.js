@@ -186,31 +186,56 @@ const ART = {
       for (const t of h.texte) { const rg = d.createRange(); rg.selectNodeContents(t); for (const r of rg.getClientRects()) if (r.width > 1) tr = Math.max(tr, r.right - br.left); }
       return { x0: tr + B.spalte, x1: V.x1 - B.rechts, y0: bandY(h, B.oben), y1, anker: "unten" };
     },
-    zeit(h) { return stuetz(h.M, q => q.b); },
+    // Zeit szT der Schritte (Polish P2: b und die Drehung der Geräte rechnet die Bühne daraus, ablauf.js NW_B, nwDreh)
+    zeit(h) { return zeitT(h); },
     weg(h, r) {
       const M = h.M;
+      h.nwKey = null; h.nwQuer = 0;
       if (!h.szene) {                                                              // Ersatz ohne 3D: Bodenlinie unten im Ausschnitt
         const y = M.region.y1, xs = [.3, .62, .9].map(u => M.region.x0 + (M.region.x1 - M.region.x0) * u), quer = (y + 6 - r) + Math.PI * r / 2;
         const dd = `M${f(V.sL)},-6L${f(V.sL)},${f(y - r)}Q${f(V.sL)},${f(y)} ${f(V.sL + r)},${f(y)}L${f(V.exitX - r)},${f(y)}Q${f(V.exitX)},${f(y)} ${f(V.exitX)},${f(y + r)}L${f(V.exitX)},${f(M.bh + 30)}`;
         h.halte = xs.map(x => ({ x, y, l: quer + x - V.sL - r }));
         return { d: [dd], knoten: h.halte.map(q => [q.x, q.y]), exitX: V.exitX };
       }
-      // der letzte Halt (Handy) muss frei vor der Abbiegung liegen: sonst rückt der Ausschnitt rechts ein und die Kamera wird neu gerechnet
+      // der letzte Halt (Handy) muss frei vor der Abbiegung liegen, in jeder Lage der Drehung (lage.js NW.dreh): sonst rückt der Ausschnitt rechts ein und die Kamera wird neu gerechnet
       let w;
+      const t = zeitVon(yS, M.zeit), T = M.st.map(q => q.t1);
       for (let i = 0; i < 4; i++) {
-        w = h.szene.weg(V.sL, V.exitX, r);
-        const last = w.halte[w.halte.length - 1].x, frei = V.exitX - r - LINIE.frei - 6;
+        w = h.szene.weg(V.sL, V.exitX, r, t);
+        const last = Math.max(...[0, ...T].map(z => h.szene.halteBei(z)[2])), frei = V.exitX - r - LINIE.frei - 6;
         if (last <= frei + .5) break;
         M.region.x1 -= last - frei + 1; h.szene.passen(M.BW, M.bh, M.region);
+        w = null;
       }
-      h.halte = w.halte;
+      if (!w) w = h.szene.weg(V.sL, V.exitX, r, t);                                // nach dem letzten Einrücken neu (sonst gälte der Weg der Kamera davor)
+      h.halte = w.halte; h.nwQuer = w.quer;
       return { d: [w.d], knoten: w.halte.map(q => [q.x, q.y]), exitX: V.exitX };
     },
-    // eine Strecke: Schiene, Bodenlinie mit Halt an jedem Gerät (Fahrt an-monitor, an-laptop, an-handy; dazwischen steht der Punkt), rechts hinunter (Fahrt ausgang)
+    // eine Strecke: Schiene, Bodenlinie mit Halt an jedem Gerät (Fahrt an-monitor, an-laptop, an-handy; dazwischen steht der Punkt), rechts hinunter (Fahrt ausgang).
+    // Polish P2: Lesestrecke vorspann (der Punkt läuft die Schiene hinunter und um die Ecke auf die Bodenlinie, der Text der Überschrift bleibt); die Halte wandern mit der Drehung der Geräte
+    // (vorher): die Marken sind in den Längen beim Bau gerechnet (nwL0), laenge() bildet sie stückweise auf die Halte des Augenblicks ab (dyn).
     strecken(h, s0) {
-      const M = h.M, l0 = h.weg.len[0], Lg = h.halte.map(q => q.l);
-      const fo = [["an-monitor", Lg[0]], ["an-laptop", Lg[1]], ["an-handy", Lg[2]]];
-      return [{ el: h.pfade[0], len: l0, kn: marken(h, s0, Lg[0], fo, ["ausgang", M.gBot - LINIE.hoehe * V.vh, l0, eckLaenge(h.pfade[0], l0, Lg[2])]), kugel: h.kugel }];
+      const M = h.M, l0 = h.weg.len[0], Lg = h.nwL0 = h.halte.map(q => q.l), Q = h.nwQuer || 0;
+      const lA = Math.min(Math.max(0, M.gTop - s0), .5 * Lg[0]), Lq = Math.min(Lg[0] - 1, Math.max(lA, Q));
+      const fo = [["vorspann", Lq], ["an-monitor", Lg[0]], ["an-laptop", Lg[1]], ["an-handy", Lg[2]]];
+      const eck = h.nwEck = eckLaenge(h.pfade[0], l0, Lg[2]);
+      return [{ el: h.pfade[0], len: l0, len0: l0, dyn: 0, kn: marken(h, s0, Lg[0], fo, ["ausgang", M.gBot - LINIE.hoehe * V.vh, l0, eck]), kugel: h.kugel }];
+    },
+    // gezeichnete Länge: v (Länge beim Bau) stückweise zwischen Ecke der Schiene, den Halten und der Ecke des Ausgangs auf die Halte des Augenblicks abgebildet
+    laenge(h, s, v) {
+      const A = h.nwL0, B = h.halte; if (!A || !B || !h.szene || !h.nwQuer) return v;
+      const xa = [h.nwQuer, ...A, h.nwEck || s.len], xb = [h.nwQuer, ...B.map(q => q.l), h.nwEck || s.len];
+      if (v <= xa[0]) return v;
+      for (let i = 1; i < xa.length; i++) if (v <= xa[i]) return xb[i - 1] + (xb[i] - xb[i - 1]) * (v - xa[i - 1]) / Math.max(1e-6, xa[i] - xa[i - 1]);
+      return v;
+    },
+    // je Bild: Halte und Knoten mit den Geräten verschieben (Drehung, lage.js NW.dreh); die Bodenlinie selbst bleibt
+    vorher(h) {
+      if (!h.szene || !h.szene.halteBei || !h.M || !h.halte || !h.nwQuer) return;
+      const y = yS; if (h.M.gTop - y > 2 * V.vh || y - h.M.gBot > V.vh) return;
+      const xs = h.szene.halteBei(zeitVon(y, h.M.zeit)), key = xs.map(x => f(x)).join(",");
+      if (key === h.nwKey) return; h.nwKey = key;
+      xs.forEach((x, i) => { const q = h.halte[i]; q.x = x; q.l = h.nwQuer + (x - V.sL - LINIE.radius); const c = h.weg.knoten[i]; if (c) c.setAttribute("cx", f(x)); });
     },
     knoten(h) { const s = h.str[0]; h.halte.forEach((q, i) => h.weg.knoten[i].classList.toggle("an", s.l >= q.l - 1)); },
     knotenVon: ["an-monitor", "an-laptop", "an-handy"]
@@ -219,18 +244,25 @@ const ART = {
   // daneben auf (Schritt roehre), A läuft in seinen Stecker (Schritt stecker). B in den Fuß des Flachbildschirms (fahrt-mit), D Brücke (blendet im Schritt neu-flach ein, wenn der Röhrenmonitor flach liegt), C hinaus (ausgang).
   mig: {
     cfg: MIG, bau: "migration",
-    region(h) { const B = MIG.buehne; return { x0: V.rand + B.links, x1: V.x1 - B.rechts, y0: bandY(h, B.oben), y1: bandY(h, 1 - B.unten) }; },
+    // nah (Polish C4/A3, 23.11.2026): Rechteck für den Röhrenmonitor am Halt alt, rechts neben der Schrift des Halts (lage.js MIG.fokus; buehne3d.js migration fokus)
+    region(h) {
+      const B = MIG.buehne, R = MIG.fokus, br = h.buehne.getBoundingClientRect(), t = textVon(h, "alt");
+      let tr = 0;
+      if (t && R) { const rg = d.createRange(); rg.selectNodeContents(t); for (const r of rg.getClientRects()) if (r.width > 1) tr = Math.max(tr, r.right - br.left); }
+      const nah = tr ? { x0: tr + R.luft, x1: V.x1 - R.rechts, y0: bandY(h, R.oben), y1: bandY(h, 1 - R.unten) } : null;
+      return { x0: V.rand + B.links, x1: V.x1 - B.rechts, y0: bandY(h, B.oben), y1: bandY(h, 1 - B.unten), nah };
+    },
     zeit(h) { return zeitT(h); },
     weg(h) {
       if (!h.szene) return { d: [`M${f(V.sL)},-6L${f(V.sL)},${f(h.M.bh + 30)}`, "M0,0", "M0,0", "M0,0"], knoten: [], exitX: V.sL };
-      const w = h.szene.weg(V.sL, V.exitX, 22);
-      h.migZ = migZerfall(w); h.migAuf = null;
+      const w = h.migW = h.szene.weg(V.sL, V.exitX, 22);
+      h.migZ = migZerfall(w); h.migKey = null;
       // Runde 4 (22.11.2026, C1 „die Linie tritt unter dem Röhrenmonitor ohne Knoten hervor“): Knoten am Ausstieg (Anfang von B rechts neben dem Gehäuse), geht wie der des Steckers mit der Brücke
       return { d: [w.A, w.B, w.C, w.D], knoten: [w.docks.alt, w.docks.mit, w.docks.aus], exitX: w.exitX };
     },
     strecken(h, s0) {
       const M = h.M, L = h.weg.len, P = h.pfade, Br = MIG.bruecke, n = S(h, "neu-flach"), fm = S(h, "fahrt-mit"), au = S(h, "ausgang"), k = h.kugel;
-      h.migAuf = null;                                                               // vorher setzt die Pfade für den Scrollstand neu (Längen L sind die vor dem Zerfall)
+      h.migKey = null;                                                               // vorher setzt die Pfade für den Scrollstand neu (Längen L sind die vor dem Zerfall und ohne Fokus)
       return [
         { el: P[0], len: L[0], len0: L[0], dyn: 0, kn: steigend([[s0, 0], [M.gTop, Math.min(Math.max(0, M.gTop - s0), .5 * L[0])], [S(h, "stecker").e, L[0]]]), kugel: k, innen: true },       // A: mit der Seite bis zum Anschlag (Anlauf), dann gleichmäßig am Scrollweg bis in den Stecker (Ende des Abschnitts stecker), nicht erst im letzten Stück
         { el: P[1], len: L[1], len0: L[1], dyn: 1, kn: steigend([[fm.a, 0], [fm.e, L[1]]]), kugel: k, innen: true },
@@ -240,14 +272,22 @@ const ART = {
     },
     // Röhrenmonitor zerfallen (Runde 1, 22.11.2026: „Knotenring bleibt im Leeren stehen“): sobald seine Frontwand liegt (Beginn der Brücke, MIG.bruecke[0]), laufen A, Brücke und B auf der
     // Bodenzeile von A durch (migZerfall: ohne den Anstieg in den Stecker, die Brücke biegt mit einem Viertelkreis in B hinunter); der Knoten des Steckers blendet mit der Brücke aus. Rückwärts zurück.
+    // Fokus (Polish C4/A3, Breitbild): solange das Bild groß auf dem Röhrenmonitor steht oder dorthin gleitet (Schritte nah … abgang), werden A und B im verschobenen Bild neu gebaut
+    // (buehne3d.js migration weg(…, g)): die Schiene bleibt, Bodenzeile, Stecker und die Knoten rücken mit dem Gerät; A ist dann ganz gezeichnet, B noch nicht (laenge: im Verhältnis).
     vorher(h) {
-      const Z = h.migZ; if (!Z || !h.M || !h.str || h.str.length < 2) return;
-      const n = S(h, "neu-flach"), auf = yS >= n.a + n.w * MIG.bruecke[0];
-      if (auf === h.migAuf) return;
-      h.migAuf = auf; const q = auf ? Z.neu : Z.alt, P = h.pfade;
+      if (!h.M || !h.str || h.str.length < 2 || !h.migW || !h.szene) return;
+      const y = yS; if (h.M.gTop - y > 2 * V.vh || y - h.M.gBot > V.vh) return;
+      const Z = h.migZ, n = S(h, "neu-flach"), auf = !!Z && y >= n.a + n.w * MIG.bruecke[0];
+      const g = !auf && h.szene.fokusBei ? h.szene.fokusBei(zeitVon(y, h.M.zeit)) : null;
+      const zoom = !!g && Math.abs(g.k - 1) + Math.abs(g.x) + Math.abs(g.y) > .01;
+      const key = auf ? "Z" : zoom ? f(g.k * 1000) + "," + f(g.x) + "," + f(g.y) : "-";
+      if (key === h.migKey) return;
+      h.migKey = key; const P = h.pfade, K = h.weg.knoten, w0 = h.migW, w = zoom ? h.szene.weg(V.sL, V.exitX, 22, g) : w0;
+      const q = auf ? Z.neu : Z && !zoom ? Z.alt : { A: w.A, B: w.B, D: w0.D, kn: w.docks.alt };
       P[0].setAttribute("d", q.A); P[1].setAttribute("d", q.B); P[3].setAttribute("d", q.D); P[3].style.strokeDashoffset = "0";   // Brücke: blendet nur ein (ohne Strichmuster)
       [0, 1].forEach(i => { const s = h.str[i]; s.len = P[i].getTotalLength(); s.ist = -2; });
-      const c = h.weg.knoten[0]; if (c) { c.setAttribute("cx", f(q.kn[0])); c.setAttribute("cy", f(q.kn[1])); }
+      const setze = (c, p) => { if (c && p) { c.setAttribute("cx", f(p[0])); c.setAttribute("cy", f(p[1])); } };
+      setze(K[0], q.kn); setze(K[1], w.docks.mit); setze(K[2], w.docks.aus);
     },
     // Vorschau-Linien (Runde 4, C5 „Vorschau-Gerüst des Flachbildschirms als angeschnittene Kiste am unteren Rand“): Schnitt und Falz des noch flach liegenden Flachbildschirms nehmen sich
     // zurück, während der Punkt in den Stecker läuft, und kommen erst auf der Fahrt zu ihm wieder (lage.js MIG.vorschau, szT); der Röhrenmonitor steht dann schon, ihn betrifft das nicht

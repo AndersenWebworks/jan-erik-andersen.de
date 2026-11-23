@@ -174,12 +174,6 @@ h1, h2, h3, p { margin: 0; }
 #gestaltung .auftakt .zeile { text-wrap: balance; }   /* „Entwurf und Bau / aus einer Hand“ statt eines einzelnen Worts in der zweiten Zeile */
 #gestaltung .halt p + p { margin-top: .6em; }
 #gestaltung .halt p.kennzeile + .werk { margin-top: -.35em; }
-/* Polish P4 (23.11.2026, Plan C7 „Kennzeile als Druck auf der Tafel“): im Breitbild steht die Kennzeile unter dem Bild auf der Tafel (modelle-gestaltung.js), hier bleibt sie nur für Vorleser;
-   der Werktitel beginnt damit oben im Halt, auf der Höhe der Tafelkante (lage.js GES.halte) */
-@media (min-width: 821px) {
-  .js #gestaltung .halt p.kennzeile { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .js #gestaltung .halt p.kennzeile + .werk { margin-top: 0; }
-}
 .leistung .gross { display: block; margin: 0 0 .45em -.045em; font: 200 clamp(2.4rem, calc(var(--vb) * .043), 4.6rem)/.98 var(--sans); letter-spacing: -.045em; }
 .leistung .duenn, .leistung .gross b, .leistung .rest { display: block; }
 .leistung .duenn i { font-style: normal; font-size: .4em; font-weight: 300; letter-spacing: -.01em; margin-left: .2em; }
@@ -191,10 +185,8 @@ h1, h2, h3, p { margin: 0; }
    Feinschliff (20.11.2026, Erik: „erste Zeile Inter 200 hellgrau und brüchig, hängt oben in großer Leere neben einem großen Monitor“): die Stufen sind jetzt der Leistungssatz der Szene, so groß
    wie „Entwurf und Umsetzung“ der Gestaltung in der Zeile (rund 27 px bei 1440), in Tinte, Gewichte 400 / 600 / 800 statt 200 / 450 / 760, enger gestuft (.9 em je Stufe: die dritte Zeile,
    die fetteste, muss in der Spalte bleiben); die Lage auf der Höhe des Monitors setzt lage.js BET.halte (mitte). */
-/* Polish P4 (23.11.2026, Erik: Text „nicht klein und verloren“): die Kernzeilen von uhr und kalender im Maß der Schlüsselzeile (wie „laufend betreut“, .schluessel), der Block steht auf der
-   Höhe der Mitte des Motivs (lage.js BET.halte) */
-#betreuung .halt p.paar { margin: .22em 0 .3em -.04em; font-size: clamp(2.3rem, calc(var(--vb) * .041), 4.4rem); }
-#betreuung [data-halt="beleg"] p.paar { margin-top: 0; }
+#betreuung .halt p.paar { margin: .3em 0 .35em -.04em; font-size: clamp(1.9rem, calc(var(--vb) * .0285), 3.2rem); }
+#betreuung [data-halt="beleg"] p.paar { margin-top: 0; font-size: clamp(2.3rem, calc(var(--vb) * .041), 4.4rem); }
 #betreuung .halt p.stufen { font: 400 clamp(1.4rem, calc(var(--vb) * .0188), 1.9rem)/1.3 var(--sans); letter-spacing: -.018em; color: var(--tinte); }
 .stufen span { display: block; }
 .stufen span + span { margin-top: .4em; }
@@ -207,7 +199,7 @@ h1, h2, h3, p { margin: 0; }
 .js #betreuung .tafel .auftakt h2 { font-size: min(clamp(3.2rem, calc(var(--vb) * .081), 9rem), calc(var(--spalte-m) / 7.25)); }
 /* Namen der Belege rechts neben den Schildchen (Lage aus der Kamera des Halts beleg, seite.js), sie erscheinen mit ihrem Foto */
 .belege { list-style: none; margin: 0; padding: 0; }
-.belege li { font-size: clamp(.95rem, calc(var(--vb) * .0132), 1.25rem); line-height: 1.3; }   /* Polish P4: 16 → 19 px bei 1440 (Schildchen breiter, Plan C8) */
+.belege li { font-size: clamp(.95rem, calc(var(--vb) * .0112), 1.08rem); line-height: 1.3; }
 .belege li b { display: block; font-weight: 700; }
 .belege li span { display: block; font-weight: 300; color: var(--grau); }
 .belege li.mehr { font: 200 clamp(1.3rem, calc(var(--vb) * .019), 1.8rem)/1.2 var(--sans); letter-spacing: -.01em; }
