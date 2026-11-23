@@ -367,6 +367,7 @@ export const SHOP = {
   // (Vorderkante, dort läuft die rote Linie) liegt unten bündig bei (1 − unten) der Höhe, an allen Halten gleich hoch. Hochkant: volle Breite, Text darunter (nur technisch).
   buehne: { links: 6, luft: 40, oben: .1, unten: .13 },
   // Ausschnitt am Halt hallen (Runde 2): volle Spalte (seite.js ART.shop.region), oben/unten Anteile des Bildbands
+  // Polish P3 (A2/C5): an den Hallen steht jetzt ein Text (Halt haendler); der Ausschnitt endet darum wie an den anderen Halten luft px vor der Textspalte, nur oben/unten bleiben eigen
   hallenAusschnitt: { oben: .13, unten: .09 },
   // Texte der Bühne (data-halt), oben: Lage des Textes (Anteil der Höhe des Bildbands); mitte: statt oben die Mitte des Textblocks auf diesem Anteil (seite.js messen). vorspann: Überschrift und
   // Einleitung (erster Halt wie NW wand; der Laptop baut sich daneben auf, der Punkt läuft in ihn hinein). laptop und palette bleiben oben (.17): in den Fahrten an-palette und an-hallen reist der
@@ -377,6 +378,8 @@ export const SHOP = {
     { name: "vorspann", oben: .15 },
     { name: "laptop", oben: .17 },
     { name: "palette", oben: .17 },
+    // Polish P3 (A2/C5, „keine Fensterhöhen ohne Text“): Platz für einen Text an den Hallen (Schritte hallen-bau bis heraus; der Wortlaut kommt mit dem neuen Inhalt, index.html data-halt="haendler")
+    { name: "haendler", oben: .17 },
     { name: "hallen", mitte: .47 }
   ],
   // Abschnitte der Bühne (ablauf.js SHOP_PLAN; jeder bekommt am Scrollweg seinen Anteil, nichts hängt an einer Dauer):
@@ -386,7 +389,6 @@ export const SHOP = {
   //   heraus (Fahrt zur Terrasse, der Lieferschein fährt mit), kamera-terrasse (Kamerafahrt), haus-bau (Animation: das Haus steht auf), geliefert (Animation: Haken „geliefert“),
   //   terrasse-bau (Animation: aus der Lieferung Unterbau, Platten, Treppe, Deko), an-haus (Fahrt vor die Treppe), ausgang (Fahrt hinaus)
   // Scrollweg der Bühne in Bildschirmhöhen (Summe der Anteile · 2,55 (Feinschliff 20.11.2026: Strecken ohne sichtbare Veränderung gestrafft); Tempo wie Migration: 9 Bildschirmhöhen für Summe 3,54, also 2,5 je Anteil) und Anteil jedes Abschnitts daran (nur die Verhältnisse zählen);
-  // Polish P3 (A2/C5): an den Hallen steht jetzt ein Text (Halt haendler); der Ausschnitt endet darum wie an den anderen Halten luft px vor der Textspalte, nur oben/unten bleiben eigen
   // rampe: Scrollweg des Textwechsels in Bildschirmhöhen (erst blendet der alte aus, dann der neue ein; seite.js textStetig)
   // FLIEGER (20.11.2026): anflug .3 dazu (der Flieger bringt den Lieferschein, flieger3d.js), strecke im selben Verhältnis länger (12,6 · 5,21 / 4,91), alle anderen Abschnitte bleiben gleich lang
   // Runde 4 (22.11.2026, Befund „kamera-palette und kamera-hallen fast leere Bilder“): beide Fahrten .25 → .13, die Strecke im selben Verhältnis kürzer (13,37 · 4,97 / 5,21)
@@ -398,8 +400,6 @@ export const SHOP = {
   rampe: .09,
   // rote Linie: Ausgang rechts neben dem Haus (Einheiten)
   linie: { rechts: 1.1 },
-    // Polish P3 (A2/C5, „keine Fensterhöhen ohne Text“): Platz für einen Text an den Hallen (Schritte hallen-bau bis heraus; der Wortlaut kommt mit dem neuen Inhalt, index.html data-halt="haendler")
-    { name: "haendler", oben: .17 },
   // Kamerafahrt (Runde 9, 23.11.2026, Erik: „Ich fand es schöner, als … man wirklich halt nach rechts weiter rüber geht“): die Schiene von oben gehört zur Welt wie die Modelle. Sie steht
   // am Halt laptop an der Schiene der Seite und läuft bei jeder Fahrt mit Laptop, Lauflinie und Knoten links aus dem Bild (buehne3d.js shops linie); keine Blende an der Schiene mehr,
   // der Anschnitt am Fensterrand ist die Bewegung. Über der Höchstbreite blendet die Spalte (SEITE.blende) Canvas, Bildschirme und Bühnenlinie weich aus.

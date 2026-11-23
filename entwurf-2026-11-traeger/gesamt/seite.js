@@ -316,6 +316,7 @@ const ART = {
       const r = { x0: V.rand + B.links, x1: tl - B.luft, y0: bandY(h, B.oben), y1: bandY(h, 1 - B.unten) };
       // Halt hallen (Runde 2, 22.11.2026, Erik: „oben und rechts fast ein halbes Bild leeres Papier“): dort steht kein Text (lage.js SHOP.halte, Text hallen erst an der Terrasse), der Ausschnitt reicht
       // spiegelbildlich zur Schiene über die ganze Spalte; die anderen Halte bleiben links der Textspalte
+      // Polish P3 (A2/C5): an den Hallen steht jetzt ein Text (Halt haendler), der Ausschnitt endet wie an den anderen Halten vor der Textspalte (die volle Spalte von Runde 2 gilt nicht mehr)
       const H = SHOP.hallenAusschnitt;
       r.hallen = { ...r, y0: bandY(h, H.oben), y1: bandY(h, 1 - H.unten) };
       return r;
@@ -356,7 +357,6 @@ const ART = {
         { el: P[1], dyn: 1, len: L[1], kn: steigend(SHOP_PUNKT.slice(iB, jB + 1).map(([t, n]) => [sv(t), mk[n]])), kugel: k },
         { el: P[2], dyn: 2, len: L[2], kn: steigend(kC), kugel: k }
       ];
-      // Polish P3 (A2/C5): an den Hallen steht jetzt ein Text (Halt haendler), der Ausschnitt endet wie an den anderen Halten vor der Textspalte (die volle Spalte von Runde 2 gilt nicht mehr)
     },
     // je Bild: Kamera folgt dem Scrollstand, die Linie wird neu projiziert (nur, wenn die Bühne nahe ist)
     vorher(h) {
