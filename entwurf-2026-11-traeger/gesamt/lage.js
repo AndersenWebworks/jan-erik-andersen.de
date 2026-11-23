@@ -660,11 +660,18 @@ export function wegSst(G, xs) {
 // (die rote Linie läuft auf einer Bodenlinie davor und steckt kurz in den Fuß jedes Geräts), weit auseinander (an jedem Halt liegt der Nachbar außerhalb des Fensters, nie unter dem Text);
 // die Schildchen breiter (cwk), hintereinander im Abstand dz statt nebeneinander (nebeneinander standen sie in voller Breite nur rund 280 px breit, darüber leeres Papier), ohne das vierte
 // Schildchen („und viele mehr“ steht als Schrift der Seite unter den Namen).
+// Polish P4 (23.11.2026, Plan C8/E1.1 „Vorgriff statt leerer Fahrten“): im Breitbild rücken die Motive so nah zusammen, wie der Text erlaubt (am Halt steht das vorige Motiv gerade links
+// außerhalb des Fensters, nie unter dem Text: CX0 7.6 → 6.1, KX0 15.2 → 12.4, KX 22.6 → 19.6), die Kamera greift bei der Fahrt voraus (fahrt.vorgriff) und die Motive stehen mit weniger Luft
+// größer im Bild (rahmen); so zeigt jede Fahrt das alte Motiv, das links hinausläuft, und schon früh das neue, nie ein leeres Feld. Schildchen breiter (CWK 1.7 → 2.1, DZ 1.15 → 1.35).
+// Hochkant unverändert (dort füllt das Motiv die ganze Breite).
 export const BET = {
   lage: {
     d: { MX: 0, CX0: 6.1, KX0: 12.4, KX: 19.6, CWK: 2.1, DZ: 1.35 },
     n: { MX: 0, CX0: 7.6, KX0: 15.2, KX: 22.6, CWK: 1.7, DZ: 1.15 }
   },
+  // Kamerafahrt (Polish P4): Verlauf der Fahrt von Halt zu Halt; die Kamera eilt voraus (1 − (1 − u)^vorgriff auf den weichen Anteil u, ablauf.js kamFolge) und setzt sich zuletzt sanft an
+  // das neue Motiv. 1 = gleichmäßig wie vorher.
+  fahrt: { vorgriff: 2.5 },
   // Kamera je Halt: Höhe el in Grad (Bildschirm und Kalender sind um rund 22° zurückgeneigt: so blickt die Kamera fast senkrecht darauf; beleg steil, damit die Schildchen der Säule
   // übereinander frei stehen), Sichtfeld fov
   kamera: { el: { titel: 20, uhr: 14, kalender: 18, beleg: 46 }, fov: { d: 30, n: 40 } },
@@ -681,18 +688,11 @@ export const BET = {
   // zum Ereignis am Bildschirm. Während einer Kamerafahrt steht kein Text.
   // mitte (Feinschliff 20.11.2026, Erik: die Treppe aus drei Zeilen „hängt oben in großer Leere neben einem großen Monitor“): die Mitte des Textblocks steht auf diesem Anteil des Bildbands, also auf
   // der Höhe des Motivs rechts (seite.js messen); der Leistungssatz ist dazu größer und kräftiger gesetzt (stil.css .stufen)
-// Polish P4 (23.11.2026, Plan C8/E1.1 „Vorgriff statt leerer Fahrten“): im Breitbild rücken die Motive so nah zusammen, wie der Text erlaubt (am Halt steht das vorige Motiv gerade links
-// außerhalb des Fensters, nie unter dem Text: CX0 7.6 → 6.1, KX0 15.2 → 12.4, KX 22.6 → 19.6), die Kamera greift bei der Fahrt voraus (fahrt.vorgriff) und die Motive stehen mit weniger Luft
-// größer im Bild (rahmen); so zeigt jede Fahrt das alte Motiv, das links hinausläuft, und schon früh das neue, nie ein leeres Feld. Schildchen breiter (CWK 1.7 → 2.1, DZ 1.15 → 1.35).
-// Hochkant unverändert (dort füllt das Motiv die ganze Breite).
   halte: [
     { name: "vorspann", oben: .2 },
     { name: "titel", mitte: .5 },
     { name: "uhr", mitte: .57 },        // Polish P4: .5 → .57, Mitte des Blocks auf der Mitte von Uhr und Kalender (sie stehen größer, unten auf der Bodenlinie)
     { name: "kalender", mitte: .57 },
-  // Kamerafahrt (Polish P4): Verlauf der Fahrt von Halt zu Halt; die Kamera eilt voraus (1 − (1 − u)^vorgriff auf den weichen Anteil u, ablauf.js kamFolge) und setzt sich zuletzt sanft an
-  // das neue Motiv. 1 = gleichmäßig wie vorher.
-  fahrt: { vorgriff: 2.5 },
     { name: "beleg", mitte: .48 }
   ],
   // Abschnitte der Bühne (ablauf.js BET_PLAN; jeder bekommt am Scrollweg seinen Anteil, nichts hängt an einer Dauer):
@@ -824,6 +824,7 @@ export function lageGes(f) {
     ZW: Wd.z, WX0: Wd.x0, WX1: Wd.x1, WH: Wd.h, O0: Wd.o0, O1: Wd.o1, S0: Wd.s0, S1: Wd.s1, WT: Wd.t };
 }
 // Bildfläche je Werktafel (Tafelkoordinaten: u von links, v von der Klemme nach unten): das Bild mittig im Rand M, so groß wie sein Seitenverhältnis zulässt; Fläche der Skizze auf dem Deckblatt
+// (Breitbild mit Kennzeile: das Bild mittig in der Fläche über dem Streifen kz, die Kennzeile darunter bündig mit seiner linken Kante: ku, kv = linke Kante und Mitte der Zeile)
 export function bildflaecheGes(f, id) {
   const { SW, SH, M, kz = 0 } = GES.tafel[f], ar = GES.iar[id], H = SH - (kz ? M + kz : 2 * M), w = Math.min(SW - 2 * M, H * ar), h = w / ar, v = kz ? M + (H - h) / 2 : (SH - h) / 2;
   return { id, u: (SW - w) / 2, v, w, h, ku: (SW - w) / 2, kv: kz ? v + h + kz * .42 : null };
@@ -844,7 +845,6 @@ export function fassungGes(G) {
 // ---------- Haus 7: Werdegang (Treppe mit fünf Stufen, älteste unten; je Stufe ein Zeichen: Pixelkachel, Steuerkreuz, Laptop, Tangram, zwei Browserfenster) ----------
 // Treppe und Zeichen aus der Szene (entwurf-2026-11/seite/werdegang.js, Maße werdegang-mass.js). Geändert: die Treppe steht von der Seite gesehen und steigt nach rechts oben (der Werdegang
 // liest sich als Zeitfolge von links unten nach rechts oben), ihre Breite geht in die Tiefe; schmaler und mit kürzerer oberster Trittfläche (dort lag in der Szene die Seite „Womit ich arbeite“,
-// (Breitbild mit Kennzeile: das Bild mittig in der Fläche über dem Streifen kz, die Kennzeile darunter bündig mit seiner linken Kante: ku, kv = linke Kante und Mitte der Zeile)
 // hier steht sie als Text der Seite unter der Bühne). Feste Kamera ohne Fahrt (nach der Fahrt der Betreuung Ruhe), die ganze Treppe groß im Bild, sie baut sich im Schritt aufbau auf;
 // je Halt klettert der Punkt eine Stufe hinauf, dann steht das Zeichen der Stufe auf. Der Text steht links oben in der freien Ecke über der Treppe.
 // Koordinaten: x die Treppe hinauf (Setzstufe 1 bei x 0), y oben, z zum Betrachter (Vorderkante der Stufen bei z W/2).
