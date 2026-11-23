@@ -367,11 +367,11 @@ export const SHOP = {
   rampe: .09,
   // rote Linie: Ausgang rechts neben dem Haus (Einheiten)
   linie: { rechts: 1.1 },
-  // Maske links: fährt die Kamera, gleiten die Modelle an der senkrechten Schiene der Linie vorbei. Damit die Linie nie über einem Modell liegt, blenden sie ab ab px rechts der Schiene
-  // auf breite px aus (Canvas und Bildschirme; seite.js maskeSetzen, buehne3d.js maske). Die Summe bleibt unter dem Abstand der Modelle zur Schiene (LINIE.rand + links).
-  // fahrt (Runde 1, 22.11.2026): während der Kamerafahrten blendet die Maske über so viele px mehr aus (Mitte der Fahrt), damit die vorbeigleitenden Modelle nicht hart an der Schiene enden
-  // (gemeinsam für alle Szenen mit Kamerafahrt: seite.js fahrtAnteil über ART.*.kamBei; Runde 2)
-  maske: { ab: 8, breite: 36, fahrt: 220 },
+  // Kamerafahrt (Runde 9, 23.11.2026, Erik: „Ich fand es schöner, als … man wirklich halt nach rechts weiter rüber geht“): die Schiene von oben gehört zur Welt wie die Modelle. Sie steht
+  // am Halt laptop an der Schiene der Seite und läuft bei jeder Fahrt mit Laptop, Lauflinie und Knoten links aus dem Bild (buehne3d.js shops linie); keine Blende an der Schiene mehr,
+  // der Anschnitt am Fensterrand ist die Bewegung. Über der Höchstbreite blendet die Spalte (SEITE.blende) Canvas, Bildschirme und Bühnenlinie weich aus.
+  // andock: Bügel der Linie an Laptop und Tor (wegShop): laptopX = Knoten so weit rechts der linken Laptopkante, laptop / tor = halbe Breite des Bügels (Einheiten)
+  andock: { laptopX: .75, laptop: .35, tor: .3 },
   // Knoten erst, wenn ihr Gerät steht (Bauzustand b, modelle-shops.js): Laptop (Deckel ab .115 … .16), Tor der mittleren Halle (Hallen .635 … .685); vorher hing der Ring des Tors im Leeren
   knotenAb: [.15, .68]
 };
@@ -418,21 +418,19 @@ export function fassungShop(G) {
   };
 }
 // Weg der roten Linie in der Szene (Tron: achsparallele Geraden und Viertelkreise, tron.js; wie weg() in shops-raum-masse.js ohne das Plakat): von xs auf der Lauflinie (dort kommt die Schiene
-// der Seite an) in den Laptop (Marke laptop, der Punkt ist im Gerät), daneben wieder hinaus (laptop_aus), auf der Lauflinie am Lieferschein (ls_a) und an der Palette (palette) vorbei bis vor das Tor
-// der mittleren Halle (ls_t: dort wartet der Lieferschein), ins Tor (halle, der Punkt ist in der Halle), daneben wieder heraus (halle_aus), auf der Lauflinie an den Hallen vorbei zum Lieferschein
-// vor der Terrasse (ls_b), vor die Treppe des Hauses (haus) und rechts hinaus (ende). Marken ls_a, ls_t, halle_aus, ls_b: Weg des Lieferscheins (modelle-shops.js).
+// der Seite an) zum Laptop, am Lieferschein (ls_a) und an der Palette (palette) vorbei bis vor das Tor der mittleren Halle (ls_t: dort wartet der Lieferschein), zum Tor, an den Hallen vorbei zum
+// Lieferschein vor der Terrasse (ls_b), vor die Treppe des Hauses (haus) und rechts hinaus (ende). Marken ls_a, ls_t, halle_aus, ls_b: Weg des Lieferscheins (modelle-shops.js).
+// Andocken (Runde 9, 23.11.2026, Erik: „es gibt jetzt eine Abzweigung in der Linie“, „so ne Kurve ist nicht erlaubt so eckig“): an Laptop und Tor EIN Strang ohne Stich und T-Stoß – ein Bügel
+// von der Lauflinie hinauf an die Vorderkante des Geräts, ein Stück an ihr entlang und wieder hinunter, jede Ecke ein Viertelkreis. Der Knoten sitzt in der Mitte des Bügels an der Vorderkante
+// (Marke laptop bzw. halle; laptop_aus / halle_aus sind dieselbe Stelle, buehne3d.js shops weg). andock: halbe Breite des Bügels (Einheiten; im Bild mindestens zwei Radien).
 export function wegShop(G, xs) {
-  const R2 = .3, R1 = .15, w = (x, z, o = {}) => ({ p: [x, G.c0, z], ...o });
-  const xL = G.LX0 + .4, xL2 = xL + .7, zI = G.LZF - .3, xT = G.gate(1), xH = xT - .3, xH2 = xT + .3, zT = G.HL[1][1], zH = zT - .4;
+  const R2 = .3, R1 = .15, w = (x, z, o = {}) => ({ p: [x, G.c0, z], ...o }), A = SHOP.andock;
+  const xK = G.LX0 + A.laptopX, xL = xK - A.laptop, xL2 = xK + A.laptop, xT = G.gate(1), xH = xT - A.tor, xH2 = xT + A.tor, zT = G.HL[1][1];
   return [
     w(xs, G.ZL, { name: "start" }),
-    w(xL, G.ZL, { r: R2 }), w(xL, G.LZF, { name: "laptop", aus: true }),
-    w(xL, zI, { r: R1 }), w(xL2, zI, { r: R1 }),
-    w(xL2, G.LZF, { name: "laptop_aus", an: true }), w(xL2, G.ZL, { r: R2 }),
+    w(xL, G.ZL, { r: R2 }), w(xL, G.LZF, { r: R1 }), w(xK, G.LZF, { name: "laptop" }), w(xL2, G.LZF, { r: R1 }), w(xL2, G.ZL, { r: R2 }),
     w(G.P2X, G.ZL, { name: "ls_a" }), w(G.P3X, G.ZL, { name: "palette" }), w(G.XT, G.ZL, { name: "ls_t" }),
-    w(xH, G.ZL, { r: R2 }), w(xH, zT, { name: "halle", aus: true }),
-    w(xH, zH, { r: R1 }), w(xH2, zH, { r: R1 }),
-    w(xH2, zT, { name: "halle_aus", an: true }), w(xH2, G.ZL, { r: R2 }),
+    w(xH, G.ZL, { r: R2 }), w(xH, zT, { r: R1 }), w(xT, zT, { name: "halle" }), w(xH2, zT, { r: R1 }), w(xH2, G.ZL, { r: R2 }),
     w(G.XB, G.ZL, { name: "ls_b" }), w(G.XHS, G.ZL, { name: "haus" }), w(G.XR, G.ZL, { name: "ende" })
   ];
 }
@@ -536,24 +534,11 @@ export const SST = {
   // das erste Brett steht jetzt so viel tiefer, die Texte darunter rücken mit (unter ihnen ist Papier frei)
   lage1: { hoch: .12, luft: 88 },
   lage2: { max: 1.1 },
-  // Schiene während der Verschiebung (Runde 4, 22.11.2026; Runden 1 bis 3: die Schiene wanderte mit der Linienebene nach links, dann kam die Bodenlinie vom Fensterrand, erst mit dem
-  // ersten Brett ganz vorbei stand die neue Senkrechte). Jetzt steht die Schiene den ganzen Pan über fest an V.sL, seite.js ART.sst.schiene rechnet sie je Bild ins verschobene Bild:
-  //   - solange der Fußknoten des Website-Bildschirms rechts der Schiene liegt, zeichnet ein eigener Pfad die Stufe Schiene → Zeile des Fußes → Fuß → senkrecht auf die Bodenlinie (A ist
-  //     dann ausgeblendet, B ab der Ecke an der Bodenlinie geschnitten). Mit dem Verschub wird die Stufe schmaler, ihre Radien schrumpfen stetig bis null, der Ring des Fußes blendet über
-  //     ring px Stufenbreite aus ([aus, an]: bei an ganz da, bei aus fort); ist der Fuß an der Schiene, steht die Senkrechte von oben bis auf die Bodenlinie und biegt dort in B ein.
-  //   - rückwärts dasselbe (alles ist eine Funktion der Bildlage), kein Sprung, kein loses Ende, nichts vom Fensterrand.
-  // Damit die feste Schiene nie über einem vorbeigleitenden Modell liegt, blendet der Canvas an der Schiene weich aus (maske unten).
-  schiene: { ring: [44, 88] },
-  // Maske links wie Shops und Betreuung (seite.js maskeSetzen → ART.sst.maske): in Lage 1 schmal (ab px rechts der Schiene nichts, auf breite px voll; der Website-Bildschirm steht nur rund
-  // 30 px rechts der Schiene), mit den ersten anlauf px Verschub rückt sie um abFahrt px von der Schiene ab und wird um fahrt px breiter, so bleibt sie bis zum Ende der Szene: Monitor,
-  // Kabelbündel und erstes Brett lösen sich im Pan vor der Schiene auf, und am Halt login kommen die Kabel zum ersten Brett mit Abstand zur Senkrechten weich aus dem Papier, statt sie zu
-  // kreuzen (Runde 3 B2). Über der Höchstbreite (SEITE.blende) liegt die Maske nie links der Spaltenblende.
-  // Die Gerätenamen (SVG-Schilder) blenden über dieselbe Zone aus (im Pan stand „Warenwirtschaft“ sonst als „…ARENWIRTSCHAFT“ an der Schiene).
-  // Runde 6 (22.11.2026, B5): die Zone (166 px) war schmaler als ein Gerät (150 – 200 px), im Pan stand darum ein halb aufgelöster Kasten mit harter rechter Kante an der Schiene. Im Pan
-  // rückt ihr Anfang über die ersten weitAnlauf px Verschub um bis zu weitAb px ab und sie wird um bis zu weit px breiter (rund zwei Gerätebreiten); über die letzten rueck px Weg des zweiten
-  // Bretts geht das zurück, und sie endet immer vorB2 px vor dessen linker Kante; an den Halten wie zuvor (seite.js ART.sst.maske). Erreicht die rechte Kante des ersten Bretts (plus nachB1 px
-  // Schatten) die Blende, rückt deren Anfang ihr eilen-mal so schnell entgegen (das Brett-Ende vergeht in rund 40 % der Breite).
-  maske: { ab: 6, abFahrt: 26, breite: 16, fahrt: 150, anlauf: 24, weit: 400, weitAb: 150, weitAnlauf: 220, rueck: 190, vorB2: 70, nachB1: 30, eilen: 1.6 },
+  // Verschiebung (Runde 9, 23.11.2026, Erik: „… dass die vertikale Linie mitwandert … und dass dann nach links alles streifenweise ausgefaded wird. Das finde ich eigentlich nicht gut“): die Schiene
+  // gehört wieder zum Bild. Im Schritt pan rücken Modelle, Schiene, Bodenlinie, Knoten und Schilder gemeinsam (seite.js ART.sst.vorher: transform der Linienebene) und laufen links aus dem Fenster;
+  // keine feste Schiene, keine Blende an ihr (Runden 4 bis 8). Über der Höchstbreite blendet die Spalte (SEITE.blende) weich aus.
+  // andock: am Fuß des Website-Bildschirms läuft A auf der Zeile über seiner linken vorderen Ecke heran und biegt im Viertelkreis hinunter in den Knoten an der Ecke; B geht aus ihm geradeaus
+  // weiter hinunter auf die Bodenlinie (ein Strang, kein Knick im Knoten; buehne3d.js schnittstellen weg).
   // Portal (Runde 3 B1, Regel „genau ein roter Punkt“): der Punkt steckt nicht mehr unsichtbar im Gerät, sondern sitzt im Andockring (Fuß des Website-Bildschirms, Fuß des Portals). Aus dem
   // Portal kommt C rechts aus dem Fuß heraus (Ausstieg weit vom Einstieg): auf dem ersten Anteil durchFuss des Schritts an-login gleitet der Punkt durch den Fuß dorthin, statt zu springen.
   punkt: { durchFuss: .3 },
@@ -616,14 +601,16 @@ export function fassungSst(G) {
 // vor den Brettern, dort vor der Warenwirtschaft warten (erp), weiter bis links neben den Drehteller, die Vorderkante des zweiten Bretts hinauf und hinten in den Fuß des Portals (m2_in),
 // rechts hinaus (m2_aus), vor die Login-Tafel (login), rechts bis an die Kante des Bretts (ende; von dort rechnet buehne3d.js in der Ebene des Bildes weiter: rechts, hinunter).
 export function wegSst(G, xs) {
-  const { M1X, FW, FD, FL, BZF, BH, XP, M2X, LGX, B2X1, c0, ZR } = G, yB = BH + c0, ZF1 = FD / 2, XO = M1X - .35, ZB2 = ZR + FD / 2, XG = LGX - 1.56, ZG = -1.45;
+  const { M1X, FW, FD, FL, BZF, BH, XP, M2X, LGX, B2X1, c0, ZR } = G, yB = BH + c0, ZF1 = FD / 2, XO = M1X - .35, ZB2 = ZR + FD / 2, ZG = -1.45;
   const XE = G.sockX(G.IE, 1), w = (x, y, z, o = {}) => ({ p: [x, y, z], ...o });
   return [
     w(xs, c0, ZF1, { name: "start" }), w(M1X - FW / 2, c0, ZF1, { name: "m1_in", aus: true }), w(XO, c0, ZF1, { r: .1 }),
     w(XO, c0, FD, { name: "m1_aus", an: true }), w(XO, c0, FL, { r: .5 }),
     w(XE, c0, FL, { name: "erp" }), w(XP, c0, FL, { r: .3 }), w(XP, c0, BZF + c0, { r: .15 }), w(XP, yB, BZF + c0, { r: .05 }),
-    w(XP, yB, ZB2, { r: .3 }), w(M2X - FW / 2, yB, ZB2, { name: "m2_in", aus: true }), w(M2X + FW / 2, yB, ZB2, { name: "m2_aus", an: true }),
-    w(XG, yB, ZB2, { r: .2 }), w(XG, yB, ZG, { r: .2 }), w(LGX - .2, yB, ZG, { name: "login" }), w(B2X1 - .02, yB, ZG, { name: "ende" })
+    // Runde 9 (23.11.2026): C kommt vorn rechts aus dem Fuß des Portals gleich auf der Zeile vor der Login-Tafel heraus (vorher eine flache Stufe mit Ecken von rund 7 px, die keinen vollen
+    // Viertelkreis hatten); der Weg dorthin liegt im Fuß (aus … an), der Punkt gleitet hindurch (SST.punkt.durchFuss)
+    w(XP, yB, ZB2, { r: .3 }), w(M2X - FW / 2, yB, ZB2, { name: "m2_in", aus: true }), w(M2X, yB, ZB2, { r: .15 }), w(M2X, yB, ZG, { r: .15 }), w(M2X + FW / 2, yB, ZG, { name: "m2_aus", an: true }),
+    w(LGX - .2, yB, ZG, { name: "login" }), w(B2X1 - .02, yB, ZG, { name: "ende" })
   ];
 }
 
@@ -644,8 +631,9 @@ export const BET = {
   kamera: { el: { titel: 20, uhr: 14, kalender: 18, beleg: 46 }, fov: { d: 30, n: 40 } },
   // Luft links und rechts des Motivs (Einheiten), damit es nicht randvoll steht; namen: Platz rechts der Schildchen für ihre Namen
   rahmen: { titel: .1, uhr: .35, kalender: .35, beleg: .1, namen: 1.05 },
-  // rote Linie: Bodenlinie so weit vor den Vorderkanten (Einheiten); Stecker so weit links/rechts der Mitte des Fußes, so tief hinein
-  linie: { vorn: .55, stecker: .32, tief: .3 },
+  // rote Linie: Bodenlinie so weit vor den Vorderkanten (Einheiten); Bügel an jedem Fuß so weit links/rechts seiner Mitte (wegBet).
+  // Runde 9 (23.11.2026): vorn .55 → .8, damit der Bügel von der Bodenlinie an die Vorderkante des Fußes im Bild zwei volle Viertelkreise hat (am Halt titel waren es rund 41 px, nötig 44)
+  linie: { vorn: .8, stecker: .32 },
   // Ausschnitt (Breitbild): links ab der Textspalte + spalte px, rechts bis rechts px vor dem Rand, oben Anteil der Höhe; die Bodenlinie liegt bei (1 − unten) der Höhe, an allen Halten gleich.
   // Hochkant: volle Breite, Text darunter (nur technisch).
   buehne: { spalte: 56, rechts: 70, oben: .07, unten: .12 },
@@ -674,9 +662,8 @@ export const BET = {
     // in der Mitte der Fahrt fahrt px breit; an den Halten aus
     maske: { ab: 6, breite: 24, fahrt: 90, leer: .2 } },
   rampe: .09,
-  // Maske links wie Shops (die Modelle gleiten bei der Kamerafahrt an der Schiene vorbei, nie liegt die Linie über einem Modell); fahrt wie SHOP.maske (Runde 2, 22.11.2026: Monitor und Uhr
-  // endeten in kamera-uhr / kamera-kalender hart neben der Schiene). leer (Runde 4, C10: am Schienenfuß blieb ein Splitter des Monitorfußes): so viel der Fahrt-Breite ist vorn ganz durchsichtig
-  maske: { ab: 8, breite: 36, fahrt: 220, leer: .35 }
+  // Kamerafahrt (Runde 9, 23.11.2026, wie SHOP.andock): Schiene, Bodenlinie und Motive bleiben an ihrem Ort in der Welt und laufen bei der Fahrt links aus dem Bild, keine Blende an der Schiene
+  // (Breitbild; am Handy bleibt handy.maske)
 };
 const RAD_B = Math.PI / 180;
 // Lage aller Teile (Maße wie betreuung-raum-masse.js lage(), Stellung aus BET.lage)
@@ -701,12 +688,12 @@ export function fassungBet(G) {
   const R = BET.rahmen, K = G.kasten, box = ([a, b], l, r = l) => { const P = []; for (const x of [a[0] - l, b[0] + r]) for (const y of [a[1], b[1]]) for (const z of [a[2], b[2]]) P.push([x, y, z]); P.push([a[0] - l, 0, G.ZL], [b[0] + r, 0, G.ZL]); return P; };
   return { titel: box(K.monitor, R.titel), uhr: box(K.uhr, R.uhr), kalender: box(K.kalender, R.kalender), beleg: box(K.schildchen, R.beleg, G.N ? R.beleg : R.namen) };   // Handy: die Namen stehen als Liste im Text, rechts neben den Schildchen bleibt kein Platz frei
 }
-// Weg der roten Linie (Tron, tron.js): von xs auf der Bodenlinie (dort kommt die Schiene der Seite an) je Gerät kurz nach hinten in die Mitte der Vorderkante seines Fußes (*_in, der Punkt ist
-// im Gerät), daneben wieder heraus (*_aus) und auf der Bodenlinie weiter: Bildschirm, Uhr, Kalender; vor der Mitte der Schildchen (beleg) und rechts hinaus (ende; von dort rechnet buehne3d.js in
-// der Ebene des Bildes weiter: rechts, hinunter).
+// Weg der roten Linie (Tron, tron.js): von xs auf der Bodenlinie (dort kommt die Schiene der Seite an) an jedem Gerät ein Bügel an die Vorderkante seines Fußes (hinauf, ein Stück an ihr entlang,
+// wieder hinunter; Knoten *_in in der Mitte, *_aus ist dieselbe Stelle: ein Strang ohne Stich und T-Stoß, Runde 9, 23.11.2026), auf der Bodenlinie weiter: Bildschirm, Uhr, Kalender; vor der
+// Mitte der Schildchen (beleg) und rechts hinaus (ende; von dort rechnet buehne3d.js in der Ebene des Bildes weiter: rechts, hinunter).
 export function wegBet(G, xs) {
-  const { ZF, ZL, c0 } = G, S = BET.linie.stecker, zi = ZF - BET.linie.tief, w = (x, z, o = {}) => ({ p: [x, c0, z], ...o });
-  const stecker = (x, n) => [w(x - S, ZL, { r: .3 }), w(x - S, ZF, { name: n + "_in", aus: true }), w(x - S, zi, { r: .12 }), w(x + S, zi, { r: .12 }), w(x + S, ZF, { name: n + "_aus", an: true }), w(x + S, ZL, { r: .3 })];
+  const { ZF, ZL, c0 } = G, S = BET.linie.stecker, w = (x, z, o = {}) => ({ p: [x, c0, z], ...o });
+  const stecker = (x, n) => [w(x - S, ZL, { r: .3 }), w(x - S, ZF, { r: .12 }), w(x, ZF, { name: n + "_in" }), w(x + S, ZF, { r: .12 }), w(x + S, ZL, { r: .3 })];
   return [w(xs, ZL, { name: "start" }), ...stecker(G.MX, "monitor"), ...stecker(G.CX0 + G.CLK.W / 2, "uhr"), ...stecker(G.KX0 + G.CW / 2, "kal"),
     w(G.KXM, ZL, { name: "beleg" }), w(G.KX + G.CWK + BET.rahmen.namen, ZL, { name: "ende" })];
 }

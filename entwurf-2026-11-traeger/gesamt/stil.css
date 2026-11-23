@@ -319,7 +319,11 @@ html:not(.js) .buehne { display: none; }
 :where(html.spalte) .raum, :where(html.spalte) .bildschirme {
   -webkit-mask-image: linear-gradient(to right, transparent var(--sp-a0), #000 var(--sp-a1), #000 var(--sp-b1), transparent var(--sp-b0));
   mask-image: linear-gradient(to right, transparent var(--sp-a0), #000 var(--sp-a1), #000 var(--sp-b1), transparent var(--sp-b0)); }
-/* Maske links (lage.js SHOP.maske, BET.maske; seite.js maskeSetzen): im Feld der Bühne (--mk-y Oberkante, --mk-h Höhe) blendet der Canvas von --mk-a bis --mk-b px von links ein; darüber und darunter bleibt alles
+/* Linie in den Bühnen (Runde 9, 23.11.2026): bei Kamerafahrten läuft sie mit Schiene und Modellen links aus der Spalte; über der Höchstbreite blendet sie an den Spaltenrändern wie der Canvas aus */
+:where(html.spalte) .buehne {
+  -webkit-mask-image: linear-gradient(to right, transparent var(--sp-a0), #000 var(--sp-a1), #000 var(--sp-b1), transparent var(--sp-b0));
+  mask-image: linear-gradient(to right, transparent var(--sp-a0), #000 var(--sp-a1), #000 var(--sp-b1), transparent var(--sp-b0)); }
+/* Maske links (nur Handy, lage.js BET.handy.maske; seite.js maskeSetzen): im Feld der Bühne (--mk-y Oberkante, --mk-h Höhe) blendet der Canvas von --mk-a bis --mk-b px von links ein; darüber und darunter bleibt alles
    (bis auf die Spaltenblende). Die Bildschirme der Szene (buehne3d.js bsMaske: Klasse maske, --mk-a/--mk-b auf der Wurzel) blenden gleich. */
 .raum.maske { -webkit-mask-image: linear-gradient(to right, transparent var(--sp-a0), #000 var(--sp-a1), #000 var(--sp-b1), transparent var(--sp-b0)), linear-gradient(to right, transparent var(--mk-a), #000 var(--mk-b), #000 var(--sp-b1), transparent var(--sp-b0)), linear-gradient(to right, transparent var(--sp-a0), #000 var(--sp-a1), #000 var(--sp-b1), transparent var(--sp-b0));
   mask-image: linear-gradient(to right, transparent var(--sp-a0), #000 var(--sp-a1), #000 var(--sp-b1), transparent var(--sp-b0)), linear-gradient(to right, transparent var(--mk-a), #000 var(--mk-b), #000 var(--sp-b1), transparent var(--sp-b0)), linear-gradient(to right, transparent var(--sp-a0), #000 var(--sp-a1), #000 var(--sp-b1), transparent var(--sp-b0));

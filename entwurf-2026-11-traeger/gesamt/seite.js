@@ -72,8 +72,10 @@
 //    Längen der Strecken nachführen, Strecke mit dyn markieren), laenge(h, strecke, v) (gezeichnete Länge aus dem Fortschritt v der Scrollmarken). Kamerafahrten sind eigene Abschnitte (ablauf.js, art "anim", tx: null
 //    nimmt den Text weg). Muster: shop.
 //  - Schiebt sich nur das Bild als Ganzes (Schnittstellen: feste Kamera, breiter Fries), bleiben die Pfade fest: vorher(h) setzt dann nur transform auf .b-faden (gleich weit wie der
-//    Bildausschnitt der Kamera, buehne3d.js pan); nur die Schiene bleibt in der Seite fest und wird je Bild ins verschobene Bild gerechnet (ART.sst.schiene, eigener Pfad .b-schiene
-//    vor A und B mit Schnitt), der Canvas blendet an der Schiene weich aus (ART.sst.maske). Muster: sst.
+//    Bildausschnitt der Kamera, buehne3d.js pan); auch die Schiene rückt mit und läuft links aus dem Bild (Runde 9). Muster: sst.
+//  - Kamerafahrten (shop, sst, bet; Runde 9, 23.11.2026, Erik: „wirklich nach rechts weiter rüber gehen“): alles, was zur Welt gehört, bleibt an seinem Weltort – Schiene von oben, Modelle,
+//    Bodenlinie, Knoten laufen links aus dem Bild, rechts kommt das nächste Motiv herein; nichts wird mitgezogen oder an der Schiene ausgeblendet. Die Linie ist ein Strang ohne Abzweig
+//    (an jedem Gerät ein Bügel mit dem Knoten, lage.js wegShop, wegBet; buehne3d.js schnittstellen weg).
 //  - Fahrende Kamera mit eigenem Ausschnitt je Halt (Betreuung: Text links, je Halt ein Motiv groß rechts daneben): region(h) liefert zusätzlich Teilausschnitte je Haltname
 //    ({ …, titel: {…}, uhr: {…} }), die Baufunktion nimmt reg[halt] || reg. Muster: bet (dazu Namen der Belege als HTML in der Tafel, Lage aus der Projektion).
 //  - Feste Kamera mit einer Treppenfigur und Ecken verschiedener Größe (Werdegang): ecken(a, e, r) nimmt für r auch eine Liste (je Ecke). Muster: wer.
@@ -117,7 +119,7 @@ function eckLaenge(el, len, ab = 0) {
 // Kamera oder dem Bild voraus nur bis dorthin, nicht bis an den Fensterrand ins Leere
 const spitzeRand = h => Math.min(V.x1, (h.M && h.M.region ? h.M.region.x1 : V.x1) + LINIE.spitze);
 // Kamerafahrt einer Bühne (Runde 2, 22.11.2026; Szenen mit fahrender Kamera tragen ART.*.kamBei, ablauf.js kamFolge: [Halt a, Halt b, Anteil]): 0 an den Halten, 1 in der Mitte einer Fahrt,
-// weich dazwischen. Gemeinsamer Wert für alles, was während der Fahrt anders ist: die Blende an der Schiene wird breit (maskeSetzen, lage.js *.maske.fahrt), die Vorschau-Linien noch nicht
+// weich dazwischen. Gemeinsamer Wert für alles, was während der Fahrt anders ist: am Handy die Blende an der Schiene (maskeSetzen, lage.js *.handy.maske), die Vorschau-Linien noch nicht
 // stehender Teile (falt.js Gerüst, Schnitt und Falz) nehmen sich zurück (zeichne3d → szene.vorschau), damit keine losen Striche in leeren Flächen stehen, an denen die Kamera gerade vorbeifährt.
 const fahrtAnteil = h => { if (!h.art || !h.art.kamBei || !h.M) return 0; const [a, b, u] = h.art.kamBei(zeitVon(yS, h.M.zeit)); return a === b ? 0 : Math.sin(Math.PI * u); };
 // Länge auf dem Pfad el (Länge len), bis zu der seine Spitze im Bild bleibt (bis rand, Bild nicht verschoben); danach wartete sie am Rand, bis das Bild nachrückt (imBild)
@@ -289,7 +291,7 @@ const ART = {
       const M = h.M, P = h.pfade, k = h.kugel, ende = M.gBot - LINIE.hoehe * V.vh;
       if (!h.szene) return [{ el: P[0], len: h.weg.len[0], kn: steigend([[s0, 0], [ende, h.weg.len[0]]]), kugel: k }];
       const sv = t => zeitVon(t, M.inv), mk = h.wegS.marken;
-      const lA = this.geo(h, S(h, "vorspann").t1).len[0];                                  // Kamera am Halt laptop (steht, solange A läuft)
+      const lA = h.lA = this.geo(h, S(h, "vorspann").t1).len[0];                           // Kamera am Halt laptop (steht, solange A läuft)
       const L = this.geo(h, zeitVon(yS, M.zeit)).len;                               // Pfade und Längen für den jetzigen Scrollstand
       const iB = SHOP_PUNKT.findIndex(q => q[1] === "laptop_aus"), jB = SHOP_PUNKT.findIndex(q => q[1] === "halle"), jC = SHOP_PUNKT.findIndex(q => q[1] === "halle_aus");
       // C: Bogenlänge ab halle_aus mit dem Punkt (ablauf.js SHOP_PUNKT, Schritte heraus, an-haus, ausgang), danach bis ans Ende des Weges (mk.ende) und in den Ausgang (mk.ende + 1)
@@ -299,7 +301,8 @@ const ART = {
       if (Ga.len[2] > Ga.g.lenC0 + 1) qa[1] = mk.ende + kl((eck - Ga.g.lenC0) / (Ga.len[2] - Ga.g.lenC0));
       kC.push([ende, mk.ende + 1]);
       return [
-        { el: P[0], dyn: 0, len: L[0], kn: marken(h, s0, lA, [["vorspann", lA]]), kugel: k, innen: true },
+        // A ohne innen (Runde 9, 23.11.2026, Regel „genau ein roter Punkt“): am Halt laptop sitzt der Punkt sichtbar im Knoten am Bügel vor dem Laptop (lage.js wegShop)
+        { el: P[0], dyn: 0, len: L[0], kn: marken(h, s0, lA, [["vorspann", lA]]), kugel: k },
         // B ohne innen (Runde 6, 22.11.2026, Regel „genau ein roter Punkt“): im Halt haendler sitzt der Punkt sichtbar im Ring am Tor statt unsichtbar hinter der dunklen Torfläche;
         // C beginnt am selben Knoten (buehne3d.js linie, start kB), der Punkt springt also nicht
         { el: P[1], dyn: 1, len: L[1], kn: steigend(SHOP_PUNKT.slice(iB, jB + 1).map(([t, n]) => [sv(t), mk[n]])), kugel: k },
@@ -313,20 +316,21 @@ const ART = {
       const t = zeitVon(y, h.M.zeit); if (h.geo && h.geo.t === t) return;
       const G = this.geo(h, t);
       h.str.forEach((s, i) => { s.len = G.len[i]; s.ist = -2; });
-      // Knoten links der Schiene (Kamera weiter rechts) ausblenden
-      // und Knoten, deren Gerät noch nicht steht (Runde 1, 22.11.2026: kein Knoten ohne Gerät; lage.js SHOP.knotenAb: Laptop, Tor der mittleren Halle)
+      // Knoten, deren Gerät noch nicht steht, ausblenden (Runde 1, 22.11.2026: kein Knoten ohne Gerät; lage.js SHOP.knotenAb: Laptop, Tor der mittleren Halle). Fährt die Kamera weiter,
+      // laufen sie mit ihrem Gerät links aus dem Bild (Runde 9)
       const b = zeitVon(t, SHOP_B), ab = SHOP.knotenAb || [];
-      G.g.knoten.forEach((p, j) => { const c = h.weg.knoten[j]; if (c) { c.setAttribute("cx", f(p[0])); c.setAttribute("cy", f(p[1])); c.style.display = p[0] < G.g.links || b < (ab[j] || 0) ? "none" : ""; } });
+      G.g.knoten.forEach((p, j) => { const c = h.weg.knoten[j]; if (c) { c.setAttribute("cx", f(p[0])); c.setAttribute("cy", f(p[1])); c.style.display = b < (ab[j] || 0) ? "none" : ""; } });
     },
     // gezeichnete Länge einer Strecke aus ihrem Fortschritt v (A: px; B, C: Bogenlänge im Raum; C hinter dem Ende des Weges: Anteil des Ausgangs in der Ebene des Bildes)
     laenge(h, s, v) {
       const g = h.geo.g, mk = h.wegS.marken;
       if (s.dyn === 1) return g.lenB(v);
       if (s.dyn === 2) return v <= mk.ende ? g.lenC(v) : g.lenC0 + (v - mk.ende) * (s.len - g.lenC0);
-      return Math.min(v, s.len);
+      // A ganz, sobald der Punkt im Knoten ist (Runde 9: in der Fahrt ändert sich die Länge von A im Bild mit Abstand und Höhe der Kamera; vorher fehlte dann ein Stück vor dem Knoten)
+      return s.dyn === 0 && v >= h.lA - .5 ? s.len : Math.min(v, s.len);
     },
     knoten(h) { if (!h.szene) return; h.weg.knoten.forEach((c, j) => c.classList.toggle("an", h.str[j].l >= h.str[j].len - .5)); },
-    // Kamerafahrten (ablauf.js SHOP_KAM): fahrtAnteil verbreitert währenddessen die Blende an der Schiene (lage.js SHOP.maske.fahrt) und nimmt die Vorschau-Linien zurück
+    // Kamerafahrten (ablauf.js SHOP_KAM): fahrtAnteil nimmt währenddessen die Vorschau-Linien zurück
     kamBei: shopKamBei
   },
   // Haus 4: Schnittstellen. Die Modelle stehen als Fries über den Texten (Texte darunter links). Erster Halt vorspann (Überschrift und Zeile unter dem Fries, kein Vorlauf, wie shop):
@@ -334,8 +338,9 @@ const ART = {
   // hoch im Bild) zu Lage 2 (zweites Brett, eigener Maßstab): Bildausschnitt der Kamera (buehne3d.js lage) und die Ebene der Bühnenlinie (Pfade, Knoten, Schilder; hier per transform)
   // rücken gleich, die Pfade selbst bleiben fest. Strich, Punkt und Knoten werden gegen den Maßstab gerechnet (--sk), damit sie so stark bleiben wie die Linie der Seite.
   // A Schiene von oben links in den Fuß des Website-Bildschirms, B vorn hinaus auf die Bodenlinie, Halt vor der Warenwirtschaft, dann zum Fuß des Portals (rechts außerhalb des Bildes; erst danach schiebt sich das Bild dorthin), C vor die Login-Tafel und rechts hinaus.
-  // Runde 4 (22.11.2026): nur die Schiene bleibt fest an V.sL – schiene(h, g) rechnet sie je Bildlage neu und löst die Stufe zum Fuß des Website-Bildschirms stetig auf (lage.js SST.schiene);
-  // der Canvas blendet an der Schiene weich aus (maske, lage.js SST.maske), der Punkt sitzt sichtbar im Andockring statt unsichtbar im Gerät (punktBei, SST.punkt). rb: Radius der Ecken in der Bühne (px im gedachten Bild).
+  // Runde 9 (23.11.2026, Erik: „nach rechts weiter rüber gehen“): auch die Schiene gehört zum Bild und läuft im Schritt pan mit dem ersten Brett links aus dem Fenster (Runden 4 bis 8 stand sie
+  // fest, und Modelle, Schilder und Knoten blendeten an ihr streifenweise aus). Der Punkt sitzt sichtbar im Andockring statt unsichtbar im Gerät (punktBei, SST.punkt). rb: Radius der Ecken in der
+  // Bühne (px im gedachten Bild).
   sst: {
     cfg: SST, bau: "schnittstellen", rb: 22,
     region(h) {
@@ -355,14 +360,6 @@ const ART = {
         g.appendChild(t); return { el: t, on: q.on, an: null, x: q.x };
       });
       h.pan = null;
-      // Schiene während der Verschiebung (lage.js SST.schiene): eigener Pfad vor B und ein Schnitt für B (Lage je Bild in vorher → schiene)
-      if (!h.schiene) {
-        const sch = d.createElementNS(NS, "path"), cp = d.createElementNS(NS, "clipPath"), rc = d.createElementNS(NS, "rect"), defs = d.createElementNS(NS, "defs");
-        sch.setAttribute("class", "b-linie b-schiene"); sch.style.display = "none";
-        cp.id = "sst-schnitt"; rc.setAttribute("y", "-100000"); rc.setAttribute("width", "1000000"); rc.setAttribute("height", "200000");
-        cp.appendChild(rc); defs.appendChild(cp); h.svg.insertBefore(defs, h.svg.firstChild); h.pfade[1].parentNode.insertBefore(sch, h.pfade[1]);
-        h.schiene = { el: sch, rc, an: false };
-      }
       // Texte luft px unter der Bodenlinie ihrer Lage (Halte vor wbg: Lage 1, das erste Brett steht höher)
       const [L1] = h.szene.lagen, iW = h.cfg.halte.findIndex(q => q.name === "wbg"), y1 = h.M.region.y1;
       h.texte.forEach((t, i) => { t.style.top = Math.round(y1 + (i < iW ? L1.y : 0) + SST.buehne.luft) + "px"; });
@@ -400,29 +397,16 @@ const ART = {
       [A.l >= A.len - .5, B.l >= w.lErp - 1, B.l >= B.len - .5, C.l >= w.lLogin - 1, yS >= C.kn[0][0]].forEach((an, j) => K[j] && K[j].classList.toggle("an", an));
       // Runde 6 (C5 „zwei Ringe am Portal-Fuß“): am Fuß des Portals steht immer nur ein Ring, der mit dem Punkt geht – bis zum Schritt an-login der Andockring (Einstieg, Punkt darin), während
       // der Punkt durch den Fuß gleitet (SST.punkt.durchFuss), blendet er in den Austrittsring über, danach nur dieser (C kommt aus ihm). B endet dann im Fuß, nicht im Leeren.
-      // Attribut opacity statt style.opacity: schiene() setzt die Inline-Deckkraft der Knoten im Pan.
-      // Über der Höchstbreite (Spalte) blenden die Knoten des zweiten Bretts an der rechten Spaltenblende aus wie der Canvas (SEITE.blende; Runde 5 stand im Pan bei 1920 der Ring des
-      // Halts login allein rechts neben der Spalte im Papierrand)
       if (K[2] && K[4]) {
-        const c = S(h, "an-login"), v = kl((yS - c.a) / Math.max(1, c.w * SST.punkt.durchFuss)), e = v * v * (3 - 2 * v);
-        const sp = !V.k && V.x0 > 0, g = sp && h.M ? h.szene.lage(zeitVon(yS, h.M.zeit)) : null, bl = SEITE.blende;
-        const rand = j => g ? kl((V.x1 + bl.aussen - (g.x + g.k * +K[j].getAttribute("cx"))) / (bl.innen + bl.aussen)) : 1;
-        const op = [, , (1 - e) * rand(2), rand(3), e * rand(4)];
-        for (const j of [2, 3, 4]) {
+        const c = S(h, "an-login"), v = kl((yS - c.a) / Math.max(1, c.w * SST.punkt.durchFuss)), e = v * v * (3 - 2 * v), op = [, , 1 - e, , e];
+        for (const j of [2, 4]) {
           const t = op[j] >= 1 ? null : String(f(op[j] * 100) / 100);
           if (K[j].getAttribute("opacity") !== t) { if (t === null) K[j].removeAttribute("opacity"); else K[j].setAttribute("opacity", t); }
         }
       }
-      // Runde 8 (B1 „leerer Andockring“): der Ring am Adapter der Warenwirtschaft (K[1]) verblasst im Pan mit seinem Gerät über die Blende links (maske, lage.js SST.maske): nichts am
-      // Anfang a, voll am Ende b, wie die Schilder. Vorher stand er nach dem Gerät noch rund 0,23 vh als leere Perle auf der Bodenlinie und glitt zur Schiene. Attribut wie oben (K[0] trägt
-      // im Pan style.opacity aus schiene(), sein Ring vergeht dort schon vorher mit dem Fuß).
-      if (K[1] && h.M) {
-        const g1 = h.szene.lage(zeitVon(yS, h.M.zeit)), [ma, mb] = this.maske(h, SST.maske, g1);
-        const o1 = g1.x > -.5 ? 1 : kl((g1.x + g1.k * +K[1].getAttribute("cx") - ma) / Math.max(1, mb - ma)), t = o1 >= 1 ? null : String(f(o1 * 100) / 100);
-        if (K[1].getAttribute("opacity") !== t) { if (t === null) K[1].removeAttribute("opacity"); else K[1].setAttribute("opacity", t); }
-      }
     },
-    // je Bild: Ebene der Linie mit dem Bild verschieben, Schilder mit den Geräten zeigen (nur, wenn die Bühne nahe ist)
+    // je Bild: Ebene der Linie mit dem Bild verschieben (Pfade, Knoten, Schilder, Schiene: alles rückt mit), Schilder mit den Geräten zeigen (nur, wenn die Bühne nahe ist). Über der Höchstbreite
+    // blendet die Spalte die Ebene an ihren Rändern weich aus (stil.css html.spalte .buehne)
     vorher(h) {
       if (!h.szene || !h.M) return;
       const y = yS; if (h.M.gTop - y > 2 * V.vh || y - h.M.gBot > V.vh) return;
@@ -431,76 +415,8 @@ const ART = {
         h.pan = p; const st = h.svg.style;
         st.transformOrigin = "0 0"; st.transform = `translate(${f(g.x)}px,${f(g.y)}px) scale(${sk})`; st.setProperty("--sk", sk);
         h.kugel.setAttribute("r", f(7 / g.k)); h.weg.knoten.forEach(c => c.setAttribute("r", f(5 / g.k)));
-        this.schiene(h, g);
       }
-      // Schilder: an mit der Front ihres Geräts; im Pan blendet ein Name über die Zone der Maske aus (lage.js SST.maske), bevor sein linkes Ende die Schiene erreicht, nie angeschnitten am Fensterrand
-      const [ma, mb] = this.maske(h, SST.maske, g);
-      for (const q of h.schilder || []) {
-        const an = b >= q.on; if (an !== q.an) { q.an = an; q.el.classList.toggle("an", an); }
-        let o = "";
-        if (an) {
-          if (!q.ws) q.ws = q.el.getComputedTextLength() * g.k;                   // Breite in Bildpunkten (die Schrift ist auf dem Schirm immer gleich groß, stil.css --sk)
-          const v = kl((g.x + g.k * q.x - q.ws / 2 - ma) / Math.max(1, mb - ma));
-          if (v < 1) o = String(f(v * 100) / 100);
-        }
-        if (o !== q.o) { q.o = o; q.el.style.transition = o ? "none" : ""; q.el.style.opacity = o; }
-      }
-    },
-    // Stopps der Maske links (maskeSetzen; lage.js SST.maske): [von (nichts) … bis (voll)] in Seitenpixeln. In Lage 1 schmal, mit den ersten anlauf px Verschub des Bildes um fahrt px breiter,
-    // bis zum Ende der Szene breit; über der Höchstbreite nie links der Spaltenblende (lage.js SEITE.blende), damit das erste Brett nicht im Papierrand auftaucht. g: Lage des Bildes (sonst aus dem Scrollstand)
-    maske(h, m, g) {
-      if (!g) { if (!h.szene || !h.M) return [V.sL + m.ab, V.sL + m.ab + m.breite]; g = h.szene.lage(zeitVon(yS, h.M.zeit)); }
-      const w = kl(-g.x / m.anlauf);
-      let a = Math.max(V.sL + m.ab + Math.round((m.abFahrt || 0) * w / 2) * 2, V.x0 - SEITE.blende.aussen);
-      let b = Math.max(a + m.breite + Math.round(m.fahrt * w / 4) * 4, V.x0 + SEITE.blende.innen);
-      // Runde 6 (B5 „Geisterkästen“): im Pan rückt der durchsichtige Anfang der Blende um bis zu weitAb px von der Schiene ab und die Blende wird so breit wie zwei Geräte (weit): ein Gerät
-      // vergeht als Ganzes weich und ist fort, bevor seine rechte Kante die Schiene erreicht (vorher stand es als halber Kasten mit harter rechter Kante daneben). Beides geht über die letzten
-      // rueck px Weg des zweiten Bretts zurück (das erste ist dann ganz vorbei), und die Blende reicht nie näher als vorB2 px an dessen linke Kante: an den Halten wie zuvor.
-      // Kommt die rechte Kante des ersten Bretts (samt Schatten, nachB1 px) in die Blende, rückt ihr der Anfang um das eilen-fache entgegen: das Ende des Bretts ist schon vor der Mitte der
-      // Blende fort, statt als blasser Kasten durch ihre ganze Breite zu gleiten (bei 1366 blieb sonst bei pan .65 ein Kasten mit rund 25 % Deckkraft stehen).
-      if (m.weit && !V.k && h.szene && h.szene.b2x0 !== undefined) {
-        const L2 = h.szene.lagen[1], x1 = g.x + g.k * h.szene.b1x1 + m.nachB1, x2 = g.x + g.k * h.szene.b2x0, x2e = L2.x + L2.k * h.szene.b2x0;
-        const v = kl(-g.x / m.weitAnlauf), r = kl((x2 - x2e) / m.rueck), e = v * v * (3 - 2 * v) * r * r * (3 - 2 * r), W = m.weit * e, kap = x2 - m.vorB2;
-        let aa = a + m.weitAb * e;
-        aa += Math.min(W + m.breite, Math.max(0, aa + m.breite + W - x1) * m.eilen) * e;
-        a = Math.max(a, Math.round(Math.min(aa, kap - m.breite) / 2) * 2);
-        b = Math.max(b, a + m.breite, Math.round(Math.min(a + m.breite + W, kap) / 4) * 4);
-      }
-      return [a, b];
-    },
-    // Schiene fest an V.sL (lage.js SST.schiene), je Bildlage g im gedachten Bild (Pfade) gerechnet. Ruhe (Lage 1, g.x = 0): A, B und Knoten wie gebaut. Verschoben: ein eigener Pfad S ersetzt A und
-    // den Anfang von B (A ausgeblendet, B ab xs geschnitten) – solange der Fußknoten des Website-Bildschirms rechts der Schiene liegt, als Stufe: Schiene hinunter auf die Zeile des Fußes, waagerecht
-    // bis zum Fuß, senkrecht auf die Bodenlinie, Viertelkreis in B. Ihre Breite b schrumpft mit dem Verschub, die Radien der Stufe mit ihr (höchstens b/2 je Ecke; am Fuß wächst der Radius erst,
-    // während sein Ring über SST.schiene.ring verblasst, bis dahin ist die Ecke unter dem Ring scharf wie gebaut), bis die Stufe ohne Sprung in der Senkrechten aufgeht. Danach steht die Senkrechte
-    // von oben bis auf die Bodenlinie und biegt dort in B ein. Knoten links der Schiene gehen aus. Rückwärts dasselbe (alles hängt nur an g).
-    schiene(h, g) {
-      const S = h.schiene, w = h.wegS; if (!S || !w) return;
-      const K = h.weg.knoten, P = h.pfade;
-      if (g.x > -.5) {
-        if (S.an) { S.an = false; S.el.style.display = "none"; P[0].style.visibility = ""; P[1].removeAttribute("clip-path"); K.forEach(c => { c.style.display = ""; c.style.opacity = ""; }); }
-        return;
-      }
-      const r = this.rb, C = SST.schiene, [kx, yA] = w.knoten[0], yF = w.knoten[1][1];
-      const xr = (V.sL - g.x) / g.k, yt = (-6 - g.y) / g.k, b = kx - xr;
-      // Ecke (x, y) von Richtung (dx1, dy1) nach (dx2, dy2) mit Radius rr: Viertelkreis; unter .3 px eine scharfe Ecke (kein entarteter Bogen)
-      const ecke = (x, y, dx1, dy1, dx2, dy2, rr) => rr < .3 ? `L${f(x)},${f(y)}` : `L${f(x - dx1 * rr)},${f(y - dy1 * rr)}Q${f(x)},${f(y)} ${f(x + dx2 * rr)},${f(y + dy2 * rr)}`;
-      let d, xs, o = 0;
-      if (b > .5) {
-        o = kl((b - C.ring[0]) / (C.ring[1] - C.ring[0]));                          // Ring des Fußes: 1 weit rechts der Schiene, 0 nahe
-        const r2 = Math.min(r * (1 - o), b / 2, (yF - yA) / 2), r1 = Math.min(r, b - r2), r3 = Math.min(r, (yF - yA) / 2);
-        d = `M${f(xr)},${f(yt)}` + ecke(xr, yA, 0, 1, 1, 0, r1) + ecke(kx, yA, 1, 0, 0, 1, r2) + ecke(kx, yF, 0, 1, 1, 0, r3);
-        xs = kx + r3;
-      } else {
-        d = `M${f(xr)},${f(yt)}` + ecke(xr, yF, 0, 1, 1, 0, r);
-        xs = xr + r;
-      }
-      S.el.setAttribute("d", d); S.rc.setAttribute("x", f(xs));
-      if (!S.an) { S.an = true; S.el.style.display = ""; P[0].style.visibility = "hidden"; P[1].setAttribute("clip-path", "url(#sst-schnitt)"); }
-      K.forEach((c, j) => {
-        const aus = j === 0 ? o <= 0 : +c.getAttribute("cx") < xr + r, op = j === 0 && o < 1 ? String(f(o * 100) / 100) : "";
-        if (c.style.display !== (aus ? "none" : "")) c.style.display = aus ? "none" : "";
-        if (c.style.opacity !== op) c.style.opacity = op;
-      });
+      for (const q of h.schilder || []) { const an = b >= q.on; if (an !== q.an) { q.an = an; q.el.classList.toggle("an", an); } }
     }
   },
   // Haus 4b: Gestaltung. Feste Kamera, keine Fahrt: links die Staffelei mit den vier Tafeln, dahinter die Wand mit Fenster und Baum, rechts die Texte (wie Shops). Eine Strecke: Schiene von oben, Bodenlinie vor den Füßen,
@@ -544,7 +460,7 @@ const ART = {
   // Links der Schiene zeichnet die Bühne nichts (buehne3d.js linie: die Bodenlinie beginnt an der Ecke der Schiene, Knoten dort sind aus).
   bet: {
     cfg: BET, bau: "betreuung",
-    // Kamerafahrten (ablauf.js BET_KAM): wie shop, Blende an der Schiene breit und Vorschau-Linien zurück (fahrtAnteil)
+    // Kamerafahrten (ablauf.js BET_KAM): wie shop, Vorschau-Linien zurück (fahrtAnteil); am Handy dazu die Blende an der Schiene (lage.js BET.handy.maske)
     kamBei: betKamBei,
     region(h) {
       const B = BET.buehne, y1 = Math.round(bandY(h, 1 - B.unten));
@@ -594,14 +510,15 @@ const ART = {
       // Fahrt zum nächsten Gerät (Pfad i, von Marke a nach b, Schritt q, danach Kamerafahrt r): das nächste Gerät liegt außerhalb des Bildes. Die Spitze läuft im Schritt nur so weit, wie sie bei der Kamera
       // des Halts im Bild bleibt (randBogen); sonst stünde sie den Rest des Schritts am Fensterrand. Den Rest des Weges setzt der Beginn der Kamerafahrt (dort hält der Rand die Spitze, bis die Kamera folgt).
       const fahrt = (i, a, b, q, r) => { const qr = this.randBogen(h, i, S(h, q).t0, mk[a], mk[b]), f0 = folge(a, b); return steigend([...f0.slice(0, -1), [S(h, q).e, qr], [S(h, r).a + 1, mk[b]]]); };
-      const lA = this.geo(h, S(h, "vorspann").t1).len[0];                                 // Kamera am Halt titel (steht, solange A läuft)
+      const lA = h.lA = this.geo(h, S(h, "vorspann").t1).len[0];                          // Kamera am Halt titel (steht, solange A läuft)
       const lE = this.geo(h, S(h, "ausgang").t0).len[4], eE = eckLaenge(P[4], lE);         // Kamera am Halt beleg (steht, solange E läuft); Ecke des Ausgangs
       const kB = fahrt(1, "monitor_aus", "uhr_in", "an-uhr", "kamera-uhr"), kC = fahrt(2, "uhr_aus", "kal_in", "an-kalender", "kamera-kalender"), kD = fahrt(3, "kal_aus", "beleg", "an-beleg", "kamera-beleg");
       const L = this.geo(h, zeitVon(yS, M.zeit)).len;                                // Pfade und Längen für den jetzigen Scrollstand
       return [
-        { el: P[0], dyn: 0, len: L[0], kn: marken(h, s0, lA, [["vorspann", lA]]), kugel: k, innen: true },
-        { el: P[1], dyn: 1, bogen: true, len: L[1], kn: kB, kugel: k, innen: true },
-        { el: P[2], dyn: 2, bogen: true, len: L[2], kn: kC, kugel: k, innen: true },
+        // ohne innen (Runde 9, Regel „genau ein roter Punkt“): an den Halten sitzt der Punkt sichtbar im Knoten am Bügel vor dem Fuß (lage.js wegBet)
+        { el: P[0], dyn: 0, len: L[0], kn: marken(h, s0, lA, [["vorspann", lA]]), kugel: k },
+        { el: P[1], dyn: 1, bogen: true, len: L[1], kn: kB, kugel: k },
+        { el: P[2], dyn: 2, bogen: true, len: L[2], kn: kC, kugel: k },
         { el: P[3], dyn: 3, bogen: true, len: L[3], kn: kD, kugel: k },
         { el: P[4], dyn: 4, len: L[4], kn: steigend([[S(h, "ausgang").a, 0], [S(h, "ausgang").e, eE], [ende, lE]]), kugel: k }
       ];
@@ -615,10 +532,11 @@ const ART = {
       if (h.geo && h.geo.t === t) return;
       const G = this.geo(h, t);
       h.str.forEach((s, i) => { s.len = G.len[i]; s.ist = -2; });
-      G.g.knoten.forEach((p, j) => { const c = h.weg.knoten[j]; if (c) { c.setAttribute("cx", f(p[0])); c.setAttribute("cy", f(p[1])); c.style.display = p[0] < V.sL + LINIE.radius ? "none" : ""; } });
+      G.g.knoten.forEach((p, j) => { const c = h.weg.knoten[j]; if (c) { c.setAttribute("cx", f(p[0])); c.setAttribute("cy", f(p[1])); } });
     },
     // gezeichnete Länge einer Strecke aus ihrem Fortschritt v (A, E: px; B, C, D: Bogenlänge im Raum)
-    laenge(h, s, v) { return s.bogen ? h.geo.g.len[s.dyn](v) : Math.min(v, s.len); },
+    // A ganz, sobald der Punkt im Knoten ist (wie shop: in den Fahrten ändert sich seine Länge im Bild)
+    laenge(h, s, v) { return s.bogen ? h.geo.g.len[s.dyn](v) : s.dyn === 0 && v >= h.lA - .5 ? s.len : Math.min(v, s.len); },
     knoten(h) { if (!h.szene) return; h.weg.knoten.forEach((c, j) => c.classList.toggle("an", h.str[j].l >= h.str[j].len - .5)); }
   },
   // Haus 7: Werdegang. Feste Kamera, keine Fahrt: die Treppe steigt von links unten nach rechts oben, der Text steht links oben in der freien Ecke darüber. Erster Halt vorspann (Überschrift
@@ -1212,7 +1130,7 @@ function passenFeld(szene, M) {
 function anpassen(h) {
   const M = h.M;
   if (h.szene) passenFeld(h.szene, M);
-  if (h.szene && h.szene.maske) { const m = h.cfg.maske; h.szene.maske(m && !V.k ? V.sL + m.ab : -1, m ? V.sL + m.ab + m.breite : -1); }   // Bildschirme blenden links aus (lage.js *.maske)
+  if (h.szene && h.szene.maske) h.szene.maske(-1, -1);                          // Bildschirme ohne Blende (am Handy setzt sie maskeSetzen nur während einer Kamerafahrt)
   if (V.k) { h.weg = null; return; }                                            // hochkant: keine Linie
   h.svg.setAttribute("width", M.BW); h.svg.setAttribute("height", M.bh); h.svg.setAttribute("viewBox", `0 0 ${M.BW} ${M.bh}`);
   const w = h.art.weg(h, LINIE.radius);
@@ -1632,34 +1550,30 @@ function texte() { for (const h of HAEUSER) if (h.M) textStetig(h, yS); }
 
 // ---------- Bild ----------
 let wartet = false, bewegtBis = 0, schmutzig = false;
-// Maske links für Bühnen mit fahrender Kamera (lage.js *.maske: Shops, Betreuung): im Feld der Bühne blendet der Canvas links der Modelle aus (ab px rechts der Schiene auf breite px), damit die senkrechte
-// Schiene der Linie nie über einem vorbeigleitenden Modell liegt. Der Canvas ist für alle Szenen derselbe, darum gilt die Maske nur im Feld (Oberkante, Höhe) der Bühne und nur, solange sie im Bild ist.
-// Während einer Kamerafahrt (fahrtAnteil, lage.js *.maske.fahrt) wird die Blende breit und weich, am stärksten in der Mitte der Fahrt (Runde 1 Shops, Runde 2 für alle Szenen mit kamBei):
-// die vorbeigleitenden Modelle enden sonst hart neben der Schiene; an den Halten bleibt sie schmal (die Modelle beginnen dort knapp rechts der Schiene).
+// Maske links (nur Handy, lage.js *.handy.maske: Betreuung): im Feld der Bühne blendet der Canvas während einer Kamerafahrt links der Modelle weich aus (ab px rechts der Schiene am Rand auf breite px,
+// in der Mitte der Fahrt um fahrt px breiter, fahrtAnteil). Der Canvas ist für alle Szenen derselbe, darum gilt die Maske nur im Feld (Oberkante, Höhe) der Bühne und nur, solange sie im Bild ist.
+// Im Breitbild gibt es sie nicht mehr (Runde 9, 23.11.2026): dort laufen Schiene und Modelle bei der Fahrt gemeinsam links aus dem Fenster.
 let maskeKey = "", maskeH = null;
 function maskeSetzen(vis) {
   // Runde 4 (22.11.2026, Befund B9 „Kalender am Handy hart an der Schiene geschnitten“): am Handy dieselbe Blende für Szenen mit *.handy.maske (Betreuung), nur während einer Kamerafahrt
   // (an den Halten passt jedes Modell ins Feld, die Schere genügt; so kostet das CSS-Maskieren des Canvas am Handy nur auf den kurzen Fahrten). Sie liegt rechts der Schere (HANDY.schere.schiene),
   // die harte Kante der Schere fällt damit ins Durchsichtige.
-  const mk = v => v.h.cfg && (V.k ? v.h.cfg.handy && v.h.cfg.handy.maske : v.h.cfg.maske);
+  const mk = v => V.k && v.h.cfg && v.h.cfg.handy && v.h.cfg.handy.maske;
   let q = V ? vis.find(mk) : null;
   let key = "", a = 0, b = 0;
   if (q) {
     const m = mk(q), w = m.fahrt ? fahrtAnteil(q.h) : 0;
-    if (q.h.art && q.h.art.maske) {                                                    // die Art rechnet die Stopps selbst (Schnittstellen: mit dem Verschub des Bildes, nie links der Spaltenblende; Runde 4)
-      [a, b] = q.h.art.maske(q.h, m);
-      key = [f(q.r.top), q.h.M.bh, f(a), f(b)].join("|");
-    } else if (V.k && w < .02) q = null;
+    if (w < .02) q = null;
     else {
       // leer (Runde 4, C10 Betreuung): ein Teil der Fahrt-Breite ist ganz durchsichtig (der Anfang der Blende rückt mit), sonst bleibt vom herausgleitenden Fuß ein Splitter an der Schiene
       const z = Math.round((m.leer || 0) * (m.fahrt || 0) * w / 4) * 4;
-      a = (V.k ? HANDY.linie.x : V.sL) + m.ab + z; b = a + m.breite + Math.round((m.fahrt || 0) * w / 4) * 4;
+      a = HANDY.linie.x + m.ab + z; b = a + m.breite + Math.round((m.fahrt || 0) * w / 4) * 4;
       key = [f(q.r.top), q.h.M.bh, f(a), f(b)].join("|");
     }
   }
   if (key === maskeKey) return;
   maskeKey = key;
-  if (V.k && maskeH && maskeH !== (q && q.h) && maskeH.szene && maskeH.szene.maske) maskeH.szene.maske(-1, -1);   // Handy: nach der Fahrt Bildschirme wieder ohne Blende
+  if (maskeH && maskeH !== (q && q.h) && maskeH.szene && maskeH.szene.maske) maskeH.szene.maske(-1, -1);   // nach der Fahrt Bildschirme wieder ohne Blende
   maskeH = q && q.h;
   if (q && q.h.szene && q.h.szene.maske) q.h.szene.maske(a, b);                     // Bildschirme der Szene (HTML) blenden gleich (buehne3d.js bsMaske)
   if (!q) { canvas.classList.remove("maske"); return; }
