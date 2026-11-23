@@ -34,7 +34,10 @@ export const SCHMAL = 820;
 // blende (Runde 2, 22.11.2026, Erik: bei 2560 zeichnen Kamerafahrten über die Spalte hinaus in den Papierrand): über der Höchstbreite blenden Canvas und Bildschirme an beiden Spaltenrändern weich aus,
 // von innen px innerhalb des Randes (volle Deckung) bis aussen px außerhalb (nichts mehr; seite.js spalteSetzen, stil.css html.spalte). Bis zur Höchstbreite ist die Spalte das Fenster, nichts ändert sich.
 // innen bleibt unter dem kleinsten rechten Rand der Ausschnitte, der bei 2560 wirklich erreicht wird (Neue Website: Handy endet rund 40 px vor dem Rand; Werdegang-Treppe 120 px).
-export const SEITE = { breite: 1520, band: .72, blende: { innen: 28, aussen: 20 } };
+// wachsen (Reparaturrunde 4, S2, 24.11.2026; Befund Schlussdurchsicht: bei 2560 × 1440 „alles klein in viel Papier“, die Schrift wuchs ab 1520 nicht mehr): über breite wächst die Spalte
+// mit diesem Anteil der Mehrbreite weiter (1920 → 1628 px, 2560 → 1801 px; stil.css --vb rechnet dasselbe, seite.js messen), Schrift und Textspalten im selben Verhältnis (stil.css), Modelle mit
+// dem Bildband (band · Spaltenbreite). Bis breite (1440 × 900) ändert sich nichts.
+export const SEITE = { breite: 1520, wachsen: .27, band: .72, blende: { innen: 28, aussen: 20 } };
 
 // ---------- Anlauf einer Szene (Erik, 20.11.2026: „den Haltepunkt am Anfang der Sektion weglassen … die ersten Modellaufbauten brauchen keinen Haltepunkt“) ----------
 // Die Abschnitte vor der ersten Fahrt (ablauf.js *_PLAN: der Aufbau des ersten Modells, bei der Migration Bastelspur und Röhrenmonitor) laufen nicht mehr bei stehender Bühne, sondern
@@ -58,6 +61,12 @@ export const LINIE = { hoehe: .56, kFlug: .2, kWeg: .28, rand: 40, radius: 28,
   // quer: Anteil des oberen Innenabstands des Vorlaufs (.vorlauf) bzw. ohne Vorlauf des oberen Innenabstands des Abschnitts (Vorspann als erster Halt; hat der Abschnitt keinen, Anteil der
   // Lücke zwischen den Gängen). So quert die Linie nie durch einen Nachlauf der Bühne darüber (Werdegang: „Womit ich arbeite“)
   quer: .6,
+  // Kopflinie (Reparaturrunde 4, S1, 24.11.2026; seite.js kopfLinie, verbinder): in Abschnitten mit --kopf (stil.css: Shops, Schnittstellen, Gestaltung, Betreuung; dort steht die Überschrift tiefer in der
+  // Bühne oder die Querung reicht nur über einen Teil der Spalte) quert der Verbinder nicht im oberen Abstand, sondern IN der nächsten Bühne dicht über dem Höchsten, was unter der Querung
+  // liegt (Texte aller Halte, Ausschnitte der Modelle im Bereich Schiene … Ausgang darüber): luft px bzw. anteil · Schriftgröße der Überschrift darüber. Die Querung bleibt in der Seite
+  // (sie scrollt nach oben weg, wenn die Bühne steht: nie durch die stehende Überschrift), die Linie der Bühne wird erst ab der Einmündung gezeichnet (seite.js ab), der Abstand der Häuser
+  // ist kleiner (stil.css). spur: so weit läuft die Linie der Bühne über ihre Unterkante hinaus (weg: bh + 30), darunter beginnt der Bogen der Querung frühestens.
+  kopf: { luft: 34, anteil: .36, spur: 30 },
   // Anschluss am Seitenende: die letzte Strecke läuft vom Ausgang der letzten Bühne senkrecht bis Seitenhöhe − ende. Eine neue Szene darunter übernimmt diesen Punkt
   // (seite.js baut dann statt des Auslaufs einen Verbinder zur neuen Bühne; nichts weiter zu tun)
   anschluss: { ende: 18 },

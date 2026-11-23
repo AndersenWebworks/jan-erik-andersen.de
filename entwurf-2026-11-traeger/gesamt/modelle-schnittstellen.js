@@ -7,7 +7,7 @@
 // Neu: zwei Bretter statt einem (lage.js SST), die Kabel der Login-Tafel laufen hinten über die Lücke zum ersten Brett; weiche Schatten unter Brettern und Bildschirm (K.schatten).
 import * as THREE from "three";
 import { tronWeg } from "./tron.js";
-import { bildschirm } from "./bildschirm.js";
+import { bildschirm, skizzenstil } from "./bildschirm.js";            // skizzenstil: Reparaturrunde 4, K12
 import { monitor as monitorBau } from "./monitor.js";
 import { WEBSITE, websiteLayout, PORTALF, portalLayout, LOGIN, loginLayout } from "./schnittstellen-schirme.js";
 import { GERAETE } from "./inhalt/schnittstellen.js";
@@ -224,10 +224,10 @@ export async function modelle(K, fmt) {
 
   // ---------- Bildschirme (bildschirm.js): Website, Portal, Login-Tafel; nur Textur (Faktor textur: scharf auch bei rund 80 px je Einheit) ----------
   const DA = m => ({ w: m.DX, h: m.DY, aufsetzen: flaeche(m.scr, m.NW / 2, m.CH + m.DY / 2, -1, null) });
-  const website = bildschirm(K, { name: "schnittstellen-website", W: WEBSITE[fmt].W, H: WEBSITE[fmt].H, textur: 2.5, ...DA(m1), layout: z => websiteLayout(z, fmt), zustand: () => ({}), sicht: () => 0 });
-  const portal = bildschirm(K, { name: "schnittstellen-portal", W: PORTALF[fmt].W, H: PORTALF[fmt].H, textur: 2.5, ...DA(m2), layout: z => portalLayout(z, fmt),
+  const website = bildschirm(K, { name: "schnittstellen-website", W: WEBSITE[fmt].W, H: WEBSITE[fmt].H, textur: 2.5, ...DA(m1), layout: z => skizzenstil(websiteLayout(z, fmt)), zustand: () => ({}), sicht: () => 0 });
+  const portal = bildschirm(K, { name: "schnittstellen-portal", W: PORTALF[fmt].W, H: PORTALF[fmt].H, textur: 2.5, ...DA(m2), layout: z => skizzenstil(portalLayout(z, fmt)),
     zustand: () => ({ an: curB >= TT.lg2.haken[0] ? 1 : 0 }), sicht: () => 0 });
-  const login = bildschirm(K, { name: "schnittstellen-login", W: LOGIN[fmt].W, H: LOGIN[fmt].H, textur: 3, w: LBW, h: LBH, layout: z => loginLayout(z, fmt),
+  const login = bildschirm(K, { name: "schnittstellen-login", W: LOGIN[fmt].W, H: LOGIN[fmt].H, textur: 3, w: LBW, h: LBH, layout: z => skizzenstil(loginLayout(z, fmt)),
     zustand: () => ({ buegel: +mech(win(curB, TT.lg2.buegel[0], TT.lg2.buegel[1]), .12).toFixed(3) }), sicht: () => 0, aufsetzen: flaeche(tafel, LBW / 2, LBH / 2, 1, null) });
   website.pr.on = TT.m1.scr[0] + TT.m1.scr[1] * .6; portal.pr.on = TT.m2.scr[0] + TT.m2.scr[1] * .6; login.pr.on = TT.lg.rise[0] + TT.lg.rise[1] * .6;
 

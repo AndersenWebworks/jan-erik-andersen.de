@@ -79,6 +79,29 @@ function bild(src) {
   if (!im) { im = new Image(); im.crossOrigin = "anonymous"; im.onload = () => { for (const f of NACHLADEN) f(src); }; im.src = new URL(src, BASE).href; bilder.set(src, im); }
   return im;
 }
+// ---------- Skizzenstil (Reparaturrunde 4, K12, 24.11.2026; Befund: drei Bildschirm-Stile nebeneinander, Fotos, dunkles Wireframe mit Schildchen, graues Wireframe) ----------
+// Gezeichnete Oberflächen (Schnittstellen: Website, Portal, Login-Tafel; Betreuung: Plugin-Liste) in den ruhigen Ton der Bleistift-Seitenentwürfe der Neuen Website (modelle-neuewebsite.js skizze):
+// keine dunklen Flächen mehr, Tinte höchstens deckel deckend (Titelbalken, Haken, Schloss als Graphit statt Schwarz), große dunkle Flächen (Kopf- und Seitenleisten, ab flaeche Entwurfs-px²)
+// werden zu einem Hauch Grau mit feinem Rand, was hell auf ihnen stand (Menübalken, Titel), wird Graphit; Striche höchstens strich px. Akzentfarben (Schildchen, Knöpfe) und Schrift auf
+// farbigem Grund bleiben, ebenso Linienzüge in Weiß (Haken auf dem Kreis). Liste in, Liste aus (Elemente werden kopiert).
+const INK_RE = /^rgba\(48,\s*48,\s*51,\s*([\d.]+)\)$/, WEISS_RE = /^(?:#fff(?:fff)?|rgba\(255,\s*255,\s*255,\s*([\d.]+)\))$/i;
+export function skizzenstil(L, o = {}) {
+  const deckel = o.deckel ?? .42, flaeche = o.flaeche ?? 2400, strich = o.strich ?? 2, tief = [];
+  const tinte = c => { const m = typeof c === "string" && c.match(INK_RE); return m ? +m[1] : null; };
+  const weiss = c => { const m = typeof c === "string" && c.match(WEISS_RE); return m ? (m[1] !== undefined ? +m[1] : 1) : null; };
+  const auf = e => e.x !== undefined && tief.some(b => e.x >= b.x - .5 && e.y >= b.y - .5 && e.x <= b.x + b.w + .5 && e.y <= b.y + b.h + .5);
+  return L.map(e => {
+    const q = { ...e }, a = tinte(q.f);
+    if (q.t === "r" && a !== null && a >= .6 && q.w * q.h >= flaeche) { tief.push(q); q.f = "rgba(48,48,51,.045)"; if (!q.s) { q.s = "rgba(48,48,51,.24)"; q.sw = 1.5; } return q; }
+    const drauf = q.t !== "p" && auf(q);
+    for (const k of ["f", "s", "c"]) {
+      const t = tinte(q[k]); if (t !== null && t > deckel) q[k] = `rgba(48,48,51,${deckel})`;
+      const w = drauf ? weiss(q[k]) : null; if (w !== null) q[k] = `rgba(48,48,51,${(.14 + w * .3).toFixed(2)})`;
+    }
+    if (q.sw && q.sw > strich && q.sw < 5) q.sw = strich;
+    return q;
+  });
+}
 // Bild schon vor dem Bau einer Szene laden (neuewebsite-raum.js): löst auf, sobald es da ist oder nicht lädt. Die Textur eines Bildschirms zeigt das Bild dann schon beim ersten Zeichnen,
 // nicht erst nach dem Nachladen in der nächsten Ruhe.
 export function bildBereit(src) {

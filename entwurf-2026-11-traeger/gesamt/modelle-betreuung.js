@@ -6,7 +6,7 @@
 // Linie zeichnet seite.js, buehne3d.js projiziert sie).
 // Geändert: Lage in einer Reihe, die Schildchen als Säule hintereinander (lage.js BET), Sonntage im Kalender blau statt rot, Fotos als WebP (bilder/betreuung-*.webp, bildschirm.js bildBereit) statt eingebettet; weiche Schatten.
 import * as THREE from "three";
-import { bildschirm, bildBereit } from "./bildschirm.js";
+import { bildschirm, bildBereit, skizzenstil } from "./bildschirm.js";
 import { monitor } from "./monitor.js";
 import { SCHIRM, listeLayout } from "./betreuung-schirm.js";
 import { TEXTE } from "./inhalt/betreuung.js";
@@ -80,7 +80,7 @@ export async function modelle(K, fmt) {
       m: q3(sm((b - B.fehler1) / (B.heil - B.fehler1)))
     };
   };
-  bildschirm(K, { name: "betreuung-plugins", W: SCHIRM.W, H: SCHIRM.H, w: DX, h: DY, textur: 2.5, layout: z => listeLayout(z), zustand: listeZ, sicht: () => 0,
+  bildschirm(K, { name: "betreuung-plugins", W: SCHIRM.W, H: SCHIRM.H, w: DX, h: DY, textur: 2.5, layout: z => skizzenstil(listeLayout(z)), zustand: listeZ, sicht: () => 0,
     aufsetzen: pr => { pr.on = SCR_ON; pr.fade = kb(.04); MONI.aufsetzen(pr, .02); } });
 
   // ---------- Tischuhr (Faltschachtel), Zeiger rasen im Ereignis des Halts uhr ----------

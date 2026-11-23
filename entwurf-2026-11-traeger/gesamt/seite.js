@@ -1150,7 +1150,8 @@ function messen() {
   }
   const rand = pos($(".kern .lande")).x, sL = rand - Math.min(LINIE.rand, rand * .5);
   // Spalte der Seite (lage.js SEITE.breite, stil.css --vb): x0 … x1 in Seitenpixeln, bis zur Höchstbreite das ganze Fenster; der Ausgang der Linie liegt spiegelbildlich zur Schiene
-  const B = Math.min(W, SEITE.breite), x0 = Math.round((W - B) / 2);
+  // Reparaturrunde 4 (S2): über SEITE.breite wächst die Spalte um SEITE.wachsen der Mehrbreite (gerechnet auf innerWidth wie 100vw in stil.css --vb)
+  const vw = innerWidth || W, B = Math.min(W, Math.round(SEITE.breite + Math.max(0, vw - SEITE.breite) * (SEITE.wachsen || 0))), x0 = Math.round((W - B) / 2);
   V = { vh, W, k, sL, rand, exitX: W - sL, er, x0, x1: W - x0 };
   spalteSetzen();
   for (const h of HAEUSER) {
@@ -1337,7 +1338,11 @@ function ziehen() {
     // Anfang höchstens bis kurz vor die erste Ecke, Ende höchstens bis kurz hinter die letzte (der Weg kehrt nie um)
     const e0 = z.e[0], eV = z.n > 1 ? z.e[z.n - 2] : null;
     let yA = z.vorn && z.vorn.M ? z.a[1] + bVersatz(z.vorn, true) : z.a[1], yE = z.e[z.n - 1][1];
-    if (z.hinten && z.hinten.M) { const w = anfangWeg(z.hinten); yE += bVersatz(z.hinten, false) + Math.min(0, w.y); if (Math.abs(w.x) > 2) yE = Math.min(yE, scrollY - 20); }
+    if (z.hinten && z.hinten.M) {
+      const w = anfangWeg(z.hinten); yE += bVersatz(z.hinten, false) + Math.min(0, w.y); if (Math.abs(w.x) > 2) yE = Math.min(yE, scrollY - 20);
+      // Kopflinie: rückt die Schiene der Bühne weg (Kamerafahrt, Pan), zieht sich der Verbinder zurück (wie sonst) und die Linie der Bühne ist wieder ab ihrem Anfang gezeichnet (abAus)
+      z.hinten.abAus = Math.abs(w.x) > 2 || Math.abs(w.y) > 2;
+    }
     if (!s.eins && z.n > 1) yA = Math.min(yA, e0[1] - r - 2);
     if (eV) yE = Math.max(yE, eV[1] + r + 2);
     if (s.eins) yE = Math.max(yE, z.land[1] + 2);
@@ -1367,15 +1372,41 @@ function ziehL(z, l) {
 
 // Verbinder nach der Bühne h zur Bühne n; nach der letzten Bühne zum Namen im Schluss (Kreis zum Namen: quer über den oberen Abstand des Schlusses, dann von oben in den Punkt hinter
 // „Andersen“, dort endet die Linie und der Punkt bleibt stehen) oder, ohne Schluss, ans Seitenende. Pfad und Scrollmarken ab s0
+// Kopflinie (Reparaturrunde 4, S1; lage.js LINIE.kopf, stil.css --kopf): Höhe der Querung vor der Bühne n in ihren Bühnenpixeln, dicht über dem Höchsten, was im Bereich der Querung
+// (Schiene … Ausgang xe der Bühne davor) in ihr steht: Zeilen aller Texte der Halte (auch der noch unsichtbaren; ohne den Versatz des Einblendens) und Ausschnitte der Modelle (region und ihre
+// Teilausschnitte). Abstand: LINIE.kopf.luft bzw. anteil · Schriftgröße der Überschrift, mindestens so tief, dass ihr Bogen unter dem Ende der Linie der Bühne davor beginnt (spur) und der Bogen
+// aus der Senkrechten seinen vollen Radius hat. Ergebnis { y Querung, j Einmündung in die Schiene, ab gezeichnete Linie der Bühne erst ab dieser Länge } oder null (Abschnitt ohne --kopf, Handy,
+// Schiene der Bühne gerade nicht in Ruhelage).
+function kopfLinie(n, xe, r) {
+  const K = LINIE.kopf, cs = getComputedStyle(n.sec);
+  if (!K || V.k || !n.M || !n.tafel || parseFloat(cs.getPropertyValue("--kopf")) !== 1) return null;
+  const w = n.str && n.str[0] ? anfangWeg(n) : { x: 0, y: 0 }; if (Math.abs(w.x) > 2 || Math.abs(w.y) > 2) return null;
+  const x0 = Math.min(V.sL, xe) - r, x1 = Math.max(V.sL, xe) + r, tb = n.tafel.getBoundingClientRect(), h2 = n.sec.querySelector("h2");
+  let oben = Infinity;
+  for (const t of n.texte) {
+    const tf = getComputedStyle(t).transform, dy = tf && tf !== "none" ? new DOMMatrixReadOnly(tf).m42 : 0, rg = d.createRange();
+    rg.selectNodeContents(t);
+    for (const q of rg.getClientRects()) if (q.width > 1 && q.height > 1 && q.right - tb.left > x0 && q.left - tb.left < x1) oben = Math.min(oben, q.top - tb.top - dy);
+  }
+  const R = n.M.region, boxen = R ? [R, ...Object.values(R).filter(v => v && typeof v === "object" && "x0" in v && "y0" in v)] : [];
+  for (const b of boxen) if (b.x1 > x0 && b.x0 < x1) oben = Math.min(oben, b.y0);
+  if (!Number.isFinite(oben)) return null;
+  const pt = parseFloat(cs.paddingTop) || 0, fs = h2 ? parseFloat(getComputedStyle(h2).fontSize) : 0;
+  const y = Math.max(r + K.spur + 2 - pt, oben - Math.max(K.luft, fs * K.anteil)), j = y + r + 4;
+  return { y, j, ab: j + 6 };
+}
 function verbinder(el, h, n, s0, Hd) {
   const r = LINIE.radius, a = [h.weg ? h.weg.exitX : V.exitX, h.M.gBot];
   let e;
   if (n) {
     // quer im oberen Innenabstand des Vorlaufs, ohne Vorlauf in dem des Abschnitts (Vorspann als erster Halt; nie durch einen Nachlauf darüber), sonst in der Lücke zwischen den Gängen
     // Anteil quer je Abschnitt aus stil.css --quer (Polish R2: Migration quert tiefer, sonst liefen ihre Querung und die Bodenlinie der Neuen Website als zwei Waagerechte dicht übereinander)
+    // Abschnitte mit --kopf (Reparaturrunde 4): Querung in der Bühne dicht über der Überschrift (kopfLinie), die Linie der Bühne beginnt an der Einmündung (n.kopfAb, bauePfad)
     const top = n.M.gTop, oben = n.vorlauf || n.sec, cs = getComputedStyle(oben), pt = parseFloat(cs.paddingTop) || 0, q = parseFloat(cs.getPropertyValue("--quer")) || LINIE.quer;
-    const yQ = n.vorlauf || pt ? pos(oben).y + (pt || 120) * q : a[1] + (top - a[1]) * q;
-    e = Math.abs(a[0] - V.sL) < 1 ? [[V.sL, top]] : [[a[0], yQ], [V.sL, yQ], [V.sL, top]];
+    const kp = Math.abs(a[0] - V.sL) < 1 ? null : kopfLinie(n, a[0], r);
+    const yQ = kp ? top + kp.y : n.vorlauf || pt ? pos(oben).y + (pt || 120) * q : a[1] + (top - a[1]) * q;
+    n.kopfAb = kp ? kp.ab : 0;
+    e = Math.abs(a[0] - V.sL) < 1 ? [[V.sL, top]] : [[a[0], yQ], [V.sL, yQ], [V.sL, kp ? top + kp.j : top]];
   } else if (ZIEL) {
     const z = pos(ZIEL), S = ZIEL.closest(".schluss"), zx = z.x + z.w / 2, zy = z.y + z.h / 2;
     const yQ = pos(S).y + (parseFloat(getComputedStyle(S).paddingTop) || 120) * LINIE.quer;
@@ -1427,8 +1458,13 @@ function bauePfad() {
   // die Schiene zur ersten Bühne zieht mit ihr mit (ziehen())
   if (HAEUSER.length) { const g = geraden(land, r1, r); STR[0].zug = { kopf, land, n: 1, len0: len1, lenD: len1, g0: g, gD: g, hinten: HAEUSER[0], yA: 0, yE: r1[0][1], a: [0, 0], e: r1 }; }
   let s = mFlug[mFlug.length - 1][0];
+  for (const h of HAEUSER) h.kopfAb = 0;
   HAEUSER.forEach((h, i) => {
-    h.str = h.art.strecken(h, s); h.str.forEach(q => { q.h = h; }); STR.push(...h.str);
+    // Kopflinie (verbinder, kopfLinie): der Verbinder mündet erst bei der Länge ab in die Schiene der Bühne. Die Art rechnet ihre Marken wie sonst (ab dem Augenblick, in dem der Anfang
+    // der Schiene auf der Höhe des Punktes stünde: s − ab), die erste Strecke beginnt dann bei [s, ab] und ist erst ab der Einmündung gezeichnet (zeichneLinie, ab)
+    const ab = h.kopfAb || 0;
+    h.str = h.art.strecken(h, s - ab); h.str.forEach(q => { q.h = h; }); STR.push(...h.str);
+    if (ab && h.str[0]) { const q0 = h.str[0]; q0.ab = ab; q0.kn = steigend([[s, ab], ...q0.kn.filter(m => m[0] > s).map(([y, l]) => [y, Math.max(l, ab)])]); }
     // endet die Linie in der letzten Bühne (Kontakt: im Schlusspunkt hinter „geht“, ART.kon.ende), kommt kein Verbinder danach (Erik, 20.11.2026; danach die Schleife, schleife.js)
     if (!HAEUSER[i + 1] && h.art.ende && h.weg) { VB[i].setAttribute("d", ""); return; }
     const v = verbinder(VB[i], h, HAEUSER[i + 1], h.M.gBot - LINIE.hoehe * V.vh, Hd); STR.push(v);
@@ -1440,6 +1476,7 @@ function bauePfad() {
     if (q.eins) continue;
     if (q.blende) { q.el.style.strokeDasharray = "none"; q.el.style.opacity = 0; q.ist = 0; continue; }
     q.el.style.strokeDasharray = `${f(q.len + 1)} ${f(q.len + 1)}`; q.el.style.strokeDashoffset = f(q.len + 1); q.ist = q.dyn !== undefined ? -2 : -1;
+    if (q.h && !q.knS) q.el.style.visibility = "";                                 // Kopflinie: Rest eines früheren Baus (ab) zurücksetzen
   }
   lp0.style.strokeDasharray = `${f(len1)} ${f(len1)}`;
   ziehen();
@@ -1565,7 +1602,14 @@ function zeichneLinie(t) {
       // fahrende Kamera: Länge des Pfads ändert sich, Strichmuster je Bild neu
       l = kl(s.h.art.laenge(s.h, s, v), 0, s.len);
       if (l > .5) l = imBild(s, l);
-      if (s.ist === -2 || Math.abs(l - s.ist) > .05) { s.ist = l; s.el.style.strokeDasharray = `${f(s.len + 1)} ${f(s.len + 1)}`; s.el.style.strokeDashoffset = f(s.len + 1 - l); }
+      // Kopflinie (bauePfad, ab): gezeichnet erst ab der Einmündung des Verbinders, solange die Schiene in Ruhelage steht
+      const ab = s.ab && !s.h.abAus ? s.ab : 0;
+      if (s.ist === -2 || Math.abs(l - s.ist) > .05 || ab !== (s.abIst || 0)) {
+        s.ist = l; s.abIst = ab;
+        if (ab) { s.el.style.strokeDasharray = `${f(Math.max(0, l - ab))} ${f(s.len + 1)}`; s.el.style.strokeDashoffset = f(-ab); }
+        else { s.el.style.strokeDasharray = `${f(s.len + 1)} ${f(s.len + 1)}`; s.el.style.strokeDashoffset = f(s.len + 1 - l); }
+        if (s.ab) s.el.style.visibility = ab && l - ab < .5 ? "hidden" : "";             // keine Kappe an der Einmündung, solange nichts gezeichnet ist
+      }
     } else if (s.eins) {
       if (intro) l = 0;
       const z = s.zug, lz = z ? ziehL(z, l) : l, lg = z ? z.lenD : len1;
@@ -1584,12 +1628,13 @@ function zeichneLinie(t) {
     } else {
       if (s.h && l > .5) l = imBild(s, l);
       // knS (Kontakt, Schritt einzug): der Anfang ist bis zur Länge t eingezogen, gezeichnet wird nur t … l (Strich l − t, um t verschoben); ganz eingezogen ist nichts zu sehen (auch keine Kappe)
-      const t = s.knS ? kl(zeitVon(yy, s.knS), 0, l) : 0;
+      // Kopflinie (bauePfad, ab): der Anfang bis zur Einmündung des Verbinders bleibt ungezeichnet, solange die Schiene in Ruhelage steht
+      const t = Math.max(s.knS ? kl(zeitVon(yy, s.knS), 0, l) : 0, s.ab && !s.h.abAus ? Math.min(s.ab, l) : 0);
       if (Math.abs(l - s.ist) > .05 || Math.abs(t - (s.istS || 0)) > .05) {
         s.ist = l; s.istS = t;
         if (t > .05) { s.el.style.strokeDasharray = `${f(Math.max(0, l - t))} ${f(s.len + 1)}`; s.el.style.strokeDashoffset = f(-t); }
         else { s.el.style.strokeDasharray = `${f(s.len + 1)} ${f(s.len + 1)}`; s.el.style.strokeDashoffset = f(s.len + 1 - l); }
-        if (s.knS) s.el.style.visibility = l - t < .5 && t > .05 ? "hidden" : "";
+        if (s.knS || s.ab) s.el.style.visibility = l - t < .5 && t > .05 ? "hidden" : "";
       }
     }
     if (s.aus) { const o = f(100 * (1 - kl((yy - s.aus[0]) / (s.aus[1] - s.aus[0])))) / 100; if (o !== s.op) { s.op = o; s.el.style.opacity = o; } }

@@ -34,17 +34,20 @@ function bandDraw(x, W, H) {
   const n = Math.round(W / H * 8);
   for (let i = 1; i < n; i++) { const X = W * i / n; x.beginPath(); x.moveTo(X, H * .1); x.lineTo(X, H * .9); x.stroke(); }
 }
+// Skizzenstil (Reparaturrunde 4, K12): wie bildschirm.js skizzenstil – keine dunklen Flächen, Tinte höchstens SK deckend, die Seitenleiste des Editors hell mit feinem Rand
+const SK = .42;
 function themeDraw(x, W, H) {
   x.fillStyle = "#fff"; x.fillRect(0, 0, W, H);
   const s = W / 1000, S = H / 625;
-  x.fillStyle = ink(.8); rr(x, 60 * s, 46 * S, 118 * s, 22 * S, 2 * s); x.fill();
+  x.fillStyle = ink(SK); rr(x, 60 * s, 46 * S, 118 * s, 22 * S, 2 * s); x.fill();
   x.fillStyle = ink(.35); for (let i = 0; i < 3; i++) { rr(x, (620 + i * 100) * s, 52 * S, 70 * s, 10 * S, 5 * S); x.fill(); }
   x.fillStyle = ink(.12); x.fillRect(0, 100 * S, W, 2 * S);
-  x.fillStyle = ink(.78); rr(x, 60 * s, 150 * S, 430 * s, 42 * S, 2 * s); x.fill(); rr(x, 60 * s, 204 * S, 300 * s, 42 * S, 2 * s); x.fill();
+  x.fillStyle = ink(SK); rr(x, 60 * s, 150 * S, 430 * s, 42 * S, 2 * s); x.fill(); rr(x, 60 * s, 204 * S, 300 * s, 42 * S, 2 * s); x.fill();
   x.fillStyle = ink(.26); [400, 380, 260].forEach((w, i) => { rr(x, 60 * s, (276 + i * 24) * S, w * s, 10 * S, 5 * S); x.fill(); });
   x.fillStyle = ink(.07); x.fillRect(560 * s, 140 * S, 380 * s, 280 * S);
-  x.strokeStyle = ink(.3); x.lineWidth = 3 * s; x.strokeRect(560 * s, 140 * S, 380 * s, 280 * S);
-  for (let c = 0; c < 3; c++) { x.fillStyle = ink(.65); rr(x, (60 + c * 300) * s, 470 * S, 150 * s, 14 * S, 2 * s); x.fill(); x.fillStyle = ink(.22); [240, 220, 170].forEach((w, i) => { rr(x, (60 + c * 300) * s, (500 + i * 20) * S, w * s, 8 * S, 4 * S); x.fill(); }); }
+  x.strokeStyle = ink(.3); x.lineWidth = 2 * s; x.strokeRect(560 * s, 140 * S, 380 * s, 280 * S);
+  x.strokeStyle = ink(.14); x.beginPath(); x.moveTo(560 * s, 140 * S); x.lineTo(940 * s, 420 * S); x.moveTo(940 * s, 140 * S); x.lineTo(560 * s, 420 * S); x.stroke();   // Bildfläche mit Kreuz wie die Seitenentwürfe der Neuen Website
+  for (let c = 0; c < 3; c++) { x.fillStyle = ink(SK); rr(x, (60 + c * 300) * s, 470 * S, 150 * s, 14 * S, 2 * s); x.fill(); x.fillStyle = ink(.22); [240, 220, 170].forEach((w, i) => { rr(x, (60 + c * 300) * s, (500 + i * 20) * S, w * s, 8 * S, 4 * S); x.fill(); }); }
 }
 function matDraw(kb) {
   return (x, W, H) => {
@@ -61,26 +64,26 @@ function matDraw(kb) {
 function codeDraw(x, W, H) {
   const s = W / 1000, S = H / 625;
   x.fillStyle = "#fff"; x.fillRect(0, 0, W, H);
-  x.fillStyle = ink(.82); x.fillRect(0, 0, 150 * s, H);
-  x.fillStyle = "rgba(255,255,255,.55)"; [60, 100, 80, 110, 70, 95, 60].forEach((w, i) => { rr(x, 22 * s, (40 + i * 44) * S, w * s, 10 * S, 5 * S); x.fill(); });
+  x.fillStyle = ink(.045); x.fillRect(0, 0, 150 * s, H); x.fillStyle = ink(.24); x.fillRect(150 * s - 1.5 * s, 0, 1.5 * s, H);   // Seitenleiste hell mit feinem Rand (Skizzenstil)
+  x.fillStyle = ink(.26); [60, 100, 80, 110, 70, 95, 60].forEach((w, i) => { rr(x, 22 * s, (40 + i * 44) * S, w * s, 10 * S, 5 * S); x.fill(); });
   x.fillStyle = ink(.06); x.fillRect(150 * s, 0, W - 150 * s, 44 * S);
   x.fillStyle = ink(.35); rr(x, 175 * s, 17 * S, 90 * s, 10 * S, 5 * S); x.fill(); x.fillStyle = ink(.18); rr(x, 285 * s, 17 * S, 70 * s, 10 * S, 5 * S); x.fill();
   const L = [[0, 120, .55], [1, 210, .3], [1, 160, .3], [2, 240, .3], [2, 90, .3], [1, 60, .55], [0, 0, 0], [0, 140, .55], [1, 190, .3], [2, 150, .3], [2, 220, .3], [1, 70, .55]];
   L.forEach(([ind, w, a], i) => {                                                    // Zeilennummern und Codezeilen, eine Zeile blau (die geänderte)
     const y = (72 + i * 40) * S; x.fillStyle = ink(.2); rr(x, 170 * s, y, 22 * s, 9 * S, 4 * S); x.fill();
-    if (!w) return; x.fillStyle = i === 3 ? BLAU : ink(a); rr(x, (215 + ind * 40) * s, y, w * s, 10 * S, 5 * S); x.fill();
+    if (!w) return; x.fillStyle = i === 3 ? BLAU : ink(Math.min(a, SK)); rr(x, (215 + ind * 40) * s, y, w * s, 10 * S, 5 * S); x.fill();
   });
 }
 function boardDraw(x, W, H) {
   const s = W / 1000, S = H / 625;
   x.fillStyle = "#fff"; x.fillRect(0, 0, W, H);
-  x.fillStyle = ink(.8); rr(x, 50 * s, 36 * S, 150 * s, 18 * S, 2 * s); x.fill();
+  x.fillStyle = ink(SK); rr(x, 50 * s, 36 * S, 150 * s, 18 * S, 2 * s); x.fill();
   x.fillStyle = ink(.3); [0, 1, 2].forEach(i => { x.beginPath(); x.arc((900 - i * 34) * s, 45 * S, 13 * s, 0, 7); x.fill(); });
   [[3, 2], [2, 1], [3, 0]].forEach(([n, hot], c) => {
     const X = (50 + c * 310) * s; x.fillStyle = ink(.07); rr(x, X, 90 * S, 280 * s, H - 120 * S, 6 * s); x.fill();
-    x.fillStyle = ink(.55); rr(x, X + 18 * s, 108 * S, 120 * s, 12 * S, 6 * S); x.fill();
+    x.fillStyle = ink(SK); rr(x, X + 18 * s, 108 * S, 120 * s, 12 * S, 6 * S); x.fill();
     for (let k = 0; k < n; k++) {
-      const Y = (140 + k * 118) * S; x.fillStyle = "#fff"; rr(x, X + 16 * s, Y, 248 * s, 100 * S, 4 * s); x.fill();
+      const Y = (140 + k * 118) * S; x.fillStyle = "#fff"; rr(x, X + 16 * s, Y, 248 * s, 100 * S, 4 * s); x.fill(); x.strokeStyle = ink(.2); x.lineWidth = 1.5 * s; x.stroke();
       x.fillStyle = ink(.22); rr(x, X + 32 * s, Y + 22 * S, 170 * s, 9 * S, 4 * S); x.fill(); rr(x, X + 32 * s, Y + 44 * S, 120 * s, 9 * S, 4 * S); x.fill();
       x.fillStyle = k === hot ? BLAU : ink(.3); rr(x, X + 32 * s, Y + 70 * S, 46 * s, 12 * S, 6 * S); x.fill();
     }
