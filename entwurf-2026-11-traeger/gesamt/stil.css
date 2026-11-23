@@ -219,7 +219,7 @@ h1, h2, h3, p { margin: 0; }
 
 /* Werdegang: der Auftakt ist der erste Halt der Bühne (wie Shops): Überschrift und Zeile links oben in der freien Ecke über der Treppe, so breit wie die Überschrift (seite.js ART.wer.luft
    misst ihn mit); oben nur ein schmaler Abstand zur Betreuung, darin quert der Verbinder der Linie (lage.js LINIE.quer). Danach die Stationen links oben über der Treppe (Liste; die Zählung
-   01 bis 05 hauchdünn, der Stationsname sehr fett, Zeiträume dünn), unter der Bühne „Womit ich arbeite“ in drei Spalten (die Linie läuft rechts daran entlang: nichts reicht über den Rand der Seite hinaus) */
+   01 bis 05 hauchdünn, der Stationsname sehr fett, Zeiträume dünn), unter der Bühne „Womit ich arbeite“ in zwei Spalten (die Linie läuft rechts daran entlang: nichts reicht über den Rand der Seite hinaus) */
 #werdegang, #zusammenarbeit, #kontakt { padding-top: clamp(56px, 10vh, 124px); }
 .js #werdegang .tafel .text.auftakt, .js #zusammenarbeit .tafel .text.auftakt, .js #kontakt .tafel .text.auftakt { left: var(--rand); right: auto; width: max-content; }
 .stationen { margin: 0; padding: 0; list-style: none; counter-reset: station; }
@@ -233,15 +233,19 @@ h1, h2, h3, p { margin: 0; }
 .station i.aus { visibility: hidden; }   /* Trennpunkt am Ende einer Zeile, deren nächster Eintrag umbricht (seite.js stationen) */
 .nachlauf { padding: clamp(70px, 13vh, 150px) var(--rand) clamp(20px, 4vh, 50px); }
 .womit h3 { font: 800 clamp(2rem, calc(var(--vb) * .033), 3.5rem)/1 var(--sans); letter-spacing: -.045em; margin-left: -.04em; }
-.womit .spalten { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(26px, calc(var(--vb) * .036), 60px); margin-top: clamp(22px, calc(var(--vb) * .03), 44px); font-size: clamp(1rem, calc(var(--vb) * .0116), 1.14rem); line-height: 1.55; }
-.felder { margin: 0; }
-.felder dt { font-weight: 700; }
-.felder dd { margin: 0 0 .85em; }
+/* Reparaturrunde 3 (K8, 23.11.2026: drei gleich graue Spalten waren der graueste Block der Seite): zwei Spalten. Links der Text als Vorspann (größer, in Tinte), darunter Leitzeile und Liste
+   (breiter, also weniger Zeilen); rechts die fünf Felder, durch Haarlinien getrennt wie die Kontaktwege, mit Luft dazwischen. Rechts endet alles mit Abstand vor der Ausgangslinie */
+.womit .spalten { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); column-gap: clamp(44px, calc(var(--vb) * .075), 130px); row-gap: clamp(30px, calc(var(--vb) * .032), 52px); align-items: start; margin-top: clamp(26px, calc(var(--vb) * .034), 52px); padding-right: clamp(24px, 3.2vw, 64px); font-size: clamp(1rem, calc(var(--vb) * .0116), 1.14rem); line-height: 1.6; }
+.womit .spalten > p:first-child { grid-column: 1; grid-row: 1; max-width: 32em; font-size: clamp(1.1rem, calc(var(--vb) * .0142), 1.38rem); line-height: 1.55; color: var(--tinte); }
+.felder { grid-column: 2; grid-row: 1 / span 2; margin: 0; }
+.felder dt { font-weight: 700; padding-top: .95em; border-top: 1px solid rgba(48, 48, 51, .13); }
+.felder dt:first-child { padding-top: 0; border-top: 0; }
+.felder dd { margin: .2em 0 .95em; max-width: 30em; }
+.womit .stack { grid-column: 1; grid-row: 2; }
 .womit .leit { font-weight: 500; margin-bottom: .5em; }
 .womit .stack p:not(.leit) { color: var(--grau); }
 /* Runde 4 (22.11.2026, C9 „lange graue Liste, die Linie 30 px daneben“): jeder Eintrag bleibt ganz (Umbruch nur zwischen den Einträgen, der Trennpunkt steht am Zeilenende, keine Zeile beginnt mit „·“),
    etwas kleiner mit mehr Zeilenabstand; die Spalte endet mit Abstand vor der Ausgangslinie des Werdegangs, die rechts daneben hinunterläuft */
-.womit .stack { padding-right: clamp(24px, 3.2vw, 64px); }
 .womit .liste { font-size: .94em; line-height: 1.72; }
 .womit .liste span { white-space: nowrap; }
 
@@ -442,8 +446,9 @@ html:not(.js) .buehne { display: none; }
   /* Werdegang: „Womit ich arbeite“ unter der Bühne, eine Spalte */
   .nachlauf { padding: 56px var(--rand) 20px; }
   .womit h3 { font-size: 2rem; }
-  .womit .spalten { grid-template-columns: 1fr; gap: 22px; font-size: 1rem; }
-  .womit .stack { padding-right: 0; }
+  .womit .spalten { grid-template-columns: 1fr; gap: 22px; padding-right: 0; font-size: 1rem; }
+  .womit .spalten > *, .womit .spalten > p:first-child { grid-column: auto; grid-row: auto; }
+  .womit .spalten > p:first-child { font-size: 1.0625rem; }
   .womit .liste { font-size: 1rem; }
 
   /* Kontakt: Überschrift und Wege stehen unter dem Modellfeld (die Tafel ist am Handy zu klein für Text auf der Karte) */

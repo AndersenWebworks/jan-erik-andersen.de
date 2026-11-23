@@ -622,20 +622,38 @@ const ART = {
     // Scrollstand → szT aus den Schritten (ablauf.js WER_PLAN, lage.js WER.weg): Aufbau −10 … 0, Halt i von 10 · i bis 10 · i + 10 (Halt 0 vorspann), die Zeichen stehen im Fenster WER.phase[…].ev auf
     zeit(h) { return zeitT(h); },
     // Texte über den Zeichen halten: reicht ein Text bis an ein Zeichen unter ihm, rücken die Texte hinauf (wie nw)
+    // Reparaturrunde 3 (Zusatzprüfung kleine Fenster, 1366 × 768: der lange Text der Stufe 2 reichte auch ganz oben noch in die Pixelkachel): bleibt nach dem Hinaufrücken gemessen eine
+    // Überdeckung, wird die Treppe kleiner – der Ausschnitt verliert oben so viel, wie fehlt, links im selben Verhältnis (die Treppe rückt dabei nach rechts unter den Texten weg), mehrmals,
+    // höchstens bis WER.buehne.kleinst seiner Höhe. Ergebnis: die Bildpunkte der Treppe nach dem letzten Einpassen
     luft(h, P) {
-      const M = h.M, frei = 26;
-      let zuviel = 0;
-      for (const t of h.texte) {
-        const x0 = t.offsetLeft, x1 = x0 + t.offsetWidth, y1 = t.offsetTop + t.offsetHeight;
-        for (const z of P.zeichen) if (z.x1 > x0 && z.x0 < x1) zuviel = Math.max(zuviel, y1 + frei - z.y0);
+      const M = h.M, frei = 26, R = M.region, h0 = R.y1 - R.y0, w0 = R.x1 - R.x0, yMax = R.y1 - h0 * WER.buehne.kleinst;
+      const ueber = P => {
+        let n = 0;
+        for (const t of h.texte) {
+          const x0 = t.offsetLeft, x1 = x0 + t.offsetWidth, y1 = t.offsetTop + t.offsetHeight;
+          for (const z of [...P.zeichen, ...(P.stufen || [])]) if (z.x1 > x0 && z.x0 < x1) n = Math.max(n, y1 + frei - z.y0);
+        }
+        return n;
+      };
+      const setzen = P => {
+        h.texte.forEach(t => { t.style.top = ""; });
+        const zuviel = ueber(P);
+        if (zuviel > 0) h.texte.forEach(t => { t.style.top = Math.max(M.bh * .03, t.offsetTop - zuviel) + "px"; });
+        return ueber(P);
+      };
+      let rest = setzen(P);
+      for (let i = 0; i < 8 && !klein.matches && rest > .5 && R.y0 < yMax - .5; i++) {
+        const d = Math.min(yMax - R.y0, rest + 1);
+        R.y0 += d; R.x0 += d * w0 / h0;
+        h.szene.passen(M.BW, M.bh, R); P = h.szene.punkte(); rest = setzen(P);
       }
-      if (zuviel > 0) h.texte.forEach(t => { t.style.top = Math.max(M.bh * .03, t.offsetTop - zuviel) + "px"; });
+      if (rest > .5 && !klein.matches) console.warn("[gesamt] Werdegang: Text reicht in ein Zeichen", f(rest));
+      return P;
     },
     weg(h, r) {
       const M = h.M, X = V.exitX;
       if (!h.szene) return { d: [`M${f(V.sL)},-6L${f(V.sL)},${f(M.bh + 30)}`], knoten: [], exitX: V.sL };
-      const P = h.szene.punkte(), a = [V.sL, -6], k = WER.linie.klein ?? r;
-      this.luft(h, P);
+      const P = this.luft(h, h.szene.punkte()), a = [V.sL, -6], k = WER.linie.klein ?? r;
       // Ecken der Treppenfigur: an der Schiene, am Fuß der Setzstufe 1, dann je Stufe oben an der Setzstufe und am Fuß der nächsten
       const E = [[V.sL, P.boden]], R = [r];
       P.xs.forEach((x, i) => { E.push([x, i ? P.ys[i - 1] : P.boden], [x, P.ys[i]]); R.push(k, k); });
@@ -691,7 +709,8 @@ const ART = {
     zeit(h) { return zeitT(h); },
     // Texte an die Modelle legen (Tafel und Bühne teilen dieselbe Rasterzelle: Bühnenpixel = Lage in der Tafel). Ergebnis (Bühnenpixel am Tisch, Ansicht V1): Höhe y der Linie zwischen Namen und
     // Sätzen, x der Halte (kurz vor jeder Spalte)
-    texte(h, P) {
+    // eng (Reparaturrunde 3, S6): auch der Abstand der Sätze zu den Monitoren darf schrumpfen (weg(), nach dem Senken des Tisches)
+    texte(h, P, eng = false) {
       const M = h.M, Sp = ZUS.spalten, V0 = h.szene.V0, V1 = h.szene.V1, bx = (A, x) => A.s * x - A.P[0], by = (A, y) => A.s * y - A.P[1], px = v => f(v) + "px";
       // Halt band: links neben dem Tor, die Grundlinie von „geprüft“ auf der Unterkante des Torbalkens (Inter: Unterlänge rund .24 em unter der Grundlinie)
       const tb = textVon(h, "band"), rb = M.region.band;
@@ -718,7 +737,8 @@ const ART = {
       });
       const kopf = sp[0].querySelector("h3"), kH = kopf.offsetHeight, ps = sp.map(t => t.querySelector("p")), pm = parseFloat(getComputedStyle(ps[0]).marginTop) || 0;
       ps.forEach(p => { p.style.fontSize = ""; });
-      const lage = () => Math.min(...mon.map(q => q.y0)) - Sp.luft - Math.max(...ps.map(p => p.offsetHeight)) - (pm - Sp.linie);
+      let luft = Sp.luft;
+      const lage = () => Math.min(...mon.map(q => q.y0)) - luft - Math.max(...ps.map(p => p.offsetHeight)) - (pm - Sp.linie);
       let y = lage();
       // Runde 6 (Befund A1): reichen die Namen höher als ZUS.spalten.oben (Fenster mit wenig Höhe für ihre Breite: 1366 × 768, 1280 × 720, 1536 × 864), werden die Sätze in halben Pixeln
       // kleiner gesetzt, höchstens bis ZUS.spalten.schrift (die Schrift der Seite rechnet nur mit der Breite); der Rest bleibt weg() (Tisch tiefer)
@@ -728,9 +748,15 @@ const ART = {
       if (!klein.matches) for (let fs = parseFloat(getComputedStyle(ps[0]).fontSize); y - Sp.linie - kH < grenze - .5 && fs > sMin; ) {
         fs = Math.max(sMin, fs - .5); ps.forEach(p => { p.style.fontSize = fs + "px"; }); y = lage();
       }
+      // Reparaturrunde 3 (S6, 1366 × 768: nach Schrift und Senken fehlten noch rund 20 px, Warnung in der Konsole): zuletzt rücken die Sätze näher an die Monitore, höchstens bis ZUS.spalten.luftMin
+      if (eng && !klein.matches) while (y - Sp.linie - kH < grenze - .5 && luft > Sp.luftMin) { luft = Math.max(Sp.luftMin, luft - 1); y = lage(); }
+      // … und erst ganz zuletzt wird die Schrift noch kleiner, höchstens bis ZUS.spalten.schriftNot (Fließtext der Seite am Handy)
+      if (eng && !klein.matches) for (let fs = parseFloat(getComputedStyle(ps[0]).fontSize); y - Sp.linie - kH < grenze - .5 && fs > Sp.schriftNot; ) {
+        fs = Math.max(Sp.schriftNot, fs - .5); ps.forEach(p => { p.style.fontSize = fs + "px"; }); y = lage();
+      }
       // Lage am Tisch (Ansicht V1); im Schritt pan rücken die Spalten mit dem Bild (vorher: dieselbe Abbildung, Ursprung in der Ecke der Tafel)
       sp.forEach(t => { const top = y - Sp.linie - t.querySelector("h3").offsetHeight; t.style.top = px(top); t.style.transformOrigin = `${px(-t.offsetLeft)} ${px(-top)}`; t.style.transform = ""; t.dataset.tr = ""; });
-      return { y, x: mon.map(q => q.x0 - Sp.punkt), oben: y - Sp.linie - kH };
+      return { y, x: mon.map(q => q.x0 - Sp.punkt), oben: y - Sp.linie - kH, mo: Math.min(...mon.map(q => q.y0)), breite, fs: parseFloat(getComputedStyle(ps[0]).fontSize) };
     },
     // Weg der Linie (Runde 1 vor dem Livegang, 22.11.2026: „die rote Linie reißt nach dem Pan ab“): bis dahin lag die ganze Strecke starr im Grundbild F und rückte mit dem Bild; am Tisch
     // stand die Schiene bei x −1000, der Boden weit unter dem Fenster, und der Aufstieg kam von unten aus dem Leeren (nach dem Lösen endete er an der Unterkante der Bühne). Jetzt baut geo() den Weg
@@ -769,18 +795,36 @@ const ART = {
       // Tisch hülfe nicht: die Spalten würden schmaler und die Sätze länger). Die Spalten stehen weiter ZUS.spalten.luft über den Monitoren, laufen also nie in den Tisch.
       const P = h.szene.punkte(), inv = (A, x, y) => [(x + A.P[0]) / A.s, (y + A.P[1]) / A.s], R = M.region, grenze = bandY(h, ZUS.spalten.oben);
       let T = this.texte(h, P);
+      // Reparaturrunde 3 (S6 und Erik, 23.11.2026, Edge rund 2000 × 1050: die Namen standen halb über dem oberen Fensterrand, der Tisch weit unten; in breiten, niedrigen Fenstern füllt der Tisch die
+      // Höhe seines Ausschnitts, Senken half dort nicht): reicht es nach dem Senken nicht, wird der Tisch kleiner – die Oberkante seines Ausschnitts rückt so weit unter die jetzige Oberkante der
+      // Monitore, wie den Spalten gemessen fehlt (T.oben gegen grenze). Schmalere Spalten haben höhere Sätze, darum mehrmals, bis sie passen; höchstens bis ZUS.spalten.kleinst der Höhe des
+      // Ausschnitts und nie schmaler als ZUS.spalten.breitMin Zeichen (Erik, 23.11.2026: bei .6 lief es in breiten, niedrigen Fenstern bis zu schmalen Spalten mit 7 bis 14 Zeilen über einem kleinen
+      // Tisch; ein Schritt, der darunter fiele, wird zurückgenommen). Erst danach rücken die Sätze näher an die Monitore und wird die Schrift kleiner (texte, eng)
       if (T.oben < grenze - .5 && R.tisch) {
         const t = R.tisch, d = Math.min(grenze - T.oben, (bandY(h, 1) - t.y1) * ZUS.spalten.senken);
         t.y0 += d; t.y1 += d; R.y1 = Math.max(R.band.y1, t.y1);
         h.szene.passen(M.BW, M.bh, R);
         T = this.texte(h, P);
+        const yMax = t.y1 - (t.y1 - t.y0) * ZUS.spalten.kleinst;
+        for (let i = 0; i < 8 && T.oben < grenze - .5 && t.y0 < yMax - .5; i++) {
+          const vor = t.y0;
+          t.y0 = Math.min(yMax, Math.max(t.y0, T.mo) + grenze - T.oben + 1);
+          h.szene.passen(M.BW, M.bh, R);
+          const T2 = this.texte(h, P);
+          if (T2.breite < ZUS.spalten.breitMin * T2.fs) { t.y0 = vor; h.szene.passen(M.BW, M.bh, R); T = this.texte(h, P); break; }
+          T = T2;
+        }
       }
-      if (T.oben < grenze - .5) console.warn("[gesamt] Zusammenarbeit: Spalten reichen höher als ZUS.spalten.oben", f(T.oben));
+      if (T.oben < grenze - .5) T = this.texte(h, P, true);
+      // Warnung erst unter der harten Grenze ZUS.spalten.obenNot (Reparaturrunde 3: bei 1280 × 720 stehen die Namen nach allen Stufen rund 30 px unter dem Fensterrand, ganz lesbar)
+      if (T.oben < bandY(h, ZUS.spalten.obenNot) - .5) console.warn("[gesamt] Zusammenarbeit: Spalten reichen höher als ZUS.spalten.obenNot", f(T.oben));
       const V0 = h.szene.V0, V1 = h.szene.V1;
       const yN = inv(V1, 0, T.y)[1];
       // Aufstieg: am Tisch ZUS.spalten.aufstieg px links neben der linken Kante des Tisches (nicht links der Schiene der Seite), mindestens drei Radien rechts vom Halt band
       let xA = inv(V1, Math.max(V.sL + 2 * r, V1.s * P.tL - V1.P[0] - ZUS.spalten.aufstieg), 0)[0];
-      if (xA < P.band + 3 * r / V0.s) { console.warn("[gesamt] Zusammenarbeit: Aufstieg rechts vom Halt band verschoben (lage.js ZUS.band.x)"); xA = P.band + 3 * r / V0.s; }
+      // Reparaturrunde 3: ist der Tisch kleiner geworden (weg, Spalten in niedrigen Fenstern), liegen die px des Aufstiegs im Grundbild weiter links; dann rückt er still nach rechts. Eine Warnung nur,
+      // wenn er dabei an oder in den Tisch geriete (dann stimmt lage.js ZUS.band.x nicht)
+      if (xA < P.band + 3 * r / V0.s) { xA = P.band + 3 * r / V0.s; if (xA > P.tL - 2 * r / V1.s) console.warn("[gesamt] Zusammenarbeit: Aufstieg rechts vom Halt band verschoben (lage.js ZUS.band.x)"); }
       h.zw = { yF: P.boden, xA, yN, band: P.band, docks: T.x.map(x => inv(V1, x, 0)[0]) }; h.zr = r;
       const G = this.geo(h, { u: 0, s: V0.s, P: V0.P });
       h.zl = G.L;
@@ -970,13 +1014,17 @@ const ART = {
       const q = S(h, "auf"), w = S(h, "wege");
       // FLIEGER: im Breitbild gehen Überschrift und Kontaktwege mit dem Beginn von abflug von der Karte (ihr Druck auf dem Flieger blendet zugleich ein, flieger3d.js; dann klappt sie zu und faltet sich);
       // die Zeile Impressum · Datenschutz bleibt. Am Handy kein Flieger, die Texte bleiben
-      const ab = S(h, "abflug"), bis = ab && !klein.matches ? ab.a + KON.rampe * V.vh : Infinity, k0 = q.a + q.w * (klein.matches ? KON.handy.text : KON.text.karte);
+      // Reparaturrunde 3 (Zusatzprüfung: im Übergang lagen HTML und Druck der Karte halb übereinander, um einige px versetzt, als doppelte Schrift): das HTML ist ausgeblendet, wenn abflug
+      // beginnt (Fenster [a − rampe/2, a]); der Druck blendet erst danach ein (FLIEGER.kon.druck ab Anteil 0), so steht nie beides zugleich
+      const ab = S(h, "abflug"), bis = ab && !klein.matches ? ab.a + KON.rampe * V.vh / 2 : Infinity, k0 = q.a + q.w * (klein.matches ? KON.handy.text : KON.text.karte);
       // Handy (Abnahme 20.11.2026): Kontaktwege und Impressum · Datenschutz kommen zusammen mit der Überschrift (sie stehen untereinander unter dem Feld; bis wege blieb sonst fast die halbe Höhe leer).
       // Runde 2: der Vorspann bleibt bis zur Überschrift (KON.handy.text), vorher stand das Aufklappen der Karte ohne Text
       const w0 = klein.matches ? k0 : w.a;
-      // Polish P5 (23.11.2026, Plan C11 Kann: in der Schleife stand Impressum · Datenschutz allein über dem Himmel der Eröffnung): mit Schleife (Breitbild mit Lenis) geht die Zeile, kurz nachdem
-      // sich das Bild gelöst hat (KON.rechtBis Fensterhöhen danach); bis dahin steht sie über wege, einzug und abflug. Ohne Schleife endet die Seite hier, die Zeile bleibt
-      const rb = !V.k && lenis && SCH ? h.M.sticky + KON.rechtBis * V.vh : Infinity;
+      // Polish P5 (23.11.2026, Plan C11 Kann: in der Schleife stand Impressum · Datenschutz allein über dem Himmel der Eröffnung): mit Schleife (Breitbild mit Lenis) geht die Zeile.
+      // Reparaturrunde 3 (K10: sie stand nach dem Abbau der Tafel noch rund 0,3 Fensterhöhen allein im leeren Papier, bis der Himmel kam): sie geht mit der Tafel, unter der sie steht – ausgeblendet
+      // ist sie, wenn die Tafel flach liegt (KON.abbau.bis im Schritt abflug), gleich danach steigt der Himmel der Eröffnung herauf. Bis dahin steht sie über wege, einzug und abflug und nimmt
+      // die Maus (stil.css .text.an), mit der Tastatur erscheint sie immer (stil.css .text:focus-within). Ohne Schleife endet die Seite hier, die Zeile bleibt
+      const rb = !V.k && lenis && SCH && ab ? ab.a + (ab.e - ab.a) * KON.abbau.bis + KON.rampe * V.vh / 2 : Infinity;
       return [[[-Infinity, klein.matches ? k0 : Infinity]], [[k0, bis]], [[w0, bis]], [[w0, rb]]];
     }
   }

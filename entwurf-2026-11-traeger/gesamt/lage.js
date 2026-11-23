@@ -900,7 +900,8 @@ export const WER = {
   linie: { c0: .035, hinten: .16, klein: null },
   // Ausschnitt (Breitbild): links ab dem Textrand der Seite + links px, rechts bis rechts px vor der Ecke der Linie am Ausgang, oben und unten Anteile der Höhe (die Treppe steht unten bündig)
   // Feinschliff: links 30 statt 90 (die Treppe beginnt niedrig, links unter dem Text ist Platz; die Schiene steht rund 70 px weiter links), rechts 6 statt 14
-  buehne: { links: 30, rechts: 6, oben: .045, unten: .07 },
+  // kleinst (Reparaturrunde 3, kleine Fenster): reicht ein Text auch ganz oben noch in ein Zeichen, wird der Ausschnitt bis auf diesen Anteil seiner Höhe kleiner (seite.js ART.wer.luft)
+  buehne: { links: 30, rechts: 6, oben: .045, unten: .07, kleinst: .7 },
   // Texte der Bühne (die Reihenfolge ist auch die Zählung der Zeit szT: modelle-werdegang.js, ablauf.js WER_PLAN). vorspann: Überschrift und Zeile links oben (erster Halt wie Shops; die Treppe baut
   // sich daneben auf, der Punkt läuft bis an den Fuß der ersten Stufe)
   halte: [
@@ -992,7 +993,11 @@ export const ZUS = {
   // um den Rest tiefer, höchstens um senken seines Abstands zur Unterkante des Bildbands (ZUS.buehne.tisch.unten)
   // Polish R2 (Restpunkt „Spaltentexte rund 17 px, auf Fließtextmaß bringen“): schrift 16 → [17, 19] (kleinste Schrift bei einem Bildband von 768 bzw. ab 900 px Höhe; Fließtext der Szene,
   // #zusammenarbeit .halt p, bei 1440 rund 19,6 px); reicht die Höhe nicht, rückt der Tisch tiefer (senken .6 → .85)
-  spalten: { luft: 28, spalt: 22, punkt: 18, linie: 22, oben: .05, aufstieg: 64, schrift: [17, 19], senken: .85 },
+  // Reparaturrunde 3 (S6: bei 1366 × 768 reichten Schrift und Senken nicht, Warnung in der Konsole; Erik: in breiten, niedrigen Fenstern standen die Namen halb über dem Fensterrand):
+  // kleinst = so klein darf der Tisch-Ausschnitt werden (Anteil seiner Höhe), damit die gemessenen Spalten darüber passen (seite.js ART.zus.weg), breitMin = aber nie schmalere Spalten als so viele
+  // Schriftgrößen (rund 30 Zeichen je Zeile); luftMin = danach schrumpft luft bis hierhin, schriftNot = zuletzt die Schrift bis hierhin (texte, eng); obenNot = harte Grenze
+  // der Namen (oben ist das Ziel, erst unter obenNot warnt die Konsole)
+  spalten: { luft: 28, luftMin: 12, kleinst: .75, breitMin: 15, schriftNot: 16, spalt: 22, punkt: 18, linie: 22, oben: .05, obenNot: .02, aufstieg: 64, schrift: [17, 19], senken: .85 },
   // Satz des Halts band links neben dem Tor: luft = px Abstand zum Ausschnitt des Tors, oben = höchstens so hoch (Anteil), grund = Versatz der Grundlinie von „geprüft“ unter dem Balken (px)
   satz: { luft: 48, oben: .08, grund: 0 },
   // Übergang vom Band zum Tisch (Schritt pan; Feinschliff 20.11.2026, Erik: „Linie und Punkt sind kurz ganz aus dem Bild und kein Text steht“): band = bis zu diesem Anteil des Schritts steht der Satz
@@ -1016,7 +1021,9 @@ export const ZUS = {
   // tisch .4 statt .5 – sein Gerüst zeichnet sich von links nach rechts, während das Bild noch gleitet (die rechte Hälfte, wenn sie im Fenster ist; ab .3 lief es rechts hart über den Fensterrand);
   // ecke .47 statt .3 und heben ab .5 statt .36: der Punkt steigt erst auf, wenn Tor und Karte liegen (der Aufstieg liegt in ihrem Bild); band .6 statt .53, namen .64 statt .62 (der Satz bleibt,
   // bis der Tisch steht). Handy wie bisher (ZUS.handy.linie, ZUS.handy.tisch)
-  pan: { band: .6, namen: .64, ecke: .47, heben: [.5, .9], unten: 34, tisch: .4 },
+  // tischBis (Reparaturrunde 3, K9: im Pan stand lange nur das Gerüst des Tisches): im Breitbild ist der Tisch bei diesem Anteil des Schritts fertig (vorher am Ende, b tisch;
+  // modelle-zusammenarbeit.js T1), Platte und Beine stehen ab rund .6, Monitore und Schreibtischdinge folgen bis tischBis
+  pan: { band: .6, namen: .64, ecke: .47, heben: [.5, .9], unten: 34, tisch: .4, tischBis: .78 },
   // Texte der Bühne. vorspann: Überschrift und Zeile links oben (das Band baut sich darunter auf, der Blick dreht sich ein, der Punkt läuft bis vor die Karte). Lage der übrigen: seite.js ART.zus
   halte: [
     { name: "vorspann", oben: .05 },
@@ -1041,7 +1048,8 @@ export const ZUS = {
   // mit „selbst geprüft“ (blendet über die halbe rampe davor aus, bis der Tisch kommt; vorher schon vor pan), namen = ab diesem Anteil steht „Agentur“ (mit dem fertigen Tisch; vorher ab pan 0,
   // seite.js ART.zus.txIv). anteil.pan .6 statt .36: der Tisch braucht für seinen Aufbau Scrollweg (sonst rund 0,4 Fensterhöhen)
   // linie (Polish P5): ecke und heben der Linie am Handy (Werte vor Polish P5; das Breitbild hat eigene in ZUS.pan, seite.js ART.zus.geo)
-  handy: { asp: 1.5, masse: 2.0, rampe: .12, pan: [.28, .36], tisch: .36, text: { band: .45, namen: .97 }, linie: { ecke: .3, heben: [.36, .9] },
+  // schwenk (Reparaturrunde 3, S8: im Aufbau stand das Tor am Handy halb rechts außerhalb des Feldes): Drehung des Blicks um das Band zu Beginn des Aufbaus am Handy (Grad, statt ZUS.kamera.schwenk)
+  handy: { asp: 1.5, masse: 2.0, rampe: .12, schwenk: 3, pan: [.28, .36], tisch: .36, text: { band: .45, namen: .97 }, linie: { ecke: .3, heben: [.36, .9] },
     anteil: { aufbau: .46, vorspann: .05, band: .40, pan: .6, "an-agentur": .05, agentur: .24, "an-unternehmen": .05, unternehmen: .24, "an-team": .05, team: .24, ausgang: .08 } },
   rampe: .09
 };
@@ -1113,14 +1121,15 @@ export const KON = {
   // alle anderen Abschnitte bleiben gleich lang
   // Runde 2 (22.11.2026, Erik: „beim Abflug endet die Schiene ohne Punkt … danach steht die leere Tafel noch eine Fensterhöhe“): Schritt einzug vor abflug (.22, Tempo wie die Schienen, LINIE.kWeg):
   // die Linie wird von der Schiene her in den Schlusspunkt eingezogen, ihr Ende bleibt im Punkt; strecke um seinen Anteil länger (4,34 · 1,90 / 1,68), alle anderen Abschnitte gleich lang.
-  strecke: 4.91,
-  anteil: { aufbau: .45, lauf: .26, auf: .30, setzen: .12, wege: .15, einzug: .22, abflug: .4 },
+  // Reparaturrunde 3 (K10, 23.11.2026: die Linie zur Karte war in rund einer Viertel Fensterhöhe fort): einzug .4 statt .22, die Linie zieht sich ruhiger in den Schlusspunkt zurück (FLIEGER.kon.linie
+  // wirkt nicht mehr, das Einziehen ist dieser Schritt, seite.js ART.kon.strecken knS); strecke um seinen Anteil länger (4,91 · 2,08 / 1,90), alle anderen Abschnitte gleich lang
+  strecke: 5.38,
+  anteil: { aufbau: .45, lauf: .26, auf: .30, setzen: .12, wege: .15, einzug: .4, abflug: .4 },
   // Handy: Lauf gekürzt, die Kontaktwege bekommen Lesezeit (kein Flieger am Handy: einzug und abflug nur ein Hauch, die Karte bleibt offen, die Linie endet im Schlusspunkt)
   // text (Runde 2): am Handy erscheint die Überschrift unter dem Feld schon ab diesem Anteil des Schritts auf, bis dahin bleibt der Vorspann (vorher stand das Aufklappen lang ohne Text)
   handy: { asp: 1.9, masse: 2.0, rampe: .12, text: .3, anteil: { aufbau: .45, lauf: .08, auf: .30, setzen: .04, wege: .20, einzug: .01, abflug: .04 } },
   rampe: .09,
-  // rechtBis (Polish P5): so viele Fensterhöhen nach dem Lösen des Bildes ist die Zeile Impressum · Datenschutz ausgeblendet (nur mit Schleife; seite.js ART.kon.txIv)
-  rechtBis: .3,
+  // Impressum · Datenschutz: mit Schleife blendet die Zeile mit dem Abbau der Tafel aus (fort bei abbau.bis; seite.js ART.kon.txIv). Bis Reparaturrunde 3 rechtBis = .3 Fensterhöhen nach dem Lösen des Bildes
   // text: Anteil des Schritts auf, ab dem die Überschrift auf der Karte erscheint
   text: { karte: .85 },
   // abbau (nur Breitbild): im Schritt abflug faltet sich die leere Tafel von von bis bis (Anteile des Schritts) zusammen, der Flieger ist dann schon hoch oben rechts (modelle-kontakt.js).

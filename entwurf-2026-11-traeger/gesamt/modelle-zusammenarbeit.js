@@ -17,6 +17,7 @@ import { dtTastatur, dtMaus, dtTasse, dtBecher, dtPflanze, dtLampe } from "./sch
 
 const ink = a => `rgba(48,48,51,${a})`;
 const BLAU = "#3f6db3";                                   // Haken und Akzente (die Szene: Rot)
+const TISCH_SCHATTEN = { rand: .35, hinten: .55, a: .5 };  // Schatten unter dem Tisch: Einzug unter die Platte (Welt), Deckkraft gegenüber K.schatten (Reparaturrunde 3, K9)
 function rr(x, X, Y, w, h, r) { x.beginPath(); x.roundRect(X, Y, w, h, r); }
 
 // ---------- Druckbilder (zusammenarbeit-raum.js; Rot → Blau) ----------
@@ -154,7 +155,8 @@ export async function modelle(K, fmt) {
   // tt(a): Bauzeit a der Szene (a .04 … .365: Gerüst bis Stifte) → b; td(d): Dauer. Handy: um OT = tisch0 − .04 verschoben wie bisher. Breitbild (Runde 4): ab dem Anteil ZUS.pan.tisch des Schritts pan
   // (vorher stand das Gerüst schon bei pan .05 rechts außerhalb und lief hart über den Fensterrand), gestaucht so, dass er bei b tisch fertig ist
   // Runde 6b (Handy, Befund: das Gerüst stand bei pan .1 im Ausschnitt des Bandes und lief rechts oben aus dem Bild): am Handy ebenso, ab dem Anteil ZUS.handy.tisch (nach Tor, Band und Gleiten)
-  const A0 = .04, A1 = .365, T0 = Z.tisch0 + (Z.tisch - Z.tisch0) * (N ? ZUS.handy.tisch : ZUS.pan.tisch), TS = (Z.tisch - .004 - T0) / (A1 - A0);
+  // Reparaturrunde 3 (K9: im Pan stand lange nur das Gerüst): im Breitbild ist der Tisch schon beim Anteil ZUS.pan.tischBis des Schritts fertig, Platte und Beine stehen so in der Mitte des Pans
+  const A0 = .04, A1 = .365, T0 = PB(N ? ZUS.handy.tisch : ZUS.pan.tisch), T1 = N ? Z.tisch : PB(ZUS.pan.tischBis), TS = (T1 - .004 - T0) / (A1 - A0);
   const tt = a => T0 + (a - A0) * TS, td = d => d * TS;
   const z = v => G.TZ + v;                                    // Tiefe relativ zur Tischmitte (Maße der Szene) → Welt
   const { HT, LW } = G, X0 = G.X0, X1 = G.X1, ZF = z(G.ZF), ZB = z(G.ZB), AP = .5;
@@ -217,6 +219,9 @@ export async function modelle(K, fmt) {
 
   // weiche Schatten unter Tor und Tisch, sobald sie stehen (die Seite ist der Boden)
   K.schatten(XG - FO, XG + FO, ZH - BZ, ZH + BZ, b => sm((b - .06) / .08) * .7 * weg(b));
-  K.schatten(X0, X1, ZB, ZF, b => sm((b - tt(.12)) / td(.15)));
+  // Reparaturrunde 3 (K9, 23.11.2026: unter dem Tisch lag ein breiter blauer Teppich, breiter und satter als jeder andere Schatten der Seite): die Platte steht hoch auf Beinen, man sieht
+  // den ganzen Schatten statt nur seines Saums wie unter Treppe, Geräten und Brettern; darum kleiner als die Platte (TISCH_SCHATTEN.rand rundum ein, hinten tiefer) und blasser (a)
+  const SCH = TISCH_SCHATTEN;
+  K.schatten(X0 + SCH.rand, X1 - SCH.rand, ZB + SCH.hinten, ZF - SCH.rand, b => SCH.a * sm((b - tt(.12)) / td(.15)));
   return { G };
 }

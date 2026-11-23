@@ -67,6 +67,8 @@ const TANGRAM = [
   [[[0, 0], [4, 0], [2, 2]], .34], [[[0, 0], [2, 2], [0, 4]], .22], [[[4, 0], [4, 2], [3, 1]], .5],
   [[[3, 1], [4, 2], [3, 3], [2, 2]], .14], [[[2, 2], [3, 3], [1, 3]], .42], [[[0, 4], [1, 3], [3, 3], [2, 4]], .28], [[[2, 4], [4, 2], [4, 4]], .1]
 ];
+// höchste Lage eines Tangram-Teils beim Einflug (Einheiten der Tafel ohne Maßstab, die Tafel ist .82 hoch): knapp über ihrer Oberkante, im Band über der Treppe (Reparaturrunde 3, S7)
+const TANGRAM_OBEN = .98;
 function drawWindow(x, W, H) {
   x.fillStyle = ink(.1); x.fillRect(0, 0, W, H * .16);
   x.fillStyle = ink(.45); for (let i = 0; i < 3; i++) { x.beginPath(); x.arc(W * (.06 + i * .055), H * .08, H * .025, 0, Math.PI * 2); x.fill(); }
@@ -238,8 +240,12 @@ export async function modelle(K, fmt) {
         const m = flaeche(P.map(([x, y]) => [cx + (x - cx) * .93 - cx, cy + (y - cy) * .93 - cy]), mischTon(a + .08));
         const g = new THREE.Group(); g.add(m); hg.add(g);
         // Start: auseinandergelegt (nach außen und nach vorn), leicht gedreht
-        const ang = Math.atan2(cy - .41, cx) || i, r0 = .55 + .12 * (i % 3);
-        return { g, cx, cy, sx: cx + Math.cos(ang) * r0, sy: cy + Math.sin(ang) * r0 * .6 + .1, rz: (i % 2 ? 1 : -1) * (.6 + .2 * i) };
+        // Reparaturrunde 3 (S7, 23.11.2026: zwei Dreiecke kamen von weit oben und standen über der Bildkante): kein Teil beginnt höher als TANGRAM_OBEN über dem Fuß der Tafel (ganz, in jeder
+        // Drehung: Mitte + größter Abstand einer Ecke von ihr); was darüber läge, rückt um denselben Betrag zur Seite, so kommen die oberen Teile von links und rechts statt von oben
+        const ang = Math.atan2(cy - .41, cx) || i, r0 = .55 + .12 * (i % 3), R = Math.max(...P.map(([x, y]) => Math.hypot(x - cx, y - cy)));
+        let sx = cx + Math.cos(ang) * r0, sy = cy + Math.sin(ang) * r0 * .6 + .1;
+        const ueber = Math.max(0, sy + R - TANGRAM_OBEN); sy -= ueber; sx += (cx < 0 ? -1 : 1) * ueber;
+        return { g, cx, cy, sx, sy, rz: (i % 2 ? 1 : -1) * (.6 + .2 * i) };
       });
       K.anim(() => {
         const e = evOf(name); h.G.visible = e > 0; auf(hg, e, 0, .3);

@@ -771,7 +771,10 @@ export async function werdegang({ narrow }) {
       const z = G.ZL, c0 = G.c0, xs = [], ys = [];
       for (let i = 1; i <= G.NS; i++) { xs.push(cam.px(G.s(i) - c0, (i - .5) * G.H, z)[0]); ys.push(cam.px(G.s(i) + G.D / 2, i * G.H + c0, z)[1]); }
       return { boden: cam.px(-.5, c0, z)[1], xs, ys, docks: G.zeichen.map(q => cam.px(q.x, q.k * G.H + c0, z)[0]), ende: cam.px(G.SB, G.NS * G.H, G.ZF)[0],
-        zeichen: G.zeichen.map(q => { const w = q.br * q.sc / 2 + .1, a = cam.px(q.x - w, q.k * G.H + q.h, q.z), b = cam.px(q.x + w, q.k * G.H + q.h, q.z); return { x0: a[0], x1: b[0], y0: Math.min(a[1], b[1]) }; }) };
+        zeichen: G.zeichen.map(q => { const w = q.br * q.sc / 2 + .1, a = cam.px(q.x - w, q.k * G.H + q.h, q.z), b = cam.px(q.x + w, q.k * G.H + q.h, q.z); return { x0: a[0], x1: b[0], y0: Math.min(a[1], b[1]) }; }),
+        // Reparaturrunde 3 (kleine Fenster): auch die Stufen selbst (Kasten jeder Stufe ab ihrer Setzstufe bis zum Ende, Oberkante an der hinteren Kante der Trittfläche), damit seite.js ART.wer.luft
+        // keinen Text in die Treppe stellt
+        stufen: Array.from({ length: G.NS }, (_, i) => { const k = i + 1, a = cam.px(G.s(k), k * G.H, G.ZB), b = cam.px(G.s(k), k * G.H, G.ZF); return { x0: Math.min(a[0], b[0]), x1: cam.px(G.SB, k * G.H, G.ZF)[0], y0: Math.min(a[1], b[1]) }; }) };
     },
     zeichne(t, L) { drehen(t); const g = FK ? fokusBei(t) : null; k.zeichne(zeitVon(t, WER_B), t, g ? { ...L, W: L.W * g.k, H: L.H * g.k, x: L.x + g.x, y: L.y + g.y } : L); },
     verbergen: k.verbergen, vorwaermen: k.vorwaermen, bewegt: k.bewegt, klammer: k.klammer
@@ -833,7 +836,7 @@ export async function zusammenarbeit({ narrow }) {
     bAt: t => zeitVon(t, ZUS_B),
     zeichne(t, L) {
       const a = ansicht(t);
-      stellen(-ZUS.kamera.schwenk * RAD * zusSchwenk(t));
+      stellen(-(narrow && ZUS.handy.schwenk != null ? ZUS.handy.schwenk : ZUS.kamera.schwenk) * RAD * zusSchwenk(t));   // Handy: eigener, kleinerer Schwenk (lage.js ZUS.handy.schwenk, Reparaturrunde 3, S8)
       k.zeichne(zeitVon(t, ZUS_B), t, { ...L, W: L.W * a.s, H: L.H * a.s, x: L.x - a.P[0], y: L.y - a.P[1] });
     },
     verbergen: k.verbergen, vorwaermen: k.vorwaermen, bewegt: k.bewegt, klammer: k.klammer
