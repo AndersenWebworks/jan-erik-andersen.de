@@ -84,7 +84,7 @@ export function fliegerRaum(k, o) {
   const rohr = schlauch(k.scene, n);
   // der rote Punkt an der Nase fliegt mit (im Raum, damit Tisch und Beine ihn verdecken); an den Nahtstellen liegt er genau auf dem Punkt der Seite
   const kugel = new THREE.Mesh(kugelGeo(), rohr.mesh.material); kugel.frustumCulled = false; kugel.renderOrder = 4; kugel.visible = false; k.scene.add(kugel);
-  let anker = null, schl = "", P = [], len = 1, laenge = 0, wPx = 1, dist = 1;
+  let anker = null, schl = "", P = [], KT = [0, 1], laenge = 0, wPx = 1, dist = 1;
   const cam = () => o.kamera().cam;
   // Projektion und Strahl ohne den Bildausschnitt des Canvas (Bühnenpixel W × H)
   const ohneVersatz = fn => { const c = cam(), vw = c.view, an = vw && vw.enabled; if (an) { vw.enabled = false; c.updateProjectionMatrix(); } const r = fn(c); if (an) { vw.enabled = true; c.updateProjectionMatrix(); } return r; };
@@ -105,9 +105,13 @@ export function fliegerRaum(k, o) {
     const kurve = new THREE.CatmullRomCurve3(pts, false, "centripetal");
     kurve.arcLengthDivisions = 800;
     P = kurve.getSpacedPoints(n); laenge = kurve.getLength();
+    // Anteil der Bahn (Bogenlänge) an jedem Stützpunkt: der Scrollweg wird in Stützpunkten angegeben (lage.js weg.verlauf), so kommt er an jedem Punkt an, wenn der Tisch dafür bereit ist
+    const ls = kurve.getLengths(800); KT = pts.map((_, i) => ls[Math.round(i / (pts.length - 1) * 800)] / ls[800]);
     rohr.setze(P, R.dicke / 2 * wPx);
     return true;
   }
+  // Stützpunkt k (Bruch: zwischen zwei Punkten gleichmäßig) → Anteil der Bahn
+  const tVonK = k => { k = kl(k, 0, KT.length - 1); const i = Math.min(KT.length - 2, Math.floor(k)); return KT[i] + (KT[i + 1] - KT[i]) * (k - i); };
   const punkt = t => { const x = kl(t) * n, i = Math.min(n - 1, Math.floor(x)), f = x - i; return P[i].clone().lerp(P[i + 1], f); };
   const richtung = t => { const x = kl(t) * n, i = Math.max(1, Math.min(n - 1, Math.round(x))); return P[i + 1].clone().sub(P[i - 1]).normalize(); };
   const NASE = V3(), AY = V3(0, 1, 0);
@@ -124,16 +128,21 @@ export function fliegerRaum(k, o) {
     d.normalize();
     return kl(Math.atan2(-d.dot(x), d.dot(y)), -R.rollMax, R.rollMax);
   }
-  // Stand s: falten 0 … 1 (der Punkt faltet sich zum Flieger), t 0 … 1 (Ort der Nase auf der Bahn), landen 0 … 1 (er faltet sich am Ende wieder in den Punkt), fertig (gelandet: nur noch die
-  // ganze Spur, Punkt und Linie führt die Seite weiter)
+  // Stand s: falten 0 … 1 (der Punkt faltet sich zum Flieger), k (Stützpunkt, Bruch; lage.js weg.verlauf), nach 0 … 1 (nach dem stehenden Bild: Rest der Bahn bis zur Landung), fertig (gelandet:
+  // nur noch die ganze Spur, Punkt und Linie führt die Seite weiter). Auf dem letzten Anteil weg.landen der Bahn faltet er sich wieder in den Punkt.
   function stand(u, s) {
     if (!s || !bahn(u) || s.falten <= 0) { fl.aus(); rohr.aus(); kugel.visible = false; return null; }
     if (s.fertig) { fl.aus(); kugel.visible = false; rohr.zeige(0, 1); return null; }
     // er wächst beim Falten aus dem Punkt, höchstens so groß, wie er sich schon vom Namen entfernt hat (das Heck liegt nie über dem Namen)
-    const t = kl(s.t), groesse = R.laenge * wPx, gr = Math.min(weich(s.falten), t * laenge / (groesse * R.frei) + .01) * (1 - weich(s.landen || 0)), v = richtung(Math.max(t, .002));
+    const t0 = tVonK(s.k), t = kl(t0 + (1 - t0) * (s.nach || 0)), WL = EROEFFNUNG.flieger.weg.landen, landen = kl((t - (1 - WL)) / WL);
+    // Größe im Raum (R.gross: Welteinheiten je Einheit des Blatts, wie der Tisch): auf jedem Schirm im selben Verhältnis zum Tisch
+    const groesse = R.gross, gr = Math.min(weich(s.falten), t * laenge / (groesse * R.frei) + .01) * (1 - weich(landen));
+    // Lage: Richtung der Bahn, die Nase höchstens steil nach unten oder oben geneigt (die Bahn darf steiler sein, er gleitet dann flacher, als er sinkt)
+    const v = richtung(Math.max(t, .002)), sm = Math.sin(R.steil);
+    if (Math.abs(v.y) > sm) { const hz = Math.hypot(v.x, v.z); if (hz > 1e-6) { const c = Math.cos(R.steil) / hz; v.set(v.x * c, Math.sign(v.y) * sm, v.z * c); } }
     NASE.copy(punkt(t));
     const roll = rollwinkel(t, v);
-    fl.form(Math.min(weich(s.falten), 1 - weich((s.landen || 0) * 1.4)));
+    fl.form(Math.min(weich(s.falten), 1 - weich(landen * 1.4)));
     const L = fl.lageFlieger(V3(), v, roll, Math.max(1e-3, gr * groesse));
     fl.setze(L);
     // Nase genau auf den Ort der Bahn

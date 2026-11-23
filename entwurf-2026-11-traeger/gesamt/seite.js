@@ -957,10 +957,11 @@ const erStart = () => erBei(0);
 const erFlug = y => {
   const M = ER.flug; if (!M) return null;
   const W = EROEFFNUNG.flieger.weg, falten = kl(y / M.yF);
-  const VL = W.verlauf, tH = VL[VL.length - 1][1], q = kl(y / M.yH);
-  let t = tH + (1 - tH) * kl((y - M.yH) / Math.max(1, M.yL - M.yH));
-  if (y < M.yH) for (let i = 1; i < VL.length; i++) if (q <= VL[i][0]) { t = VL[i - 1][1] + (VL[i][1] - VL[i - 1][1]) * (q - VL[i - 1][0]) / (VL[i][0] - VL[i - 1][0]); break; }
-  return { falten, t, landen: kl((t - (1 - W.landen)) / W.landen), fertig: y >= M.yL };
+  // k: Stützpunkt der Bahn (lage.js weg.verlauf, im stehenden Bild), nach: Rest der Bahn bis zur Landung (danach, mit der Seite)
+  const VL = W.verlauf, q = kl(y / M.yH);
+  let k = VL[VL.length - 1][1];
+  if (y < M.yH) for (let i = 1; i < VL.length; i++) if (q <= VL[i][0]) { k = VL[i - 1][1] + (VL[i][1] - VL[i - 1][1]) * (q - VL[i - 1][0]) / (VL[i][0] - VL[i - 1][0]); break; }
+  return { falten, k, nach: kl((y - M.yH) / Math.max(1, M.yL - M.yH)), fertig: y >= M.yL };
 };
 const erZustand = (jetzt, y) => {
   const zt = ER.t0 < 0 ? 1 : ER.t0 ? sanft((jetzt - ER.t0) / (EA.dauer * 1000)) : 0, f = V.k ? null : erFlug(y);
@@ -968,7 +969,7 @@ const erZustand = (jetzt, y) => {
   const rest = sanft(y / (EA.scroll * V.vh));
   return { b: EA.b[0] + (EA.b[1] - EA.b[0]) * (EA.skizze * zt + (1 - EA.skizze) * rest), u: erDreh(y), f };
 };
-const erFlugKey = f => f ? f.falten.toFixed(4) + "/" + f.t.toFixed(4) + (f.fertig ? "!" : "") : "-";
+const erFlugKey = f => f ? f.falten.toFixed(4) + "/" + f.k.toFixed(4) + "/" + f.nach.toFixed(4) + (f.fertig ? "!" : "") : "-";
 // Oberkante der Bühne in der Seite beim Scrollstand y (sticky im Gang)
 const bTop = (h, y) => { const M = h.M; return M.gTop + kl(y - M.gTop, 0, M.gBot - M.gTop - M.bh); };
 
