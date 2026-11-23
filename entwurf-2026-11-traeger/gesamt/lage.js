@@ -1099,21 +1099,24 @@ export const FLIEGER = {
   // Mittelfalte in die wartende Lage, das hohe schmale Dreieck steht nicht mehr; nur Shops nutzt legen (plan.rast)
   // Runde 6 (22.11.2026, Befund „steht in heraus .15 … .35 noch als Dreieck“): legen 0, shop.falten [.04, .45]: er neigt sich vom ersten Falz an nach hinten und liegt, bevor die Mittelfalte ihn spitz macht;
   // dazu shop.heben [0, 1.2, −1.2] statt [0, .3, −.2] und rast z −.75 statt −.45: beim Kippen ragte eine Flügelspitze unter die rote Lauflinie
-  bahn: { neigung: 7, max: .5, einschwenken: .16, legen: 0, entfalten: [.25, 1] },
+  bahn: { neigung: 9, max: .75, einschwenken: .16, legen: 0, entfalten: [.25, 1] },
+  // Runde 9 (23.11.2026, Erik: „solang die linie fliegt darf sie modelle schneiden als flieger … überall wo der flieger vorkommt damit der richtig sinn macht und cool aussieht“): stärkere Querneigung
+  // (neigung 9 statt 7, max .75 statt .5); mig: er steigt rechts zwischen den Geräten auf, legt sich in die Kurve und taucht von oben in den Flachbildschirm (vorher fast waagerecht auf Augenhöhe, im
+  // Bild nur als Kante zu sehen); shop: gleitet zuletzt von oben auf den Lieferschein zu statt waagerecht; kon: Steigkurve zum Betrachter und hinaus statt gerader Schräge
   // flug bis .64 statt 1 (Feinschliff 20.11.2026: die zuletzt fliegenden Stücke, Leiste und Zeile Blau, verdeckten den Flieger beim Eintauchen; jetzt taucht er ein, während sie noch vor dem Röhrenmonitor sind)
-  mig: { seite: 46, falten: [0, .24], flug: [.26, .64], ein: .12, heben: .9, lift: .035, gross: 1.6,
-    bahn: [[.22, .8, 1.8], [.5, 1.2, 3.2], [.8, .8, 2.2]] },
+  mig: { seite: 46, falten: [0, .22], flug: [.24, .66], ein: .14, heben: .9, lift: .035, gross: 1.3,
+    bahn: [[.34, .7, 2.2], [.62, 1.8, 2.4], [.8, 2.3, 1.2], [.93, 1.3, .6]] },
   // Runde 6 (22.11.2026, Befund „der Flieger kommt im anflug vom linken Fensterrand, die Schiene läuft quer über ihn“): seit Runde 4 (Terrassen-Ausschnitt 1,0 weiter links, Haus 3 weiter
   // rechts) lag bahn[0] (vorher [−6, 7, .2]) im Bild links der Schiene. Jetzt steigt er hoch und nach hinten ([−1,5, 15, −3,5]: rechts der Schiene weit über dem oberen Bildrand, er kreuzt
   // die Schiene nur außerhalb des Bildes, auch bei 2560) und kommt fast senkrecht von oben herein ([2,2, 6,4, −.2]). flug [−.9, .78] statt [0, .78]: der unsichtbare Steigflug beginnt schon
   // im Hausbau (die Halle ist dann aus dem Bild), so ist er im anflug ab rund .25 … .3 im Bild statt erst ab .55 (vorher stand die erste Hälfte von anflug still)
   shop: { falten: [.04, .45], rast: [0, .02, -.75], flug: [-.9, .78], landen: [.78, 1], heben: [0, 1.2, -1.2],
-    bahn: [[-1.5, 15, -3.5], [2.2, 6.4, -.2], [3.8, 2.8, 1.0], [4.6, 2.2, 2.2], [2.6, 1.5, 2.4]], anflug: [1.0, .7, 1.2] },
+    bahn: [[-1.5, 15, -3.5], [2.2, 6.4, -.2], [3.8, 3.0, 1.0], [4.6, 2.6, 2.2], [2.4, 2.2, 2.2]], anflug: [1.0, 1.1, 1.0] },
   // flug bis 1.6 (Feinschliff 20.11.2026): der Flieger war bei rund 80 % des Schritts oben aus dem Bild, danach lief der Scrollweg leer. Der Flug ist auf den Schritt gerechnet, als ginge er
   // darüber hinaus: am Ende des Schritts ist er bei knapp der Hälfte der Bahn, also gerade hinter dem oberen Rand (1440 × 900, Sichtprüfung: die Nase verlässt das Bild bei rund 95 %),
   // der Rest der Bahn liegt außerhalb und wird nie gezeigt
   kon: { falten: [.06, .5], flug: [.5, 1.6], heben: [0, 0, .7], z: .02, zDeck: .012, druck: .035, linie: [.06, .5],
-    bahn: [[1.4, .5, 1.6], [3.2, 2.0, 2.4], [4.6, 4.6, 2.0]], ende: [5.4, 8.6, 1.2] }
+    bahn: [[1.0, .2, 1.8], [2.6, .9, 3.0], [4.0, 2.8, 2.8], [4.6, 5.4, 1.8]], ende: [5.0, 9.0, .8] }
 };
 // Kontakt: Fenster [von, bis] des Zuklappens der Karte in Anteilen des Schritts abflug (erstes Faltfenster halb innerhalb von kon.falten). Darin schließt das echte Blatt (modelle-kontakt.js),
 // gleitet der Punkt vom Schlusspunkt an die Nase (seite.js ART.kon.punktBei) und gehen Schein und Keil der Karte (flieger3d.js fliegerKontakt).
