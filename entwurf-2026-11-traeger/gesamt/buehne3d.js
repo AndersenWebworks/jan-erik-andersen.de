@@ -24,6 +24,7 @@ import { modelle as modelleEr } from "./modelle-eroeffnung.js";
 import { HZ, bVon, zeitVon, SHOP_B, SHOP_PUNKT, SHOP_HAKEN, shopKamBei, SST_B, sstPan, sstFokusBei, migFokusBei, werFokusBei, BET_B, betKamBei, WER_B } from "./ablauf.js";
 import { NW, MIG, SHOP, SST, BET, fassungNW, linieNW, fassungMig, wegMig, fassungShop, wegShop, fassungSst, wegSst, fassungBet, wegBet, KON, fassungKon, GES, fassungGes, WER, fassungWer, EROEFFNUNG, fassungEroeffnung } from "./lage.js";
 import { tronWeg } from "./tron.js";
+import { fliegerRaum } from "./flug3d.js";
 import { modelle as modelleZus } from "./modelle-zusammenarbeit.js";
 import { ZUS_B, zusPan, zusPanIn, zusSchwenk, KON_BZ, konAbflug } from "./ablauf.js";
 import { ZUS, fassungZus } from "./lage.js";
@@ -214,6 +215,7 @@ export async function eroeffnung({ narrow }) {
     cam.passen(reg.W, reg.H, reg.r);
   };
   let uIst = -1;
+  const flug = narrow ? null : fliegerRaum(k, { kamera: () => ({ cam: k.camera, W: cam.W, H: cam.H }), dreh, mitte });
   const lage = u => {
     if (u === uIst) return; uIst = u;
     k.group.quaternion.copy(winkel(u));
@@ -227,7 +229,9 @@ export async function eroeffnung({ narrow }) {
       const y = G.HT * FL.tiefe, z = G.ZF + FL.vorn;
       return { l: cam.px(...dreh([G.X0 + G.LW / 2, y, z], u)), r: cam.px(...dreh([G.X1 - G.LW / 2, y, z], u)) };
     },
-    zeichne(z, L) { lage(z.u); einpassen(z.u, z.b); k.zeichne(z.b, 0, L); },
+    // Flug im Raum (flug3d.js, nur Breitbild): z.f = { falten, t, landen, fertig } aus seite.js (erFlug); Anker der Nahtstellen in Bühnenpixeln (flugAnker: Punkt des Namens, Landepunkt)
+    zeichne(z, L) { lage(z.u); einpassen(z.u, z.b); if (flug) flug.stand(z.u, z.f); k.zeichne(z.b, 0, L); },
+    flugAnker(a) { if (flug) flug.anker(a); },
     verbergen: k.verbergen, vorwaermen: k.vorwaermen, bewegt: k.bewegt, klammer: k.klammer
   };
 }

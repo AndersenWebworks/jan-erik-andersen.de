@@ -35,7 +35,7 @@
 //  4. 3D: buehne3d.js (und damit three.js und die Bilder) wird nach dem Auftakt der Linie geladen (zuerst der Schreibtisch der Eröffnung, ER), die Szenen erst, wenn ihr Abschnitt naht; je Szene ein eigener Bau, nacheinander.
 //     Eröffnung (ER, lage.js EROEFFNUNG): der Tisch baut sich nach dem Laden in einigen Sekunden an (Skizze, die einzige Zeit); der Rest baut sich am Scrollstand, während das Feld .kopf sticky steht (EROEFFNUNG.aufbau.plan)
 //     (EROEFFNUNG.halt.strecke Bildschirmhöhen), und der Tisch dreht sich dabei von schräg oben fast frontal (Pseudokamera: das Modell dreht sich, der Ausschnitt rückt mit, EROEFFNUNG.kamera.annaeherung);
-//     der Punkt faltet sich zum Flieger, der zieht die Linie in einer frei geschwungenen Schleife quer vor dem Tisch (EROEFFNUNG.flieger, bauePfad, schwung; die einzige Stelle ohne Tron, er darf dabei Modelle schneiden),
+//     der Punkt faltet sich zum Papierflieger, der im Raum des Tisches fliegt und die Linie als roten Schlauch zieht (EROEFFNUNG.flieger, erFlug, flug3d.js; Anker der Nahtstellen in bauePfad),
 //     nach dem Lösen landet er in einem weiten Bogen links neben dem Kernsatz auf der Schiene und faltet sich in den Punkt. Breitbild: das Feld .kopf ist eine
 //     Fensterhöhe, messen() setzt den Ausschnitt des Tisches (ER.M.region) und die Bahn des Fliegers (ER.M.bahn) aus Unterzeile, Spalte und EROEFFNUNG.buehne / .flieger.
 //     Schnittstelle für den Loop am Seitenende (EROEFFNUNG noch einmal im Startzustand): erBei(p) = Zustand { b, u } bei Fortschritt p des stehenden Bildes, erStart() = erBei(0)
@@ -952,12 +952,21 @@ const erBei = (p, zt = 1) => {
   return { b: Math.max(sk, erPlan(q)), u: sanft((q - ED.halt[0]) / (ED.halt[1] - ED.halt[0])) };
 };
 const erStart = () => erBei(0);
-const erZustand = (jetzt, y) => {
-  const zt = ER.t0 < 0 ? 1 : ER.t0 ? sanft((jetzt - ER.t0) / (EA.dauer * 1000)) : 0;
-  if (V.er > 0) return erBei(y / V.er, zt);
-  const rest = sanft(y / (EA.scroll * V.vh));
-  return { b: EA.b[0] + (EA.b[1] - EA.b[0]) * (EA.skizze * zt + (1 - EA.skizze) * rest), u: erDreh(y) };
+// Flug im Raum (lage.js EROEFFNUNG.flieger.weg, Marken aus bauePfad: ER.flug { yF Ende des Faltens, yH Ende des stehenden Bildes, yL Landung }): { falten, t, landen, fertig } beim Scrollstand y,
+// für ER.szene.zeichne (flug3d.js). Bei Scroll 0 liegt der Flieger gefaltet im Punkt (falten 0), nach der Landung bleibt die ganze Spur (fertig).
+const erFlug = y => {
+  const M = ER.flug; if (!M) return null;
+  const W = EROEFFNUNG.flieger.weg, falten = kl(y / M.yF);
+  const t = y <= M.yH ? W.halt * kl(y / M.yH) : W.halt + (1 - W.halt) * kl((y - M.yH) / Math.max(1, M.yL - M.yH));
+  return { falten, t, landen: kl((t - (1 - W.landen)) / W.landen), fertig: y >= M.yL };
 };
+const erZustand = (jetzt, y) => {
+  const zt = ER.t0 < 0 ? 1 : ER.t0 ? sanft((jetzt - ER.t0) / (EA.dauer * 1000)) : 0, f = V.k ? null : erFlug(y);
+  if (V.er > 0) return { ...erBei(y / V.er, zt), f };
+  const rest = sanft(y / (EA.scroll * V.vh));
+  return { b: EA.b[0] + (EA.b[1] - EA.b[0]) * (EA.skizze * zt + (1 - EA.skizze) * rest), u: erDreh(y), f };
+};
+const erFlugKey = f => f ? f.falten.toFixed(4) + "/" + f.t.toFixed(4) + (f.fertig ? "!" : "") : "-";
 // Oberkante der Bühne in der Seite beim Scrollstand y (sticky im Gang)
 const bTop = (h, y) => { const M = h.M; return M.gTop + kl(y - M.gTop, 0, M.gBot - M.gTop - M.bh); };
 
@@ -1144,23 +1153,12 @@ function anpassen(h) {
 }
 
 // ---------- Rote Linie der Seite ----------
-const svg = $(".faden"), lp0 = $(".l-1"), kugel = $(".kugel"), flieger = $(".flieger"), fSchatten = $(".fl-schatten"), erKnoten = $(".er-knoten");
+const svg = $(".faden"), lp0 = $(".l-1"), kugel = $(".kugel"), erKnoten = $(".er-knoten");
 // Verbinder in der Seite: einer nach jeder Bühne (zur nächsten bzw. ans Seitenende)
 const ZIEL = $(".schluss .ziel");                 // Ende der Linie: Punkt hinter dem Namen im Schluss
-const VB = HAEUSER.map(() => { const p = d.createElementNS(NS, "path"); p.setAttribute("class", "linie"); p.setAttribute("fill", "none"); svg.insertBefore(p, fSchatten); return p; });
-let tab = [], len1 = 0, lAuftakt = 0, lLande = 0, gebaut = false, t0 = 0, erP0 = [0, 0];   // erP0: Punkt des Namens, Heck des Fliegers beim Falten (EROEFFNUNG)
+const VB = HAEUSER.map(() => { const p = d.createElementNS(NS, "path"); p.setAttribute("class", "linie"); p.setAttribute("fill", "none"); svg.insertBefore(p, erKnoten); return p; });
+let tab = [], len1 = 0, gebaut = false, t0 = 0, erP0 = [0, 0];   // erP0: Punkt des Namens (EROEFFNUNG: dort steht der Punkt, bis er sich zum Flieger faltet)
 let STR = [];                                    // Strecken der Linie in ihrer Reihenfolge
-// freie Kurve für den Flug der Eröffnung, die einzige frei geschwungene Stelle der Linie: durch die Punkte p (ab p[0]) mit der Flugrichtung w (Grad) in jedem Punkt, je Stück ein Bezierbogen
-// mit Anfassern k · Abstand (lage.js EROEFFNUNG.flieger.bogen.zug); hl: Anfasser des letzten Stücks (px, sonst wie alle). Mündet so ohne Knick in die Tron-Schiene danach.
-const schwung = (p, w, k, hl) => {
-  const r = w.map(g => [Math.cos(g * Math.PI / 180), Math.sin(g * Math.PI / 180)]);
-  let s = "";
-  for (let i = 0; i + 1 < p.length; i++) {
-    const a = p[i], b = p[i + 1], h = i + 2 === p.length && hl ? hl : Math.hypot(b[0] - a[0], b[1] - a[1]) * k;
-    s += `C${f(a[0] + r[i][0] * h)},${f(a[1] + r[i][1] * h)} ${f(b[0] - r[i + 1][0] * h)},${f(b[1] - r[i + 1][1] * h)} ${f(b[0])},${f(b[1])}`;
-  }
-  return s;
-};
 // rechtwinkliger Weg mit runden Ecken (ab dem Punkt a durch die Ecken e bis zum letzten Punkt); r: ein Radius für alle Ecken oder je Ecke (Liste wie e, Werdegang)
 const ecken = (a, e, r) => {
   let s = "", v = a;
@@ -1274,35 +1272,27 @@ function verbinder(el, h, n, s0, Hd) {
 function bauePfad() {
   const { W, sL } = V, r = LINIE.radius, Hd = Math.max(d.body.scrollHeight, d.documentElement.scrollHeight);
   svg.setAttribute("width", W); svg.setAttribute("height", Hd); svg.style.height = Hd + "px";
-  // ---------- EROEFFNUNG: Flug (frei geschwungen, die einzige Ausnahme vom Tron-Prinzip; lage.js EROEFFNUNG.flieger) ----------
+  // ---------- EROEFFNUNG: Flug im Raum (flug3d.js, lage.js EROEFFNUNG.flieger), danach die flache Linie ab der Landung ----------
   const D = pos($(EROEFFNUNG.flieger.start.ort)), S = pos(ER.feld), K1 = pos($(".kernsatz span"));
   // Das Feld .kopf klebt im Haltepunkt der Eröffnung sticky: gemessen wird seine Lage NACH dem Halt (Seite weitergescrollt), nicht die vom jetzigen Scrollstand
   const kd = V.er > 0 ? V.er - Math.min(scrollY, V.er) : 0;
   for (const q of [D, S]) q.y += kd;
-  // Schleife: vom Punkt des Namens (p0, Startlage des Fliegers) in Startrichtung los, durch die Stützpunkte FL.bogen.punkte quer vor dem Tisch durchs Bild (er darf ihn schneiden; Rahmen: Ausschnitt
-  // des Tisches links/oben, xR/yF rechts/unten), dann der Landeanflug, der senkrecht in die Schiene (sL) auf der Höhe der ersten Zeile des Kernsatzes (land) einmündet: dort hat er sich in den Punkt
-  // gefaltet, die Schiene läuft ohne Knick (Tron) weiter zur ersten Bühne.
-  const FL = EROEFFNUNG.flieger, FB = FL.bogen, Rb = ER.M.bahn || { xR: ER.M.BW - 60, yF: ER.M.bh - 60 }, Rg = ER.M.region;
-  const p0 = [D.x + D.w / 2, D.y + D.h / 2], land = [sL, K1.y + K1.h * .5];
-  const bx = u => S.x + Rg.x0 + (Rb.xR - Rg.x0) * u, by = v => Math.min(S.y + Rg.y0 + (Rb.yF - Rg.y0) * v, S.y + ER.M.bh - FB.boden), st = ([u, v]) => [bx(u), by(v)];
-  const SP = FB.punkte.map(st);
-  const kopf = `M${f(p0[0])},${f(p0[1])}` + schwung([p0, ...SP, land], [FL.start.richtung, ...FB.punkte.map(q => q[2]), 90], FB.zug);
+  // Flug: vom Punkt des Namens (p0) durch den Raum des Tisches zum Landepunkt (land) links neben der ersten Zeile des Kernsatzes (Anker in Feldpixeln, flug3d.js); ab dort die flache Linie an der
+  // Schiene (sL) zur ersten Bühne. Marken (ER.flug, erFlug): yF Ende des Faltens, yH Ende des stehenden Bildes, yL Landung (der Landepunkt steht auf LINIE.hoehe der Fensterhöhe)
+  const FW = EROEFFNUNG.flieger.weg, p0 = [D.x + D.w / 2, D.y + D.h / 2], land = [sL, K1.y + K1.h * .5];
   erP0 = p0;
+  ER.anker = { start: [p0[0] - S.x, p0[1] - S.y], land: [land[0] - S.x, land[1] - S.y] }; ER.ankerIst = null;
+  ER.flug = V.er > 0 ? { yF: V.er * FW.falten, yH: V.er, yL: Math.max(V.er + 1, land[1] - LINIE.hoehe * V.vh) }
+    : { yF: Math.max(1, p0[1] - LINIE.hoehe * V.vh) * FW.falten + 1, yH: 1, yL: Math.max(2, land[1] - LINIE.hoehe * V.vh) };
+  ER.flug.yH = Math.max(ER.flug.yH, ER.flug.yF + 1);
+  const kopf = `M${f(land[0])},${f(land[1])}`;
   const r1 = [[sL, HAEUSER.length ? HAEUSER[0].M.gTop : Hd - LINIE.anschluss.ende]];
   lp0.setAttribute("d", kopf + ecken(land, r1, r));
   if (erKnoten) { erKnoten.setAttribute("cx", f(p0[0])); erKnoten.setAttribute("cy", f(p0[1])); }
 
-  const { kFlug, kWeg } = LINIE, FW = FL.weg;
+  const { kWeg } = LINIE;
   const T1 = abtaster(lp0); tab = T1.pts; len1 = T1.L;
-  lAuftakt = 0;                                                                  // kein Auftakt in der Zeit: bei Scroll 0 liegt der Flieger gefaltet im Punkt des Namens
-  const lSP = SP.map(q => T1.laengeBei(q)); lLande = T1.laengeBei(land);   // der Reihe nach (laengeBei sucht ab dem letzten Fund)
-  const mFlug = [[0, 0]];
-  if (V.er > 0) {
-    // stehendes Bild der Eröffnung: bis FW.falten faltet er sich aus dem Punkt (die Nase rückt um FL.aufklappen vor), dann zieht er die Schleife am Scrollstand (FW.punkte), gleichmäßig je
-    // Stück; nach dem Lösen landet er mit der Seite
-    mFlug.push([V.er * FW.falten, Math.min(FL.aufklappen, lSP[0])], ...lSP.map((q, i) => [V.er * FW.punkte[i], q]));
-    dazu(mFlug, lLande, land[1], kFlug);
-  } else { lSP.forEach((q, i) => dazu(mFlug, q, SP[i][1], kFlug)); dazu(mFlug, lLande, land[1], kFlug); }
+  const mFlug = [[ER.flug.yL, 0]];
   for (const p of r1) dazu(mFlug, T1.laengeBei(p), p[1], kWeg);
 
   // Strecken: Flug, dann je Bühne ihre Strecken und der Verbinder danach
@@ -1421,11 +1411,7 @@ function imBild(s, l) {
 // Ort und Richtung auf dem Flug bei der Länge l (Tabelle)
 const bei = l => {
   const n = tab.length - 1, x = Math.min(n, Math.max(0, l / len1 * n)), i = Math.min(n - 1, Math.floor(x)), u = x - i, a = tab[i], b = tab[i + 1];
-  const v = tab[Math.max(0, i - 3)], w = tab[Math.min(n, i + 4)];
-  // k: Kursänderung (Grad je 100 px Weg, + = im Uhrzeigersinn), für die Querneigung des Fliegers (EROEFFNUNG)
-  const r0 = tab[Math.max(0, i - 8)], r1 = tab[Math.min(n, i + 8)], w0 = Math.atan2(a[1] - r0[1], a[0] - r0[0]), w1 = Math.atan2(r1[1] - a[1], r1[0] - a[0]), dl = Math.max(1, Math.min(i, 8) + Math.min(n - i, 8)) * len1 / n;
-  let dw = (w1 - w0) * 180 / Math.PI; dw -= 360 * Math.round(dw / 360);
-  return { x: a[0] + (b[0] - a[0]) * u, y: a[1] + (b[1] - a[1]) * u, w: Math.atan2(w[1] - v[1], w[0] - v[0]) * 180 / Math.PI, k: dw / dl * 100 };
+  return { x: a[0] + (b[0] - a[0]) * u, y: a[1] + (b[1] - a[1]) * u };
 };
 // Scrollstand yS für Linie, 3D-Szenen, Knoten und Texte, im selben Bild für alle gleich (scrollY nach Lenis).
 let yS = scrollY;
@@ -1454,27 +1440,13 @@ function zeichneLinie(t) {
       if (l > .5) l = imBild(s, l);
       if (s.ist === -2 || Math.abs(l - s.ist) > .05) { s.ist = l; s.el.style.strokeDasharray = `${f(s.len + 1)} ${f(s.len + 1)}`; s.el.style.strokeDashoffset = f(s.len + 1 - l); }
     } else if (s.eins) {
-      if (intro) l = lAuftakt * weich;
+      if (intro) l = 0;
       const z = s.zug, lz = z ? ziehL(z, l) : l, lg = z ? z.lenD : len1;
       if (s.ist === -3) { s.el.style.strokeDasharray = `${f(lg)} ${f(lg)}`; s.ist = -1; }
       s.el.style.strokeDashoffset = f(lg - lz);
-      // EROEFFNUNG: solange sich der Flieger faltet (Heck noch im Punkt des Namens), ist von der Linie nichts zu sehen; sie hakt sich ein, sobald das Heck den Punkt verlässt
-      const ohne = l < EROEFFNUNG.flieger.aufklappen ? "hidden" : ""; if (s.el.style.visibility !== ohne) s.el.style.visibility = ohne;
-      // Flieger: faltet sich aus dem Punkt des Namens (das Heck bleibt im Punkt, die Nase mit dem Punkt rückt um EROEFFNUNG.flieger.aufklappen px vor: der Rumpf wächst, dann gehen die Flügel auf),
-      // trägt den Punkt an der Nase (wie die Karte bei Kontakt), zieht die Linie hinter sich her und faltet sich bei der Landung in umgekehrter Folge wieder in ihn zusammen (danach führt nur der Punkt).
-      // Der Schatten löst sich beim Falten vom Papier (hoch) und setzt bei der Landung wieder auf.
-      const FA = EROEFFNUNG.flieger.aufklappen, lf = Math.min(l, lLande), F = bei(lf), zu = kl((l - (lLande - LINIE.landen)) / LINIE.landen);
-      let gr = Math.min(1, l / FA) * (1 - zu * zu * (3 - 2 * zu));
-      // beim Falten liegt der Rumpf genau zwischen Punkt des Namens (Heck) und Nase, auch wenn der Bogen dort schon dreht
-      if (l < FA) { const dx = F.x - erP0[0], dy = F.y - erP0[1]; if (dx * dx + dy * dy > .25) F.w = Math.atan2(dy, dx) * 180 / Math.PI; gr = Math.min(1, Math.hypot(dx, dy) / FA); }
-      // Höhe (Schatten) steigt nach dem Abheben und sinkt zur Landung (Sinus über den Flug); Querneigung aus der Kursänderung: die Flügel werden im Bild schmaler (lage.js neigung, hoehe)
-      const FH = EROEFFNUNG.flieger.hoehe, FN = EROEFFNUNG.flieger.neigung, hb = Math.sin(Math.PI * kl(lf / Math.max(1, lLande)));
-      const hoch = gr * (FH.rand + (FH.mitte - FH.rand) * hb), neig = Math.max(-FN.max, Math.min(FN.max, F.k * FN.faktor)) * Math.PI / 180;
-      const G = FA / 88 * (1 + (hoch - FH.rand) * FH.gross), sx = f(gr * G * 100) / 100, sy = f(sanft((gr - .12) / .88) * G * Math.max(.45, Math.cos(neig)) * 100) / 100;
-      flieger.style.display = fSchatten.style.display = gr < .01 ? "none" : "";
-      if (erKnoten) erKnoten.style.display = l > FA + 6 ? "" : "none";        // EROEFFNUNG: der Ursprung der Linie bleibt als Knoten im Schlusspunkt des Namens, sobald das Heck ihn verlassen hat
-      flieger.setAttribute("transform", `translate(${f(F.x)},${f(F.y)}) rotate(${f(F.w)}) scale(${sx},${Math.max(.01, sy)})`);
-      fSchatten.setAttribute("transform", `translate(${f(F.x + hoch * .35)},${f(F.y + hoch)}) rotate(${f(F.w)}) scale(${sx},${Math.max(.01, sy)})`);
+      // EROEFFNUNG: bis zur Landung fliegt die Linie im Raum (Schlauch, flug3d.js); die flache Linie beginnt erst am Landepunkt, der Knoten im Punkt des Namens steht, sobald der Flieger gefaltet ist
+      const fl = erFlug(y), ohne = fl && !fl.fertig ? "hidden" : ""; if (s.el.style.visibility !== ohne) s.el.style.visibility = ohne;
+      if (erKnoten) erKnoten.style.display = fl && fl.falten >= 1 ? "" : "none";
     } else if (s.zug) {
       // Verbinder (Länge auf dem gezogenen Weg); s.ist −3: Weg neu, Strichmuster neu
       const z = s.zug, lz = ziehL(z, l);
@@ -1507,9 +1479,13 @@ function zeichneLinie(t) {
     const ue = s.h && s.h.art.punktBei ? s.h.art.punktBei(s.h, s, l) : undefined;
     if (ue) { s.kugel.style.display = ""; s.kugel.setAttribute("cx", f(ue[0])); s.kugel.setAttribute("cy", f(ue[1])); }
     else if (ue === undefined && !drin && s.len > 0) {
-      const z = s.zug, lz = z ? ziehL(z, l) : l;
-      const P = s.eins ? (z && lz > z.lenD - z.gD.letzte ? { x: V.sL, y: z.yE - (z.lenD - lz) } : bei(l)) : s.el.getPointAtLength(lz);
-      s.kugel.style.display = ""; s.kugel.setAttribute("cx", f(P.x)); s.kugel.setAttribute("cy", f(P.y));
+      const z = s.zug, lz = z ? ziehL(z, l) : l, fl = s.eins ? erFlug(yS) : null;
+      // EROEFFNUNG: vor dem Falten steht der Punkt im Namen; im Flug trägt ihn der Flieger im Raum (rote Kugel an der Nase, flug3d.js), die flache Kugel ist dann aus
+      if (fl && !fl.fertig && fl.falten > 0 && ER.szene) s.kugel.style.display = "none";
+      else {
+        const P = fl && !fl.fertig ? { x: erP0[0], y: erP0[1] } : s.eins ? (z && lz > z.lenD - z.gD.letzte ? { x: V.sL, y: z.yE - (z.lenD - lz) } : bei(l)) : s.el.getPointAtLength(lz);
+        s.kugel.style.display = ""; s.kugel.setAttribute("cx", f(P.x)); s.kugel.setAttribute("cy", f(P.y));
+      }
     }
   }
   return intro;
@@ -1626,10 +1602,12 @@ function zeichne3d(jetzt) {
   }
   // Eröffnung: Bauzustand aus Zeit und Scrollstand, Drehung aus dem Scrollstand
   if (ER.szene && ER.M) {
-    const r = ER.feld.getBoundingClientRect(), sicht = r.bottom > -80 && r.top < ch + 80;
+    if (ER.anker && ER.ankerIst !== ER.anker && ER.szene.flugAnker) { ER.szene.flugAnker(ER.anker); ER.ankerIst = ER.anker; schmutzig = true; }
+    // die Spur im Raum reicht bis zum Landepunkt unter dem Feld: so lange bleibt die Szene im Bild
+    const unter = ER.anker ? Math.max(0, ER.anker.land[1] - ER.M.bh) : 0, r = ER.feld.getBoundingClientRect(), sicht = r.bottom > -80 - unter && r.top < ch + 80;
     if (!sicht) { if (ER.sicht) { ER.szene.verbergen(); ER.sicht = false; schmutzig = true; } }
     else {
-      const z = erZustand(jetzt, yS), key = z.b.toFixed(4) + "|" + z.u.toFixed(4) + "|" + f(r.top) + "|" + f(r.left) + "|" + cw + "x" + ch;
+      const z = erZustand(jetzt, yS), key = z.b.toFixed(4) + "|" + z.u.toFixed(4) + "|" + erFlugKey(z.f) + "|" + f(r.top) + "|" + f(r.left) + "|" + cw + "x" + ch;
       if (key !== ER.key || !ER.sicht) aend = true;
       vis.push({ h: ER, z, r, key });
     }

@@ -30,7 +30,7 @@
      Handy (Hochformat bis 820 px, 20.11.2026): dieselbe Seite, jede Bühne oben das Modellfeld, darunter der Text (seite.js handyLage, stil.css Ende, lage.js HANDY und *.handy); die Linie läuft als Schiene am linken Rand. -->
 
 <!-- Eröffnung: Name mit dem roten Punkt, Unterzeile, darunter das Feld des Schreibtischs aus der Ursprungseröffnung (3D, modelle-eroeffnung.js; er baut sich nach dem Laden auf
-     und dreht sich beim Scrollen von schräg oben fast frontal, lage.js EROEFFNUNG). Der Punkt faltet sich zum Flieger, die Linie hakt sich hinten ein; er zieht sie in einem frei geschwungenen Bogen rechts neben dem Tisch hinunter und vorn unter seinen Füßen vorbei und landet links neben dem Kernsatz (lage.js EROEFFNUNG.flieger), nie über Tisch oder Text.
+     und dreht sich beim Scrollen von schräg oben fast frontal, lage.js EROEFFNUNG). Der Punkt faltet sich zum Papierflieger, der im Raum des Tisches um ihn herum fliegt (hinter ihm ab, unter der Platte hindurch, vorn auf den Betrachter zu) und seine Spur als roten Schlauch zieht; vor dem Kernsatz landet er, und die Linie läuft flach weiter (flug3d.js, lage.js EROEFFNUNG.flieger).
      Stehendes Bild: das Feld .kopf klebt sticky (stil.css .eroeffnung, Höhe aus seite.js), der Scrollstand baut den Tisch auf, dreht ihn und führt den Flieger vorbei; danach löst sich das Bild, der Flieger geht an der Schiene links hinunter und faltet sich am Kernsatz in den Punkt. -->
 <div class="eroeffnung">
 <header class="kopf">
@@ -402,12 +402,6 @@
      Neue Szene: als <section class="haus" data-haus="…"> vor #kontakt einfügen (Aufbau wie die beiden Häuser oben), Rest steht im Kopf von seite.js. -->
 <svg class="faden roh" aria-hidden="true" focusable="false">
   <path class="linie l-1" fill="none"/><!-- die Verbinder zwischen den Bühnen und bis ans Seitenende legt seite.js hier an -->
-  <polygon class="fl-schatten" points="0,0 -88,-31 -72,0 -88,31"/>
-  <g class="flieger">
-    <polygon class="fl-a" points="0,0 -88,-31 -72,0"/>
-    <polygon class="fl-b" points="0,0 -72,0 -88,31"/>
-    <polygon class="fl-kiel" points="0,0 -79,-7 -72,0 -79,7"/>
-  </g>
   <circle class="er-knoten" r="6"/><!-- EROEFFNUNG: Ursprung der Linie im Schlusspunkt des Namens, sobald der Punkt losgeflogen ist (seite.js) -->
   <circle class="kugel" r="7"/>
 </svg>
