@@ -564,7 +564,9 @@ export async function betreuung({ narrow }) {
     }
     return c;
   }
-  const kamBei = t => { const [a, b, u] = betKamBei(t), A = KAM[a], B = KAM[b]; return { T: A.T.map((v, i) => v + (B.T[i] - v) * u), L: A.L + (B.L - A.L) * u, el: A.el + (B.el - A.el) * u }; };
+  // Polish P4 (23.11.2026, Vorgriff): die Kamera eilt bei der Fahrt voraus (lage.js BET.fahrt.vorgriff) – das neue Motiv kommt früh ins Bild, sie setzt sich zuletzt sanft an; immer vorwärts (monoton)
+  const VG = (BET.fahrt && BET.fahrt.vorgriff) || 1;
+  const kamBei = t => { const [a, b, u0] = betKamBei(t), A = KAM[a], B = KAM[b], u = a === b ? u0 : 1 - (1 - u0) ** VG; return { T: A.T.map((v, i) => v + (B.T[i] - v) * u), L: A.L + (B.L - A.L) * u, el: A.el + (B.el - A.el) * u }; };
   const null0 = () => 0, RANDX = 160;                                                 // links davon (px vor der Bühne) wird nichts gezeichnet (wie shops)
   let rail = 0, ausX = 0, rad = 22;
   return {
