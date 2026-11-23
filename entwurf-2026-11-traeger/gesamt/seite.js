@@ -254,7 +254,14 @@ const ART = {
       let tr = 0;
       if (t && R) { const rg = d.createRange(); rg.selectNodeContents(t); for (const r of rg.getClientRects()) if (r.width > 1) tr = Math.max(tr, r.right - br.left); }
       const nah = tr ? { x0: tr + R.luft, x1: V.x1 - R.rechts, y0: bandY(h, R.oben), y1: bandY(h, 1 - R.unten) } : null;
-      return { x0: V.rand + B.links, x1: V.x1 - B.rechts, y0: bandY(h, B.oben), y1: bandY(h, 1 - B.unten), nah };
+      // Zeilen aller Texte in Bühnenpixeln (Reparaturrunde 3: kein Gerät über Text, buehne3d.js migration frei), ohne den Versatz des Ein- und Ausblendens (stil.css .tafel .text translateY)
+      const texte = [];
+      h.texte.forEach((t, j) => {
+        const tf = getComputedStyle(t).transform, dy = tf && tf !== "none" ? new DOMMatrixReadOnly(tf).m42 : 0, rg = d.createRange(), halt = h.cfg.halte[j] && h.cfg.halte[j].name;
+        rg.selectNodeContents(t);
+        for (const r of rg.getClientRects()) if (r.width > 1 && r.height > 1) texte.push({ halt, x0: r.left - br.left, x1: r.right - br.left, y0: r.top - br.top - dy, y1: r.bottom - br.top - dy });
+      });
+      return { x0: V.rand + B.links, x1: V.x1 - B.rechts, y0: bandY(h, B.oben), y1: bandY(h, 1 - B.unten), nah, texte, luft: B.luft || 0 };
     },
     zeit(h) { return zeitT(h); },
     weg(h) {
@@ -295,7 +302,7 @@ const ART = {
     },
     // Vorschau-Linien (Runde 4, C5 „Vorschau-Gerüst des Flachbildschirms als angeschnittene Kiste am unteren Rand“): Schnitt und Falz des noch flach liegenden Flachbildschirms nehmen sich
     // zurück, während der Punkt in den Stecker läuft, und kommen erst auf der Fahrt zu ihm wieder (lage.js MIG.vorschau, szT); der Röhrenmonitor steht dann schon, ihn betrifft das nicht
-    vorschau(t) { const q = MIG.vorschau, g = x => { x = kl(x); return x * x * (3 - 2 * x); }; return t < q.an[0] ? 1 - g((t - q.aus[0]) / (q.aus[1] - q.aus[0])) : g((t - q.an[0]) / (q.an[1] - q.an[0])); },
+    vorschau(t) { const q = V.k && MIG.vorschau.handy ? MIG.vorschau.handy : MIG.vorschau, g = x => { x = kl(x); return x * x * (3 - 2 * x); }; return t < q.an[0] ? 1 - g((t - q.aus[0]) / (q.aus[1] - q.aus[0])) : g((t - q.an[0]) / (q.an[1] - q.an[0])); },
     // A und B: gezeichnete Länge im Verhältnis (die Marken sind auf die Längen vor dem Zerfall gerechnet; danach sind beide ganz gezeichnet)
     laenge(h, s, v) { return s.len0 ? v * s.len / s.len0 : v; },
     knoten(h) {

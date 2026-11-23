@@ -257,7 +257,9 @@ export const MIG = {
   },
   kamera: { el: 19, fov: { d: 30, n: 38 } },
   // Ausschnitt: links/rechts px vom Rand der Bühne (Breitbild), oben/unten Anteile der Bühnenhöhe; der Text steht oben links über dem Röhrenmonitor
-  buehne: { links: 0, rechts: 46, oben: .24, unten: .075 },
+  // luft (Reparaturrunde 3, Erik: „auf kleinen screens … Überlappungen mit Text“): kleinster Abstand in px zwischen der Unterkante einer Textzeile und der Oberkante eines Geräts darunter
+  // (gemessen, buehne3d.js migration frei: reicht ein Gerät näher heran, rückt die Oberkante des Ausschnitts hinunter)
+  buehne: { links: 0, rechts: 46, oben: .24, unten: .075, luft: 24 },
   // Texte der Bühne. vorspann: Überschrift und Einleitung (erster Halt wie NW wand und Shops, kein Vorlauf): Überschrift oben links über dem Röhrenmonitor, die Sätze rechts daneben (stil.css);
   // der Röhrenmonitor klappt daneben auf, der Punkt läuft an der Schiene hinunter in seinen Stecker. Die Texte stehen (Platz wie bisher, nichts liegt über einem Modell) und wechseln am Scrollen
   // (rampe: Scrollweg des Wechsels in Bildschirmhöhen, erst blendet der alte aus, dann der neue ein; seite.js textStetig). Welcher Text bei welchem Abschnitt steht: ablauf.js MIG_PLAN (tx).
@@ -278,10 +280,11 @@ export const MIG = {
   // (9 · 3,81 / 3,54), damit alle anderen Abschnitte genau so lang bleiben wie vorher.
   // Polish P2 (23.11.2026): neuer Schritt nah (das Bild gleitet groß auf den Röhrenmonitor, MIG.fokus) .2, abgang .12 → .2 (das Bild gleitet dort zurück); strecke im selben Verhältnis
   // (9,69 · 4,09 / 3,81), alle anderen Abschnitte bleiben so lang wie vorher
-  strecke: 10.40,
-  anteil: { spur: .22, roehre: .30, stecker: .10, nah: .20, katalog: .60, abgang: .20, "fahrt-mit": .35, flach: .12, transfer: .50, "wechsel-seite": .15, "wechsel-html": .08, "neu-bedienen": .55, "neu-flach": .42, ausgang: .30 },
+  // Reparaturrunde 3 (K3): der Zerfall ist dichter (MIG.zerfall endet bei rund .66 statt .91), neu-flach darum .42 → .30; strecke im selben Verhältnis (10,40 · 3,97 / 4,09)
+  strecke: 10.10,
+  anteil: { spur: .22, roehre: .30, stecker: .10, nah: .20, katalog: .60, abgang: .20, "fahrt-mit": .35, flach: .12, transfer: .50, "wechsel-seite": .15, "wechsel-html": .08, "neu-bedienen": .55, "neu-flach": .30, ausgang: .30 },
   // Handy: Röhrenmonitor links hinten, Flachbildschirm rechts vorn (diagonal, nichts verdeckt etwas; lage.js MIG.geraete.n); die Fahrten zum Flachbildschirm und hinaus sind gekürzt
-  handy: { asp: .91, masse: 2.0, rampe: .12, anteil: { spur: .22, roehre: .30, stecker: .04, nah: .04, katalog: .60, abgang: .12, "fahrt-mit": .12, flach: .12, transfer: .50, "wechsel-seite": .15, "wechsel-html": .08, "neu-bedienen": .55, "neu-flach": .42, ausgang: .08 } },
+  handy: { asp: .91, masse: 2.0, rampe: .12, anteil: { spur: .22, roehre: .30, stecker: .04, nah: .04, katalog: .60, abgang: .12, "fahrt-mit": .12, flach: .12, transfer: .50, "wechsel-seite": .15, "wechsel-html": .08, "neu-bedienen": .55, "neu-flach": .30, ausgang: .08 } },
   // Ausschnitt am Halt alt im Breitbild (Polish C4/A3, Muss; Raumfassung migration-h02-alt: der Röhrenmonitor groß und frontal neben dem Text): Rechteck rechts der Schrift des Halts alt
   // (luft px Abstand), bis rechts px vor dem Spaltenrand, oben/unten als Anteil des Bildbands; der Röhrenmonitor füllt es (rand = Zugabe um ihn, Anteil), höchstens um gross vergrößert.
   // Das Bild wird als Ganzes verschoben und vergrößert (Bildausschnitt der Kamera, buehne3d.js migration fokusBei); die Linie wird dafür in der Bühne neu gebaut (seite.js ART.mig.vorher):
@@ -291,9 +294,13 @@ export const MIG = {
   // erst wenn die Frontwand mit dem Bildschirm liegt (vorher läge die Linie quer über dem stehenden Gerät)
   // Runde 2 (22.11.2026, Erik: „beim Einblenden der Brücke liegt die rote Linie kurz über den flach liegenden Monitorteilen“): erst, wenn die Frontwand nicht nur liegt (u ≈ .475), sondern ins Papier
   // verblasst ist (u ≈ .525, MIG.zerfall front + blass); vorher lag die Brücke auf ihrer Scharnierkante. Die übrigen Teile fallen nach außen, hinten oder innen und liegen nie auf der Bodenzeile.
-  bruecke: [.53, .62],
+  // Reparaturrunde 3 (K3): mit dem dichteren Zerfall liegt die Frontwand bei u ≈ .435 und ist bei ≈ .485 verblasst
+  bruecke: [.50, .58],
   // Vorschau-Linien des flach liegenden Flachbildschirms (Runde 4, C5; seite.js ART.mig.vorschau): blenden in szT aus[0] … aus[1] (Fahrt in den Stecker) aus und an[0] … an[1] (Ende der Fahrt zu ihm, bis er sich hebt) wieder ein; der Knoten an seinem Fuß ebenso
-  vorschau: { aus: [18, 20], an: [38, 40.3] },
+  // Reparaturrunde 3 (M2, Muss; Befund: der Punkt fuhr szT 32,6 … 38 auf eine Linie ins leere Papier, vom Flachbildschirm stand noch nichts): an beginnt mit der Fahrt zum Flachbildschirm
+  // (fahrt-mit ab 32,6, ablauf.js MIG_PLAN) und ist nach rund einem Viertel der Fahrt ganz da: Fuß, Knoten und Gerüst stehen, bevor die Linie ins Freie läuft
+  // Handy: wie vorher (dort gibt es keine Linie, und bis zum Ende der Fahrt steht das Bild groß auf dem Röhrenmonitor: das Gerüst stünde angeschnitten am Rand)
+  vorschau: { aus: [18, 20], an: [32.6, 34.6], handy: { aus: [18, 20], an: [38, 40.3] } },
   // Zerfall des Röhrenmonitors (modelle-migration.js), Zeiten als Anteile des Abschnitts neu-flach (0 … 1). Die Teile gehen nacheinander, jedes für sich: es löst sich (kippt um kipp seines
   // Winkels, fängt sich zu vier Zehnteln wieder: Zögern), fällt mit Gewicht (beschleunigt, Fenster fall) und prallt zweimal ab (Höhen prall als Anteil des Stehwinkels, Dauer des ersten
   // Pralls prallZeit · Wurzel(Höhe / .1), jeder weitere ballistisch kürzer). Liegt es, gehen Farbe, Kanten und Bleistiftspur in blass weg (es wird wieder Papier der Seite, nichts bleibt liegen).
@@ -303,14 +310,16 @@ export const MIG = {
   // Alles endet vor 1: hinter dem Abschnitt steht der Bauzustand still.
   zerfall: {
     rechts: { los: [0, .06], fall: [.06, .14], kipp: .07, prall: [.1, .03] },
-    front: { los: [.17, .26], fall: [.26, .38], kipp: .06, prall: [.12, .04] },
+    front: { los: [.15, .23], fall: [.23, .34], kipp: .06, prall: [.12, .04] },
     // Polish C4 (Kann, 23.11.2026; Befund: Rückwand und Deckel standen nach dem Fall der Frontwand lange als aufgeschlagenes „Buch“): Rückwand und linke Seitenwand folgen dichter
-    rueck: { los: [.42, .46], fall: [.46, .56], kipp: .05, prall: [.09, .03] },
-    links: { los: [.63, .71], fall: [.71, .78], kipp: .09, prall: [.08, .025], innen: true },
+    // Reparaturrunde 3 (K3; Befund Schlussdurchsicht: Rückwand mit Deckel und linke Seitenwand standen nach dem Fall der Frontwand noch als „Buch“): die Rückwand löst sich, während die
+    // Frontwand fällt (beide gehen zugleich, die eine nach vorn, die andere nach hinten), und liegt kurz nach ihr (u ≈ .45); die linke Seitenwand folgt gleich danach. Nie stehen zwei Wände allein über Eck.
+    rueck: { los: [.21, .25], fall: [.25, .37], kipp: .05, prall: [.09, .03] },
+    links: { los: [.40, .46], fall: [.46, .53], kipp: .09, prall: [.08, .025], innen: true },
     deckelPrall: .08,
     prallZeit: .055,
     blass: .05,
-    schatten: [.2, .8]
+    schatten: [.2, .7]
   },
   // Transfer: hover = wie weit die Stücke zum Betrachter abheben, rise = wie hoch sie steigen, seite = seitlich, gross = Vergrößerung auf dem Scheitel des Flugs,
   // dauer = Flugzeit eines Stücks (Anteil des Ereignisses; die Szene hatte .17). Die Starts werden so gestaucht, dass das letzte Stück mit dem Ereignis landet: es sind mehr Stücke zugleich in der Luft.

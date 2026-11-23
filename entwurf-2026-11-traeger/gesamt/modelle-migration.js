@@ -190,6 +190,9 @@ export async function modelle(K, fmt) {
 
   // ---------- Bleistiftspur auf den Flächen beider Geräte ----------
   F.spur({ tags: ["crt", "neu"], quiet: [crt.fr, scr], a: .3 });
+  // Gerüst des Flachbildschirms (Reparaturrunde 3, M2: der Punkt fuhr ins leere Papier): Haarlinien des stehenden Geräts wie bei Neue Website. Sie zeichnen sich im Ereignis alt (b .2 … .27,
+  // szT rund 22 … 28), während die Vorschau aus ist (lage.js MIG.vorschau), und kommen mit ihr zu Beginn der Fahrt zum Flachbildschirm als Ganzes; jede Kante geht, wenn ihr Teil steht
+  F.geruest({ tags: ["neu"], t0: .2, t1: .27, du: .012, a: .5 });
   // ---------- FLIEGER (20.11.2026, flieger3d.js): im Transfer faltet sich eine Katalogseite vor dem Röhrenmonitor zum Papierflieger und segelt mit hinüber in den Flachbildschirm (nur Breitbild) ----------
   fliegerMigration(K, { crtFr: crt.fr, scr, uvAlt, neuMitte: uvNeu(NEU_R[fmt].W / 2, NEU_R[fmt].H / 2), kA });
   return { G, crt, MON, S, stuecke };

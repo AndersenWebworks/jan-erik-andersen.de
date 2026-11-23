@@ -330,15 +330,50 @@ export async function migration({ narrow }) {
   // (erst hinunter, dann nach links); Maßstab dazwischen. u kommt schon weich aus kamFolge, hier nur wieder entzerrt und je Achse versetzt.
   const ss = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
   const lin = u => { let lo = 0, hi = 1; for (let i = 0; i < 18; i++) { const m = (lo + hi) / 2; if (ss(m) < u) lo = m; else hi = m; } return (lo + hi) / 2; };
+  // Reparaturrunde 3 (Erik, 23.11.2026: in kleinen Fenstern lag der Röhrenmonitor beim Hingleiten über der letzten Zeile des Halts alt): Mitte, Oberkante und Größe des Geräts gehen
+  // in zwei Zügen nacheinander, nicht mehr überlappend. Hin gleitet es erst in seiner Größe auf der Höhe des ganzen Bildes (Oberkante wie dort, frei() hält sie unter der Schrift) nach
+  // rechts in die Mitte des Rechtecks neben der Schrift, dann wächst es dort und steigt; zurück schrumpft und sinkt es erst rechts und gleitet dann auf der Höhe des ganzen Bildes unter
+  // die Schrift. So steht es nie über einer Zeile und nie unten aus dem Bild.
   const fokusBei = t => {
     const [a, b, u] = migFokusBei(t, !narrow), A = FK[a], B = FK[b];
-    let ux = u, uy = u;
-    if (!narrow && a !== b) { const v = lin(u), vor = ss(v / .65), nach = ss((v - .35) / .65); if (b === "roehre") { ux = vor; uy = nach; } else { ux = nach; uy = vor; } }
-    return { k: A.k + (B.k - A.k) * u, x: A.x + (B.x - A.x) * ux, y: A.y + (B.y - A.y) * uy };
+    if (narrow || a === b) return { k: A.k + (B.k - A.k) * u, x: A.x + (B.x - A.x) * u, y: A.y + (B.y - A.y) * u };
+    const q = QB, qc = (q.x0 + q.x1) / 2, v = lin(u), p1 = ss(v / .5), p2 = ss((v - .5) / .5);
+    const cA = A.x + A.k * qc, cB = B.x + B.k * qc, tA = A.y + A.k * q.y0, tB = B.y + B.k * q.y0;
+    const [us, ug] = b === "roehre" ? [p1, p2] : [p2, p1];               // us: seitlich, ug: Größe und Oberkante
+    const uk = FK.roehre.k > FK.beide.k ? ug : us;                         // wird das Gerät neben der Schrift kleiner (schmales Rechteck), schrumpft es schon beim seitlichen Gleiten (sonst ragte es rechts hinaus)
+    const k = A.k + (B.k - A.k) * uk, c = cA + (cB - cA) * us, top = tA + (tB - tA) * ug;
+    return { k, x: c - k * qc, y: top - k * q.y0 };
   };
+  // Kein Gerät über Text (Reparaturrunde 3, Erik: „auf kleinen screens seh ich hier noch Überlappungen mit Text?“). reg.texte (seite.js ART.mig.region): Zeilen der Texte in Bühnenpixeln mit
+  // ihrem Halt, gemessen. Steht ein Gerät waagerecht unter einer Zeile (Röhrenmonitor: alle Texte, er steht von Anfang an; Flachbildschirm: die Texte ab alt, sein Gerüst kommt mit der Fahrt
+  // zu ihm) und reicht seine Oberkante näher als luft an sie heran, rückt die Oberkante des Ausschnitts um den Fehlbetrag hinunter und die Kamera wird neu eingepasst (die Geräte werden
+  // dabei etwas kleiner), bis nichts mehr überlappt. In großen Fenstern bleibt alles, wie es war.
+  const umriss = P => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const p of P) { const [a, b] = cam.px(...p); x0 = Math.min(x0, a); x1 = Math.max(x1, a); y0 = Math.min(y0, b); y1 = Math.max(y1, b); } return { x0, y0, x1, y1 }; };
+  const flachBox = () => { const P = []; for (const x of [G.XN - G.SW / 2, G.XN + G.SW / 2]) P.push([x, G.hoeheOben + .1, G.ZFB - G.zurueck], [x, 0, G.ZFB + G.NH + .05]); return umriss(P); };
+  // Fehlbetrag (px), um den die Oberkante des Umrisses b unter die Zeilen Z (Abstand L) muss
+  const fehlt = (b, Z, L) => {
+    let n = 0;
+    for (const z of Z) if (z.y0 < b.y1 && z.x1 + L > b.x0 && z.x0 - L < b.x1) n = Math.max(n, z.y1 + L - b.y0);
+    return n;
+  };
+  let QB = null;                                                          // Umriss des Röhrenmonitors im ungezoomten Bild (passen; beim Zeichnen steht der Bildausschnitt des letzten Bildes in der Kamera)
+  function frei(W, H, reg) {
+    cam.passen(W, H, reg);
+    const Z = !narrow && reg.texte ? reg.texte : [], ZL = reg.luft || 0;
+    if (!Z.length) return;
+    const ZN = Z.filter(z => z.halt !== "vorspann"), h0 = reg.y1 - reg.y0;
+    let r = reg;
+    for (let i = 0; i < 12; i++) {
+      const n = Math.max(fehlt(roehreBox(), Z, ZL), fehlt(flachBox(), ZN, ZL));
+      if (n < .5) break;
+      const y0 = Math.min(r.y1 - h0 * .45, r.y0 + n + 1);
+      if (y0 <= r.y0 + .1) break;
+      r = { ...r, y0 }; cam.passen(W, H, r);
+    }
+  }
   return {
     fmt, G,
-    passen(W, H, reg) { k.groesse(W, H); cam.passen(W, H, reg); FK = narrow ? fokus(reg, .05, 2.4) : reg.nah ? fokus(reg.nah, MIG.fokus.rand, MIG.fokus.gross) : null; },
+    passen(W, H, reg) { k.groesse(W, H); frei(W, H, reg); QB = roehreBox(); FK = narrow ? fokus(reg, .05, 2.4) : reg.nah ? fokus(reg.nah, MIG.fokus.rand, MIG.fokus.gross) : null; },
     // Bildausschnitt zur Zeit szT ({ k, x, y }; null ohne Fokus)
     fokusBei: t => FK ? fokusBei(t) : null,
     // Linie in Bühnenpixeln (im Bild nach dem Tron-Prinzip, tron2d): A (Schiene bei railX von oben, am Boden zum Stecker, senkrecht hinauf in den Stecker), B (rechts aus dem Röhrenmonitor

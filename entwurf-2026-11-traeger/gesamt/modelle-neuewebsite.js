@@ -22,11 +22,11 @@ const SCHIRM = {
 };
 const PAPIER = "#eef1f6";
 // z = { foto: 0 … 1 }, p = Projekt, f = Format, label = Beschriftung des Links (aus neuewebsite-schirme.js, unverändert)
-function schirmLayout(z, p, f, label) {
+function schirmLayout(z, p, f, label, src = p.bild) {
   const { W, H } = SCHIRM[p.geraet][f];
   return [
     { t: "r", x: 0, y: 0, w: W, h: H, f: PAPIER },
-    { t: "i", x: 0, y: 0, w: W, h: H, src: p.bild, o: +z.foto.toFixed(3) },
+    { t: "i", x: 0, y: 0, w: W, h: H, src, o: +z.foto.toFixed(3) },
     { t: "a", x: 0, y: 0, w: W, h: H, href: p.url, target: "_blank", rel: "noopener", label }
   ];
 }
@@ -83,10 +83,29 @@ function tastatur(x, W, H) {
   }
 }
 
+// Tonwert je Bildschirmfoto (Reparaturrunde 3, K4; Befund Schlussdurchsicht: das Foto der Onkologie wirkte neben den beiden anderen dunkel, das Praxisfoto darin liegt im
+// Mittel bei 137 von 255): Anhebung der Mitteltöne, Weiß und Schwarz bleiben (Kurve v + a · v · (1 − v)). Die Datei bleibt unverändert, die Textur bekommt eine getönte Kopie.
+const TONWERT = { onkologie: .3 };
+async function getoent(src, a) {
+  try {
+    const im = new Image(); im.crossOrigin = "anonymous"; im.src = new URL(src, document.baseURI).href; await im.decode();
+    const c = document.createElement("canvas"); c.width = im.naturalWidth; c.height = im.naturalHeight;
+    const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(im, 0, 0);
+    const d = x.getImageData(0, 0, c.width, c.height), p = d.data, lut = new Uint8ClampedArray(256);
+    for (let i = 0; i < 256; i++) { const v = i / 255; lut[i] = Math.round(255 * (v + a * v * (1 - v))); }
+    for (let i = 0; i < p.length; i += 4) { p[i] = lut[p[i]]; p[i + 1] = lut[p[i + 1]]; p[i + 2] = lut[p[i + 2]]; }
+    x.putImageData(d, 0, 0);
+    const blob = await new Promise(r => c.toBlob(r, "image/webp", .92));
+    return blob ? URL.createObjectURL(blob) : src;
+  } catch { return src; }
+}
+
 export async function modelle(K, fmt) {
   const { F, R, Q, THREE, sm } = K, N = fmt === "n", GS = geraeteNW(fmt);
-  // Bildschirmfotos vor dem Bau laden (höchstens 4 s): die Textur zeigt das Foto dann vom ersten Zeichnen an (Erik, 11.11.2026)
-  await Promise.race([Promise.all(PROJEKTE.map(p => bildBereit(p.bild))), new Promise(r => setTimeout(r, 4000))]);
+  // Bildschirmfotos vor dem Bau laden (höchstens 4 s): die Textur zeigt das Foto dann vom ersten Zeichnen an (Erik, 11.11.2026); getönte Kopien (TONWERT) im selben Fenster
+  const BILD = Object.fromEntries(PROJEKTE.map(p => [p.id, p.bild]));
+  const toenen = Promise.all(PROJEKTE.filter(p => TONWERT[p.id]).map(async p => { const u = await getoent(p.bild, TONWERT[p.id]); BILD[p.id] = u; await bildBereit(u); }));
+  await Promise.race([Promise.all([...PROJEKTE.map(p => bildBereit(p.bild)), toenen]), new Promise(r => setTimeout(r, 4000))]);
   const c3 = s => { const c = new THREE.Color(s); return [c.r, c.g, c.b]; };
   const GERC = c3("#d8dbe1"), LAPC = c3("#dee1e6"), STEMC = c3("#c1c4c9");
   const PX = N ? 170 : 220;                                             // Auflösung der Gerätedrucke (px je Einheit)
@@ -136,7 +155,7 @@ export async function modelle(K, fmt) {
     // Bildschirm: Textur mit dem Bildschirmfoto (vor dem Bau geladen, einmal gezeichnet), blendet ein, wenn das Gerät steht
     const SS = SCHIRM[art][fmt];
     const B = bildschirm(K, {
-      name: "neuewebsite-" + p.id, W: SS.W, H: SS.H, w: s.dw, h: s.dh, layout: z => schirmLayout(z, p, fmt, LINK_LABEL(p)), zustand: () => FOTO,
+      name: "neuewebsite-" + p.id, W: SS.W, H: SS.H, w: s.dw, h: s.dh, layout: z => schirmLayout(z, p, fmt, LINK_LABEL(p), BILD[p.id]), zustand: () => FOTO,
       sicht: () => 0, aktiv: () => false, klippen: false, textur: 2,
       aufsetzen: pr => K.onPanel(nd, pr, W / 2, vDisp, 1, null, .008)
     });
