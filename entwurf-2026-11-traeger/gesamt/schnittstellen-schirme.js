@@ -10,19 +10,50 @@ const TEXT = "#303033", GRAU = "#66666a", ROT = "#5f86c0", WEISS = "#ffffff";
 const ink = a => `rgba(48,48,51,${a})`;
 const tx = (x, y, z, wt, c, s, o = {}) => ({ t: "x", x, y, z, wt, c, s, ff: "inter", tr: 0, al: "l", ...o });
 
-// ---------- Website-Bildschirm (Halt 1): Kopfzeile, Überschrift, Text, Knopf, Bild, drei Karten; keine Schrift ----------
+// ---------- Website-Bildschirm (Halt 1): Kopfzeile, Überschrift, Text, Knopf, Produktbild, drei Produktkarten; keine Schrift ----------
+// Polish P3 (23.11.2026, C6 „graues Wireframe wirkt wie ein Platzhalter“; ein Bildschirmfoto der WBG-Startseite liegt nicht vor): im Stil der Plugin-Liste der Betreuung gezeichnet
+// (betreuung-schirm.js: ganze Entwurfs-px, eine Strichstärke LW, Balken mit runden Enden, zwei Grautöne für Titel und Text) statt dicker Blöcke und Bergbild. Das Bild zeigt, was die Seite
+// verkauft: einen Mehrwegbehälter mit Griffloch und Rippen, darunter der Bogen der 360-Grad-Ansicht (wie die Produktkarten im Portal), unten drei Produktkarten mit kleinen Behältern.
 export const WEBSITE = { d: { W: 500, H: 313 }, n: { W: 500, H: 313 } };
+const LW = 1.5;
+const balken = (x, y, w, h, a) => ({ t: "r", x, y, w, h, r: h / 2, f: ink(a) });
+// Mehrwegbehälter (schräg von vorn rechts): Vorderseite cx − a … cx + .7a, Tiefe nach rechts oben; Griffloch und Rippen auf der Vorderseite
+function kiste(cx, cy, a, sw, c, fein) {
+  const L = cx - a, Rr = cx + .7 * a, T = cy - .35 * a, B = cy + .65 * a, dx = .45 * a, dy = -.35 * a, g = .5 * a, gh = .13 * a, gx = (L + Rr) / 2 - g / 2, gy = T + .14 * a;
+  const out = [{ t: "r", x: L, y: T, w: Rr - L, h: B - T, f: ink(.05) },
+    { t: "p", d: `M${L} ${T} L${Rr} ${T} L${Rr} ${B} L${L} ${B} Z M${L} ${T} L${L + dx} ${T + dy} L${Rr + dx} ${T + dy} L${Rr + dx} ${B + dy} L${Rr} ${B} M${Rr} ${T} L${Rr + dx} ${T + dy}`, len: 12 * a, p: 1, s: c, sw }];
+  // Öffnung oben (Rand nach innen), Griffloch
+  const k = .16;
+  out.push({ t: "p", d: `M${L + dx * k + .08 * a} ${T + dy * k} L${Rr + dx * k - .04 * a} ${T + dy * k} L${Rr + dx * (1 - k) - .04 * a} ${T + dy * (1 - k)} L${L + dx * (1 - k) + .08 * a} ${T + dy * (1 - k)} Z`, len: 6 * a, p: 1, s: fein, sw },
+    { t: "r", x: gx, y: gy, w: g, h: gh, r: gh / 2, s: c, sw });
+  // Rippen auf der Vorderseite
+  for (let i = 1; i < 5; i++) { const x = L + (Rr - L) * i / 5; out.push({ t: "p", d: `M${x} ${gy + gh + .12 * a} L${x} ${B - .1 * a}`, len: a, p: 1, s: fein, sw }); }
+  return out;
+}
 export function websiteLayout(z, fmt) {
-  const { W, H } = WEBSITE[fmt], s = W / 1000, S = H / 625, R = (x, y, w, h, f, r = 0) => ({ t: "r", x: x * s, y: y * S, w: w * s, h: h * S, f, r });
-  const out = [R(0, 0, 1000, 625, WEISS), R(60, 46, 118, 22, ink(.85), 2)];
-  for (let i = 0; i < 4; i++) out.push(R(600 + i * 88, 52, 62, 10, ink(.4), 5));
-  out.push(R(0, 100, 1000, 2, ink(.12)), R(60, 150, 430, 42, ink(.82), 2), R(60, 204, 300, 42, ink(.82), 2));
-  [400, 380, 260].forEach((w, i) => out.push(R(60, 276 + i * 24, w, 10, ink(.3), 5)));
-  out.push(R(60, 362, 150, 44, ROT, 4), R(90, 379, 90, 10, "rgba(255,255,255,.92)", 5));
-  out.push(R(560, 140, 380, 280, ink(.07)), { t: "p", d: `M${560 * s} ${420 * S} L${(560 + 380 * .32) * s} ${(140 + 280 * .45) * S} L${(560 + 380 * .55) * s} ${(140 + 280 * .72) * S} L${(560 + 380 * .7) * s} ${(140 + 280 * .58) * S} L${940 * s} ${420 * S}`, len: 900, p: 1, s: ink(.3), sw: 2.5 * s },
-    { t: "k", x: (560 + 380 * .74) * s, y: (140 + 280 * .28) * S, r: 24 * s, f: ink(.18) });
-  for (let c = 0; c < 3; c++) { const X = 60 + c * 300; out.push(R(X, 470, 150, 14, ink(.7), 2)); [240, 220, 170].forEach((w, i) => out.push(R(X, 500 + i * 20, w, 8, ink(.26), 4))); }
-  out.push(R(0, 590, 1000, 2, ink(.12)));
+  const { W, H } = WEBSITE[fmt], out = [{ t: "r", x: 0, y: 0, w: W, h: H, f: WEISS }];
+  // Kopfzeile: Zeichen und Name, vier Menüpunkte, Trennlinie
+  out.push({ t: "r", x: 24, y: 14, w: 12, h: 12, r: 3, f: ROT }, balken(42, 16, 58, 8, .82));
+  [36, 40, 34, 38].forEach((w, i) => out.push(balken(276 + i * 52, 17, w, 6, .38)));
+  out.push({ t: "r", x: 0, y: 40, w: W, h: LW, f: ink(.1) });
+  // Aufmacher links: Kennzeile, Überschrift in zwei Balken, drei Zeilen Text, Knopf
+  out.push(balken(24, 64, 70, 5, .3), balken(24, 80, 190, 15, .82), balken(24, 101, 140, 15, .82));
+  [196, 182, 120].forEach((w, i) => out.push(balken(24, 128 + i * 11, w, 5, .3)));
+  out.push({ t: "r", x: 24, y: 172, w: 84, h: 22, r: 11, f: ROT }, { t: "r", x: 40, y: 180, w: 52, h: 6, r: 3, f: "rgba(255,255,255,.92)" });
+  // Produktbild rechts: Karte mit Behälter, Bogen der 360-Grad-Ansicht, Schild
+  const cx = 372, cy = 128;
+  out.push({ t: "r", x: 266, y: 56, w: 210, h: 148, r: 8, f: ink(.03), s: ink(.2), sw: LW });
+  out.push(...kiste(cx - 6, cy - 4, 46, LW, ink(.62), ink(.32)));
+  out.push({ t: "p", d: `M${cx - 64} ${cy + 46} A66 13 0 1 0 ${cx + 60} ${cy + 41}`, len: 260, p: 1, s: ink(.3), sw: LW },
+    { t: "p", d: `M${cx + 52} ${cy + 36} L${cx + 60} ${cy + 41} L${cx + 52} ${cy + 47}`, len: 30, p: 1, s: ink(.3), sw: LW },
+    { t: "r", x: 438, y: 66, w: 28, h: 12, r: 6, f: ROT });
+  // Trennlinie und drei Produktkarten
+  out.push({ t: "r", x: 24, y: 222, w: W - 48, h: LW, f: ink(.1) });
+  for (let c = 0; c < 3; c++) {
+    const X = 24 + c * 154, Y = 236;
+    out.push({ t: "r", x: X, y: Y, w: 142, h: 60, r: 6, s: ink(.3), sw: LW }, ...kiste(X + 26, Y + 32, 14, LW, ink(.55), ink(.28)),
+      balken(X + 54, Y + 18, [62, 54, 66][c], 7, .78), balken(X + 54, Y + 32, 48, 5, .3), balken(X + 54, Y + 42, 34, 5, .3));
+  }
   return out;
 }
 

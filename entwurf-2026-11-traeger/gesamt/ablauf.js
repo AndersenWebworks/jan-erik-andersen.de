@@ -130,23 +130,27 @@ export const SHOP_PLAN = zeitplan([
   an("laptop", { dt: 10, b: [.17, .435], punkt: ["laptop", "laptop_aus"], tx: "laptop" }),
   fa("an-palette", { dt: 6, punkt: ["laptop_aus", "palette"] }),
   // Runde 4 (22.11.2026, Befund „fast leere Bilder in den Fahrten“): Palette und Hallen beginnen in der zweiten Hälfte ihrer Kamerafahrt aufzustehen (wie das Haus in kamera-terrasse)
-  an("kamera-palette", { dt: 6, kam: ["laptop", "palette"], tx: null, b: [[.435, .45], [.46, 1]] }),
-  an("palette", { dt: 10, b: [.46, .62], tx: "palette" }),
+  // Polish P3: schon ab rund einem Viertel der Fahrt (die Motive stehen näher, das neue kommt im Anschnitt herein, während das alte noch im Bild ist)
+  // Polish P3 (C5): die Palette (Bretter und Klötze, modelle-shops.js) baut sich schon während der Fahrt (ab ihrer Mitte steht sie im Anschnitt), im Schritt palette setzen sich die Lagen Steine auf
+  an("kamera-palette", { dt: 6, kam: ["laptop", "palette"], tx: null, b: [[.435, 0], [.47, .5], [.49, 1]] }),
+  an("palette", { dt: 10, b: [.49, .62], tx: "palette" }),
   fa("an-hallen", { dt: 5, punkt: ["palette", "ls_t"] }),
-  an("kamera-hallen", { dt: 6, kam: ["palette", "hallen"], tx: null, b: [[.62, .45], [.645, 1]] }),
+  an("kamera-hallen", { dt: 6, kam: ["palette", "hallen"], tx: null, b: [[.62, .25], [.655, 1]] }),
   // hallen-bau endet bei b .735, nicht .75 (Abnahme 20.11.2026): ab .735 beginnen Gerüst und Wände des Hauses (modelle-shops.js), die im Blick auf die Hallen rechts angeschnitten als lose Striche
   // standen; das Tor fährt dafür bei .70 hoch (B_TOR), das Haus baut sich erst in haus-bau vor der Terrassenkamera
-  an("hallen-bau", { dt: 8, b: [[.645, 0], [.69, .5], [.70, .56], [.735, 1]] }),
+  // Polish P3 (A2/C5): ab hallen-bau steht der Text haendler (Platz für den neuen Inhalt; der Ausschnitt der Hallen endet vor der Textspalte, seite.js ART.shop.region), bis die Kamera zur Terrasse fährt
+  an("hallen-bau", { dt: 8, b: [[.655, 0], [.69, .45], [.70, .52], [.735, 1]], tx: "haendler" }),
   fa("an-tor", { dt: 3, punkt: ["ls_t", "halle"] }),
   an("haendler", { dt: 1.4, punkt: ["halle", "halle_aus"] }),
   fa("heraus", { dt: 4, punkt: ["halle_aus", "ls_b"] }),
   // Runde 1 (22.11.2026, Befund „fast leeres Bild beim Halt kamera-terrasse“): das Haus beginnt sich in der zweiten Hälfte der Fahrt aufzubauen (die Hallen sind dann aus dem Bild), sonst kam die Kamera
   // an einer leeren Fläche an
-  an("kamera-terrasse", { dt: 6, kam: ["hallen", "terrasse"], tx: null, b: [[.735, .45], [.775, 1]] }),
-  an("haus-bau", { dt: 5, b: [.775, .84] }),
+  an("kamera-terrasse", { dt: 6, kam: ["hallen", "terrasse"], tx: null, b: [[.735, .25], [.78, 1]] }),
+  an("haus-bau", { dt: 5, b: [.78, .84] }),
   // FLIEGER (20.11.2026, flieger3d.js fliegerShops): der Flieger bringt den Lieferschein. Er hat sich im Schritt heraus vor der Halle gefaltet und fliegt nach dem Hausbau zur Terrasse, dort entfaltet er sich
-  an("anflug", { dt: 4 }),
-  an("geliefert", { dt: 1.6, tx: "hallen" }),
+  // Polish P3 (A2): der Text hallen steht schon, während der Flieger anfliegt (er fliegt links der Textspalte über dem Haus; vorher erst ab geliefert, rund 1,5 Fensterhöhen mehr ohne Text)
+  an("anflug", { dt: 4, tx: "hallen" }),
+  an("geliefert", { dt: 1.6 }),
   an("terrasse-bau", { dt: 10, b: [[.84, 0], [.872, .3], [.95, .42], [1, 1]] }),
   fa("an-haus", { dt: 3, punkt: ["ls_b", "haus"] }),
   fa("ausgang", { dt: 5, punkt: ["haus", "ende"] })

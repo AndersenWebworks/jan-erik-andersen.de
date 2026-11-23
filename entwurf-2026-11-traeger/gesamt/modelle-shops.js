@@ -255,38 +255,60 @@ export async function modelle(K, fmt) {
   bildschirm(K, { name: "shops-handy", W: SC.handy.W, H: SC.handy.H, w: SC.handy.w, h: SC.handy.h, layout: () => handyLayout(fmt), zustand: () => ({}), sicht: () => 0, textur: 2.5,
     aufsetzen: pr => { pr.on = .16; K.onPanel(ph, pr, PWD / 2, .045 + SC.handy.h / 2, 1, null, .006); } });
 
-  // ---------- Steinstapel auf Palette mit Lattung (Halt palette): Lagen setzen sich nacheinander ----------
+  // ---------- Steinstapel auf Palette (Halt palette): erst die Holzpalette, dann Lage für Lage die Steine ----------
+  // Polish P3 (23.11.2026, C5 „glatter Klotz mit Fugenlinien, wirkt wie ein Glaskasten“): statt eines Quaders mit aufgedruckten Lagen eine Palette aus Brettern und Klötzen (drei Bodenbretter,
+  // neun Klötze, fünf Deckbretter; durch die Gabelöffnungen sieht man hindurch) und darauf NL Lagen Steine, jede ein eigener Stapel mit Läuferfugen an den Seiten, der sich auf die vorige setzt.
+  // Die Folie ist nur eine Hülle aus Haarlinien, die sich legt, wenn der Stapel steht.
   F.part("palette", .45, .04);
-  const pal = slab(R, AX0, AX1, AZ0, AZ1, AH, .455, .045, { walls: "flrb", col: PALC, over: .04 });
-  const PXU = 420, LHT = (AH - AP) / NL;
-  const palFace = Wm => (x, W, H) => {
-    const s = W / Wm;
-    x.fillStyle = "#d0d2d8"; x.fillRect(0, 0, W, H);
-    x.fillStyle = ink(.1); x.fillRect(0, 0, W, H * .22); x.fillRect(0, H * .8, W, H * .2);
-    x.fillStyle = "#696a6d";
-    const bw = W * .2, gaps = [[bw, W / 2 - bw / 2], [W / 2 + bw / 2, W - bw]];
-    for (const [a, b] of gaps) x.fillRect(a, H * .24, b - a, H * .54);
-    x.strokeStyle = ink(.45); x.lineWidth = Math.max(1.5, .01 * s); x.strokeRect(1, 1, W - 2, H - 2);
-  };
+  const HOLZ = c3("#d9d4cc"), HOLZ2 = c3("#cfc9c0"), STEINC = c3("#e4e7ec");
+  const PW0 = AX1 - AX0, PD0 = AZ0 - AZ1, BB = .05, KL = .18, DB = AP - BB - KL;             // Bodenbrett, Klotz, Deckbrett (zusammen AP)
+  const zRow = [AZ0, (AZ0 + AZ1) / 2 + .11, AZ1 + .22], KB = .26, KT = .22;                 // Reihen der Bretter und Klötze (Vorderkante), Klotz breit × tief
+  const palQuiet = [];
+  const unten = F.lift(R, 0, .455, .001);
+  zRow.forEach((z, i) => slab(unten, AX0, AX1, z, z - KT, BB, .455 + i * .004, .012, { walls: "flrb", col: HOLZ2, over: .03 }));
+  const klotzBasis = F.lift(R, BB, .462, .001);
+  for (const z of zRow) for (const x of [AX0, (AX0 + AX1 - KB) / 2, AX1 - KB]) slab(klotzBasis, x, x + KB, z, z - KT, KL, .462 + (AZ0 - z) * .004, .014, { walls: "flrb", col: HOLZ, over: .03 });
+  const deck = F.lift(R, BB + KL, .474, .001), NB = 5, BG = .05, BT = (PD0 - (NB - 1) * BG) / NB;
+  for (let i = 0; i < NB; i++) { const z = AZ0 - i * (BT + BG); slab(deck, AX0, AX1, z, z - BT, DB, .474 + i * .003, .012, { walls: "flrb", col: i % 2 ? HOLZ2 : HOLZ, over: .03 }); }
+  // Steinlagen: ein wenig eingerückt (so liegt die Palette als Rand sichtbar unter dem Stapel), je Lage Läuferverband an Front und Seiten
+  const EIN = .05, QX0 = AX0 + EIN, QX1 = AX1 - EIN, QZ0 = AZ0 - EIN, QZ1 = AZ1 + EIN, SWm = QX1 - QX0, SDm = QZ0 - QZ1, PXU = 420, LHT = (AH - AP) / NL;
   const rowFace = (Wm, cwm, k) => (x, W, H) => {
     const s = W / Wm, cw = cwm * s;
-    x.fillStyle = k % 3 === 1 ? "#e1e3e9" : "#e6e9ee"; x.fillRect(0, 0, W, H);
-    x.strokeStyle = ink(.36); x.lineWidth = Math.max(1.5, .012 * s);
-    x.beginPath(); x.moveTo(0, 1); x.lineTo(W, 1); x.moveTo(0, H - 1); x.lineTo(W, H - 1); x.stroke();
+    x.fillStyle = k % 3 === 1 ? "#e1e4e9" : "#e7eaef"; x.fillRect(0, 0, W, H);
+    x.strokeStyle = ink(.3); x.lineWidth = Math.max(1.5, .011 * s);
+    x.beginPath(); x.moveTo(0, H - 1); x.lineTo(W, H - 1); x.stroke();                                      // Lagerfuge unten
     for (let X = (k % 2 ? cw / 2 : cw); X < W - 2; X += cw) { x.beginPath(); x.moveTo(X, 0); x.lineTo(X, H); x.stroke(); }
+    x.fillStyle = ink(.05); x.fillRect(0, 0, W, H * .18);                                                    // leichte Kante oben: die Lage darüber wirft einen Hauch Schatten
   };
-  const faceW = AX1 - AX0, faceD = AZ0 - AZ1;
-  for (const [nd, Wm, cwm] of [[pal.fr, faceW, .6], [pal.lf, faceD, .3], [pal.rt, faceD, .3]]) {
-    K.onPanel(nd, K.decal(Math.round(Wm * PXU), Math.round(AP * PXU), palFace(Wm), Wm, AP, .49), Wm / 2, AP / 2, -1, null, .004);
-    for (let k = 0; k < NL; k++) K.onPanel(nd, K.decal(Math.round(Wm * PXU), Math.round(LHT * PXU), rowFace(Wm, cwm, k), Wm, LHT, .5 + k * .011, .011), Wm / 2, AP + (k + .5) * LHT, -1, null, .004);
+  const TL0 = .495, TLD = .011;
+  // eigenes Teil: das Gerüst der Palette (F.geruest palette) zeigt nur Bretter und Klötze, nicht acht Rahmen übereinander; die Lagen tragen keine Bleistiftspur (F.spur)
+  F.part("stapel", TL0 - .005, .02);
+  let lage = deck, oben = null;
+  for (let k = 0; k < NL; k++) {
+    const t = TL0 + k * TLD, r = slab(lage, QX0, QX1, QZ0, QZ1, LHT, t, .012, { walls: "flrb", col: STEINC, over: .03 });
+    for (const [nd, Wm, cwm] of [[r.fr, SWm, .6], [r.lf, SDm, .3], [r.rt, SDm, .3]]) { K.onPanel(nd, K.decal(Math.round(Wm * PXU), Math.round(LHT * PXU), rowFace(Wm, cwm, k), Wm, LHT, t + .008, .006), Wm / 2, LHT / 2, -1, null, .004); palQuiet.push(nd); }
+    lage = r.top; oben = r;
   }
-  K.onFlat(pal.top, K.decal(Math.round(faceW * PXU), Math.round(faceD * PXU), (x, W, H) => {
-    const s = W / faceW, cw = .6 * s, rh = .3 * s;
-    x.fillStyle = "#e6e9ee"; x.fillRect(0, 0, W, H);
+  // Oberseite der obersten Lage: Steine im Läuferverband
+  K.onFlat(oben.top, K.decal(Math.round(SWm * PXU), Math.round(SDm * PXU), (x, W, H) => {
+    const s = W / SWm, cw = .6 * s, rh = .3 * s;
+    x.fillStyle = "#e7eaef"; x.fillRect(0, 0, W, H);
     x.strokeStyle = ink(.2); x.lineWidth = Math.max(1.5, .01 * s);
     for (let y = rh; y < H - 2; y += rh) { x.beginPath(); x.moveTo(0, y); x.lineTo(W, y); x.stroke(); }
     for (let r = 0; r * rh < H; r++) for (let X = (r % 2 ? cw / 2 : cw); X < W - 2; X += cw) { x.beginPath(); x.moveTo(X, r * rh); x.lineTo(X, Math.min(H, (r + 1) * rh)); x.stroke(); }
-  }, faceW, faceD, .59), (AX0 + AX1) / 2, (AZ0 + AZ1) / 2, .004);
+  }, SWm, SDm, TL0 + NL * TLD), (QX0 + QX1) / 2, (QZ0 + QZ1) / 2, .004);
+  // Folie: Haarlinien-Hülle knapp um den Stapel und zwei Umreifungsbänder, legt sich, wenn die letzte Lage steht
+  {
+    const FO = .025, hb = new THREE.BoxGeometry(SWm + 2 * FO, AH - AP + FO, SDm + 2 * FO), hm = new THREE.LineBasicMaterial({ color: 0x5a6b85, transparent: true, opacity: 0, depthWrite: false });
+    const huelle = new THREE.LineSegments(new THREE.EdgesGeometry(hb), hm); huelle.position.set((QX0 + QX1) / 2, AP + (AH - AP + FO) / 2, (QZ0 + QZ1) / 2);
+    const P = [], y0 = AP + .02, y1 = AH + FO, za = QZ0 + FO, zb = QZ1 - FO;
+    for (const u of [.3, .7]) { const x = QX0 + SWm * u; P.push(x, y0, za, x, y1, za, x, y1, za, x, y1, zb); }
+    const bg = new THREE.BufferGeometry(); bg.setAttribute("position", new THREE.Float32BufferAttribute(P, 3));
+    const band = new THREE.LineSegments(bg, hm);
+    K.add(huelle); K.add(band);
+    const T_FOLIE = TL0 + NL * TLD + .004;
+    K.anim(b => { const o = .32 * sm((b - T_FOLIE) / .012); hm.opacity = o; huelle.visible = band.visible = o > .002; });
+  }
 
   // ---------- Lager: drei Händlerhallen, zuständige Halle mit Rolltor (Aufbau in der Fahrt zum Halt hallen) ----------
   // Runde 2 (22.11.2026, Erik: „die Hallen wirken klotzig … etwas Charakter, Proportion, Dachkante, Tor“): statt Würfeln mit flachem Deckel flache Hallen mit Satteldach (lage.js SHOP.halle.dach):
@@ -360,7 +382,7 @@ export async function modelle(K, fmt) {
   // mit .78/.03 war das negativ, die rechten Kanten des Hauses begannen schon bei b ≈ .723, also während der Fahrt (b .735) ohne Haus
   F.geruest({ tags: ["haus"], t0: .745, t1: .80, du: .02, a: .5 });
   F.geruest({ tags: ["terrasse"], t0: .832, t1: .86, du: .02, a: .5 });
-  F.spur({ tags: ["haus", "terrasse", "laptop", "palette", "haendler"], quiet: [house, scr, ph, pal.fr, pal.lf, pal.rt, base.top, ...halls.map(h => h.fr)], a: .3 });
+  F.spur({ tags: ["haus", "terrasse", "laptop", "palette", "haendler"], quiet: [house, scr, ph, ...palQuiet, base.top, ...halls.map(h => h.fr)], a: .3 });
 
   // ---------- Der Lieferschein: Papierblatt auf Stützstreifen, steht am Halt laptop auf und reist mit dem Punkt ----------
   // Inhalt ist ein Bildschirm (Textur; bildschirm.js, Layout shops-schirme.js lieferscheinBeleg), je Station ein Stempel
@@ -422,6 +444,9 @@ export async function modelle(K, fmt) {
     const Z = zs();
     slipXZ(Z.s, Z.mk, tmpP, b, Z.kam);
     slip.position.set(tmpP.x, 0, tmpP.z); slipDeckkraft(born);
+    // Größe (Polish P3, lage.js SHOP.schein.gross): am Laptop und an der Palette SK0, auf der Fahrt zu den Hallen (palette → ls_t) wächst er auf die volle Größe SW, in der ihn der Flieger faltet
+    const MK = Z.mk, gr = N || !MK ? (N ? 1 : G.SK0) : G.SK0 + (1 - G.SK0) * sm((Z.s - MK.palette) / Math.max(1e-6, MK.ls_t - MK.palette));
+    if (slip.scale.x !== gr) slip.scale.setScalar(gr);
     PS = [...STEMPEL.b.map(t0 => K.win(b, t0, STEMPEL.d)), Z.haken[0], Z.haken[1]];
     const bump = Math.max(...PS.map(q => Math.sin(PI * K.win(q, .38, .3))));
     blatt.rotation.x = -KIPP - .035 * bump;

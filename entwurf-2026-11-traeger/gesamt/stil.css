@@ -146,6 +146,15 @@ h1, h2, h3, p { margin: 0; }
 .js #schnittstellen .tafel .text.auftakt { width: auto; }
 #schnittstellen .halt p.paar { margin: .5em 0 .45em -.04em; font-size: clamp(2rem, calc(var(--vb) * .033), 3.5rem); }
 #schnittstellen .kennzeile.beleg { margin: 0; }
+/* Polish P3 (C6, „die rechte untere Viertelfläche ist in jedem Bild leer“): die Halte stehen in zwei Spalten unter dem Fries – links der Satz im Maß --spalte-u, rechts Kennzeile und
+   Schlüsselzeile (Bausteine .kennzeile, .paar/.schluessel), oben bündig mit der ersten Zeile des Satzes; der Fries darüber reicht über beide. Handy: eine Spalte wie bisher (Block unten). */
+@media (min-width: 821px) {
+  .js #schnittstellen .tafel .text.halt { width: calc(100vw - 2 * var(--rand)); display: grid; grid-template-columns: minmax(0, var(--spalte-u)) minmax(0, 1fr); column-gap: clamp(36px, calc(var(--vb) * .065), 110px); align-items: start; }
+  .js #schnittstellen .tafel .text.halt > p { grid-column: 1; grid-row: 1 / span 3; }
+  .js #schnittstellen .tafel .text.halt > p.kennzeile, .js #schnittstellen .tafel .text.halt > p.paar, .js #schnittstellen .tafel .text.halt > p.schluessel { grid-column: 2; grid-row: auto; }
+  .js #schnittstellen .tafel .text.halt > p.paar, .js #schnittstellen .tafel .text.halt > p.schluessel { margin-top: -.12em; }
+  .js #schnittstellen .tafel .text.halt > p.kennzeile:first-child { margin-top: .45em; }
+}
 /* die Ebene der Linie hat den Maßstab des Bildes (--sk, seite.js ART.sst): Strich und Schrift dagegen rechnen, damit sie so stark bleiben wie die Linie der Seite */
 #schnittstellen .b-linie { stroke-width: calc(2.5px / var(--sk, 1)); }
 #schnittstellen .b-knoten circle { stroke-width: calc(1.2px / var(--sk, 1)); }

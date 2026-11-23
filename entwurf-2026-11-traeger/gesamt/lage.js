@@ -310,8 +310,10 @@ export const SHOP = {
   // das Handy vor der rechten Ecke des Laptops, die Fläche dahinter nach rechts versetzt und tief (die hinteren Reihen stehen über dem Deckel im Bild, oben links bleibt kein leeres Papier).
   // Haus und Terrasse rechts neben den Hallen vorn an der Lauflinie (Erik, 19.11.2026: „nicht genug vom Terrassenaufbau“): die Kamera fährt seitlich von den Hallen zur Terrasse und zeigt ihren Aufbau groß.
   lage: {
-    d: { NC: 5, NR: 12, PX0: -7.9, ZFR: -1.4, ZPAV: 1.85, LW: 2.75, SHT: 1.7, LD: 1.5, LX0: -9.3, PWD: .64, PHG: 1.2, PHX0: -6.95, PHV: .45, P2X: -5.48, AX0: 1.1, P3X: .15,
-      HL: [[9.7, 2.9, 3.1, 1.5, 1.3], [12.8, 3.4, 3.5, 1.75, 0], [16.4, 2.9, 3.1, 1.5, 1.3]], ZH: -4.9, HX0: 23.6, HX1: 31.5, TX0: 25.8 },
+    d: { NC: 5, NR: 12, PX0: -7.9, ZFR: -1.4, ZPAV: 1.85, LW: 2.75, SHT: 1.7, LD: 1.5, LX0: -9.3, PWD: .64, PHG: 1.2, PHX0: -6.95, PHV: .45, P2X: -5.48, AX0: .2, P3X: -.75,
+      HL: [[8.0, 2.9, 3.1, 1.5, 1.3], [11.1, 3.4, 3.5, 1.75, 0], [14.7, 2.9, 3.1, 1.5, 1.3]], ZH: -4.9, HX0: 21.1, HX1: 29.0, TX0: 23.3 },
+    // Polish P3 (23.11.2026, A2/C5 „fast leere Bilder in den Kamerafahrten“): die Motive rücken zusammen – Palette .9 näher an die Fläche (AX0 1,1 → ,2, der Lieferschein an ihr mit, P3X ,15 → −,75),
+    // Hallen 1,7 näher (x0 9,7/12,8/16,4 → 8,0/11,1/14,7), Haus und Terrasse 2,5 (HX0/HX1/TX0). In jeder Fahrt steht das alte Motiv noch im Anschnitt, während das neue hereinkommt.
     // Runde 4 (22.11.2026): Haus und Terrasse 3 weiter rechts (HX0 20,6 → 23,6, HX1 28,5 → 31,5, TX0 22,8 → 25,8): am Halt terrasse stand die rechte Halle als grauer Keil neben der Schiene,
     // und am Halt hallen lagen die flachen Teile des Hauses (Schnittlinien) oben rechts im Bild
     // Handy, Runde 2 (22.11.2026): Palette und Lieferschein an ihr um .75 nach links (AX0 7,65 → 6,9, P3X 8,85 → 8,1): ihr rechter Rand ragte bei Hallen und Terrasse links als Splitter ins Feld
@@ -329,7 +331,9 @@ export const SHOP = {
   // (Reihe von vorn, Platte von links gezählt)
   terrasse: { w: 5.2, t: 3.2, h: .24, platte: { w: .65, t: .4, d: .05 } },
   // Lieferschein: Entwurfsmaß 344 × 388 (shops-schirme.js BELEG, scheinHB), Breite im Raum, Neigung nach hinten, Abstand des Blatts hinter dem Fußpunkt
-  schein: { W: 344, H: 388, welt: { d: 1.5, n: 1.62 }, kipp: .1, tief: .16 },
+  // gross (Polish P3, C5 „Lieferschein an den Hallen klein“): ab der Fahrt zu den Hallen (an-hallen) wächst er auf das gross-fache (Breitbild 1,3), an Hallen und Terrasse steht er so groß, wie er
+  // als Träger der Szene verdient; der Flieger faltet ihn in dieser Größe (lageShop SW = welt · gross, SW0 = welt am Laptop und an der Palette; modelle-shops.js slip.scale)
+  schein: { W: 344, H: 388, welt: { d: 1.5, n: 1.62 }, gross: { d: 1.3, n: 1 }, kipp: .1, tief: .16 },
   // Kamera je Halt: Höhe el in Grad (die Szene: laptop 22, palette 28, hallen 16), Sichtfeld fov. laptop 34: von oben liegt die Fläche hinter dem Deckel frei; terrasse 33: die Platten sind
   // von oben zu sehen, während sie sich legen. Der Wechsel der Höhe zwischen den Halten ist die leichte Drehung der Modelle in den Fahrten.
   // terrasse 44 statt 33 (Feinschliff 20.11.2026, Erik: „Bei Gerwing sehe ich mir noch nicht genug vom Terrassenaufbau“): der Blick kommt von weiter oben, die Hauswand wird im Bild niedriger, die
@@ -349,7 +353,7 @@ export const SHOP = {
   // Einleitung (erster Halt wie NW wand; der Laptop baut sich daneben auf, der Punkt läuft in ihn hinein). laptop und palette bleiben oben (.17): in den Fahrten an-palette und an-hallen reist der
   // Lieferschein mit dem Punkt auf der Lauflinie unter der Textspalte hindurch, tiefer gesetzter Text läge auf ihm (Sichtprüfung 20.11.2026); hallen steht auf der Höhe von Haus und Terrasse (mitte),
   // dort steht der Lieferschein links.
-  // Während einer Kamerafahrt steht kein Text (nichts fährt unter ihm durch); hallen steht erst, wenn das Haus steht (Schritt geliefert; seine Wände klappen sonst über den Text, Feinschliff 20.11.2026).
+  // Während einer Kamerafahrt steht kein Text (nichts fährt unter ihm durch); hallen steht erst, wenn das Haus steht (Feinschliff 20.11.2026: seine Wände klappen sonst über den Text; Polish P3: ab anflug statt geliefert).
   halte: [
     { name: "vorspann", oben: .15 },
     { name: "laptop", oben: .17 },
@@ -363,16 +367,20 @@ export const SHOP = {
   //   heraus (Fahrt zur Terrasse, der Lieferschein fährt mit), kamera-terrasse (Kamerafahrt), haus-bau (Animation: das Haus steht auf), geliefert (Animation: Haken „geliefert“),
   //   terrasse-bau (Animation: aus der Lieferung Unterbau, Platten, Treppe, Deko), an-haus (Fahrt vor die Treppe), ausgang (Fahrt hinaus)
   // Scrollweg der Bühne in Bildschirmhöhen (Summe der Anteile · 2,55 (Feinschliff 20.11.2026: Strecken ohne sichtbare Veränderung gestrafft); Tempo wie Migration: 9 Bildschirmhöhen für Summe 3,54, also 2,5 je Anteil) und Anteil jedes Abschnitts daran (nur die Verhältnisse zählen);
+  // Polish P3 (A2/C5): an den Hallen steht jetzt ein Text (Halt haendler); der Ausschnitt endet darum wie an den anderen Halten luft px vor der Textspalte, nur oben/unten bleiben eigen
   // rampe: Scrollweg des Textwechsels in Bildschirmhöhen (erst blendet der alte aus, dann der neue ein; seite.js textStetig)
   // FLIEGER (20.11.2026): anflug .3 dazu (der Flieger bringt den Lieferschein, flieger3d.js), strecke im selben Verhältnis länger (12,6 · 5,21 / 4,91), alle anderen Abschnitte bleiben gleich lang
   // Runde 4 (22.11.2026, Befund „kamera-palette und kamera-hallen fast leere Bilder“): beide Fahrten .25 → .13, die Strecke im selben Verhältnis kürzer (13,37 · 4,97 / 5,21)
-  strecke: 12.75,
-  anteil: { aufbau: .35, vorspann: .3, laptop: .6, "an-palette": .22, "kamera-palette": .13, palette: .5, "an-hallen": .2, "kamera-hallen": .13, "hallen-bau": .36, "an-tor": .12, haendler: .08, heraus: .18, "kamera-terrasse": .25, "haus-bau": .3, anflug: .3, "terrasse-bau": .38, "an-haus": .12, geliefert: .15, ausgang: .3 },
+  // Polish P3 (A2/C5): die Motive stehen näher, die Kamerafahrten sind kürzer (kamera-palette und kamera-hallen .13 → .10, kamera-terrasse .25 → .18), die Strecke im selben Verhältnis (12,75 · 4,84 / 4,97)
+  strecke: 12.42,
+  anteil: { aufbau: .35, vorspann: .3, laptop: .6, "an-palette": .22, "kamera-palette": .1, palette: .5, "an-hallen": .2, "kamera-hallen": .1, "hallen-bau": .36, "an-tor": .12, haendler: .08, heraus: .18, "kamera-terrasse": .18, "haus-bau": .3, anflug: .3, "terrasse-bau": .38, "an-haus": .12, geliefert: .15, ausgang: .3 },
   // Handy: die Fahrten des Punktes (vorspann, an-*, heraus, ausgang) sind gekürzt, Animationen und Kamerafahrten bleiben
   handy: { asp: 1.17, masse: 2.0, rampe: .12, anteil: { aufbau: .35, vorspann: .06, laptop: .6, "an-palette": .05, "kamera-palette": .12, palette: .5, "an-hallen": .05, "kamera-hallen": .12, "hallen-bau": .36, "an-tor": .04, haendler: .1, heraus: .05, "kamera-terrasse": .12, "haus-bau": .3, anflug: .04, "terrasse-bau": .38, "an-haus": .04, geliefert: .15, ausgang: .08 } },
   rampe: .09,
   // rote Linie: Ausgang rechts neben dem Haus (Einheiten)
   linie: { rechts: 1.1 },
+    // Polish P3 (A2/C5, „keine Fensterhöhen ohne Text“): Platz für einen Text an den Hallen (Schritte hallen-bau bis heraus; der Wortlaut kommt mit dem neuen Inhalt, index.html data-halt="haendler")
+    { name: "haendler", oben: .17 },
   // Kamerafahrt (Runde 9, 23.11.2026, Erik: „Ich fand es schöner, als … man wirklich halt nach rechts weiter rüber geht“): die Schiene von oben gehört zur Welt wie die Modelle. Sie steht
   // am Halt laptop an der Schiene der Seite und läuft bei jeder Fahrt mit Laptop, Lauflinie und Knoten links aus dem Bild (buehne3d.js shops linie); keine Blende an der Schiene mehr,
   // der Anschnitt am Fensterrand ist die Bewegung. Über der Höchstbreite blendet die Spalte (SEITE.blende) Canvas, Bildschirme und Bühnenlinie weich aus.
@@ -396,17 +404,17 @@ export function lageShop(f) {
   const HX0 = LG.HX0, HX1 = LG.HX1, HD = 1.8, HWL = HX1 - HX0, HHS = SHOP.hausH;
   const ZHS = ZH + 4.1, XHS = (SX0 + SX1) / 2;
   const P2X = LG.P2X, P3X = LG.P3X, S = SHOP.schein;
-  const SW = S.welt[f], SHT2 = SW * S.H / S.W, KIPP = S.kipp;
+  const SW0 = S.welt[f], SW = SW0 * ((S.gross && S.gross[f]) || 1), SHT2 = SW * S.H / S.W, KIPP = S.kipp;
   // Handy: der Lieferschein steht an den Hallen fest (SN; Runde 4: x nicht mehr an TX0 gebunden, die Terrasse steht jetzt rechts); in kamera-terrasse geht er dort weg (b weg) und steht
   // während des Hausbaus links vor der Terrasse wieder auf (b neu, Lage XB wie im Breitbild; Runde 6: neu [.83, .84] statt [.815, .84], das winzige Blatt im Aufwachsen stand als graues Quadrat unter dem Haus). Runde 2: links neben der Terrasse und so weit hinter der mittleren Halle, dass er über ihrem First frei steht (vorher lugte er hinter der rechten Halle hervor)
   const SN = N ? { x: HL[1][0] + .64, z: HL[1][1] - HL[1][3] - 2.7, born: .7, weg: [.745, .76], neu: [.83, .84] } : { x: SX0 - 1.5, z: ZHS + .25, born: .7 };
   // Lieferschein: wartet links neben der ersten Halle (XT; Runde 2: vorher vor dem Tor der mittleren Halle, er verdeckte die linke Halle und das Tor), steht am Ende links vor der Terrasse (XB), beide auf der Lauflinie
   const XT = HL[0][0] - SHOP.halle.warten - SW / 2, XB = TX0 - SW / 2 - .25;
   return { N, CW, RH, NC, NR, PX0, PX1, SH, G, ZFR, ZL, ZFF, PZB, PZF, LW, LD, LH, SHT, LX0, LX1, LZF, LZB, LEAN, PWD, PHG, PHX0, PHZ, AX0, AX1, AZ0, AZ1, AH, AP, NL, HL, FH, gate, GX,
-    ZH, TX0, TX1, TZB, TZF, TH, TB, SX0, SX1, NS, RS, TS, HX0, HX1, HD, HWL, HHS, ZHS, XHS, P2X, P3X, SW, SHT2, KIPP, SN, XT, XB, XR: HX1 + SHOP.linie.rechts, c0: .035 };
+    ZH, TX0, TX1, TZB, TZF, TH, TB, SX0, SX1, NS, RS, TS, HX0, HX1, HD, HWL, HHS, ZHS, XHS, P2X, P3X, SW, SW0, SK0: SW0 / SW, SHT2, KIPP, SN, XT, XB, XR: HX1 + SHOP.linie.rechts, c0: .035 };
 }
-// Umriss des stehenden Lieferscheins bei (x, z) (das Blatt steht tief hinter dem Fußpunkt und ist um kipp nach hinten geneigt)
-const scheinBox = (G, x, z) => { const zt = z - SHOP.schein.tief - G.SHT2 * Math.sin(G.KIPP); return [[x - G.SW / 2, 0, z], [x + G.SW / 2, 0, z], [x - G.SW / 2, G.SHT2 * Math.cos(G.KIPP), zt], [x + G.SW / 2, G.SHT2 * Math.cos(G.KIPP), zt]]; };
+// Umriss des stehenden Lieferscheins bei (x, z) (das Blatt steht tief hinter dem Fußpunkt und ist um kipp nach hinten geneigt); k = Größe (Anteil von SW: am Laptop und an der Palette SK0)
+const scheinBox = (G, x, z, k = 1) => { const w = G.SW * k / 2, h = G.SHT2 * k, zt = z - SHOP.schein.tief * k - h * Math.sin(G.KIPP); return [[x - w, 0, z], [x + w, 0, z], [x - w, h * Math.cos(G.KIPP), zt], [x + w, h * Math.cos(G.KIPP), zt]]; };
 const quader = (x0, x1, y1, z0, z1) => { const P = []; for (const x of [x0, x1]) for (const z of [z0, z1]) P.push([x, 0, z], [x, y1, z]); return P; };
 // Punkte, die am Halt im Ausschnitt stehen sollen (aufgebaut), je Halt; dazu die Lauflinie vorn (unten bündig im Ausschnitt). Laptop: Unterteil und Oberkante des Deckels (der Deckel steht hinten).
 export function fassungShop(G) {
@@ -414,8 +422,8 @@ export function fassungShop(G) {
   const hallen = G.HL.flatMap(([x0, z0, w, d, h]) => [...quader(x0, x0 + w, h, z0 - d, z0), [x0 + w / 2, h + G.FH(w), z0], [x0 + w / 2, h + G.FH(w), z0 - d]]), haus = [...quader(G.HX0, G.HX1, G.HHS, G.ZH - G.HD, G.ZH), ...quader(G.TX0, G.TX1, .95, G.TZB, G.TZF + .8)];
   return {
     laptop: [...quader(G.PX0, G.PX1, .15, G.PZB, G.PZF), ...quader(G.LX0, G.LX1, G.LH, G.LZB, G.LZF), ...[G.LX0, G.LX1].map(x => [x, G.LH + G.SHT * Math.cos(G.LEAN), G.LZB - G.SHT * Math.sin(G.LEAN)]),
-      ...quader(G.PHX0, G.PHX0 + G.PWD, G.PHG, G.PHZ - .32, G.PHZ - .28), ...scheinBox(G, G.P2X, G.ZL), ...lauf(G.LX0 + .4, G.P2X + G.SW / 2)],
-    palette: [...quader(G.AX0, G.AX1, G.AH, G.AZ1, G.AZ0), ...scheinBox(G, G.P3X, G.ZL), ...lauf(G.P3X - G.SW / 2, G.AX1)],
+      ...quader(G.PHX0, G.PHX0 + G.PWD, G.PHG, G.PHZ - .32, G.PHZ - .28), ...scheinBox(G, G.P2X, G.ZL, G.SK0), ...lauf(G.LX0 + .4, G.P2X + G.SW0 / 2)],
+    palette: [...quader(G.AX0, G.AX1, G.AH, G.AZ1, G.AZ0), ...scheinBox(G, G.P3X, G.ZL, G.SK0), ...lauf(G.P3X - G.SW0 / 2, G.AX1)],
     // im Vorbeifahren: die drei Hallen, der Lieferschein wartet vor dem Tor (Breitbild); hochkant die Hallen mit dem Lieferschein groß (20.11.2026: vorher mit Haus und Terrasse in einem Bild,
     // die Hallen standen rund 70 px klein unten im Feld), das ganze Bild erst am Halt terrasse
     hallen: G.N ? [...hallen, ...scheinBox(G, G.SN.x, G.SN.z), ...lauf(G.HL[0][0] - .3, G.HL[2][0] + G.HL[2][2] + .3)] : [...hallen, ...scheinBox(G, G.XT, G.ZL), ...lauf(G.XT - G.SW / 2, G.HL[2][0] + G.HL[2][2] + .3)],
@@ -521,9 +529,14 @@ export const SST = {
   // Brett 1 je Format: M1X Mitte des Website-Bildschirms, SWM Breite beider Bildschirme (Website, Portal), DEVX linke Kante der Geräte, rand Brett über die Geräte hinaus
   // SW1 Breite des Website-Bildschirms (sonst SWM)
   lage: { d: { M1X: -3.3, SWM: 3.6, SW1: 3.1, DEVX: [-.9, 2.15, 5.2], rand: .3 }, n: { M1X: -2.8, SWM: 2.8, DEVX: [-.9, 2.3, 5.6], rand: .5 } },
-  verschub: { d: 3.4, n: 3.4 },
+  // Polish P3 (C6, „im Verschub eine halbe Fensterbreite ohne Modell“): Breitbild 3,4 → 3,0, das zweite Brett kommt früher herein, während das erste noch im Bild ist. Am Halt erp und an den
+  // Halten wbg/login bleibt der Nachbar außerhalb (Lage 1 endet am rechten Spaltenrand, Lage 2 steht mittig); mit 2,4 lag am Halt wbg die Kante des ersten Bretts als Streifen am linken Rand,
+  // mit 2,7 noch der Rand seines Schattens
+  verschub: { d: 3.0, n: 3.4 },
   vorn: 4.0,
-  drehteller: 1.8,
+  // Polish P3 (C6 Kann, „die Linie läuft am oberen Rand des Drehtellers entlang“): Teller 1,8 → 1,95 nach vorn und im Breitbild etwas kleiner (lageSst TR 2,3 → 2,15, die Vorderkante bleibt
+  // am Brett), die Linie dahinter ein wenig weiter zurück (wegSst ZG −1,45 → −1,65): zwischen Linie und Tellerrand bleibt Papier
+  drehteller: 1.95,
   // rote Linie: Bodenlinie so weit vor den Brettern (Einheiten)
   linie: { vorn: .5 },
   // Kamera: Höhe el in Grad, Sichtfeld fov (lang: der Fries ist rund zwei Fensterbreiten breit, ein weites Sichtfeld verzöge die Ränder)
@@ -576,7 +589,7 @@ const C225 = Math.cos(22.5 * Math.PI / 180);
 export function lageSst(f) {
   const N = f === "n", S = SST.verschub[f], STEP = 4.4 * Math.cos(16 * Math.PI / 180);
   const LG = SST.lage[f], M1X = LG.M1X, DW = 2.8, DH = 1.5, DD = 1.5, DEVX = LG.DEVX, SOCK = [.26, .74];
-  const SWM = LG.SWM, TR = N ? 2.0 : 2.3, LBW = 2.4, LBH = 2.5;
+  const SWM = LG.SWM, TR = N ? 2.0 : 2.15, LBW = 2.4, LBH = 2.5;
   const BZF = SST.vorn, BZB = -3.0, BH = .5;
   const XC0 = 2.0 + 2 * STEP + .1 + S;
   const ZR = -2.2, ZL = -2.0, TZ = SST.drehteller, M2X = XC0 + SWM / 2 + .1, TX = XC0 + (N ? 2.5 : 3.3), LGX = TX + (N ? 2.6 : 3.0);
@@ -607,7 +620,7 @@ export function fassungSst(G) {
 // vor den Brettern, dort vor der Warenwirtschaft warten (erp), weiter bis links neben den Drehteller, die Vorderkante des zweiten Bretts hinauf und hinten in den Fuß des Portals (m2_in),
 // rechts hinaus (m2_aus), vor die Login-Tafel (login), rechts bis an die Kante des Bretts (ende; von dort rechnet buehne3d.js in der Ebene des Bildes weiter: rechts, hinunter).
 export function wegSst(G, xs) {
-  const { M1X, FW, FD, FL, BZF, BH, XP, M2X, LGX, B2X1, c0, ZR } = G, yB = BH + c0, ZF1 = FD / 2, XO = M1X - .35, ZB2 = ZR + FD / 2, ZG = -1.45;
+  const { M1X, FW, FD, FL, BZF, BH, XP, M2X, LGX, B2X1, c0, ZR } = G, yB = BH + c0, ZF1 = FD / 2, XO = M1X - .35, ZB2 = ZR + FD / 2, ZG = -1.65;
   const XE = G.sockX(G.IE, 1), w = (x, y, z, o = {}) => ({ p: [x, y, z], ...o });
   return [
     w(xs, c0, ZF1, { name: "start" }), w(M1X - FW / 2, c0, ZF1, { name: "m1_in", aus: true }), w(XO, c0, ZF1, { r: .1 }),
@@ -615,7 +628,7 @@ export function wegSst(G, xs) {
     w(XE, c0, FL, { name: "erp" }), w(XP, c0, FL, { r: .3 }), w(XP, c0, BZF + c0, { r: .15 }), w(XP, yB, BZF + c0, { r: .05 }),
     // Runde 9 (23.11.2026): C kommt vorn rechts aus dem Fuß des Portals gleich auf der Zeile vor der Login-Tafel heraus (vorher eine flache Stufe mit Ecken von rund 7 px, die keinen vollen
     // Viertelkreis hatten); der Weg dorthin liegt im Fuß (aus … an), der Punkt gleitet hindurch (SST.punkt.durchFuss)
-    w(XP, yB, ZB2, { r: .3 }), w(M2X - FW / 2, yB, ZB2, { name: "m2_in", aus: true }), w(M2X, yB, ZB2, { r: .15 }), w(M2X, yB, ZG, { r: .15 }), w(M2X + FW / 2, yB, ZG, { name: "m2_aus", an: true }),
+    w(XP, yB, ZB2, { r: .3 }), w(M2X - FW / 2, yB, ZB2, { name: "m2_in", aus: true }), w(M2X, yB, ZB2, { r: .12 }), w(M2X, yB, ZG, { r: .12 }), w(M2X + FW / 2, yB, ZG, { name: "m2_aus", an: true }),
     w(LGX - .2, yB, ZG, { name: "login" }), w(B2X1 - .02, yB, ZG, { name: "ende" })
   ];
 }
