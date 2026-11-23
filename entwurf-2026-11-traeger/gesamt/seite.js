@@ -35,7 +35,8 @@
 //  4. 3D: buehne3d.js (und damit three.js und die Bilder) wird nach dem Auftakt der Linie geladen (zuerst der Schreibtisch der Eröffnung, ER), die Szenen erst, wenn ihr Abschnitt naht; je Szene ein eigener Bau, nacheinander.
 //     Eröffnung (ER, lage.js EROEFFNUNG): der Tisch baut sich nach dem Laden in einigen Sekunden an (Skizze, die einzige Zeit); der Rest baut sich am Scrollstand, während das Feld .kopf sticky steht (EROEFFNUNG.aufbau.plan)
 //     (EROEFFNUNG.halt.strecke Bildschirmhöhen), und der Tisch dreht sich dabei von schräg oben fast frontal (Pseudokamera: das Modell dreht sich, der Ausschnitt rückt mit, EROEFFNUNG.kamera.annaeherung);
-//     der Flieger zieht dabei um den Tisch (EROEFFNUNG.flieger, bauePfad), nach dem Lösen geht er an der Schiene hinunter und faltet sich am Kernsatz in den Punkt. Breitbild: das Feld .kopf ist eine
+//     der Punkt faltet sich zum Flieger, der zieht die Linie in einem frei geschwungenen Bogen vorn um den Tisch (EROEFFNUNG.flieger, bauePfad, schwung, landekreis; die einzige Stelle ohne Tron),
+//     nach dem Lösen landet er in einem weiten Bogen links neben dem Kernsatz auf der Schiene und faltet sich in den Punkt. Breitbild: das Feld .kopf ist eine
 //     Fensterhöhe, messen() setzt den Ausschnitt des Tisches (ER.M.region) und die Bahn des Fliegers (ER.M.bahn) aus Unterzeile, Spalte und EROEFFNUNG.buehne / .flieger.
 //     Schnittstelle für den Loop am Seitenende (EROEFFNUNG noch einmal im Startzustand): erBei(p) = Zustand { b, u } bei Fortschritt p des stehenden Bildes, erStart() = erBei(0)
 //     (zeichnen mit ER.szene.zeichne(erStart(), lage)); Flieger: Startlage = Mitte von lage.js EROEFFNUNG.flieger.start.ort (Punkt hinter „Andersen“), Startrichtung flieger.start.richtung
@@ -1229,17 +1230,29 @@ const svg = $(".faden"), lp0 = $(".l-1"), kugel = $(".kugel"), flieger = $(".fli
 // Verbinder in der Seite: einer nach jeder Bühne (zur nächsten bzw. ans Seitenende)
 const ZIEL = $(".schluss .ziel");                 // Ende der Linie: Punkt hinter dem Namen im Schluss
 const VB = HAEUSER.map(() => { const p = d.createElementNS(NS, "path"); p.setAttribute("class", "linie"); p.setAttribute("fill", "none"); svg.insertBefore(p, fSchatten); return p; });
-let tab = [], len1 = 0, lAuftakt = 0, lLande = 0, gebaut = false, t0 = 0;
+let tab = [], len1 = 0, lAuftakt = 0, lLande = 0, gebaut = false, t0 = 0, erP0 = [0, 0];   // erP0: Punkt des Namens, Heck des Fliegers beim Falten (EROEFFNUNG)
 let STR = [];                                    // Strecken der Linie in ihrer Reihenfolge
-// freie Kurve durch alle Punkte (Catmull-Rom als Bezier), a und z geben nur die Richtung am Anfang und am Ende (wie linie.js)
-const kurve = (p, a, z) => {
-  const q = [a, ...p, z]; let s = "";
-  for (let i = 1; i < q.length - 2; i++) {
-    const [p0, p1, p2, p3] = [q[i - 1], q[i], q[i + 1], q[i + 2]];
-    s += `C${f(p1[0] + (p2[0] - p0[0]) / 6)},${f(p1[1] + (p2[1] - p0[1]) / 6)} ${f(p2[0] - (p3[0] - p1[0]) / 6)},${f(p2[1] - (p3[1] - p1[1]) / 6)} ${f(p2[0])},${f(p2[1])}`;
+// freie Kurve für den Flug der Eröffnung, die einzige frei geschwungene Stelle der Linie: durch die Punkte p (ab p[0]) mit der Flugrichtung w (Grad) in jedem Punkt, je Stück ein Bezierbogen
+// mit Anfassern k · Abstand (lage.js EROEFFNUNG.flieger.bogen.zug); hl: Anfasser des letzten Stücks (px, Kreisbogen der Landung). Mündet so ohne Knick in die Tron-Schiene danach.
+const schwung = (p, w, k, hl) => {
+  const r = w.map(g => [Math.cos(g * Math.PI / 180), Math.sin(g * Math.PI / 180)]);
+  let s = "";
+  for (let i = 0; i + 1 < p.length; i++) {
+    const a = p[i], b = p[i + 1], h = i + 2 === p.length && hl ? hl : Math.hypot(b[0] - a[0], b[1] - a[1]) * k;
+    s += `C${f(a[0] + r[i][0] * h)},${f(a[1] + r[i][1] * h)} ${f(b[0] - r[i + 1][0] * h)},${f(b[1] - r[i + 1][1] * h)} ${f(b[0])},${f(b[1])}`;
   }
   return s;
 };
+// Landekreis der Eröffnung: Kreis mit Radius R, der senkrecht (nach unten) im Punkt z endet (Mittelpunkt rechts daneben); vom Punkt m aus die Tangente an seinen oberen Bogen.
+// Ergebnis: Berührpunkt t, Flugrichtung dort (Grad) und Anfasser für den Bezierbogen von t bis z (4/3 · tan(θ/4) · R, θ = Winkel des Bogens)
+function landekreis(m, z, R) {
+  const c = [z[0] + R, z[1]], dx = m[0] - c[0], dy = m[1] - c[1], dd = Math.hypot(dx, dy);
+  R = Math.min(R, dd * .95);
+  const c2 = [z[0] + R, z[1]], ex = m[0] - c2[0], ey = m[1] - c2[1], d2 = Math.hypot(ex, ey), a = Math.acos(R / d2), b = Math.atan2(ey, ex);
+  const phi = [b - a, b + a].map(q => Math.atan2(Math.sin(q), Math.cos(q))).sort((p, q) => Math.sin(p) - Math.sin(q))[0];   // der obere Berührpunkt
+  const th = phi < 0 ? phi + Math.PI : Math.PI - phi;                                                                           // Bogen von t gegen den Uhrzeiger bis z (Winkel π)
+  return { t: [c2[0] + R * Math.cos(phi), c2[1] + R * Math.sin(phi)], w: Math.atan2(-Math.cos(phi), Math.sin(phi)) * 180 / Math.PI, h: 4 / 3 * Math.tan(th / 4) * R };
+}
 // rechtwinkliger Weg mit runden Ecken (ab dem Punkt a durch die Ecken e bis zum letzten Punkt); r: ein Radius für alle Ecken oder je Ecke (Liste wie e, Werdegang)
 const ecken = (a, e, r) => {
   let s = "", v = a;
@@ -1353,32 +1366,35 @@ function verbinder(el, h, n, s0, Hd) {
 function bauePfad() {
   const { W, sL } = V, r = LINIE.radius, Hd = Math.max(d.body.scrollHeight, d.documentElement.scrollHeight);
   svg.setAttribute("width", W); svg.setAttribute("height", Hd); svg.style.height = Hd + "px";
-  // ---------- EROEFFNUNG: Flug (Tron, lage.js EROEFFNUNG.flieger) ----------
+  // ---------- EROEFFNUNG: Flug (frei geschwungen, die einzige Ausnahme vom Tron-Prinzip; lage.js EROEFFNUNG.flieger) ----------
   const D = pos($(EROEFFNUNG.flieger.start.ort)), S = pos(ER.feld), K1 = pos($(".kernsatz span"));
   // Das Feld .kopf klebt im Haltepunkt der Eröffnung sticky: gemessen wird seine Lage NACH dem Halt (Seite weitergescrollt), nicht die vom jetzigen Scrollstand
   const kd = V.er > 0 ? V.er - Math.min(scrollY, V.er) : 0;
   for (const q of [D, S]) q.y += kd;
-  // Bahn: vom Punkt des Namens (p0, Startlage des Fliegers) waagerecht nach rechts, rechts neben dem Tisch hinunter (xR), vorn unter seinen Füßen quer nach links (yF), an der Schiene
-  // links (sL) hinunter; auf der Höhe der ersten Zeile des Kernsatzes (land) hat er sich in den Punkt gefaltet, die Schiene läuft links neben dem Kernsatz weiter zur ersten Bühne.
-  // Nur Waagerechte, Senkrechte und Viertelkreise mit FL.radius (Tron).
-  const FL = EROEFFNUNG.flieger, Rb = ER.M.bahn || { xR: ER.M.BW - 60, yF: ER.M.bh - 60 }, R = FL.radius;
-  const p0 = [D.x + D.w / 2, D.y + D.h / 2], xR = S.x + Rb.xR, yF = S.y + Rb.yF, land = [sL, K1.y + K1.h * .5];
-  const e1 = [xR, p0[1]], e2 = [xR, yF], e3 = [sL, yF];
+  // Bogen: vom Punkt des Namens (p0, Startlage des Fliegers) in Startrichtung los, weit rechts neben dem Tisch hinunter, vorn unter seinen Füßen vorbei (FL.bogen: rechts, vorn, mitte;
+  // Rahmen: Ausschnitt des Tisches links/oben, xR/yF rechts/unten), dann der Landeanflug, der senkrecht in die Schiene (sL) auf der Höhe der ersten Zeile des Kernsatzes (land) einmündet:
+  // dort hat er sich in den Punkt gefaltet, die Schiene läuft ohne Knick (Tron) weiter zur ersten Bühne.
+  const FL = EROEFFNUNG.flieger, FB = FL.bogen, Rb = ER.M.bahn || { xR: ER.M.BW - 60, yF: ER.M.bh - 60 }, Rg = ER.M.region;
+  const p0 = [D.x + D.w / 2, D.y + D.h / 2], land = [sL, K1.y + K1.h * .5];
+  const bx = u => S.x + Rg.x0 + (Rb.xR - Rg.x0) * u, by = v => Math.min(S.y + Rg.y0 + (Rb.yF - Rg.y0) * v, S.y + ER.M.bh - FB.boden), st = ([u, v]) => [bx(u), by(v)];
+  const sR = st(FB.rechts), sV = st(FB.vorn), sM = st(FB.mitte), wV = Math.atan2(sM[1] - sV[1], sM[0] - sV[0]) * 180 / Math.PI, LK = landekreis(sM, land, Math.max(20, (land[1] - sM[1]) * FB.kreis));
+  const kopf = `M${f(p0[0])},${f(p0[1])}` + schwung([p0, sR, sV, sM, LK.t, land], [FL.start.richtung, FB.rechts[2], wV, Math.min(wV, LK.w + FB.biegen), LK.w, 90], FB.zug, LK.h);
+  erP0 = p0;
   const r1 = [[sL, HAEUSER.length ? HAEUSER[0].M.gTop : Hd - LINIE.anschluss.ende]];
-  const kopf = `M${f(p0[0])},${f(p0[1])}` + ecken(p0, [e1, e2, e3, land], R);
   lp0.setAttribute("d", kopf + ecken(land, r1, r));
   if (erKnoten) { erKnoten.setAttribute("cx", f(p0[0])); erKnoten.setAttribute("cy", f(p0[1])); }
 
-  const { kFlug, kWeg } = LINIE;
+  const { kFlug, kWeg } = LINIE, FW = FL.weg;
   const T1 = abtaster(lp0); tab = T1.pts; len1 = T1.L;
   lAuftakt = 0;                                                                  // kein Auftakt in der Zeit: bei Scroll 0 liegt der Flieger gefaltet im Punkt des Namens
-  const l1 = T1.laengeBei(e1), l2 = T1.laengeBei(e2), l3 = T1.laengeBei(e3); lLande = T1.laengeBei(land);   // der Reihe nach (laengeBei sucht ab dem letzten Fund)
+  const lR = T1.laengeBei(sR), lV = T1.laengeBei(sV), lM = T1.laengeBei(sM); lLande = T1.laengeBei(land);   // der Reihe nach (laengeBei sucht ab dem letzten Fund)
   const mFlug = [[0, 0]];
   if (V.er > 0) {
-    // stehendes Bild der Eröffnung: der Flieger zieht am Scrollstand um den Tisch (lage.js EROEFFNUNG.flieger los, ecke1 … ecke3), gleichmäßig je Stück; nach dem Lösen mit der Seite hinunter
-    mFlug.push([V.er * FL.los, 0], [V.er * FL.ecke1, l1], [V.er * FL.ecke2, l2], [V.er * FL.ecke3, l3]);
+    // stehendes Bild der Eröffnung: bis FW.falten faltet er sich aus dem Punkt (die Nase rückt um FL.aufklappen vor), dann zieht er den Bogen am Scrollstand (rechts, vorn, mitte), gleichmäßig je
+    // Stück; nach dem Lösen landet er mit der Seite
+    mFlug.push([V.er * FW.falten, Math.min(FL.aufklappen, lR)], [V.er * FW.rechts, lR], [V.er * FW.vorn, lV], [V.er * FW.mitte, lM]);
     dazu(mFlug, lLande, land[1], kFlug);
-  } else { dazu(mFlug, l1, e1[1], kFlug); dazu(mFlug, l3, e3[1], kFlug); dazu(mFlug, lLande, land[1], kFlug); }
+  } else { dazu(mFlug, lR, sR[1], kFlug); dazu(mFlug, lM, sM[1], kFlug); dazu(mFlug, lLande, land[1], kFlug); }
   for (const p of r1) dazu(mFlug, T1.laengeBei(p), p[1], kWeg);
 
   // Strecken: Flug, dann je Bühne ihre Strecken und der Verbinder danach
@@ -1531,13 +1547,20 @@ function zeichneLinie(t) {
       const z = s.zug, lz = z ? ziehL(z, l) : l, lg = z ? z.lenD : len1;
       if (s.ist === -3) { s.el.style.strokeDasharray = `${f(lg)} ${f(lg)}`; s.ist = -1; }
       s.el.style.strokeDashoffset = f(lg - lz);
-      // Flieger: faltet sich am Punkt des Namens auf, trägt den Punkt an der Spitze und faltet sich bei der Landung wieder in ihn zusammen (danach führt nur der Punkt)
-      const lf = Math.min(l, lLande), F = bei(lf), zu = kl((l - (lLande - LINIE.landen)) / LINIE.landen), gr = Math.min(1, l / EROEFFNUNG.flieger.aufklappen) * (1 - zu * zu * (3 - 2 * zu));
-      const hoch = 16 * Math.min(1, (lLande - lf) / 320), sk = f(gr * 100) / 100;
-      flieger.style.display = fSchatten.style.display = sk < .01 ? "none" : "";
-      if (erKnoten) erKnoten.style.display = l > 9 ? "" : "none";             // EROEFFNUNG: der Ursprung bleibt als Knoten im Schlusspunkt des Namens, sobald der Punkt fort ist
-      flieger.setAttribute("transform", `translate(${f(F.x)},${f(F.y)}) rotate(${f(F.w)}) scale(${sk})`);
-      fSchatten.setAttribute("transform", `translate(${f(F.x + hoch * .35)},${f(F.y + hoch)}) rotate(${f(F.w)}) scale(${sk})`);
+      // EROEFFNUNG: solange sich der Flieger faltet (Heck noch im Punkt des Namens), ist von der Linie nichts zu sehen; sie hakt sich ein, sobald das Heck den Punkt verlässt
+      const ohne = l < EROEFFNUNG.flieger.aufklappen ? "hidden" : ""; if (s.el.style.visibility !== ohne) s.el.style.visibility = ohne;
+      // Flieger: faltet sich aus dem Punkt des Namens (das Heck bleibt im Punkt, die Nase mit dem Punkt rückt um EROEFFNUNG.flieger.aufklappen px vor: der Rumpf wächst, dann gehen die Flügel auf),
+      // trägt den Punkt an der Nase (wie die Karte bei Kontakt), zieht die Linie hinter sich her und faltet sich bei der Landung in umgekehrter Folge wieder in ihn zusammen (danach führt nur der Punkt).
+      // Der Schatten löst sich beim Falten vom Papier (hoch) und setzt bei der Landung wieder auf.
+      const FA = EROEFFNUNG.flieger.aufklappen, lf = Math.min(l, lLande), F = bei(lf), zu = kl((l - (lLande - LINIE.landen)) / LINIE.landen);
+      let gr = Math.min(1, l / FA) * (1 - zu * zu * (3 - 2 * zu));
+      // beim Falten liegt der Rumpf genau zwischen Punkt des Namens (Heck) und Nase, auch wenn der Bogen dort schon dreht
+      if (l < FA) { const dx = F.x - erP0[0], dy = F.y - erP0[1]; if (dx * dx + dy * dy > .25) F.w = Math.atan2(dy, dx) * 180 / Math.PI; gr = Math.min(1, Math.hypot(dx, dy) / FA); }
+      const sx = f(gr * 100) / 100, sy = f(sanft((gr - .12) / .88) * 100) / 100, hoch = 16 * gr * Math.min(1, (lLande - lf) / 320);
+      flieger.style.display = fSchatten.style.display = sx < .01 ? "none" : "";
+      if (erKnoten) erKnoten.style.display = l > FA + 6 ? "" : "none";        // EROEFFNUNG: der Ursprung der Linie bleibt als Knoten im Schlusspunkt des Namens, sobald das Heck ihn verlassen hat
+      flieger.setAttribute("transform", `translate(${f(F.x)},${f(F.y)}) rotate(${f(F.w)}) scale(${sx},${Math.max(.01, sy)})`);
+      fSchatten.setAttribute("transform", `translate(${f(F.x + hoch * .35)},${f(F.y + hoch)}) rotate(${f(F.w)}) scale(${sx},${Math.max(.01, sy)})`);
     } else if (s.zug) {
       // Verbinder (Länge auf dem gezogenen Weg); s.ist −3: Weg neu, Strichmuster neu
       const z = s.zug, lz = ziehL(z, l);

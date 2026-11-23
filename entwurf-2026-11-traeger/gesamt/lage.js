@@ -144,19 +144,32 @@ export const EROEFFNUNG = {
   // der Höhe). Der Tisch wird so eingepasst, dass er in JEDER Lage der Drehung hineinpasst, unten bündig (seine Füße stehen knapp über der Bahn, auf der der Flieger vorn vorbeizieht).
   // mitte: ist das Fenster höher als der Ausschnitt (hoch), steht der Tisch um diesen Anteil der freien Höhe unter der Unterzeile (.5 = mittig; Feinschliff 20.11.2026: bei 2560 × 1440 blieb unter dem Tisch ein Fünftel leer, vorher .45)
   buehne: { links: .2, oben: 30, luft: 40, hoch: .66, mitte: .62 },
-  // Flieger und Linie der Eröffnung (seite.js bauePfad), Tron wie die ganze Linie: nur Waagerechte, Senkrechte und Viertelkreise mit radius (px, groß: Erik „viel zu enge Kurve“).
+  // Flieger und Linie der Eröffnung (seite.js bauePfad). Runde 9 (23.11.2026, Erik: „Der Papierflieger am Anfang macht ja eigentlich nur Sinn, wenn der sich anders verhält als die Linie …
+  // ganz schön, dass der so einen organischen Bogen vor dem Tisch geflogen ist“): der Flug ist die EINZIGE Stelle der Seite, an der die Linie frei geschwungen ist (kein Tron); ab der Landung am
+  // Kernsatz läuft sie wieder nur aus Geraden und Viertelkreisen. Ablauf am Scrollstand im stehenden Bild: falten (der Punkt hinter „Andersen“ faltet sich zum Flieger, der Punkt sitzt an der Nase),
+  // dann hakt sich die Linie hinten an ihm ein (am Knoten im Punkt des Namens) und er zieht sie hinter sich her, ein großer weicher Bogen rechts herum und vorn unter den Füßen des Tisches vorbei
+  // (näher zum Betrachter, nie über Tisch oder Text), nach dem Lösen des Bildes der Landeanflug: ein weiter Bogen, der senkrecht in die Schiene links (seite.js V.sL) neben der ersten Zeile des
+  // Kernsatzes einmündet; dort setzt er auf und faltet sich in den Punkt (LINIE.landen), die Schiene läuft ohne Knick weiter zur ersten Bühne (die frühere enge Tron-Kurve vor dem Kernsatz entfällt).
   // start: der Flieger liegt bei Scroll 0 gefaltet im Punkt hinter „Andersen“ (Lage = Mitte des Elements start.ort; die SVG-Kugel ist dann der Schlusspunkt des Namens) und startet in Richtung
   //   start.richtung (Grad, 0 = nach rechts, im Uhrzeigersinn wie SVG rotate). Für den Loop am Seitenende: Ankunft im Startzustand = in diesem Punkt, gefaltet, aus der Gegenrichtung
-  //   kommend (also von links her, richtung + 180) oder von oben. aufklappen: auf den ersten so vielen px des Weges faltet er sich auf.
-  // Bahn: vom Punkt waagerecht nach rechts, rechts neben dem Tisch hinunter (rechts: Abstand zum rechten Spaltenrand, Anteil der Spalte, mindestens px), vorn unter seinen Füßen quer nach links
-  //   (unten: Abstand zur Unterkante des Feldes, Anteil der Fensterhöhe, mindestens px), an der Schiene links (seite.js V.sL) hinunter; am Kernsatz faltet er sich in den Punkt (LINIE.landen),
-  //   die Schiene läuft links neben dem Kernsatz weiter zur ersten Bühne.
-  // Scrollweg (Anteile des stehenden Bildes, je Stück gleichmäßig): los = er löst sich aus dem Punkt, ecke1 = oben rechts um die Ecke, ecke2 = unten rechts, ecke3 = links unten an der Schiene.
-  // ersatz: ohne 3D Lage der Vorderfüße im Ausschnitt (Anteile x links, x rechts, y), fuesse: Bezugspunkte vor den Vorderbeinen (buehne3d.js punkte: Höhe Anteil der Tischhöhe, vorn Einheiten).
-  flieger: { start: { ort: ".kopf .punkt", richtung: 0 }, aufklappen: 140, radius: 72,
+  //   kommend (also von links her, richtung + 180) oder von oben. aufklappen: Länge des Rumpfs (px, wie das SVG .flieger in index.html): beim Falten bleibt das Heck im Punkt des Namens, die Nase
+  //   mit dem Punkt schiebt sich so weit vor (erst der Rumpf, dann gehen die Flügel auf; der Flieger liegt so nie über dem Namen), erst danach hängt die Linie hinten an.
+  // Rahmen des Bogens (Feldpixel, seite.js messen → ER.M.bahn): xR = rechte Kante des Bogens (rechts: Abstand zum rechten Spaltenrand, Anteil der Spalte, mindestens px), yF = Höhe vorn unter den
+  //   Füßen des Tisches (unten: Abstand zur Unterkante des Feldes, Anteil der Fensterhöhe, mindestens px); der Tisch steht im Ausschnitt links oben davon (buehne.luft).
+  // bogen: Stützpunkte des Bogens nach dem Punkt des Namens, je [u, v, richtung]: x = Ausschnitt links (u 0) … xR (u 1), y = Oberkante des Ausschnitts (v 0) … yF (v 1), richtung = Flugrichtung dort
+  //   (Grad wie start.richtung, 90 = hinunter, 180 = nach links). Zwischen zwei Punkten läuft ein Bezierbogen mit Anfassern zug · Abstand der Punkte (.39 ≈ Kreisbogen bei 90° Drehung); so wird der
+  //   Bogen rund, ohne Dellen. rechts = größte Ausladung rechts neben dem Tisch (er dreht schon leicht nach innen), vorn = vor dem rechten Fuß (ohne eigene Richtung: er fliegt dort genau auf mitte zu), mitte = vorn unter dem Tisch (dort steht
+  //   er, wenn sich das Bild löst; ohne eigene Richtung: er gleitet von dort sacht sinkend auf den Landekreis zu, um biegen Grad flacher als die Tangente an ihn, damit der Gleitflug leicht gebogen
+  //   bleibt). Landeanflug: ein Kreisbogen, der senkrecht in den Landepunkt einmündet; Radius = kreis · Fallhöhe von mitte bis zur Landung (unter 1: der Gleitflug sinkt bis zum Kreis; 1 = waagerecht).
+  //   boden: vorn und mitte liegen höchstens bis so viele px über der Unterkante des Feldes (niedrige Fenster wie 1440 × 900: Flieger und Schatten bleiben im stehenden Bild ganz zu sehen).
+  // weg = Scrollweg (Anteile des stehenden Bildes): falten = bis hier faltet sich der Flieger aus dem Punkt (Nase rückt um aufklappen vor); rechts, vorn, mitte = dort ist er bei diesem Anteil
+  //   (dazwischen gleichmäßig nach Bogenlänge); nach dem Lösen landet er mit der Seite (LINIE.kFlug, Landepunkt auf LINIE.hoehe der Fensterhöhe).
+  // fuesse: Bezugspunkte vor den Vorderbeinen (buehne3d.js punkte: Höhe Anteil der Tischhöhe, vorn Einheiten).
+  flieger: { start: { ort: ".kopf .punkt", richtung: 0 }, aufklappen: 88,
     rechts: { anteil: .035, min: 44 }, unten: { anteil: .08, min: 56 },
-    los: .03, ecke1: .3, ecke2: .52, ecke3: .9,
-    ersatz: [.08, .92, .97], fuesse: { tiefe: 0, vorn: .35 } }
+    bogen: { rechts: [1, .6, 90], vorn: [.86, 1.06], mitte: [.42, 1.07], zug: .39, kreis: .85, biegen: 2, boden: 58 },
+    weg: { falten: .05, rechts: .3, vorn: .55, mitte: .92 },
+    fuesse: { tiefe: 0, vorn: .35 } }
 };
 export function fassungEroeffnung(G, schatten = false) {
   // Punkte, die in den Ausschnitt passen müssen: Ecken des Tisches (Boden und Platte), hohe Teile (Lampe, Pflanze, Monitor); am Handy auch der weiche Schatten unter dem Tisch (modelle-eroeffnung.js K.schatten),
