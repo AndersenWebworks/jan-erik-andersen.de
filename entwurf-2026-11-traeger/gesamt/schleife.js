@@ -16,6 +16,8 @@
 //     Wer die Eröffnung umbaut: ER.szene.zeichne(zustand, lage), ER.M und erZustand(jetzt, y) beibehalten, oder dort den Startzustand liefern.
 //  4. Rot: solange der Schlusspunkt hinter „geht“ (letzter Punkt der Seite) im Fenster steht, ist die Linie der Kopie unsichtbar, danach blendet sie bis zur Sprungstelle ein (höchstens ein roter Punkt
 //     im Bild). Der Papierflieger-Helfer kann das ersetzen: Option rot(u, o) liefert die Deckkraft (u = Weg vom Verschwinden des Schlusspunkts bis zur Sprungstelle, 0 … 1).
+//     Loop-Flug (24.11.2026, seite.js): rot ist gesetzt – die Linie der Kopie (dort nur der Punkt hinter „Andersen“) erscheint erst, wenn der Flieger in ihm angekommen ist; bis dahin gleitet er im
+//     Raum auf den Namen zu und trägt den Punkt als Kugel (flug3d.js fliegerRaum, Ankunft; lage.js SCHLEIFE.flug). An der Sprungstelle steht so genau das Bild bei Scroll 0.
 // Stellgrößen: lage.js SCHLEIFE (an, vor, nach).
 import { SCHLEIFE } from "./lage.js";
 

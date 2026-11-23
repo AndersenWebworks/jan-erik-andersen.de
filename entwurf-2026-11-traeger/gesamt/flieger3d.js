@@ -219,6 +219,7 @@ export function papierflieger(K, o) {
     aus() { gruppe.visible = false; },
     // Nase des Fliegers in Welt (durch sie laufen alle Falze: sie bleibt beim Falten an ihrem Ort im Blatt), null, wenn er nicht sichtbar ist; dort trägt die Seite den roten Punkt (Kontakt, seite.js ART.kon.punktBei)
     nase() { if (!gruppe.visible) return null; gruppe.updateWorldMatrix(true, false); return gruppe.localToWorld(V3(plan.N[0], plan.N[1], 0)); },
+    laenge: plan.L,                                                                  // Länge des gefalteten Fliegers (Einheiten des Blatts, entlang der Nase; flug3d.js: gleiche Größe im Bild)
     get faltstand() { return fIst; }
   };
 }
@@ -404,15 +405,17 @@ export function fliegerKontakt(K, o) {
     schatten.scale.set(bs.x * SH.gross + r, (.5 * bs.y + .25 * bs.z) * SH.gross + r, 1);
   };
   // Stand bei b (auch von außen: buehne3d.js nase(b) ruft ihn vor dem Zeichnen, damit der Punkt der Seite im selben Bild an der Nase sitzt)
+  // Loop-Flug (24.11.2026): mit fl.raum (flug3d.js fliegerKonRaum, buehne3d.js kontakt) fliegt er ab dem Zuklappen wie der Flieger der Eröffnung (Bahn, Schlauch, Kugel, Querneigung); x kommt dann
+  // aus dem Scrollstand (fl.xAussen, seite.js ART.kon.vorher) und läuft über 1 hinaus, solange die Bühne sich löst (bis raum.ende). Der Druck geht im Flug (FLIEGER.kon.raum.druckAus).
   const bei = b => {
-    const x = (b - b0) / (b1 - b0);
+    const RA = fl.raum, x = RA && Number.isFinite(fl.xAussen) ? fl.xAussen : (b - b0) / (b1 - b0);
     xIst = x;
     deck.visible = x > 0 && !(o.ausAb !== undefined && b >= o.ausAb);           // liegt die Tafel flach (Abbau), geht das Deckblatt mit ihrer Farbe (o.ausAb, modelle-kontakt.js)
-    if (!(x > 0 && x < 1)) { fl.aus(); if (schatten) schatten.visible = false; return; }
-    fl.druckAn(M.druck > 0 ? x / M.druck : 1);
+    if (!(x > 0 && x < (RA ? RA.ende : 1))) { fl.aus(); if (RA) RA.aus(); if (schatten) schatten.visible = false; return; }
+    fl.druckAn((M.druck > 0 ? x / M.druck : 1) * (RA ? 1 - fenster(x, M.raum.druckAus) : 1));
     // ruhiger Kopf bis falten[0]: das Blatt liegt wie die echte Karte (angelehnt, halbVon), nur sein Druck blendet ein, während das HTML der Karte ausblendet
-    if (x <= M.falten[0]) { fl.form(0); fl.alsBlatt(blatt.p, blatt.q); if (schatten) schatten.visible = false; return; }
-    auftritt(fl, x, plan);
+    if (x <= M.falten[0]) { fl.form(0); fl.alsBlatt(blatt.p, blatt.q); if (RA) RA.aus(); if (schatten) schatten.visible = false; return; }
+    if (RA) RA.stand(x, lageBei); else auftritt(fl, x, plan);
     schattenBei(x);
   };
   fl.bei = bei;

@@ -1123,8 +1123,10 @@ export const KON = {
   // die Linie wird von der Schiene her in den Schlusspunkt eingezogen, ihr Ende bleibt im Punkt; strecke um seinen Anteil länger (4,34 · 1,90 / 1,68), alle anderen Abschnitte gleich lang.
   // Reparaturrunde 3 (K10, 23.11.2026: die Linie zur Karte war in rund einer Viertel Fensterhöhe fort): einzug .4 statt .22, die Linie zieht sich ruhiger in den Schlusspunkt zurück (FLIEGER.kon.linie
   // wirkt nicht mehr, das Einziehen ist dieser Schritt, seite.js ART.kon.strecken knS); strecke um seinen Anteil länger (4,91 · 2,08 / 1,90), alle anderen Abschnitte gleich lang
+  // Loop-Flug (24.11.2026, Erik: die Linie soll sich nicht vorher zurückziehen, der Flieger nimmt sie aus dem Schlusspunkt als roten Schlauch mit): einzug .01 statt .4 (nur noch ein Hauch, der
+  // Schritt bleibt in ablauf.js stehen), abflug .79 statt .4 – die flache Linie zieht sich jetzt im Abflug ein, während er losfliegt (FLIEGER.kon.raum.einzug); strecke unverändert
   strecke: 5.38,
-  anteil: { aufbau: .45, lauf: .26, auf: .30, setzen: .12, wege: .15, einzug: .4, abflug: .4 },
+  anteil: { aufbau: .45, lauf: .26, auf: .30, setzen: .12, wege: .15, einzug: .01, abflug: .79 },
   // Handy: Lauf gekürzt, die Kontaktwege bekommen Lesezeit (kein Flieger am Handy: einzug und abflug nur ein Hauch, die Karte bleibt offen, die Linie endet im Schlusspunkt)
   // text (Runde 2): am Handy erscheint die Überschrift unter dem Feld schon ab diesem Anteil des Schritts auf, bis dahin bleibt der Vorspann (vorher stand das Aufklappen lang ohne Text)
   handy: { asp: 1.9, masse: 2.0, rampe: .12, text: .3, anteil: { aufbau: .45, lauf: .08, auf: .30, setzen: .04, wege: .20, einzug: .01, abflug: .04 } },
@@ -1161,7 +1163,13 @@ export function fassungKon(G) {
 // Fensterhöhen (damit Rad und Tasten die Sprungstelle in Fahrt überqueren, statt am Seitenende abzubremsen; Ende-Taste landet dort und springt mit).
 // Runde 4 (22.11.2026, Befund: nach dem Abflug rund 1,3 Fensterhöhen fast leeres Papier): vor .12 statt .45 – sobald sich die Bühne von Kontakt löst, steigt der Himmel der Eröffnung
 // gleich darunter herauf (nur ein schmaler Saum Papier → Himmel), die Bühne mit Impressum · Datenschutz geht oben hinaus; Abbau der Tafel davor fertig (KON.abbau.bis)
-export const SCHLEIFE = { an: true, vor: .12, nach: .6 };
+// flug (Loop-Flug, 24.11.2026, flug3d.js fliegerRaum Ankunft, seite.js schleifeAnkunft): auf den letzten weg Fensterhöhen vor der Sprungstelle gleitet der Flieger der Eröffnung in der Kopie von
+// rechts oben auf den Namen zu und faltet sich im Punkt hinter „Andersen“ zusammen. punkte = [dx, dy, Tiefe]: Stützpunkte in der Kopie (Fensterhöhen vom Punkt des Namens; Tiefe = Anteil des
+// Abstands, + zum Betrachter); die Bahn steigt mit der Kopie (er kommt vom rechten Rand herein und gleitet mit dem Namen nach oben auf ihn zu). verlauf = [Anteil des Weges,
+// Stützpunkt], landen = auf dem letzten Anteil der Bahn faltet er sich in den Punkt, spur = Länge der Spur hinter ihm (Fensterhöhen), die bis zur Landung auf null geht (ein: so früh ist sie
+// ganz eingezogen, Anteil des Weges), stuecke = Teilung des Schlauchs
+export const SCHLEIFE = { an: true, vor: .12, nach: .6,
+  flug: { weg: .9, punkte: [[.66, -.36, .15], [.44, -.19, .08], [.2, -.045, .03]], verlauf: [[0, 0], [.35, 1], [.7, 2], [1, 3]], landen: .22, spur: .35, ein: 1, stuecke: 240 } };
 // ---------- Papierflieger (Erik, 20.11.2026: Migration, Shops, Kontakt; flieger3d.js) ----------
 // Ein Faltmodul für alle drei Auftritte: ein Blatt faltet sich zum Pfeilflieger (Ecken auf die Mitte, Kanten noch einmal auf die Mitte, Mitte nach hinten, Flügel zurück), fliegt eine ruhige Bahn und
 // entfaltet sich am Ziel wieder (Shops) oder taucht ein (Migration: in den Flachbildschirm) bzw. fliegt aus dem Bild (Kontakt). Papierfarben wie die Modelle, nie rot; er ersetzt nicht die Linie.
@@ -1218,11 +1226,22 @@ export const FLIEGER = {
   // ihn von schräg oben), gier Grad um die Senkrechte (die Nase zeigt nach rechts vorn, zum Betrachter); bahn[0] [1.3, .6, 2.2] statt [1.0, .2, 1.8], bahn[1] höher: er schwenkt aus dieser Lage
   // nach rechts vorn ein und steigt gleich (flieger3d.js fliegerKontakt)
   // Polish R2 (Restpunkt „am Ende des Faltens noch flacher Umriss“): lage.fenster [.3, 1] → [.12, .72]: er dreht sich schon während des Faltens aus der Tafel, am Ende des Faltens steht er in Perspektive
-  kon: { falten: [.06, .5], flug: [.5, 1.6], heben: [0, .3, 1.6], z: .02, zDeck: .012, druck: .035, linie: [.06, .5], lage: { roll: -60, gier: -34, fenster: [.12, .72] },
+  // Loop-Flug (24.11.2026, Erik: „ein toller Loop zur Eröffnung mit demselben flüssigen Flugverhalten und Stil“): falten [.04, .34] statt [.06, .5] (der Schritt abflug ist doppelt so lang, KON.anteil),
+  // druck .03; der Flug selbst steht in raum (flug3d.js fliegerKonRaum), flug, heben, start, bahn und ende gelten nur noch ohne ihn (auftritt)
+  kon: { falten: [.04, .34], flug: [.5, 1.6], heben: [0, .3, 1.6], z: .02, zDeck: .012, druck: .03, linie: [.06, .5], lage: { roll: -60, gier: -34, fenster: [.12, .72] },
     // start: Richtung am Anfang der Bahn (vorher fest .6, .1, .8: er tauchte zum Betrachter hin nach unten ab); schatten (Polish P5): Schatten auf der Tafel – a Deckkraft, ein Anteil des Schritts
     // zum Einblenden nach dem Zuklappen, aus [von, bis] Anteile (fort vor dem Abbau KON.abbau.von), weg Höhe über der Tafel, bei der er verschwunden ist, versatz [x, y] je Einheit Höhe, weich Zugabe je Einheit Höhe, gross Maßstab auf den Umriss
-    start: [.8, .35, .5], schatten: { a: .3, ein: .1, aus: [.6, .68], weg: 3.5, versatz: [.28, -.36], weich: .18, gross: .85 },
-    bahn: [[1.3, .6, 2.2], [2.6, 1.2, 3.0], [4.0, 2.8, 2.8], [4.6, 5.4, 1.8]], ende: [5.0, 9.0, .8] }
+    start: [.8, .35, .5], schatten: { a: .3, ein: .1, aus: [.16, .26], weg: 3.5, versatz: [.28, -.36], weich: .18, gross: .85 },
+    bahn: [[1.3, .6, 2.2], [2.6, 1.2, 3.0], [4.0, 2.8, 2.8], [4.6, 5.4, 1.8]], ende: [5.0, 9.0, .8],
+    // raum (Loop-Flug, flug3d.js fliegerKonRaum): Flug wie in der Eröffnung (EROEFFNUNG.flieger.raum: Querneigung, Neigung, Kugel, Dicke des Schlauchs; lage überstimmt einzelne Werte).
+    //   punkte = Stützpunkte nach dem Schlusspunkt (0), dem Bogen über ihm (1, 2; Radius höchstens bogen px), der Nase der Karte (3) und einem Hilfspunkt geradeaus (4): [fx, fy] Anteile des Ausschnitts der Tafel (fx) und der Bühne (fy) im Bild, dz Abstand vor der Karte (Welt, + zum Betrachter); er holt nach rechts vorn
+    //   aus, legt sich in einen weiten Linksbogen nach oben und steigt oben aus dem Bild. verlauf = [x im Schritt abflug, Stützpunkt] (x über 1: die Bühne löst sich schon, er fliegt weiter), ende = bis
+    //   dahin gibt es ihn. einzug = [von, bis] in x: so zieht sich die flache Linie in den Schlusspunkt ein (seite.js ART.kon.strecken), der Schlauch nimmt sie mit; danach folgt das Ende des Schlauchs
+    //   dem Flieger im Abstand spur (in x; spur ≥ einzug[1] − falten[0], sonst risse die Linie im Schlusspunkt ab), sichtbar mindestens kurz, höchstens lang Fensterhöhen lang. schwenk = Fenster in x, in dem er sich aus der Lage des Faltens in die des Fluges dreht; druckAus = Fenster, in dem der Druck der Karte geht (dasselbe blanke Papier wie in der
+    //   Eröffnung); px = Länge im Bild (Fensterhöhen), solange die Eröffnung ihre noch nicht gerechnet hat; vor = der Schlauch liegt so weit vor der Karte; stuecke = Teilung des Schlauchs
+    raum: { punkte: [[.69, .57, .4], [.8, .58, .9], [.89, .5, 1.3], [.92, .32, 1.3], [.88, .11, 1.0], [.79, -.09, .6], [.69, -.36, .3]],
+      verlauf: [[.04, 0], [.06, 1], [.075, 2], [.106, 3], [.34, 3.7], [.42, 4.6], [.5, 5.5], [.58, 6.4], [.66, 7.3], [.74, 8.2], [.82, 9.1], [.9, 10], [.98, 11]], ende: 1.3,
+      einzug: [.1, .32], spur: .28, lang: .3, kurz: .16, bogen: 28, schwenk: [.16, .36], druckAus: [.18, .38], px: .14, vor: .08, stuecke: 360, lage: {} } }
 };
 // Kontakt: Fenster [von, bis] des Zuklappens der Karte in Anteilen des Schritts abflug (erstes Faltfenster halb innerhalb von kon.falten). Darin schließt das echte Blatt (modelle-kontakt.js),
 // gleitet der Punkt vom Schlusspunkt an die Nase (seite.js ART.kon.punktBei) und gehen Schein und Keil der Karte (flieger3d.js fliegerKontakt).

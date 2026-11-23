@@ -22,9 +22,9 @@ import { modelle as modelleGes } from "./modelle-gestaltung.js";
 import { modelle as modelleWer } from "./modelle-werdegang.js";
 import { modelle as modelleEr } from "./modelle-eroeffnung.js";
 import { HZ, bVon, zeitVon, SHOP_B, SHOP_PUNKT, SHOP_HAKEN, shopKamBei, SST_B, sstPan, sstFokusBei, migFokusBei, werFokusBei, BET_B, betKamBei, WER_B } from "./ablauf.js";
-import { NW, MIG, SHOP, SST, BET, fassungNW, linieNW, fassungMig, wegMig, fassungShop, wegShop, fassungSst, wegSst, fassungBet, wegBet, KON, fassungKon, GES, fassungGes, WER, fassungWer, EROEFFNUNG, fassungEroeffnung } from "./lage.js";
+import { NW, MIG, SHOP, SST, BET, fassungNW, linieNW, fassungMig, wegMig, fassungShop, wegShop, fassungSst, wegSst, fassungBet, wegBet, KON, fassungKon, GES, fassungGes, WER, fassungWer, EROEFFNUNG, fassungEroeffnung, FLIEGER } from "./lage.js";
 import { tronWeg } from "./tron.js";
-import { fliegerRaum } from "./flug3d.js";
+import { fliegerRaum, fliegerKonRaum } from "./flug3d.js";
 import { modelle as modelleZus } from "./modelle-zusammenarbeit.js";
 import { ZUS_B, zusPan, zusPanIn, zusSchwenk, KON_BZ, konAbflug } from "./ablauf.js";
 import { ZUS, fassungZus } from "./lage.js";
@@ -232,6 +232,8 @@ export async function eroeffnung({ narrow }) {
     // Flug im Raum (flug3d.js, nur Breitbild): z.f = { falten, t, landen, fertig } aus seite.js (erFlug); Anker der Nahtstellen in Bühnenpixeln (flugAnker: Punkt des Namens, Landepunkt)
     zeichne(z, L) { lage(z.u); einpassen(z.u, z.b); if (flug) flug.stand(z.u, z.f); k.zeichne(z.b, 0, L); },
     flugAnker(a) { if (flug) flug.anker(a); },
+    // Länge des Fliegers im Bild (px): Kontakt faltet seinen Flieger auf dieselbe Größe (Loop-Flug, seite.js ART.kon.vorher)
+    fliegerPx() { return flug ? flug.px() : 0; },
     verbergen: k.verbergen, vorwaermen: k.vorwaermen, bewegt: k.bewegt, klammer: k.klammer
   };
 }
@@ -859,6 +861,11 @@ export async function kontakt({ narrow }) {
   // Drehung um die Mitte der Standfläche: u 1 = schräg (Beginn des Aufbaus) … 0 = frontal (ab KON_BZ.eingang)
   const D = KON.dreh, mitte = new THREE.Vector3(0, 0, .3), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), AX = new THREE.Vector3(1, 0, 0), AY = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3();
   let uIst = -1;
+  // Loop-Flug (24.11.2026, flug3d.js fliegerKonRaum): ab dem Zuklappen fliegt der Flieger der Karte wie der der Eröffnung, mit Schlauch und Kugel; Bahn im Bild dieser Bühne (Kamera ohne Ausschnitt)
+  let regIst = null;                                                                // Ausschnitt der Tafel (passen): die Bahn des Abflugs bleibt in seiner Breite (breite Fenster: in der Spalte)
+  const fl = m.flieger, raum = fl ? fliegerKonRaum(fl, fl.gruppe.parent || k.group, { kamera: () => ({ cam: k.camera, W: cam.W, H: cam.H, x0: regIst ? regIst.x0 : 0, x1: regIst ? regIst.x1 : cam.W }), z: G.ZB + FLIEGER.kon.z,
+    mitte: new THREE.Vector3((G.kx0 + G.kx1) / 2, (G.ky0 + G.ky1) / 2, G.ZB + FLIEGER.kon.z) }) : null;
+  if (fl) fl.raum = raum;
   const lage = b => {
     const x = Math.min(1, Math.max(0, b / KON_BZ.eingang)), u = 1 - x * x * (3 - 2 * x);
     if (Math.abs(u - uIst) < 1e-5) return; uIst = u;
@@ -868,7 +875,7 @@ export async function kontakt({ narrow }) {
   return {
     fmt, G,
     // mittig im Ausschnitt (nicht unten bündig): in hohen Fenstern (2560 × 1440) begrenzt die Breite der Spalte die Tafel, sie stünde sonst tief unter dem Vorspann mit leerer Mitte
-    passen(W, H, reg) { k.groesse(W, H); cam.passen(W, H, { ...reg, anker: "mitte" }); },
+    passen(W, H, reg) { k.groesse(W, H); regIst = reg; cam.passen(W, H, { ...reg, anker: "mitte" }); },
     punkte() {
       const p = (x, y) => cam.px(x, y, z);
       const [kx0, ky1] = p(G.kx0, G.ky1), [kx1, ky0] = p(G.kx1, G.ky0), xF = p(G.falzX, G.ky1)[0];
@@ -884,6 +891,9 @@ export async function kontakt({ narrow }) {
     flieger: !!m.flieger,
     druck(L) { if (m.flieger && m.flieger.drucken) m.flieger.drucken(L); },     // Druck der Karte aus der Lage der HTML-Texte (seite.js ART.kon.druckLage)
     nase(b) { const fl = m.flieger; if (!fl) return null; fl.bei(b); const n = fl.nase(); return n ? cam.px(n.x, n.y, n.z) : null; },
+    // Loop-Flug, je Bild vor dem Zeichnen (seite.js ART.kon.vorher): x = Fortschritt im Schritt abflug aus dem Scrollstand (über 1 hinaus, solange die Bühne sich löst), a = { s: Schlusspunkt
+    // (Bühnenpixel, dort beginnt der Schlauch), px: Länge des Fliegers der Eröffnung im Bild }
+    abflug(x, a) { if (!fl || !raum) return; fl.xAussen = x; if (a && a.s) raum.anker(a); },
     zeichne(b, L) { lage(b); k.zeichne(b, 0, L); },
     verbergen: k.verbergen, vorwaermen: k.vorwaermen, bewegt: k.bewegt, klammer: k.klammer
   };

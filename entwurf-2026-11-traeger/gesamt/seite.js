@@ -22,9 +22,10 @@
 //     ersten Zeile des Kernsatzes hat er sich in den Punkt gefaltet, die Schiene läuft links neben dem Kernsatz weiter zur ersten Bühne),
 //     dann je Bühne ihre Strecken (in der Bühne, SVG .b-faden) und danach ein Verbinder in der Seite (SVG .faden): aus dem Ausgang der Bühne hinunter, quer über den Vorlauf
 //     der nächsten Bühne, an deren Schiene hinunter. Die Linie endet in der letzten Bühne (Kontakt, ART.kon.ende: im Schlusspunkt hinter „geht“; Erik 20.11.2026), danach kein Verbinder.
-//     Im Schritt einzug der Kontaktbühne wird sie von der Schiene her in den Schlusspunkt eingezogen (Runde 2, 22.11.2026: ihr Ende bleibt im Punkt, kein Ende im Leeren), im Schritt abflug geht der Punkt
-//     an die Nase der Karte, die sich zum Papierflieger faltet und hinausfliegt (ART.kon vorher/punktBei, flieger3d.js), die leere Tafel legt sich zurück ins Papier (lage.js KON.abbau); danach gibt es
-//     keinen Punkt, bis die Schleife die Eröffnung bei Scroll 0 zeigt: dort liegt er wieder hinter „Andersen“ (ein Kreis: Punkt → Flieger → Kontakt → Flieger → Punkt).
+//     Loop-Flug (24.11.2026): im Schritt abflug der Kontaktbühne gleitet der Punkt als rote Kugel im Raum an die Nase der Karte, die sich zum selben Papierflieger faltet wie in der Eröffnung; er nimmt
+//     die Linie aus dem Schlusspunkt als roten Schlauch mit (die flache Linie zieht sich dabei von der Schiene her in den Schlusspunkt ein), holt aus und steigt in einem weiten Bogen oben hinaus
+//     (ART.kon vorher/punktBei, flug3d.js fliegerKonRaum); die leere Tafel legt sich zurück ins Papier (lage.js KON.abbau). In der Kopie des Seitenkopfs unter Kontakt gleitet er von rechts auf den
+//     Namen zu und faltet sich hinter „Andersen“ in den Punkt (flug3d.js fliegerRaum, Ankunft; zeichne3d), dann springt die Schleife an den Anfang (ein Kreis: Punkt → Flieger → Kontakt → Flieger → Punkt).
 //     Handy: die Schiene biegt am Ende unter „worum es geht“ in den Schlusspunkt (bauePfadHandy), keine Schleife.
 //     (Ohne ende liefe sie wie früher in den Punkt hinter dem Namen im Schluss .schluss .ziel bzw. bis ans Seitenende, lage.js LINIE.anschluss.)
 //     Linie, 3D-Szenen und Texte lesen im selben Bild denselben Scrollstand yS (= scrollY); genau ein Punkt (auf der letzten begonnenen Strecke; im Gerät ist er der Zeiger im Bildschirm), der Flieger nur im Flug.
@@ -86,7 +87,7 @@
 //    beim Anrücken; Texte aus der Projektion an die Modelle gelegt, mehrere zugleich (Zusammenarbeit, nach der Raumfassung der Stadthaus-Fassung): die Linie ist EINE feste Strecke aus punkte(),
 //    der Punkt fährt mit dem Bild gleich weich mit. Muster: zus.
 import { zeitVon, steigend, PLAN, SHOP_PUNKT, BET_PUNKT, WER_BZ, WER_B, shopKamBei, betKamBei, SHOP_B } from "./ablauf.js";
-import { NW, MIG, SHOP, SST, GES, BET, WER, KON, ZUS, LINIE, EROEFFNUNG, SCHMAL, WEICH, HANDY, SEITE, ANLAUF, FLIEGER, fliegerKonHalb } from "./lage.js";
+import { NW, MIG, SHOP, SST, GES, BET, WER, KON, ZUS, LINIE, EROEFFNUNG, SCHMAL, WEICH, HANDY, SEITE, ANLAUF, FLIEGER, fliegerKonHalb, SCHLEIFE } from "./lage.js";
 import Lenis from "./vendor/lenis.mjs";
 import { schleife } from "./schleife.js";
 
@@ -983,29 +984,29 @@ const ART = {
       const kn = marken(h, s0, h.lFuss, [["lauf", h.lKante], ["setzen", L[0]]]);
       // Runde 2 (22.11.2026, Erik: „beim Abflug endet die Schiene ohne Punkt und wirkt wie Ende im Leeren“): im Schritt einzug wird die Linie von ihrem Anfang an der Schiene her in den Schlusspunkt
       // eingezogen (knS: Länge des eingezogenen Anfangs, zeichneLinie); ihr Ende bleibt im Punkt. Erst dann löst sich der Punkt im Schritt abflug an die Nase des Fliegers (punktBei). Rückwärts kommt sie wieder.
-      const ez = S(h, "einzug"), q = ez && h.szene.flieger ? { knS: steigend([[ez.a, 0], [ez.e, L[0]]]) } : {};
+      // Loop-Flug (24.11.2026, Erik: nicht vorher zurückziehen, der Flieger nimmt die Linie aus dem Schlusspunkt als roten Schlauch mit): eingezogen wird sie jetzt im Schritt abflug, während der
+      // Flieger losfliegt (lage.js FLIEGER.kon.raum.einzug, Anteile des Schritts); der Schlauch beginnt im Schlusspunkt (flug3d.js fliegerKonRaum), so läuft die Linie durch ihn hindurch mit
+      const ab = S(h, "abflug"), ER2 = FLIEGER.kon.raum.einzug, q = ab && h.szene.flieger ? { knS: steigend([[ab.a + (ab.e - ab.a) * ER2[0], 0], [ab.a + (ab.e - ab.a) * ER2[1], L[0]]]) } : {};
       return [{ el: Pp[0], len: L[0], kn: steigend(kn), kugel: k, ...q }];
     },
     knoten() {},                                                                 // keine Knoten; der Schlusspunkt ist die Kugel der Linie (strecken)
-    // FLIEGER, je Bild vor dem Zeichnen: Fortschritt u im Schritt abflug und die Nase des Fliegers (Bühnenpixel; null, wenn er fort ist), aus demselben b, das die Szene gleich zeichnet
+    // FLIEGER, je Bild vor dem Zeichnen: Fortschritt im Schritt abflug (abflugU 0 … 1, abflugX ungekappt: der Flug läuft weiter, während die Bühne sich löst) an die Szene, mit dem Schlusspunkt (Anfang
+    // des Schlauchs) und der Größe des Fliegers der Eröffnung im Bild (Loop-Flug: Kontakt faltet seinen Flieger auf dieselbe Größe)
     vorher(h) {
-      h.nase = null; h.abflugU = 0;
+      h.abflugU = 0; h.abflugX = 0;
       if (!h.szene || !h.M || !h.szene.flieger) return;
       const q = S(h, "abflug"); if (!q) return;
-      const y = yS, u = kl((y - q.a) / Math.max(1, q.e - q.a));
-      h.abflugU = u;
-      if (u <= 0 || y - h.M.gBot > V.vh) return;
-      h.nase = h.szene.nase(zeitVon(y, h.M.zeit));
+      const x = (yS - q.a) / Math.max(1, q.e - q.a);
+      h.abflugU = kl(x); h.abflugX = x;
+      if (h.szene.abflug) h.szene.abflug(x, h.schluss ? { s: h.schluss, px: ER.szene && ER.szene.fliegerPx ? ER.szene.fliegerPx() : 0 } : null);
     },
     // Einzug: der Verbinder vor Kontakt geht, sobald der Anfang der Linie der Bühne sich von der Schiene löst (bauePfad; die Bühne klebt dann oben, sein Ende liegt über dem Fenster); sonst bliebe dort ein Stummel
-    vorAus(h) { const ez = S(h, "einzug"); return ez && !klein.matches ? [ez.a, ez.a + 2] : null; },
-    // FLIEGER: Lage des Punktes der Seite im Schritt abflug (zeichneLinie): im Fenster des Zuklappens (lage.js fliegerKonHalb) gleitet er vom Schlusspunkt an die Nase der Karte, dann sitzt er an der Nase
-    // des Fliegers, bis dieser aus dem Bild ist (null: kein Punkt; der nächste ist der hinter „Andersen“ in der Schleife). undefined: der Punkt sitzt wie sonst auf der Linie
+    vorAus(h) { const ab = S(h, "abflug"); if (!ab || klein.matches) return null; const a = ab.a + (ab.e - ab.a) * FLIEGER.kon.raum.einzug[0]; return [a, a + 2]; },
+    // FLIEGER: Punkt der Seite im Schritt abflug (zeichneLinie): bis zum Zuklappen der Karte sitzt er im Schlusspunkt (undefined: wie sonst am Ende der Linie); ab dann trägt ihn der Flieger als rote
+    // Kugel im Raum (flug3d.js fliegerKonRaum: sie gleitet vom Schlusspunkt an die Nase der Karte und fliegt mit), die Seite zeigt keinen (null). Der nächste ist der hinter „Andersen“ in der Schleife
     punktBei(h) {
-      if (!(h.abflugU > 0) || !h.schluss) return undefined;
-      if (!h.nase) return null;
-      const [u0, u1] = fliegerKonHalb(), w = sanft((h.abflugU - u0) / (u1 - u0)), P = h.schluss;
-      return [P[0] + (h.nase[0] - P[0]) * w, P[1] + (h.nase[1] - P[1]) * w];
+      if (!h.schluss || !h.szene || !h.szene.abflug) return undefined;
+      return h.abflugX > fliegerKonHalb()[0] ? null : undefined;
     },
     // Vorspann (Kontakt, Hier erreichen Sie mich) steht die ganze Szene über der Tafel (sonst bliebe oben ein leeres Drittel); die Überschrift, sobald die Karte offen ist; Kontaktwege und
     // Impressum · Datenschutz ab wege (alle bleiben stehen). Je Text in der Reihenfolge von h.texte.
@@ -1091,7 +1092,7 @@ const erZustand = (jetzt, y) => {
   const rest = sanft(y / (EA.scroll * V.vh));
   return { b: EA.b[0] + (EA.b[1] - EA.b[0]) * (EA.skizze * zt + (1 - EA.skizze) * rest), u: erDreh(y), f };
 };
-const erFlugKey = f => f ? f.falten.toFixed(4) + "/" + f.k.toFixed(4) + "/" + f.nach.toFixed(4) + (f.fertig ? "!" : "") : "-";
+const erFlugKey = f => f && f.ankunft !== undefined ? "A" + f.ankunft.toFixed(4) : f ? f.falten.toFixed(4) + "/" + f.k.toFixed(4) + "/" + f.nach.toFixed(4) + (f.fertig ? "!" : "") : "-";
 // Oberkante der Bühne in der Seite beim Scrollstand y (sticky im Gang)
 const bTop = (h, y) => { const M = h.M; return M.gTop + kl(y - M.gTop, 0, M.gBot - M.gTop - M.bh); };
 
@@ -1720,7 +1721,9 @@ function zeichne3d(jetzt) {
     const r = SCH.tischFeld(ch);
     if (!r) SK.sicht = false;
     else {
-      const z = erZustand(jetzt, 0), key = z.b.toFixed(4) + "|" + z.u.toFixed(4) + "|" + f(r.top) + "|" + f(r.left) + "|" + cw + "x" + ch;
+      // Loop-Flug (24.11.2026): auf dem Weg zur Sprungstelle gleitet der Flieger der Eröffnung in der Kopie auf den Namen zu und faltet sich im Punkt zusammen (flug3d.js fliegerRaum, Ankunft)
+      const ank = schleifeAnkunft(yS), z0 = erZustand(jetzt, 0), z = ank === null ? z0 : { ...z0, f: { ankunft: ank } };
+      const key = z.b.toFixed(4) + "|" + z.u.toFixed(4) + "|" + erFlugKey(z.f) + "|" + f(r.top) + "|" + f(r.left) + "|" + cw + "x" + ch;
       SK.szene = ER.szene; SK.M = ER.M;
       if (key !== SK.key || !SK.sicht) aend = true;
       vis.push({ h: SK, z, r, key });
@@ -1798,7 +1801,10 @@ const lenis = klein.matches || matchMedia("(hover: none) and (pointer: coarse)")
 // ---------- SCHLEIFE ----------: nach Kontakt die Eröffnung bei Scroll 0 und der unsichtbare Sprung an den Anfang (schleife.js, lage.js SCHLEIFE; Kopfkommentar dort = Schnittstelle zur Eröffnung)
 const SK = { szene: null, M: null, key: "", sicht: false };                            // der Tisch der Eröffnung in der Kopie (zeichne3d)
 let erHalter = null;                                                                  // wer die Szene der Eröffnung zuletzt gezeichnet hat (ER oder SK, zeichne3d)
-const SCH = schleife({ wurzel: $(".schleife"), lenis, weck: () => ruf(), letzter: () => $("#kontakt .schlusspunkt") });
+// Loop-Flug (24.11.2026): rot = Deckkraft der Linie der Kopie (dort nur der Punkt hinter „Andersen“): erst wenn der Flieger in ihm angekommen ist (vorher trägt er ihn als Kugel im Raum)
+const SCH = schleife({ wurzel: $(".schleife"), lenis, weck: () => ruf(), letzter: () => $("#kontakt .schlusspunkt"), rot: () => (schleifeAnkunft(yS) ?? 1) >= 1 ? 1 : 0 });
+// Weg der Ankunft in der Kopie (lage.js SCHLEIFE.flug.weg Fensterhöhen vor der Sprungstelle bis zu ihr, 0 … 1) beim Scrollstand y; null ohne Schleife (Handy, ohne Lenis)
+const schleifeAnkunft = y => { if (!SCH || !SCH.aktiv || !V || V.k) return null; const w = SCHLEIFE.flug.weg * V.vh; return kl((y - (SCH.oben() - w)) / w); };
 // Linie der Seite, wie sie bei Scroll 0 steht (Intro fertig): einmal für yS = 0 zeichnen, die Ebene kopieren, wieder für den echten Stand zeichnen
 function schleifeLinie() {
   if (!gebaut) return null;
