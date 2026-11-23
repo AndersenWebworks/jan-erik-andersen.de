@@ -45,7 +45,7 @@ export function monitorMass(o = {}) {
 export function monitor(K, o) {
   const { F, Q, THREE, COL } = K, M = monitorMass(o), par = o.par, Z = o.zeit;
   const c3 = c => { const k = new THREE.Color(c); return [k.r, k.g, k.b]; };
-  const METAL = c3("#d4d7dc"), FACE = c3("#f3f6fb");
+  const METAL = c3("#d4d7dc"), FACE = c3(o.blatt || "#f3f6fb");                  // o.blatt: Farbe des Bildschirmblatts (Polish R2, Migration: Gehäusegrau statt Papierweiß)
   const { NH, NW, FW, CH, DX, DY, SW, SL, U, uL, uR, tiefe } = M;
   // Fuß: flache Platte ohne Vorderwand (dort liegt in Ruhe das Bildschirmblatt an)
   const foot = K.slab(par, o.x - FW / 2, o.x + FW / 2, o.z + tiefe, o.z, .04, Z.fuss[0], Z.fuss[1], { col: METAL, top: METAL, walls: "lrb" });

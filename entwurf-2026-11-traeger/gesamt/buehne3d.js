@@ -266,7 +266,14 @@ export async function neueWebsite({ narrow }) {
   // Projektion ohne den Bildausschnitt des letzten Zeichnens (kern-klein.js zeichne setzt setViewOffset; px rechnet in Bühnenpixeln)
   const roh = () => { if (k.camera.view && k.camera.view.enabled) k.camera.clearViewOffset(); };
   // Halte: Bildpunkt der Vorderkante jedes Geräts (Mitte) in der Lage a
-  const halteX = a => { roh(); return GS.map(g => px(dreh([g.cx, 0, g.box.z1], a))[0]); };
+  // Polish R2 (Restpunkt „am Ende der Drehung sitzt der Knoten des Monitors fast unter der Tastaturkante“): ein Halt liegt höchstens NW.knotenLuft px links der linken Vorderecke des
+  // nächsten Geräts (so steht er unter dem sichtbaren Teil des Fußes, nicht unter dem Gerät davor)
+  const halteX = a => {
+    roh();
+    const xs = GS.map(g => px(dreh([g.cx, 0, g.box.z1], a))[0]);
+    for (let i = 0; i < GS.length - 1; i++) xs[i] = Math.min(xs[i], px(dreh([GS[i + 1].box.x0, 0, GS[i + 1].box.z1], a))[0] - (NW.knotenLuft || 0));
+    return xs;
+  };
   return {
     fmt,
     passen(W, H, reg) {
@@ -620,7 +627,10 @@ export async function betreuung({ narrow }) {
   }
   // Polish P4 (23.11.2026, Vorgriff): die Kamera eilt bei der Fahrt voraus (lage.js BET.fahrt.vorgriff) – das neue Motiv kommt früh ins Bild, sie setzt sich zuletzt sanft an; immer vorwärts (monoton)
   const VG = (BET.fahrt && BET.fahrt.vorgriff) || 1;
-  const kamBei = t => { const [a, b, u0] = betKamBei(t), A = KAM[a], B = KAM[b], u = a === b ? u0 : 1 - (1 - u0) ** VG; return { T: A.T.map((v, i) => v + (B.T[i] - v) * u), L: A.L + (B.L - A.L) * u, el: A.el + (B.el - A.el) * u }; };
+  // Polish R2 (Restpunkt „in den ersten 30 % jeder Fahrt nur das alte Motiv und rechts Leere“): die Kamera holt in der Fahrt aus (Abstand bis · (1 + zurueck) in der Mitte, sin-förmig),
+  // so stehen altes und neues Motiv in der Mitte der Fahrt zugleich im Bild; an den Halten unverändert
+  const ZU = (BET.fahrt && BET.fahrt.zurueck) || 0;
+  const kamBei = t => { const [a, b, u0] = betKamBei(t), A = KAM[a], B = KAM[b], u = a === b ? u0 : 1 - (1 - u0) ** VG, aus = a === b ? 1 : 1 + ZU * Math.sin(Math.PI * u0); return { T: A.T.map((v, i) => v + (B.T[i] - v) * u), L: (A.L + (B.L - A.L) * u) * aus, el: A.el + (B.el - A.el) * u }; };
   const null0 = () => 0, RANDX = 160;                                                 // links davon (px vor der Bühne) wird nichts gezeichnet (wie shops)
   let rail = 0, ausX = 0, rad = 22;
   return {
@@ -648,7 +658,8 @@ export async function betreuung({ narrow }) {
       const TB = tron2d(WEG, pr, mk.monitor_in, mk.uhr_in, r, rand), kB = TB ? TB.ende : kA;
       const TC = tron2d(WEG, pr, mk.uhr_in, mk.kal_in, r, rand), kC = TC ? TC.ende : kB;
       const TD = tron2d(WEG, pr, mk.kal_in, mk.beleg, r, rand), kD = TD ? TD.ende : kC;
-      const TE = tron2d(WEG, pr, mk.beleg, mk.ende, r, rand), pe = TE ? TE.ende : kD, X = Math.max(ausX, pe[0] + 2 * r);
+      // Ausgang (Polish R2, A6/B2): ist ausX kleiner als das Ende des Weges im Raum (seite.js AUS_NAH), biegt E zwei Radien hinter dem Halt beleg hinunter, statt dem Weg bis an den Rand zu folgen
+      const TE = ausX < kD[0] + 2 * r ? null : tron2d(WEG, pr, mk.beleg, mk.ende, r, rand), pe = TE ? TE.ende : kD, X = Math.max(ausX, pe[0] + 2 * r);
       const M0 = p => `M${f1(p[0])},${f1(p[1])}`;
       const E = (TE ? TE.d : M0(pe)) + ecken(pe, [[X, pe[1]], [X, H + 30]], r);
       return { A, B: TB ? TB.d : M0(kA), C: TC ? TC.d : M0(kB), D: TD ? TD.d : M0(kC), E, len: [null, TB ? TB.len : null0, TC ? TC.len : null0, TD ? TD.len : null0, null], knoten: [kA, kB, kC], exitX: X };

@@ -151,11 +151,13 @@ export const SHOP_PLAN = zeitplan([
   an("kamera-palette", { dt: 6, kam: ["laptop", "palette"], tx: null, b: [[.435, 0], [.47, .5], [.49, 1]] }),
   an("palette", { dt: 10, b: [.49, .62], tx: "palette" }),
   fa("an-hallen", { dt: 5, punkt: ["palette", "ls_t"] }),
-  an("kamera-hallen", { dt: 6, kam: ["palette", "hallen"], tx: null, b: [[.62, .25], [.655, 1]] }),
+  // Polish R2 (Restpunkt „Hallen in der Fahrt halb als Faltnetze“): die Hallen klappen im ersten Teil der Fahrt auf, noch rechts am Rand (b bis .70 bei 45 %), und stehen, wenn sie ins Bild kommen;
+  // flach liegen sie vorher nicht (modelle-shops.js vor)
+  an("kamera-hallen", { dt: 6, kam: ["palette", "hallen"], tx: null, b: [[.62, 0], [.70, .45]] }),
   // hallen-bau endet bei b .735, nicht .75 (Abnahme 20.11.2026): ab .735 beginnen Gerüst und Wände des Hauses (modelle-shops.js), die im Blick auf die Hallen rechts angeschnitten als lose Striche
   // standen; das Tor fährt dafür bei .70 hoch (B_TOR), das Haus baut sich erst in haus-bau vor der Terrassenkamera
   // Polish P3 (A2/C5): ab hallen-bau steht der Text haendler (Platz für den neuen Inhalt; der Ausschnitt der Hallen endet vor der Textspalte, seite.js ART.shop.region), bis die Kamera zur Terrasse fährt
-  an("hallen-bau", { dt: 8, b: [[.655, 0], [.69, .45], [.70, .52], [.735, 1]], tx: "haendler" }),
+  an("hallen-bau", { dt: 8, b: [[.70, 0], [.735, 1]], tx: "haendler" }),
   fa("an-tor", { dt: 3, punkt: ["ls_t", "halle"] }),
   an("haendler", { dt: 1.4, punkt: ["halle", "halle_aus"] }),
   fa("heraus", { dt: 4, punkt: ["halle_aus", "ls_b"] }),

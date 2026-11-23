@@ -138,8 +138,11 @@ export async function modelle(K, fmt) {
 
   // ---------- Flachbildschirm: der gemeinsame Monitor (monitor.js) steht im Ereignis mit auf (e 0 … .2) ----------
   F.part("neu", .03, .05);
-  const MON = monitor(K, { par: R, x: XN, z: ZFB, breite: DX, hoehe: DY, kinn: CH, hals: NH, halsBreite: NW, fuss: FW, fussTiefe: NH, rand: G.rand, rahmen: BZB, neigung: LEAN, px: N ? PX : 260,
-    zeit: { fuss: [b3(0), b3(.08) - b3(0)], hals: [b3(.03), b3(.12) - b3(.03)], schirm: [b3(.08), b3(.2) - b3(.08)], rahmen: [b3(.14), .03] } });
+  // Polish R2 (Restpunkt „beim Hochklappen kurz eine leere helle Fläche vor dem Rahmen“): Rahmen und Anzeige drucken sich schon, während das Blatt aufsteht (ab rund einem Achtel
+  // seines Aufklappens an, bis es zur Hälfte steht), nicht erst, wenn es fast steht; das Blatt selbst ist gehäusegrau (blatt), seine Rückseite war beim Aufklappen leeres helles Papier
+  const RAHMEN_AB = b3(.084), RAHMEN_D = b3(.096) - b3(.084);
+  const MON = monitor(K, { par: R, x: XN, z: ZFB, breite: DX, hoehe: DY, kinn: CH, hals: NH, halsBreite: NW, fuss: FW, fussTiefe: NH, rand: G.rand, rahmen: BZB, neigung: LEAN, px: N ? PX : 260, blatt: N ? undefined : "#cdd0d5",
+    zeit: { fuss: [b3(0), b3(.08) - b3(0)], hals: [b3(.03), b3(.12) - b3(.03)], schirm: [b3(.08), b3(.2) - b3(.08)], rahmen: [RAHMEN_AB, RAHMEN_D] } });
   const { scr } = MON;
   // Polish C4 (Sollte, 23.11.2026; Befund: heller Rahmen plus dunkler Innenrahmen, Fuß blass): Rahmen einfarbig wie der Monitor der Neuen Website – ein Druck über dem ganzen Blatt in
   // RAHMEN_NEU mit der Anzeige ausgespart (die Bildschirme liegen darüber), blendet mit dem Rahmendruck von monitor.js ein; Fuß und Hals bekommen einen kräftigeren Druck (FUSS_NEU, Haarkante)
@@ -151,7 +154,7 @@ export async function modelle(K, fmt) {
       x.fillStyle = RAHMEN_NEU; rr(x, 0, 0, Wp, Hp, .1 * q); x.fill();
       x.clearRect(rx * q, ry * q, DX * q, DY * q);
       x.fillStyle = "#55585e"; rr(x, Wp / 2 - .05 * q, Hp - CH * q * .55, .1 * q, .1 * q, .05 * q); x.fill();   // Lämpchen im Kinn
-    }, SW, SLm, b3(.14), .03);
+    }, SW, SLm, RAHMEN_AB, RAHMEN_D);
     K.onPanel(scr, rahmenNeu, U(0), SLm / 2, -1, null, .017);
     const fuss = K.decal(Math.round(FW * 160), Math.round(NH * 160), (x, Wp, Hp) => {
       x.fillStyle = FUSS_NEU; rr(x, 0, 0, Wp, Hp, Hp * .22); x.fill();
@@ -178,7 +181,7 @@ export async function modelle(K, fmt) {
     alt: { nd: crt.fr, u: ISX + DW / 2, v: CHIN + DH / 2, w: DW, h: DH },
     neu: { nd: scr, u: U(0), v: CH + DY / 2, w: DX, h: DY },
     plugAlt: 0, plugNeu: NEU_R[fmt].W / 2,
-    an: { alt: [bAlt(0), bAlt(.1)], neu: [b3(.1), b3(.16)] }, textur: 2
+    an: { alt: [bAlt(0), bAlt(.1)], neu: [b3(.086), b3(.1)] }, textur: 2
   });
 
   // ---------- Transfer: von der Druckseite im Röhrenmonitor in die Felder der Produktseite (Ereignis mit, nach dem Hochklappen des Flachbildschirms) ----------

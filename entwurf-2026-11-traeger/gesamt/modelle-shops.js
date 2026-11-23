@@ -83,12 +83,12 @@ export async function modelle(K, fmt) {
   // ---------- Ganze Steine im Läuferverband, Reihe für Reihe (Halt laptop) ----------
   function slab(par, x0, x1, z0, z1, h, t0, d, o = {}) {
     const walls = o.walls || "", col = o.col, D = z0 - z1, W = x1 - x0, thin = h < .15;
-    const op = { over: o.over, nocut: thin, nofold: thin, own: o.own }, r = {};
+    const op = { over: o.over, nocut: thin, nofold: thin, own: o.own, vor: o.vor }, r = {};
     if (walls.includes("f")) { r.fr = K.panel(par, [x0, z0], [x1, z0], [0, 1], t0, d, Q, op); K.rect(r.fr, 0, 0, W, h, o.fcol || col); }
     if (walls.includes("b")) { r.bk = K.panel(par, [x0, z1], [x1, z1], [0, -1], t0, d, Q, op); K.rect(r.bk, 0, 0, W, h, col); }
     if (walls.includes("l")) { r.lf = K.panel(par, [x0, z0], [x0, z1], [-1, 0], t0, d, Q, op); K.rect(r.lf, 0, 0, D, h, col); }
     if (walls.includes("r")) { r.rt = K.panel(par, [x1, z0], [x1, z1], [1, 0], t0, d, Q, op); K.rect(r.rt, 0, 0, D, h, col); }
-    r.top = F.lift(par, h, t0, d, { over: o.over !== undefined ? o.over : .04, own: o.own });
+    r.top = F.lift(par, h, t0, d, { over: o.over !== undefined ? o.over : .04, own: o.own, vor: o.vor });
     F.poly(r.top, [[x0, z0], [x1, z0], [x1, z1], [x0, z1]], o.top || col, .5);
     return r;
   }
@@ -280,13 +280,16 @@ export async function modelle(K, fmt) {
     for (let X = (k % 2 ? cw / 2 : cw); X < W - 2; X += cw) { x.beginPath(); x.moveTo(X, 0); x.lineTo(X, H); x.stroke(); }
     x.fillStyle = ink(.05); x.fillRect(0, 0, W, H * .18);                                                    // leichte Kante oben: die Lage darüber wirft einen Hauch Schatten
   };
-  const TL0 = .495, TLD = .011;
+  // VOR (Polish R2, falt.js opt.vor): eine Lage ist erst kurz vor ihrem Absetzen da; vorher lagen alle noch kommenden Lagen als flaches, durchsichtiges Netz (wie ein Tablett) auf dem Stapel
+  const TL0 = .495, TLD = .011, VOR = .0005, SETZ = .45;
   // eigenes Teil: das Gerüst der Palette (F.geruest palette) zeigt nur Bretter und Klötze, nicht acht Rahmen übereinander; die Lagen tragen keine Bleistiftspur (F.spur)
   F.part("stapel", TL0 - .005, .02);
   let lage = deck, oben = null;
   for (let k = 0; k < NL; k++) {
-    const t = TL0 + k * TLD, r = slab(lage, QX0, QX1, QZ0, QZ1, LHT, t, .012, { walls: "flrb", col: STEINC, over: .03 });
-    for (const [nd, Wm, cwm] of [[r.fr, SWm, .6], [r.lf, SDm, .3], [r.rt, SDm, .3]]) { K.onPanel(nd, K.decal(Math.round(Wm * PXU), Math.round(LHT * PXU), rowFace(Wm, cwm, k), Wm, LHT, t + .008, .006), Wm / 2, LHT / 2, -1, null, .004); palQuiet.push(nd); }
+    // Polish R2: jede Lage kommt fertig gefaltet von oben (SETZ über ihrem Platz) und setzt sich auf die vorige (kein halb offenes Netz mehr auf dem Stapel); vorher ist sie nicht da (VOR)
+    const t = TL0 + k * TLD, hoch = F.lift(lage, SETZ, 0, .001), ab = F.lift(hoch, -SETZ, t, .009, { vor: VOR, over: .02 });
+    const r = slab(ab, QX0, QX1, QZ0, QZ1, LHT, t - .003, .001, { walls: "flrb", col: STEINC, over: 0 });
+    for (const [nd, Wm, cwm] of [[r.fr, SWm, .6], [r.lf, SDm, .3], [r.rt, SDm, .3]]) { K.onPanel(nd, K.decal(Math.round(Wm * PXU), Math.round(LHT * PXU), rowFace(Wm, cwm, k), Wm, LHT, t - .002, .002), Wm / 2, LHT / 2, -1, null, .004); palQuiet.push(nd); }
     lage = r.top; oben = r;
   }
   // Oberseite der obersten Lage: Steine im Läuferverband
@@ -346,7 +349,7 @@ export async function modelle(K, fmt) {
   };
   const halls = [];
   for (let i = 0; i < HL.length; i++) {
-    const [x0, z0, w, d, h] = HL[i], x1 = x0 + w, z1 = z0 - d, fh = FH(w), t0 = [.635, .625, .645][i], dd = .045, op = { over: .03 };
+    const [x0, z0, w, d, h] = HL[i], x1 = x0 + w, z1 = z0 - d, fh = FH(w), t0 = [.635, .625, .645][i], dd = .032, op = { over: .03, vor: .001 };          // vor (Polish R2): kein flaches Netz in der Kamerafahrt, die Halle klappt aus dem Boden auf
     const giebel = [[0, 0], [w, 0], [w, h], [w / 2, h + fh], [0, h]];
     const fr = K.panel(R, [x0, z0], [x1, z0], [0, 1], t0, dd, Q, op); K.P(fr, giebel, HALLC);
     const bk = K.panel(R, [x0, z1], [x1, z1], [0, -1], t0, dd, Q, op); K.P(bk, giebel, HALLC);
@@ -355,7 +358,7 @@ export async function modelle(K, fmt) {
     // Dachflächen: an der Oberkante der Seitenwände, um (90° − Neigung) nach innen geklappt, treffen sich im First
     const L = w / 2 / Math.cos(DACH) - .004, td = t0 + .012;                                         // klappt schon, während die Wände stehen (sonst ragt die Fläche kurz senkrecht über die Wand)
     for (const [wd, xa] of [[lf, x0 - h], [rt, x1 + h]]) {
-      const n = wd === lf ? [-1, 0] : [1, 0], dach = K.panel(wd, [xa, z0], [xa, z1], n, td, .042, Q - DACH, op);
+      const n = wd === lf ? [-1, 0] : [1, 0], dach = K.panel(wd, [xa, z0], [xa, z1], n, td, .03, Q - DACH, op);
       K.rect(dach, 0, 0, d, L, ROOFC);
       K.onPanel(dach, K.decal(Math.round(d * 300), Math.round(L * 300), blech(d, L), d, L, td + .02), d / 2, L / 2, -1, null, .004);
     }

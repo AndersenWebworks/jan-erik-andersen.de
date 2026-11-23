@@ -125,7 +125,7 @@ h1, h2, h3, p { margin: 0; }
 /* Auftakt der Migration als erster Halt der Bühne (kein Vorlauf): Überschrift und Zeile oben links über dem Röhrenmonitor (wo danach die Texte stehen), die Sätze rechts daneben,
    neben dem Röhrenmonitor, der sich links darunter aufbaut (die rechte Hälfte ist bis zum Halt mit frei: der Flachbildschirm liegt noch flach). Oben bleibt nur ein schmaler Abstand
    zu Neue Website, darin quert der Verbinder der Linie (lage.js LINIE.quer) */
-#migration { padding-top: clamp(70px, 14vh, 150px); }
+#migration { padding-top: clamp(80px, 14vh, 170px); --quer: .76; }   /* Polish R2: tiefer queren (seite.js verbinder) und den Kopf höher setzen (lage.js MIG.halte vorspann): die Querung liegt so weit unter der Bodenlinie der Neuen Website, dass beide als Stufe lesen, nicht als Doppellinie */
 .js #migration .tafel .text.auftakt { width: auto; right: var(--rand); }
 .js #migration .auftakt .saetze { position: absolute; left: 50%; top: calc(var(--bh) * .34); margin: 0; }
 
@@ -134,7 +134,7 @@ h1, h2, h3, p { margin: 0; }
 
 /* Shops: Auftakt und Texte stehen rechts in einer Spalte, links fährt die Kamera an den Modellen entlang (die Seite bekommt so Rhythmus: links, volle Breite, rechts).
    Der Auftakt ist der erste Halt der Bühne (kein Vorlauf): oben bleibt nur ein schmaler Abstand zur Migration, darin quert der Verbinder der Linie (lage.js LINIE.quer) */
-#shops { padding-top: clamp(70px, 14vh, 150px); }
+#shops { padding-top: clamp(56px, 10vh, 124px); }
 #shops .saetze { max-width: none; }
 /* Kennzeile und Zahlenpaar (Schlüsselzeile) der Shops: Textbausteine oben (.kennzeile, .paar = .schluessel) */
 
@@ -142,7 +142,7 @@ h1, h2, h3, p { margin: 0; }
 .js #schnittstellen .tafel .text { width: var(--spalte-u); }
 /* Auftakt als erster Halt der Bühne (kein Vorlauf): Überschrift und Zeile unter dem Fries wie die Texte, darüber baut sich das erste Brett auf. Oben nur ein schmaler Abstand zu Shops,
    darin quert der Verbinder der Linie (lage.js LINIE.quer) */
-#schnittstellen { padding-top: clamp(70px, 14vh, 150px); }
+#schnittstellen { padding-top: clamp(56px, 10vh, 124px); }
 .js #schnittstellen .tafel .text.auftakt { width: auto; }
 #schnittstellen .halt p.paar { margin: .5em 0 .45em -.04em; font-size: clamp(2rem, calc(var(--vb) * .033), 3.5rem); }
 #schnittstellen .kennzeile.beleg { margin: 0; }
@@ -168,7 +168,7 @@ h1, h2, h3, p { margin: 0; }
    „Umsetzung“ sehr fett (das Gewicht erzählt den Satz, wie die Raumfassung der Szene), danach ohne Bruch der Rest; Werkhalte: Angabe als Kennzeile, Titel sehr fett, Satz */
 /* Der Auftakt ist der erste Halt der Bühne (wie Shops, kein Vorlauf): oben nur ein schmaler Abstand zu den Schnittstellen, darin quert der Verbinder der Linie (lage.js LINIE.quer).
    Die Überschrift steht in der Textspalte, so groß, wie die Spalte erlaubt („Gestaltung“ ist rund 5 em breit): daneben bleibt der ganze Ausschnitt für die Staffelei */
-#gestaltung { padding-top: clamp(70px, 14vh, 150px); }
+#gestaltung { padding-top: clamp(56px, 10vh, 124px); }
 .js #gestaltung .tafel .text { left: auto; right: var(--rand); width: var(--spalte-g); }
 .js #gestaltung .tafel .auftakt h2 { font-size: min(clamp(3.2rem, calc(var(--vb) * .081), 9rem), calc(var(--spalte-g) / 5.1)); }
 #gestaltung .auftakt .zeile { text-wrap: balance; }   /* „Entwurf und Bau / aus einer Hand“ statt eines einzelnen Worts in der zweiten Zeile */
@@ -203,7 +203,7 @@ h1, h2, h3, p { margin: 0; }
 .js #betreuung .tafel .text { width: var(--spalte-m); }
 /* Der Auftakt ist der erste Halt der Bühne (wie Shops, kein Vorlauf): oben nur ein schmaler Abstand zur Gestaltung, darin quert der Verbinder der Linie (lage.js LINIE.quer).
    Die Überschrift steht in der Textspalte, so groß, wie die Spalte erlaubt („und Absicherung“ ist rund 7,1 em breit): rechts daneben bleibt der Ausschnitt für den Bildschirm */
-#betreuung { padding-top: clamp(70px, 14vh, 150px); }
+#betreuung { padding-top: clamp(56px, 10vh, 124px); }
 .js #betreuung .tafel .auftakt h2 { font-size: min(clamp(3.2rem, calc(var(--vb) * .081), 9rem), calc(var(--spalte-m) / 7.25)); }
 /* Namen der Belege rechts neben den Schildchen (Lage aus der Kamera des Halts beleg, seite.js), sie erscheinen mit ihrem Foto */
 .belege { list-style: none; margin: 0; padding: 0; }
@@ -217,7 +217,7 @@ h1, h2, h3, p { margin: 0; }
 /* Werdegang: der Auftakt ist der erste Halt der Bühne (wie Shops): Überschrift und Zeile links oben in der freien Ecke über der Treppe, so breit wie die Überschrift (seite.js ART.wer.luft
    misst ihn mit); oben nur ein schmaler Abstand zur Betreuung, darin quert der Verbinder der Linie (lage.js LINIE.quer). Danach die Stationen links oben über der Treppe (Liste; die Zählung
    01 bis 05 hauchdünn, der Stationsname sehr fett, Zeiträume dünn), unter der Bühne „Womit ich arbeite“ in drei Spalten (die Linie läuft rechts daran entlang: nichts reicht über den Rand der Seite hinaus) */
-#werdegang, #zusammenarbeit, #kontakt { padding-top: clamp(70px, 14vh, 150px); }
+#werdegang, #zusammenarbeit, #kontakt { padding-top: clamp(56px, 10vh, 124px); }
 .js #werdegang .tafel .text.auftakt, .js #zusammenarbeit .tafel .text.auftakt, .js #kontakt .tafel .text.auftakt { left: var(--rand); right: auto; width: max-content; }
 .stationen { margin: 0; padding: 0; list-style: none; counter-reset: station; }
 .stationen > li { counter-increment: station; }

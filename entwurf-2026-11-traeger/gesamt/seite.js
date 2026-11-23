@@ -97,6 +97,10 @@ const pos = el => { const r = el.getBoundingClientRect(); return { x: r.left + s
 const NS = "http://www.w3.org/2000/svg";
 // Abschnitt einer Bühne nach Namen: { n, art, a / e (Scrollstand von / bis), w (px), t0 / t1 (Zeit szT), tx (Text) }; messen() baut sie aus ablauf.js *_PLAN und lage.js *.strecke / *.anteil
 const S = (h, n) => h.M.sN[n];
+// Ausgang einer Bühne (Polish R2, 23.11.2026, A6/B2): Szenen, deren letztes Motiv in der Mitte steht (Migration, Shops, Betreuung; Gestaltung in ART.ges.weg), führen die Linie zwei Radien hinter
+// dem letzten Gerät bzw. Halt hinunter statt am Boden bis an den rechten Spaltenrand (V.exitX). Die Baufunktion nimmt max(exitX, Ende + 2 r); 0 heißt „so nah wie möglich“.
+// Nicht in Neue Website (letztes Gerät steht rechts), Schnittstellen und Zusammenarbeit (unter der Linie stehen Texte, die eine Senkrechte schneiden würde), Werdegang (oberste Stufe rechts).
+const AUS_NAH = 0;
 // Scrollmarken [Scrollstand, Länge] des Punktes auf der ersten Strecke einer Bühne: Anlauf (s0 bis zum Anschlag gTop: der Punkt fährt mit der Schiene hinunter, in der Höhe wie vorher, höchstens bis zur
 // halben Länge lErst bis zum ersten Haltepunkt), danach je Fahrt [Schritt, Länge am Ende]; zwischen den Fahrten (Animation, Halt) steht der Punkt. aus: [Schritt, Scrollstand, Länge, Länge an der Ecke]
 // = letzte Fahrt hinaus: im Schritt bis an die Ecke des Ausgangs (eckLaenge), danach mit der Seite hinunter bis über das Ende des Stickys.
@@ -255,7 +259,7 @@ const ART = {
     zeit(h) { return zeitT(h); },
     weg(h) {
       if (!h.szene) return { d: [`M${f(V.sL)},-6L${f(V.sL)},${f(h.M.bh + 30)}`, "M0,0", "M0,0", "M0,0"], knoten: [], exitX: V.sL };
-      const w = h.migW = h.szene.weg(V.sL, V.exitX, 22);
+      const w = h.migW = h.szene.weg(V.sL, AUS_NAH, 22);                              // Ausgang dicht hinter dem Fuß des Flachbildschirms (AUS_NAH)
       h.migZ = migZerfall(w); h.migKey = null;
       // Runde 4 (22.11.2026, C1 „die Linie tritt unter dem Röhrenmonitor ohne Knoten hervor“): Knoten am Ausstieg (Anfang von B rechts neben dem Gehäuse), geht wie der des Steckers mit der Brücke
       return { d: [w.A, w.B, w.C, w.D], knoten: [w.docks.alt, w.docks.mit, w.docks.aus], exitX: w.exitX };
@@ -282,7 +286,7 @@ const ART = {
       const zoom = !!g && Math.abs(g.k - 1) + Math.abs(g.x) + Math.abs(g.y) > .01;
       const key = auf ? "Z" : zoom ? f(g.k * 1000) + "," + f(g.x) + "," + f(g.y) : "-";
       if (key === h.migKey) return;
-      h.migKey = key; const P = h.pfade, K = h.weg.knoten, w0 = h.migW, w = zoom ? h.szene.weg(V.sL, V.exitX, 22, g) : w0;
+      h.migKey = key; const P = h.pfade, K = h.weg.knoten, w0 = h.migW, w = zoom ? h.szene.weg(V.sL, AUS_NAH, 22, g) : w0;
       const q = auf ? Z.neu : Z && !zoom ? Z.alt : { A: w.A, B: w.B, D: w0.D, kn: w.docks.alt };
       P[0].setAttribute("d", q.A); P[1].setAttribute("d", q.B); P[3].setAttribute("d", q.D); P[3].style.strokeDashoffset = "0";   // Brücke: blendet nur ein (ohne Strichmuster)
       [0, 1].forEach(i => { const s = h.str[i]; s.len = P[i].getTotalLength(); s.ist = -2; });
@@ -325,9 +329,10 @@ const ART = {
     zeit(h) { return zeitT(h); },
     weg(h, r) {
       if (!h.szene) return { d: [`M${f(V.sL)},-6L${f(V.sL)},${f(h.M.bh + 30)}`, "M0,0", "M0,0"], knoten: [], exitX: V.sL };
-      h.wegS = h.szene.weg(V.sL, V.exitX, 22);
+      h.wegS = h.szene.weg(V.sL, AUS_NAH, 22);                                    // Ausgang dicht hinter dem Ende des Weges (AUS_NAH)
       const g = h.szene.linie(zeitVon(yS, h.M.zeit));
-      return { d: [g.A, g.B, g.C], knoten: g.knoten, exitX: V.exitX };
+      // Ausgang: wie ihn die Kamera am letzten Halt zeigt (dort läuft C hinaus; der Verbinder beginnt dort, AUS_NAH)
+      return { d: [g.A, g.B, g.C], knoten: g.knoten, exitX: h.szene.linie(S(h, "ausgang").t0).exitX };
     },
     // Geometrie der Linie für die Kamera zur Zeit t in die Pfade schreiben; Ergebnis: aktuelle Längen
     geo(h, t) {
@@ -481,12 +486,13 @@ const ART = {
     },
     // Scrollstand → b aus den Schritten (ablauf.js GES_PLAN, lage.js GES.weg): b läuft nur in den Animationen, in den Fahrten steht das Bild
     zeit(h) { return stuetz(h.M, q => q.b); },
+    // Ausgang (Polish R2, A6/B2): aus dem Bügel hinter der Staffelei geradeaus hinunter aus der Bühne (x = P.xR), nicht mehr am Boden bis an den rechten Spaltenrand; der Verbinder quert von dort
     weg(h, r) {
-      const M = h.M, X = V.exitX;
+      const M = h.M;
       if (!h.szene) return { d: [`M${f(V.sL)},-6L${f(V.sL)},${f(M.bh + 30)}`], knoten: [], exitX: V.sL };
-      const P = h.szene.punkte(), yB = P.boden, yA = P.yAb, a = [V.sL, -6];
+      const P = h.szene.punkte(), yB = P.boden, yA = P.yAb, a = [V.sL, -6], X = P.xR;
       const vorn = [[V.sL, yB], [P.xL, yB], [P.xL, yA]];
-      const dd = `M${f(a[0])},${f(a[1])}` + ecken(a, [...vorn, [P.xR, yA], [P.xR, yB], [X, yB], [X, M.bh + 30]], r);
+      const dd = `M${f(a[0])},${f(a[1])}` + ecken(a, [...vorn, [X, yA], [X, M.bh + 30]], r);
       // Länge bis zu jedem Halt: Teilweg bis dorthin messen (der Halt liegt auf dem geraden Stück der Ablage)
       const p = h.pfade[0];
       h.halte = P.docks.map(x => { p.setAttribute("d", `M${f(a[0])},${f(a[1])}` + ecken(a, [...vorn, [x, yA]], r)); return { x, y: yA, l: p.getTotalLength() }; });
@@ -522,7 +528,7 @@ const ART = {
     zeit(h) { return zeitT(h); },
     weg(h, r) {
       if (!h.szene) return { d: [`M${f(V.sL)},-6L${f(V.sL)},${f(h.M.bh + 30)}`], knoten: [], exitX: V.sL };
-      h.wegS = h.szene.weg(V.sL, V.exitX, 22);
+      h.wegS = h.szene.weg(V.sL, AUS_NAH, 22);                                    // Ausgang dicht hinter dem Halt beleg (AUS_NAH, buehne3d.js betreuung linie)
       this.belege(h);
       const g = h.szene.linie(zeitVon(yS, h.M.zeit));
       // Ausgang: wie ihn die Kamera am letzten Halt zeigt (dort läuft E hinaus)
@@ -706,8 +712,10 @@ const ART = {
       // Runde 6 (Befund A1): reichen die Namen höher als ZUS.spalten.oben (Fenster mit wenig Höhe für ihre Breite: 1366 × 768, 1280 × 720, 1536 × 864), werden die Sätze in halben Pixeln
       // kleiner gesetzt, höchstens bis ZUS.spalten.schrift (die Schrift der Seite rechnet nur mit der Breite); der Rest bleibt weg() (Tisch tiefer)
       const grenze = bandY(h, Sp.oben);
-      if (!klein.matches) for (let fs = parseFloat(getComputedStyle(ps[0]).fontSize); y - Sp.linie - kH < grenze - .5 && fs > Sp.schrift; ) {
-        fs = Math.max(Sp.schrift, fs - .5); ps.forEach(p => { p.style.fontSize = fs + "px"; }); y = lage();
+      // kleinste Schrift (Polish R2): ZUS.spalten.schrift [bei niedrigem, bei hohem Fenster], dazwischen nach der Höhe des Bildbands (768 … 900 px)
+      const sMin = Array.isArray(Sp.schrift) ? Sp.schrift[0] + (Sp.schrift[1] - Sp.schrift[0]) * kl((h.M.bH - 768) / 132) : Sp.schrift;
+      if (!klein.matches) for (let fs = parseFloat(getComputedStyle(ps[0]).fontSize); y - Sp.linie - kH < grenze - .5 && fs > sMin; ) {
+        fs = Math.max(sMin, fs - .5); ps.forEach(p => { p.style.fontSize = fs + "px"; }); y = lage();
       }
       // Lage am Tisch (Ansicht V1); im Schritt pan rücken die Spalten mit dem Bild (vorher: dieselbe Abbildung, Ursprung in der Ecke der Tafel)
       sp.forEach(t => { const top = y - Sp.linie - t.querySelector("h3").offsetHeight; t.style.top = px(top); t.style.transformOrigin = `${px(-t.offsetLeft)} ${px(-top)}`; t.style.transform = ""; t.dataset.tr = ""; });
@@ -1304,8 +1312,9 @@ function verbinder(el, h, n, s0, Hd) {
   let e;
   if (n) {
     // quer im oberen Innenabstand des Vorlaufs, ohne Vorlauf in dem des Abschnitts (Vorspann als erster Halt; nie durch einen Nachlauf darüber), sonst in der Lücke zwischen den Gängen
-    const top = n.M.gTop, oben = n.vorlauf || n.sec, pt = parseFloat(getComputedStyle(oben).paddingTop) || 0;
-    const yQ = n.vorlauf || pt ? pos(oben).y + (pt || 120) * LINIE.quer : a[1] + (top - a[1]) * LINIE.quer;
+    // Anteil quer je Abschnitt aus stil.css --quer (Polish R2: Migration quert tiefer, sonst liefen ihre Querung und die Bodenlinie der Neuen Website als zwei Waagerechte dicht übereinander)
+    const top = n.M.gTop, oben = n.vorlauf || n.sec, cs = getComputedStyle(oben), pt = parseFloat(cs.paddingTop) || 0, q = parseFloat(cs.getPropertyValue("--quer")) || LINIE.quer;
+    const yQ = n.vorlauf || pt ? pos(oben).y + (pt || 120) * q : a[1] + (top - a[1]) * q;
     e = Math.abs(a[0] - V.sL) < 1 ? [[V.sL, top]] : [[a[0], yQ], [V.sL, yQ], [V.sL, top]];
   } else if (ZIEL) {
     const z = pos(ZIEL), S = ZIEL.closest(".schluss"), zx = z.x + z.w / 2, zy = z.y + z.h / 2;

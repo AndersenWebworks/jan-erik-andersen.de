@@ -34,7 +34,7 @@ export const SCHMAL = 820;
 // blende (Runde 2, 22.11.2026, Erik: bei 2560 zeichnen Kamerafahrten über die Spalte hinaus in den Papierrand): über der Höchstbreite blenden Canvas und Bildschirme an beiden Spaltenrändern weich aus,
 // von innen px innerhalb des Randes (volle Deckung) bis aussen px außerhalb (nichts mehr; seite.js spalteSetzen, stil.css html.spalte). Bis zur Höchstbreite ist die Spalte das Fenster, nichts ändert sich.
 // innen bleibt unter dem kleinsten rechten Rand der Ausschnitte, der bei 2560 wirklich erreicht wird (Neue Website: Handy endet rund 40 px vor dem Rand; Werdegang-Treppe 120 px).
-export const SEITE = { breite: 1520, band: .66, blende: { innen: 28, aussen: 20 } };
+export const SEITE = { breite: 1520, band: .72, blende: { innen: 28, aussen: 20 } };
 
 // ---------- Anlauf einer Szene (Erik, 20.11.2026: „den Haltepunkt am Anfang der Sektion weglassen … die ersten Modellaufbauten brauchen keinen Haltepunkt“) ----------
 // Die Abschnitte vor der ersten Fahrt (ablauf.js *_PLAN: der Aufbau des ersten Modells, bei der Migration Bastelspur und Röhrenmonitor) laufen nicht mehr bei stehender Bühne, sondern
@@ -57,7 +57,7 @@ export const LINIE = { hoehe: .56, kFlug: .2, kWeg: .28, rand: 40, radius: 28,
   // Verbinder zwischen zwei Bühnen (seite.js, verbinder()): aus dem Ausgang der oberen Bühne hinunter, quer auf Höhe quer, an der Schiene der nächsten Bühne hinunter.
   // quer: Anteil des oberen Innenabstands des Vorlaufs (.vorlauf) bzw. ohne Vorlauf des oberen Innenabstands des Abschnitts (Vorspann als erster Halt; hat der Abschnitt keinen, Anteil der
   // Lücke zwischen den Gängen). So quert die Linie nie durch einen Nachlauf der Bühne darüber (Werdegang: „Womit ich arbeite“)
-  quer: .42,
+  quer: .6,
   // Anschluss am Seitenende: die letzte Strecke läuft vom Ausgang der letzten Bühne senkrecht bis Seitenhöhe − ende. Eine neue Szene darunter übernimmt diesen Punkt
   // (seite.js baut dann statt des Auslaufs einen Verbinder zur neuen Bühne; nichts weiter zu tun)
   anschluss: { ende: 18 },
@@ -212,6 +212,8 @@ export const NW = {
   // Die Bodenlinie (Unterkante des Ausschnitts, die Geräte stehen unten bündig darauf) liegt bei (1 − unten) der Höhe, immer unter dem untersten Text (luft px); reicht ein Text tiefer, rücken die Texte hinauf
   // (seite.js ART.nw.region): die Linie schneidet so nie Text, auch bei niedrigem Fenster. Rechts rückt der Ausschnitt so weit ein, dass der Halt am Handy frei vor der Abbiegung liegt (LINIE.frei).
   buehne: { spalte: 40, rechts: 10, oben: .07, unten: .05, luft: 44 },
+  // Halt höchstens so viele px links der Vorderecke des nächsten Geräts (Polish R2, buehne3d.js neueWebsite halteX)
+  knotenLuft: 50,
   // Bodenlinie der roten Linie: so weit vor der vordersten Gerätekante (Einheiten)
   linie: { vorn: .5 },
   // Texte der Bühne (Reihenfolge = Reihenfolge im HTML, data-halt). oben: Lage des Textes in der Bühne (Anteil der Höhe).
@@ -260,7 +262,7 @@ export const MIG = {
   // der Röhrenmonitor klappt daneben auf, der Punkt läuft an der Schiene hinunter in seinen Stecker. Die Texte stehen (Platz wie bisher, nichts liegt über einem Modell) und wechseln am Scrollen
   // (rampe: Scrollweg des Wechsels in Bildschirmhöhen, erst blendet der alte aus, dann der neue ein; seite.js textStetig). Welcher Text bei welchem Abschnitt steht: ablauf.js MIG_PLAN (tx).
   halte: [
-    { name: "vorspann", oben: .09 },
+    { name: "vorspann", oben: .05 },     // Polish R2: .09 → .05 (der Abschnitt hat oben mehr Abstand, stil.css #migration; der Kopf steht so an derselben Stelle der Seite)
     { name: "alt", oben: .1 },
     { name: "mit", oben: .1 },
     { name: "neu", oben: .1 }
@@ -329,9 +331,11 @@ export const SHOP = {
   // das Handy vor der rechten Ecke des Laptops, die Fläche dahinter nach rechts versetzt und tief (die hinteren Reihen stehen über dem Deckel im Bild, oben links bleibt kein leeres Papier).
   // Haus und Terrasse rechts neben den Hallen vorn an der Lauflinie (Erik, 19.11.2026: „nicht genug vom Terrassenaufbau“): die Kamera fährt seitlich von den Hallen zur Terrasse und zeigt ihren Aufbau groß.
   lage: {
-    d: { NC: 5, NR: 12, PX0: -7.9, ZFR: -1.4, ZPAV: 1.85, LW: 2.75, SHT: 1.7, LD: 1.5, LX0: -9.3, PWD: .64, PHG: 1.2, PHX0: -6.95, PHV: .45, P2X: -5.48, AX0: .2, P3X: -.75,
+    d: { NC: 5, NR: 12, PX0: -7.9, ZFR: -1.4, ZPAV: 1.85, LW: 2.75, SHT: 1.7, LD: 1.5, LX0: -9.3, PWD: .64, PHG: 1.2, PHX0: -6.95, PHV: .45, P2X: -5.48, AX0: .2, P3X: 3.65,
       HL: [[8.0, 2.9, 3.1, 1.5, 1.3], [11.1, 3.4, 3.5, 1.75, 0], [14.7, 2.9, 3.1, 1.5, 1.3]], ZH: -4.9, HX0: 21.1, HX1: 29.0, TX0: 23.3 },
     // Polish P3 (23.11.2026, A2/C5 „fast leere Bilder in den Kamerafahrten“): die Motive rücken zusammen – Palette .9 näher an die Fläche (AX0 1,1 → ,2, der Lieferschein an ihr mit, P3X ,15 → −,75),
+    // Polish R2 (23.11.2026, Restpunkt „der vergrößerte Lieferschein verdeckt ein Drittel der Palette“): der Lieferschein steht an der Palette rechts neben ihr (P3X −,75 → 3,65, unter dem Text),
+    // nicht links davor; auf der Fahrt zu den Hallen geht er so nach rechts weiter, ohne vor dem Stapel vorbeizuziehen. Er kreuzt die Palette nur in der Kamerafahrt, solange sie aus Brettern besteht.
     // Hallen 1,7 näher (x0 9,7/12,8/16,4 → 8,0/11,1/14,7), Haus und Terrasse 2,5 (HX0/HX1/TX0). In jeder Fahrt steht das alte Motiv noch im Anschnitt, während das neue hereinkommt.
     // Runde 4 (22.11.2026): Haus und Terrasse 3 weiter rechts (HX0 20,6 → 23,6, HX1 28,5 → 31,5, TX0 22,8 → 25,8): am Halt terrasse stand die rechte Halle als grauer Keil neben der Schiene,
     // und am Halt hallen lagen die flachen Teile des Hauses (Schnittlinien) oben rechts im Bild
@@ -442,7 +446,7 @@ export function fassungShop(G) {
   return {
     laptop: [...quader(G.PX0, G.PX1, .15, G.PZB, G.PZF), ...quader(G.LX0, G.LX1, G.LH, G.LZB, G.LZF), ...[G.LX0, G.LX1].map(x => [x, G.LH + G.SHT * Math.cos(G.LEAN), G.LZB - G.SHT * Math.sin(G.LEAN)]),
       ...quader(G.PHX0, G.PHX0 + G.PWD, G.PHG, G.PHZ - .32, G.PHZ - .28), ...scheinBox(G, G.P2X, G.ZL, G.SK0), ...lauf(G.LX0 + .4, G.P2X + G.SW0 / 2)],
-    palette: [...quader(G.AX0, G.AX1, G.AH, G.AZ1, G.AZ0), ...scheinBox(G, G.P3X, G.ZL, G.SK0), ...lauf(G.P3X - G.SW0 / 2, G.AX1)],
+    palette: [...quader(G.AX0, G.AX1, G.AH, G.AZ1, G.AZ0), ...scheinBox(G, G.P3X, G.ZL, G.SK0), ...lauf(Math.min(G.AX0, G.P3X - G.SW0 / 2), Math.max(G.AX1, G.P3X + G.SW0 / 2))],
     // im Vorbeifahren: die drei Hallen, der Lieferschein wartet vor dem Tor (Breitbild); hochkant die Hallen mit dem Lieferschein groß (20.11.2026: vorher mit Haus und Terrasse in einem Bild,
     // die Hallen standen rund 70 px klein unten im Feld), das ganze Bild erst am Halt terrasse
     hallen: G.N ? [...hallen, ...scheinBox(G, G.SN.x, G.SN.z), ...lauf(G.HL[0][0] - .3, G.HL[2][0] + G.HL[2][2] + .3)] : [...hallen, ...scheinBox(G, G.XT, G.ZL), ...lauf(G.XT - G.SW / 2, G.HL[2][0] + G.HL[2][2] + .3)],
@@ -475,9 +479,9 @@ export function geraeteMig(f) {
   // Röhrenmonitor: Keilgehäuse (vorn hoch, hinten niedrig), Frontwand = Bildschirm mit Kinn; hochkant hochformatig
   const CW = N ? 3.2 : 3.5, ISX = N ? .3 : .36, TOPI = .22, CHIN = N ? .8 : .76, DW = CW - 2 * ISX, DH = DW * ALT_ABM[f].H / ALT_ABM[f].W, CHT = TOPI + DH + CHIN, HB = N ? 1.6 : 1.5, DEP = N ? 2.4 : 1.8;
   const CX = P.roehre.x, X0 = CX - CW / 2, X1 = CX + CW / 2, ZF = P.roehre.z;
-  // Flachbildschirm: der gemeinsame Monitor (monitor.js), Anzeige 16:10 (hochkant hochformatig), zurückgeneigt (LEAN)
+  // Flachbildschirm: der gemeinsame Monitor (monitor.js), Anzeige 16:10 (hochkant hochformatig), zurückgeneigt (LEAN). Breitbild Kinn .46 statt .76 (Polish R2: das Kinn wirkte schwer)
   const XN = P.flach.x, ZFB = P.flach.z;
-  const MM = N ? monitorMass({ breite: 2.3, hoehe: 2.3 * NEU_ABM.n.H / NEU_ABM.n.W, kinn: .45, hals: .8, halsBreite: .34, fuss: 1.5, rand: { x: .1, y: .08 }, rahmen: .05, neigung: .5 }) : monitorMass({ breite: 4.2, neigung: .35 });
+  const MM = N ? monitorMass({ breite: 2.3, hoehe: 2.3 * NEU_ABM.n.H / NEU_ABM.n.W, kinn: .45, hals: .8, halsBreite: .34, fuss: 1.5, rand: { x: .1, y: .08 }, rahmen: .05, neigung: .5 }) : monitorMass({ breite: 4.2, neigung: .35, kinn: .46 });
   const { NH, NW: NWh, FW, DX, DY, CH, SW, SL, rand } = MM, BZB = MM.rahmen, LEAN = MM.neigung;
   // Weg des Punktes: Lauflinie zL knapp vor der Frontwand, Stecker an der linken unteren Ecke der Frontwand
   const c0 = .035, zL = ZF + c0, crtPlugX = X0 - .06, yIn = .3;
@@ -671,19 +675,21 @@ export const BET = {
   },
   // Kamerafahrt (Polish P4): Verlauf der Fahrt von Halt zu Halt; die Kamera eilt voraus (1 − (1 − u)^vorgriff auf den weichen Anteil u, ablauf.js kamFolge) und setzt sich zuletzt sanft an
   // das neue Motiv. 1 = gleichmäßig wie vorher.
-  fahrt: { vorgriff: 2.5 },
+  // zurueck (Polish R2): die Kamera holt in der Mitte jeder Fahrt so weit aus (Anteil des Abstands; buehne3d.js betreuung kamBei)
+  fahrt: { vorgriff: 2.5, zurueck: .45 },
   // Kamera je Halt: Höhe el in Grad (Bildschirm und Kalender sind um rund 22° zurückgeneigt: so blickt die Kamera fast senkrecht darauf; beleg steil, damit die Schildchen der Säule
   // übereinander frei stehen), Sichtfeld fov
   kamera: { el: { titel: 20, uhr: 14, kalender: 18, beleg: 46 }, fov: { d: 30, n: 40 } },
   // Luft links und rechts des Motivs (Einheiten), damit es nicht randvoll steht; namen: Platz rechts der Schildchen für ihre Namen
   // Polish P4: uhr und kalender .35 → .22 (die Motive stehen größer neben dem Text)
-  rahmen: { titel: .1, uhr: .22, kalender: .22, beleg: .1, namen: 1.05 },
+  // Polish R2: uhr und kalender .22 → .08 (oben stand rund 40 % leeres Papier)
+  rahmen: { titel: .1, uhr: .08, kalender: .08, beleg: .1, namen: 1.05 },
   // rote Linie: Bodenlinie so weit vor den Vorderkanten (Einheiten); Bügel an jedem Fuß so weit links/rechts seiner Mitte (wegBet).
   // Runde 9 (23.11.2026): vorn .55 → .8, damit der Bügel von der Bodenlinie an die Vorderkante des Fußes im Bild zwei volle Viertelkreise hat (am Halt titel waren es rund 41 px, nötig 44)
   linie: { vorn: .8, stecker: .32 },
   // Ausschnitt (Breitbild): links ab der Textspalte + spalte px, rechts bis rechts px vor dem Rand, oben Anteil der Höhe; die Bodenlinie liegt bei (1 − unten) der Höhe, an allen Halten gleich.
   // Hochkant: volle Breite, Text darunter (nur technisch).
-  buehne: { spalte: 56, rechts: 70, oben: .07, unten: .12 },
+  buehne: { spalte: 56, rechts: 70, oben: .07, unten: .17 },   // Polish R2: unten .12 → .17 (Uhr und Kalender stehen mittiger, oben weniger leeres Papier)
   // Texte der Bühne. vorspann: Überschrift und Zeile (erster Halt wie SHOP vorspann; die Kamera steht am Bildschirm, er baut sich daneben auf, der Punkt läuft in seinen Fuß), titel: der Leistungssatz
   // zum Ereignis am Bildschirm. Während einer Kamerafahrt steht kein Text.
   // mitte (Feinschliff 20.11.2026, Erik: die Treppe aus drei Zeilen „hängt oben in großer Leere neben einem großen Monitor“): die Mitte des Textblocks steht auf diesem Anteil des Bildbands, also auf
@@ -963,7 +969,9 @@ export const ZUS = {
   // Runde 6 (22.11.2026, Befund A1: bei 1366 × 768 standen die Namen 15 px über dem oberen Fensterrand, die Warnung allein half nicht): reichen die Spalten höher als oben, setzt seite.js
   // ART.zus.texte die Sätze kleiner, höchstens bis schrift px (die Schrift der Seite rechnet nur mit der Breite, 16:9-Laptops haben dafür zu wenig Höhe), und rückt danach den Tisch-Ausschnitt
   // um den Rest tiefer, höchstens um senken seines Abstands zur Unterkante des Bildbands (ZUS.buehne.tisch.unten)
-  spalten: { luft: 28, spalt: 22, punkt: 18, linie: 22, oben: .05, aufstieg: 64, schrift: 16, senken: .6 },
+  // Polish R2 (Restpunkt „Spaltentexte rund 17 px, auf Fließtextmaß bringen“): schrift 16 → [17, 19] (kleinste Schrift bei einem Bildband von 768 bzw. ab 900 px Höhe; Fließtext der Szene,
+  // #zusammenarbeit .halt p, bei 1440 rund 19,6 px); reicht die Höhe nicht, rückt der Tisch tiefer (senken .6 → .85)
+  spalten: { luft: 28, spalt: 22, punkt: 18, linie: 22, oben: .05, aufstieg: 64, schrift: [17, 19], senken: .85 },
   // Satz des Halts band links neben dem Tor: luft = px Abstand zum Ausschnitt des Tors, oben = höchstens so hoch (Anteil), grund = Versatz der Grundlinie von „geprüft“ unter dem Balken (px)
   satz: { luft: 48, oben: .08, grund: 0 },
   // Übergang vom Band zum Tisch (Schritt pan; Feinschliff 20.11.2026, Erik: „Linie und Punkt sind kurz ganz aus dem Bild und kein Text steht“): band = bis zu diesem Anteil des Schritts steht der Satz
@@ -1175,7 +1183,8 @@ export const FLIEGER = {
   // lage: nach dem Zuklappen (Anteile fenster des Faltstands) dreht er sich aus der Ebene der Tafel in Flugrichtung: roll Grad um seine Längsachse (die Flügel kommen in die Waagerechte, man sieht
   // ihn von schräg oben), gier Grad um die Senkrechte (die Nase zeigt nach rechts vorn, zum Betrachter); bahn[0] [1.3, .6, 2.2] statt [1.0, .2, 1.8], bahn[1] höher: er schwenkt aus dieser Lage
   // nach rechts vorn ein und steigt gleich (flieger3d.js fliegerKontakt)
-  kon: { falten: [.06, .5], flug: [.5, 1.6], heben: [0, .3, 1.6], z: .02, zDeck: .012, druck: .035, linie: [.06, .5], lage: { roll: -60, gier: -34, fenster: [.3, 1] },
+  // Polish R2 (Restpunkt „am Ende des Faltens noch flacher Umriss“): lage.fenster [.3, 1] → [.12, .72]: er dreht sich schon während des Faltens aus der Tafel, am Ende des Faltens steht er in Perspektive
+  kon: { falten: [.06, .5], flug: [.5, 1.6], heben: [0, .3, 1.6], z: .02, zDeck: .012, druck: .035, linie: [.06, .5], lage: { roll: -60, gier: -34, fenster: [.12, .72] },
     // start: Richtung am Anfang der Bahn (vorher fest .6, .1, .8: er tauchte zum Betrachter hin nach unten ab); schatten (Polish P5): Schatten auf der Tafel – a Deckkraft, ein Anteil des Schritts
     // zum Einblenden nach dem Zuklappen, aus [von, bis] Anteile (fort vor dem Abbau KON.abbau.von), weg Höhe über der Tafel, bei der er verschwunden ist, versatz [x, y] je Einheit Höhe, weich Zugabe je Einheit Höhe, gross Maßstab auf den Umriss
     start: [.8, .35, .5], schatten: { a: .3, ein: .1, aus: [.6, .68], weg: 3.5, versatz: [.28, -.36], weich: .18, gross: .85 },

@@ -254,14 +254,15 @@ export function Model() {
   const lv = [], lc = [], ln = [];          // Haarkanten der Teile
   const hinges = [], cuts = [], holes = [], sketches = [], polys = [];
   const gerOpts = [], spurOpts = [];
-  let edgeOwn = false;
+  let edgeOwn = false, versteckbar = false;
   const att = [];
   const parts = new Map(); let tag = null;
   const mk = (par, P, A, ang, t0, d, lvl, opt = {}) => {
     const n = { i: nodes.length, par, P, A, ang, t0, d: Math.max(d, 1e-3), lvl, M: new Float64Array(12), mv: 0, mvo: 0,
       clock: opt.clock || "b", over: opt.over !== undefined ? opt.over : .06, own: opt.own || null, tag: opt.tag !== undefined ? opt.tag : tag,
       nocut: !!opt.nocut, nofold: !!opt.nofold,
-      bounce: opt.bounce || 0, dn: opt.dn || null, lin: !!opt.lin, ease: opt.ease || null, fn: opt.fn || null, fresh: !!(opt.fresh || opt.mvOwn), ang0: opt.ang0 };
+      bounce: opt.bounce || 0, dn: opt.dn || null, lin: !!opt.lin, ease: opt.ease || null, fn: opt.fn || null, fresh: !!(opt.fresh || opt.mvOwn), ang0: opt.ang0, vor: opt.vor || 0 };
+    if (n.vor) versteckbar = true;
     n.M.set([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]);
     nodes.push(n); return n;
   };
@@ -504,6 +505,13 @@ export function Model() {
             M[a * 4 + 2] = m0 * r[2] + m1 * r[5] + m2 * r[8];
             M[a * 4 + 3] = m0 * lt[0] + m1 * lt[1] + m2 * lt[2] + m[a * 4 + 3];
           }
+        }
+        // opt.vor (Polish R2, Shops): ein Teil (und alles, was an ihm hängt) ist erst so kurz vor seinem t0 da; vorher fällt es auf einen Punkt zusammen (unsichtbar), statt als flaches
+        // Faltnetz auf der Fläche darunter zu liegen (Steinlagen der Palette lagen sonst als durchsichtiges Tablett auf dem Stapel, die Hallen als Netze in der Kamerafahrt)
+        if (versteckbar) for (const nd of nodes) {
+          if (!nd.par) { nd.weg = false; continue; }
+          nd.weg = nd.par.weg || (nd.vor > 0 && (nd.clock === "t" ? t : b) < nd.t0 - nd.vor);
+          if (nd.weg) for (const a of [0, 1, 2, 4, 5, 6, 8, 9, 10]) nd.M[a] = 0;
         }
       }
       const geoG = gerOpts.length ? geruestAll() : null;
