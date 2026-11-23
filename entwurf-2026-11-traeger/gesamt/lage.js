@@ -824,14 +824,19 @@ export const WER = {
   // Stufe 5 hat Platz bis zum Ende der obersten Trittfläche. Rechnung: tmp/feinschliff-b/wer-rechnung.mjs
   zeichen: { sc: [1.9, 1.26, 1.27, 1.85, 1.34], breit: [.8, 1.21, 1.2, .82, 1.4], x: [.5, .5, .5, .5, .62], z: .15, hoch: [.8, .62, .74, .82, .72] },
   kamera: { el: 17, fov: { d: 16, n: 30 } },
+  // Pseudokamera (Polish P5, 23.11.2026, Plan C9: die Treppe stand starr): die Treppe „stellt sich“ – sie steht zu Beginn des Aufbaus um gier Grad um die Senkrechte gedreht und um neigung Grad
+  // zusätzlich zum Betrachter geneigt und dreht sich bis zur Zeit bis (szT, Ende des Schritts lauf: der Punkt ist am Fuß der Setzstufe 1) in die Frontale (buehne3d.js werdegang). Drehpunkt ist der Fuß der
+  // Setzstufe 1, wo der Punkt ankommt: die Linie dockt so an derselben Stelle an wie in der Frontale. Danach steht die Kamera, die Linie wird aus der Frontale gerechnet.
+  dreh: { gier: -7, neigung: 4, bis: 10 },
   // Drucke auf der vorderen Wange jeder Stufe (Raumfassung, Erik 20.11.2026: „Alte Details zurück“; modelle-werdegang.js), Maße in Einheiten der Treppe: rand Abstand von der linken Kante der Wange
   // (dort klettert die Linie), ende Luft rechts vor dem Ende der Wange (oberste Stufe), zahl Schriftgröße der Ordnungszahl (Inter 100), luft zwischen Zahl und Name, name Schriftgröße des Stationsnamens (Inter 800, Zeiträume Inter 300), zeile Zeilenhöhe
   // (Vielfaches von name), breit höchste Breite des Namens (darüber bricht er an „ · “ um), px Bildpunkte je Einheit der Druckleinwand. Zeiten im Ereignis des Halts: zahl, name = [Anfang, Dauer].
   druck: { rand: .34, ende: .1, zahl: .6, luft: .2, name: .16, zeile: 1.3, breit: 2.6, px: 420, zeit: { zahl: [0, .25], name: [.08, .3] } },
   // Raster der Schneidematte auf dem Boden vor der ersten Stufe (Druck, im Aufbau ein, geht, während Stufe 1 sich hebt): Zelle in Einheiten, jede n-te Linie kräftiger, Rand um die Treppe
   raster: { zelle: .25, n: 4, rand: .7 },
-  // rote Linie: Mittellinie über der Fläche (c0), so weit hinter der Vorderkante der Stufen (hinten), Ecken an den Stufen (klein, px)
-  linie: { c0: .035, hinten: .16, klein: 10 },
+  // rote Linie: Mittellinie über der Fläche (c0), so weit hinter der Vorderkante der Stufen (hinten), Ecken an den Stufen (klein, px; null = LINIE.radius wie überall)
+  // Polish P5 (23.11.2026): klein null statt 10 – die Viertelkreise an den Stufen haben den vollen Radius der Seite (die Setzstufen sind rund 120 px hoch, zwei Ecken passen)
+  linie: { c0: .035, hinten: .16, klein: null },
   // Ausschnitt (Breitbild): links ab dem Textrand der Seite + links px, rechts bis rechts px vor der Ecke der Linie am Ausgang, oben und unten Anteile der Höhe (die Treppe steht unten bündig)
   // Feinschliff: links 30 statt 90 (die Treppe beginnt niedrig, links unter dem Text ist Platz; die Schiene steht rund 70 px weiter links), rechts 6 statt 14
   buehne: { links: 30, rechts: 6, oben: .045, unten: .07 },
@@ -911,7 +916,9 @@ export const ZUS = {
   kamera: { el: 15, fov: { d: 30, n: 34 }, L: 13.6, schwenk: 9 },
   // Ausschnitte (Breitbild). band: Anteile der Spalte der Seite (x) und der Bühnenhöhe (y), in denen das Tor mit dem Boden davor steht (Raumfassung: Tor rechts, x .5 … .94);
   // tisch: links / rechts px neben Schiene bzw. Ausgang der Linie, oben / unten Anteile der Höhe; der Tisch steht darin mittig. Darüber stehen die Spalten (spalten).
-  buehne: { band: { x0: .5, x1: .93, y0: .46, y1: .78 }, tisch: { links: 40, rechts: 26, oben: .40, unten: .06 } },
+  // Polish P5 (23.11.2026, Plan C10, Erik mochte am Team die Stadthaus-Fassung): tisch.oben .34 statt .40 – der Tisch steht größer, die Spalten über den Monitoren werden breiter
+  // (1440 × 900: 328 statt 293 px, Namen größer, die Sätze brauchen zwei bis drei Zeilen weniger), die Monitore wie dort groß
+  buehne: { band: { x0: .5, x1: .93, y0: .46, y1: .78 }, tisch: { links: 40, rechts: 26, oben: .34, unten: .06 } },
   // Spalten über den Plätzen (seite.js ART.zus): luft = px zwischen Satz und Oberkante der Monitore, spalt = px zwischen zwei Spalten, punkt = Halt des Punktes so viele px links vor der Spalte,
   // linie = px zwischen Name und Linie (der Satz beginnt stil.css 40 px unter dem Namen), oben = höchstens so hoch beginnt der Name (Anteil der Höhe; sonst Warnung in der Konsole),
   // aufstieg = so viele px links neben der linken Kante des Tisches steigt die Linie auf
@@ -941,7 +948,12 @@ export const ZUS = {
   // (er blendet über die halbe rampe vor diesem Anteil aus, bei rund .46 … .50; der Punkt klettert bis dahin in allen Fenstern rechts neben oder unter ihm, 1440 × 900: 49 px Luft).
   // tisch bleibt .5: bei 1440 × 900 passt der Tisch erst ab rund .48 ins Fenster (rechte Kante bei .45 noch 1456 px). Das Band als Druck verblasst später (modelle-zusammenarbeit.js
   // VERBLASSEN, bis pan ≈ .33, vor heben und bevor der Boden der Linie unten anschlägt)
-  pan: { band: .53, namen: .62, ecke: .3, heben: [.36, .9], unten: 34, tisch: .5 },
+  // Polish P5 (23.11.2026, Plan A5: bei pan .3 … .5 stand nur die Linie im Bild, Tor und Band waren fort, der Tisch noch nicht da): im Breitbild steht jetzt immer ein Modell. Tor und Karte
+  // bleiben stehen, bis der Tisch kommt, und legen sich erst bei pan ≈ .33 … .47 flach, das Band verblasst bei ≈ .42 … .5 (modelle-zusammenarbeit.js LEGEN, VERBLASSEN, nur Breitbild);
+  // tisch .4 statt .5 – sein Gerüst zeichnet sich von links nach rechts, während das Bild noch gleitet (die rechte Hälfte, wenn sie im Fenster ist; ab .3 lief es rechts hart über den Fensterrand);
+  // ecke .47 statt .3 und heben ab .5 statt .36: der Punkt steigt erst auf, wenn Tor und Karte liegen (der Aufstieg liegt in ihrem Bild); band .6 statt .53, namen .64 statt .62 (der Satz bleibt,
+  // bis der Tisch steht). Handy wie bisher (ZUS.handy.linie, ZUS.handy.tisch)
+  pan: { band: .6, namen: .64, ecke: .47, heben: [.5, .9], unten: 34, tisch: .4 },
   // Texte der Bühne. vorspann: Überschrift und Zeile links oben (das Band baut sich darunter auf, der Blick dreht sich ein, der Punkt läuft bis vor die Karte). Lage der übrigen: seite.js ART.zus
   halte: [
     { name: "vorspann", oben: .05 },
@@ -965,7 +977,8 @@ export const ZUS = {
   // .24 … .32), tisch = ab diesem Anteil baut sich der Tisch auf, ganz im Feld (vorher ab pan 0 im Ausschnitt des Bandes), fertig bei b tisch; text: band = bis zu diesem Anteil steht der Satz
   // mit „selbst geprüft“ (blendet über die halbe rampe davor aus, bis der Tisch kommt; vorher schon vor pan), namen = ab diesem Anteil steht „Agentur“ (mit dem fertigen Tisch; vorher ab pan 0,
   // seite.js ART.zus.txIv). anteil.pan .6 statt .36: der Tisch braucht für seinen Aufbau Scrollweg (sonst rund 0,4 Fensterhöhen)
-  handy: { asp: 1.5, masse: 2.0, rampe: .12, pan: [.28, .36], tisch: .36, text: { band: .45, namen: .97 },
+  // linie (Polish P5): ecke und heben der Linie am Handy (Werte vor Polish P5; das Breitbild hat eigene in ZUS.pan, seite.js ART.zus.geo)
+  handy: { asp: 1.5, masse: 2.0, rampe: .12, pan: [.28, .36], tisch: .36, text: { band: .45, namen: .97 }, linie: { ecke: .3, heben: [.36, .9] },
     anteil: { aufbau: .46, vorspann: .05, band: .40, pan: .6, "an-agentur": .05, agentur: .24, "an-unternehmen": .05, unternehmen: .24, "an-team": .05, team: .24, ausgang: .08 } },
   rampe: .09
 };
@@ -1014,8 +1027,9 @@ export const KON = {
   // Ausschnitt (Breitbild): links/rechts px innerhalb der Schiene bzw. des Ausgangs der Linie, oben/unten Anteile der Bühnenhöhe (die Bodenlinie liegt unten bündig)
   // Der Vorspann steht links oben über der Tafel: der Ausschnitt beginnt luftV px unter ihm (seite.js ART.kon.region); unten bleibt Platz für die Zeile Impressum · Datenschutz
   buehne: { innen: 64, luftV: 40, oben: .08, unten: .1 },
-  // Ecken der Linie an der Tafel (px): klein im unteren Rand der Tafel und unter dem Schlusspunkt, sonst LINIE.radius
-  linie: { klein: 12 },
+  // Ecken der Linie an der Tafel (px): klein im unteren Rand der Tafel und unter dem Schlusspunkt, sonst LINIE.radius (null: überall LINIE.radius)
+  // Polish P5 (23.11.2026): null statt 12 – der untere Rand der Tafel ist hoch genug für den vollen Radius, die Linie biegt wie überall auf der Seite
+  linie: { klein: null },
   // Texte der Bühne. vorspann: Überschrift und Zeile links oben (erster Halt wie Shops; die Tafel baut sich darunter auf, der Punkt läuft bis an den linken Pfosten);
   // recht: die ruhige Zeile Impressum · Datenschutz unten rechts (Pflicht, vor der Schleife immer erreichbar; stil.css #kontakt .recht)
   halte: [
@@ -1042,6 +1056,8 @@ export const KON = {
   // text (Runde 2): am Handy erscheint die Überschrift unter dem Feld schon ab diesem Anteil des Schritts auf, bis dahin bleibt der Vorspann (vorher stand das Aufklappen lang ohne Text)
   handy: { asp: 1.9, masse: 2.0, rampe: .12, text: .3, anteil: { aufbau: .45, lauf: .08, auf: .30, setzen: .04, wege: .20, einzug: .01, abflug: .04 } },
   rampe: .09,
+  // rechtBis (Polish P5): so viele Fensterhöhen nach dem Lösen des Bildes ist die Zeile Impressum · Datenschutz ausgeblendet (nur mit Schleife; seite.js ART.kon.txIv)
+  rechtBis: .3,
   // text: Anteil des Schritts auf, ab dem die Überschrift auf der Karte erscheint
   text: { karte: .85 },
   // abbau (nur Breitbild): im Schritt abflug faltet sich die leere Tafel von von bis bis (Anteile des Schritts) zusammen, der Flieger ist dann schon hoch oben rechts (modelle-kontakt.js).
@@ -1121,8 +1137,15 @@ export const FLIEGER = {
   // flug bis 1.6 (Feinschliff 20.11.2026): der Flieger war bei rund 80 % des Schritts oben aus dem Bild, danach lief der Scrollweg leer. Der Flug ist auf den Schritt gerechnet, als ginge er
   // darüber hinaus: am Ende des Schritts ist er bei knapp der Hälfte der Bahn, also gerade hinter dem oberen Rand (1440 × 900, Sichtprüfung: die Nase verlässt das Bild bei rund 95 %),
   // der Rest der Bahn liegt außerhalb und wird nie gezeigt
-  kon: { falten: [.06, .5], flug: [.5, 1.6], heben: [0, 0, .7], z: .02, zDeck: .012, druck: .035, linie: [.06, .5],
-    bahn: [[1.0, .2, 1.8], [2.6, .9, 3.0], [4.0, 2.8, 2.8], [4.6, 5.4, 1.8]], ende: [5.0, 9.0, .8] }
+  // Polish P5 (23.11.2026, Plan A9: beim Zuklappen lag der Flieger als großer flacher Umriss auf der Tafel): heben [0, .3, 1.6] statt [0, 0, .7] – er löst sich beim Falten deutlich von der Tafel;
+  // lage: nach dem Zuklappen (Anteile fenster des Faltstands) dreht er sich aus der Ebene der Tafel in Flugrichtung: roll Grad um seine Längsachse (die Flügel kommen in die Waagerechte, man sieht
+  // ihn von schräg oben), gier Grad um die Senkrechte (die Nase zeigt nach rechts vorn, zum Betrachter); bahn[0] [1.3, .6, 2.2] statt [1.0, .2, 1.8], bahn[1] höher: er schwenkt aus dieser Lage
+  // nach rechts vorn ein und steigt gleich (flieger3d.js fliegerKontakt)
+  kon: { falten: [.06, .5], flug: [.5, 1.6], heben: [0, .3, 1.6], z: .02, zDeck: .012, druck: .035, linie: [.06, .5], lage: { roll: -60, gier: -34, fenster: [.3, 1] },
+    // start: Richtung am Anfang der Bahn (vorher fest .6, .1, .8: er tauchte zum Betrachter hin nach unten ab); schatten (Polish P5): Schatten auf der Tafel – a Deckkraft, ein Anteil des Schritts
+    // zum Einblenden nach dem Zuklappen, aus [von, bis] Anteile (fort vor dem Abbau KON.abbau.von), weg Höhe über der Tafel, bei der er verschwunden ist, versatz [x, y] je Einheit Höhe, weich Zugabe je Einheit Höhe, gross Maßstab auf den Umriss
+    start: [.8, .35, .5], schatten: { a: .3, ein: .1, aus: [.6, .68], weg: 3.5, versatz: [.28, -.36], weich: .18, gross: .85 },
+    bahn: [[1.3, .6, 2.2], [2.6, 1.2, 3.0], [4.0, 2.8, 2.8], [4.6, 5.4, 1.8]], ende: [5.0, 9.0, .8] }
 };
 // Kontakt: Fenster [von, bis] des Zuklappens der Karte in Anteilen des Schritts abflug (erstes Faltfenster halb innerhalb von kon.falten). Darin schließt das echte Blatt (modelle-kontakt.js),
 // gleitet der Punkt vom Schlusspunkt an die Nase (seite.js ART.kon.punktBei) und gehen Schein und Keil der Karte (flieger3d.js fliegerKontakt).

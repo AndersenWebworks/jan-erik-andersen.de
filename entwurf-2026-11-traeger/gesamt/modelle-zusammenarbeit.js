@@ -98,12 +98,17 @@ export async function modelle(K, fmt) {
   const { FZ, BK, ZG, ZH, BZ, ZC, CW, CH, PO, HP, FO, XG, X0K, XE, BX0, BX1, Y0 } = G;
   // Tor über dem Band: zwei Pfosten und ein schmaler Sturz. Ist die Karte geprüft, legt es sich am Anfang des Schritts pan nach hinten flach (dn; wie ein Pop-up-Buch beim Umblättern),
   // die Karte geht mit: so steht beim Blick auf den Tisch nichts davor (das Band steht vor dem Tisch, lage.js ZUS.band.vor)
-  const LEGEN = { t0: Z.tisch0, d: .1 }, weg = b => 1 - sm(clamp((b - LEGEN.t0) / LEGEN.d, 0, 1));
+  // Polish P5 (23.11.2026, Plan A5, nur Breitbild): Tor und Karte bleiben stehen, bis der Tisch kommt, und legen sich bei pan ≈ .33 … .47 flach (b tisch0 + .36 · Anteil; vorher bis pan ≈ .28,
+  // danach stand das Bild leer). Am Handy wie bisher (dort gleitet das Bild erst danach, lage.js ZUS.handy.pan)
+  const PB = u => Z.tisch0 + (Z.tisch - Z.tisch0) * u;
+  const LEGEN = N ? { t0: Z.tisch0, d: .1 } : { t0: PB(.33), d: PB(.47) - PB(.33) }, weg = b => 1 - sm(clamp((b - LEGEN.t0) / LEGEN.d, 0, 1));
   // Band: flacher Streifen auf dem Papier mit Kanten und Teilung, als Druck (Runde 1, 22.11.2026; vorher F.poly im Faltmodell, das nicht verblassen kann): er verblasst, während sich das Tor
   // flach legt (VERBLASSEN, im Schritt pan), bevor der Punkt links neben dem Tisch aufsteigt. Sonst läge die Linie im Verschub über dem Band (Aufstieg und Boden, seite.js ART.zus.geo).
   // Runde 6 (Befund B2, leeres Fenster im Schritt pan): t0 tisch0 + .05 statt + .02, also pan ≈ .14 … .33 statt .055 … .25 – das Band bleibt sichtbar, während sich das Tor flach legt, und ist fort,
   // bevor sich der Boden der Linie hebt (lage.js ZUS.pan.heben ab .36) oder unten anschlägt (frühestens pan ≈ .39 bei 1440 × 900)
-  const VERBLASSEN = { t0: Z.tisch0 + .05, d: .07 };
+  // Polish P5 (23.11.2026, Plan A5, nur Breitbild): pan ≈ .42 … .5 – das Band steht, bis das Gerüst des Tisches im Bild ist (lage.js ZUS.pan.tisch .4), der Boden der Linie hebt sich erst
+  // danach (ZUS.pan.heben ab .5). Am Handy wie bisher
+  const VERBLASSEN = N ? { t0: Z.tisch0 + .05, d: .07 } : { t0: PB(.42), d: PB(.5) - PB(.42) };
   const band = K.decal(Math.round(240 * (BX1 - BX0)), Math.round(240 * 2 * BZ), (x, W, H) => {
     x.fillStyle = "#e4e7ec"; x.fillRect(0, 0, W, H);
     x.strokeStyle = ink(.42); x.lineWidth = 2; x.strokeRect(1, 1, W - 2, H - 2);

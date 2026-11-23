@@ -370,17 +370,50 @@ export function fliegerKontakt(K, o) {
   for (const pr of [o.schein, o.keil]) if (pr) { const an = pr.sched; pr.sched = b => (an ? an(b) : K.sm((b - pr.on) / pr.fade)) * (1 - weich((b - bH0) / (bH1 - bH0))); }
   const blatt = { p: mitte, q: q0 };
   const s0 = fl.lageBlatt(mitte.clone().add(V3(...M.heben)), q0).p;
-  const bahn = flugbahn([s0, ...M.bahn.map(d => s0.clone().add(V3(...d))), s0.clone().add(V3(...M.ende))], { start: V3(.6, .1, .8) });
-  const plan = { blatt: () => blatt, falten: M.falten, heben: M.heben, flug: M.flug, bahn };
+  const bahn = flugbahn([s0, ...M.bahn.map(d => s0.clone().add(V3(...d))), s0.clone().add(V3(...M.ende))], { start: V3(...(M.start || [.6, .1, .8])) });
+  // Polish P5 (23.11.2026, Plan A9): nach dem Zuklappen dreht sich das Blatt beim Falten aus der Ebene der Tafel in Flugrichtung (lage.js FLIEGER.kon.lage: roll um die Längsachse, gier um die
+  // Senkrechte, im Fenster fenster des Faltstands); mit heben löst es sich dabei von der Tafel und steht in Perspektive, statt als flacher Umriss auf ihr zu liegen. Der Flug beginnt aus dieser Lage.
+  const LG = M.lage, GRAD = Math.PI / 180, qR = new THREE.Quaternion(), qG = new THREE.Quaternion(), AX = V3(1, 0, 0), AY = V3(0, 1, 0);
+  let xIst = 0;
+  const lageBei = x => {
+    if (!LG) return blatt;
+    const w = fenster(kl((x - M.falten[0]) / (M.falten[1] - M.falten[0])), LG.fenster);
+    qR.setFromAxisAngle(AX, LG.roll * w * GRAD); qG.setFromAxisAngle(AY, LG.gier * w * GRAD);
+    return { p: mitte, q: qG.clone().multiply(qR) };
+  };
+  const plan = { blatt: () => lageBei(xIst), falten: M.falten, heben: M.heben, flug: M.flug, bahn };
+  // Polish P5 (A9): weicher Schatten des Fliegers auf der Tafel, sobald die Karte zu ist (vorher trugen Schein und Keil die Karte): er liegt um die Höhe des Fliegers über der Tafel nach rechts
+  // unten versetzt (Licht von links oben wie lage.js/kern-klein.js SCHATTEN), wird mit der Höhe weicher und blasser und ist fort, bevor sich die Tafel zurücklegt (lage.js FLIEGER.kon.schatten)
+  const SH = M.schatten, schatten = SH ? (() => {
+    const cv = document.createElement("canvas"); cv.width = cv.height = 64;
+    const x = cv.getContext("2d"), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, "rgba(110,150,205,1)"); g.addColorStop(.5, "rgba(110,150,205,.7)"); g.addColorStop(1, "rgba(110,150,205,0)"); x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+    const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: tx, transparent: true, opacity: 0, depthWrite: false, toneMapped: false }));
+    m.visible = false; m.frustumCulled = false; K.add(m); return m;
+  })() : null;
+  const box = new THREE.Box3(), bc = V3(), bs = V3();
+  const schattenBei = x => {
+    if (!schatten) return;
+    const an = weich((x - xH1) / SH.ein) * (1 - weich((x - SH.aus[0]) / (SH.aus[1] - SH.aus[0])));
+    if (!(an > .002) || !fl.gruppe.visible) { schatten.visible = false; return; }
+    box.setFromObject(fl.gruppe, true); box.getCenter(bc); box.getSize(bs);
+    const h = Math.max(0, bc.z - G.ZB), a = SH.a * an * (1 - weich(h / SH.weg)), r = SH.weich * h;
+    schatten.visible = a > .002; schatten.material.opacity = a;
+    schatten.position.set(bc.x + SH.versatz[0] * h, bc.y + SH.versatz[1] * h, G.ZB + M.zDeck + .004);
+    schatten.scale.set(bs.x * SH.gross + r, (.5 * bs.y + .25 * bs.z) * SH.gross + r, 1);
+  };
   // Stand bei b (auch von außen: buehne3d.js nase(b) ruft ihn vor dem Zeichnen, damit der Punkt der Seite im selben Bild an der Nase sitzt)
   const bei = b => {
     const x = (b - b0) / (b1 - b0);
+    xIst = x;
     deck.visible = x > 0 && !(o.ausAb !== undefined && b >= o.ausAb);           // liegt die Tafel flach (Abbau), geht das Deckblatt mit ihrer Farbe (o.ausAb, modelle-kontakt.js)
-    if (!(x > 0 && x < 1)) { fl.aus(); return; }
+    if (!(x > 0 && x < 1)) { fl.aus(); if (schatten) schatten.visible = false; return; }
     fl.druckAn(M.druck > 0 ? x / M.druck : 1);
     // ruhiger Kopf bis falten[0]: das Blatt liegt wie die echte Karte (angelehnt, halbVon), nur sein Druck blendet ein, während das HTML der Karte ausblendet
-    if (x <= M.falten[0]) { fl.form(0); fl.alsBlatt(blatt.p, blatt.q); return; }
+    if (x <= M.falten[0]) { fl.form(0); fl.alsBlatt(blatt.p, blatt.q); if (schatten) schatten.visible = false; return; }
     auftritt(fl, x, plan);
+    schattenBei(x);
   };
   fl.bei = bei;
   K.anim(bei);

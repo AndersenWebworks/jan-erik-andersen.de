@@ -124,7 +124,11 @@ export async function modelle(K, fmt) {
     par = L;
   }
   // Konstruktionsphase: Gerüst je Stufe kurz vor ihrem Heben, Bleistiftspur (auf den Setzstufen nur Eckmarken)
-  steps.forEach(st => F.geruest({ tags: ["stufe" + st.k], t0: st.a + .004, t1: st.a + .12 * S, du: .02, a: .5 }));
+  // Polish P5 (23.11.2026, Plan C9: im Anlauf stand nur das Raster): das Gerüst der ganzen Treppe zeichnet sich schon im Aufbau (b bis B0 − ruhe, ablauf.js WER_PLAN aufbau), als Welle von links
+  // nach rechts; jede Stufe hebt sich später in ihr Gerüst hinein, dessen Striche gehen, wenn sie steht (vorher zeichnete sich das Gerüst jeder Stufe erst kurz vor ihrem Heben).
+  // Je Stufe ein eigenes Gerüst (gestaffelt): sonst würden Kanten verschiedener Stufen auf einer Geraden zu einer Linie, die erst mit der letzten Stufe geht (lief über die fertigen Stufen)
+  const g0 = .012, g1 = B0 - WER_BZ.ruhe - .004, gw = (g1 - g0) * .45;
+  steps.forEach((st, i) => F.geruest({ tags: ["stufe" + st.k], t0: g0 + (g1 - g0 - gw) * i / (NS - 1), t1: g0 + (g1 - g0 - gw) * i / (NS - 1) + gw, du: .012, a: .4 }));
   F.spur({ tags: steps.map(st => "stufe" + st.k), quiet: steps.map(st => st.riser), a: .3 });
 
   // ---------- Raster der Schneidematte vor der ersten Stufe (Raumfassung: die Treppe entsteht auf der Matte; im Aufbau ein, geht, während Stufe 1 sich hebt) ----------

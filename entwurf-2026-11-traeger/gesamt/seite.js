@@ -577,7 +577,7 @@ const ART = {
     weg(h, r) {
       const M = h.M, X = V.exitX;
       if (!h.szene) return { d: [`M${f(V.sL)},-6L${f(V.sL)},${f(M.bh + 30)}`], knoten: [], exitX: V.sL };
-      const P = h.szene.punkte(), a = [V.sL, -6], k = WER.linie.klein;
+      const P = h.szene.punkte(), a = [V.sL, -6], k = WER.linie.klein ?? r;
       this.luft(h, P);
       // Ecken der Treppenfigur: an der Schiene, am Fuß der Setzstufe 1, dann je Stufe oben an der Setzstufe und am Fuß der nächsten
       const E = [[V.sL, P.boden]], R = [r];
@@ -685,7 +685,7 @@ const ART = {
     // mit (Anker 2 → 3) und steht am Ende auf der Linie der Namen; Anker 3 ist jetzt die obere Ecke des Aufstiegs (vorher ZUS.pan.punkt der Höhe).
     geo(h, A) {
       const M = h.M, Z = h.zw, r = h.zr, s = A.s, X = x => s * x - A.P[0], Y = y => s * y - A.P[1], inv = ([x, y]) => [(x + A.P[0]) / s, (y + A.P[1]) / s];
-      const P = ZUS.pan, u0 = sanft(P.heben[0]), u1 = sanft(P.heben[1]), w = sanft((A.u - u0) / (u1 - u0));
+      const P = klein.matches ? { ...ZUS.pan, ...ZUS.handy.linie } : ZUS.pan, u0 = sanft(P.heben[0]), u1 = sanft(P.heben[1]), w = sanft((A.u - u0) / (u1 - u0));
       const yFl = Y(Z.yF), yB = Math.min(yFl, bandY(h, 1) - P.unten), xA = X(Z.xA), yN = Y(Z.yN), xB = X(Z.band);
       const yH = Math.max(yN, yB + (yN - yB) * w), flach = yH - yN < .5;
       const a = inv([V.sL, -6]), c1 = [V.sL, yH], c2 = [xA, yH], c3 = [xA, yN], zu = flach ? [[V.sL, yN]] : [c1, c2, c3];
@@ -736,7 +736,7 @@ const ART = {
       if (!h.szene) return [{ el: h.pfade[0], len: h.weg.len[0], kn: steigend([[s0, 0], [ende, h.weg.len[0]]]), kugel: k }];
       const L0 = this.geo(h, { u: 0, s: h.szene.V0.s, P: h.szene.V0.P }).L, q = n => S(h, n), p = q("pan");
       const an = Math.min(Math.max(0, M.gTop - s0), .5 * L0[1]) / Math.max(1, L0[1]);
-      const kn = [[s0, 0], [M.gTop, an], [q("vorspann").a, an], [q("vorspann").e, 1], [p.a, 1], [p.a + p.w * ZUS.pan.ecke, 2], [p.e, 3]];
+      const kn = [[s0, 0], [M.gTop, an], [q("vorspann").a, an], [q("vorspann").e, 1], [p.a, 1], [p.a + p.w * (klein.matches ? ZUS.handy.linie : ZUS.pan).ecke, 2], [p.e, 3]];
       ["an-agentur", "an-unternehmen", "an-team", "ausgang"].forEach((n, i) => kn.push([q(n).a, 3 + i], [q(n).e, 4 + i]));
       kn.push([ende, 8]);
       const G = this.geo(h, this.ansichtBei(h, yS)); h.zl = G.L; h.pan = null;
@@ -858,7 +858,7 @@ const ART = {
       return { texte, linien };
     },
     weg(h, r) {
-      const M = h.M, k = KON.linie.klein;
+      const M = h.M, k = KON.linie.klein ?? r;
       h.punktK = h.punktK || $(".schlusspunkt", h.sec);
       if (!h.szene) return { d: [`M${f(V.sL)},-6L${f(V.sL)},${f(M.bh + 30)}`], knoten: [], exitX: V.sL };
       const P = h.szene.punkte(), K = P.karte, [xD, yD] = this.karte(h, K, P.blatt), yB = P.boden, yU = P.yRandU;
@@ -915,7 +915,10 @@ const ART = {
       // Handy (Abnahme 20.11.2026): Kontaktwege und Impressum · Datenschutz kommen zusammen mit der Überschrift (sie stehen untereinander unter dem Feld; bis wege blieb sonst fast die halbe Höhe leer).
       // Runde 2: der Vorspann bleibt bis zur Überschrift (KON.handy.text), vorher stand das Aufklappen der Karte ohne Text
       const w0 = klein.matches ? k0 : w.a;
-      return [[[-Infinity, klein.matches ? k0 : Infinity]], [[k0, bis]], [[w0, bis]], [[w0, Infinity]]];
+      // Polish P5 (23.11.2026, Plan C11 Kann: in der Schleife stand Impressum · Datenschutz allein über dem Himmel der Eröffnung): mit Schleife (Breitbild mit Lenis) geht die Zeile, kurz nachdem
+      // sich das Bild gelöst hat (KON.rechtBis Fensterhöhen danach); bis dahin steht sie über wege, einzug und abflug. Ohne Schleife endet die Seite hier, die Zeile bleibt
+      const rb = !V.k && lenis && SCH ? h.M.sticky + KON.rechtBis * V.vh : Infinity;
+      return [[[-Infinity, klein.matches ? k0 : Infinity]], [[k0, bis]], [[w0, bis]], [[w0, rb]]];
     }
   }
 };

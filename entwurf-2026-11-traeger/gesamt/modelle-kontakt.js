@@ -96,6 +96,20 @@ export async function modelle(K) {
     }, dw, dh, B.auf[0] + B.auf[1] * .75, .025);
     K.onPanel(flaeche, schein, G.bw / 2, (G.ky0 + G.ky1) / 2, 1, null, .0012);
     K.konSchein = schein;                                                         // FLIEGER: der Schein geht mit der Karte, wenn sie als Papierflieger losfliegt
+    // Polish P5 (23.11.2026, Plan C11: vor dem Aufklappen war die Tafel flächig grau und leer): solange die Karte zugeklappt liegt (Schritte lauf bis auf), wirft sie einen leichten Schatten
+    // auf die Tafel, und rechts daneben steht mit Bleistift vorgezeichnet, wohin ihr Blatt aufklappt (Umriss mit Überstand und zweitem Strich, wie das Gerüst); beides geht, wenn sie aufklappt
+    const vor = K.decal(Math.round(dw * PXE), Math.round(dh * PXE), (x, W, H) => {
+      const k = W / dw, o = 2 * sh * k, hw = G.cw / 2 * k, ch = G.ch * k;
+      x.save(); x.shadowColor = "rgba(70,115,180,.4)"; x.shadowBlur = sh * k * .9; x.shadowOffsetY = sh * .3 * k;
+      x.fillStyle = "#4673b4"; x.fillRect(o, o, hw, ch); x.restore();
+      x.globalCompositeOperation = "destination-out"; x.fillStyle = "#000"; x.fillRect(o, o, hw, ch); x.globalCompositeOperation = "source-over";
+      const strich = (x0, y0, x1, y1, a, lw) => { x.strokeStyle = `rgba(48,48,51,${a})`; x.lineWidth = lw; x.beginPath(); x.moveTo(x0, y0); x.lineTo(x1, y1); x.stroke(); };
+      const X0 = o + hw, X1 = o + 2 * hw, Y0 = o, Y1 = o + ch, ue = .16 * k, lw = Math.max(1.2, W * .0016), v = .035 * k;
+      strich(X0 + v, Y0, X1 + ue, Y0, .3, lw); strich(X1, Y0 - ue, X1, Y1 + ue * .7, .3, lw); strich(X1 + ue * .8, Y1, X0 + v, Y1, .3, lw);
+      strich(X0 + v * 2, Y0 + v, X1 + ue * .4, Y0 + v * 1.3, .16, lw); strich(X1 - v, Y0 - ue * .3, X1 - v * 1.4, Y1 + ue * .3, .16, lw); strich(X1 + ue * .3, Y1 - v, X0 + v * 2, Y1 - v * 1.2, .16, lw);
+    }, dw, dh, 0, .03);
+    K.onPanel(flaeche, vor, G.bw / 2, (G.ky0 + G.ky1) / 2, 1, null, .0011);
+    vor.sched = b => sm((b - (B.zu[0] + B.zu[1] * .55)) / (B.zu[1] * .45)) * (1 - sm((b - B.auf[0]) / (B.auf[1] * .35)));
   }
 
   // Schatten des angelehnten Blatts auf der Tafel: ein Keil, der vom Falz nach rechts dunkler wird und etwas über die Kante hinausreicht (wo das Blatt die Tafel nicht mehr deckt); erst, wenn es aufgeklappt ist

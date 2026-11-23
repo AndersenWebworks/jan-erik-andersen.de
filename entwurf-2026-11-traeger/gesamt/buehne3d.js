@@ -649,6 +649,16 @@ export async function werdegang({ narrow }) {
     return S;
   };
   const fokusBei = t => { const [a, b, u] = werFokusBei(t), A = FK[a], B = FK[b]; return { k: A.k + (B.k - A.k) * u, x: A.x + (B.x - A.x) * u, y: A.y + (B.y - A.y) * u }; };
+  // Pseudokamera (Polish P5, lage.js WER.dreh): bis zur Zeit dreh.bis (szT, Ende von lauf) dreht sich die Treppe aus der Schrägansicht in die Frontale, um den Fuß der Setzstufe 1 (dort dockt
+  // die Linie an); punkte() gilt für die Frontale
+  const DR = WER.dreh, piv = new THREE.Vector3(G.s(1) - G.c0, 0, G.ZL), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), AXX = new THREE.Vector3(1, 0, 0), AXY = new THREE.Vector3(0, 1, 0), vp = new THREE.Vector3();
+  let uDreh = -1;
+  const drehen = t => {
+    const x = DR ? Math.min(1, Math.max(0, (t + 10) / (DR.bis + 10))) : 1, u = 1 - x * x * (3 - 2 * x);
+    if (Math.abs(u - uDreh) < 1e-5) return; uDreh = u;
+    qa.setFromAxisAngle(AXX, (DR ? DR.neigung : 0) * u * RAD).multiply(qb.setFromAxisAngle(AXY, (DR ? DR.gier : 0) * u * RAD));
+    k.group.quaternion.copy(qa); k.group.position.copy(piv).sub(vp.copy(piv).applyQuaternion(qa));
+  };
   return {
     fmt, G,
     passen(W, H, reg) { k.groesse(W, H); cam.passen(W, H, { ...reg, anker: "unten" }); FK = narrow ? fokusWer(reg) : null; },
@@ -658,7 +668,7 @@ export async function werdegang({ narrow }) {
       return { boden: cam.px(-.5, c0, z)[1], xs, ys, docks: G.zeichen.map(q => cam.px(q.x, q.k * G.H + c0, z)[0]), ende: cam.px(G.SB, G.NS * G.H, G.ZF)[0],
         zeichen: G.zeichen.map(q => { const w = q.br * q.sc / 2 + .1, a = cam.px(q.x - w, q.k * G.H + q.h, q.z), b = cam.px(q.x + w, q.k * G.H + q.h, q.z); return { x0: a[0], x1: b[0], y0: Math.min(a[1], b[1]) }; }) };
     },
-    zeichne(t, L) { const g = FK ? fokusBei(t) : null; k.zeichne(zeitVon(t, WER_B), t, g ? { ...L, W: L.W * g.k, H: L.H * g.k, x: L.x + g.x, y: L.y + g.y } : L); },
+    zeichne(t, L) { drehen(t); const g = FK ? fokusBei(t) : null; k.zeichne(zeitVon(t, WER_B), t, g ? { ...L, W: L.W * g.k, H: L.H * g.k, x: L.x + g.x, y: L.y + g.y } : L); },
     verbergen: k.verbergen, vorwaermen: k.vorwaermen, bewegt: k.bewegt, klammer: k.klammer
   };
 }
