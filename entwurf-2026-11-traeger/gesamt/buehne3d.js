@@ -441,7 +441,10 @@ export async function shops({ narrow }) {
       const TC = tron2d(WEG, pr, mk.halle, mk.ende, r, rand), pe = TC ? TC.ende : kB, X = Math.max(ausX, pe[0] + 2 * r);
       // Ende des Weges weit rechts außerhalb des Bildes (Kamera am Laptop): gekappt, dann ohne Ausgang
       const C = (TC ? TC.d : `M${f1(pe[0])},${f1(pe[1])}`) + (TC && !TC.gekappt ? ecken(pe, [[X, pe[1]], [X, H + 30]], r) : "");
-      return { A, B: TB ? TB.d : `M${f1(kA[0])},${f1(kA[1])}`, C, lenB: TB ? TB.len : null0, lenC: TC ? TC.len : null0, lenC0: TC ? TC.total : 0, knoten: [kA, kB], exitX: X };
+      // Reparatur R3 (23.11.2026, Befund „der Punkt springt am Ende von heraus zurück an den Bügel des Tors“): liegt der Punkt hinter dem gekappten Ende eines Stücks (rechts außerhalb des
+      // Bildes), gilt die ganze Länge bis zum Schnitt (tron2d len gab dort die Länge bis zum vorletzten Knoten); imBild hält die Spitze dann am Rand
+      const voll = T => s => s >= T.K[T.K.length - 1].s ? T.total : T.len(s);
+      return { A, B: TB ? TB.d : `M${f1(kA[0])},${f1(kA[1])}`, C, lenB: TB ? voll(TB) : null0, lenC: TC ? voll(TC) : null0, lenC0: TC ? TC.total : 0, knoten: [kA, kB], exitX: X };
     },
     maske: bsMaske(K),
     vorschau: k.vorschau,     // Kamerafahrt: Vorschau-Linien zurück (seite.js fahrtAnteil)

@@ -167,6 +167,8 @@ export const SHOP_PLAN = zeitplan([
   an("haus-bau", { dt: 5, b: [.78, .84] }),
   // FLIEGER (20.11.2026, flieger3d.js fliegerShops): der Flieger bringt den Lieferschein. Er hat sich im Schritt heraus vor der Halle gefaltet und fliegt nach dem Hausbau zur Terrasse, dort entfaltet er sich
   // Polish P3 (A2): der Text hallen steht schon, während der Flieger anfliegt (er fliegt links der Textspalte über dem Haus; vorher erst ab geliefert, rund 1,5 Fensterhöhen mehr ohne Text)
+  // Reparatur R3 (M3, 23.11.2026): der Flug beginnt schon in heraus gleich nach dem Falten (lage.js FLIEGER.shop flug); der Flieger begleitet den Punkt durch kamera-terrasse und haus-bau
+  // in Sichtweite und kreist über der Terrassenfläche, anflug ist nur noch der Gleitflug zur Landung
   an("anflug", { dt: 4, tx: "hallen" }),
   an("geliefert", { dt: 1.6 }),
   an("terrasse-bau", { dt: 10, b: [[.84, 0], [.872, .3], [.95, .42], [1, 1]] }),
@@ -223,8 +225,10 @@ export const SST_PLAN = zeitplan([
   fa("an-erp", { tx: "erp", fok: ["geraete", "erp"] }),
   an("erp", { b: [[.30, 0], [.452, .9], [.50, 1]] }),
   fa("an-wbg"),
-  an("pan", { pan: [0, 1], tx: null, fok: ["erp", "b2"] }),
-  an("wbg", { b: [.50, .70], tx: "wbg" }),
+  // Reparatur R3 (S5, 23.11.2026, Befund „Verschub mit halbleerem Bild, der Punkt läuft eine halbe Fensterbreite ohne Modell“): das Portal steht schon auf, während das zweite Brett
+  // hereinkommt (wie Palette und Hallen bei Shops in ihrer Kamerafahrt): b .50 → .54 in der zweiten Hälfte von pan (Hals und Bildschirm, modelle-schnittstellen.js TT.m2), wbg baut ab dort weiter
+  an("pan", { pan: [0, 1], tx: null, fok: ["erp", "b2"], b: [[.50, .4], [.54, 1]] }),
+  an("wbg", { b: [.54, .70], tx: "wbg" }),
   fa("an-login", { b: [.70, .716], tx: "login" }),
   an("login", { b: [[.716, 0], [.7675, .478], [.7933, .495], [.843, .956], [.90, 1]] }),
   fa("ausgang")

@@ -321,8 +321,10 @@ const ART = {
       // Halt hallen (Runde 2, 22.11.2026, Erik: „oben und rechts fast ein halbes Bild leeres Papier“): dort steht kein Text (lage.js SHOP.halte, Text hallen erst an der Terrasse), der Ausschnitt reicht
       // spiegelbildlich zur Schiene über die ganze Spalte; die anderen Halte bleiben links der Textspalte
       // Polish P3 (A2/C5): an den Hallen steht jetzt ein Text (Halt haendler), der Ausschnitt endet wie an den anderen Halten vor der Textspalte (die volle Spalte von Runde 2 gilt nicht mehr)
-      const H = SHOP.hallenAusschnitt;
-      r.hallen = { ...r, y0: bandY(h, H.oben), y1: bandY(h, 1 - H.unten) };
+      // Reparatur R3 (S3, 23.11.2026, Befund „Halt an den Hallen ohne Text, Hallen klein“): solange der Platz haendler leer ist (der Wortlaut kommt mit dem neuen Inhalt), gilt wieder die volle
+      // Spalte von Runde 2 (spiegelbildlich zur Schiene); sobald er Text trägt, endet der Ausschnitt von selbst vor der Textspalte
+      const H = SHOP.hallenAusschnitt, th = h.texte.find(t => t.dataset.halt === "haendler"), leer = !th || !th.textContent.trim();
+      r.hallen = { ...r, ...(leer && !V.k ? { x1: V.x0 + V.x1 - r.x0 } : {}), y0: bandY(h, H.oben), y1: bandY(h, 1 - H.unten) };
       return r;
     },
     // Scrollstand → szT aus den Schritten (ablauf.js SHOP_PLAN, lage.js SHOP.weg)
@@ -398,7 +400,9 @@ const ART = {
   sst: {
     cfg: SST, bau: "schnittstellen", rb: 22,
     region(h) {
-      const B = SST.buehne, y1 = Math.round(bandY(h, 1 - B.unten));
+      // Reparatur R3 (S5/Zusatz kleine Fenster): die Bodenlinie liegt höchstens so tief, dass der höchste Text (gemessen) mit B.fuss px Abstand über dem unteren Rand der Bühne endet
+      const B = SST.buehne, hoch = Math.max(0, ...h.texte.map(t => t.offsetHeight || 0));
+      const y1 = Math.round(Math.min(bandY(h, 1 - B.unten), h.M.by0 + h.M.bH - B.luft - hoch - (B.fuss || 0)));
       h.texte.forEach(t => { t.style.top = y1 + B.luft + "px"; });                  // Texte unter der Bodenlinie
       return { x0: V.rand + B.links, x1: V.x1 - B.rechts, y0: bandY(h, B.oben), y1, aus: V.exitX - LINIE.radius - LINIE.frei - 40 };
     },

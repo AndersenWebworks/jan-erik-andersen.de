@@ -430,7 +430,8 @@ export function lageShop(f) {
   const SW0 = S.welt[f], SW = SW0 * ((S.gross && S.gross[f]) || 1), SHT2 = SW * S.H / S.W, KIPP = S.kipp;
   // Handy: der Lieferschein steht an den Hallen fest (SN; Runde 4: x nicht mehr an TX0 gebunden, die Terrasse steht jetzt rechts); in kamera-terrasse geht er dort weg (b weg) und steht
   // während des Hausbaus links vor der Terrasse wieder auf (b neu, Lage XB wie im Breitbild; Runde 6: neu [.83, .84] statt [.815, .84], das winzige Blatt im Aufwachsen stand als graues Quadrat unter dem Haus). Runde 2: links neben der Terrasse und so weit hinter der mittleren Halle, dass er über ihrem First frei steht (vorher lugte er hinter der rechten Halle hervor)
-  const SN = N ? { x: HL[1][0] + .64, z: HL[1][1] - HL[1][3] - 2.7, born: .7, weg: [.745, .76], neu: [.83, .84] } : { x: SX0 - 1.5, z: ZHS + .25, born: .7 };
+  // Reparatur R3 (K11, 23.11.2026, Befund „Lieferschein schwebt über den Hallen“): 1,2 statt 2,7 hinter der mittleren Halle; sein Fuß liegt im Bild hinter dem Dach, er steht sichtbar hinter ihr
+  const SN = N ? { x: HL[1][0] + .64, z: HL[1][1] - HL[1][3] - 1.2, born: .7, weg: [.745, .76], neu: [.83, .84] } : { x: SX0 - 1.5, z: ZHS + .25, born: .7 };
   // Lieferschein: wartet links neben der ersten Halle (XT; Runde 2: vorher vor dem Tor der mittleren Halle, er verdeckte die linke Halle und das Tor), steht am Ende links vor der Terrasse (XB), beide auf der Lauflinie
   const XT = HL[0][0] - SHOP.halle.warten - SW / 2, XB = TX0 - SW / 2 - .25;
   return { N, CW, RH, NC, NR, PX0, PX1, SH, G, ZFR, ZL, ZFF, PZB, PZF, LW, LD, LH, SHT, LX0, LX1, LZF, LZB, LEAN, PWD, PHG, PHX0, PHZ, AX0, AX1, AZ0, AZ1, AH, AP, NL, HL, FH, gate, GX,
@@ -567,7 +568,9 @@ export const SST = {
   kamera: { el: 24, fov: { d: 10, n: 16 } },
   // Ausschnitt (Breitbild): links ab dem Textrand + links px, rechts bis rechts px vor dem Rand (erstes Brett), oben Anteil der Höhe; die Bodenlinie liegt bei (1 − unten) der Höhe,
   // die Texte stehen luft px darunter; schild: Grundlinie der Gerätenamen so viele px über der hinteren Oberkante der Geräte. Hochkant: volle Breite, Text darunter (nur technisch).
-  buehne: { links: 0, rechts: 40, oben: .05, unten: .37, luft: 40, schild: 12 },
+  // Reparatur R3 (S5, 23.11.2026, Befund „Bild oben, Text unten, darunter ein Viertel des Fensters leer“): Fries und Texte rücken gemeinsam tiefer (oben .05 → .12, unten .37 → .30), das Bild steht
+  // senkrecht mittig. fuss: so viele px bleiben mindestens unter dem höchsten Text; reicht der Platz nicht (flache Fenster), rückt die Bodenlinie hinauf (seite.js ART.sst.region misst die Texte)
+  buehne: { links: 0, rechts: 40, oben: .12, unten: .30, luft: 40, schild: 12, fuss: 32 },
   // Lage des Bildes in der Bühne (buehne3d.js schnittstellen, lage(szT)). Lage 1 (Halte geraete, erp): das erste Brett rückt höchstens hoch (Anteil der Bühnenhöhe) hinauf, bis es oben am
   // Ausschnitt anliegt (sonst bliebe über ihm ein Streifen leeres Papier, das Portal des zweiten Bretts ist höher); die Texte stehen dann luft px unter seiner Bodenlinie.
   // Lage 2 (wbg, login): das zweite Brett in der vollen Höhe des Ausschnitts, Maßstab höchstens max; Bodenlinie wieder bei (1 − unten). Brett 1 wurde dichter gestellt (SST.lage d),
@@ -644,7 +647,9 @@ export function fassungSst(G) {
 // vor den Brettern, dort vor der Warenwirtschaft warten (erp), weiter bis links neben den Drehteller, die Vorderkante des zweiten Bretts hinauf und hinten in den Fuß des Portals (m2_in),
 // rechts hinaus (m2_aus), vor die Login-Tafel (login), rechts bis an die Kante des Bretts (ende; von dort rechnet buehne3d.js in der Ebene des Bildes weiter: rechts, hinunter).
 export function wegSst(G, xs) {
-  const { M1X, FW, FD, FL, BZF, BH, XP, M2X, LGX, B2X1, c0, ZR } = G, yB = BH + c0, ZF1 = FD / 2, XO = M1X - .35, ZB2 = ZR + FD / 2, ZG = -1.65;
+  const { M1X, FW, FD, FL, BZF, BH, XP, M2X, LGX, B2X1, c0, ZR } = G, yB = BH + c0, ZF1 = FD / 2, XO = M1X - .35, ZB2 = ZR + FD / 2, ZG = -1.8;
+  // Reparatur R3 (K5, 23.11.2026, Befund „Linie läuft am oberen Rand des Drehtellers entlang“): ZG −1,65 → −1,8, die Zeile vor der Login-Tafel liegt einen Hauch weiter hinten (im Bild höher),
+  // vor der Tafel bleibt sie (Tafel ab ZL −2,0); die Stufe im Fuß des Portals ist dann nur ,1 lang, ihre Ecken (im Fuß verborgen) haben darum Radius ,05
   const XE = G.sockX(G.IE, 1), w = (x, y, z, o = {}) => ({ p: [x, y, z], ...o });
   return [
     w(xs, c0, ZF1, { name: "start" }), w(M1X - FW / 2, c0, ZF1, { name: "m1_in", aus: true }), w(XO, c0, ZF1, { r: .1 }),
@@ -652,7 +657,7 @@ export function wegSst(G, xs) {
     w(XE, c0, FL, { name: "erp" }), w(XP, c0, FL, { r: .3 }), w(XP, c0, BZF + c0, { r: .15 }), w(XP, yB, BZF + c0, { r: .05 }),
     // Runde 9 (23.11.2026): C kommt vorn rechts aus dem Fuß des Portals gleich auf der Zeile vor der Login-Tafel heraus (vorher eine flache Stufe mit Ecken von rund 7 px, die keinen vollen
     // Viertelkreis hatten); der Weg dorthin liegt im Fuß (aus … an), der Punkt gleitet hindurch (SST.punkt.durchFuss)
-    w(XP, yB, ZB2, { r: .3 }), w(M2X - FW / 2, yB, ZB2, { name: "m2_in", aus: true }), w(M2X, yB, ZB2, { r: .12 }), w(M2X, yB, ZG, { r: .12 }), w(M2X + FW / 2, yB, ZG, { name: "m2_aus", an: true }),
+    w(XP, yB, ZB2, { r: .3 }), w(M2X - FW / 2, yB, ZB2, { name: "m2_in", aus: true }), w(M2X, yB, ZB2, { r: .05 }), w(M2X, yB, ZG, { r: .05 }), w(M2X + FW / 2, yB, ZG, { name: "m2_aus", an: true }),
     w(LGX - .2, yB, ZG, { name: "login" }), w(B2X1 - .02, yB, ZG, { name: "ende" })
   ];
 }
@@ -1174,8 +1179,12 @@ export const FLIEGER = {
   // rechts) lag bahn[0] (vorher [−6, 7, .2]) im Bild links der Schiene. Jetzt steigt er hoch und nach hinten ([−1,5, 15, −3,5]: rechts der Schiene weit über dem oberen Bildrand, er kreuzt
   // die Schiene nur außerhalb des Bildes, auch bei 2560) und kommt fast senkrecht von oben herein ([2,2, 6,4, −.2]). flug [−.9, .78] statt [0, .78]: der unsichtbare Steigflug beginnt schon
   // im Hausbau (die Halle ist dann aus dem Bild), so ist er im anflug ab rund .25 … .3 im Bild statt erst ab .55 (vorher stand die erste Hälfte von anflug still)
-  shop: { falten: [.04, .45], rast: [0, .02, -.75], flug: [-.9, .78], landen: [.78, 1], heben: [0, 1.2, -1.2],
-    bahn: [[-1.5, 15, -3.5], [2.2, 6.4, -.2], [3.8, 3.0, 1.0], [4.6, 2.6, 2.2], [2.4, 2.2, 2.2]], anflug: [1.0, 1.1, 1.0] },
+  // Reparatur R3 (M3, 23.11.2026, Befund „Punkt allein auf weißem Papier während kamera-terrasse und haus-bau, der Flieger ist aus dem Bild“): er begleitet den Punkt. flug [−3,25, .78]: der Flug
+  // beginnt gleich nach dem Falten (heraus .5), er fliegt vor den Hallen nach rechts los, reist in der Kamerafahrt in Sichtweite des Punktes mit (nie über die Schiene, die ist dann längst links
+  // hinaus), zieht während des Hausbaus eine weite Runde über der Terrassenfläche vor dem Haus (links der Textspalte), gleitet im anflug zurück und landet wie bisher vor der Terrasse.
+  // Stützpunkte relativ zum Ziel: vor den Hallen, auf halber Fahrt, über der Terrasse links hinten, rechts hinten, rechts vorn, Mitte vorn, ein letzter Steigbogen vor dem Gleitflug.
+  shop: { falten: [.04, .45], rast: [0, .02, -.75], flug: [-3.25, .78], landen: [.78, 1], heben: [0, 1.2, -1.2],
+    bahn: [[-11.57, .51, .72], [-5.57, 1.11, .42], [.43, .91, -1.08], [4.53, 1.31, -2.08], [5.53, .91, .32], [3.43, .61, 1.32], [2.23, 1.71, -1.08]], anflug: [1.0, 1.1, 1.0] },
   // flug bis 1.6 (Feinschliff 20.11.2026): der Flieger war bei rund 80 % des Schritts oben aus dem Bild, danach lief der Scrollweg leer. Der Flug ist auf den Schritt gerechnet, als ginge er
   // darüber hinaus: am Ende des Schritts ist er bei knapp der Hälfte der Bahn, also gerade hinter dem oberen Rand (1440 × 900, Sichtprüfung: die Nase verlässt das Bild bei rund 95 %),
   // der Rest der Bahn liegt außerhalb und wird nie gezeigt

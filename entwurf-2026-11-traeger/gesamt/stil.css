@@ -154,6 +154,9 @@ h1, h2, h3, p { margin: 0; }
   .js #schnittstellen .tafel .text.halt > p.kennzeile, .js #schnittstellen .tafel .text.halt > p.paar, .js #schnittstellen .tafel .text.halt > p.schluessel { grid-column: 2; grid-row: auto; }
   .js #schnittstellen .tafel .text.halt > p.paar, .js #schnittstellen .tafel .text.halt > p.schluessel { margin-top: -.12em; }
   .js #schnittstellen .tafel .text.halt > p.kennzeile:first-child { margin-top: .45em; }
+  /* Reparatur R3 (S5, 23.11.2026): am Halt erp wartet der Punkt rechts vor der Warenwirtschaft; solange der Halt nur den Satz trägt (Kennzeile und Schlüsselzeile kommen mit dem neuen
+     Inhalt), steht der Satz rechts unter ihm, im selben Maß --spalte-u (der Text folgt dem Punkt; sonst blieb die rechte untere Viertelfläche leer). Mit Kennzeile gilt wieder die Regel oben. */
+  .js #schnittstellen .tafel .text.halt[data-halt="erp"]:not(:has(> .kennzeile, > .paar, > .schluessel)) > p { grid-column: 1 / -1; justify-self: end; width: 100%; max-width: var(--spalte-u); }
 }
 /* die Ebene der Linie hat den Maßstab des Bildes (--sk, seite.js ART.sst): Strich und Schrift dagegen rechnen, damit sie so stark bleiben wie die Linie der Seite */
 #schnittstellen .b-linie { stroke-width: calc(2.5px / var(--sk, 1)); }
