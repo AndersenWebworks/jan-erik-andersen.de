@@ -8,17 +8,17 @@
 // fliegerRaum(k, cam, o): Flug der Eröffnung (lage.js EROEFFNUNG.flieger.raum); Schnittstelle in buehne3d.js eroeffnung (anker, stand, nase).
 import * as THREE from "three";
 import { papierflieger } from "./flieger3d.js";
-import { EROEFFNUNG, FLIEGER } from "./lage.js";
+import { EROEFFNUNG } from "./lage.js";
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const kl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const weich = x => { x = kl(x); return x * x * (3 - 2 * x); };
 
-// Farbe der Linie (stil.css --rot), leicht schattiert, damit der Schlauch rund wirkt (oben hell, unten eine Spur dunkler)
+// Farbe der Linie (stil.css --rot), ohne Licht: derselbe Rotton wie die flache Linie, die Naht fällt nicht auf (rund wirkt der Schlauch durch seinen Umriss und die Perspektive)
 const VS = `varying vec3 vN;
   void main() { vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
 const FS = `uniform vec3 uFarbe; varying vec3 vN;
-  void main() { float l = .9 + .1 * clamp(dot(normalize(vN), normalize(vec3(.3, 1., .8))), 0., 1.); gl_FragColor = vec4(uFarbe * l, 1.); }`;
+  void main() { gl_FragColor = vec4(uFarbe, 1.); }`;
 
 // Kugel (Radius 1) für den Punkt an der Nase (three.js der Seite ist ohne SphereGeometry gebaut)
 function kugelGeo(m = 20, n = 14) {
@@ -97,8 +97,9 @@ export function fliegerRaum(k, o) {
     if (key === schl) return true; schl = key;
     dist = c.position.distanceTo(o.mitte);
     const K = o.kamera(); wPx = 2 * dist * Math.tan(c.fov * Math.PI / 360) / K.H;     // Welt je Bildpixel im Abstand des Tisches
-    const [sx, sy] = anker.start, [lx, ly] = anker.land, w0 = (EROEFFNUNG.flieger.start.richtung || 0) * Math.PI / 180;
-    const pts = [strahl(sx, sy, dist), strahl(sx + Math.cos(w0) * R.anlauf, sy + Math.sin(w0) * R.anlauf, dist),
+    const [sx, sy] = anker.start, [lx, ly] = anker.land;
+    // Ausholen: vom Punkt des Namens erst ein Stück nach rechts, leicht steigend, dann in die Kurve hinunter (Punkte in px neben dem Namen, im Abstand des Tisches: sie hängen am Namen, nicht am Tisch)
+    const pts = [strahl(sx, sy, dist), ...R.ausholen.map(([dx, dy]) => strahl(sx + dx, sy + dy, dist)),
       ...R.punkte.map(p => V3(...o.dreh(p, u))),
       strahl(lx, ly - R.anflug, dist * R.anflugTiefe), strahl(lx, ly, dist)];
     const kurve = new THREE.CatmullRomCurve3(pts, false, "centripetal");
@@ -109,22 +110,33 @@ export function fliegerRaum(k, o) {
   }
   const punkt = t => { const x = kl(t) * n, i = Math.min(n - 1, Math.floor(x)), f = x - i; return P[i].clone().lerp(P[i + 1], f); };
   const richtung = t => { const x = kl(t) * n, i = Math.max(1, Math.min(n - 1, Math.round(x))); return P[i + 1].clone().sub(P[i - 1]).normalize(); };
-  const kurs = v => Math.atan2(v.x, v.z);
-  const NASE = V3();
+  const NASE = V3(), AY = V3(0, 1, 0);
+  // Querneigung: die Oberseite der Flügel neigt sich in die Kurve (zum Mittelpunkt der Krümmung, rollen) und ein Stück zum Betrachter (zeigen), damit man den Flieger nie nur als Kante sieht.
+  // Ergebnis: Rollwinkel für lageFlieger (Grundlage x = Y × v, y = v × x)
+  function rollwinkel(t, v) {
+    const a = richtung(Math.max(0, t - .02)), b = richtung(Math.min(1, t + .02)), zk = b.sub(a);       // Änderung der Richtung = zum Mittelpunkt der Kurve
+    zk.addScaledVector(v, -zk.dot(v));
+    const zc = cam().position.clone().sub(NASE).normalize(); zc.addScaledVector(v, -zc.dot(v));
+    const x = V3().crossVectors(AY, v); if (x.lengthSq() < 1e-8) x.set(1, 0, 0); x.normalize();
+    const y = V3().crossVectors(v, x);
+    const d = y.clone().addScaledVector(zk, R.rollen / .04).addScaledVector(zc, R.zeigen); d.addScaledVector(v, -d.dot(v));
+    if (d.lengthSq() < 1e-8) return 0;
+    d.normalize();
+    return kl(Math.atan2(-d.dot(x), d.dot(y)), -R.rollMax, R.rollMax);
+  }
   // Stand s: falten 0 … 1 (der Punkt faltet sich zum Flieger), t 0 … 1 (Ort der Nase auf der Bahn), landen 0 … 1 (er faltet sich am Ende wieder in den Punkt), fertig (gelandet: nur noch die
   // ganze Spur, Punkt und Linie führt die Seite weiter)
   function stand(u, s) {
     if (!s || !bahn(u) || s.falten <= 0) { fl.aus(); rohr.aus(); kugel.visible = false; return null; }
     if (s.fertig) { fl.aus(); kugel.visible = false; rohr.zeige(0, 1); return null; }
     // er wächst beim Falten aus dem Punkt, höchstens so groß, wie er sich schon vom Namen entfernt hat (das Heck liegt nie über dem Namen)
-    const t = kl(s.t), groesse = R.laenge * wPx, gr = Math.min(weich(s.falten), t * laenge / (groesse * R.heck) + .04) * (1 - weich(s.landen || 0)), v = richtung(Math.max(t, .002));
-    let d = kurs(richtung(Math.min(1, t + .015))) - kurs(richtung(Math.max(0, t - .015))); d -= 2 * Math.PI * Math.round(d / (2 * Math.PI));
-    const roll = kl(-d * FLIEGER.bahn.neigung * R.neigung, -FLIEGER.bahn.max, FLIEGER.bahn.max);
+    const t = kl(s.t), groesse = R.laenge * wPx, gr = Math.min(weich(s.falten), t * laenge / (groesse * R.frei) + .01) * (1 - weich(s.landen || 0)), v = richtung(Math.max(t, .002));
+    NASE.copy(punkt(t));
+    const roll = rollwinkel(t, v);
     fl.form(Math.min(weich(s.falten), 1 - weich((s.landen || 0) * 1.4)));
     const L = fl.lageFlieger(V3(), v, roll, Math.max(1e-3, gr * groesse));
     fl.setze(L);
     // Nase genau auf den Ort der Bahn
-    NASE.copy(punkt(t));
     const nz = fl.nase(); if (nz) fl.gruppe.position.add(NASE.clone().sub(nz));
     fl.gruppe.visible = gr > .01;
     kugel.position.copy(NASE); kugel.scale.setScalar(R.punkt * wPx); kugel.visible = true;

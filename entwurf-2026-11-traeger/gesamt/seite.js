@@ -957,7 +957,9 @@ const erStart = () => erBei(0);
 const erFlug = y => {
   const M = ER.flug; if (!M) return null;
   const W = EROEFFNUNG.flieger.weg, falten = kl(y / M.yF);
-  const t = y <= M.yH ? W.halt * kl(y / M.yH) : W.halt + (1 - W.halt) * kl((y - M.yH) / Math.max(1, M.yL - M.yH));
+  const VL = W.verlauf, tH = VL[VL.length - 1][1], q = kl(y / M.yH);
+  let t = tH + (1 - tH) * kl((y - M.yH) / Math.max(1, M.yL - M.yH));
+  if (y < M.yH) for (let i = 1; i < VL.length; i++) if (q <= VL[i][0]) { t = VL[i - 1][1] + (VL[i][1] - VL[i - 1][1]) * (q - VL[i - 1][0]) / (VL[i][0] - VL[i - 1][0]); break; }
   return { falten, t, landen: kl((t - (1 - W.landen)) / W.landen), fertig: y >= M.yL };
 };
 const erZustand = (jetzt, y) => {

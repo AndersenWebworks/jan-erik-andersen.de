@@ -155,19 +155,23 @@ export const EROEFFNUNG = {
   // rechts, unten: Rahmen des Tisches im Feld (seite.js messen → ER.M.bahn: xR Abstand zum rechten Spaltenrand, Anteil der Spalte, mindestens px; yF Abstand zur Unterkante des Feldes, Anteil der
   //   Fensterhöhe, mindestens px); der Tisch steht im Ausschnitt links oben davon (buehne.luft).
   // raum: Bahn im Raum. punkte = Stützpunkte im Modell des Tisches [x, y, z] (Einheiten wie EROEFFNUNG.tisch: Platte x ±3,6, Vorderkante z 1,7, Hinterkante z −1,9, Höhe 2,4; sie drehen mit ihm):
-  //   hinter dem Tisch rechts oben, hinten tief, unter der Platte zwischen den Beinen, vorn links heraus, weite Kurve nach rechts auf den Betrachter zu. Durch sie läuft eine Catmull-Rom-Kurve
-  //   (zentripetal) vom Punkt des Namens bis zum Landepunkt; anlauf = Hilfspunkt so viele px in Startrichtung hinter dem Namen, anflug = Hilfspunkt so viele px über dem Landepunkt (im Abstand
-  //   anflugTiefe · Abstand des Tisches; er kommt so senkrecht von oben in die Schiene). stuecke = Teilung des Schlauchs, dicke = Durchmesser im Abstand des Tisches (px, wie die flache Linie),
-  //   punkt = Radius der Kugel an der Nase (px, wie .kugel), laenge = Maßstab des Fliegers (px je Einheit des Blatts 1 × 1,3), heck = so viele Einheiten des Blatts hinter der Nase beginnt die
-  //   sichtbare Spur (der Rest liegt im Flieger), neigung = Faktor auf die Querneigung (FLIEGER.bahn).
-  // weg: falten = bis zu diesem Anteil des stehenden Bildes faltet sich der Punkt zum Flieger (er fliegt dabei schon los und wächst nur so weit, wie er sich vom Namen entfernt hat); halt = so weit (Anteil der Bahn) ist er, wenn sich das Bild löst; danach
-  //   gleitet er mit der Seite zur Landung (gelandet, wenn der Landepunkt auf LINIE.hoehe der Fensterhöhe steht); landen = auf diesem letzten Anteil der Bahn faltet er sich in den Punkt.
+  //   hinten rechts abtauchend, hinten links tief, unter der Platte zwischen den Beinen, vorn rechts heraus, auf den Betrachter zu steigend, links gleitend.
+  //   Durch sie läuft eine Catmull-Rom-Kurve (zentripetal) vom Punkt des Namens bis zum Landepunkt. ausholen: davor Punkte [dx, dy] in px neben dem Punkt des Namens (am Namen, nicht am Tisch
+  //   verankert): er gleitet erst sichtbar nach rechts und leicht steigend hinaus, bevor er sich in die Kurve legt und hinter dem Tisch abtaucht; frei = beim Falten wächst er nur so weit, dass
+  //   so viele Einheiten des Blatts hinter der Nase frei vom Namen bleiben; anflug = Hilfspunkt so viele px über dem Landepunkt (im Abstand anflugTiefe · Abstand des Tisches; er kommt so senkrecht in die Schiene).
+  //   stuecke = Teilung des Schlauchs, dicke = Durchmesser im Abstand des Tisches (px, wie die flache Linie), punkt = Radius der Kugel an der Nase (px, wie .kugel), laenge = Maßstab des Fliegers
+  //   (px je Einheit des Blatts 1 × 1,3), heck = so viele Einheiten des Blatts hinter der Nase beginnt die sichtbare Spur (der Rest liegt im Flieger). Querneigung (flug3d.js rollwinkel): rollen =
+  //   wie stark sich die Oberseite in die Kurve legt, zeigen = wie weit sie sich zum Betrachter dreht (so ist er nie nur eine Kante), rollMax = höchstens so viel (Bogenmaß).
+  // weg: falten = bis zu diesem Anteil des stehenden Bildes faltet sich der Punkt zum Flieger (er fliegt dabei schon los und wächst nur so weit, wie er sich vom Namen entfernt hat); verlauf =
+  //   [Anteil des stehenden Bildes, Anteil der Bahn] (dazwischen gleichmäßig): beim Ausholen und Abtauchen langsam, unter dem Tisch und vorn schneller; am Ende des stehenden Bildes ist er beim
+  //   letzten Anteil, danach gleitet er mit der Seite zur Landung (gelandet, wenn der Landepunkt auf LINIE.hoehe der Fensterhöhe steht); landen = auf diesem letzten Anteil der Bahn faltet er sich
+  //   in den Punkt.
   // fuesse: Bezugspunkte vor den Vorderbeinen (buehne3d.js punkte: Höhe Anteil der Tischhöhe, vorn Einheiten).
   flieger: { start: { ort: ".kopf .punkt", richtung: 0 },
     rechts: { anteil: .035, min: 44 }, unten: { anteil: .08, min: 56 },
-    raum: { punkte: [[2.6, 3.0, -3.2], [.8, 1.0, -3.0], [0, .9, -.1], [1.9, .9, 3.0], [.4, 1.3, 6.4]],
-      anlauf: 90, anflug: 160, anflugTiefe: .97, stuecke: 360, dicke: 2.6, punkt: 7, laenge: 130, heck: 1.25, neigung: 1 },
-    weg: { falten: .05, halt: .85, landen: .07 },
+    raum: { ausholen: [[150, 4], [260, 30], [320, 150]], punkte: [[2.2, .9, -3.4], [-.4, 1.0, -3.6], [0, .85, 0], [2.3, .9, 3.4], [2.4, 2.4, 6.4], [0, 2.7, 7.4], [-4.0, 2.0, 5.0]],
+      anflug: 160, frei: 1.9, anflugTiefe: .97, stuecke: 420, dicke: 2.6, punkt: 7, laenge: 160, heck: 1.25, rollen: .15, rollMax: 1.0, zeigen: .45 },
+    weg: { falten: .05, verlauf: [[0, 0], [.3, .16], [.6, .46], [1, .8]], landen: .07 },
     fuesse: { tiefe: 0, vorn: .35 } }
 };
 export function fassungEroeffnung(G, schatten = false) {
