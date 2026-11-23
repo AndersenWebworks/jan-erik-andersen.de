@@ -662,14 +662,15 @@ export function wegSst(G, xs) {
 // Schildchen („und viele mehr“ steht als Schrift der Seite unter den Namen).
 export const BET = {
   lage: {
-    d: { MX: 0, CX0: 7.6, KX0: 15.2, KX: 22.6, CWK: 1.7, DZ: 1.15 },
+    d: { MX: 0, CX0: 6.1, KX0: 12.4, KX: 19.6, CWK: 2.1, DZ: 1.35 },
     n: { MX: 0, CX0: 7.6, KX0: 15.2, KX: 22.6, CWK: 1.7, DZ: 1.15 }
   },
   // Kamera je Halt: Höhe el in Grad (Bildschirm und Kalender sind um rund 22° zurückgeneigt: so blickt die Kamera fast senkrecht darauf; beleg steil, damit die Schildchen der Säule
   // übereinander frei stehen), Sichtfeld fov
   kamera: { el: { titel: 20, uhr: 14, kalender: 18, beleg: 46 }, fov: { d: 30, n: 40 } },
   // Luft links und rechts des Motivs (Einheiten), damit es nicht randvoll steht; namen: Platz rechts der Schildchen für ihre Namen
-  rahmen: { titel: .1, uhr: .35, kalender: .35, beleg: .1, namen: 1.05 },
+  // Polish P4: uhr und kalender .35 → .22 (die Motive stehen größer neben dem Text)
+  rahmen: { titel: .1, uhr: .22, kalender: .22, beleg: .1, namen: 1.05 },
   // rote Linie: Bodenlinie so weit vor den Vorderkanten (Einheiten); Bügel an jedem Fuß so weit links/rechts seiner Mitte (wegBet).
   // Runde 9 (23.11.2026): vorn .55 → .8, damit der Bügel von der Bodenlinie an die Vorderkante des Fußes im Bild zwei volle Viertelkreise hat (am Halt titel waren es rund 41 px, nötig 44)
   linie: { vorn: .8, stecker: .32 },
@@ -680,11 +681,18 @@ export const BET = {
   // zum Ereignis am Bildschirm. Während einer Kamerafahrt steht kein Text.
   // mitte (Feinschliff 20.11.2026, Erik: die Treppe aus drei Zeilen „hängt oben in großer Leere neben einem großen Monitor“): die Mitte des Textblocks steht auf diesem Anteil des Bildbands, also auf
   // der Höhe des Motivs rechts (seite.js messen); der Leistungssatz ist dazu größer und kräftiger gesetzt (stil.css .stufen)
+// Polish P4 (23.11.2026, Plan C8/E1.1 „Vorgriff statt leerer Fahrten“): im Breitbild rücken die Motive so nah zusammen, wie der Text erlaubt (am Halt steht das vorige Motiv gerade links
+// außerhalb des Fensters, nie unter dem Text: CX0 7.6 → 6.1, KX0 15.2 → 12.4, KX 22.6 → 19.6), die Kamera greift bei der Fahrt voraus (fahrt.vorgriff) und die Motive stehen mit weniger Luft
+// größer im Bild (rahmen); so zeigt jede Fahrt das alte Motiv, das links hinausläuft, und schon früh das neue, nie ein leeres Feld. Schildchen breiter (CWK 1.7 → 2.1, DZ 1.15 → 1.35).
+// Hochkant unverändert (dort füllt das Motiv die ganze Breite).
   halte: [
     { name: "vorspann", oben: .2 },
     { name: "titel", mitte: .5 },
-    { name: "uhr", mitte: .5 },
-    { name: "kalender", mitte: .5 },
+    { name: "uhr", mitte: .57 },        // Polish P4: .5 → .57, Mitte des Blocks auf der Mitte von Uhr und Kalender (sie stehen größer, unten auf der Bodenlinie)
+    { name: "kalender", mitte: .57 },
+  // Kamerafahrt (Polish P4): Verlauf der Fahrt von Halt zu Halt; die Kamera eilt voraus (1 − (1 − u)^vorgriff auf den weichen Anteil u, ablauf.js kamFolge) und setzt sich zuletzt sanft an
+  // das neue Motiv. 1 = gleichmäßig wie vorher.
+  fahrt: { vorgriff: 2.5 },
     { name: "beleg", mitte: .48 }
   ],
   // Abschnitte der Bühne (ablauf.js BET_PLAN; jeder bekommt am Scrollweg seinen Anteil, nichts hängt an einer Dauer):
@@ -693,8 +701,9 @@ export const BET = {
   //   kalender (Animation: fünf Blätter), beleg (Animation: die Fotos drucken sich, die Namen erscheinen), ausgang (Fahrt: rechts hinunter und hinaus)
   // Scrollweg der Bühne in Bildschirmhöhen (Summe der Anteile · 2,55 (Feinschliff 20.11.2026: Strecken ohne sichtbare Veränderung gestrafft); Tempo wie Migration: 9 Bildschirmhöhen für Summe 3,54, also 2,5 je Anteil) und Anteil jedes Abschnitts daran (nur die Verhältnisse zählen);
   // rampe: Scrollweg des Textwechsels in Bildschirmhöhen (erst blendet der alte aus, dann der neue ein; seite.js textStetig)
-  strecke: 9,
-  anteil: { aufbau: .5, vorspann: .25, titel: .34, "an-uhr": .18, "kamera-uhr": .25, uhr: .36, "an-kalender": .18, "kamera-kalender": .25, kalender: .26, "an-beleg": .18, "kamera-beleg": .25, beleg: .2, ausgang: .3 },
+  strecke: 8.6,   // Polish P4: 9 → 8,6 (die drei Kamerafahrten sind kürzer, alle anderen Abschnitte behalten ihr Tempo)
+  // Polish P4: kamera-* .25 → .2 (die Motive stehen näher, die Fahrt ist kürzer)
+  anteil: { aufbau: .5, vorspann: .25, titel: .34, "an-uhr": .18, "kamera-uhr": .2, uhr: .36, "an-kalender": .18, "kamera-kalender": .2, kalender: .26, "an-beleg": .18, "kamera-beleg": .2, beleg: .2, ausgang: .3 },
   // Handy: Fahrten des Punktes gekürzt, die Kamerafahrten (kamera-*) bleiben
   handy: { asp: .86, masse: 2.0, rampe: .12, anteil: { aufbau: .5, vorspann: .06, titel: .34, "an-uhr": .05, "kamera-uhr": .12, uhr: .36, "an-kalender": .05, "kamera-kalender": .12, kalender: .26, "an-beleg": .05, "kamera-beleg": .12, beleg: .2, ausgang: .08 },
     // Runde 4 (22.11.2026, B9): Blende an der Schiene während der Kamerafahrten wie im Breitbild (seite.js maskeSetzen): ab px rechts der Schiene (hinter der Schere, HANDY.schere.schiene),
@@ -725,7 +734,8 @@ export function lageBet(f) {
 // Punkte, die am Halt im Ausschnitt stehen sollen (aufgebaut): Kasten des Motivs mit Luft links und rechts, dazu die Bodenlinie davor (unten bündig im Ausschnitt)
 export function fassungBet(G) {
   const R = BET.rahmen, K = G.kasten, box = ([a, b], l, r = l) => { const P = []; for (const x of [a[0] - l, b[0] + r]) for (const y of [a[1], b[1]]) for (const z of [a[2], b[2]]) P.push([x, y, z]); P.push([a[0] - l, 0, G.ZL], [b[0] + r, 0, G.ZL]); return P; };
-  return { titel: box(K.monitor, R.titel), uhr: box(K.uhr, R.uhr), kalender: box(K.kalender, R.kalender), beleg: box(K.schildchen, R.beleg, G.N ? R.beleg : R.namen) };   // Handy: die Namen stehen als Liste im Text, rechts neben den Schildchen bleibt kein Platz frei
+  const ru = G.N ? .35 : R.uhr, rk = G.N ? .35 : R.kalender;   // Hochkant mit der Luft von vorher (Polish P4 nur im Breitbild)
+  return { titel: box(K.monitor, R.titel), uhr: box(K.uhr, ru), kalender: box(K.kalender, rk), beleg: box(K.schildchen, R.beleg, G.N ? R.beleg : R.namen) };   // Handy: die Namen stehen als Liste im Text, rechts neben den Schildchen bleibt kein Platz frei
 }
 // Weg der roten Linie (Tron, tron.js): von xs auf der Bodenlinie (dort kommt die Schiene der Seite an) an jedem Gerät ein Bügel an die Vorderkante seines Fußes (hinauf, ein Stück an ihr entlang,
 // wieder hinunter; Knoten *_in in der Mitte, *_aus ist dieselbe Stelle: ein Strang ohne Stich und T-Stoß, Runde 9, 23.11.2026), auf der Bodenlinie weiter: Bildschirm, Uhr, Kalender; vor der
@@ -745,7 +755,9 @@ export function wegBet(G, xs) {
 // die Wand steht schon im Aufbau mit der Staffelei auf (rechts ist nichts leer). Ohne Lettern und freie Schrift (die Texte sind HTML). (Erik, 19.11.2026: „ob man die Wand mit reinnimmt“)
 export const GES = {
   // Tafeln: Breite SW, Höhe SH, Rand M (gestaltung-tafeln.js MASSE); Seitenverhältnis der Bilder (IAR, wie die Bilddateien)
-  tafel: { d: { SW: 3.44, SH: 2.78, M: .24 }, n: { SW: 2.3, SH: 3.7, M: .17 } },
+  // kz (Polish P4, 23.11.2026, Plan C7 „Kennzeile als Druck auf der Tafel“): Breitbild unten ein Streifen dieser Höhe für die Angabe des Werks (Kennzeile, modelle-gestaltung.js), das Bild
+  // steht darüber (hochformatige Bilder rund 8 % kleiner, das Querformat bleibt gleich groß); Größe der Schrift ks (Einheiten). Hochkant ohne Druck (die Tafel ist dort zu klein, die Kennzeile steht im Text).
+  tafel: { d: { SW: 3.44, SH: 2.78, M: .24, kz: .44, ks: .128 }, n: { SW: 2.3, SH: 3.7, M: .17, kz: 0 } },
   iar: { plakat: 1109 / 1600, novum: 1109 / 1600, audi: 1600 / 1130 },
   // Wand mit Fenster (gestaltung-raum.js, freigestellt): z Vorderseite (hinter dem Schwenkkreis der klappenden Tafeln: Klemme zKl − SH ≈ −1,95, hochkant −3,05), x0/x1 Enden (x0 hinter dem Mast),
   // h Höhe (deutlich über der Oberkante der Staffelei: gleich hoch wirkte zufällig), Fensteröffnung o0/o1 (x), s0/s1 (Brüstung, Sturz); Tiefe der Laibung t
@@ -768,13 +780,14 @@ export const GES = {
   // rote Linie: Bodenlinie so weit vor dem Fuß der Staffelei (Einheiten); Halt des ersten Textes so weit rechts vom linken Ende der Ablage
   linie: { vorn: .4, ersterHalt: .3 },
   // Texte der Bühne. vorspann: Überschrift und Zeile (erster Halt wie SHOP vorspann; die Staffelei baut sich daneben auf und dreht sich in die Frontalansicht, der Punkt läuft bis auf die Ablage),
-  // staffelei: der Leistungssatz zur Skizze und zum Baum
+  // staffelei: der Leistungssatz zur Skizze und zum Baum. Polish P4 (23.11.2026): die Halte an der Staffelei beginnen auf der Höhe der Oberkante der Tafel (.2 → .245; die Kennzeile steht im
+  // Breitbild auf der Tafel, der Werktitel ist die erste Zeile)
   halte: [
     { name: "vorspann", oben: .2 },
-    { name: "staffelei", oben: .2 },
-    { name: "novum", oben: .2 },
-    { name: "audi", oben: .2 },
-    { name: "plakat", oben: .2 }
+    { name: "staffelei", oben: .245 },
+    { name: "novum", oben: .245 },
+    { name: "audi", oben: .245 },
+    { name: "plakat", oben: .245 }
   ],
   // Abschnitte der Bühne (ablauf.js GES_PLAN; jeder bekommt am Scrollweg seinen Anteil, nichts hängt an einer Dauer):
   //   aufbau (Animation: Bleistiftplan, Gerüst, die Staffelei steht auf, die Tafeln liegen auf, Wand mit Fenster, dabei die Drehung in die Frontalansicht dreh.bis), lauf (Fahrt: der Punkt läuft
@@ -812,8 +825,8 @@ export function lageGes(f) {
 }
 // Bildfläche je Werktafel (Tafelkoordinaten: u von links, v von der Klemme nach unten): das Bild mittig im Rand M, so groß wie sein Seitenverhältnis zulässt; Fläche der Skizze auf dem Deckblatt
 export function bildflaecheGes(f, id) {
-  const { SW, SH, M } = GES.tafel[f], ar = GES.iar[id], w = Math.min(SW - 2 * M, (SH - 2 * M) * ar), h = w / ar;
-  return { id, u: (SW - w) / 2, v: (SH - h) / 2, w, h };
+  const { SW, SH, M, kz = 0 } = GES.tafel[f], ar = GES.iar[id], H = SH - (kz ? M + kz : 2 * M), w = Math.min(SW - 2 * M, H * ar), h = w / ar, v = kz ? M + (H - h) / 2 : (SH - h) / 2;
+  return { id, u: (SW - w) / 2, v, w, h, ku: (SW - w) / 2, kv: kz ? v + h + kz * .42 : null };
 }
 export const skizzeGes = f => { const { SW, SH, M } = GES.tafel[f]; return [M, M, SW - M, SH - M]; };
 // Punkte, die im Ausschnitt stehen sollen (aufgebaut): Tafeln, Füße, Stützbein, Wand (der Baum steht im Fenster), die Bodenlinie davor (unten bündig)
@@ -831,6 +844,7 @@ export function fassungGes(G) {
 // ---------- Haus 7: Werdegang (Treppe mit fünf Stufen, älteste unten; je Stufe ein Zeichen: Pixelkachel, Steuerkreuz, Laptop, Tangram, zwei Browserfenster) ----------
 // Treppe und Zeichen aus der Szene (entwurf-2026-11/seite/werdegang.js, Maße werdegang-mass.js). Geändert: die Treppe steht von der Seite gesehen und steigt nach rechts oben (der Werdegang
 // liest sich als Zeitfolge von links unten nach rechts oben), ihre Breite geht in die Tiefe; schmaler und mit kürzerer oberster Trittfläche (dort lag in der Szene die Seite „Womit ich arbeite“,
+// (Breitbild mit Kennzeile: das Bild mittig in der Fläche über dem Streifen kz, die Kennzeile darunter bündig mit seiner linken Kante: ku, kv = linke Kante und Mitte der Zeile)
 // hier steht sie als Text der Seite unter der Bühne). Feste Kamera ohne Fahrt (nach der Fahrt der Betreuung Ruhe), die ganze Treppe groß im Bild, sie baut sich im Schritt aufbau auf;
 // je Halt klettert der Punkt eine Stufe hinauf, dann steht das Zeichen der Stufe auf. Der Text steht links oben in der freien Ecke über der Treppe.
 // Koordinaten: x die Treppe hinauf (Setzstufe 1 bei x 0), y oben, z zum Betrachter (Vorderkante der Stufen bei z W/2).

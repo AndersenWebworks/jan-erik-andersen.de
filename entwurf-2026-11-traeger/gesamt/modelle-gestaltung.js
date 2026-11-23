@@ -88,6 +88,8 @@ export async function modelle(K, fmt) {
   // Bilder der Arbeiten vorab laden (fehlt eines, bleibt die typografische Tafel)
   const BMP = {};
   await Promise.all(Object.entries(BILD).map(async ([k, src]) => { const im = await bildBereit(src); if (im && im.naturalWidth) BMP[k] = im; }));
+  // Schrift der Kennzeilen auf den Tafeln (Inter) muss geladen sein, bevor die Drucke gezeichnet werden
+  if (!N && typeof document !== "undefined" && document.fonts) { try { await document.fonts.load('500 40px "Inter"'); } catch (e) { /* Ersatzschrift */ } }
 
   const uu = x => BWH + x, legX = v => FS + (TSX - FS) * v / VT;
   const FLAT = { nocut: 1, nofold: 1 };
@@ -160,6 +162,37 @@ export async function modelle(K, fmt) {
   bar(MID - .04, FWB, MID + .04, KV - .045); bar(MID - .032, KV + .045, MID + .032, OH - FWB);
   const SV = FWB + (KV - .045 - FWB) / 2;
   bar(FWB, SV - .022, MID - .04, SV + .022); bar(MID + .04, SV - .022, OW - FWB, SV + .022);
+  // Polish P4 (23.11.2026, Plan C7, Raumfassung gestaltung-h01: „Wand mit Raumtiefe, Fenster mit Himmel und Licht“): Licht und Tiefe als Drucke, ohne neue Teile.
+  //  - Himmel: Glas hinter dem Fensterkreuz, oben über der Krone Himmelblau, darunter schnell klar (die Krone bleibt so grün wie vorher), ein zarter Glanzstreifen
+  //  - Wand: von links oben her heller (Licht wie die Schatten der Seite), unten über dem Sockel ein Hauch dunkler (Tiefe zum Boden), unter der Fensterbank ein weicher Schatten; die
+  //    Fensteröffnung bleibt frei. (Laibung und Boden bekommen kein eigenes Licht: frontal sind die Laibungen nur Kanten, der Boden ist das Papier der Seite.)
+  const WAND_AN = b => sm((b - (tW + .06)) / .03), GLAS_AN = b => sm((b - (tWc + .06)) / .03), PXW = 120;
+  const glas = K.decal(Math.round(OW * 160), Math.round(OH * 160), (x, W, H) => {
+    const g = x.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, "rgba(160,192,234,.74)"); g.addColorStop(.2, "rgba(184,208,240,.46)"); g.addColorStop(.38, "rgba(206,223,245,.16)"); g.addColorStop(.7, "rgba(226,236,250,.07)"); g.addColorStop(1, "rgba(232,240,251,.05)");
+    x.fillStyle = g; x.fillRect(0, 0, W, H);
+    const s = x.createLinearGradient(0, 0, W, H * .55);
+    s.addColorStop(.18, "rgba(255,255,255,0)"); s.addColorStop(.3, "rgba(255,255,255,.26)"); s.addColorStop(.36, "rgba(255,255,255,0)"); s.addColorStop(.44, "rgba(255,255,255,.13)"); s.addColorStop(.48, "rgba(255,255,255,0)");
+    x.fillStyle = s; x.fillRect(0, 0, W, H);
+  }, OW, OH, 0, .02);
+  glas.sched = GLAS_AN;
+  K.onPanel(wall, glas, o0 + OW / 2, S0 + OH / 2, 1, [0, -1], -(FD2 + .04));
+  // Wand: ganze Fläche ohne die Öffnung (Leinwand: oben = Oberkante der Wand; u läuft auf der Leinwand von links nach rechts)
+  const putz = K.decal(Math.round(WW * PXW), Math.round(WH * PXW), (x, W, H) => {
+    const s = W / WW, Y = v => H - v * s;
+    const l = x.createRadialGradient(W * .1, H * .05, 0, W * .1, H * .05, W * 1.05);
+    l.addColorStop(0, "rgba(255,255,255,.24)"); l.addColorStop(.55, "rgba(255,255,255,.08)"); l.addColorStop(1, "rgba(255,255,255,0)");
+    x.fillStyle = l; x.fillRect(0, 0, W, H);
+    const u = x.createLinearGradient(0, Y(1.3), 0, Y(.16));
+    u.addColorStop(0, "rgba(70,92,128,0)"); u.addColorStop(1, "rgba(70,92,128,.13)");
+    x.fillStyle = u; x.fillRect(0, Y(1.3), W, Y(.16) - Y(1.3));
+    const sb = x.createLinearGradient(0, Y(S0), 0, Y(S0 - .42));
+    sb.addColorStop(0, "rgba(60,82,118,.17)"); sb.addColorStop(1, "rgba(60,82,118,0)");
+    x.fillStyle = sb; x.fillRect(o0 * s - .06 * s, Y(S0), (OW + .12) * s, Y(S0 - .42) - Y(S0));
+    x.clearRect(o0 * s, Y(S1), OW * s, Y(S0) - Y(S1));
+  }, WW, WH, 0, .02);
+  putz.sched = WAND_AN;
+  K.onPanel(wall, putz, WW / 2, WH / 2, 1, [0, -1], .004);
 
   // ---------- Baum (Bestand, kleiner): steht hinter dem Fenster nach der Skizze auf (Entwurf, dann Umsetzung) ----------
   F.part("gest-baum", Z.baum - .02, .04);
@@ -203,11 +236,25 @@ export async function modelle(K, fmt) {
     return C;
   };
   // Bild einer Tafel: blendet ein, sobald die Tafel darüber sie freigibt, und geht, wenn sie selbst wegklappt (Runde 5: während sie sich nach vorn hebt, lage.js GES.klapp.blass)
+  // Polish P4 (23.11.2026, Plan C7/E1.9 „Szene ist Träger“): im Breitbild steht unter dem Bild die Kennzeile des Werks als Druck auf der Tafel (Wortlaut aus inhalt/gestaltung.js, angabe =
+  // .kennzeile des Halts in index.html; dort ist sie im Breitbild nur noch für Vorleser da, stil.css #gestaltung), grau wie die Kennzeile der Seite, bündig mit der linken Bildkante; sie kommt und
+  // geht mit dem Bild
   const bild = (nd, k) => {
     const b = bildflaecheGes(fmt, k), PXU = 520, on = AUF[k], off = FL[k] !== undefined ? FL[k] + FD * KL.blass : null;
     const pr = K.decal(Math.round(b.w * PXU), Math.round(b.h * PXU), (x, W, H) => drawWork(x, W, H, BMP[k], TEXTE[k] && TEXTE[k].zeichen), b.w, b.h, on, .02);
     pr.sched = bb => sm((bb - on) / .02) * (off === null ? 1 : 1 - sm((bb - off) / .01));
     K.onPanel(nd, pr, b.u + b.w / 2, b.v + b.h / 2, 1, [0, -1], LIFT * .5);
+    const angabe = TEXTE[k] && TEXTE[k].angabe;
+    if (b.kv !== null && angabe) {
+      const ks = GES.tafel[fmt].ks, kw = SW - b.ku - GES.tafel[fmt].M, kh = ks * 2.2, KPX = 900;
+      const kz = K.decal(Math.round(kw * KPX), Math.round(kh * KPX), (x, W, H) => {
+        const s = W / kw; x.font = `500 ${ks * s}px "Inter", system-ui, sans-serif`; x.textBaseline = "middle"; x.fillStyle = "#6c6c70";
+        if ("letterSpacing" in x) x.letterSpacing = (ks * .06 * s) + "px";
+        x.fillText(angabe, 0, H / 2);
+      }, kw, kh, on, .02);
+      kz.sched = pr.sched;
+      K.onPanel(nd, kz, b.ku + kw / 2, b.kv, 1, [0, -1], LIFT * .5);
+    }
     return pr;
   };
   const sheets = {};
