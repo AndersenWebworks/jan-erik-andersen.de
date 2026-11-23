@@ -157,27 +157,34 @@ export const EROEFFNUNG = {
   // rechts, unten: Rahmen des Tisches im Feld (seite.js messen → ER.M.bahn: xR Abstand zum rechten Spaltenrand, Anteil der Spalte, mindestens px; yF Abstand zur Unterkante des Feldes, Anteil der
   //   Fensterhöhe, mindestens px); der Tisch steht im Ausschnitt links oben davon (buehne.luft).
   // raum: Bahn im Raum. punkte = Stützpunkte im Modell des Tisches [x, y, z] (Einheiten wie EROEFFNUNG.tisch: Platte x ±3,6, Vorderkante z 1,7, Hinterkante z −1,9, Höhe 2,4, Zarge bis 1,94
-  //   über dem Boden; sie drehen mit ihm): rechts neben dem Tisch sinkend, hinten rechts tief, hinten links tief (man sieht die Spur durch den Spalt unter der Platte zwischen den hinteren Beinen),
-  //   unter der Platte nach vorn, vorn heraus, ein weiter Bogen nach rechts auf den Betrachter zu, nah vor ihm, links gleitend. Durch sie läuft eine Catmull-Rom-Kurve (zentripetal) vom Punkt des
-  //   Namens bis zum Landepunkt. ausholen: davor Punkte [dx, dy] in px neben dem Punkt des Namens (am Namen, nicht am Tisch verankert; dy > 0 = tiefer): er gleitet erst flach nach rechts hinaus,
-  //   unter der Höhe des Namens, bevor er sich in die Kurve legt. frei = beim Falten wächst er nur so weit, dass so viele Einheiten des Blatts hinter der Nase frei vom Namen bleiben; anflug =
-  //   Hilfspunkt so viele px über dem Landepunkt (im Abstand anflugTiefe · Abstand des Tisches; er kommt so senkrecht in die Schiene). stuecke = Teilung des Schlauchs, dicke = Durchmesser im Abstand
+  //   über dem Boden; sie drehen mit ihm). Reparatur R3 (Erik, 23.11.2026: „die Flugbahn sieht noch nicht richtig harmonisch aus“; vorher neun Punkte mit Haarnadel links unter der Platte,
+  //   eckiger Umkehr rechts am Fensterrand und engem U vorn rechts, engster Bogen im Bild 13 px bei 1440): wenige große Bögen mit stetiger Krümmung, nirgends enger als rund 100 px im Bild
+  //   (gemessen bei 1440, 1920, 2370 und 2560, tmp/r3a/bahn.mjs). Rechts neben dem Tisch über der Platte (äußerster Punkt des ersten Bogens, die Spur senkrecht), in weitem Bogen hinter die
+  //   rechte hintere Ecke abtauchen, hinten rechts tief (Spalt unter der Platte), schräg unter der Platte zwischen den Beinen hindurch nach vorn links, vorn heraus und auf den Betrachter zu.
+  //   Kehren in der Waagerechten (links unter der Platte, vorn rechts) wirken bei der flachen Kamera immer wie Haarnadeln, die Bahn kehrt darum nur in Bögen, die man von vorn ganz sieht.
+  //   Durch die Punkte läuft eine Catmull-Rom-Kurve (zentripetal) vom Punkt des Namens bis zum Landepunkt. ausholen: davor Punkte [fx, fy] als Anteile des Weges im Bild vom Punkt des Namens
+  //   zum ersten Stützpunkt (waagerecht, senkrecht; auf einer Viertelellipse, die flach am Namen beginnt und am ersten Stützpunkt senkrecht steht: auf jedem Schirm dieselbe Form; vorher px,
+  //   bei 2370 breit lief der Bogen dann bis an den Fensterrand). frei = beim Falten wächst er nur so weit, dass so viele Einheiten des Blatts hinter der Nase frei vom Namen bleiben; anflug =
+  //   Punkte [fx, fy] als Anteile des Weges vom Landepunkt zum letzten Stützpunkt, ebenso auf einer Viertelellipse (am letzten Stützpunkt waagerecht, an der Landung senkrecht in die Schiene; im
+  //   Abstand vom letzten Stützpunkt zu dem des Tisches übergehend, flug3d.js bahn). stuecke = Teilung des Schlauchs, dicke = Durchmesser im Abstand
   //   des Tisches (px, wie die flache Linie), punkt = Radius der Kugel an der Nase (px, wie .kugel), gross = Größe des Fliegers (Einheiten des Tisches je Einheit des Blatts 1 × 1,3: er steht auf
   //   jedem Schirm im selben Verhältnis zum Tisch), heck = so viele Einheiten des Blatts hinter der Nase beginnt die sichtbare Spur (der Rest liegt im Flieger), steil = so weit (Bogenmaß) neigt
   //   sich die Nase höchstens nach unten oder oben. Querneigung (flug3d.js rollwinkel): rollen = wie stark sich die Oberseite in die Kurve legt, zeigen = wie weit sie sich zum Betrachter dreht (so
   //   ist er nie nur eine Kante), rollMax = höchstens so viel (Bogenmaß).
   // weg: falten = bis zu diesem Anteil des stehenden Bildes faltet sich der Punkt zum Flieger (er fliegt dabei schon los und wächst nur so weit, wie er sich vom Namen entfernt hat).
-  //   verlauf = [Anteil des stehenden Bildes, Stützpunkt] (Stützpunkte: 0 = Name, 1 … 3 = ausholen, 4 … 12 = punkte, 13 = Anflug, 14 = Landung; Bruch = dazwischen, gleichmäßig nach Bogenlänge):
+  //   verlauf = [Anteil des stehenden Bildes, Stützpunkt] (Stützpunkte: 0 = Name, 1 … 3 = ausholen, 4 … 9 = punkte, 10 … 11 = Anflug, 12 = Landung; Bruch = dazwischen, gleichmäßig nach Bogenlänge):
   //   ausholen, während der Tisch sich aufbaut, abtauchen und hinten herum, wenn er steht und die Deko da ist (aufbau.plan: Tisch bei .3, Deko bei .58), unten durch und vorn heraus bis zum Ende des
-  //   stehenden Bildes; danach gleitet er mit der Seite zur Landung (gelandet, wenn der Landepunkt auf LINIE.hoehe der Fensterhöhe steht). landen = auf diesem letzten Anteil der Bahn faltet er sich
+  //   stehenden Bildes; danach gleitet er mit der Seite zur Landung (gelandet, wenn der Landepunkt auf LINIE.hoehe der Fensterhöhe steht). R3: ab .35 gleichmäßig nach Bogenlänge, am Ende des
+  //   stehenden Bildes so weit (Anteil der Bahn rund .78), dass er danach mit der Seite etwa gleich schnell weitergleitet. landen = auf diesem letzten Anteil der Bahn faltet er sich
   //   in den Punkt.
   // fuesse: Bezugspunkte vor den Vorderbeinen (buehne3d.js punkte: Höhe Anteil der Tischhöhe, vorn Einheiten).
   flieger: { start: { ort: ".kopf .punkt", richtung: 0 },
     rechts: { anteil: .035, min: 44 }, unten: { anteil: .12, min: 70 },
-    raum: { ausholen: [[150, 12], [280, 28], [370, 80]],
-      punkte: [[4.3, 1.6, -1.0], [2.6, .4, -3.0], [-1.8, .35, -2.9], [-1.2, .6, -.6], [.6, .85, 2.4], [3.8, 1.1, 4.0], [2.8, 1.5, 7.0], [-.4, 1.8, 7.8], [-3.8, 2.0, 5.6]],
-      anflug: 160, frei: 1.9, anflugTiefe: .97, stuecke: 480, dicke: 2.6, punkt: 7, gross: 1.35, heck: 1.25, steil: .8, rollen: .15, rollMax: 1.0, zeigen: .45 },
-    weg: { falten: .05, verlauf: [[0, 0], [.12, 2], [.35, 3.4], [.5, 5], [.6, 6], [.68, 7], [.76, 8], [.84, 9], [.93, 10], [1, 10.8]], landen: .07 },
+    raum: { ausholen: [[.5, .134], [.819, .426], [.966, .741]],
+      punkte: [[4.8, 3.1, -1.3], [4.7, 1.9, -2.3], [3.5, .85, -3.0], [.3, .5, -.3], [-2.0, .7, 2.6], [-2.6, 1.1, 4.6]],
+      anflug: [[.5, .866], [.134, .5]], frei: 1.9, stuecke: 480, dicke: 3, punkt: 7, gross: 1.5, heck: 1.25, steil: .8, rollen: .15, rollMax: 1.0, zeigen: .45 },
+      // Reparatur R3 K1 (23.11.2026): gross 1,35 → 1,5, dicke 2,6 → 3 (im Flug stand er klein neben dem Tisch, die Fahrt hinter der Platte war kaum zu lesen)
+    weg: { falten: .05, verlauf: [[0, 0], [.12, .91], [.24, 2.02], [.35, 3.38], [.45, 5.14], [.55, 6.25], [.65, 6.8], [.75, 7.4], [.85, 8.02], [.93, 8.86], [1, 9.72]], landen: .07 },
     fuesse: { tiefe: 0, vorn: .35 } }
 };
 export function fassungEroeffnung(G, schatten = false) {

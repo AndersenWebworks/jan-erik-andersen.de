@@ -1703,6 +1703,10 @@ function zeichne3d(jetzt) {
     B3.leeren(); schmutzig = false;
     for (const v of vis) {
       const M = v.h.M;
+      // Reparatur R3 M1 (23.11.2026, Befund „nach der Schleife Eröffnung ohne Tisch und Flieger“): ER und SK teilen sich eine Szene und damit eine Kamera; deren Einpassen (buehne3d.js
+      // eroeffnung einpassen, kamera.passen) projiziert im Bildausschnitt des letzten Bildes und bleibt gespeichert, bis sich Drehung oder Bauzustand ändern. Zeichnet die Szene für den anderen
+      // Halter (Kopie unter Kontakt ↔ Eröffnung oben), wird sie ohne Ausschnitt neu eingepasst; sonst stand der Tisch nach der Schleife um die Lage der Kopie verschoben außerhalb des Bildes
+      if ((v.h === ER || v.h === SK) && erHalter !== v.h) { if (erHalter) passenFeld(ER.szene, ER.M); erHalter = v.h; }
       if (V.k) { const q = feldRand(v); B3.klemme(q.x, q.y, q.w, q.h); }                // Handy: nur das Feld der Modelle (Schere der GPU)
       else if (v.h.cfg && v.h.cfg.klemme) B3.klemme(v.r.left, v.r.top, v.r.width, v.r.height);   // Breitbild, Szenen mit Verschub (lage.js *.klemme, Zusammenarbeit): nur in der Bühne
       else B3.klemmeAus();
@@ -1745,6 +1749,7 @@ const ruf = () => { if (!wartet) { wartet = true; requestAnimationFrame(rahmen);
 const lenis = klein.matches || matchMedia("(hover: none) and (pointer: coarse)").matches ? null : new Lenis({ lerp: WEICH.lerp, wheelMultiplier: WEICH.rad, autoRaf: false });
 // ---------- SCHLEIFE ----------: nach Kontakt die Eröffnung bei Scroll 0 und der unsichtbare Sprung an den Anfang (schleife.js, lage.js SCHLEIFE; Kopfkommentar dort = Schnittstelle zur Eröffnung)
 const SK = { szene: null, M: null, key: "", sicht: false };                            // der Tisch der Eröffnung in der Kopie (zeichne3d)
+let erHalter = null;                                                                  // wer die Szene der Eröffnung zuletzt gezeichnet hat (ER oder SK, zeichne3d)
 const SCH = schleife({ wurzel: $(".schleife"), lenis, weck: () => ruf(), letzter: () => $("#kontakt .schlusspunkt") });
 // Linie der Seite, wie sie bei Scroll 0 steht (Intro fertig): einmal für yS = 0 zeichnen, die Ebene kopieren, wieder für den echten Stand zeichnen
 function schleifeLinie() {

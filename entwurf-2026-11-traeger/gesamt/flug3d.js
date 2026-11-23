@@ -98,10 +98,16 @@ export function fliegerRaum(k, o) {
     dist = c.position.distanceTo(o.mitte);
     const K = o.kamera(); wPx = 2 * dist * Math.tan(c.fov * Math.PI / 360) / K.H;     // Welt je Bildpixel im Abstand des Tisches
     const [sx, sy] = anker.start, [lx, ly] = anker.land;
-    // Ausholen: vom Punkt des Namens erst ein Stück nach rechts, leicht steigend, dann in die Kurve hinunter (Punkte in px neben dem Namen, im Abstand des Tisches: sie hängen am Namen, nicht am Tisch)
-    const pts = [strahl(sx, sy, dist), ...R.ausholen.map(([dx, dy]) => strahl(sx + dx, sy + dy, dist)),
-      ...R.punkte.map(p => V3(...o.dreh(p, u))),
-      strahl(lx, ly - R.anflug, dist * R.anflugTiefe), strahl(lx, ly, dist)];
+    // Ausholen: vom Punkt des Namens erst ein Stück nach rechts, dann in die Kurve hinunter (im Abstand des Tisches: sie hängen am Namen, nicht am Tisch). Reparatur R3 (Erik, 23.11.2026: „Flugbahn
+    // sieht noch nicht harmonisch aus“, bei 2370 breit lief der Bogen bis an den Fensterrand und kehrte dort fast eckig um): Punkte als Anteile [fx, fy] des Weges im Bild vom Punkt des Namens zum
+    // ersten Stützpunkt am Tisch (R.ausholen), auf einer Viertelellipse: so hat der erste Bogen auf jedem Schirm dieselbe Form, flach hinaus, rund hinunter
+    // im Abstand vom Namen (der des Tisches) zu dem des ersten Stützpunkts übergehend, wie er sinkt: sonst rafft die Tiefe den Bogen vor ihm im Bild zu einer Ecke
+    const T0 = V3(...o.dreh(R.punkte[0], u)), [tx, ty] = bild(T0), dT = c.position.distanceTo(T0);
+    const tisch = R.punkte.map(p => V3(...o.dreh(p, u))), L0 = tisch[tisch.length - 1], [ex, ey] = bild(L0), dL = c.position.distanceTo(L0);
+    // Anflug (ebenso): vom letzten Stützpunkt am Tisch auf einer Viertelellipse zur Landung, dort senkrecht in die Schiene; Punkte als Anteile [fx, fy] des Weges vom Landepunkt zu ihm
+    // (fx waagerecht, fy senkrecht), im Abstand von seinem zu dem des Tisches übergehend (an der Landung liegt der Schlauch wieder in der Ebene der flachen Linie)
+    const pts = [strahl(sx, sy, dist), ...R.ausholen.map(([fx, fy]) => strahl(sx + fx * (tx - sx), sy + fy * (ty - sy), dist + (dT - dist) * fy)), ...tisch,
+      ...R.anflug.map(([fx, fy]) => strahl(lx + fx * (ex - lx), ly + fy * (ey - ly), dist + (dL - dist) * fy)), strahl(lx, ly, dist)];
     const kurve = new THREE.CatmullRomCurve3(pts, false, "centripetal");
     kurve.arcLengthDivisions = 800;
     P = kurve.getSpacedPoints(n); laenge = kurve.getLength();
