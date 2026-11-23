@@ -114,7 +114,7 @@ export async function modelle(K) {
 
   // ---------- Schatten: weiches Oval unter der Tafel, solange sie steht (die Seite ist der Boden); etwas weiter nach vorn gezogen, damit die Tafel auf dem Papier steht ----------
   const t1 = B.tafel[0] + B.tafel[1];
-  K.schatten(G.bx0 - .5, G.bx1 + .5, ZB - .45, ZB + .85, b => sm((b - (t1 - .03)) / .05) * (ab ? 1 - sm((b - ab.t0) / ((ab.t1 - ab.t0) * .6)) : 1));
+  K.schatten(G.bx0, G.bx1, ZB - .1, ZB + .4, b => sm((b - (t1 - .03)) / .05) * (ab ? 1 - sm((b - ab.t0) / ((ab.t1 - ab.t0) * .6)) : 1));
 
   // ---------- Konstruktionsphase: Gerüst der Tafel vor dem Aufstehen, Bleistiftspur (Flächen mit Text nur Eckmarken) ----------
   F.geruest({ tags: ["tafel"], t0: B.geruest[0], t1: B.geruest[1], du: .02, a: .5 });

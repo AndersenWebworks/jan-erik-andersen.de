@@ -123,11 +123,13 @@ export const EROEFFNUNG = {
   // dreht (weich ein und aus). von, bis: nur ohne stehendes Bild (halt.an false), Scrollweg in Fensterhöhen ab Seitenanfang.
   drehung: { neigung: [28, 3], gier: [-10, -3], von: .02, bis: .65, halt: [.04, .7] },
   // Aufbau (Bauzeiten der Teile unverändert aus eroeffnung.js und schreibtisch.js: Gerüst, Platte hebt sich, Beine und Zarge schwenken, Deko), b von b[0] bis b[1]:
-  // beim Laden zeichnet sich in dauer Sekunden nur die Skizze (Anteil skizze: die einzige Zeit in der Eröffnung); den Rest baut der Scrollstand im stehenden Bild, zurück baut er ihn wieder ab bis zur Skizze.
+  // beim Laden baut sich in dauer Sekunden der Anteil skizze (die einzige Zeit in der Eröffnung); den Rest baut der Scrollstand im stehenden Bild, zurück baut er ihn wieder ab bis dorthin.
+  // Polish C1/B4 (P6, 23.11.2026; vorher skizze .15, dauer 1.6: bei Scroll 0 stand nur die Bleistiftskizze, das erste Bild wirkte unfertig): beim Laden bis zum stehenden Tisch (b .374: Gerüst, Platte
+  // oben, Beine und Zarge geschwenkt, Schatten); die ersten Stützpunkte von plan liegen darunter und wirken erst wieder, wenn skizze kleiner wird (es gilt das Größere).
   // plan: [Anteil des stehenden Bildes, b] – ab dem ersten Scrollen hebt sich die Platte, schwenken Beine und Zarge (b bis .37, fertig bei .3 des Weges); die Lücke, in der früher der Monitor
   // aufklappte (b .37 … .5), ist auf einen Hauch zusammengezogen; dann kommt die Deko (Lampe, Tastatur, Tablett, Stiftebecher, Pflanze, Tasse; b .5 … .69) bis .58 des Weges, während er sich noch dreht.
   // Ohne stehendes Bild (halt.an false): der Rest baut sich beim Weiterscrollen in scroll Fensterhöhen.
-  aufbau: { dauer: 1.6, b: [.085, .7], skizze: .15, scroll: .25, plan: [[0, .177], [.3, .372], [.33, .5], [.58, .69]] },
+  aufbau: { dauer: 2.2, b: [.085, .7], skizze: .47, scroll: .25, plan: [[0, .177], [.3, .372], [.33, .5], [.58, .69]] },
   // Stehendes Bild der Eröffnung: das Feld .kopf (eine Fensterhöhe) klebt sticky (Name und Tisch bleiben stehen) für strecke Bildschirmhöhen; der Scrollstand baut den Tisch
   // stufenlos auf, dreht ihn und führt den Flieger um den Tisch (flieger), vorwärts wie rückwärts; danach löst sich das Bild, und der Flieger faltet sich am Kernsatz in den Punkt.
   // an false = ohne stehendes Bild (Aufbau beim Wegscrollen über aufbau.scroll).

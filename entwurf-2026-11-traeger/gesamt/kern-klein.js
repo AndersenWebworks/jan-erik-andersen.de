@@ -12,6 +12,11 @@ const win = (b, t0, d) => clamp((b - t0) / d, 0, 1);
 // Beleuchtung des Papiers (falt.js): nach oben volle Seitenfarbe, vorn .7, rechts .5, links −.5
 const LICHT = [.5, 1, .7];
 const PRINT_LIFT = .014;
+// Schatten aller Szenen (K.schatten, Polish A1): rand = Zugabe um die Standfläche (Anteil der mittleren Seitenlänge; rund 1,15 × Standfläche), versatz = [nach rechts, nach vorn] als Anteil von
+// Breite und Tiefe (höchstens die Zugabe: links und hinten endet er dann an der Standfläche), rund = Eckenradius (Anteil der kürzeren Seite), innen = so weit unter dem Gerät beginnt er
+// schon auszulaufen (Anteil der halben kürzeren Seite: zur Mitte hin dichter, eine weiche, an die Standfläche angepasste Ellipse statt einer Matte), a = Deckkraft in der Mitte,
+// farbe = Blau des Lichts der Seite (heller als vorher)
+const SCHATTEN = { rand: .075, versatz: [.06, .04], rund: .45, innen: .75, a: .3, farbe: [110, 150, 205] };
 
 // schlicht: ohne Tasse, Becher, Pflanze, Lampe (schreibtisch.js); die Eröffnung baut ihren Schreibtisch mit ihnen (schlicht: false)
 // tiefe (optional): { far: [von, bis], near: [von, bis] } = Abstände von der Kamera, in denen Papier und Kanten zu Weiß verblassen (far, falt.js FAR 70 … 140) bzw. weggedithert werden (near);
@@ -61,16 +66,25 @@ export function kern(renderer, { narrow, name, schlicht = true, tiefe = null }) 
     onPanel(nd, pr, u, v, side = 1, q = null, lift = PRINT_LIFT) { F.attach(nd, pr.mesh, nd.uv(u, v), q || nd.n, side, lift); return pr; },
     // Druck flach auf den Boden (liegt, liest sich von vorn)
     onFlat(nd, pr, x, z, lift = .002) { F.attach(nd, pr.mesh, [x, z], [0, -1], 1, lift); return pr; },
-    // weicher Schatten (Oval in der Farbe des Lichts der Seite) unter einem Gerät, solange es steht; sched(b) = Deckkraft (aus migration-modelle/modelle.js, hier für beide Szenen)
+    // weicher Schatten in der Farbe des Lichts der Seite unter einem Gerät, solange es steht; sched(b) = Deckkraft. x0 … z1 = Standfläche des Geräts (ohne Zugabe).
+    // Polish A1 (P6, 23.11.2026, vorher ein großes sattes Oval, je Szene anders versetzt): für alle Szenen gleich (SCHATTEN) – knapp größer als die Standfläche, hell, weich auslaufend
+    // (abgerundetes Rechteck statt Oval: auch lange Modelle wie Treppe und Bretter stehen an den Ecken auf ihm), eine Lichtrichtung (von links oben: nach rechts vorn versetzt)
     schatten(x0, x1, z0, z1, sched) {
-      const w = x1 - x0, d = z1 - z0, W = 256, H = Math.max(32, Math.round(W * d / w));
+      const S = SCHATTEN, w = x1 - x0, d = z1 - z0, m = S.rand * (w + d) / 2;
+      const ox = Math.min(S.versatz[0] * w, m), oz = Math.min(S.versatz[1] * d, m * .6);
+      const bw = w + 2 * m, bd = d + 2 * m, W = 256, H = Math.max(32, Math.round(W * bd / bw)), r = S.rund * Math.min(w, d), fi = S.innen * Math.min(w, d) / 2;
       const pr = decal(W, H, (x, cw, ch) => {
-        x.translate(cw / 2, ch / 2); x.scale(1, ch / cw);
-        const g = x.createRadialGradient(0, 0, 0, 0, 0, cw / 2);
-        g.addColorStop(0, "rgba(95,140,200,.46)"); g.addColorStop(.5, "rgba(95,140,200,.3)"); g.addColorStop(1, "rgba(95,140,200,0)");
-        x.fillStyle = g; x.fillRect(-cw / 2, -cw / 2, cw, cw);
-      }, w, d, 0);
-      K.onFlat(R, pr, (x0 + x1) / 2, (z0 + z1) / 2, .004);
+        const img = x.createImageData(cw, ch), px = img.data, [cr, cg, cb] = S.farbe;
+        for (let j = 0; j < ch; j++) for (let i = 0; i < cw; i++) {
+          // Abstand zum abgerundeten Rechteck der Standfläche (Welteinheiten), innen negativ
+          const qx = Math.abs((i + .5) / cw * bw - bw / 2) - (w / 2 - r), qz = Math.abs((j + .5) / ch * bd - bd / 2) - (d / 2 - r);
+          const ab = Math.hypot(Math.max(qx, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qz), 0) - r;
+          const u = clamp((ab + fi) / (fi + m), 0, 1), a = S.a * (1 - u * u * (3 - 2 * u));
+          const k = 4 * (j * cw + i); px[k] = cr; px[k + 1] = cg; px[k + 2] = cb; px[k + 3] = Math.round(a * 255);
+        }
+        x.putImageData(img, 0, 0);
+      }, bw, bd, 0);
+      K.onFlat(R, pr, (x0 + x1) / 2 + ox, (z0 + z1) / 2 + oz, .004);
       pr.sched = sched;
       return pr;
     },

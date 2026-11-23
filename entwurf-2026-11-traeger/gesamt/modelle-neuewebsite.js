@@ -101,7 +101,7 @@ export async function modelle(K, fmt) {
     schirme.push(B);
     // Schatten unter dem Gerät, sobald es steht
     const [s0, s1] = NW_BAU.schatten(i), b = G.box;
-    K.schatten(b.x0 - .3, b.x1 + .8, b.z0 - .4, b.z1 + .45, x => sm((x - s0) / (s1 - s0)) * .9);
+    K.schatten(b.x0, b.x1, b.z0, b.z1, x => sm((x - s0) / (s1 - s0)) * .9);
   }
 
   // Konstruktionsphase: Gerüst (Umrisse des fertigen Geräts bauen sich, bevor das Gerät steht) und Bleistiftspur

@@ -144,8 +144,8 @@ export async function modelle(K, fmt) {
 
   // ---------- Schatten: weiches Oval unter jedem Gerät, solange es steht (die Seite ist der Boden) ----------
   const schatten = K.schatten;
-  schatten(X0 - .5, X1 + 1.3, ZF - DEP - .6, ZF + .7, b => sm((b - bAlt(.1)) / (bAlt(.3) - bAlt(.1))) * (1 - sm((b - bU(Z.schatten[0])) / (bU(Z.schatten[1]) - bU(Z.schatten[0])))));
-  schatten(XN - SW / 2 - .5, XN + SW / 2 + 1.3, ZFB - G.zurueck - .5, ZFB + NH + .7, b => sm((b - b3(.06)) / (b3(.2) - b3(.06))));
+  schatten(X0, X1, ZF - DEP, ZF, b => sm((b - bAlt(.1)) / (bAlt(.3) - bAlt(.1))) * (1 - sm((b - bU(Z.schatten[0])) / (bU(Z.schatten[1]) - bU(Z.schatten[0])))));
+  schatten(XN - SW / 2, XN + SW / 2, ZFB - G.zurueck, ZFB + NH, b => sm((b - b3(.06)) / (b3(.2) - b3(.06))));
 
   // ---------- Bildschirme: HTML im Ereignis, Textur unterwegs (schirme.js; Ablauf wie migration-schirme.js) ----------
   const kA = DW / ALT[fmt].W, kN = DX / NEU_R[fmt].W;

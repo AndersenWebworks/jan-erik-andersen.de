@@ -259,6 +259,6 @@ export async function modelle(K, fmt) {
   steps.forEach(st => zeichen[st.k - 1](st.L, st.k, "stufe" + st.k));
 
   // ---------- Schatten: weiches Oval unter der Treppe, sobald sie steht (die Seite ist der Boden) ----------
-  K.schatten(-.7, SB + .5, ZB - .5, ZF + .75, b => .55 * sm((b - B0) / S) + .45 * sm((b - B0 - S) / (WER_BZ.fertig - B0 - S)));
+  K.schatten(0, SB, ZB, ZF, b => .55 * sm((b - B0) / S) + .45 * sm((b - B0 - S) / (WER_BZ.fertig - B0 - S)));
   return { G };
 }

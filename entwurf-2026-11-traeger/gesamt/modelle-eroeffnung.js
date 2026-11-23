@@ -76,7 +76,7 @@ export async function modelle(K, fmt) {
   F.spur({ tags, quiet: scr ? [scr] : [], a: .3 });
 
   // weicher Schatten unter dem Tisch, sobald die Platte oben ist
-  K.schatten(X0 - .6, X1 + .6, ZB - .5, ZF + .7, b => .85 * sm((b - .24) / .14));
+  K.schatten(X0, X1, ZB, ZF, b => .85 * sm((b - .24) / .14));
 
   return { G: { X0, X1, ZF, ZB, HT, LW, MX, mitMonitor, hoch } };
 }

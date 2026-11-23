@@ -346,10 +346,10 @@ export async function modelle(K, fmt) {
 
   // ---------- Schatten: weiches Oval unter den Modellen, solange sie stehen (die Seite ist der Boden) ----------
   const auf = (b0, b1) => b => sm((b - b0) / (b1 - b0));
-  K.schatten(LX0 - .3, PHX0 + PWD + .7, LZB - .5, LZF + .45, auf(.11, .15));
-  K.schatten(AX0 - .35, AX1 + .8, AZ1 - .35, AZ0 + .45, auf(.46, .5));
-  K.schatten(HL[0][0] - .4, HL[2][0] + HL[2][2] + .9, Math.min(...HL.map(q => q[1] - q[3])) + .6, ZFR + .45, auf(.64, .68));
-  K.schatten(HX0 - .4, HX1 + .9, ZH - HD - .4, TZF + .5, auf(.76, .84));
+  K.schatten(LX0, PHX0 + PWD, LZB, LZF, auf(.11, .15));
+  K.schatten(AX0, AX1, AZ1, AZ0, auf(.46, .5));
+  K.schatten(HL[0][0], HL[2][0] + HL[2][2], Math.min(...HL.map(q => q[1] - q[3])), ZFR, auf(.64, .68));
+  K.schatten(HX0, HX1, ZH - HD, ZH, auf(.76, .84));
 
   // ---------- Konstruktionsphase: Gerüst je Bauabschnitt kurz vor dem Hochklappen, Bleistiftspur auf den Flächen ----------
   F.geruest({ tags: ["laptop"], t0: .095, t1: .13, du: .025, a: .5 });

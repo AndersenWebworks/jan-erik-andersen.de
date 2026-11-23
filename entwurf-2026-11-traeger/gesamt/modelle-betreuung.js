@@ -164,10 +164,10 @@ export async function modelle(K, fmt) {
 
   // ---------- Schatten: weiches Oval unter jedem Gegenstand, solange er steht (die Seite ist der Boden) ----------
   const auf = (b0, b1) => b => sm((b - b0) / (b1 - b0));
-  K.schatten(MX - 1.5, MX + 1.7, ZFB - 1.3, .45, auf(kb(.2), kb(.32)));
-  K.schatten(CX0 - .35, CX0 + TW + .45, CZ0 - TD - .35, CZ0 + .4, auf(kb(.26), kb(.36)));
-  K.schatten(KX0 - .35, KX0 + CW + .45, KZ - 1.5, KZ + .4, auf(kb(.3), kb(.38)));
-  for (const [x0, zf] of KPOS) K.schatten(x0 - .25, x0 + CWK + .35, zf - .75, zf + .3, auf(kb(.32), kb(.38)));
+  K.schatten(MX - 1.2, MX + 1.2, ZFB - .9, 0, auf(kb(.2), kb(.32)));
+  K.schatten(CX0, CX0 + TW, CZ0 - TD, CZ0, auf(kb(.26), kb(.36)));
+  K.schatten(KX0, KX0 + CW, KZ - 1.1, KZ, auf(kb(.3), kb(.38)));
+  for (const [x0, zf] of KPOS) K.schatten(x0, x0 + CWK, zf - .5, zf, auf(kb(.32), kb(.38)));
 
   // ---------- Konstruktionsphase: Gerüst der festen Teile, Bleistiftspur ohne den Bildschirm (wie betreuung-raum.js) ----------
   F.geruest({ tags: ["monitor", "uhr", "kalender", "schildchen"], t0: kb(.1), t1: kb(.24), du: kb(.03), a: .5 });

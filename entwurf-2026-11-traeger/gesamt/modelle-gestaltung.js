@@ -258,8 +258,8 @@ export async function modelle(K, fmt) {
 
   // ---------- Schatten: weiches Oval unter der Staffelei und am Fuß der Wand, solange sie stehen (die Seite ist der Boden; der Baum steht verdeckt hinter der Wand) ----------
   const auf = (b0, b1) => b => sm((b - b0) / (b1 - b0));
-  K.schatten(-FS - .7, FS + .7, G.zFuss - .35, ZB + .45, auf(.1, .22));
-  K.schatten(WX0 - .4, WX1 + .5, ZW - .25, ZW + .85, auf(tW + .03, tW + .1));
+  K.schatten(-FS, FS, G.zFuss, ZB, auf(.1, .22));
+  K.schatten(WX0, WX1, ZW - .1, ZW + .35, auf(tW + .03, tW + .1));
 
   // ---------- Konstruktionsphase (Bestand): Bleistiftplan auf dem Papier, Gerüst der Staffelei in Haarlinien ----------
   const plan = pts => pts.map((p, i) => [p, pts[(i + 1) % pts.length]]);

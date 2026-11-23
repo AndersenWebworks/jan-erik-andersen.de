@@ -233,9 +233,9 @@ export async function modelle(K, fmt) {
 
   // ---------- Schatten: weiches Oval unter Brettern und Bildschirm, solange sie stehen (die Seite ist der Boden) ----------
   const auf = (b0, b1) => b => sm((b - b0) / (b1 - b0));
-  K.schatten(M1X - 1.6, M1X + 1.9, -.6, FD + .7, auf(.05, .09));
-  K.schatten(BX0 - .5, BX1 + .8, BZB - .4, BZF + .55, auf(.03, .06));
-  K.schatten(B2X0 - .5, B2X1 + .8, BZB - .4, BZF + .55, auf(.03, .066));
+  K.schatten(M1X - (SWM - .4) / 2, M1X + (SWM - .4) / 2, -.2, FD, auf(.05, .09));
+  K.schatten(BX0, BX1, BZB, BZF, auf(.03, .06));
+  K.schatten(B2X0, B2X1, BZB, BZF, auf(.03, .066));
 
   // ---------- Konstruktionsphase ----------
   F.geruest({ tags: ["adapter"], t0: TT.erp.fr[0] - .025, t1: TT.erp.fr[0] + .01, du: .015, a: .5 });

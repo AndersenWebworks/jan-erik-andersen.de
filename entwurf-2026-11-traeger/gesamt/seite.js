@@ -149,6 +149,13 @@ let V = null;                                    // Maße der Seite (messen)
 // ---------- Arten der Bühnen ----------
 // region(h): Ausschnitt der Geräte in der Bühne (Bühnenpixel, Breitbild), zeit(h): Stützstellen Scrollstand → Zustand der 3D-Szene, weg(h, r): Weg der Linie in der Bühne
 // ({ d: [Pfad je .b-linie], knoten: [[x, y]], exitX }), strecken(h, s0): Strecken der Linie ab dem Scrollstand s0, knoten(h): Knoten an den Geräten schalten.
+// Polish A8 (P6, 23.11.2026, Befund: offene Ringe vor leeren Stellen, Neue Website drei am Boden, Gestaltung vier auf der Ablage): in Bühnen mit ART.<art>.knotenVon erscheint der Ring j erst
+// mit dem Beginn des Schritts knotenVon[j] – dann bricht der Punkt zu ihm auf, und sein Gerät bzw. seine Tafel steht schon –, und bleibt; rückwärts geht er wieder (weich, stil.css .b-knoten .vor).
+// Shops (SHOP.knotenAb), Migration, Werdegang und Zusammenarbeit schalten ihre Ringe selbst (Gerät steht, Bild am Tisch).
+function knotenSicht(h) {
+  const v = h.art.knotenVon; if (!v || !h.szene || !h.M || !h.M.sN) return;
+  h.weg.knoten.forEach((c, j) => { const q = v[j] && S(h, v[j]); if (!q) return; const vor = yS < q.a - 1; if (c.kVor !== vor) { c.kVor = vor; c.classList.toggle("vor", vor); } });
+}
 // Stützstellen Scrollstand → Wert aus den Schritten der Bühne: wert(q) liefert [von, bis] des Schritts (Wert am Anfang und am Ende); liefert sie nichts, steht der Wert des Schritts davor
 function stuetz(M, wert) {
   const zt = []; let v = 0;
@@ -205,7 +212,8 @@ const ART = {
       const fo = [["an-monitor", Lg[0]], ["an-laptop", Lg[1]], ["an-handy", Lg[2]]];
       return [{ el: h.pfade[0], len: l0, kn: marken(h, s0, Lg[0], fo, ["ausgang", M.gBot - LINIE.hoehe * V.vh, l0, eckLaenge(h.pfade[0], l0, Lg[2])]), kugel: h.kugel }];
     },
-    knoten(h) { const s = h.str[0]; h.halte.forEach((q, i) => h.weg.knoten[i].classList.toggle("an", s.l >= q.l - 1)); }
+    knoten(h) { const s = h.str[0]; h.halte.forEach((q, i) => h.weg.knoten[i].classList.toggle("an", s.l >= q.l - 1)); },
+    knotenVon: ["an-monitor", "an-laptop", "an-handy"]
   },
   // Haus 2: Modernisierung und Migration. Stehendes Bild (sticky), Ablauf am Scrollen (Abschnitte statt Haltepunkte, lage.js MIG.anteil). Erster Abschnitt vorspann (Überschrift und Einleitung, kein Vorlauf; der Verbinder quert im oberen Abstand des Abschnitts): der Röhrenmonitor klappt
   // daneben auf (Schritt roehre), A läuft in seinen Stecker (Schritt stecker). B in den Fuß des Flachbildschirms (fahrt-mit), D Brücke (blendet im Schritt neu-flach ein, wenn der Röhrenmonitor flach liegt), C hinaus (ausgang).
@@ -405,6 +413,7 @@ const ART = {
         }
       }
     },
+    knotenVon: ["vorspann", "an-erp", "an-wbg", "an-login", "an-login"],
     // je Bild: Ebene der Linie mit dem Bild verschieben (Pfade, Knoten, Schilder, Schiene: alles rückt mit), Schilder mit den Geräten zeigen (nur, wenn die Bühne nahe ist). Über der Höchstbreite
     // blendet die Spalte die Ebene an ihren Rändern weich aus (stil.css html.spalte .buehne)
     vorher(h) {
@@ -450,7 +459,8 @@ const ART = {
       const fo = [["lauf", Lg[0]], ["an-novum", Lg[1]], ["an-audi", Lg[2]], ["an-plakat", Lg[3]]];
       return [{ el: h.pfade[0], len: l0, kn: marken(h, s0, Lg[0], fo, ["ausgang", M.gBot - LINIE.hoehe * V.vh, l0, eckLaenge(h.pfade[0], l0, Lg[3])]), kugel: h.kugel }];
     },
-    knoten(h) { if (!h.szene) return; const s = h.str[0]; h.halte.forEach((q, i) => h.weg.knoten[i] && h.weg.knoten[i].classList.toggle("an", s.l >= q.l - 1)); }
+    knoten(h) { if (!h.szene) return; const s = h.str[0]; h.halte.forEach((q, i) => h.weg.knoten[i] && h.weg.knoten[i].classList.toggle("an", s.l >= q.l - 1)); },
+    knotenVon: ["lauf", "an-novum", "an-audi", "an-plakat"]
   },
   // Haus 5: Betreuung. Der Text steht links, die Kamera fährt von Motiv zu Motiv (Bildschirm, Uhr, Kalender, Schildchen; Muster shop), jedes Motiv füllt den Ausschnitt rechts der Textspalte. Die Linie wird je Bild neu projiziert (vorher): A Schiene und Bodenlinie in den Fuß des Bildschirms, B in den Fuß der Uhr, C in den Fuß
   // des Kalenders, D vor die Schildchen, E rechts hinaus. A und E in px (die Kamera steht, solange sie laufen), B bis D als Bogenlänge im Raum (sie laufen während der Fahrten).
@@ -537,7 +547,8 @@ const ART = {
     // gezeichnete Länge einer Strecke aus ihrem Fortschritt v (A, E: px; B, C, D: Bogenlänge im Raum)
     // A ganz, sobald der Punkt im Knoten ist (wie shop: in den Fahrten ändert sich seine Länge im Bild)
     laenge(h, s, v) { return s.bogen ? h.geo.g.len[s.dyn](v) : s.dyn === 0 && v >= h.lA - .5 ? s.len : Math.min(v, s.len); },
-    knoten(h) { if (!h.szene) return; h.weg.knoten.forEach((c, j) => c.classList.toggle("an", h.str[j].l >= h.str[j].len - .5)); }
+    knoten(h) { if (!h.szene) return; h.weg.knoten.forEach((c, j) => c.classList.toggle("an", h.str[j].l >= h.str[j].len - .5)); },
+    knotenVon: ["vorspann", "an-uhr", "an-kalender", "an-beleg"]
   },
   // Haus 7: Werdegang. Feste Kamera, keine Fahrt: die Treppe steigt von links unten nach rechts oben, der Text steht links oben in der freien Ecke darüber. Erster Halt vorspann (Überschrift
   // und Zeile, wie shop; kein Vorlauf): die Treppe baut sich daneben auf, der Punkt läuft die Schiene hinunter und am Boden bis an den Fuß der Setzstufe 1. Eine Strecke: Schiene von oben,
@@ -1473,7 +1484,7 @@ function zeichneLinie(t) {
     // der Punkt sitzt auf der letzten Strecke, die schon begonnen hat; im Gerät (Ende von A und B, solange die nächste nicht läuft) ist er der Zeiger im Bildschirm
     if (intro ? i === 0 : yy >= s.kn[0][0] || i === 0) punkt = { s, l };
   }
-  for (const h of HAEUSER) if (h.weg && h.str.length) h.art.knoten(h);
+  for (const h of HAEUSER) if (h.weg && h.str.length) { h.art.knoten(h); knotenSicht(h); }
   // Punkt zeichnen (nur einer)
   kugel.style.display = "none"; for (const h of HAEUSER) h.kugel.style.display = "none";
   if (punkt) {
@@ -1646,8 +1657,14 @@ function rahmen(t) {
   wartet = false;
   if (!V) return;
   const jetzt = performance.now();
-  // 3D laden, wenn ein Abschnitt naht (zusätzlich zum IntersectionObserver: in einem iframe wirkt dessen rootMargin nicht)
-  for (const h of HAEUSER) if (!h.laedt && h.M && h.M.gTop - scrollY < 2.2 * V.vh) laden(h);
+  // 3D laden, wenn ein Abschnitt naht (zusätzlich zum IntersectionObserver: in einem iframe wirkt dessen rootMargin nicht). Polish B4 (P6, 23.11.2026; Messung 3G: Migration und Shops kamen
+  // 2,5 … 2,8 s zu spät, die Bühne stand leer): die nächste Szene lädt schon, sobald die davor im Bild ist (die erste, sobald der Tisch der Eröffnung fertig aufgebaut ist; sein Aufbau in der
+  // Zeit soll nicht haken), also immer die nächste vor der übernächsten
+  HAEUSER.forEach((h, i) => {
+    if (h.laedt || !h.M) return;
+    const v = HAEUSER[i - 1], davor = v ? !!(v.M && v.laedt && v.M.gTop - scrollY < V.vh) : !!ER.szene && (ER.t0 <= 0 || jetzt >= ER.t0 + EA.dauer * 1000);
+    if (davor || h.M.gTop - scrollY < 2.2 * V.vh) laden(h);
+  });
   let weiter = false;
   if (lenis) { lenis.raf(t); if (lenis.isScrolling) weiter = true; }                  // weiches Mausrad zwischen den Bühnen: läuft nur, solange es gleitet
   if (SCH && SCH.sprung()) weiter = true;                                        // Schleife: über die Sprungstelle unter Kontakt → an den Anfang, noch vor dem Zeichnen dieses Bildes
@@ -1730,5 +1747,5 @@ alles();
 ladenEr();
 // 3D der Szenen erst laden, wenn ein Abschnitt naht
 if ("IntersectionObserver" in window) {
-  for (const h of HAEUSER) { const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); laden(h); } }, { rootMargin: "60% 0px" }); io.observe(h.gang); }
+  for (const h of HAEUSER) { const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); laden(h); } }, { rootMargin: "120% 0px" }); io.observe(h.gang); }
 } else HAEUSER.forEach(laden);

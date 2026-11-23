@@ -326,11 +326,13 @@ export function schreibtisch(K, G) {
 
   // ---------- Stiftebecher (Sechseck, zwei Stufen, vier Stifte) ----------
   const [pcx, pcz] = L.pencup;
-  dtBecher(K, { top, cx: pcx, cz: pcz, t: T.pencup, tp: T.pens, tag: "becher", tagP: "stifte" });
+  // Polish C1 (P6): der dunkle Becher war von schräg oben der „schwarze Klecks“ auf der Platte (Oberseite #2f2f33); Oberseite und Seiten heller (die Seitenstreifen spreizen sich beim Aufklappen wie ein Stern), von vorn bleibt er der dunkelste Teil
+  dtBecher(K, { top, cx: pcx, cz: pcz, t: T.pencup, tp: T.pens, tag: "becher", tagP: "stifte", col: { side: "#707277", top: "#8b8d92" } });
 
   // ---------- Pflanze (Topf aus Achteck, Blätter an der Erde) ----------
   const [plx, plz] = L.plant;
-  dtPflanze(K, { top, cx: plx, cz: plz, t: T.pot, tl: T.leaves, tag: "topf", tagL: "blaetter" });
+  // Polish C1 (P6, 23.11.2026): Pflanze heller (Erde vorher #66676a, Blätter #b9c6ab / #c4cfb7), damit sie von schräg oben nicht dunkel liest; den „schwarzen Klecks“ der Sichtprüfung machte der Becher (unten)
+  dtPflanze(K, { top, cx: plx, cz: plz, t: T.pot, tl: T.leaves, tag: "topf", tagL: "blaetter", col: { pot: "#cdd0d5", soil: "#a3a5a8", leaves: ["#cad5bd", "#d5decb"] } });
 
   // ---------- Schreibtischlampe (Fuß, Stiel, Arm, Schirm) ----------
   const [lpx, lpz] = L.lamp;

@@ -211,7 +211,7 @@ export async function modelle(K, fmt) {
   F.spur({ tags: ["rahmen", "tisch"], a: .3 });
 
   // weiche Schatten unter Tor und Tisch, sobald sie stehen (die Seite ist der Boden)
-  K.schatten(XG - FO - .4, XG + FO + .4, ZH - BZ - .3, ZH + BZ + .2, b => sm((b - .06) / .08) * .7 * weg(b));
-  K.schatten(X0 - .4, X1 + .4, ZB - .5, ZF + .45, b => sm((b - tt(.12)) / td(.15)));
+  K.schatten(XG - FO, XG + FO, ZH - BZ, ZH + BZ, b => sm((b - .06) / .08) * .7 * weg(b));
+  K.schatten(X0, X1, ZB, ZF, b => sm((b - tt(.12)) / td(.15)));
   return { G };
 }
