@@ -171,7 +171,9 @@ export const SHOP_PLAN = zeitplan([
   // in Sichtweite und kreist über der Terrassenfläche, anflug ist nur noch der Gleitflug zur Landung
   an("anflug", { dt: 4, tx: "hallen" }),
   an("geliefert", { dt: 1.6 }),
-  an("terrasse-bau", { dt: 10, b: [[.84, 0], [.872, .3], [.95, .42], [1, 1]] }),
+  // Reparaturrunde 5 (S6): der Unterbau steht schon seit haus-bau (modelle-shops.js T0); hier legen sich nur noch Platten, Treppe und Deko (vorher lag in den ersten 30 % der Unterbau)
+  // Die Platten sind erst beim Legen da (modelle-shops.js vor) und legen sich sichtbar Reihe für Reihe: sie bekommen knapp die Hälfte des Schritts
+  an("terrasse-bau", { dt: 10, b: [[.866, 0], [.95, .45], [1, 1]] }),
   fa("an-haus", { dt: 3, punkt: ["ls_b", "haus"] }),
   fa("ausgang", { dt: 5, punkt: ["haus", "ende"] })
 ], -10);
@@ -266,23 +268,22 @@ export const BET_BZ = (() => {
 // die Kamera fährt in eigenen Schritten, der Punkt fährt ihr voraus. Feinschliff 20.11.2026: b läuft in titel, uhr, kalender und beleg nicht gleichmäßig, sondern straft Strecken ohne sichtbare Veränderung
 // (titel: der Balken schleicht, der Fehler steht still; uhr: die Zeiger stehen schon; kalender: die Blätter liegen; beleg: die Fotos sind gedruckt; Folge [[b, Anteil des Abschnitts]]):
 //   aufbau (b 0 → bau1: Bildschirm, Uhr, Kalender und Schildchen stehen auf), vorspann (Fahrt: der Punkt läuft in den Fuß des Bildschirms; Überschrift und Zeile; b läuft von bau1 auf schild: dort
-//   baut nichts sichtbar), titel (Ereignis: Schild „Update verfügbar“, Balken, Fehlerbild, „Wiederhergestellt“; der Punkt steckt im Gerät), an-uhr (Fahrt zur Tischuhr), kamera-uhr,
-//   uhr (Ereignis: die Zeiger rasen einen Tag durch), an-kalender (Fahrt), kamera-kalender, kalender (Ereignis: fünf Blätter schlagen um, jedes mit Haken), an-beleg (Fahrt vor die drei Schildchen),
-//   kamera-beleg, beleg (Ereignis: die Fotos der betreuten Seiten drucken sich darauf, die Namen erscheinen), ausgang (Fahrt hinaus).
+//   baut nichts sichtbar), titel (Ereignis: Schild „Update verfügbar“, Balken, Fehlerbild, „Wiederhergestellt“; der Punkt steckt im Gerät), kamera-uhr (Kamerafahrt, der Punkt fährt mit zur Tischuhr),
+//   uhr (Ereignis: die Zeiger rasen einen Tag durch), kamera-kalender, kalender (Ereignis: fünf Blätter schlagen um, jedes mit Haken), kamera-beleg (vor die drei Schildchen),
+//   beleg (Ereignis: die Fotos der betreuten Seiten drucken sich darauf, die Namen erscheinen), ausgang (Fahrt hinaus).
 export const BET_PLAN = (() => {
   const Z = BET_BZ;
   return zeitplan([
     an("aufbau", { b: [0, Z.bau1], tx: "vorspann" }),
     fa("vorspann", { b: [Z.bau1, Z.schild] }),
     an("titel", { b: [[Z.schild, 0], [Z.schild1, .189], [Z.balken1, .496], [Z.fehler1, .751], [Z.heil, 1]], punkt: ["monitor_in", "monitor_aus"], tx: "titel" }),
-    fa("an-uhr", { punkt: ["monitor_aus", "uhr_in"] }),
-    an("kamera-uhr", { kam: ["titel", "uhr"], tx: null }),
+    // Reparaturrunde 5 (S4, Befund Schlussdurchsicht 2: „der Punkt fährt in jeder Fahrt bis an den Spaltenrand ins Leere“, erst danach kam das nächste Motiv): keine eigene Fahrt des Punktes
+    // mehr vor der Kamerafahrt; er fährt IN ihr im Takt der Kamera von Knoten zu Knoten (seite.js ART.bet strecken): das alte Motiv läuft links hinaus, das neue kommt ihm von rechts entgegen
+    an("kamera-uhr", { kam: ["titel", "uhr"], punkt: ["monitor_aus", "uhr_in"], tx: null }),
     an("uhr", { b: [[Z.heil, 0], [Z.heil + .14 * (Z.uhr - Z.heil), .1124], [Z.heil + .78 * (Z.uhr - Z.heil), .9213], [Z.uhr, 1]], punkt: ["uhr_in", "uhr_aus"], tx: "uhr" }),
-    fa("an-kalender", { punkt: ["uhr_aus", "kal_in"] }),
-    an("kamera-kalender", { kam: ["uhr", "kalender"], tx: null }),
+    an("kamera-kalender", { kam: ["uhr", "kalender"], punkt: ["uhr_aus", "kal_in"], tx: null }),
     an("kalender", { b: [[Z.uhr, 0], [Z.uhr + .71 * (Z.kalender - Z.uhr), .934], [Z.kalender, 1]], punkt: ["kal_in", "kal_aus"], tx: "kalender" }),
-    fa("an-beleg", { punkt: ["kal_aus", "beleg"] }),
-    an("kamera-beleg", { kam: ["kalender", "beleg"], tx: null }),
+    an("kamera-beleg", { kam: ["kalender", "beleg"], punkt: ["kal_aus", "beleg"], tx: null }),
     an("beleg", { b: [[Z.kalender, 0], [Z.kalender + .52 * (Z.beleg - Z.kalender), .88], [Z.beleg, 1]], tx: "beleg" }),
     fa("ausgang")
   ], -10);

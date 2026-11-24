@@ -181,7 +181,9 @@ export async function modelle(K, fmt) {
   // von der Hauswand nach vorn (wie die Steine der Fläche am Halt laptop), erst nach dem Haken „geliefert“ (ablauf.js SHOP_PLAN).
   const TE = SHOP.terrasse, PW = TE.platte.w, PT = TE.platte.t, PL = TE.platte.d, NRP = Math.round((TZF - TZB) / PT);
   const BED = c3("#cfd2d7"), PLATTE2 = c3("#e1e4e9");
-  const T0 = .845;
+  // Reparaturrunde 5 (S6, Befund Schlussdurchsicht 2 „Hausbau kopflastig“: das Haus stand oben, darunter rund eine Fensterhöhe nur Papier, Punkt und Flieger): der Unterbau der Terrasse
+  // (Splittbett, Ränder) steht schon mit dem Haus auf (b .79 … .835 statt .845 … .885, im Schritt haus-bau), die Platten aus der Lieferung legen sich erst nach dem Haken „geliefert“
+  const T0 = .79;
   F.part("terrasse", T0 - .005, .04);
   const top = F.lift(R, TB, T0, .03, { over: .02 });
   F.poly(top, [[TX0, TZF], [SX0, TZF], [SX1, TZF], [TX1, TZF], [TX1, TZB], [TX0, TZB]], BED, .5);
@@ -210,7 +212,8 @@ export async function modelle(K, fmt) {
     for (let k = 0; k < xs.length - 1; k++) {
       const xa = xs[k], xb = xs[k + 1];
       const walls = (j === 0 ? "b" : "") + (j === NRP - 1 ? "f" : "") + (k === 0 ? "l" : "") + (k === xs.length - 2 ? "r" : "");
-      slab(top, xa + FUGE / 2, xb - FUGE / 2, zf - FUGE / 2, za + FUGE / 2, PL, .872 + j * .06 / (NRP - 1) + (xa - TX0) * .001, .016, { walls, col: (j * 3 + k) % 5 === 0 ? PLATTE2 : TERRTOP, over: .05 });
+      // Reparaturrunde 5 (S6): vor .004 (falt.js opt.vor) – die Platte ist erst kurz vor dem Legen da; vorher lagen alle flach auf dem Unterbau und er sah gepflastert aus, bevor geliefert war
+      slab(top, xa + FUGE / 2, xb - FUGE / 2, zf - FUGE / 2, za + FUGE / 2, PL, .872 + j * .06 / (NRP - 1) + (xa - TX0) * .001, .016, { walls, col: (j * 3 + k) % 5 === 0 ? PLATTE2 : TERRTOP, over: .05, vor: .004 });
     }
   }
 
@@ -384,7 +387,7 @@ export async function modelle(K, fmt) {
   // Runde 6 (22.11.2026, Befund „zwei Haarlinien oben rechts in kamera-terrasse“): t1 .80 statt .78, du .02 statt .03. falt.js geruestOf verteilt die Striche auf t1 − t0 − 1,9 · du;
   // mit .78/.03 war das negativ, die rechten Kanten des Hauses begannen schon bei b ≈ .723, also während der Fahrt (b .735) ohne Haus
   F.geruest({ tags: ["haus"], t0: .745, t1: .80, du: .02, a: .5 });
-  F.geruest({ tags: ["terrasse"], t0: .832, t1: .86, du: .02, a: .5 });
+  F.geruest({ tags: ["terrasse"], t0: .77, t1: .81, du: .02, a: .5 });     // Reparaturrunde 5 (S6): mit dem Unterbau früher (vorher .832 … .86)
   F.spur({ tags: ["haus", "terrasse", "laptop", "palette", "haendler"], quiet: [house, scr, ph, ...palQuiet, base.top, ...halls.map(h => h.fr)], a: .3 });
 
   // ---------- Der Lieferschein: Papierblatt auf Stützstreifen, steht am Halt laptop auf und reist mit dem Punkt ----------
@@ -433,7 +436,11 @@ export async function modelle(K, fmt) {
     if (!MK || s <= MK.ls_a) return out.set(P2X, 0, ZL);
     if (s <= MK.ls_t) {
       const v = !kam || kam[0] !== "laptop" ? 1 : kam[1] === "palette" ? kam[2] : 0;
-      return out.set(P2X + (Math.min(s, MK.palette) - MK.ls_a) * v + Math.max(0, s - MK.palette), 0, ZL);
+      const x = P2X + (Math.min(s, MK.palette) - MK.ls_a) * v + Math.max(0, s - MK.palette);
+      // Reparaturrunde 5 (M1): solange die Kamera an der Palette steht (dort steht der Text palette), fährt er höchstens bis G.lsFrei (buehne3d.js shops frei: unter der Schrift frei);
+      // in der Kamerafahrt zu den Hallen rückt er im Takt der Kamera an seinen Platz
+      const xf = Math.min(x, G.lsFrei === undefined ? Infinity : G.lsFrei), u = !kam || kam[0] === "laptop" ? 0 : kam[0] === "palette" ? (kam[1] === "hallen" ? kam[2] : 0) : 1;
+      return out.set(xf + (x - xf) * u, 0, ZL);
     }
     if (s <= MK.halle_aus) return out.set(XT, 0, ZL);
     const u = Math.min(1, (s - MK.halle_aus) / Math.max(1e-6, MK.ls_b - MK.halle_aus));
@@ -448,7 +455,10 @@ export async function modelle(K, fmt) {
     slipXZ(Z.s, Z.mk, tmpP, b, Z.kam);
     slip.position.set(tmpP.x, 0, tmpP.z); slipDeckkraft(born);
     // Größe (Polish P3, lage.js SHOP.schein.gross): am Laptop und an der Palette SK0, auf der Fahrt zu den Hallen (palette → ls_t) wächst er auf die volle Größe SW, in der ihn der Flieger faltet
-    const MK = Z.mk, gr = N || !MK ? (N ? 1 : G.SK0) : G.SK0 + (1 - G.SK0) * sm((Z.s - MK.palette) / Math.max(1e-6, MK.ls_t - MK.palette));
+    // Reparaturrunde 5 (M1, Befund: am Ende des Halts palette wuchs er in flachen Fenstern über die Satzzeilen): er wächst erst in der Kamerafahrt zu den Hallen (kam palette → hallen),
+    // wenn der Text palette ausgeblendet ist, im Takt der Kamera; danach volle Größe
+    const MK = Z.mk, kam = Z.kam, ug = !MK || Z.s < MK.ls_t - 1e-6 || !kam ? 0 : kam[0] === "palette" ? (kam[1] === "hallen" ? kam[2] : 0) : kam[0] === "laptop" ? 0 : 1;
+    const gr = N || !MK ? (N ? 1 : G.SK0) : G.SK0 + (1 - G.SK0) * (Z.s > MK.ls_t + 1e-6 ? 1 : ug);
     if (slip.scale.x !== gr) slip.scale.setScalar(gr);
     PS = [...STEMPEL.b.map(t0 => K.win(b, t0, STEMPEL.d)), Z.haken[0], Z.haken[1]];
     const bump = Math.max(...PS.map(q => Math.sin(PI * K.win(q, .38, .3))));

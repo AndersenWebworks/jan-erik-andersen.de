@@ -333,6 +333,17 @@ const ART = {
       // Spalte von Runde 2 (spiegelbildlich zur Schiene); sobald er Text trägt, endet der Ausschnitt von selbst vor der Textspalte
       const H = SHOP.hallenAusschnitt, th = h.texte.find(t => t.dataset.halt === "haendler"), leer = !th || !th.textContent.trim();
       r.hallen = { ...r, ...(leer && !V.k ? { x1: V.x0 + V.x1 - r.x0 } : {}), y0: bandY(h, H.oben), y1: bandY(h, 1 - H.unten) };
+      // Reparaturrunde 5 (M1, Befund: in flachen Fenstern lag der Lieferschein am Ende des Halts palette über dem Text): Zeilen der Texte in Bühnenpixeln mit ihrem Halt, gemessen wie
+      // bei Migration (ohne den Versatz des Ein- und Ausblendens); buehne3d.js shops hält den Lieferschein damit unter der Schrift (frei)
+      if (!V.k) {
+        const br = h.buehne.getBoundingClientRect(), texte = [];
+        h.texte.forEach((t, j) => {
+          const tf = getComputedStyle(t).transform, dy = tf && tf !== "none" ? new DOMMatrixReadOnly(tf).m42 : 0, rg = d.createRange(), halt = h.cfg.halte[j] && h.cfg.halte[j].name;
+          rg.selectNodeContents(t);
+          for (const q of rg.getClientRects()) if (q.width > 1 && q.height > 1) texte.push({ halt, x0: q.left - br.left, x1: q.right - br.left, y0: q.top - br.top - dy, y1: q.bottom - br.top - dy });
+        });
+        r.texte = texte; r.luft = SHOP.frei; r.spitze = Math.min(V.x1, r.x1 + LINIE.spitze);   // die Spitze der Linie bleibt bis dorthin im Bild (spitzeRand)
+      }
       return r;
     },
     // Scrollstand → szT aus den Schritten (ablauf.js SHOP_PLAN, lage.js SHOP.weg)
@@ -443,7 +454,12 @@ const ART = {
         { el: P[0], len: L[0], kn: marken(h, s0, L[0], [["vorspann", L[0]]]), kugel: k },                   // A endet im Schritt vorspann (der Punkt sitzt im Ring am Fuß)
         // B: vor die Warenwirtschaft, dort warten (erp), dann bis in den Fuß des Portals (rechts außerhalb des Bildes; danach schiebt sich das Bild dorthin)
         // Im Schritt an-wbg läuft die Spitze nur so weit, wie sie im Bild bleibt (lR: am rechten Fensterrand); der Rest des Weges liegt außerhalb und wird zu Beginn der Verschiebung (pan) gesetzt, dort hält der Rand die Spitze, bis das Bild nachrückt
-        { el: P[1], len: L[1], kn: steigend([[a.a, 0], [a.e, w.lErp], [b.a, w.lErp], [b.e, lR], [S(h, "pan").a + 1, L[1]]]), kugel: k },
+        // Reparaturrunde 5 (S5, Befund Schlussdurchsicht 2: „im Verschub wartet der Punkt am äußersten Rand, die rechte Hälfte ist leer“): in an-wbg fährt die Spitze nur ein Stück vom Halt erp
+        // weiter (halb bis zum Rand), den Rest bis in den Fuß des Portals fährt sie IN der Verschiebung im Takt des Bildes (SST_PAN, buehne3d.js panU): das erste Brett läuft links hinaus,
+        // das zweite kommt dem Punkt entgegen, er steht nie am Fensterrand vor leerem Papier
+        { el: P[1], len: L[1], kn: (() => { const l1 = w.lErp + (lR - w.lErp) * SST.punkt.vorPan, p = S(h, "pan"), kn = [[a.a, 0], [a.e, w.lErp], [b.a, w.lErp], [b.e, l1]];
+          for (let j = 1; j <= 24; j++) { const y = p.a + (p.e - p.a) * j / 24; kn.push([y, l1 + (L[1] - l1) * h.szene.panU(zeitVon(y, M.zeit))]); }
+          return steigend(kn); })(), kugel: k },
         { el: P[2], len: L[2], kn: steigend([[c.a + Math.round(c.w * SST.punkt.durchFuss), 0], [c.e, w.lLogin], [S(h, "ausgang").a, w.lLogin], [S(h, "ausgang").e, eckLaenge(P[2], L[2], w.lLogin)], [ende, L[2]]]), kugel: k }
       ];
     },
@@ -574,14 +590,14 @@ const ART = {
       const M = h.M, P = h.pfade, k = h.kugel, ende = M.gBot - LINIE.hoehe * V.vh;
       if (!h.szene) return [{ el: P[0], len: h.weg.len[0], kn: steigend([[s0, 0], [ende, h.weg.len[0]]]), kugel: k }];
       const sv = t => zeitVon(t, M.inv), mk = h.wegS.marken;
-      // Marken des Punktes von a bis b (ablauf.js BET_PUNKT) als Scrollmarken [scrollY, Bogenlänge]
-      const folge = (a, b) => { const i = BET_PUNKT.findIndex(q => q[1] === a), j = BET_PUNKT.findIndex(q => q[1] === b); return steigend(BET_PUNKT.slice(i, j + 1).map(([t, n]) => [sv(t), mk[n]])); };
-      // Fahrt zum nächsten Gerät (Pfad i, von Marke a nach b, Schritt q, danach Kamerafahrt r): das nächste Gerät liegt außerhalb des Bildes. Die Spitze läuft im Schritt nur so weit, wie sie bei der Kamera
-      // des Halts im Bild bleibt (randBogen); sonst stünde sie den Rest des Schritts am Fensterrand. Den Rest des Weges setzt der Beginn der Kamerafahrt (dort hält der Rand die Spitze, bis die Kamera folgt).
-      const fahrt = (i, a, b, q, r) => { const qr = this.randBogen(h, i, S(h, q).t0, mk[a], mk[b]), f0 = folge(a, b); return steigend([...f0.slice(0, -1), [S(h, q).e, qr], [S(h, r).a + 1, mk[b]]]); };
       const lA = h.lA = this.geo(h, S(h, "vorspann").t1).len[0];                          // Kamera am Halt titel (steht, solange A läuft)
       const lE = this.geo(h, S(h, "ausgang").t0).len[4], eE = eckLaenge(P[4], lE);         // Kamera am Halt beleg (steht, solange E läuft); Ecke des Ausgangs
-      const kB = fahrt(1, "monitor_aus", "uhr_in", "an-uhr", "kamera-uhr"), kC = fahrt(2, "uhr_aus", "kal_in", "an-kalender", "kamera-kalender"), kD = fahrt(3, "kal_aus", "beleg", "an-beleg", "kamera-beleg");
+      // Reparaturrunde 5 (S4, Befund „der Punkt fährt in jeder Fahrt bis an den Spaltenrand ins Leere“): der Punkt fährt in der Kamerafahrt q von Marke a nach b, im Takt der Kamera (derselbe
+      // Anteil wie ihr Blickpunkt, mit dem Vorgriff BET.fahrt.vorgriff; buehne3d.js betreuung kamBei). Er bleibt so in der Mitte des Bildes, das alte Motiv läuft links hinaus, das neue
+      // kommt ihm entgegen; nie wartet er am Rand vor leerem Papier.
+      const VG = (BET.fahrt && BET.fahrt.vorgriff) || 1;
+      const mit = (a, b, q) => { const Q = S(h, q), A = mk[a], B = mk[b], kn = []; for (let j = 0; j <= 24; j++) { const y = Q.a + (Q.e - Q.a) * j / 24, [ka, kb, u0] = betKamBei(zeitVon(y, M.zeit)), u = ka === kb ? (j ? 1 : 0) : 1 - (1 - u0) ** VG; kn.push([y, A + (B - A) * u]); } return steigend(kn); };
+      const kB = mit("monitor_aus", "uhr_in", "kamera-uhr"), kC = mit("uhr_aus", "kal_in", "kamera-kalender"), kD = mit("kal_aus", "beleg", "kamera-beleg");
       const L = this.geo(h, zeitVon(yS, M.zeit)).len;                                // Pfade und Längen für den jetzigen Scrollstand
       return [
         // ohne innen (Runde 9, Regel „genau ein roter Punkt“): an den Halten sitzt der Punkt sichtbar im Knoten am Bügel vor dem Fuß (lage.js wegBet)
@@ -607,7 +623,7 @@ const ART = {
     // A ganz, sobald der Punkt im Knoten ist (wie shop: in den Fahrten ändert sich seine Länge im Bild)
     laenge(h, s, v) { return s.bogen ? h.geo.g.len[s.dyn](v) : s.dyn === 0 && v >= h.lA - .5 ? s.len : Math.min(v, s.len); },
     knoten(h) { if (!h.szene) return; h.weg.knoten.forEach((c, j) => c.classList.toggle("an", h.str[j].l >= h.str[j].len - .5)); },
-    knotenVon: ["vorspann", "an-uhr", "an-kalender", "an-beleg"]
+    knotenVon: ["vorspann", "kamera-uhr", "kamera-kalender", "kamera-beleg"]
   },
   // Haus 7: Werdegang. Feste Kamera, keine Fahrt: die Treppe steigt von links unten nach rechts oben, der Text steht links oben in der freien Ecke darüber. Erster Halt vorspann (Überschrift
   // und Zeile, wie shop; kein Vorlauf): die Treppe baut sich daneben auf, der Punkt läuft die Schiene hinunter und am Boden bis an den Fuß der Setzstufe 1. Eine Strecke: Schiene von oben,

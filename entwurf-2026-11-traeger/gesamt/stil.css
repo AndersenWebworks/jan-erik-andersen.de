@@ -18,7 +18,7 @@
   /* Spalte der Seite (lage.js SEITE.breite, Erik 20.11.2026: Weißraum rechts und links statt riesiger Modelle): --vb ist die Breite der Spalte (das Fenster, höchstens 1520 px). Alle Maße,
      die am Fenster hingen (vw), hängen an ihr; --rand wächst um den Rand der Spalte, damit alles, was bei --rand steht (Texte, Schiene, Auftakte, Schluss), mit in die Spalte rückt.
      Bis 1520 px ändert sich nichts; bei 2560 steht die Spalte mittig, das Papier läuft weiter. seite.js kennt dieselbe Spalte (V.x0 / V.x1) für Modelle und Linie. */
-  --vb: min(100vw, calc(1520px + (100vw - 1520px) * .27));
+  --vb: min(100vw, calc(1520px + (100vw - 1520px) * .33));     /* Reparaturrunde 5: .27 → .33 (lage.js SEITE.wachsen) */
   /* Reparaturrunde 4 (S2, 24.11.2026): über 1520 px wächst die Spalte maßvoll mit (lage.js SEITE.wachsen: 1920 → 1628 px, 2560 → 1801 px); alle Maße mit Obergrenze wachsen über 1520 im
      selben Verhältnis weiter (clamp(…, max(Obergrenze, --vb · Obergrenze / 1520))): bis 1520 px ist alles wie vorher, darüber steht die Seite wie eine vergrößerte 1520er Fassung. */
   --rand: calc((100vw - var(--vb)) / 2 + clamp(22px, calc(var(--vb) * .08), max(150px, calc(var(--vb) * 0.09868))));
@@ -333,6 +333,9 @@ html:not(.js) .schleife, .schleife.aus { display: none; }
 .js .tafel .text { position: absolute; left: var(--rand); top: var(--oben, 14%); width: var(--spalte); }
 .js #migration .tafel .text { width: var(--spalte-m); }
 .js #shops .tafel .text { left: auto; right: var(--rand); width: var(--spalte-s); }
+/* Reparaturrunde 5 (S3, „Shops bei 2560 am kleinsten“): über 1520 px Spaltenbreite rückt die Textspalte der Shops um 35 % der Mehrbreite näher an den rechten Spaltenrand
+   (2560 × 1440: 120 px); die Modelle links (Ausschnitt bis vor die Textspalte, seite.js ART.shop.region) werden im selben Maß größer. Bis 1520 px unverändert. */
+@media (min-width: 1521px) { .js #shops .tafel .text { right: calc(var(--rand) - (var(--vb) - 1520px) * .35); } }
 /* Texte: stehen an ihrem Platz in der Bühne und wechseln am Scrollweg (--an 0 … 1 setzt seite.js textStetig, lage.js *.rampe; kein Übergang mit Zeit). Nicht aktive Texte bleiben für Hilfstechnik lesbar (nur durchsichtig),
    nehmen keine Maus und erscheinen, sobald die Tastatur in ihnen steht */
 .js .tafel .text { opacity: var(--an, 0); pointer-events: none; transform: translateY(calc((1 - var(--an, 0)) * 16px)); }

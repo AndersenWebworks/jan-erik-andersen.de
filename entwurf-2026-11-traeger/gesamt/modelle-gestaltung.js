@@ -248,8 +248,11 @@ export async function modelle(K, fmt) {
     if (b.kv !== null && angabe) {
       const ks = GES.tafel[fmt].ks, kw = SW - b.ku - GES.tafel[fmt].M, kh = ks * 2.2, KPX = 900;
       const kz = K.decal(Math.round(kw * KPX), Math.round(kh * KPX), (x, W, H) => {
-        const s = W / kw; x.font = `500 ${ks * s}px "Inter", system-ui, sans-serif`; x.textBaseline = "middle"; x.fillStyle = "#6c6c70";
-        if ("letterSpacing" in x) x.letterSpacing = (ks * .06 * s) + "px";
+        // Reparaturrunde 5 (Sichtprüfung: „Logo und Styleguide, ehrenamtli“ – die Kennzeile lief über den rechten Rand des Drucks und war abgeschnitten): reicht die Breite nicht,
+        // wird die Schrift so weit kleiner, dass die ganze Zeile auf der Tafel steht (Wortlaut unverändert)
+        const s = W / kw, setze = g => { x.font = `500 ${ks * s * g}px "Inter", system-ui, sans-serif`; if ("letterSpacing" in x) x.letterSpacing = (ks * .06 * s * g) + "px"; };
+        setze(1); x.textBaseline = "middle"; x.fillStyle = "#6c6c70";
+        const bw = x.measureText(angabe).width; if (bw > W * .985) setze(W * .985 / bw);
         x.fillText(angabe, 0, H / 2);
       }, kw, kh, on, .02);
       kz.sched = pr.sched;

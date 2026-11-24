@@ -450,11 +450,46 @@ export async function shops({ narrow }) {
   const RANDX = 160;                                                                 // rechts davon (px hinter dem Rand der Bühne) wird nichts gezeichnet: Pfade mit Koordinaten bis 7000 px zeichnet der Browser beim Wechsel der Dashmuster mit Resten
   const null0 = () => 0;
   let rail = 0, ausX = 0, rad = 22;
+  // Kein Lieferschein über Text (Reparaturrunde 5, M1; Befund Schlussdurchsicht 2: bei 1700 × 850, 1366 × 768 und 1280 × 720 lag er am Ende des Halts palette über den Satzzeilen).
+  // reg.texte (seite.js ART.shop.region): Zeilen der Texte in Bühnenpixeln mit ihrem Halt, gemessen. Umriss des stehenden Blatts bei x in der Größe k (wie lage.js scheinBox) für die Kamera c.
+  //  1. An seinen Stationen (Halt laptop bei P2X, Halt palette bei P3X) steht er in der kleinen Größe SK0; reicht seine Oberkante näher als luft an eine Zeile seines Halts heran, rückt die
+  //     Oberkante des Ausschnitts dieses Halts um den Fehlbetrag hinunter und die Kamera wird neu eingepasst (wie Migration frei; in großen Fenstern bleibt alles, wie es war).
+  //  2. Auf der Fahrt zu den Hallen (an-hallen) steht der Text palette noch, die Kamera am Halt palette: der Lieferschein fährt mit dem Punkt nur so weit nach rechts, wie er unter der Schrift
+  //     frei und hinter der wartenden Spitze der Linie bleibt (G.lsFrei, Weltkoordinate x; modelle-shops.js slipXZ), und rückt erst in der Kamerafahrt zu den Hallen an seinen Platz XT, wenn der Text ausgeblendet ist. Dort wächst er
+  //     auch erst auf die volle Größe (SHOP.schein.gross).
+  const scheinUm = (c, x, kk) => {
+    const w = G.SW * kk / 2, hh = G.SHT2 * kk, zt = G.ZL - SHOP.schein.tief * kk - hh * Math.sin(G.KIPP);
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (const P of [[x - w, 0, G.ZL], [x + w, 0, G.ZL], [x - w, hh * Math.cos(G.KIPP), zt], [x + w, hh * Math.cos(G.KIPP), zt]]) { const [a, b] = proj(c, P); x0 = Math.min(x0, a); x1 = Math.max(x1, a); y0 = Math.min(y0, b); y1 = Math.max(y1, b); }
+    return { x0, y0, x1, y1 };
+  };
+  const fehlt = (b, Z, L) => { let n = 0; for (const z of Z) if (z.y0 < b.y1 && z.x1 + L > b.x0 && z.x0 - L < b.x1) n = Math.max(n, z.y1 + L - b.y0); return n; };
+  function frei(reg) {
+    G.lsFrei = Infinity;
+    if (narrow || !reg.texte || !reg.texte.length) return;
+    const L = reg.luft || 0, k0 = G.SK0, an = SHOP.kamera.anker || {};
+    for (const [n, x] of [["laptop", G.P2X], ["palette", G.P3X]]) {
+      const Z = reg.texte.filter(z => z.halt === n); if (!Z.length) continue;
+      let r = reg[n] || reg; const h0 = r.y1 - r.y0;
+      for (let i = 0; i < 12; i++) {
+        const f = fehlt(scheinUm(KAM[n], x, k0), Z, L); if (f < .5) break;
+        const y0 = Math.min(r.y1 - h0 * .45, r.y0 + f + 1); if (y0 <= r.y0 + .1) break;
+        r = { ...r, y0 }; KAM[n] = einpassen(FIT[n], SHOP.kamera.el[n], r, an[n]);
+      }
+    }
+    // frei bei x: keine Zeile näher als luft, und die Mitte (dort steht der Punkt) nicht rechts der Stelle, an der die Spitze der Linie im Bild wartet (reg.spitze, seite.js spitzeRand);
+    // sonst stünde er vor dem Punkt unter der Textspalte
+    const Z = reg.texte.filter(z => z.halt === "palette"), ok = x => fehlt(scheinUm(KAM.palette, x, k0), Z, L) < .5 && (reg.spitze === undefined || proj(KAM.palette, [x, 0, G.ZL])[0] <= reg.spitze);
+    if (ok(G.XT)) return;
+    let lo = G.P3X, hi = G.XT;
+    for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; if (ok(m)) lo = m; else hi = m; }
+    G.lsFrei = lo;
+  }
   return {
     fmt, G,
     // Ausschnitt reg gilt für alle Halte; die Kamera jedes Halts wird darauf gerechnet
     // Ausschnitt reg gilt für alle Halte, außer der Halt hat einen eigenen (reg.hallen, seite.js ART.shop.region; Runde 2)
-    passen(w, h, reg) { W = w; H = h; k.groesse(w, h); KAM = {}; for (const n of HALTE) KAM[n] = einpassen(FIT[n], SHOP.kamera.el[n], reg[n] || reg, SHOP.kamera.anker && SHOP.kamera.anker[n]); },
+    passen(w, h, reg) { W = w; H = h; k.groesse(w, h); KAM = {}; for (const n of HALTE) KAM[n] = einpassen(FIT[n], SHOP.kamera.el[n], reg[n] || reg, SHOP.kamera.anker && SHOP.kamera.anker[n]); frei(reg); },
     // Weg im Raum: beginnt auf der Lauflinie dort, wo die Schiene der Seite (railX) am Halt laptop im Bild steht. Ergebnis: Marken (Bogenlänge)
     weg(railX, exitX, r = 22) {
       rail = railX; ausX = exitX; rad = r;
@@ -576,6 +611,8 @@ export async function schnittstellen({ narrow }) {
     get b2x0() { return X2; },
     // Lage des Bildes (Verschiebung, Maßstab) zur Zeit szT; lagen: beide Lagen (seite.js setzt die Texte unter die Bodenlinie ihrer Lage)
     lage: lageBei,
+    // Anteil der Verschiebung (0 … 1, weich) zur Zeit szT (Reparaturrunde 5: der Punkt fährt im Takt des Bildes zum Portal, seite.js ART.sst strecken)
+    panU: t => sstPan(t),
     get lagen() { return LG; },
     // Linie im gedachten Bild: railX, exitX in Seitenpixeln der Bühne (exitX gilt nach der Verschiebung, im gedachten Bild also exitX + D). Ergebnis: Pfade A, B, C, Längen bis zu den Halten
     // erp (auf B) und login (auf C), Knoten (Fuß Website, erp, Fuß Portal, login), Schilder der Geräte (Bildpunkte, Zeit in b)

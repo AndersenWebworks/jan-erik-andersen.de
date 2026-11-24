@@ -37,7 +37,8 @@ export const SCHMAL = 820;
 // wachsen (Reparaturrunde 4, S2, 24.11.2026; Befund Schlussdurchsicht: bei 2560 × 1440 „alles klein in viel Papier“, die Schrift wuchs ab 1520 nicht mehr): über breite wächst die Spalte
 // mit diesem Anteil der Mehrbreite weiter (1920 → 1628 px, 2560 → 1801 px; stil.css --vb rechnet dasselbe, seite.js messen), Schrift und Textspalten im selben Verhältnis (stil.css), Modelle mit
 // dem Bildband (band · Spaltenbreite). Bis breite (1440 × 900) ändert sich nichts.
-export const SEITE = { breite: 1520, wachsen: .27, band: .72, blende: { innen: 28, aussen: 20 } };
+// Reparaturrunde 5 (Befund Schlussdurchsicht 2, S3: „2560 bleibt eine Vignette“): .27 → .33 (1920 → 1652 px, 2560 → 1863 px Spalte); bis 1520 px Fensterbreite gleich (1440 × 900 pixelgleich)
+export const SEITE = { breite: 1520, wachsen: .33, band: .72, blende: { innen: 28, aussen: 20 } };
 
 // ---------- Anlauf einer Szene (Erik, 20.11.2026: „den Haltepunkt am Anfang der Sektion weglassen … die ersten Modellaufbauten brauchen keinen Haltepunkt“) ----------
 // Die Abschnitte vor der ersten Fahrt (ablauf.js *_PLAN: der Aufbau des ersten Modells, bei der Migration Bastelspur und Röhrenmonitor) laufen nicht mehr bei stehender Bühne, sondern
@@ -381,7 +382,10 @@ export const SHOP = {
   // Lieferschein: Entwurfsmaß 344 × 388 (shops-schirme.js BELEG, scheinHB), Breite im Raum, Neigung nach hinten, Abstand des Blatts hinter dem Fußpunkt
   // gross (Polish P3, C5 „Lieferschein an den Hallen klein“): ab der Fahrt zu den Hallen (an-hallen) wächst er auf das gross-fache (Breitbild 1,3), an Hallen und Terrasse steht er so groß, wie er
   // als Träger der Szene verdient; der Flieger faltet ihn in dieser Größe (lageShop SW = welt · gross, SW0 = welt am Laptop und an der Palette; modelle-shops.js slip.scale)
+  // Reparaturrunde 5 (M1): er wächst erst in der Kamerafahrt zu den Hallen (kamera-hallen), wenn der Text palette ausgeblendet ist, nicht mehr in an-hallen unter dem Text
   schein: { W: 344, H: 388, welt: { d: 1.5, n: 1.62 }, gross: { d: 1.3, n: 1 }, kipp: .1, tief: .16 },
+  // Reparaturrunde 5 (M1): so viele px bleiben mindestens zwischen der Unterkante der Schrift und dem Lieferschein (buehne3d.js shops frei, gemessen an den Zeilen; seite.js ART.shop.region)
+  frei: 28,
   // Kamera je Halt: Höhe el in Grad (die Szene: laptop 22, palette 28, hallen 16), Sichtfeld fov. laptop 34: von oben liegt die Fläche hinter dem Deckel frei; terrasse 33: die Platten sind
   // von oben zu sehen, während sie sich legen. Der Wechsel der Höhe zwischen den Halten ist die leichte Drehung der Modelle in den Fahrten.
   // terrasse 44 statt 33 (Feinschliff 20.11.2026, Erik: „Bei Gerwing sehe ich mir noch nicht genug vom Terrassenaufbau“): der Blick kommt von weiter oben, die Hauswand wird im Bild niedriger, die
@@ -422,10 +426,12 @@ export const SHOP = {
   // FLIEGER (20.11.2026): anflug .3 dazu (der Flieger bringt den Lieferschein, flieger3d.js), strecke im selben Verhältnis länger (12,6 · 5,21 / 4,91), alle anderen Abschnitte bleiben gleich lang
   // Runde 4 (22.11.2026, Befund „kamera-palette und kamera-hallen fast leere Bilder“): beide Fahrten .25 → .13, die Strecke im selben Verhältnis kürzer (13,37 · 4,97 / 5,21)
   // Polish P3 (A2/C5): die Motive stehen näher, die Kamerafahrten sind kürzer (kamera-palette und kamera-hallen .13 → .10, kamera-terrasse .25 → .18), die Strecke im selben Verhältnis (12,75 · 4,84 / 4,97)
-  strecke: 12.42,
-  anteil: { aufbau: .35, vorspann: .3, laptop: .6, "an-palette": .22, "kamera-palette": .1, palette: .5, "an-hallen": .2, "kamera-hallen": .1, "hallen-bau": .36, "an-tor": .12, haendler: .08, heraus: .18, "kamera-terrasse": .18, "haus-bau": .3, anflug: .3, "terrasse-bau": .38, "an-haus": .12, geliefert: .15, ausgang: .3 },
+  // Reparaturrunde 5 (S6): hallen-bau .36 → .24 (dort fährt nur noch das Rolltor hoch; solange der Halt haendler ohne Wort ist, steht das Bild kürzer), terrasse-bau .38 → .3 (der Unterbau
+  // steht schon mit dem Haus auf), die Strecke im selben Verhältnis kürzer (12,42 · 4,64 / 4,84)
+  strecke: 11.91,
+  anteil: { aufbau: .35, vorspann: .3, laptop: .6, "an-palette": .22, "kamera-palette": .1, palette: .5, "an-hallen": .2, "kamera-hallen": .1, "hallen-bau": .24, "an-tor": .12, haendler: .08, heraus: .18, "kamera-terrasse": .18, "haus-bau": .3, anflug: .3, "terrasse-bau": .3, "an-haus": .12, geliefert: .15, ausgang: .3 },
   // Handy: die Fahrten des Punktes (vorspann, an-*, heraus, ausgang) sind gekürzt, Animationen und Kamerafahrten bleiben
-  handy: { asp: 1.17, masse: 2.0, rampe: .12, anteil: { aufbau: .35, vorspann: .06, laptop: .6, "an-palette": .05, "kamera-palette": .12, palette: .5, "an-hallen": .05, "kamera-hallen": .12, "hallen-bau": .36, "an-tor": .04, haendler: .1, heraus: .05, "kamera-terrasse": .12, "haus-bau": .3, anflug: .04, "terrasse-bau": .38, "an-haus": .04, geliefert: .15, ausgang: .08 } },
+  handy: { asp: 1.17, masse: 2.0, rampe: .12, anteil: { aufbau: .35, vorspann: .06, laptop: .6, "an-palette": .05, "kamera-palette": .12, palette: .5, "an-hallen": .05, "kamera-hallen": .12, "hallen-bau": .36, "an-tor": .04, haendler: .1, heraus: .05, "kamera-terrasse": .12, "haus-bau": .3, anflug: .04, "terrasse-bau": .3, "an-haus": .04, geliefert: .15, ausgang: .08 } },
   rampe: .09,
   // rote Linie: Ausgang rechts neben dem Haus (Einheiten)
   linie: { rechts: 1.1 },
@@ -612,7 +618,8 @@ export const SST = {
   // weiter hinunter auf die Bodenlinie (ein Strang, kein Knick im Knoten; buehne3d.js schnittstellen weg).
   // Portal (Runde 3 B1, Regel „genau ein roter Punkt“): der Punkt steckt nicht mehr unsichtbar im Gerät, sondern sitzt im Andockring (Fuß des Website-Bildschirms, Fuß des Portals). Aus dem
   // Portal kommt C rechts aus dem Fuß heraus (Ausstieg weit vom Einstieg): auf dem ersten Anteil durchFuss des Schritts an-login gleitet der Punkt durch den Fuß dorthin, statt zu springen.
-  punkt: { durchFuss: .3 },
+  // vorPan (Reparaturrunde 5, S5): im Schritt an-wbg fährt die Spitze diesen Anteil des Wegs bis zum Bildrand, den Rest zum Portal in der Verschiebung (seite.js ART.sst strecken)
+  punkt: { durchFuss: .3, vorPan: .4 },
   // Texte der Bühne (data-halt). vorspann: Überschrift und Zeile (erster Halt wie Shops, kein Vorlauf) unter dem Fries wie die übrigen Texte; das erste
   // Brett mit dem Website-Bildschirm baut sich darüber auf, der Punkt läuft an der Schiene hinunter in seinen Fuß. Während der Verschiebung des Bildes steht kein Text.
   halte: [
@@ -737,11 +744,13 @@ export const BET = {
   //   kalender (Animation: fünf Blätter), beleg (Animation: die Fotos drucken sich, die Namen erscheinen), ausgang (Fahrt: rechts hinunter und hinaus)
   // Scrollweg der Bühne in Bildschirmhöhen (Summe der Anteile · 2,55 (Feinschliff 20.11.2026: Strecken ohne sichtbare Veränderung gestrafft); Tempo wie Migration: 9 Bildschirmhöhen für Summe 3,54, also 2,5 je Anteil) und Anteil jedes Abschnitts daran (nur die Verhältnisse zählen);
   // rampe: Scrollweg des Textwechsels in Bildschirmhöhen (erst blendet der alte aus, dann der neue ein; seite.js textStetig)
-  strecke: 8.6,   // Polish P4: 9 → 8,6 (die drei Kamerafahrten sind kürzer, alle anderen Abschnitte behalten ihr Tempo)
+  // Reparaturrunde 5 (S4): die Fahrten an-uhr, an-kalender, an-beleg (der Punkt allein bis an den Rand) entfallen, der Punkt fährt in der Kamerafahrt mit (ablauf.js BET_PLAN); jede Kamerafahrt
+  // bekommt den größten Teil des Wegs beider (.18 + .2 → .34), die Strecke im selben Verhältnis kürzer (8,6 · 3,23 / 3,35), das Tempo aller anderen Abschnitte bleibt
+  strecke: 8.29,   // Polish P4: 9 → 8,6 (die drei Kamerafahrten sind kürzer, alle anderen Abschnitte behalten ihr Tempo)
   // Polish P4: kamera-* .25 → .2 (die Motive stehen näher, die Fahrt ist kürzer)
-  anteil: { aufbau: .5, vorspann: .25, titel: .34, "an-uhr": .18, "kamera-uhr": .2, uhr: .36, "an-kalender": .18, "kamera-kalender": .2, kalender: .26, "an-beleg": .18, "kamera-beleg": .2, beleg: .2, ausgang: .3 },
+  anteil: { aufbau: .5, vorspann: .25, titel: .34, "kamera-uhr": .34, uhr: .36, "kamera-kalender": .34, kalender: .26, "kamera-beleg": .34, beleg: .2, ausgang: .3 },
   // Handy: Fahrten des Punktes gekürzt, die Kamerafahrten (kamera-*) bleiben
-  handy: { asp: .86, masse: 2.0, rampe: .12, anteil: { aufbau: .5, vorspann: .06, titel: .34, "an-uhr": .05, "kamera-uhr": .12, uhr: .36, "an-kalender": .05, "kamera-kalender": .12, kalender: .26, "an-beleg": .05, "kamera-beleg": .12, beleg: .2, ausgang: .08 },
+  handy: { asp: .86, masse: 2.0, rampe: .12, anteil: { aufbau: .5, vorspann: .06, titel: .34, "kamera-uhr": .17, uhr: .36, "kamera-kalender": .17, kalender: .26, "kamera-beleg": .17, beleg: .2, ausgang: .08 },
     // Runde 4 (22.11.2026, B9): Blende an der Schiene während der Kamerafahrten wie im Breitbild (seite.js maskeSetzen): ab px rechts der Schiene (hinter der Schere, HANDY.schere.schiene),
     // in der Mitte der Fahrt fahrt px breit; an den Halten aus
     maske: { ab: 6, breite: 24, fahrt: 90, leer: .2 } },
