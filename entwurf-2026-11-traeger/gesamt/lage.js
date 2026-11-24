@@ -55,6 +55,24 @@ export const ANLAUF = { weg: 1 };
 // Scrollleiste, Sprungmarken und Touch bleiben nativ; sonst greift nichts in Rad, Touch oder Tasten ein (keine Schritte, keine Haltepunkte).
 export const WEICH = { lerp: .09, rad: 1 };
 
+// ---------- Stationsnavigation (Erik, 24.11.2026: „dezente vor und zurück buttons … mit nem guten tempo von station zu station, tastatursteuerung und einen dezenten play button“; nav.js) ----------
+// Stationen rechnet seite.js navStationen() aus den vorhandenen Daten (Abschnitte ablauf.js *_PLAN, Textfenster, *.rampe): je Halt (*.halte) die Stelle, an der sein Text ganz steht und die Animation des Halts
+// zu Ende ist; dazu Eröffnung (Seitenanfang), Kernsatz und „Womit ich arbeite“. Keine Pixelwerte von Hand. Der Nutzer behält Rad, Touch und Scrollleiste: jede Eingabe bricht eine Fahrt und Play ab.
+//  an: Stationsnavigation (Knöpfe und Tasten) ein oder aus
+//  fahrt: Knopf oder Taste (Pfeil rechts / links): Dauer in Sekunden = min + je · Abstand in Bildschirmhöhen, höchstens max; wird währenddessen erneut gedrückt, geht es zur übernächsten Station weiter
+//  play: Dauer der Fahrten (wie fahrt, ruhiger); lesen = Pause an jeder Station: basis + wort · Wörter des neuen Texts, höchstens max, ohne Text leer (Sekunden); start = Pause vor der ersten Fahrt
+//  ruhe: in einem Abschnitt „halt“ (nichts bewegt sich) steht die Station bei diesem Anteil seiner Länge, nach einer Animation an ihrem Ende
+//  dicht: Stationen enger als so viele Bildschirmhöhen zählen als eine
+//  ende: Szene → Abschnitt, ab dem keine Station mehr folgt (Kontakt: ab dem Einziehen der Linie beginnt der Flug in die Schleife; Play hält davor und löst sie nie aus)
+export const NAV = {
+  an: true,
+  fahrt: { min: .9, max: 2.2, je: .45 },
+  play: { fahrt: { min: 1.6, max: 3, je: .6 }, lesen: { basis: 2.5, wort: .055, max: 9, leer: 1.2 }, start: .6 },
+  ruhe: .4,
+  dicht: .04,
+  ende: { kon: "einzug" }
+};
+
 export const LINIE = { hoehe: .56, kFlug: .2, kWeg: .28, rand: 40, radius: 28,
   // landen: auf den letzten so vielen px des Flugs faltet sich der Flieger in den Punkt zusammen (danach führt nur der Punkt)
   landen: 170,

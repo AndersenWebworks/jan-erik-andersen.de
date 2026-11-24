@@ -87,7 +87,7 @@
 //    beim Anrücken; Texte aus der Projektion an die Modelle gelegt, mehrere zugleich (Zusammenarbeit, nach der Raumfassung der Stadthaus-Fassung): die Linie ist EINE feste Strecke aus punkte(),
 //    der Punkt fährt mit dem Bild gleich weich mit. Muster: zus.
 import { zeitVon, steigend, PLAN, SHOP_PUNKT, BET_PUNKT, WER_BZ, WER_B, shopKamBei, betKamBei, SHOP_B } from "./ablauf.js";
-import { NW, MIG, SHOP, SST, GES, BET, WER, KON, ZUS, LINIE, EROEFFNUNG, SCHMAL, WEICH, HANDY, SEITE, ANLAUF, FLIEGER, fliegerKonHalb, SCHLEIFE } from "./lage.js";
+import { NW, MIG, SHOP, SST, GES, BET, WER, KON, ZUS, LINIE, EROEFFNUNG, SCHMAL, WEICH, HANDY, SEITE, ANLAUF, FLIEGER, fliegerKonHalb, SCHLEIFE, NAV } from "./lage.js";
 import Lenis from "./vendor/lenis.mjs";
 import { schleife } from "./schleife.js";
 
@@ -1893,6 +1893,53 @@ window.__schritte = {
   bereit: () => Object.fromEntries([["er", !!ER.szene], ...HAEUSER.map(h => [h.id, !!h.szene || !!h.fehler])])
 };
 
+// ---------- Stationen für die Navigation (nav.js, lage.js NAV) ----------
+// Stationen = Scrollstände, an denen ein Halt ruhig steht, gerechnet aus denselben Daten wie die Seite (messen: h.M.st Abschnitte, h.M.txIv Textfenster; textStetig: der Text steht ganz von von bis bis − Rampe):
+//  - Eröffnung (Seitenanfang), Kernsatz (mitten im Fenster, nach der Landung des Fliegers), je Szene je Text (lage.js *.halte), „Womit ich arbeite“ (.nachlauf).
+//  - Ein Text hat sein Fenster [von, hi]: von = er steht ganz, hi = bevor er dem nächsten Text weicht (das früheste Ende seines Fensters, der Beginn des nächsten Textes und NAV.ende, abzüglich der Rampe).
+//    Die Station liegt am Ende der letzten Animation des Fensters (anim: der Aufbau, die Fahrt der Kamera, das Ereignis ist fertig; Fahrten des Punktes danach gehören zum Weg zum nächsten Halt)
+//    bzw. in einem Halt-Abschnitt (halt: nichts bewegt sich) bei NAV.ruhe seiner Länge; ohne Animation (nur Fahrt) am Ende der Fahrt, die ihn gebracht hat. Nie vor von, nie hinter hi.
+//  - Wörter: Text, der an der Station neu dazukommt (Lesezeit von Play).
+// Rückgabe aufsteigend, enge Stationen (NAV.dicht · Fensterhöhe) zusammengefasst: [{ y, name, haus, w }]. Jeder Aufruf rechnet neu (Maße kommen aus messen); leer, solange nicht gemessen ist.
+function navStationen() {
+  if (!V || HAEUSER.some(h => !h.M)) return [];
+  const wort = el => el ? (el.textContent.match(/\S+/g) || []).length : 0;
+  const max = Math.max(0, Math.max(d.body.scrollHeight, d.documentElement.scrollHeight) - innerHeight);
+  const L = [{ y: 0, name: "eroeffnung", haus: "", w: wort($(".unterzeile")) }];
+  const ks = $(".kernsatz");
+  if (ks) { const p = pos(ks); L.push({ y: Math.max(ER.flug ? ER.flug.yL : 0, p.y + p.h / 2 - V.vh / 2), name: "kernsatz", haus: "", w: wort(ks) }); }
+  for (const h of HAEUSER) {
+    const st = h.M.st, r = (V.k && h.cfg.handy && h.cfg.handy.rampe ? h.cfg.handy.rampe : h.cfg.rampe) * V.vh;
+    const ende = NAV.ende[h.id] && h.M.sN[NAV.ende[h.id]] ? h.M.sN[NAV.ende[h.id]].a : Infinity;
+    const iv = h.M.txIv.flatMap((fenster, j) => fenster.map(([von, bis]) => ({ j, von: von === -Infinity ? st[0].a : von, bis })));
+    for (const q of iv) {
+      const weiter = Math.min(Infinity, ...iv.map(p => p.von).filter(v => v > q.von + 1));
+      const hi = Math.min(Math.min(q.bis, weiter) - r, ende);
+      const name = h.cfg.halte[q.j].name, ruheAn = s => s.art === "halt" ? s.a + NAV.ruhe * s.w : s.e;
+      // Texte mit demselben Fenster (Zusammenarbeit: die drei Plätze stehen ab dem Tisch zugleich) bekommen ihre Station am Abschnitt gleichen Namens
+      const gleich = iv.some(p => p !== q && Math.abs(p.von - q.von) < 2 && (p.bis === q.bis || Math.abs(p.bis - q.bis) < 2)), eigen = gleich ? h.M.sN[name] : null;
+      let y;
+      if (eigen && (eigen.art === "anim" || eigen.art === "halt")) y = ruheAn(eigen);
+      else {
+        const ruhig = st.filter(s => (s.art === "anim" || s.art === "halt") && s.a < hi && s.e > q.von + 1);
+        const fertig = ruhig.filter(s => s.e <= hi + r + 1);                       // in seinem Fenster zu Ende (die Rampe zum nächsten Text darf noch darauf laufen)
+        const s = (fertig.length ? fertig : ruhig).slice(-1)[0];
+        y = s ? (fertig.length ? ruheAn(s) : hi) : q.von;
+      }
+      L.push({ y: Math.max(q.von, Math.min(y, hi)), name, haus: h.id, w: wort(h.texte[q.j]) });
+    }
+    const nl = $(".nachlauf", h.sec);
+    if (nl) { const p = pos(nl); L.push({ y: p.y - Math.max(.08 * V.vh, (V.vh - p.h) / 2), name: "nachlauf", haus: h.id, w: wort(nl) }); }
+  }
+  L.forEach(s => { s.y = Math.round(Math.max(0, Math.min(s.y, max))); });
+  L.sort((a, b) => a.y - b.y);
+  const aus = [], dicht = Math.max(24, NAV.dicht * V.vh);
+  for (const s of L) { const v = aus[aus.length - 1]; if (v && s.y - v.y < dicht) v.w += s.w; else aus.push({ ...s }); }
+  return aus;
+}
+// Schnittstelle zu nav.js: Stationen, Lenis (oder null), Aufwecken der Bildschleife; Ereignis „seite-neu“ am Dokument nach jedem Neumessen (alles)
+export const nav = { stationen: navStationen, lenis, weck: () => ruf() };
+
 // ---------- Start, Größenänderung ----------
 // Trennpunkte der Stationsnamen (Werdegang, index.html .station): der Punkt gehört ans Ende des Eintrags davor; beginnt der nächste Eintrag eine neue Zeile, bleibt der Punkt am Zeilenende weg
 // (er stünde sonst einsam dort, und am Zeilenanfang darf nie ein Trennpunkt stehen). Nur sichtbar/unsichtbar, die Zeilen ändern sich dadurch nicht.
@@ -1915,6 +1962,7 @@ function alles() {
   yS = scrollY;
   bewegtBis = performance.now() + 600;
   ruf();
+  d.dispatchEvent(new Event("seite-neu"));                                       // Stationsnavigation (nav.js): Maße neu, Stationen neu rechnen
 }
 let warten = 0, zuletzt = "";
 function neu() {

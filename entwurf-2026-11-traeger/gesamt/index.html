@@ -418,6 +418,14 @@
   <circle class="kugel" r="7"/>
 </svg>
 
+<!-- Stationsnavigation (nav.js, lage.js NAV, stil.css „Stationsnavigation“): vorige / nächste Station, Play durch alle Stationen. Bleibt verborgen, bis nav.js läuft. -->
+<div class="nav" role="group" aria-label="Stationen" hidden>
+  <button type="button" class="nav-zurueck" aria-label="Vorige Station" title="Vorige Station (Pfeil links)"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M14.5 6.5 9 12l5.5 5.5"/></svg></button>
+  <button type="button" class="nav-play" aria-label="Automatisch durch alle Stationen" aria-pressed="false" title="Automatisch durch alle Stationen (P)"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path class="i-play" d="M9 6.8v10.4L17.4 12z"/><path class="i-pause" d="M9.2 6.5v11M14.8 6.5v11"/></svg></button>
+  <button type="button" class="nav-vor" aria-label="Nächste Station" title="Nächste Station (Pfeil rechts)"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M9.5 6.5 15 12l-5.5 5.5"/></svg></button>
+</div>
+
 <script type="module" src="seite.js"></script>
+<script type="module" src="nav.js"></script>
 </body>
 </html>
