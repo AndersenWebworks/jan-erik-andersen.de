@@ -81,7 +81,9 @@ export function schleife({ wurzel, lenis, letzter, weck, startHtml = null, rot =
   function tischFeld(ch) {
     if (!aktiv || !tisch) return null;
     const r = tisch.getBoundingClientRect();
-    return r.bottom > -80 && r.top < ch + 80 ? r : null;
+    // Reparaturrunde 5 (S1): solange der Flieger auf dem Weg zur Kopie ist (SCHLEIFE.flug.weg Fensterhöhen vor der Sprungstelle), zeichnet die Szene auch, wenn die Kopie noch unter dem Fenster steht
+    const vor = SCHLEIFE.flug ? SCHLEIFE.flug.weg * ch : 0;
+    return r.bottom > -80 && r.top < ch + 80 + vor ? r : null;
   }
 
   // Linie der Kopie (seite.js rahmen, nach zeichneLinie): holen() = Ebene .faden, gezeichnet für Scroll 0; neu, sobald die Kopie naht und die Seite neu gerechnet wurde. Dazu die Deckkraft (Punkt 4 oben).

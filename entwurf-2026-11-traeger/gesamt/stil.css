@@ -126,8 +126,8 @@ h1, h2, h3, p { margin: 0; }
 .kopf2 b { font-weight: 800; }
 /* Auftakt der Migration als erster Halt der Bühne (kein Vorlauf): Überschrift und Zeile oben links über dem Röhrenmonitor (wo danach die Texte stehen), die Sätze rechts daneben,
    neben dem Röhrenmonitor, der sich links darunter aufbaut (die rechte Hälfte ist bis zum Halt mit frei: der Flachbildschirm liegt noch flach). Oben bleibt nur ein schmaler Abstand
-   zu Neue Website, darin quert der Verbinder der Linie (lage.js LINIE.quer) */
-#migration { padding-top: clamp(80px, 14vh, 170px); --quer: .76; }   /* Polish R2: tiefer queren (seite.js verbinder) und den Kopf höher setzen (lage.js MIG.halte vorspann): die Querung liegt so weit unter der Bodenlinie der Neuen Website, dass beide als Stufe lesen, nicht als Doppellinie */
+   zu Neue Website; der Verbinder der Linie quert dicht über der Überschrift (Kopflinie, seite.js kopfLinie) */
+#migration { padding-top: clamp(96px, 17vh, 170px); --kopf: 1; }   /* Reparaturrunde 5 (S2, U-Kehre): Kopflinie wie Shops und die übrigen (seite.js kopfLinie): der Verbinder quert dicht über der Überschrift statt im oberen Abstand; der Abstand bleibt hoch (die Neue Website endet mit ihrer Bodenlinie dicht über ihm), so liegt die Querung rund 200 px unter der Bodenlinie und liest als Stufe, nicht als liegendes U (vorher 14vh, --quer .76: 140 px) */
 .js #migration .tafel .text.auftakt { width: auto; right: var(--rand); }
 .js #migration .auftakt .saetze { position: absolute; left: 50%; top: calc(var(--bh) * .34); margin: 0; }
 

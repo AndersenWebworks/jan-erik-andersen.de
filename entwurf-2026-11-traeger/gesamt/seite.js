@@ -305,7 +305,9 @@ const ART = {
     // zurück, während der Punkt in den Stecker läuft, und kommen erst auf der Fahrt zu ihm wieder (lage.js MIG.vorschau, szT); der Röhrenmonitor steht dann schon, ihn betrifft das nicht
     vorschau(t) { const q = V.k && MIG.vorschau.handy ? MIG.vorschau.handy : MIG.vorschau, g = x => { x = kl(x); return x * x * (3 - 2 * x); }; return t < q.an[0] ? 1 - g((t - q.aus[0]) / (q.aus[1] - q.aus[0])) : g((t - q.an[0]) / (q.an[1] - q.an[0])); },
     // A und B: gezeichnete Länge im Verhältnis (die Marken sind auf die Längen vor dem Zerfall gerechnet; danach sind beide ganz gezeichnet)
-    laenge(h, s, v) { return s.len0 ? v * s.len / s.len0 : v; },
+    // Kopflinie (Reparaturrunde 5, S2): bis zur Einmündung ab ist der Weg in jeder Lage derselbe (Schiene), erst danach im Verhältnis (sonst stünde unter der Querung ein Stummel, solange das Bild
+    // im Anlauf tiefer steht, buehne3d.js migration aufBei)
+    laenge(h, s, v) { if (!s.len0) return v; const ab = s.ab || 0; return v <= ab || s.len0 <= ab ? v : ab + (v - ab) * (s.len - ab) / (s.len0 - ab); },
     knoten(h) {
       const K = h.weg.knoten;
       [0, 1].forEach(j => K[j] && K[j].classList.toggle("an", h.str[j].l >= h.str[j].len - .5));
@@ -1776,7 +1778,7 @@ function klammerHandy(vis) {
 }
 function zeichne3d(jetzt) {
   if (!B3) return false;
-  const vis = []; let aend = false;
+  const vis = []; let aend = false, visSK = null;
   // ---------- SCHLEIFE (3D) ----------: der Tisch der Eröffnung in der Kopie unter Kontakt, im Zustand bei Scroll 0 (schleife.js, Punkt 3); nie zugleich mit dem echten im Bild
   if (SCH && ER.szene && ER.M) {
     const r = SCH.tischFeld(ch);
@@ -1787,7 +1789,9 @@ function zeichne3d(jetzt) {
       const key = z.b.toFixed(4) + "|" + z.u.toFixed(4) + "|" + erFlugKey(z.f) + "|" + f(r.top) + "|" + f(r.left) + "|" + cw + "x" + ch;
       SK.szene = ER.szene; SK.M = ER.M;
       if (key !== SK.key || !SK.sicht) aend = true;
-      vis.push({ h: SK, z, r, key });
+      // Reparaturrunde 5 (S1): die Kopie zeichnet zuletzt (nach Kontakt). Der Flieger der Ankunft kommt jetzt schon, solange die Bühne von Kontakt noch im Bild ist; deren flach liegende,
+      // ins Papier verblasste Tafel deckte ihn sonst in Papierfarbe ab (jede Szene leert nur die Tiefe, nicht die Farbe)
+      visSK = { h: SK, z, r, key };
     }
   }
   // Eröffnung: Bauzustand aus Zeit und Scrollstand, Drehung aus dem Scrollstand
@@ -1811,6 +1815,7 @@ function zeichne3d(jetzt) {
     if (key !== h.key || jetzt < bewegtBis || !h.sicht) aend = true;
     vis.push({ h, z, r, key });
   }
+  if (visSK) vis.push(visSK);
   if (aend || schmutzig) {
     B3.leeren(); schmutzig = false;
     for (const v of vis) {

@@ -317,7 +317,9 @@ export const MIG = {
   // Reparaturrunde 3 (M2, Muss; Befund: der Punkt fuhr szT 32,6 … 38 auf eine Linie ins leere Papier, vom Flachbildschirm stand noch nichts): an beginnt mit der Fahrt zum Flachbildschirm
   // (fahrt-mit ab 32,6, ablauf.js MIG_PLAN) und ist nach rund einem Viertel der Fahrt ganz da: Fuß, Knoten und Gerüst stehen, bevor die Linie ins Freie läuft
   // Handy: wie vorher (dort gibt es keine Linie, und bis zum Ende der Fahrt steht das Bild groß auf dem Röhrenmonitor: das Gerüst stünde angeschnitten am Rand)
-  vorschau: { aus: [18, 20], an: [32.6, 34.6], handy: { aus: [18, 20], an: [38, 40.3] } },
+  // Reparaturrunde 5 (S8, Befund Schlussdurchsicht 2: im Anlauf standen Fuß und Standrohr als Haarlinien unten rechts, gingen bei szT 18 … 20 und kamen bei 32,6 wieder – ein Ding erscheint,
+  // verschwindet und kommt ohne Grund wieder): aus liegt vor dem Anfang der Szene (szT ab 0), die Vorschau ist im Anlauf nie da und erscheint einmal, stetig, mit der Fahrt zum Flachbildschirm
+  vorschau: { aus: [-2, -1], an: [32.6, 34.6], handy: { aus: [18, 20], an: [38, 40.3] } },
   // Zerfall des Röhrenmonitors (modelle-migration.js), Zeiten als Anteile des Abschnitts neu-flach (0 … 1). Die Teile gehen nacheinander, jedes für sich: es löst sich (kippt um kipp seines
   // Winkels, fängt sich zu vier Zehnteln wieder: Zögern), fällt mit Gewicht (beschleunigt, Fenster fall) und prallt zweimal ab (Höhen prall als Anteil des Stehwinkels, Dauer des ersten
   // Pralls prallZeit · Wurzel(Höhe / .1), jeder weitere ballistisch kürzer). Liegt es, gehen Farbe, Kanten und Bleistiftspur in blass weg (es wird wieder Papier der Seite, nichts bleibt liegen).
@@ -1186,8 +1188,14 @@ export function fassungKon(G) {
 // Abstands, + zum Betrachter); die Bahn steigt mit der Kopie (er kommt vom rechten Rand herein und gleitet mit dem Namen nach oben auf ihn zu). verlauf = [Anteil des Weges,
 // Stützpunkt], landen = auf dem letzten Anteil der Bahn faltet er sich in den Punkt, spur = Länge der Spur hinter ihm (Fensterhöhen), die bis zur Landung auf null geht (ein: so früh ist sie
 // ganz eingezogen, Anteil des Weges), stuecke = Teilung des Schlauchs
+// Reparaturrunde 5 (S1, Befund Schlussdurchsicht 2: zwischen dem Austritt bei Kontakt und dem Eintritt in der Kopie lagen rund 0,75 Fensterhöhen ohne Flieger, darin ein ganz leeres Bild):
+// weg .9 → 1.35 – die Ankunft beginnt, sobald der Flieger bei Kontakt oben aus dem Bild ist (bei 1440 × 900 rund 1,33 Fensterhöhen vor der Sprungstelle); er kommt gleich wieder rechts
+// herein (punkte[0] am rechten Rand, knapp unter der Höhe des Namens: mitten im Bild, nicht in der Ecke) und gleitet fast waagerecht, kaum steigend, von rechts in den Punkt hinter „Andersen“. Bögen und Schleifen rechts vom Namen
+// gingen nicht: dort ist zu wenig Platz, der Flieger ist länger als ihr Bogen und stand dann schräg neben seinem Schlauch. Die Punkte liegen jetzt im Fenster [dx, dy, Tiefe] (Fensterhöhen vom Punkt des Namens, wie er an der Sprungstelle steht; flug3d.js fliegerRaum versatz), nicht in der Kopie: über
+// 1,35 Fensterhöhen hinge die Bahn in der heraufsteigenden Kopie fast senkrecht. mit = Fenster von q, in dem die Bahn weich in die Kopie übergeht (zuletzt steigt er mit dem Namen hinauf).
+// verlauf: das erste Stück zügig (er ist schnell vom Rand weg im Bild), dann ruhig. landen auf die neue Bahn umgerechnet (rund dieselbe Strecke des Faltens wie vorher)
 export const SCHLEIFE = { an: true, vor: .12, nach: .6,
-  flug: { weg: .9, punkte: [[.66, -.36, .15], [.44, -.19, .08], [.2, -.045, .03]], verlauf: [[0, 0], [.35, 1], [.7, 2], [1, 3]], landen: .22, spur: .35, ein: 1, stuecke: 240 } };
+  flug: { weg: 1.35, punkte: [[.6, .08, .12], [.32, .04, .08], [.12, .012, .04]], verlauf: [[0, 0], [.25, 1], [.7, 2], [1, 3]], landen: .2, spur: .35, ein: 1, stuecke: 360, mit: [.6, 1] } };
 // ---------- Papierflieger (Erik, 20.11.2026: Migration, Shops, Kontakt; flieger3d.js) ----------
 // Ein Faltmodul für alle drei Auftritte: ein Blatt faltet sich zum Pfeilflieger (Ecken auf die Mitte, Kanten noch einmal auf die Mitte, Mitte nach hinten, Flügel zurück), fliegt eine ruhige Bahn und
 // entfaltet sich am Ziel wieder (Shops) oder taucht ein (Migration: in den Flachbildschirm) bzw. fliegt aus dem Bild (Kontakt). Papierfarben wie die Modelle, nie rot; er ersetzt nicht die Linie.
@@ -1259,7 +1267,10 @@ export const FLIEGER = {
     //   Eröffnung); px = Länge im Bild (Fensterhöhen), solange die Eröffnung ihre noch nicht gerechnet hat; vor = der Schlauch liegt so weit vor der Karte; stuecke = Teilung des Schlauchs
     raum: { punkte: [[.69, .57, .4], [.8, .58, .9], [.89, .5, 1.3], [.92, .32, 1.3], [.88, .11, 1.0], [.79, -.09, .6], [.69, -.36, .3]],
       verlauf: [[.04, 0], [.06, 1], [.075, 2], [.106, 3], [.34, 3.7], [.42, 4.6], [.5, 5.5], [.58, 6.4], [.66, 7.3], [.74, 8.2], [.82, 9.1], [.9, 10], [.98, 11]], ende: 1.3,
-      einzug: [.1, .32], spur: .28, lang: .3, kurz: .16, bogen: 28, schwenk: [.16, .36], druckAus: [.18, .38], px: .14, vor: .08, stuecke: 360, lage: {} } }
+      einzug: [.1, .32], spur: .28, lang: .3, kurz: .16, bogen: 28, schwenk: [.16, .36], druckAus: [.18, .38], px: .14, vor: .08, stuecke: 360, lage: {},
+      // Reparaturrunde 5 (S7): gross = [beim Falten, beim Austritt] mal die Größe des Fliegers der Eröffnung (vorher 1: vor der großen Tafel winzig); schrumpf = Fenster in x, in dem er auf dem
+      // Weg nach oben vom einen zum anderen schrumpft (er fliegt weg); beim Austritt etwa so groß, wie er gleich darauf oben rechts wieder hereinkommt (SCHLEIFE.flug.punkte[0], Tiefe .12)
+      gross: [1.8, 1.1], schrumpf: [.62, .96] } }
 };
 // Kontakt: Fenster [von, bis] des Zuklappens der Karte in Anteilen des Schritts abflug (erstes Faltfenster halb innerhalb von kon.falten). Darin schließt das echte Blatt (modelle-kontakt.js),
 // gleitet der Punkt vom Schlusspunkt an die Nase (seite.js ART.kon.punktBei) und gehen Schein und Keil der Karte (flieger3d.js fliegerKontakt).

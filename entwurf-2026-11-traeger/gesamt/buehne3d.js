@@ -28,6 +28,8 @@ import { fliegerRaum, fliegerKonRaum } from "./flug3d.js";
 import { modelle as modelleZus } from "./modelle-zusammenarbeit.js";
 import { ZUS_B, zusPan, zusPanIn, zusSchwenk, KON_BZ, konAbflug } from "./ablauf.js";
 import { ZUS, fassungZus } from "./lage.js";
+import { BZ } from "./ablauf.js";
+import { EPS as EPS_F } from "./falt.js";
 
 const RAD = Math.PI / 180, f1 = v => Math.round(v * 10) / 10;
 let renderer = null;
@@ -358,6 +360,72 @@ export async function migration({ narrow }) {
     for (const z of Z) if (z.y0 < b.y1 && z.x1 + L > b.x0 && z.x0 - L < b.x1) n = Math.max(n, z.y1 + L - b.y0);
     return n;
   };
+  // Reparaturrunde 5 (M2, Muss; Befund Schlussdurchsicht 2: bei 1920 × 1080 klappte im Anlauf die rechte Seitenwand schräg nach rechts oben über die Sätze des Vorspanns): beim Aufklappen
+  // stehen die Wände weit über den Umriss des stehenden Geräts hinaus (die Seitenwände liegen zuerst flach nach außen und schwenken hoch; frei() prüft nur das stehende Gerät). Gemessen wird
+  // darum jede Wand in Lagen über das ganze Aufklappen (b BZ.satz … BZ.vorspann, aus dem Faltmodell selbst, mit dem Überschwingen der Mechanik): ihr Viereck im Bild gegen jede Zeile des
+  // Vorspanns (Abstand luft, wie frei). Reicht eine Lage an eine Zeile heran, steht das Bild in dieser Lage um den Fehlbetrag tiefer (Bildausschnitt wie fokus, nur senkrecht; die Linie baut
+  // seite.js ART.mig.vorher mit, die Schiene bleibt). Von hinten her als größter noch kommender Fehlbetrag gerechnet: das Bild steht vom Anfang des Anlaufs an so tief wie nötig und steigt,
+  // während das Gerät sich aufrichtet, stufenlos an seinen Ort (am Ende des Aufklappens 0, dort hält frei() das stehende Gerät unter der Schrift). So bleibt es so groß wie vorher; wo
+  // nichts überlappt (1440, 2560, …), ändert sich nichts. Nur Breitbild (am Handy steht der Text unter dem Feld).
+  const WAENDE = [[m.crt.fr, m.crt.W, m.crt.hf], [m.crt.bk, m.crt.W, m.crt.hb], [m.crt.lf, m.crt.D, m.crt.hb, m.crt.hf], [m.crt.rt, m.crt.D, m.crt.hb, m.crt.hf], [m.crt.top, m.crt.W, m.crt.topL]]
+    .filter(w => w[0] && w[0].uv).map(([nd, a, b, c]) => ({ nd, uv: [[0, 0], [a, 0], [a, b], [0, c === undefined ? b : c]].map(q => nd.uv(q[0], q[1])) }));
+  const AUF = [BZ.satz, BZ.vorspann], AUF_N = 48;
+  // Vierecke aller Wände je Lage des Aufklappens (Modellkoordinaten; einmal gerechnet, danach nur noch projiziert)
+  let aufLagen = null;
+  const aufMessen = () => {
+    const MO = k.modell; if (!MO || !MO.update) return [];
+    const st = K.szT; K.szT = 0;                                          // Aufbau, nicht Zerfall (modelle-migration.js uJetzt)
+    const L = [];
+    for (let i = 0; i <= AUF_N; i++) {
+      MO.update(AUF[0] + (AUF[1] - AUF[0]) * i / AUF_N, 0);
+      L.push(WAENDE.map(w => { const M = w.nd.M, y = w.nd.lvl * EPS_F; return w.uv.map(([x, z]) => [M[0] * x + M[1] * y + M[2] * z + M[3], M[4] * x + M[5] * y + M[6] * z + M[7], M[8] * x + M[9] * y + M[10] * z + M[11]]); }));
+    }
+    K.szT = st; MO.update(-1, 0);                                         // Zwischenstand verwerfen (das nächste Zeichnen rechnet seinen Zustand neu)
+    return L;
+  };
+  // oberster und unterster Bildpunkt eines Vielecks im senkrechten Streifen x0 … x1; null, wenn es den Streifen nicht berührt
+  const imStreifen = (P, x0, x1) => {
+    let lo = Infinity, hi = -Infinity;
+    const nimm = y => { lo = Math.min(lo, y); hi = Math.max(hi, y); };
+    for (let i = 0; i < P.length; i++) {
+      const a = P[i], b = P[(i + 1) % P.length];
+      if (a[0] >= x0 && a[0] <= x1) nimm(a[1]);
+      for (const x of [x0, x1]) if ((a[0] - x) * (b[0] - x) < 0) nimm(a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]));
+    }
+    return lo === Infinity ? null : [lo, hi];
+  };
+  // Stützstellen [b, Versatz px] des Anlaufs (passen); leer = kein Versatz
+  let AUFV = [];
+  const aufRechnen = (Z, L) => {
+    AUFV = [];
+    if (!Z.length) return;
+    if (!aufLagen) aufLagen = aufMessen();
+    const n = aufLagen.map(Q => {
+      const PP = Q.map(P => P.map(p => cam.px(...p)));
+      let v = 0;
+      for (let it = 0; it < 8; it++) {                                    // tiefer gesetzt, darf es keine Zeile darunter treffen: nachrechnen
+        let mm = 0;
+        for (const P of PP) for (const z of Z) { const s = imStreifen(P, z.x0 - L, z.x1 + L); if (s && s[1] + v > z.y0) mm = Math.max(mm, z.y1 + L - (s[0] + v)); }
+        if (mm < .5) break; v += mm;
+      }
+      return v;
+    });
+    // Hülle: vor einer Lage mit Fehlbetrag steht das Bild mindestens so tief, danach steigt es weich (smoothstep) bis zum Ende des Aufklappens an seinen Ort. Ohne die Hülle stiege es in den
+    // wenigen Lagen, in denen die Seitenwand schräg steht, sprunghaft (bei 1920 rund 160 px auf 50 px Scrollweg)
+    if (Math.max(...n) < .5) return;
+    const N = n.length - 1, S = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+    AUFV = n.map((_, j) => [AUF[0] + (AUF[1] - AUF[0]) * j / AUF_N, Math.max(...n.map((v, i) => i >= j || i === N ? v : v * S((N - j) / (N - i))))]);
+  };
+  const aufBei = t => {
+    if (!AUFV.length) return 0;
+    const b = bVon(t), A = AUFV;
+    if (b <= A[0][0]) return A[0][1];
+    if (b >= A[A.length - 1][0]) return A[A.length - 1][1];
+    const i = Math.min(A.length - 2, Math.floor((b - A[0][0]) / (A[1][0] - A[0][0]))), u = (b - A[i][0]) / (A[i + 1][0] - A[i][0]);
+    return A[i][1] + (A[i + 1][1] - A[i][1]) * u;
+  };
+  // Bildausschnitt zur Zeit t: Fokus (Halt alt) und Versatz im Anlauf (aufBei) zusammen; null = ganzes Bild an seinem Ort
+  const bildBei = t => { const g = FK ? fokusBei(t) : null, v = aufBei(t); if (!v) return g; const q = g || { k: 1, x: 0, y: 0 }; return { ...q, y: q.y + v }; };
   let QB = null;                                                          // Umriss des Röhrenmonitors im ungezoomten Bild (passen; beim Zeichnen steht der Bildausschnitt des letzten Bildes in der Kamera)
   function frei(W, H, reg) {
     cam.passen(W, H, reg);
@@ -375,9 +443,12 @@ export async function migration({ narrow }) {
   }
   return {
     fmt, G,
-    passen(W, H, reg) { k.groesse(W, H); frei(W, H, reg); QB = roehreBox(); FK = narrow ? fokus(reg, .05, 2.4) : reg.nah ? fokus(reg.nah, MIG.fokus.rand, MIG.fokus.gross) : null; },
+    passen(W, H, reg) {
+      k.groesse(W, H); frei(W, H, reg); QB = roehreBox(); FK = narrow ? fokus(reg, .05, 2.4) : reg.nah ? fokus(reg.nah, MIG.fokus.rand, MIG.fokus.gross) : null;
+      aufRechnen(!narrow && reg.texte ? reg.texte.filter(z => z.halt === "vorspann") : [], reg.luft || 0);
+    },
     // Bildausschnitt zur Zeit szT ({ k, x, y }; null ohne Fokus)
-    fokusBei: t => FK ? fokusBei(t) : null,
+    fokusBei: t => bildBei(t),
     // Linie in Bühnenpixeln (im Bild nach dem Tron-Prinzip, tron2d): A (Schiene bei railX von oben, am Boden zum Stecker, senkrecht hinauf in den Stecker), B (rechts aus dem Röhrenmonitor
     // senkrecht hinunter, am Boden zum Flachbildschirm, senkrecht vor auf die Höhe des Fußes, in den Fuß), C (aus dem Fuß nach rechts bis exitX, hinunter). Ein- und Ausstieg am
     // Röhrenmonitor liegen weit auseinander (links hinein, rechts heraus), darum bleibt der Ausstieg ein eigenes Stück (D überbrückt sie, wenn der Monitor zerfällt).
@@ -399,7 +470,7 @@ export async function migration({ narrow }) {
       const D = `M${f1(da[0])},${f1(da[1])}L${f1(b0[0])},${f1(b0[1])}`;
       return { A, B, C, D, docks: { alt: da, mit: TB ? TB.ende : da, aus: b0 }, exitX: Math.max(exitX, p0[0] + 2 * r) };
     },
-    zeichne(szT, L) { const g = FK ? fokusBei(szT) : null; k.zeichne(bVon(szT), szT, g ? { ...L, W: L.W * g.k, H: L.H * g.k, x: L.x + g.x, y: L.y + g.y } : L); },
+    zeichne(szT, L) { const g = bildBei(szT); k.zeichne(bVon(szT), szT, g ? { ...L, W: L.W * g.k, H: L.H * g.k, x: L.x + g.x, y: L.y + g.y } : L); },
     vorschau: k.vorschau,     // Vorschau-Linien des flach liegenden Flachbildschirms (seite.js ART.mig.vorschau, Runde 4)
     verbergen: k.verbergen, vorwaermen: k.vorwaermen, bewegt: k.bewegt, klammer: k.klammer
   };

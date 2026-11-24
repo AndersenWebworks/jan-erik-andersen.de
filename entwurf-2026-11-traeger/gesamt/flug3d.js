@@ -81,7 +81,7 @@ export function flugTeile(eltern, fl, o) {
   const R = o.R, n = o.n, rohr = schlauch(eltern, n);
   // der rote Punkt an der Nase fliegt mit (im Raum, damit Modelle ihn verdecken); an den Nahtstellen liegt er genau auf dem Punkt der Seite
   const kugel = new THREE.Mesh(kugelGeo(), rohr.mesh.material); kugel.frustumCulled = false; kugel.renderOrder = 4; kugel.visible = false; eltern.add(kugel);
-  let P = [], KT = [0, 1], laenge = 0;
+  let P = [], PV = null, KT = [0, 1], laenge = 0, rIst = 0;
   const NASE = V3(), AY = V3(0, 1, 0);
   // Bahn durch die Punkte pts (Vector3), Schlauch mit dem Radius r (Welt)
   function bahn(pts, r) {
@@ -90,12 +90,19 @@ export function flugTeile(eltern, fl, o) {
     P = kurve.getSpacedPoints(n); laenge = kurve.getLength();
     // Anteil der Bahn (Bogenlänge) an jedem Stützpunkt: der Scrollweg wird in Stützpunkten angegeben (lage.js *.verlauf)
     const ls = kurve.getLengths(800); KT = pts.map((_, i) => ls[Math.round(i / (pts.length - 1) * 800)] / ls[800]);
-    rohr.setze(P, r);
+    rohr.setze(P, r); rIst = r; PV = null;
+  }
+  // Bahn mit je Punkt verschobener Mittellinie (fn(p) → Vector3; Ankunft der Schleife, fliegerRaum versatz): Schlauch, Ort und Richtung des Fliegers folgen der verschobenen Bahn
+  // (die Verschiebung hängt am Abstand des Punktes, die Richtung ändert sich mit ihr; sonst stand der Flieger schräg zum Schlauch). Vor punkt/richtung/lage aufrufen.
+  function verschiebe(fn) {
+    if (!P.length) return;
+    if (!fn) { if (PV) { rohr.setze(P, rIst); PV = null; } return; }
+    PV = P.map(p => p.clone().add(fn(p))); rohr.setze(PV, rIst);
   }
   // Stützpunkt k (Bruch: zwischen zwei Punkten gleichmäßig) → Anteil der Bahn
   const tVonK = k => { k = kl(k, 0, KT.length - 1); const i = Math.min(KT.length - 2, Math.floor(k)); return KT[i] + (KT[i + 1] - KT[i]) * (k - i); };
-  const punkt = t => { const x = kl(t) * n, i = Math.min(n - 1, Math.floor(x)), f = x - i; return P[i].clone().lerp(P[i + 1], f); };
-  const richtung = t => { const x = kl(t) * n, i = Math.max(1, Math.min(n - 1, Math.round(x))); return P[i + 1].clone().sub(P[i - 1]).normalize(); };
+  const punkt = t => { const Q = PV || P, x = kl(t) * n, i = Math.min(n - 1, Math.floor(x)), f = x - i; return Q[i].clone().lerp(Q[i + 1], f); };
+  const richtung = t => { const Q = PV || P, x = kl(t) * n, i = Math.max(1, Math.min(n - 1, Math.round(x))); return Q[i + 1].clone().sub(Q[i - 1]).normalize(); };
   // Querneigung: die Oberseite der Flügel neigt sich in die Kurve (zum Mittelpunkt der Krümmung, rollen) und ein Stück zum Betrachter (zeigen), damit man den Flieger nie nur als Kante sieht.
   // Ergebnis: Rollwinkel für lageFlieger (Grundlage x = Y × v, y = v × x)
   function rollwinkel(t, v) {
@@ -126,7 +133,7 @@ export function flugTeile(eltern, fl, o) {
   }
   // rote Kugel bei p mit dem Radius r (Welt)
   const punktAn = (p, r) => { kugel.position.copy(p); kugel.scale.setScalar(r); kugel.visible = true; };
-  return { rohr, kugel, bahn, tVonK, punkt, richtung, lage, setze, punktAn, NASE, get laenge() { return laenge; }, aus() { rohr.aus(); kugel.visible = false; } };
+  return { rohr, kugel, bahn, verschiebe, tVonK, punkt, richtung, lage, setze, punktAn, NASE, get laenge() { return laenge; }, aus() { rohr.aus(); kugel.visible = false; } };
 }
 
 // Strahl und Projektion einer Kamera ohne den Bildausschnitt des Canvas (Bühnenpixel W × H): kamera() → { cam, W, H }
@@ -156,7 +163,7 @@ export function fliegerRaum(k, o) {
   k.scene.add(fl.gruppe);                                                           // nicht in der Gruppe des Tisches: die Lage wird in Welt gesetzt
   const cam = () => o.kamera().cam, B = bildRaum(o.kamera), strahl = B.strahl, bild = B.bild;
   const E = flugTeile(k.scene, fl, { n, R, cam }), A = flugTeile(k.scene, fl, { n: SF.stuecke, R, cam });
-  let anker = null, schl = "", schlA = "", wPx = 1, wA = 1, dist = 1, pxNull = 0, pxIst = 0;
+  let anker = null, schl = "", schlA = "", wPx = 1, wA = 1, dA = 1, dist = 1, pxNull = 0, pxIst = 0;
   // Bahn für die Lage u (der Tisch dreht sich, die Kamera rückt nach): neu nur, wenn sich u, Kamera oder Anker ändern
   function bahn(u) {
     if (!anker) return false;
@@ -185,7 +192,7 @@ export function fliegerRaum(k, o) {
     if (!anker) return false;
     const c = cam(), key = u.toFixed(4) + "|" + c.position.toArray().map(v => v.toFixed(3)).join() + "|" + anker.key;
     if (key === schlA) return true; schlA = key;
-    const K = o.kamera(), d = c.position.distanceTo(o.mitte), [sx, sy] = anker.start;
+    const K = o.kamera(), d = dA = c.position.distanceTo(o.mitte), [sx, sy] = anker.start;
     wA = 2 * d * Math.tan(c.fov * Math.PI / 360) / K.H;
     if (u === 0) pxNull = R.gross * fl.laenge / wA;
     A.bahn([...SF.punkte.map(([fx, fy, fz]) => strahl(sx + fx * K.H, sy + fy * K.H, d * (1 - fz))), strahl(sx, sy, d)], R.dicke / 2 * wA);
@@ -193,9 +200,22 @@ export function fliegerRaum(k, o) {
   }
   // Stand der Ankunft bei q (0 … 1, seite.js: Weg bis zur Sprungstelle der Schleife): auf dem letzten Anteil SF.landen der Bahn faltet er sich in den Punkt (wie die Landung der Eröffnung) und
   // schrumpft so, dass sein Heck nie über dem Namen liegt (gespiegelt zum Start); die Spur hinter ihm ist höchstens SF.spur Fensterhöhen lang und zieht sich bis zur Landung ganz ein
+  // Reparaturrunde 5 (S1): die Punkte der Ankunft liegen im Bild (Fensterhöhen vom Punkt des Namens, wie er an der Sprungstelle steht), nicht mehr in der heraufsteigenden Kopie: über die lange
+  // Strecke (SCHLEIFE.flug.weg 1,3) hinge die Bahn sonst fast senkrecht in der Kopie und er stürzte wie ein Pfeil hinunter. Flieger, Kugel und Schlauch rücken darum je Bild um den Rest des Weges
+  // der Kopie (weg · (1 − q) Fensterhöhen) nach oben, so stehen sie im Fenster; auf dem Fenster SF.mit von q geht das weich in die Kopie über (er gleitet zuletzt mit dem Namen hinauf und
+  // landet im Punkt, an der Sprungstelle ist der Versatz 0)
+  // versatz(q) → fn(p): Verschiebung des Punktes p um k · D Bildpixel nach oben, im Abstand von p (vor dem Tisch ist ein Bildpixel weniger Welt; je Punkt, sonst löste sich der Schlauch vom Flieger)
+  const OBEN = V3();
+  function versatz(q) {
+    const c = cam(), K = o.kamera(), m = SF.mit || [1, 1], k = 1 - weich((q - m[0]) / Math.max(1e-6, m[1] - m[0])), D = SF.weg * K.H * (1 - q);
+    c.updateMatrixWorld(); OBEN.setFromMatrixColumn(c.matrixWorld, 1).normalize();
+    const w = k * D * wA / dA, cp = c.position.clone();
+    return p => OBEN.clone().multiplyScalar(w * cp.distanceTo(p));
+  }
   function ankunft(u, q) {
     E.aus();
     if (!(q > 0 && q < 1) || !bahnA(u)) { fl.aus(); A.aus(); return null; }
+    A.verschiebe(versatz(q));
     const t = A.tVonK(verlaufBei(SF.verlauf, q)), landen = kl((t - (1 - SF.landen)) / SF.landen), K = o.kamera();
     const gr = Math.min(1 - weich(landen), (1 - t) * A.laenge / (R.gross * R.frei) + .01);
     fl.form(1 - weich(landen * 1.4));
@@ -272,7 +292,10 @@ export function fliegerKonRaum(fl, eltern, o) {
     const t = tBei(x), u = kl((x - f0) / (f1 - f0)), h1 = FLIEGER.falt.fenster.halb[1];
     fl.form(u);
     // Größe: nach dem Zuklappen schrumpft die Karte beim Falten auf die Größe des Fliegers
-    const sk = 1 + (s1 - 1) * weich((u - h1) / (1 - h1)), Lb = lageBei(x);
+    // Reparaturrunde 5 (S7, Befund Schlussdurchsicht 2: vor der 900 px breiten Tafel wirkte er mit rund 80 … 150 px winzig): er faltet sich auf KR.gross[0] mal die Größe der Eröffnung (näher am
+    // Betrachter, wie der Flieger der Eröffnung vor dem Tisch) und schrumpft auf dem Weg nach oben (KR.schrumpf, Fenster in x) auf KR.gross[1] – so groß, wie er in der Kopie oben wieder hereinkommt
+    const G = KR.gross || [1, 1], sw = KR.schrumpf || [1, 1], gF = G[0] + (G[1] - G[0]) * weich((x - sw[0]) / Math.max(1e-6, sw[1] - sw[0])), sZ = Math.min(1, s1 * gF);
+    const sk = 1 + (sZ - 1) * weich((u - h1) / (1 - h1)), Lb = lageBei(x);
     if (x < xh1) {
       // die Karte klappt an ihrem Ort zu (ihre Nase ist die Mitte des Falzes), die Kugel gleitet vom Schlusspunkt dorthin
       fl.setze(fl.lageBlatt(Lb.p, Lb.q, sk));
