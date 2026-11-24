@@ -72,6 +72,26 @@ export const NAV = {
   ende: { kon: "einzug" }
 };
 
+// ---------- Magnetische Haltepunkte (Erik, 24.11.2026: „die haltepunkte müssen ein wenig magnetisch sein“; nav.js) ----------
+// Kommt das Scrollen zur Ruhe (Rad, Trackpad, Touch samt Nachschwung, Tasten), und steht die Seite in einer Bühne nah an einer Station (nav.js, seite.js navStationen), gleitet sie in einer kurzen
+// weichen Fahrt (ease-out) genau auf die Station. Solange gescrollt wird, greift nichts ein; jede neue Eingabe bricht die Fahrt ab. Kein Fang zwischen den Szenen (außerhalb der Bühne, vor dem ersten Anschlag,
+// hinter der letzten Station einer Bühne = Ausgang), nicht beim Ziehen der Scrollleiste, nicht während einer Knopf-/Pfeilfahrt, nicht an der Sprungstelle der Schleife. Desktop: Lenis scrollTo; Handy
+// (ohne Lenis, auch schmale Fenster): eigene Fahrt mit window.scrollTo je Bild nach dem Ende des Wischs.
+//  an: Magnet ein oder aus
+//  ruhe: Millisekunden ohne jede Bewegung, bevor er greift (Nachschwung eingerechnet)
+//  fang: Fangbereich als Anteil der Strecke zwischen der Station und ihrem Nachbarn (der Station davor bzw. danach, vor der ersten der Anschlag der Bühne)
+//  max: Fangbereich höchstens so viele Bildschirmhöhen (px-Grenze, gilt zusätzlich zu fang)
+//  dauer: Dauer der Fahrt in Sekunden: min bei kleinem Abstand, max beim größten Fangabstand
+//  handy: Werte, die am Handy (ohne Lenis) statt der obigen gelten (ruhe, fang, max, dauer)
+export const MAGNET = {
+  an: true,
+  ruhe: 200,
+  fang: .3,
+  max: .25,
+  dauer: { min: .4, max: .7 },
+  handy: { ruhe: 220, fang: .25, max: .2, dauer: { min: .4, max: .6 } }
+};
+
 export const LINIE = { hoehe: .56, kFlug: .2, kWeg: .28, rand: 40, radius: 28,
   // landen: auf den letzten so vielen px des Flugs faltet sich der Flieger in den Punkt zusammen (danach führt nur der Punkt)
   landen: 170,
@@ -121,6 +141,7 @@ export const HANDY = {
   anlauf: .75,                 // der Aufbau des ersten Modells einer Szene läuft auf den letzten so vielen Fensterhöhen vor dem Anschlag der Bühne (wie ANLAUF.weg im Breitbild; das Feld steht oben in der Bühne)
   anlaufRand: 20,             // Runde 26: der Aufbau beginnt, wenn die Unterkante des Modellfelds so viele px über dem Fensterrand steht (Feld ganz im Bild), höchstens auf HANDY.anlauf Fensterhöhen, mindestens anlaufMin
   anlaufMin: .3,
+  einblenden: [.2, .6],        // Runde 27 (Erik: „lose Striche ganz weg“): die Linien der Szene (Kanten, Bastellinien, Gerüst) blenden im Anlauf von Anteil von bis Anteil bis des Anlaufwegs von 0 auf volle Deckung ein (glatt); der Aufbau beginnt mit wenigen verstreuten Linien, die ohne Zusammenhang unten im Leeren stünden. Nur Handy, nicht die erste Szene
   pixel: 1.75,                 // Pixelverhältnis des Canvas höchstens
   maskeRand: 14,               // der Canvas zeichnet höchstens so viele px unter dem Modellfeld (Schere der GPU; liegende Teile, Kanten und Spuren darunter bleiben vom Text fern), weniger als luft
   maskeOben: 12,               // und höchstens so viele px über dem Feld (Abnahme 20.11.2026: Zusammenarbeit pan glitt sonst über das Feld hinauf ins Papier)

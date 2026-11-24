@@ -24,7 +24,8 @@ const SCHATTEN = { rand: .075, versatz: [.06, .04], rund: .45, innen: .75, a: .3
 // linien (Handy, Runde 25): [Deckkraft-Faktor, Farbfaktor] der Haarlinien, Gerüst und Bastellinien (falt.js uLin); null = unverändert
 // rand (Handy): so viele CSS-Pixel vor dem rechten Rand des Canvas lösen sich Papier und Linien weich auf, randL = [von, bis] links in CSS-Pixeln werden sie weich sichtbar (falt.js uRand); Szenen mit Fries oder Treppe, die aus dem Bild laufen, bekommen keine harte Kante
 export function kern(renderer, { narrow, name, schlicht = true, tiefe = null, linien = null, rand = 0, randL = null }) {
-  const linMat = m => { if (linien && m.uniforms && m.uniforms.uLin) m.uniforms.uLin.value.set(linien[0], linien[1]); return m; };
+  const deckMats = [];                                   // alle Linienmaterialien (Kanten, Bastellinien, Gerüst) für deck()
+  const linMat = m => { if (m.uniforms && m.uniforms.uLin) { if (linien) m.uniforms.uLin.value.set(linien[0], linien[1]); deckMats.push(m); } return m; };
   const tiefeMat = m => { if (tiefe && m.uniforms) { if (m.uniforms.uFar && tiefe.far) m.uniforms.uFar = { value: new THREE.Vector2(...tiefe.far) }; if (m.uniforms.uNear && tiefe.near) m.uniforms.uNear = { value: new THREE.Vector2(...tiefe.near) }; } return m; };
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, .4, 300), group = new THREE.Group();
   scene.add(group);
@@ -149,10 +150,17 @@ export function kern(renderer, { narrow, name, schlicht = true, tiefe = null, li
   }
   // Handy: die Bildschirme dieser Szene (HTML) nur innerhalb des Feldes der Modelle zeigen (clip-path, "" hebt auf); das Feld des Canvas setzt seite.js maskeHandy
   const klammer = p => { const r = K.__bsWurzel; if (r) r.style.clipPath = r.style.webkitClipPath = p || ""; };
+  // Deckung der Linien (Handy, Runde 27, 24.11.2026; Befund „lose Bleistiftstriche unten rechts im Leeren“ am Übergang Migration → Shops): w 0 … 1 mal die Deckkraft aller Linien der Szene (Kanten, Bastellinien,
+  // Gerüst). Der Aufbau einer Szene beginnt mit wenigen verstreuten Linien des Gerüsts; seite.js blendet sie am Anfang des Anlaufs ein (HANDY.einblenden), bis das Gerüst zusammenhängend zu lesen ist.
+  let deckW = 1;
+  const deck = w => {
+    if (w === deckW) return; deckW = w;
+    for (const m of deckMats) { const u = m.uniforms.uLin.value; if (m.userData.lin0 === undefined) m.userData.lin0 = u.x; u.x = m.userData.lin0 * w; }
+  };
   const bewegt = ms => { ruheBis = performance.now() + ms; };
   // Vorschau-Linien (falt.js F.vorschau, 0 … 1): während einer Kamerafahrt nimmt seite.js (fahrtAnteil) Gerüst, Schnitt und Falz noch nicht stehender Teile zurück; Szenen mit Fahrt reichen es durch (buehne3d.js vorschau)
   const vorschau = v => { F.vorschau = Math.min(1, Math.max(0, v)); };
   // Seitenverhältnis der Bühne (ohne Ausschnitt; passen() in buehne3d.js rechnet die Kamera in Bühnenpixeln)
   function groesse(W, H) { camera.clearViewOffset(); camera.aspect = W / H; camera.updateProjectionMatrix(); }
-  return { K, F, R, THREE, camera, group, scene, fertig, zeichne, verbergen, vorwaermen, bewegt, klammer, vorschau, groesse, name, get modell() { return M; } };
+  return { K, F, R, THREE, camera, group, scene, fertig, zeichne, verbergen, vorwaermen, bewegt, klammer, deck, vorschau, groesse, name, get modell() { return M; } };
 }

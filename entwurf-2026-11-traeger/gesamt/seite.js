@@ -1831,6 +1831,13 @@ function klammerHandy(vis) {
     if (v.h.szene && v.h.szene.klammer) v.h.szene.klammer(`path("M${f(q.x)} ${f(q.y)}H${f(q.x + q.w)}V${f(q.y + q.h)}H${f(q.x)}Z")`);   // Lage im Fenster: die Wurzel der Bildschirme liegt auf dem Canvas
   }
 }
+// Deckung der Linien am Anfang des Anlaufs (Handy): 0 am Beginn des Aufbaus, 1 ab dem Anteil HANDY.einblenden[1] des Anlaufwegs (Beginn des Aufbaus … Anschlag der Bühne)
+const einblenden = h => {
+  const M = h.M, [von, bis] = HANDY.einblenden, w = M.gTop - M.st[0].a;
+  if (w <= 1) return 1;
+  const u = Math.min(1, Math.max(0, ((yS - M.st[0].a) / w - von) / (bis - von)));
+  return u * u * (3 - 2 * u);
+};
 function zeichne3d(jetzt) {
   if (!B3) return false;
   const vis = []; let aend = false, visSK = null;
@@ -1866,9 +1873,11 @@ function zeichne3d(jetzt) {
     const r = h.buehne.getBoundingClientRect(), sicht = r.bottom > -80 && r.top < ch + 80 && !(V.k && h !== HAEUSER[0] && yS < h.M.st[0].a);   // Handy, Runde 26: vor dem Anlauf zeichnet die Bühne nichts (sonst standen lose Ansätze des Gerüsts unten im Bild, unter dem Text der Bühne davor)
     if (!sicht) { if (h.sicht) { h.szene.verbergen(); h.sicht = false; schmutzig = true; } continue; }
     const z = zeitVon(yS, h.M.zeit);
-    const key = z.toFixed(4) + "|" + f(r.top) + "|" + f(r.left) + "|" + cw + "x" + ch;
+    // Handy, Runde 27: der Anfang des Aufbaus (verstreute Linien des Gerüsts, noch ohne Zusammenhang) blendet über den Anlauf ein (lage.js HANDY.einblenden; kern-klein.js deck)
+    const wd = V.k && h !== HAEUSER[0] ? einblenden(h) : 1;
+    const key = z.toFixed(4) + "|" + f(r.top) + "|" + f(r.left) + "|" + cw + "x" + ch + "|" + wd.toFixed(3);
     if (key !== h.key || jetzt < bewegtBis || !h.sicht) aend = true;
-    vis.push({ h, z, r, key });
+    vis.push({ h, z, r, key, wd });
   }
   if (visSK) vis.push(visSK);
   if (aend || schmutzig) {
@@ -1879,6 +1888,7 @@ function zeichne3d(jetzt) {
       // eroeffnung einpassen, kamera.passen) projiziert im Bildausschnitt des letzten Bildes und bleibt gespeichert, bis sich Drehung oder Bauzustand ändern. Zeichnet die Szene für den anderen
       // Halter (Kopie unter Kontakt ↔ Eröffnung oben), wird sie ohne Ausschnitt neu eingepasst; sonst stand der Tisch nach der Schleife um die Lage der Kopie verschoben außerhalb des Bildes
       if ((v.h === ER || v.h === SK) && erHalter !== v.h) { if (erHalter) passenFeld(ER.szene, ER.M); erHalter = v.h; }
+      if (v.h.szene && v.h.szene.deck) v.h.szene.deck(v.wd === undefined ? 1 : v.wd);
       if (V.k) { const q = feldRand(v); B3.klemme(q.x, q.y, q.w, q.h); }                // Handy: nur das Feld der Modelle (Schere der GPU)
       else if (v.h.cfg && v.h.cfg.klemme) B3.klemme(v.r.left, v.r.top, v.r.width, v.r.height);   // Breitbild, Szenen mit Verschub (lage.js *.klemme, Zusammenarbeit): nur in der Bühne
       else B3.klemmeAus();
@@ -1993,7 +2003,9 @@ function navStationen() {
   return aus;
 }
 // Schnittstelle zu nav.js: Stationen, Lenis (oder null), Aufwecken der Bildschleife; Ereignis „seite-neu“ am Dokument nach jedem Neumessen (alles)
-export const nav = { stationen: navStationen, lenis, weck: () => ruf(), schleifeOben: () => SCH && SCH.aktiv ? SCH.oben() : Infinity };
+// buehne(y): die Bühne, in der Scrollstand y im stehenden Bild liegt ({ id, oben, unten } = Anschlag und Ablösen), sonst null (zwischen den Szenen; nav.js, Magnet)
+export const nav = { stationen: navStationen, lenis, weck: () => ruf(), schleifeOben: () => SCH && SCH.aktiv ? SCH.oben() : Infinity,
+  buehne: y => { const h = HAEUSER.find(q => q.M && y >= q.M.gTop && y <= q.M.gBot - 1); return h ? { id: h.id, oben: h.M.gTop, unten: h.M.gBot } : null; } };
 
 // ---------- Start, Größenänderung ----------
 // Trennpunkte der Stationsnamen (Werdegang, index.html .station): der Punkt gehört ans Ende des Eintrags davor; beginnt der nächste Eintrag eine neue Zeile, bleibt der Punkt am Zeilenende weg

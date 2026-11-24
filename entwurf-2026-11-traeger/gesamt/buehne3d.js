@@ -236,7 +236,7 @@ export async function eroeffnung({ narrow }) {
     flugAnker(a) { if (flug) flug.anker(a); },
     // Länge des Fliegers im Bild (px): Kontakt faltet seinen Flieger auf dieselbe Größe (Loop-Flug, seite.js ART.kon.vorher)
     fliegerPx() { return flug ? flug.px() : 0; },
-    verbergen: k.verbergen, vorwaermen: k.vorwaermen, bewegt: k.bewegt, klammer: k.klammer
+    verbergen: k.verbergen, vorwaermen: k.vorwaermen, bewegt: k.bewegt, klammer: k.klammer, deck: k.deck
   };
 }
 
@@ -301,7 +301,7 @@ export async function neueWebsite({ narrow }) {
     // Halte (Bildpunkte x) zur Zeit t: sie wandern mit der Drehung
     halteBei: t => halteX(gier(m.drehVon(t))),
     zeichne(t, L) { lage(gier(m.drehVon(t))); k.zeichne(m.bVon(t), 0, sx ? { ...L, x: L.x + sx } : L); },
-    verbergen: k.verbergen, vorwaermen: k.vorwaermen, bewegt: k.bewegt, klammer: k.klammer
+    verbergen: k.verbergen, vorwaermen: k.vorwaermen, bewegt: k.bewegt, klammer: k.klammer, deck: k.deck
   };
 }
 
@@ -473,7 +473,7 @@ export async function migration({ narrow }) {
     },
     zeichne(szT, L) { const g = bildBei(szT); k.zeichne(bVon(szT), szT, g ? { ...L, W: L.W * g.k, H: L.H * g.k, x: L.x + g.x, y: L.y + g.y } : L); },
     vorschau: k.vorschau,     // Vorschau-Linien des flach liegenden Flachbildschirms (seite.js ART.mig.vorschau, Runde 4)
-    verbergen: k.verbergen, vorwaermen: k.vorwaermen, bewegt: k.bewegt, klammer: k.klammer
+    verbergen: k.verbergen, vorwaermen: k.vorwaermen, bewegt: k.bewegt, klammer: k.klammer, deck: k.deck
   };
 }
 
@@ -603,7 +603,7 @@ export async function shops({ narrow }) {
       cam.fov = fov / RAD; cam.position.set(c.T[0], c.T[1] + c.L * se, c.T[2] + c.L * ce); cam.lookAt(c.T[0], c.T[1], c.T[2]);
       k.zeichne(zeitVon(t, SHOP_B), t, L);
     },
-    verbergen: k.verbergen, vorwaermen: k.vorwaermen, bewegt: k.bewegt, klammer: k.klammer
+    verbergen: k.verbergen, vorwaermen: k.vorwaermen, bewegt: k.bewegt, klammer: k.klammer, deck: k.deck
   };
 }
 
@@ -717,7 +717,7 @@ export async function schnittstellen({ narrow }) {
     },
     bAt: t => zeitVon(t, SST_B),
     zeichne(t, L) { const g = lageBei(t); k.zeichne(zeitVon(t, SST_B), t, { ...L, W: VW * g.k, H: L.H * g.k, x: L.x + g.x, y: L.y + g.y }); },
-    verbergen: k.verbergen, vorwaermen: k.vorwaermen, bewegt: k.bewegt, klammer: k.klammer
+    verbergen: k.verbergen, vorwaermen: k.vorwaermen, bewegt: k.bewegt, klammer: k.klammer, deck: k.deck
   };
 }
 
@@ -743,7 +743,7 @@ export async function gestaltung({ narrow }) {
       if (g.rotation.y !== a) { g.rotation.y = a; g.position.set(D.x - (c * D.x + s * D.z), 0, D.z - (-s * D.x + c * D.z)); }
       k.zeichne(b, 0, L);
     },
-    verbergen: k.verbergen, vorwaermen: k.vorwaermen, bewegt: k.bewegt, klammer: k.klammer
+    verbergen: k.verbergen, vorwaermen: k.vorwaermen, bewegt: k.bewegt, klammer: k.klammer, deck: k.deck
   };
 }
 
@@ -828,7 +828,7 @@ export async function betreuung({ narrow }) {
       cam.fov = fov / RAD; cam.position.set(c.T[0], c.T[1] + c.L * se, c.T[2] + c.L * ce); cam.lookAt(c.T[0], c.T[1], c.T[2]);
       k.zeichne(zeitVon(t, BET_B), t, L);
     },
-    verbergen: k.verbergen, vorwaermen: k.vorwaermen, bewegt: k.bewegt, klammer: k.klammer
+    verbergen: k.verbergen, vorwaermen: k.vorwaermen, bewegt: k.bewegt, klammer: k.klammer, deck: k.deck
   };
 }
 
@@ -893,7 +893,7 @@ export async function werdegang({ narrow }) {
         stufen: Array.from({ length: G.NS }, (_, i) => { const k = i + 1, a = cam.px(G.s(k), k * G.H, G.ZB), b = cam.px(G.s(k), k * G.H, G.ZF); return { x0: Math.min(a[0], b[0]), x1: cam.px(G.SB, k * G.H, G.ZF)[0], y0: Math.min(a[1], b[1]) }; }) };
     },
     zeichne(t, L) { drehen(t); const g = FK ? fokusBei(t) : null; k.zeichne(zeitVon(t, WER_B), t, g ? { ...L, W: L.W * g.k, H: L.H * g.k, x: L.x + g.x, y: L.y + g.y } : L); },
-    verbergen: k.verbergen, vorwaermen: k.vorwaermen, bewegt: k.bewegt, klammer: k.klammer
+    verbergen: k.verbergen, vorwaermen: k.vorwaermen, bewegt: k.bewegt, klammer: k.klammer, deck: k.deck
   };
 }
 
@@ -955,7 +955,7 @@ export async function zusammenarbeit({ narrow }) {
       stellen(-(narrow && ZUS.handy.schwenk != null ? ZUS.handy.schwenk : ZUS.kamera.schwenk) * RAD * zusSchwenk(t));   // Handy: eigener, kleinerer Schwenk (lage.js ZUS.handy.schwenk, Reparaturrunde 3, S8)
       k.zeichne(zeitVon(t, ZUS_B), t, { ...L, W: L.W * a.s, H: L.H * a.s, x: L.x - a.P[0], y: L.y - a.P[1] });
     },
-    verbergen: k.verbergen, vorwaermen: k.vorwaermen, bewegt: k.bewegt, klammer: k.klammer
+    verbergen: k.verbergen, vorwaermen: k.vorwaermen, bewegt: k.bewegt, klammer: k.klammer, deck: k.deck
   };
 }
 
@@ -1009,6 +1009,6 @@ export async function kontakt({ narrow }) {
     // (Bühnenpixel, dort beginnt der Schlauch), px: Länge des Fliegers der Eröffnung im Bild }
     abflug(x, a) { if (!fl || !raum) return; fl.xAussen = x; if (a && a.s) raum.anker(a); },
     zeichne(b, L) { lage(b); k.zeichne(b, 0, L); },
-    verbergen: k.verbergen, vorwaermen: k.vorwaermen, bewegt: k.bewegt, klammer: k.klammer
+    verbergen: k.verbergen, vorwaermen: k.vorwaermen, bewegt: k.bewegt, klammer: k.klammer, deck: k.deck
   };
 }

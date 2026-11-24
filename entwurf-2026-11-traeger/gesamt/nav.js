@@ -9,8 +9,13 @@
 // Anzeige: Leiste unten mittig, feste Breite; zwischen den Pfeilen nur ein feiner Fortschrittsstrich über alle Stationen (Kapitelname entfernt, Erik 24.11.2026: „die navi springt in der breite“).
 // Loop rückwärts (24.11.2026, schleife.js): Pfeil links / Zurück an Station 0 springt nicht in den Rückwärts-Loop (bleibt deaktiviert); Pfeil auf und Bild auf lösen ihn dort aus (schleife.js), nicht diese Leiste.
 // Tasten: Pfeil rechts = nächste, Pfeil links = vorige Station. Pfeil auf / ab, Bild auf / ab, Leertaste, Pos1, Ende bleiben natives Scrollen. Nicht bei Strg, Alt, Meta, Umschalt, in Eingabefeldern, auf Links.
+// Magnet (24.11.2026, Erik: „die haltepunkte müssen ein wenig magnetisch sein“; lage.js MAGNET): kommt das Scrollen zur Ruhe (MAGNET.ruhe ms ohne Rad, Scroll, Touch, Taste) und liegt der Stand in einer Bühne nah an einer
+// Station (Fang = Anteil der Strecke zum Nachbarn, höchstens MAGNET.max Bildschirmhöhen), gleitet die Seite in 0,4 … 0,7 s (ease-out) genau darauf. Die Stationen sind dieselben wie für die Knöpfe (stationen()). Kein Fang
+// zwischen den Szenen (seite.js nav.buehne), nicht hinter der letzten Station einer Bühne (Ausgang), nicht beim Ziehen der Scrollleiste, nicht während einer Knopffahrt, nicht an der Sprungstelle der Schleife.
+// Desktop: lenis.scrollTo (eigene Easing-Kurve, wird von Rad und Tasten wie jede Lenis-Bewegung abgelöst); ohne Lenis (Handy, schmale Fenster): eigene Fahrt (window.scrollTo je Bild) nach dem Ende des Wischs.
+// Jede Eingabe (Rad, Touch, Taste, Scrollleiste) bricht die Fahrt sofort ab.
 // Handy (bis lage.js SCHMAL): keine Leiste (Erik 24.11.2026: „Am Handy weglassen“, stil.css); die Touch-Logik unten bleibt harmlos. Druck: ausgeblendet. Markup index.html .nav, Gestaltung stil.css „Stationsnavigation“.
-import { NAV, SCHMAL } from "./lage.js";
+import { NAV, MAGNET, SCHMAL } from "./lage.js";
 import { nav as seite } from "./seite.js";
 
 const d = document, $ = (s, r = d) => r.querySelector(s);
@@ -50,6 +55,7 @@ function start() {
   function fahre(y, q, folge = false) {
     const von = scrollY, v0 = folge && fahrt ? fahrt.v : 0, dir = Math.sign(y - von);
     if (fahrt) { cancelAnimationFrame(fahrt.id); fahrt = null; }
+    magnetStop();
     if (lenis) lenis.reset();
     const s = Math.abs(y - von);
     if (s < 1) return;
@@ -81,6 +87,73 @@ function start() {
     fahre(S[i].y, NAV.fahrt, !!fahrt && fahrt.dir === dir);
   }
 
+  // ---------- Magnet ----------
+  const M = () => lenis ? MAGNET : { ...MAGNET, ...MAGNET.handy };
+  let timer = 0, anlauf = null, fingerAuf = false, zieht = false;       // anlauf: laufende Magnetfahrt { nach, id }
+  const magnetStop = () => {
+    if (!anlauf) return;
+    if (anlauf.id) cancelAnimationFrame(anlauf.id);
+    if (lenis && lenis.isScrolling === "smooth") lenis.reset();
+    anlauf = null;
+  };
+  const arm = () => { clearTimeout(timer); timer = setTimeout(ruhig, M().ruhe); };
+  // Nächste Station in Fangweite: nur in einer Bühne, nur zwischen deren Stationen (vor der ersten bis zum Anschlag, nach der letzten nichts); Fang = Anteil der Strecke zum Nachbarn, höchstens max Bildschirmhöhen
+  function magnetZiel(y, q) {
+    const b = seite.buehne(y); if (!b) return null;
+    const T = stationen().filter(s => s.haus === b.id && s.name !== "nachlauf" && s.y >= b.oben - 1 && s.y <= b.unten);
+    let best = null;
+    T.forEach((s, i) => {
+      const dy = s.y - y, ab = Math.abs(dy);
+      let strecke;
+      if (dy > 0) strecke = s.y - Math.max(b.oben, i ? T[i - 1].y : b.oben);   // y liegt vor der Station
+      else if (i + 1 < T.length) strecke = T[i + 1].y - s.y;                 // hinter ihr, vor der nächsten
+      else return;                                                           // hinter der letzten: Ausgang, kein Fang
+      const fang = Math.min(q.fang * strecke, q.max * innerHeight);
+      if (ab > fang || ab < 1) return;
+      if (!best || ab < best.ab) best = { y: s.y, ab, fang };
+    });
+    return best;
+  }
+  function ruhig() {
+    if (fingerAuf || zieht || fahrt || anlauf || d.hidden || !MAGNET.an) return;
+    if (lenis && lenis.isScrolling) { arm(); return; }                          // das Rad gleitet noch
+    const q = M(), y = scrollY;
+    if (y >= seite.schleifeOben() - 1) return;                                  // Sprungstelle der Schleife
+    const z = magnetZiel(y, q); if (!z) return;
+    const T = (q.dauer.min + (q.dauer.max - q.dauer.min) * Math.min(1, z.ab / z.fang));
+    anlauf = { nach: z.y, id: 0 };
+    if (lenis) {
+      lenis.scrollTo(z.y, { duration: T, easing: aus, lock: false, force: true, onComplete: () => { anlauf = null; bald(); } });
+      seite.weck();
+    } else {
+      const von = y, t0 = performance.now(); let letzt = von;
+      const tickM = t => {
+        if (!anlauf) return;
+        if (Math.abs(scrollY - letzt) > 3) { anlauf = null; return; }          // jemand anders bewegt die Seite
+        const u = Math.min(1, (t - t0) / (T * 1000)); letzt = von + (z.y - von) * aus(u);
+        scrollTo({ top: letzt, left: 0, behavior: "instant" });
+        seite.weck();
+        if (u >= 1) { anlauf = null; bald(); } else anlauf.id = requestAnimationFrame(tickM);
+      };
+      anlauf.id = requestAnimationFrame(tickM);
+    }
+  }
+  // Eingaben des Nutzers: Fahrt abbrechen, Zähler neu starten. Eigene Scrollereignisse der Fahrt zählen nicht.
+  const eingabe = () => { magnetStop(); if (MAGNET.an) arm(); };
+  addEventListener("wheel", eingabe, { passive: true, capture: true });
+  addEventListener("touchstart", e => { if (e.target instanceof Element && e.target.closest(".nav")) return; fingerAuf = true; eingabe(); }, { passive: true, capture: true });
+  addEventListener("touchmove", eingabe, { passive: true, capture: true });
+  const ende = () => { fingerAuf = false; arm(); };
+  addEventListener("touchend", ende, { passive: true, capture: true });
+  addEventListener("touchcancel", ende, { passive: true, capture: true });
+  addEventListener("mousedown", e => { if (e.clientX >= d.documentElement.clientWidth) { zieht = true; magnetStop(); clearTimeout(timer); } }, { passive: true, capture: true });
+  addEventListener("mouseup", () => { zieht = false; }, { passive: true, capture: true });
+  addEventListener("scroll", () => {
+    if (anlauf && (!lenis || lenis.isScrolling === "smooth")) return;           // die Fahrt selbst
+    anlauf = null;
+    if (!zieht && MAGNET.an) arm();
+  }, { passive: true });
+
   // ---------- Eingaben ----------
   zurueck.addEventListener("click", () => schritt(-1));
   vor.addEventListener("click", () => schritt(1));
@@ -109,7 +182,7 @@ function start() {
       if (!e.repeat) schritt(k === "ArrowRight" ? 1 : -1);
       return;
     }
-    if (SCROLLTASTEN.includes(k) && !imText) stop();
+    if (SCROLLTASTEN.includes(k) && !imText) { stop(); eingabe(); }
   });
 
   zustand();
