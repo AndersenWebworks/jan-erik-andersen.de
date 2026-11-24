@@ -1000,12 +1000,9 @@ const ART = {
       const M = h.M, Pp = h.pfade, k = h.kugel, L = h.weg.len;
       if (!h.szene) return [{ el: Pp[0], len: L[0], kn: steigend([[s0, 0], [M.gBot - LINIE.hoehe * V.vh, L[0]]]), kugel: k }];
       const kn = marken(h, s0, h.lFuss, [["lauf", h.lKante], ["setzen", L[0]]]);
-      // Runde 2 (22.11.2026, Erik: „beim Abflug endet die Schiene ohne Punkt und wirkt wie Ende im Leeren“): im Schritt einzug wird die Linie von ihrem Anfang an der Schiene her in den Schlusspunkt
-      // eingezogen (knS: Länge des eingezogenen Anfangs, zeichneLinie); ihr Ende bleibt im Punkt. Erst dann löst sich der Punkt im Schritt abflug an die Nase des Fliegers (punktBei). Rückwärts kommt sie wieder.
-      // Loop-Flug (24.11.2026, Erik: nicht vorher zurückziehen, der Flieger nimmt die Linie aus dem Schlusspunkt als roten Schlauch mit): eingezogen wird sie jetzt im Schritt abflug, während der
-      // Flieger losfliegt (lage.js FLIEGER.kon.raum.einzug, Anteile des Schritts); der Schlauch beginnt im Schlusspunkt (flug3d.js fliegerKonRaum), so läuft die Linie durch ihn hindurch mit
-      const ab = S(h, "abflug"), ER2 = FLIEGER.kon.raum.einzug, q = ab && h.szene.flieger ? { knS: steigend([[ab.a + (ab.e - ab.a) * ER2[0], 0], [ab.a + (ab.e - ab.a) * ER2[1], L[0]]]) } : {};
-      return [{ el: Pp[0], len: L[0], kn: steigend(kn), kugel: k, ...q }];
+      // 24.11.2026 (Erik: „die Spur beginnt lose mitten auf der leeren Tafel“, „endet unten im Leeren“): die Linie wird nicht mehr eingezogen. Sie bleibt stehen und läuft im Schlusspunkt in den Schlauch des Fliegers
+      // (flug3d.js fliegerKonRaum: er beginnt dort), ein Strang von der Schiene bis zum Flieger, nirgends ein loses Ende
+      return [{ el: Pp[0], len: L[0], kn: steigend(kn), kugel: k }];
     },
     knoten() {},                                                                 // keine Knoten; der Schlusspunkt ist die Kugel der Linie (strecken)
     // FLIEGER, je Bild vor dem Zeichnen: Fortschritt im Schritt abflug (abflugU 0 … 1, abflugX ungekappt: der Flug läuft weiter, während die Bühne sich löst) an die Szene, mit dem Schlusspunkt (Anfang
@@ -1019,7 +1016,7 @@ const ART = {
       if (h.szene.abflug) h.szene.abflug(x, h.schluss ? { s: h.schluss, px: ER.szene && ER.szene.fliegerPx ? ER.szene.fliegerPx() : 0 } : null);
     },
     // Einzug: der Verbinder vor Kontakt geht, sobald der Anfang der Linie der Bühne sich von der Schiene löst (bauePfad; die Bühne klebt dann oben, sein Ende liegt über dem Fenster); sonst bliebe dort ein Stummel
-    vorAus(h) { const ab = S(h, "abflug"); if (!ab || klein.matches) return null; const a = ab.a + (ab.e - ab.a) * FLIEGER.kon.raum.einzug[0]; return [a, a + 2]; },
+    vorAus() { return null; },
     // FLIEGER: Punkt der Seite im Schritt abflug (zeichneLinie): bis zum Zuklappen der Karte sitzt er im Schlusspunkt (undefined: wie sonst am Ende der Linie); ab dann trägt ihn der Flieger als rote
     // Kugel im Raum (flug3d.js fliegerKonRaum: sie gleitet vom Schlusspunkt an die Nase der Karte und fliegt mit), die Seite zeigt keinen (null). Der nächste ist der hinter „Andersen“ in der Schleife
     punktBei(h) {

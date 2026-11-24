@@ -442,7 +442,9 @@ export function fliegerKontakt(K, o) {
     const RA = fl.raum, x = RA && Number.isFinite(fl.xAussen) ? fl.xAussen : (b - b0) / (b1 - b0);
     xIst = x;
     deck.visible = x > 0 && !(o.ausAb !== undefined && b >= o.ausAb);           // liegt die Tafel flach (Abbau), geht das Deckblatt mit ihrer Farbe (o.ausAb, modelle-kontakt.js)
-    if (!(x > 0 && x < (RA ? RA.ende : 1))) { fl.aus(); if (RA) RA.aus(); if (schatten) schatten.visible = false; return; }
+    if (!(x > 0)) { fl.aus(); if (RA) RA.aus(); if (schatten) schatten.visible = false; return; }
+    // der Flieger ist aus dem Bild (x ≥ raum.ende): nur die Spur bleibt, bis zum Ende der Bahn (kein loses Ende, flug3d.js fliegerKonRaum nach)
+    if (x >= (RA ? RA.ende : 1)) { fl.aus(); if (RA) RA.nach(); if (schatten) schatten.visible = false; return; }
     fl.druckAn((M.druck > 0 ? x / M.druck : 1) * (RA ? 1 - fenster(x, M.raum.druckAus) : 1));
     // ruhiger Kopf bis falten[0]: das Blatt liegt wie die echte Karte (angelehnt, halbVon), nur sein Druck blendet ein, während das HTML der Karte ausblendet
     if (x <= M.falten[0]) { fl.form(0); fl.alsBlatt(blatt.p, blatt.q); if (RA) RA.aus(); if (schatten) schatten.visible = false; return; }

@@ -8,7 +8,9 @@
 //   (Vertex-Shader aus der Mitte und dem Anteil des Rings, die Geometrie bleibt unberührt); aus() verbirgt ihn.
 // flugTeile(eltern, fl, o): was jeder Flug teilt (Loop-Flug, 24.11.2026, Erik: „ein toller Loop zur Eröffnung mit demselben flüssigen Flugverhalten und Stil“): Bahn (Catmull-Rom zentripetal,
 //   gleichmäßig nach Bogenlänge), Schlauch, rote Kugel an der Nase, Lage des Fliegers auf der Bahn (Nase höchstens steil geneigt, Querneigung in die Kurve und zum Betrachter; Richtung und Querlage
-//   weich aus der Bahn gemittelt, lage.js FLIEGER.glatt). Die Spur hängt am Flieger: anhaengen(t) legt ihr Ende aus der Bahn in den Kiel (Heck, Kiel bis zur Nase, Punkt an der Nase), ein Strang.
+//   weich aus der Bahn gemittelt, lage.js FLIEGER.glatt, um die Mitte des Rumpfes). Die Spur endet am Heck (24.11.2026, Erik: „Spur endet am Heck“): anhaengen(t) biegt ihr Ende über bruecke Längen des
+//   Fliegers weich auf das Heck und in die Richtung der Rumpfachse (Ort und Richtung stetig, kein Haken, kein Buckel); auf dem Flieger liegt keine Linie. Der rote Punkt ist im Flug fort: punktAn schrumpft ihn
+//   mit dem Faltstand (glatt.punkt) und zeigt ihn erst wieder, wenn sich der Flieger beim Landen zum Punkt zurückfaltet.
 // fliegerRaum(k, o): Flug der Eröffnung (lage.js EROEFFNUNG.flieger.raum) und Ankunft in der Schleife (lage.js SCHLEIFE.flug); Schnittstelle in buehne3d.js eroeffnung (anker, stand, px).
 // fliegerKonRaum(fl, eltern, o): Abflug bei Kontakt (lage.js FLIEGER.kon.raum) mit dem Flieger aus der Karte (flieger3d.js fliegerKontakt); Schnittstelle in buehne3d.js kontakt (abflug).
 import * as THREE from "three";
@@ -54,12 +56,6 @@ export function schlauch(eltern, n, o = {}) {
   const punktMat = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, uniforms: { uFarbe: { value: farbe } } });          // Kugel: dieselbe Farbe, ohne Spitze
   const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.renderOrder = 4; mesh.visible = false;
   eltern.add(mesh);
-  // Zweites Netz auf denselben Daten, das nicht am Tiefentest teilnimmt und nach dem Flieger gezeichnet wird: der Teil der Spur, der durch den Kiel des Fliegers läuft, soll zu sehen sein, auch wenn
-  // die Flügel davor liegen (zeigeUeber; nur Kontakt, wo vor dem Flieger nichts anderes steht)
-  const geo2 = new THREE.BufferGeometry(); for (const k of ["position", "normal", "aMitte", "aT"]) geo2.setAttribute(k, geo.attributes[k]); geo2.setIndex(geo.index);
-  const mat2 = new THREE.ShaderMaterial({ vertexShader: VS_S, fragmentShader: FS, uniforms: { uFarbe: { value: farbe }, uVon: { value: 0 }, uSpitze: { value: 0 } }, depthTest: false, depthWrite: false });
-  const mesh2 = new THREE.Mesh(geo2, mat2); mesh2.frustumCulled = false; mesh2.renderOrder = 5; mesh2.visible = false;
-  eltern.add(mesh2);
   const T = V3(), N = V3(), B = V3(), tmp = V3();
   return {
     mesh, punktMat,
@@ -84,17 +80,10 @@ export function schlauch(eltern, n, o = {}) {
     zeige(von, bis, spitze = 0) {
       mat.uniforms.uVon.value = von; mat.uniforms.uSpitze.value = spitze;
       const a = Math.floor(kl(von) * n), b = Math.floor(kl(bis) * n);
-      mesh.visible = b > a; mesh2.visible = false;
+      mesh.visible = b > a;
       geo.setDrawRange(a * seg * 6, Math.max(0, b - a) * seg * 6);
     },
-    // Teil von … bis ohne Tiefentest, nach dem Flieger gezeichnet (zeige und aus blenden das Netz mit Tiefentest bzw. beide aus)
-    zeigeUeber(von, bis, spitze = 0) {
-      mat2.uniforms.uVon.value = von; mat2.uniforms.uSpitze.value = spitze;
-      const a = Math.floor(kl(von) * n), b = Math.floor(kl(bis) * n);
-      mesh2.visible = b > a;
-      geo2.setDrawRange(a * seg * 6, Math.max(0, b - a) * seg * 6);
-    },
-    aus() { mesh.visible = false; mesh2.visible = false; }
+    aus() { mesh.visible = false; }
   };
 }
 
@@ -166,16 +155,23 @@ export function flugTeile(eltern, fl, o) {
   function obenBei(t, Lf) { const S = V3(), h = hT(Lf) * GL.roll; for (let k = -3; k <= 3; k++) S.addScaledVector(obenRoh(t + k * h, Lf), 4 - Math.abs(k)); return S.normalize(); }
   // Lage des Fliegers bei t mit dem Maßstab gross (Welt je Einheit des Blatts): Richtung der Bahn, die Nase höchstens steil nach unten oder oben geneigt (die Bahn darf steiler sein, er gleitet
   // dann flacher, als er sinkt; weich begrenzt); NASE = Ort der Nase auf der Bahn
-  function lage(t, gross) {
-    const Lf = Math.max(1e-3, gross) * fl.laenge;
+  // Richtung und Querlage gelten für die Mitte des Rumpfes (tm, glatt.mitte Längen des Fliegers hinter der Nase), nicht für die Nase: dort läge die Richtung der Bahn voraus, in einer Kurve zeigte er
+  // gegenüber der Spur, die von hinten kommt, schräg nach außen bzw. unten (Erik: „er zeigt schräg nach unten, die Spur kommt flach von hinten“)
+  // heck: das Heck liegt genau auf der Bahn (th = eine Länge des Fliegers hinter t), die Nase folgt der Richtung (Eröffnung, Ankunft: die Spur endet dann ohne jede Verformung im Heck und kommt mit
+  // derselben Richtung an, mit der der Rumpf liegt: kein Knick, kein Haken); sonst sitzt die Nase auf der Bahn (Kontakt: die Karte faltet sich an ihrer Nase) und anhaengen biegt die Spur auf das Heck
+  let heckT = null;
+  function lage(t, gross, heck = false) {
+    const Lf = Math.max(1e-3, gross) * fl.laenge, th = Math.max(0, t - Lf / Math.max(1e-6, laenge)), tm = Math.max(0, t - GL.mitte[heck ? 1 : 0] * Lf / Math.max(1e-6, laenge));
+    heckT = heck ? th : null;
     NASE.copy(punkt(t));
-    if (R.direkt) return fl.lageOben(V3(), richtung(t, Lf), obenBei(t, Lf), Math.max(1e-3, gross));
-    return fl.lageFlieger(V3(), weichSteil(richtung(t, Lf), R.steil, null), rollwinkel(t, Lf), Math.max(1e-3, gross));
+    if (R.direkt) return fl.lageOben(V3(), richtung(tm, Lf), obenBei(tm, Lf), Math.max(1e-3, gross));
+    return fl.lageFlieger(V3(), weichSteil(richtung(tm, Lf), R.steil, null), rollwinkel(tm, Lf), Math.max(1e-3, gross));
   }
   // Flieger in die Lage L setzen und mit der Nase genau auf NASE schieben
   function setze(L, sichtbar) {
     fl.setze(L);
-    const nz = fl.nase(); if (nz) fl.gruppe.position.add(NASE.clone().sub(nz));
+    if (heckT !== null) { const hk = fl.heck(); if (hk) fl.gruppe.position.add(punkt(heckT).sub(hk)); const nz = fl.nase(); if (nz) NASE.copy(nz); }
+    else { const nz = fl.nase(); if (nz) fl.gruppe.position.add(NASE.clone().sub(nz)); }
     fl.gruppe.visible = sichtbar;
   }
   // Über einer Fläche halten (Kontakt: die Tafel, 24.11.2026: der Flieger lag mit dem Heck hinter der Tafel, weil er sich um die Nase dreht und die Tafel vor ihm steht; Schnitt durch die Tafel = „zerfaserte
@@ -189,43 +185,33 @@ export function flugTeile(eltern, fl, o) {
     if (dz > 1e-5) { fl.gruppe.position.z += dz; NASE.z += dz; }
     return dz;
   }
-  // Die Spur hängt am Flieger (24.11.2026, Erik: „die Spur endet mitten unter dem Flieger, der Punkt sitzt allein an der Nase“): nach setze() geht sie aus der Bahn in den Kiel über: die Bahn
-  // läuft bis zum Anteil th (eine Länge des Fliegers vor der Nase, nicht vor ab), wird davor über bruecke Längen des Fliegers weich auf das echte Heck verschoben (der Flieger liegt nie genau
-  // auf der Bahn: er ist gerade, die Bahn krumm, und beim Schwenken aus dem Falten auch anders gedreht) und läuft dann gerade durch den Kiel bis zur Nase, an der der Punkt sitzt. Ein Strang, ohne
-  // Lücke und ohne Ende unter dem Flieger; ab: frühester Anteil, ab dem sich die Spur verformen darf (Kontakt: hinter der Ecke am Schlusspunkt, damit der Anfang auf der flachen Linie liegt).
-  // Ohne Flieger (aktiv false) liegt die Mittellinie wieder genau auf der Bahn. Danach zeige(…, t) bis zur Nase.
-  // Außerdem (ende, gerade in Anteilen der Bahn, Gewicht gw 0 … 1): das freie Ende der Spur wird über die Länge gerade zur Sehne gestreckt (Gewicht gw: 0, solange die flache Linie noch an ihm hängt,
-  // 1, sobald sie eingezogen ist), damit es nicht mitten in einer Ecke der Bahn endet und als kleiner Haken in der Luft steht (Kontakt: die Ecke am Schlusspunkt). Ergebnis: der Anteil th, ab dem die Spur im Flieger liegt (sonst t).
+  // Die Spur endet am Heck (24.11.2026, Erik: „Spur endet am Heck“; vorher lief sie durch den Kiel bis zur Nase: der Flieger wirkte aufgespießt, und das Heck lag nie genau auf der Bahn, so dass die Spur
+  // in einer Kurve seitlich auf das Heck verschoben wurde und kurz davor einen Haken schlug): nach setze() geht die Bahn bis zum Anteil th (eine Länge des Fliegers hinter der Nase) und wird davor über
+  // bruecke Längen des Fliegers auf das echte Heck gebogen, mit Ort (Abstand D von der Bahn) UND Richtung (Rumpfachse a statt Tangente der Bahn T; Quintik: Ort, Richtung und Krümmung gehen stetig
+  // aus der Bahn hervor, die Krümmung springt nirgends). Dahinter fallen alle Ringe in das Heck, die Spur endet dort genau (kein Stück fehlt, keines ragt in den Flieger). Ergebnis: der Wert für
+  // zeige(…, bis) (ein halber Ring über dem letzten Ring der Spur; ohne Flieger t). ab: frühester Anteil, ab dem sich die Spur verformen darf (Kontakt: hinter der Ecke am Schlusspunkt).
+  // Ohne Flieger (aktiv false) liegt die Mittellinie wieder genau auf der Bahn.
   const Q = []; let verformt = false;
-  function anhaengen(t, aktiv, ab = 0, ende = 0, gerade = 0, gw = 0) {
-    const B = PV || P;
-    const Tw = aktiv && fl.gruppe.visible && t > ab + 1e-4 ? fl.heck() : null, ls = Tw ? NASE.distanceTo(Tw) : 0;
-    const streck = gerade > 0 && gw > 1e-3 && ende + gerade < t;
-    if (!(ls > 1e-5) && !streck) { if (verformt) { rohr.setze(B, rIst); verformt = false; } return t; }
+  const hQ = u => { u = kl(u); return u * u * u * (10 - 15 * u + 6 * u * u); }, kQ = u => { u = kl(u); return u * u * u * (-4 + 7 * u - 3 * u * u); };
+  function anhaengen(t, aktiv, ab = 0) {
+    const B = PV || P, nz = aktiv && fl.gruppe.visible && t > ab + 1e-4 ? fl.nase() : null, hk = nz ? fl.heck() : null, ls = hk ? nz.distanceTo(hk) : 0;
+    if (!(ls > 1e-5)) { if (verformt) { rohr.setze(B, rIst); verformt = false; } return t; }
     while (Q.length < B.length) Q.push(V3());
-    let th = t;
-    if (ls > 1e-5) {
-      const Nz = NASE;
-      th = Math.max(ab, t - ls / Math.max(1e-6, laenge));
-      const fk = kl((t - th) * laenge / ls), Te = Nz.clone().lerp(Tw, fk), D = Te.clone().sub(punkt(th)), rs = Math.max(0, th - ls / laenge * GL.bruecke);
-      for (let i = 0; i < B.length; i++) {
-        const s = i / n;
-        if (s <= rs) Q[i].copy(B[i]);
-        else if (s <= th) Q[i].copy(B[i]).addScaledVector(D, weich((s - rs) / Math.max(1e-6, th - rs)));
-        else if (s <= t) Q[i].copy(Te).lerp(Nz, (s - th) / Math.max(1e-6, t - th));
-        else Q[i].copy(B[i]);
-      }
-    } else for (let i = 0; i < B.length; i++) Q[i].copy(B[i]);
-    if (streck) {
-      const at = w => { const x = kl(w) * n, i = Math.min(n - 1, Math.floor(x)); return Q[i].clone().lerp(Q[i + 1], x - i); };
-      const A = at(ende), Bp = at(ende + gerade), i0 = Math.ceil(ende * n), i1 = Math.floor((ende + gerade) * n);
-      for (let i = i0; i <= i1; i++) { const u = (i / n - ende) / gerade; Q[i].lerp(A.clone().lerp(Bp, u), (1 - weich(u)) * gw); }
+    const th = Math.min(t, Math.max(ab, t - ls / Math.max(1e-6, laenge))), at = w => { const x = kl(w) * n, i = Math.min(n - 1, Math.floor(x)); return B[i].clone().lerp(B[i + 1], x - i); };
+    const p0 = at(th), Tn = at(th + 2 / n).sub(at(th - 2 / n)).normalize(), a = nz.clone().sub(hk).normalize();
+    const D = hk.clone().sub(p0), g = a.clone().sub(Tn), rs = Math.max(0, th - ls * GL.bruecke / Math.max(1e-6, laenge)), Lb = (th - rs) * laenge;
+    for (let i = 0; i < B.length; i++) {
+      const s = i / n;
+      if (s <= rs) Q[i].copy(B[i]);
+      else if (s <= th) { const u = (s - rs) / Math.max(1e-6, th - rs); Q[i].copy(B[i]).addScaledVector(D, hQ(u)).addScaledVector(g, Lb * kQ(u)); }
+      else Q[i].copy(hk);
     }
     rohr.setze(Q, rIst); verformt = true;
-    return th;
+    return Math.min(1, (Math.ceil(th * n - 1e-9) + .5) / n);
   }
   // rote Kugel bei p mit dem Radius r (Welt)
-  const punktAn = (p, r) => { kugel.position.copy(p); kugel.scale.setScalar(r); kugel.visible = true; };
+  // f: Faltstand des Fliegers (0 Punkt … 1 Flieger): der Punkt schrumpft darin von glatt.punkt[0] bis [1] auf null (beim Falten fort, beim Zurückfalten wieder da)
+  const punktAn = (p, r, f = 0) => { const s = r * (1 - weich((f - GL.punkt[0]) / Math.max(1e-6, GL.punkt[1] - GL.punkt[0]))); kugel.visible = s > r * .02; if (kugel.visible) { kugel.position.copy(p); kugel.scale.setScalar(s); } };
   return { rohr, kugel, bahn, verschiebe, tVonK, punkt, richtung, lage, setze, anheben, anhaengen, punktAn, NASE, get laenge() { return laenge; }, aus() { rohr.aus(); kugel.visible = false; } };
 }
 
@@ -284,8 +270,12 @@ export function fliegerRaum(k, o) {
     const anf = R.anflug.map(f => ({ f, w: winkel(f), s: true }));
     ANFLUG_EXTRA.forEach((w, i) => anf.push({ f: [i === ANFLUG_EXTRA.length - 1 ? 0 : 1 - Math.cos(w * grad), Math.sin(w * grad)], w, s: false }));
     anf.sort((p, q) => q.w - p.w);
+    // Buckel (24.11.2026, Erik: „die Spur schlägt unter der Tischplatte eine kleine S-Welle“): die Viertelellipse beginnt am letzten Stützpunkt waagerecht, die Spur kommt aber schräg abwärts aus dem Tisch
+    // an (sie fällt dort nach links unten): erst flachte sie ab und bog dann wieder ab, eine S-Welle. Darum wird die Ellipse im Bild um B · sin 2w / 2 senkrecht verzogen (an der Landung und am letzten
+    // Stützpunkt 0, dort aber mit der Richtung der Spur davor als Anfangsrichtung; die Landung bleibt senkrecht): sie beginnt in der Richtung, in der die Spur ankommt, und biegt nur noch in eine Richtung
+    const [vx, vy] = bild(tisch[tisch.length - 2]), din = [ex - vx, ey - vy], B = Math.abs(din[0]) > 1 ? (lx - ex) * din[1] / din[0] : 0;
     const pts = [strahl(sx, sy, dist), ...R.ausholen.map(([fx, fy]) => strahl(sx + fx * (tx - sx), sy + fy * (ty - sy), dist + (dT - dist) * fy)), ...tisch,
-      ...anf.map(({ f: [fx, fy] }) => strahl(lx + fx * (ex - lx), ly + fy * (ey - ly), dist + (dL - dist) * fy)), strahl(lx, ly, dist)];
+      ...anf.map(({ f: [fx, fy], w }) => strahl(lx + fx * (ex - lx), ly + fy * (ey - ly) + B * Math.sin(2 * w * grad) / 2, dist + (dL - dist) * fy)), strahl(lx, ly, dist)];
     const stuetz = pts.map((_, i) => i).filter(i => { const j = i - (1 + R.ausholen.length + tisch.length); return j < 0 || j >= anf.length || anf[j].s; });
     E.bahn(pts, R.dicke / 2 * wPx, stuetz);
     return true;
@@ -299,11 +289,12 @@ export function fliegerRaum(k, o) {
     const K = o.kamera(), d = dA = c.position.distanceTo(o.mitte), [sx, sy] = anker.start;
     wA = 2 * d * Math.tan(c.fov * Math.PI / 360) / K.H;
     if (u === 0) pxNull = R.gross * fl.laenge / wA;
-    A.bahn([...SF.punkte.map(([fx, fy, fz]) => strahl(sx + fx * K.H, sy + fy * K.H, d * (1 - fz))), strahl(sx, sy, d)], R.dicke / 2 * wA);
+    const [ax, ay, az] = SF.aussen;                                                    // Stützpunkt 0: rechts außerhalb des Fensters (die Spur kommt aus dem Bild herein)
+    A.bahn([strahl(K.W + ax * K.H, sy + ay * K.H, d * (1 - az)), ...SF.punkte.map(([fx, fy, fz]) => strahl(sx + fx * K.H, sy + fy * K.H, d * (1 - fz))), strahl(sx, sy, d)], R.dicke / 2 * wA);
     return true;
   }
   // Stand der Ankunft bei q (0 … 1, seite.js: Weg bis zur Sprungstelle der Schleife): auf dem letzten Anteil SF.landen der Bahn faltet er sich in den Punkt (wie die Landung der Eröffnung) und
-  // schrumpft so, dass sein Heck nie über dem Namen liegt (gespiegelt zum Start); die Spur hinter ihm ist höchstens SF.spur Fensterhöhen lang und zieht sich bis zur Landung ganz ein
+  // schrumpft so, dass sein Heck nie über dem Namen liegt (gespiegelt zum Start); die Spur kommt aus dem Bild (SF.aussen) und zieht sich auf dem Fenster SF.ein von q bis zur Landung ganz ein
   // Reparaturrunde 5 (S1): die Punkte der Ankunft liegen im Bild (Fensterhöhen vom Punkt des Namens, wie er an der Sprungstelle steht), nicht mehr in der heraufsteigenden Kopie: über die lange
   // Strecke (SCHLEIFE.flug.weg 1,3) hinge die Bahn sonst fast senkrecht in der Kopie und er stürzte wie ein Pfeil hinunter. Flieger, Kugel und Schlauch rücken darum je Bild um den Rest des Weges
   // der Kopie (weg · (1 − q) Fensterhöhen) nach oben, so stehen sie im Fenster; auf dem Fenster SF.mit von q geht das weich in die Kopie über (er gleitet zuletzt mit dem Namen hinauf und
@@ -323,12 +314,12 @@ export function fliegerRaum(k, o) {
     const t = A.tVonK(verlaufBei(SF.verlauf, q)), landen = kl((t - (1 - SF.landen)) / SF.landen), K = o.kamera();
     const gr = Math.min(1 - weich(landen), (1 - t) * A.laenge / (R.gross * R.frei) + .01);
     fl.form(1 - weich(landen * 1.4));
-    A.setze(A.lage(t, gr * R.gross), gr > .01);
-    A.punktAn(A.NASE, R.punkt * wA);
-    // die Spur hängt am Flieger (anhaengen: Heck, Kiel, Punkt); ihr freies Ende liegt höchstens SF.spur Fensterhöhen hinter dem Heck
-    A.anhaengen(t, gr > .01);
-    const heck = t - R.gross * gr * R.heck / Math.max(1e-6, A.laenge), lang = SF.spur * K.H * wA * (1 - weich(q / SF.ein)) / Math.max(1e-6, A.laenge);
-    A.rohr.zeige(Math.max(0, heck - lang), t);
+    A.setze(A.lage(t, gr * R.gross, true), gr > .01);
+    A.punktAn(A.NASE, R.punkt * wA, fl.faltstand);
+    // Die Spur kommt aus dem Bild (Stützpunkt 0 liegt rechts außerhalb des Fensters) und endet am Heck (anhaengen); kurz vor der Landung (SF.ein) zieht sich ihr Anfang an der Bahn auf den Flieger zu
+    // ein und endet dabei in einer feinen Spitze, bis nichts mehr von ihr da ist
+    const bis = A.anhaengen(t, gr > .01), zieh = weich((q - SF.ein[0]) / Math.max(1e-6, SF.ein[1] - SF.ein[0]));
+    A.rohr.zeige(bis * zieh, bis, zieh > 0 ? FLIEGER.glatt.spitze * K.H * wA / Math.max(1e-6, A.laenge) : 0);
     return bild(A.NASE);
   }
   // Stand s: falten 0 … 1 (der Punkt faltet sich zum Flieger), k (Stützpunkt, Bruch; lage.js weg.verlauf), nach 0 … 1 (nach dem stehenden Bild: Rest der Bahn bis zur Landung), fertig (gelandet:
@@ -337,17 +328,16 @@ export function fliegerRaum(k, o) {
     if (s && s.ankunft !== undefined) return ankunft(u, s.ankunft);
     A.aus();
     if (!s || !bahn(u) || s.falten <= 0) { fl.aus(); E.aus(); return null; }
-    if (s.fertig) { fl.aus(); E.kugel.visible = false; E.rohr.zeige(0, 1); return null; }
+    if (s.fertig) { fl.aus(); E.kugel.visible = false; E.anhaengen(1, false); E.rohr.zeige(0, 1); return null; }
     // er wächst beim Falten aus dem Punkt, höchstens so groß, wie er sich schon vom Namen entfernt hat (das Heck liegt nie über dem Namen)
     const t0 = E.tVonK(s.k), t = kl(t0 + (1 - t0) * (s.nach || 0)), WL = EROEFFNUNG.flieger.weg.landen, landen = kl((t - (1 - WL)) / WL);
     // Größe im Raum (R.gross: Welteinheiten je Einheit des Blatts, wie der Tisch): auf jedem Schirm im selben Verhältnis zum Tisch
     const groesse = R.gross, gr = Math.min(weich(s.falten), t * E.laenge / (groesse * R.frei) + .01) * (1 - weich(landen));
     fl.form(Math.min(weich(s.falten), 1 - weich(landen * 1.4)));
-    E.setze(E.lage(t, gr * groesse), gr > .01);
-    E.punktAn(E.NASE, R.punkt * wPx);
-    // Spur: ein Strang vom Punkt hinter dem Namen bis zur Nase; am Flieger geht sie ins Heck und durch den Kiel (anhaengen), nie endet sie unter ihm
-    E.anhaengen(t, gr > .01);
-    E.rohr.zeige(0, t);
+    E.setze(E.lage(t, gr * groesse, true), gr > .01);
+    E.punktAn(E.NASE, R.punkt * wPx, fl.faltstand);
+    // Spur: ein Strang vom Punkt hinter dem Namen bis zum Heck (anhaengen), auf dem Flieger liegt nichts
+    E.rohr.zeige(0, E.anhaengen(t, gr > .01));
     return bild(E.NASE);
   }
   return {
@@ -362,7 +352,8 @@ export function fliegerRaum(k, o) {
 
 // ---------- Kontakt: Abflug ----------
 // Loop-Flug (24.11.2026, Erik: „ein toller Loop zur Eröffnung mit demselben flüssigen Flugverhalten und Stil“): die Karte faltet sich zum selben Flieger wie in der Eröffnung (beim Falten schrumpft sie
-// auf dessen Größe im Bild, ihr Druck geht, dasselbe Papier), er nimmt die Linie aus dem Schlusspunkt als roten Schlauch mit, holt aus, legt sich in eine weite Kurve (Querneigung wie in der
+// auf dessen Größe im Bild, ihr Druck geht, dasselbe Papier); die flache Linie läuft im Schlusspunkt in den roten Schlauch, der am Heck des Fliegers endet (kein loses Ende, bleibt nach dem Austritt bis zum
+// Ende der Bahn stehen, nach()), der Punkt ist im Flug fort; er holt aus, legt sich in eine weite Kurve (Querneigung wie in der
 // Eröffnung) und steigt oben aus der Szene; die Ankunft am Namen fliegt fliegerRaum (oben) in der Kopie des Seitenkopfs.
 // fl: Flieger aus der Karte (flieger3d.js fliegerKontakt, er ruft stand(x, lageBei) ab dem Falten), eltern: Gruppe der Szene (steht im Schritt abflug frontal: Gruppe = Welt),
 // o: { kamera: () => ({ cam, W, H, x0, x1 }) (Bühne, Ausschnitt der Tafel), z: Ebene der Karte, mitte: Vector3 (Mitte des Falzes = Nase der zugeklappten Karte) }
@@ -412,27 +403,22 @@ export function fliegerKonRaum(fl, eltern, o) {
       T.setze(fl.mische(weich((x - KR.schwenk[0]) / (KR.schwenk[1] - KR.schwenk[0])), LB, LF), true);
       T.anheben(o.z - M.z + KR.abstand);                                           // der Flieger bleibt ganz vor der Tafel (Heck und Flügelspitzen dürfen nicht hindurch)
     }
-    T.punktAn(x < xh1 ? T.punkt(t) : T.NASE, R.punkt * wPx);
-    // Spur: vom Schlusspunkt (Stützpunkt 0) bis an den Flieger; sie hängt an ihm (24.11.2026: Heck, Kiel bis zur Nase, Punkt; T.anhaengen, ab der Ecke am Schlusspunkt, Stützpunkt 2, damit der Anfang
-    // auf der flachen Linie liegt) und endet nie unter ihm. Ihr freies Ende folgt ihm im Abstand KR.spur (in x: wo die Nase damals war), sobald das reicht, über den Schlusspunkt hinaus (die flache Linie
-    // ist dann eingezogen, KR.einzug[1] ≤ xh0 + spur): eine Spur, die er mitnimmt, nie eine stehende Linie. Länge der Spur sichtbar mindestens KR.kurz, höchstens KR.lang Fensterhöhen (im Abstand der
-    // Karte; höchstens erst, wenn die flache Linie eingezogen ist). Das freie Ende läuft in eine feine Spitze aus (lage.js FLIEGER.glatt.spitze Fensterhöhen), statt als Stumpf mit dem
-    // Knick der Bahn am Schlusspunkt zu enden („kleiner Haken in der Luft“).
-    const tG = T.tVonK(3), heck = Math.max(Math.min(t, tG), t - sk * fl.laenge * R.heck / 1.3 / Math.max(1e-6, T.laenge)), jeH = o.kamera().H * wPx / Math.max(1e-6, T.laenge);
-    const ende = Math.max(0, Math.min(heck - KR.kurz * jeH, Math.max(x - KR.spur > xh0 ? tBei(x - KR.spur) : 0, x > KR.einzug[1] ? heck - KR.lang * jeH : 0)));
-    // freies Ende: erst wenn die flache Linie fast ganz eingezogen ist (Anteil p des Einzugs), vorher hängt es an ihr
-    const gw = weich(((x - KR.einzug[0]) / Math.max(1e-6, KR.einzug[1] - KR.einzug[0]) - .85) / .15);
-    T.anhaengen(t, x >= xh1, T.tVonK(2), ende, FLIEGER.glatt.gerade * jeH, gw);
-    const spitze = FLIEGER.glatt.spitze * jeH * gw;
-    // Die Spur liegt über dem Flieger und der Tafel (ohne Tiefentest, nach dem Flieger gezeichnet): vor dem Flieger steht in dieser Szene nichts, und so reißt sie nie hinter den Flügeln ab, auch
-    // nicht auf dem Stück durch den Kiel bis zum Punkt (Erik: „der Punkt sitzt allein an der Nase, ohne Verbindung zur Spur“)
-    T.rohr.aus();
-    if ((t - ende) * T.laenge > 12 * wPx || ende <= 0) T.rohr.zeigeUeber(Math.min(ende, t), t, spitze);           // kein Krümel von wenigen px
+    // Punkt: bis das Zuklappen fertig ist, gleitet er vom Schlusspunkt an die Nase; beim Falten zum Flieger schrumpft er (glatt.punkt, Faltstand nach dem Zuklappen) und ist im Flug fort
+    T.punktAn(x < xh1 ? T.punkt(t) : T.NASE, R.punkt * wPx, x < xh1 ? 0 : Math.max(0, (u - h1) / (1 - h1)));
+    // Spur: ein Strang vom Schlusspunkt (Stützpunkt 0, dort läuft die flache Linie hinein, sie bleibt stehen) bis zum Heck (24.11.2026: T.anhaengen ab der Ecke am Schlusspunkt, Stützpunkt 2, damit der
+    // Anfang auf der flachen Linie liegt); kein loses Ende, nichts auf dem Flieger (Erik: „die Spur beginnt lose mitten auf der leeren Tafel“, „die rote Linie läuft längs durch ihn“)
+    T.rohr.zeige(0, T.anhaengen(t, x >= xh1, T.tVonK(2)));
+    return true;
+  }
+  // Der Flieger ist oben aus dem Bild (x ≥ ende): die Spur bleibt bis zum Ende der Bahn stehen, hinter dem Bildrand (nichts reißt ab, solange die Bühne im Bild ist); kein Punkt
+  function nach() {
+    if (!bahn()) { T.aus(); return false; }
+    T.anhaengen(1, false); T.kugel.visible = false; T.rohr.zeige(0, 1);
     return true;
   }
   return {
     // Anker: s = Schlusspunkt (Bühnenpixel), px = Länge des Fliegers der Eröffnung im Bild
     anker(a) { const px = Math.round(a.px || 0); if (anker && anker.s[0] === a.s[0] && anker.s[1] === a.s[1] && anker.px === px) return; anker = { s: a.s.slice(), px, key: [...a.s, px].map(v => (+v).toFixed(1)).join() }; schl = ""; },
-    stand, aus() { T.aus(); }, ende: KR.ende
+    stand, nach, aus() { T.aus(); }, ende: KR.ende
   };
 }
