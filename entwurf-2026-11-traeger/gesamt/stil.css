@@ -35,6 +35,8 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
+/* Pull-to-refresh und Überscrollen an der Oberkante aus (24.11.2026, Loop rückwärts, schleife.js): die Geste soll nicht mit dem Browser kämpfen */
+html, body { overscroll-behavior-y: none; }
 /* Weiches Mausrad (Lenis, seite.js): aus lenis/dist/lenis.css, nur was die Seite braucht */
 html.lenis, html.lenis body { height: auto; }
 .lenis.lenis-smooth iframe { pointer-events: none; }

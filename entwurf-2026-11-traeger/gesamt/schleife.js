@@ -2,7 +2,7 @@
 // Unter Kontakt steht der Abschnitt .schleife: ein Übergang (.schleife-vor, das Papier geht in den Himmel der Eröffnung über), dann .schleife-bild, genau eine Fensterhöhe hoch, mit einer Kopie des
 // ersten Fensters der Seite, wie es bei Scroll 0 aussieht, darunter etwas Scrollweg (.schleife-nach). Steht die Oberkante von .schleife-bild an der Oberkante des Fensters (oder darüber), füllt die
 // Kopie das Fenster genau wie die Seite bei Scroll 0: die Seite springt im selben Bild unsichtbar an den Anfang (Scrollstand − Oberkante, ein Rest der Lenis-Gleitfahrt läuft weiter), man scrollt
-// einfach weiter. Rückwärts greift die Schleife nie (am Seitenanfang nach oben geschieht nichts); während die Scrollleiste gezogen wird, wartet sie bis zum Loslassen (sonst zöge die Leiste die
+// einfach weiter. Rückwärts (24.11.2026) siehe unten; während die Scrollleiste gezogen wird, wartet sie bis zum Loslassen (sonst zöge die Leiste die
 // Seite immer wieder hinunter). Ende-Taste: landet in .schleife-nach und springt mit. Nur Breitbild mit Lenis (Maus); am Handy und an Touchgeräten nicht (der Sprung bräche dort den Schwung des Fingers ab),
 // dort ist .schleife ausgeblendet und die Seite endet nach Kontakt. Impressum und Datenschutz stehen vorher im Kontakt (index.html #kontakt .recht).
 //
@@ -18,18 +18,71 @@
 //     im Bild). Der Papierflieger-Helfer kann das ersetzen: Option rot(u, o) liefert die Deckkraft (u = Weg vom Verschwinden des Schlusspunkts bis zur Sprungstelle, 0 … 1).
 //     Loop-Flug (24.11.2026, seite.js): rot ist gesetzt – die Linie der Kopie (dort nur der Punkt hinter „Andersen“) erscheint erst, wenn der Flieger in ihm angekommen ist; bis dahin gleitet er im
 //     Raum auf den Namen zu und trägt den Punkt als Kugel (flug3d.js fliegerRaum, Ankunft; lage.js SCHLEIFE.flug). An der Sprungstelle steht so genau das Bild bei Scroll 0.
-// Stellgrößen: lage.js SCHLEIFE (an, vor, nach).
+//
+// Rückwärts (Erik, 24.11.2026: „von der eröffnung aus den loop rückwärts auch machen können“): steht die Seite ganz oben (Scroll 0, Lenis ohne Rest) und kommt echte Absicht nach oben (Mausrad deltaY < 0,
+// Wisch nach unten, Pfeil auf, Bild auf; Pos1 nicht), springt sie unsichtbar an die Sprungstelle im Abbild der Eröffnung am Seitenende (oben(): dort füllt die Kopie das Fenster genau wie die
+// Seite bei Scroll 0, derselbe Weg wie vorwärts, nur umgekehrt) und scrollt von dort ganz normal weiter nach oben: die bestehende Seite rückwärts (Flieger löst sich vom Namen, fliegt in die
+// Tafel, Karte, Kontakt …). Absicht = aufsummierter Weg nach oben (lage.js SCHLEIFE.rueck ruck innerhalb fenster ms); sie zählt nur, wenn die Geste oben beginnt (pause ms Stille davor, Zeitfenster fenster ms), damit der
+// Schwung eines Trackpads, das gerade erst oben ankam, nicht ans Ende wirft. Die Eingaben sind nur passive Zuhörer, der Sprung selbst geschieht im Bildtakt (sprung, nach lenis.raf, nach allen
+// Zuhörern des Rades: Lenis hat das Ereignis dann schon verarbeitet). Lenis: erst sofort auf die Sprungstelle (scrollTo immediate), dann die gesammelte Bewegung als weiches Weitergleiten
+// (programmatic false, wie beim Vorwärtssprung): kein Zurückschnappen. Sperre: direkt nach dem Sprung steht die Seite genau auf der Sprungstelle, dort würde der Vorwärtssprung sofort wieder greifen
+// (Ping-Pong); er wartet, bis die Seite darüber steht (oder sperre ms). Sprung nur, wenn alle Szenen gebaut sind (sonst lädt schleife.lade sie, ein zweiter Ruck springt; die Szenen laden von oben
+// nach unten, Kontakt als letzte). Stationen (nav.js) rechnen aus scrollY, ihre Fahrt bricht bei einem Sprung von selbst ab; Pfeil links an Station 0 springt nicht.
+// Stellgrößen: lage.js SCHLEIFE (an, vor, nach, rueck, flug).
 import { SCHLEIFE } from "./lage.js";
 
-export function schleife({ wurzel, lenis, letzter, weck, startHtml = null, rot = null }) {
+export function schleife({ wurzel, lenis, letzter, weck, startHtml = null, rot = null, bereit = null, lade = null }) {
   const d = document;
   if (!wurzel) return null;
   const vor = wurzel.querySelector(".schleife-vor"), bild = wurzel.querySelector(".schleife-bild"), nach = wurzel.querySelector(".schleife-nach");
   let aktiv = false, gen = 0, linieGen = -1, klonSvg = null, tisch = null, zieht = false, opIst = -1;
+  const R = SCHLEIFE.rueck;
+  let summe = 0, letzte = 0, anfang = 0, scharf = false, bitte = 0, sperre = 0, touchY = null;
 
   // Scrollleiste: Maustaste rechts neben dem Inhalt (dort liegt die Leiste) → bis zum Loslassen kein Sprung
   addEventListener("mousedown", e => { if (e.clientX >= d.documentElement.clientWidth) zieht = true; }, { passive: true });
   addEventListener("mouseup", () => { if (zieht) { zieht = false; if (weck) weck(); } }, { passive: true });
+
+  // ---------- Rückwärts: Absicht an der Oberkante ----------
+  const amRand = () => scrollY <= .5 && (!lenis || lenis.targetScroll <= .5);
+  // px > 0: Weg nach oben. Eine Geste beginnt nach pause ms Stille, sie zählt nur, wenn sie am Rand beginnt und dort bleibt
+  function absicht(px, jetzt) {
+    if (!R || !R.an || !aktiv || zieht || api.pause) return;
+    // Zeitfenster der Geste (fenster ms): sie beginnt nur nach pause ms Stille der Eingabe und am Rand; fortlaufender Schwung (Abstände unter pause) beginnt nie eine neue
+    if (jetzt - anfang > R.fenster) { summe = 0; anfang = jetzt; scharf = amRand() && jetzt - letzte > R.pause; }
+    letzte = jetzt;
+    if (!scharf) return;
+    if (!amRand()) { scharf = false; summe = 0; return; }
+    summe += px;
+    if (summe < R.ruck || bitte) return;
+    if (bereit && !bereit()) { if (lade) lade(); summe = 0; scharf = false; return; }
+    bitte = summe; summe = 0; scharf = false;
+    if (weck) weck();
+  }
+  const TEXT = "input, textarea, select, [contenteditable], [contenteditable] *, [role='textbox'], [role='slider'], [role='spinbutton'], [role='combobox']";
+  addEventListener("wheel", e => {
+    if (e.ctrlKey) return;                                                  // Zoomen per Trackpad
+    if (e.deltaY < 0) absicht(-e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1), performance.now());
+    else if (e.deltaY > 0) { summe = 0; letzte = performance.now(); }
+  }, { passive: true });
+  addEventListener("keydown", e => {
+    if (e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey || !(e.target instanceof Element)) return;
+    if (e.key !== "ArrowUp" && e.key !== "PageUp") return;
+    if (e.target.closest(TEXT)) return;
+    absicht(e.key === "PageUp" ? R.seite * innerHeight : R.pfeil, performance.now());
+  }, { passive: true });
+  addEventListener("touchstart", e => { touchY = e.touches.length === 1 && aktiv && amRand() ? e.touches[0].clientY : null; }, { passive: true });
+  addEventListener("touchmove", e => {
+    if (touchY === null) return;
+    if (e.touches.length !== 1 || !amRand()) { touchY = null; return; }
+    if (e.touches[0].clientY - touchY >= R.touch && R.an && aktiv && !bitte && !zieht && !api.pause) {                // Finger zieht nach unten
+      touchY = null;
+      if (bereit && !bereit()) { if (lade) lade(); return; }
+      bitte = R.touch; if (weck) weck();
+    }
+  }, { passive: true });
+  addEventListener("touchend", () => { touchY = null; }, { passive: true });
+  addEventListener("touchcancel", () => { touchY = null; }, { passive: true });
 
   const oben = () => bild.getBoundingClientRect().top + scrollY;           // Sprungstelle (Seitenpixel)
 
@@ -63,10 +116,23 @@ export function schleife({ wurzel, lenis, letzter, weck, startHtml = null, rot =
     tisch = bild.querySelector(".tisch");
   }
 
-  // Sprung (seite.js rahmen, nach lenis.raf und vor dem Zeichnen): nur vorwärts über die Sprungstelle, nie beim Ziehen der Leiste
+  // Rückwärtssprung: an die Sprungstelle im Abbild, die gesammelte Bewegung nach oben läuft als weiches Weitergleiten weiter
+  function rueck() {
+    const c = bitte; bitte = 0;
+    if (!c || !amRand()) return false;
+    const t = oben(), mit = Math.min(c, R.mit * innerHeight);
+    lenis.scrollTo(t, { immediate: true, force: true });
+    lenis.scrollTo(t - mit, { programmatic: false, lerp: lenis.options.lerp, force: true });
+    sperre = performance.now();
+    return true;
+  }
+
+  // Sprung (seite.js rahmen, nach lenis.raf und vor dem Zeichnen): vorwärts über die Sprungstelle (nie beim Ziehen der Leiste), rückwärts von Scroll 0 aus (rueck)
   function sprung() {
-    if (!aktiv || zieht || api.pause) return false;
+    if (!aktiv || zieht || api.pause) { bitte = 0; return false; }
+    if (bitte && lenis && rueck()) return true;
     const y = scrollY, t = oben();
+    if (sperre) { if (y < t - 1.5 || performance.now() - sperre > R.sperre) sperre = 0; else return false; }
     if (y < t - .5) return false;
     const ny = Math.max(0, y - t);
     if (lenis) {

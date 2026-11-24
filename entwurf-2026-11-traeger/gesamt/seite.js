@@ -46,7 +46,7 @@
 //
 // Schleife (Erik, 20.11.2026; schleife.js, lage.js SCHLEIFE, Block SCHLEIFE unten): unter Kontakt eine Kopie des ersten Fensters bei Scroll 0 (HTML geklont, Linie mit schleifeLinie() für yS = 0 gezeichnet
 //  und kopiert, Tisch der Eröffnung mit erZustand(jetzt, 0) in das Feld der Kopie gezeichnet, zeichne3d); steht sie genau im Fenster, springt rahmen() noch vor dem Zeichnen an den Anfang (Lenis-Rest gleitet weiter).
-//  Nur vorwärts, nicht beim Ziehen der Scrollleiste, nur Breitbild mit Lenis. Schnittstelle zur Eröffnung: Kopfkommentar schleife.js. Abschnitt abflug (Kontakt) und Kartenobjekt für den Papierflieger:
+//  Vorwärts über die Sprungstelle, rückwärts (24.11.2026) von Scroll 0 aus bei echter Absicht nach oben (schleife.js, SCHLEIFE.rueck); nicht beim Ziehen der Scrollleiste, nur Breitbild mit Lenis. Schnittstelle zur Eröffnung: Kopfkommentar schleife.js. Abschnitt abflug (Kontakt) und Kartenobjekt für den Papierflieger:
 //  ART.kon.abflug(h) (Scrollbereich, Fortschritt), buehne3d.js kontakt().karte(), ablauf.js KON_BZ.abflug / konAbflug(b).
 //
 // Handy (Hochformat, Fensterbreite bis lage.js SCHMAL, 20.11.2026): dieselben Szenen und Abläufe, andere Aufteilung. Jede Bühne ist oben das Modellfeld, darunter der Text (handyLage misst den höchsten Text an der echten Schrift,
@@ -1869,7 +1869,7 @@ const lenis = klein.matches || matchMedia("(hover: none) and (pointer: coarse)")
 const SK = { szene: null, M: null, key: "", sicht: false };                            // der Tisch der Eröffnung in der Kopie (zeichne3d)
 let erHalter = null;                                                                  // wer die Szene der Eröffnung zuletzt gezeichnet hat (ER oder SK, zeichne3d)
 // Loop-Flug (24.11.2026): rot = Deckkraft der Linie der Kopie (dort nur der Punkt hinter „Andersen“): erst wenn der Flieger in ihm angekommen ist (vorher trägt er ihn als Kugel im Raum)
-const SCH = schleife({ wurzel: $(".schleife"), lenis, weck: () => ruf(), letzter: () => $("#kontakt .schlusspunkt"), rot: () => (schleifeAnkunft(yS) ?? 1) >= 1 ? 1 : 0 });
+const SCH = schleife({ wurzel: $(".schleife"), lenis, weck: () => ruf(), bereit: () => gebaut && !!ER.szene && HAEUSER.every(h => h.szene || h.fehler), lade: () => HAEUSER.forEach(h => laden(h)), letzter: () => $("#kontakt .schlusspunkt"), rot: () => (schleifeAnkunft(yS) ?? 1) >= 1 ? 1 : 0 });
 // Weg der Ankunft in der Kopie (lage.js SCHLEIFE.flug.weg Fensterhöhen vor der Sprungstelle bis zu ihr, 0 … 1) beim Scrollstand y; null ohne Schleife (Handy, ohne Lenis)
 const schleifeAnkunft = y => { if (!SCH || !SCH.aktiv || !V || V.k) return null; const w = SCHLEIFE.flug.weg * V.vh; return kl((y - (SCH.oben() - w)) / w); };
 // Linie der Seite, wie sie bei Scroll 0 steht (Intro fertig): einmal für yS = 0 zeichnen, die Ebene kopieren, wieder für den echten Stand zeichnen
@@ -1939,7 +1939,7 @@ function navStationen() {
   return aus;
 }
 // Schnittstelle zu nav.js: Stationen, Lenis (oder null), Aufwecken der Bildschleife; Ereignis „seite-neu“ am Dokument nach jedem Neumessen (alles)
-export const nav = { stationen: navStationen, lenis, weck: () => ruf() };
+export const nav = { stationen: navStationen, lenis, weck: () => ruf(), schleifeOben: () => SCH && SCH.aktiv ? SCH.oben() : Infinity };
 
 // ---------- Start, Größenänderung ----------
 // Trennpunkte der Stationsnamen (Werdegang, index.html .station): der Punkt gehört ans Ende des Eintrags davor; beginnt der nächste Eintrag eine neue Zeile, bleibt der Punkt am Zeilenende weg

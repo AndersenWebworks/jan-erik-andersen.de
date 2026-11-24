@@ -7,6 +7,7 @@
 // Fahrt (Knopf, Pfeil rechts / links): Ziel ist die nächste Station vor bzw. hinter dem jetzigen Scrollstand (Toleranz TOL), Dauer nach Abstand (lage.js NAV.fahrt), Verlauf Sinus. Eigene rAF-Fahrt
 // (window.scrollTo je Bild), auch mit Lenis (lenis.reset() beendet vorher ein gleitendes Mausrad). Erneuter Druck in dieselbe Richtung: zur übernächsten Station, mit der Geschwindigkeit der laufenden Fahrt.
 // Anzeige: Leiste unten mittig; zwischen den Pfeilen der Name des Kapitels (Überschrift der Szene, davor „Start“) und darunter ein feiner Fortschrittsstrich über alle Stationen.
+// Loop rückwärts (24.11.2026, schleife.js): Pfeil links / Zurück an Station 0 springt nicht in den Rückwärts-Loop (bleibt deaktiviert); Pfeil auf und Bild auf lösen ihn dort aus (schleife.js), nicht diese Leiste.
 // Tasten: Pfeil rechts = nächste, Pfeil links = vorige Station. Pfeil auf / ab, Bild auf / ab, Leertaste, Pos1, Ende bleiben natives Scrollen. Nicht bei Strg, Alt, Meta, Umschalt, in Eingabefeldern, auf Links.
 // Handy (bis lage.js SCHMAL): größere Flächen, die Leiste blendet sich aus, solange der Finger die Seite bewegt. Druck: ausgeblendet. Markup index.html .nav, Gestaltung stil.css „Stationsnavigation“.
 import { NAV, SCHMAL } from "./lage.js";
@@ -35,10 +36,12 @@ function start() {
   let warte = 0;
   const bald = () => { if (!warte) warte = requestAnimationFrame(() => { warte = 0; zustand(); }); };
   const setze = (b, an) => { const v = String(!an); if (b.getAttribute("aria-disabled") !== v) b.setAttribute("aria-disabled", v); };
+  // Steht die Kopie der Eröffnung unter Kontakt genau im Fenster (Sprungstelle der Schleife, schleife.js), zeigt die Leiste „Start“ wie bei Scroll 0 (der Sprung, auch der rückwärts, ändert das Bild nicht)
+  const lage = () => scrollY >= seite.schleifeOben() - 1 ? 0 : scrollY;
   function zustand() {
-    const S = stationen(), y = fahrt ? fahrt.nach : scrollY;
-    const weiter = S.some(s => s.y > scrollY + TOL);
-    setze(zurueck, S.some(s => s.y < scrollY - TOL)); setze(vor, weiter);
+    const S = stationen(), sy = lage(), y = fahrt ? fahrt.nach : sy;
+    const weiter = S.some(s => s.y > sy + TOL);
+    setze(zurueck, S.some(s => s.y < sy - TOL)); setze(vor, weiter);
     wurzel.classList.toggle("ende", !weiter && S.length > 0);
     if (!S.length) return;
     let i = 0; S.forEach((s, k) => { if (s.y <= y + TOL) i = k; });   // aktuelle Station: die letzte erreichte (während einer Fahrt das Ziel)
