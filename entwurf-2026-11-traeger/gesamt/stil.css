@@ -550,4 +550,9 @@ html:not(.js) .buehne { display: none; }
   .nav-menue { right: 0; top: calc(100% + 8px); transform: none; width: min(19rem, calc(100vw - 20px)); max-height: calc(100svh - 80px); }
   .nav-menue a, .nav-menue .nav-menue-recht a { padding: 12px 14px; }
 }
+/* Ausklappende Kapitelnamen an der Leiste aus (Erik, 24.11.2026: „dieser ausklapper kann weg der burger reicht“); Markup und Code bleiben, Marken und Punkt stehen weiter */
+.nav-namen { display: none !important; }
+/* Blende des Menüsprungs (nav.js springe, lage.js NAV.sprung): Papier über der ganzen Seite, unter Leiste und Menü */
+.nav-blende { position: fixed; inset: 0; z-index: 29; background: var(--papier, #f8f9fc); opacity: 0; pointer-events: none; transition: opacity .3s ease; }
+.nav-blende.an { opacity: 1; pointer-events: auto; }
 @media print { .nav { display: none !important; } }

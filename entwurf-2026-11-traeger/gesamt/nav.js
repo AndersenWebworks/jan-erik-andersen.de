@@ -136,7 +136,7 @@ function start() {
   knopf.addEventListener("click", () => menueSchalten(!offen));
   menue.addEventListener("click", e => {
     const a = e.target instanceof Element && e.target.closest("a[data-k]"); if (!a) return;
-    e.preventDefault(); menueSchalten(false); zuKapitel(+a.dataset.k);
+    e.preventDefault(); menueSchalten(false); if (K[+a.dataset.k]) springe(K[+a.dataset.k].y);
   });
   menue.addEventListener("keydown", e => {
     const L = $$("a", menue), i = L.indexOf(d.activeElement), k = e.key;
@@ -147,6 +147,22 @@ function start() {
   addEventListener("keydown", e => { if (offen && e.key === "Escape") { e.preventDefault(); menueSchalten(false); } });
   addEventListener("pointerdown", e => { if (offen && e.target instanceof Element && !e.target.closest(".nav-menue, .nav-menue-knopf")) menueSchalten(false, false); }, { passive: true, capture: true });
   wurzel.addEventListener("focusout", e => { if (offen && e.relatedTarget instanceof Element && !menue.contains(e.relatedTarget) && e.relatedTarget !== knopf) menueSchalten(false, false); });
+
+  // ---------- Sprung (Menü) ----------
+  // Das Menü fährt nicht durch alle Sektionen: Papier blendet über die Seite, sie springt an das Ziel, Papier blendet wieder weg (lage.js NAV.sprung)
+  const blende = el("div", { class: "nav-blende", "aria-hidden": "true" }); d.body.append(blende);
+  let sprungId = 0;
+  function springe(y) {
+    const Q = NAV.sprung, id = ++sprungId;
+    stop(); magnetStop();
+    blende.style.transitionDuration = Q.aus + "s"; blende.classList.add("an");
+    setTimeout(() => {
+      if (id !== sprungId) return;
+      if (lenis) lenis.scrollTo(y, { immediate: true, force: true }); else scrollTo({ top: y, left: 0, behavior: "instant" });
+      seite.weck(); bald();
+      setTimeout(() => { if (id !== sprungId) return; blende.style.transitionDuration = Q.ein + "s"; blende.classList.remove("an"); }, Q.warte * 1000);
+    }, Q.aus * 1000);
+  }
 
   // ---------- Fahrt ----------
   const stop = () => { if (fahrt) { cancelAnimationFrame(fahrt.id); fahrt = null; bald(); } };

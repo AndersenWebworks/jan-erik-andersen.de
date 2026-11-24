@@ -82,7 +82,10 @@ export const NAV = {
   start: "Start",
   luecke: 17,
   ein: .25, aus: .35, bleib: .3,
-  menue: .2
+  menue: .2,
+  // sprung: Menü springt hart statt zu fahren (Erik, 24.11.2026: „hart springen dürfen per fade ohne dass man die ganzen sektionen überscrollen muss“); s: Papier blendet aus .aus ein,
+  // die Seite springt, nach warte s (Szene baut sich) blendet es in ein s wieder weg
+  sprung: { aus: .22, warte: .15, ein: .35 }
 };
 
 // ---------- Magnetische Haltepunkte (Erik, 24.11.2026: „die haltepunkte müssen ein wenig magnetisch sein“; nav.js) ----------
