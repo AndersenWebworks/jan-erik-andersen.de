@@ -1543,16 +1543,48 @@ function bauePfadHandy() {
   lp0.setAttribute("d", `M${f(pk[0])},${f(pk[1])}` + ecken(pk, [...bogen, ...e], rr));
   lp0.style.strokeDasharray = `${f(len + 1)} ${f(len + 1)}`; lp0.style.strokeDashoffset = f(len + 1);
   if (erKnoten) { erKnoten.setAttribute("cx", f(pk[0])); erKnoten.setAttribute("cy", f(pk[1])); erKnoten.setAttribute("r", f(pr + .6)); }
-  // Haken: sein Weg (rund haken px) läuft schneller als der Scrollstand, damit der Punkt am Seitenende im Schlusspunkt ist (yMax = größter Scrollstand)
-  hl = { len, lK, yK: yB, pr, ende: !z && !!sp, sp: !z ? sp : null, da: null, r: -1, kn: null, haken, yMax: Math.max(1, Hd - V.vh) };
+  // Schiene (Handy, 24.11.2026, Befund „Linie ruckelt beim Scrollen“): auf der senkrechten Schiene steht der Punkt im Fenster still (LINIE.hoehe der Fensterhöhe), die Seite läuft unter ihm durch. Das Scrollen
+  // macht der Compositor, Punkt und Spitze setzte bisher das Skript je Bild nach: beim Wischen hing der Punkt ein Bild hinterher und sprang zurück (Sägezahn, gemessen ±10 px bei 850 px/s, schneller beim Schwung).
+  // Darum steht der Punkt auf der Schiene als festes Element im Fenster (svg.faden-fest), die Linie darunter bis zum Ende der Schiene ist fertig gezeichnet und eine feste Decke in Papierfarbe verbirgt, was unter dem
+  // Punkt noch nicht gelaufen ist; nichts davon ändert sich beim Scrollen. lR0 … lEnd: Länge, auf der die Linie senkrecht auf der Schiene läuft (Ecke und Haken am Ende ausgenommen), ys … ye der Scrollstand dazu.
+  const aufSchiene = l => Math.abs(lp0.getPointAtLength(l).x - x) <= .3;
+  let lo = lK, hi = Math.min(len, lK + 4 * r + 8);
+  if (!aufSchiene(hi)) lo = hi = len; else { for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (aufSchiene(m)) hi = m; else lo = m; } }
+  const lR0 = hi;
+  lo = lR0; hi = len;
+  if (aufSchiene(len)) lo = len; else for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (aufSchiene(m)) lo = m; else hi = m; }
+  const lEnd = lo, ys = lR0 - lK + yB - V.vh * HANDY.linie.hoehe, cyF = lp0.getPointAtLength(lR0).y - ys;
+  // Haken am Seitenende (Kontakt): dort fährt der Punkt schneller als die Seite (zeichneLinieHandy), die Schiene endet davor; der Spielraum deckt das Ein- und Ausfahren der Adressleiste
+  const yMax = Math.max(1, Hd - V.vh), yeH = haken > 0 ? yMax - (HANDY.linie.endeWeg + .15) * V.vh : Infinity;
+  hl = { len, lK, yK: yB, pr, ende: !z && !!sp, sp: !z ? sp : null, da: null, r: -1, kn: null, haken, yMax, lR0, lEnd, ys: Math.max(ys, V.er), ye: Math.min(ys + lEnd - lR0, yeH), fest: false, schiene: false };
+  festSetzen(cyF);
+  svg.classList.remove("fest"); svg.style.top = "";
   svg.classList.remove("roh");
+}
+// Feste Elemente im Fenster für die Schiene (index.html svg.faden-fest): Decke und Punkt auf der Höhe cy
+const festSvg = $(".faden-fest"), festDecke = $(".fest-decke"), festPunkt = $(".fest-punkt");
+function festSetzen(cy) {
+  if (!festSvg) return;
+  const x = HANDY.linie.x;
+  festDecke.setAttribute("x", x - 4.5); festDecke.setAttribute("width", 9); festDecke.setAttribute("y", f(cy)); festDecke.setAttribute("height", Math.ceil(2 * Math.max(innerHeight, V.vh)));
+  festPunkt.setAttribute("cx", x); festPunkt.setAttribute("cy", f(cy)); festPunkt.setAttribute("r", 7);
 }
 function zeichneLinieHandy() {
   if (!hl) return;
   const y = scrollY, H = HANDY.linie;
-  // stehendes Bild der Eröffnung: die Ebene rückt mit dem klebenden Feld
-  const tr = V.er > 0 && y < V.er ? `translateY(${f(y - V.er)}px)` : "";
-  if (tr !== zeichneLinieHandy.tr) { zeichneLinieHandy.tr = tr; svg.style.transform = tr; }
+  // stehendes Bild der Eröffnung: die Ebene steht mit dem klebenden Feld fest im Fenster (position: fixed, top −V.er; vorher translateY je Bild: der Compositor scrollte, das Skript zog ein Bild später nach, die ganze Linie zitterte)
+  const halt = V.er > 0 && y < V.er;
+  if (halt !== hl.fest) { hl.fest = halt; svg.classList.toggle("fest", halt); svg.style.top = halt ? f(-V.er) + "px" : ""; }
+  // Schiene: Punkt und Spitze stehen als feste Elemente im Fenster, hier ist nichts zu tun (siehe bauePfadHandy)
+  if (!halt && y >= hl.ys && y <= hl.ye) {
+    if (!hl.schiene) {
+      hl.schiene = true; setzeLinie(hl.lR0);
+      lp0.style.strokeDashoffset = f(hl.len + 1 - hl.lEnd); hl.l = hl.lEnd; kugel.style.display = "none";
+      if (festSvg) festSvg.classList.add("an");
+    }
+    return;
+  }
+  if (hl.schiene) { hl.schiene = false; if (festSvg) festSvg.classList.remove("an"); }
   // im Halt fährt der Punkt den Bogen um den Tisch (bis H.bogen des Halts), danach läuft er auf H.hoehe der Fensterhöhe die Schiene hinunter
   const lB = V.er > 0 ? hl.lK * sanft(y / (V.er * H.bogen)) : 0;
   let l = y < V.er ? lB : Math.max(lB, hl.lK + y + V.vh * H.hoehe - hl.yK);
@@ -1561,8 +1593,12 @@ function zeichneLinieHandy() {
     const yM = Math.max(1, Math.min(hl.yMax, d.documentElement.scrollHeight - innerHeight)), y0 = yM - H.endeWeg * V.vh, l0 = hl.lK + y0 + V.vh * H.hoehe - hl.yK;   // Seitenende jetzt (Adressleiste)
     if (y >= yM - .5) l = hl.len; else if (y > y0 && l0 < hl.len) l = Math.max(l, l0 + (hl.len - l0) * (y - y0) / (yM - y0));
   }
-  l = kl(l, 0, hl.len);
-  lp0.style.strokeDashoffset = f(hl.len + 1 - l);
+  setzeLinie(kl(l, 0, hl.len));
+}
+// Linie und Punkt auf der Länge l (nur bei Änderung in die Seite schreiben)
+function setzeLinie(l) {
+  const H = HANDY.linie;
+  if (l !== hl.l) { hl.l = l; lp0.style.strokeDashoffset = f(hl.len + 1 - l); }
   const P = lp0.getPointAtLength(l);
   // am Ende geht der Punkt der Schiene in den Schlusspunkt hinter „geht“ über (höchstens ein roter Punkt)
   const da = hl.ende && l >= hl.len - .5;
