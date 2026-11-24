@@ -1232,9 +1232,10 @@ export function fassungKon(G) {
 //   an: ein / aus · ruck: Weg nach oben in px, der sich innerhalb von fenster ms aufsummiert haben muss (ein Rasten des Rades sind 100; keine Absicht darunter) · fenster: ms · pause: ms Stille der Eingabe,
 //   bevor eine neue Geste zählt (Schwung eines Trackpads, das gerade erst oben ankam, löst nichts aus; eine Geste beginnt oben) · touch: Weg des Fingers in px (Geräte mit Touch und Lenis; am Handy ist die Schleife aus)
 //   pfeil: px je Druck Pfeil auf (Bild auf: seite Fensterhöhen) · mit: höchstens so viele Fensterhöhen der gesammelten Bewegung laufen nach dem Sprung weiter (Lenis gleitet, kein Zurückschnappen)
+//   rand: ms, die die Seite schon oben steht, ab denen auch durchgehendes Weiterscrollen nach oben zählt (ohne innezuhalten; Schwung eines Trackpads ist bis dahin abgeklungen)
 //   sperre: ms, in denen direkt nach dem Sprung der Vorwärtssprung nicht auslöst (er greift an der Sprungstelle selbst; sonst Ping-Pong), endet früher, sobald die Seite darüber steht
 export const SCHLEIFE = { an: true, vor: .12, nach: .6,
-  rueck: { an: true, ruck: 80, fenster: 400, pause: 200, touch: 80, pfeil: 40, seite: .875, mit: 1, sperre: 700 },
+  rueck: { an: true, ruck: 80, fenster: 400, pause: 200, rand: 250, touch: 80, pfeil: 40, seite: .875, mit: 1, sperre: 700 },
   flug: { weg: 1.35, punkte: [[.6, .08, .12], [.32, .04, .08], [.12, .012, .04]], verlauf: [[0, 0], [.25, 1], [.7, 2], [1, 3]], landen: .2, spur: .35, ein: 1, stuecke: 360, mit: [.6, 1] } };
 // ---------- Papierflieger (Erik, 20.11.2026: Migration, Shops, Kontakt; flieger3d.js) ----------
 // Ein Faltmodul für alle drei Auftritte: ein Blatt faltet sich zum Pfeilflieger (Ecken auf die Mitte, Kanten noch einmal auf die Mitte, Mitte nach hinten, Flügel zurück), fliegt eine ruhige Bahn und

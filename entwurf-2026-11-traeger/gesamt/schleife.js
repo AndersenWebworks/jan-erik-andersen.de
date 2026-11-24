@@ -38,6 +38,9 @@ export function schleife({ wurzel, lenis, letzter, weck, startHtml = null, rot =
   let aktiv = false, gen = 0, linieGen = -1, klonSvg = null, tisch = null, zieht = false, opIst = -1;
   const R = SCHLEIFE.rueck;
   let summe = 0, letzte = 0, anfang = 0, scharf = false, bitte = 0, sperre = 0, touchY = null;
+  // seit wann die Seite oben steht (ms; 0 = nicht oben): wer weiter nach oben scrollt, muss nicht erst innehalten, rand ms oben genügen (Erik, 24.11.2026: „zuviel nach oben scrollen“)
+  let randSeit = scrollY <= .5 ? performance.now() : 0;
+  addEventListener("scroll", () => { if (scrollY > .5) randSeit = 0; else if (!randSeit) randSeit = performance.now(); }, { passive: true });
 
   // Scrollleiste: Maustaste rechts neben dem Inhalt (dort liegt die Leiste) → bis zum Loslassen kein Sprung
   addEventListener("mousedown", e => { if (e.clientX >= d.documentElement.clientWidth) zieht = true; }, { passive: true });
@@ -49,7 +52,9 @@ export function schleife({ wurzel, lenis, letzter, weck, startHtml = null, rot =
   function absicht(px, jetzt) {
     if (!R || !R.an || !aktiv || zieht || api.pause) return;
     // Zeitfenster der Geste (fenster ms): sie beginnt nur nach pause ms Stille der Eingabe und am Rand; fortlaufender Schwung (Abstände unter pause) beginnt nie eine neue
-    if (jetzt - anfang > R.fenster) { summe = 0; anfang = jetzt; scharf = amRand() && jetzt - letzte > R.pause; }
+    const lange = R.rand !== undefined && randSeit && jetzt - randSeit > R.rand;
+    if (jetzt - anfang > R.fenster) { summe = 0; anfang = jetzt; scharf = amRand() && (jetzt - letzte > R.pause || lange); }
+    else if (!scharf && lange && amRand()) { summe = 0; anfang = jetzt; scharf = true; }   // durchgehend weiter nach oben: scharf, sobald die Seite rand ms oben steht
     letzte = jetzt;
     if (!scharf) return;
     if (!amRand()) { scharf = false; summe = 0; return; }
