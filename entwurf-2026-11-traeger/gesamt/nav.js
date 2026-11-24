@@ -6,7 +6,13 @@
 // Stationen: seite.js navStationen() (Kopfkommentar dort) rechnet sie aus den Abschnitten und Textfenstern der Szenen, neu nach jedem Neumessen (Ereignis „seite-neu“). Hier steht keine Stelle von Hand.
 // Fahrt (Knopf, Pfeil rechts / links): Ziel ist die nächste Station vor bzw. hinter dem jetzigen Scrollstand (Toleranz TOL), Dauer nach Abstand (lage.js NAV.fahrt), Verlauf Sinus. Eigene rAF-Fahrt
 // (window.scrollTo je Bild), auch mit Lenis (lenis.reset() beendet vorher ein gleitendes Mausrad). Erneuter Druck in dieselbe Richtung: zur übernächsten Station, mit der Geschwindigkeit der laufenden Fahrt.
-// Anzeige: Leiste unten mittig, feste Breite; zwischen den Pfeilen nur ein feiner Fortschrittsstrich über alle Stationen (Kapitelname entfernt, Erik 24.11.2026: „die navi springt in der breite“).
+// Anzeige (Erik, 24.11.2026: „die Leiste wird die Seite im Kleinen“; lage.js NAV „Zeitleiste“, stil.css, Markup index.html .nav): senkrecht am rechten Rand, oben der Menüknopf, Pfeil hoch, die Zeitleiste, Pfeil runter.
+// Zeitleiste: ein feiner Strich (NAV.laenge der Fensterhöhe); die Kapitel sitzen als Marken darauf, im Abstand ihrer echten Länge auf der Seite (Scrollstand der ersten Station des Kapitels, bezogen auf die Seitenlänge
+// bis zur Sprungstelle der Schleife; neu gerechnet nach jedem „seite-neu“), die Stationen als feinere Striche dazwischen. Der rote Punkt zeigt den Stand und folgt dem Scrollen direkt (Scrollereignis, keine Verzögerung).
+// Kapitelnamen: nur aus dem HTML gelesen (Überschrift jeder Sektion .haus; NAV.start nennt die erste Marke). Beim Überfahren der Leiste oder bei Tastaturfokus darin klappen links alle Namen zugleich auf (CSS);
+// Klick auf Name oder Marke fährt wie die Pfeile (Dauer NAV.fahrt) zur ersten Station des Kapitels. Das Kapitel des Stands (während einer Fahrt das Ziel) steht kräftiger, aria-current.
+// Menü: der Knopf (drei Striche) öffnet eine Liste in Klarschrift: die Kapitel, abgesetzt Impressum und Datenschutz (Links der Kontakt-Sektion .recht, hier nicht doppelt gepflegt). Escape und Klick daneben schließen,
+// der Fokus geht beim Öffnen in die Liste und beim Schließen mit Escape zurück auf den Knopf, Pfeil auf / ab, Pos1 und Ende laufen durch die Liste, aria-expanded am Knopf.
 // Loop rückwärts (24.11.2026, schleife.js): Pfeil links / Zurück an Station 0 springt nicht in den Rückwärts-Loop (bleibt deaktiviert); Pfeil auf und Bild auf lösen ihn dort aus (schleife.js), nicht diese Leiste.
 // Tasten: Pfeil rechts = nächste, Pfeil links = vorige Station. Pfeil auf / ab, Bild auf / ab, Leertaste, Pos1, Ende bleiben natives Scrollen. Nicht bei Strg, Alt, Meta, Umschalt, in Eingabefeldern, auf Links.
 // Magnet (24.11.2026, Erik: „die haltepunkte müssen ein wenig magnetisch sein“; lage.js MAGNET): kommt das Scrollen zur Ruhe (MAGNET.ruhe ms ohne Rad, Scroll, Touch, Taste) und liegt der Stand in einer Bühne nah an einer
@@ -14,16 +20,17 @@
 // zwischen den Szenen (seite.js nav.buehne), nicht hinter der letzten Station einer Bühne (Ausgang), nicht beim Ziehen der Scrollleiste, nicht während einer Knopffahrt, nicht an der Sprungstelle der Schleife.
 // Desktop: lenis.scrollTo (eigene Easing-Kurve, wird von Rad und Tasten wie jede Lenis-Bewegung abgelöst); ohne Lenis (Handy, schmale Fenster): eigene Fahrt (window.scrollTo je Bild) nach dem Ende des Wischs.
 // Jede Eingabe (Rad, Touch, Taste, Scrollleiste) bricht die Fahrt sofort ab.
-// Handy (bis lage.js SCHMAL): keine Leiste (Erik 24.11.2026: „Am Handy weglassen“, stil.css); die Touch-Logik unten bleibt harmlos. Druck: ausgeblendet. Markup index.html .nav, Gestaltung stil.css „Stationsnavigation“.
+// Handy (bis lage.js SCHMAL): keine Leiste (Erik 24.11.2026: „Am Handy weglassen“), nur der Menüknopf, fest oben rechts, mit derselben Liste (stil.css); die Touch-Logik unten bleibt harmlos. Druck: ausgeblendet.
 import { NAV, MAGNET, SCHMAL } from "./lage.js";
 import { nav as seite } from "./seite.js";
 
-const d = document, $ = (s, r = d) => r.querySelector(s);
+const d = document, $ = (s, r = d) => r.querySelector(s), $$ = (s, r = d) => [...r.querySelectorAll(s)];
 const wurzel = $(".nav");
 if (NAV.an && wurzel) start();
 
 function start() {
-  const zurueck = $(".nav-zurueck", wurzel), vor = $(".nav-vor", wurzel), balken = $(".nav-balken i", wurzel);
+  const zurueck = $(".nav-zurueck", wurzel), vor = $(".nav-vor", wurzel);
+  const knopf = $(".nav-menue-knopf", wurzel), menue = $(".nav-menue", wurzel), marken = $(".nav-marken", wurzel), punkt = $(".nav-punkt", wurzel), namen = $(".nav-namen", wurzel);
   const klein = matchMedia(`(max-width: ${SCHMAL}px)`);
   const TOL = 6;                                                   // px: so nah an einer Station gilt man als dort
   const lenis = seite.lenis;
@@ -46,9 +53,100 @@ function start() {
     setze(zurueck, S.some(s => s.y < sy - TOL)); setze(vor, weiter);
     wurzel.classList.toggle("ende", !weiter && S.length > 0);
     if (!S.length) return;
-    let i = 0; S.forEach((s, k) => { if (s.y <= y + TOL) i = k; });   // aktuelle Station: die letzte erreichte (während einer Fahrt das Ziel)
-    balken.style.transform = `scaleY(${S.length > 1 ? (i / (S.length - 1)).toFixed(4) : 1})`;
+    if (!H) baue();
+    kapitelMarkieren(y);
   }
+
+  // ---------- Zeitleiste ----------
+  // Kapitel: Start (Eröffnung und Kernsatz) und je Sektion .haus; Namen aus den Überschriften, nichts doppelt gepflegt
+  const KAP = [{ id: "", ziel: "", name: NAV.start }, ...[...d.querySelectorAll("main .haus[data-haus]")].map(sec => {
+    const h = $("h2", sec);
+    return { id: sec.dataset.haus, ziel: sec.id, sec, name: (h ? h.textContent : sec.id).replace(/\s+/g, " ").trim() };
+  })];
+  const el = (tag, attr = {}, text) => { const e = d.createElement(tag); for (const k in attr) e.setAttribute(k, attr[k]); if (text != null) e.textContent = text; return e; };
+  let H = 0, G = 1, OBEN = Infinity;                               // H: Länge des Striches (px), G: Länge der Seite bis zur Sprungstelle der Schleife (px), OBEN: Sprungstelle
+  let K = [], jetztK = -1;                                         // K: je Kapitel { y (Scrollstand der ersten Station), p (Stelle auf dem Strich, px) }
+  wurzel.style.setProperty("--nav-ein", NAV.ein); wurzel.style.setProperty("--nav-aus", NAV.aus); wurzel.style.setProperty("--nav-bleib", NAV.bleib); wurzel.style.setProperty("--nav-menue", NAV.menue);
+  // Namen (einmal gebaut; die Stellen setzt baue())
+  const nameLi = KAP.map((k, i) => { const li = el("li"), b = el("button", { type: "button", "data-k": i }, k.name); li.append(b); namen.append(li); return li; });
+  const laenge = () => {
+    const max = Math.max(1, Math.max(d.body.scrollHeight, d.documentElement.scrollHeight) - innerHeight), o = seite.schleifeOben();
+    return { G: Math.max(1, isFinite(o) ? Math.min(o, max) : max), oben: o };
+  };
+  // Maße und Marken neu rechnen: Länge des Striches, Stellen der Kapitel (echte Länge), Striche der Stationen, Stellen der Namen (kleinster Abstand NAV.luecke)
+  function baue() {
+    const S = stationen(); if (!S.length) return;
+    const l = laenge(); G = l.G; OBEN = l.oben;
+    H = Math.round(Math.max(NAV.laengeMin, Math.min(NAV.laengeMax, NAV.laenge * innerHeight)));
+    wurzel.style.setProperty("--nav-h", H + "px");
+    const px = y => Math.max(0, Math.min(H, y / G * H));
+    K = KAP.map((k, i) => {
+      const s = i ? S.find(q => q.haus === k.id) : S[0];
+      const y = s ? s.y : i ? Math.max(0, Math.round(scrollY + k.sec.getBoundingClientRect().top)) : 0;
+      return { y, p: px(y), idx: s ? S.indexOf(s) : -1 };
+    });
+    const eigene = new Set(K.map(k => k.idx));
+    const t = [];
+    S.forEach((s, i) => { if (!eigene.has(i)) t.push(el("i", { class: "nav-halte", style: `top:${px(s.y).toFixed(1)}px` })); });
+    K.forEach((k, i) => t.push(el("span", { class: "nav-m", "data-k": i, style: `top:${k.p.toFixed(1)}px` })));
+    marken.replaceChildren(...t);
+    // Namen: an der Marke, bei zu engen Kapiteln auseinandergerückt (erst nach unten, am unteren Ende wieder nach oben)
+    const n = K.length, a = K.map(k => k.p), g = NAV.luecke;
+    for (let i = 1; i < n; i++) a[i] = Math.max(a[i], a[i - 1] + g);
+    if (a[n - 1] > H) { a[n - 1] = H; for (let i = n - 2; i >= 0; i--) a[i] = Math.min(a[i], a[i + 1] - g); }
+    nameLi.forEach((li, i) => li.style.setProperty("--y", a[i].toFixed(1) + "px"));
+    jetztK = -1; punktSetzen();
+  }
+  // Der rote Punkt: folgt dem Scrollstand direkt (kein Nachziehen über Zeit); an der Sprungstelle der Schleife steht die Eröffnung, der Punkt wieder oben
+  let punktT = -1;
+  function punktSetzen() {
+    if (!H) return;
+    const t = (scrollY >= OBEN - 1 ? 0 : Math.min(scrollY, G)) / G * H;
+    if (Math.abs(t - punktT) < .05) return;
+    punktT = t; punkt.style.transform = `translateY(${t.toFixed(2)}px)`;
+  }
+  // Kapitel des Standes (während einer Fahrt das Ziel): Marke, Name und Menüeintrag kräftig
+  function kapitelMarkieren(y) {
+    let k = 0; K.forEach((q, i) => { if (q.y <= y + TOL) k = i; });
+    if (k === jetztK || !K.length) return; jetztK = k;
+    $$(".nav-m", marken).forEach(m => m.classList.toggle("jetzt", +m.dataset.k === k));
+    $$("button", namen).forEach(b => { if (+b.dataset.k === k) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current"); });
+    $$("a[data-k]", menue).forEach(a => { if (+a.dataset.k === k) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current"); });
+  }
+  function zuKapitel(k) {
+    if (K[k]) fahre(K[k].y, NAV.fahrt);
+  }
+  namen.addEventListener("click", e => { const b = e.target instanceof Element && e.target.closest("button[data-k]"); if (b) zuKapitel(+b.dataset.k); });
+  marken.addEventListener("click", e => { const m = e.target instanceof Element && e.target.closest(".nav-m"); if (m) zuKapitel(+m.dataset.k); });
+
+  // ---------- Menü ----------
+  // Liste: die Kapitel, darunter abgesetzt Impressum und Datenschutz (Links der Seite, .recht in Kontakt)
+  const ul = el("ul"), recht = el("ul", { class: "nav-menue-recht" });
+  KAP.forEach((k, i) => { const li = el("li"); li.append(el("a", { href: k.ziel ? "#" + k.ziel : "#", "data-k": i }, k.name)); ul.append(li); });
+  const rechtHref = new Set();
+  $$(".haus .recht a").forEach(a => { const h = a.getAttribute("href"); if (a.closest(".schleife") || rechtHref.has(h)) return; rechtHref.add(h); const li = el("li"); li.append(el("a", { href: h }, a.textContent.trim())); recht.append(li); });
+  menue.append(ul); if (recht.children.length) menue.append(recht);
+  let offen = false;
+  function menueSchalten(an, zumKnopf = true) {
+    if (an === offen) return; offen = an;
+    menue.hidden = !an; knopf.setAttribute("aria-expanded", String(an)); wurzel.classList.toggle("menue-offen", an);
+    if (an) { jetztK = -1; kapitelMarkieren(fahrt ? fahrt.nach : lage()); (menue.querySelector("a[aria-current]") || menue.querySelector("a")).focus({ preventScroll: true }); }
+    else if (zumKnopf) knopf.focus({ preventScroll: true });
+  }
+  knopf.addEventListener("click", () => menueSchalten(!offen));
+  menue.addEventListener("click", e => {
+    const a = e.target instanceof Element && e.target.closest("a[data-k]"); if (!a) return;
+    e.preventDefault(); menueSchalten(false); zuKapitel(+a.dataset.k);
+  });
+  menue.addEventListener("keydown", e => {
+    const L = $$("a", menue), i = L.indexOf(d.activeElement), k = e.key;
+    if (e.ctrlKey || e.altKey || e.metaKey || e.shiftKey || i < 0) return;
+    const j = k === "ArrowDown" ? (i + 1) % L.length : k === "ArrowUp" ? (i - 1 + L.length) % L.length : k === "Home" ? 0 : k === "End" ? L.length - 1 : -1;
+    if (j >= 0) { e.preventDefault(); L[j].focus({ preventScroll: true }); }
+  });
+  addEventListener("keydown", e => { if (offen && e.key === "Escape") { e.preventDefault(); menueSchalten(false); } });
+  addEventListener("pointerdown", e => { if (offen && e.target instanceof Element && !e.target.closest(".nav-menue, .nav-menue-knopf")) menueSchalten(false, false); }, { passive: true, capture: true });
+  wurzel.addEventListener("focusout", e => { if (offen && e.relatedTarget instanceof Element && !menue.contains(e.relatedTarget) && e.relatedTarget !== knopf) menueSchalten(false, false); });
 
   // ---------- Fahrt ----------
   const stop = () => { if (fahrt) { cancelAnimationFrame(fahrt.id); fahrt = null; bald(); } };
@@ -167,9 +265,9 @@ function start() {
   addEventListener("touchend", lose, { passive: true, capture: true });
   addEventListener("touchcancel", lose, { passive: true, capture: true });
   addEventListener("mousedown", e => { if (e.clientX >= d.documentElement.clientWidth) stop(); }, { passive: true, capture: true });   // Scrollleiste
-  addEventListener("scroll", () => { if (fahrt && Math.abs(scrollY - fahrt.letzt) > 24) stop(); bald(); }, { passive: true });
+  addEventListener("scroll", () => { if (fahrt && Math.abs(scrollY - fahrt.letzt) > 24) stop(); punktSetzen(); bald(); }, { passive: true });
   d.addEventListener("visibilitychange", () => { if (d.hidden) stop(); });
-  d.addEventListener("seite-neu", () => { L = null; bald(); });
+  d.addEventListener("seite-neu", () => { L = null; baue(); bald(); });
 
   const TEXT = "input, textarea, select, [contenteditable], [contenteditable] *, [role='textbox'], [role='slider'], [role='spinbutton'], [role='combobox']";
   const SCROLLTASTEN = ["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " ", "Spacebar"];

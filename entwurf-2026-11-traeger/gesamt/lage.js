@@ -64,12 +64,25 @@ export const WEICH = { lerp: .09, rad: 1 };
 //  ruhe: in einem Abschnitt „halt“ (nichts bewegt sich) steht die Station bei diesem Anteil seiner Länge, nach einer Animation an ihrem Ende
 //  dicht: Stationen enger als so viele Bildschirmhöhen zählen als eine
 //  ende: Szene → Abschnitt, ab dem keine Station mehr folgt (Kontakt: ab dem Einziehen der Linie beginnt der Flug in die Schleife; die Knöpfe lösen ihn nie aus)
+// Zeitleiste (Erik, 24.11.2026: die senkrechte Leiste rechts wird die Seite im Kleinen; nav.js, stil.css „Stationsnavigation“): ein feiner Strich, darauf die Kapitel als Marken im Abstand ihrer
+// echten Länge, dazwischen die Stationen als feinere Striche, der rote Punkt zeigt den Stand und läuft beim Scrollen direkt mit. Kapitelnamen stehen nur im HTML (Überschriften der Sektionen .haus), hier nicht.
+//  laenge: Länge des Striches als Anteil der Fensterhöhe (Erik: etwa 40 … 55 %); laengeMin / laengeMax: Grenzen in px (niedrige und sehr hohe Fenster)
+//  start: Name der ersten Marke (Eröffnung und Kernsatz haben keine Überschrift)
+//  luecke: kleinster Abstand zweier Kapitelnamen in px; kurze Kapitel rücken ihren Namen auseinander, die Marke bleibt an ihrer echten Stelle
+//  ein / aus: Sekunden, in denen die Kapitelnamen beim Überfahren der Leiste (oder Tastaturfokus darin) ein- bzw. ausgeblendet werden
+//  bleib: Sekunden, die die Namen nach dem Verlassen der Leiste noch stehen bleiben (kein Flackern auf dem Weg zu einem Namen)
+//  menue: Sekunden, in denen sich die Liste des Menüknopfs einblendet
 export const NAV = {
   an: true,
   fahrt: { min: 1.5, max: 4, je: 1 },
   ruhe: .4,
   dicht: .04,
-  ende: { kon: "einzug" }
+  ende: { kon: "einzug" },
+  laenge: .5, laengeMin: 240, laengeMax: 520,
+  start: "Start",
+  luecke: 17,
+  ein: .25, aus: .35, bleib: .3,
+  menue: .2
 };
 
 // ---------- Magnetische Haltepunkte (Erik, 24.11.2026: „die haltepunkte müssen ein wenig magnetisch sein“; nav.js) ----------
