@@ -30,7 +30,7 @@ export async function modelle(K) {
   // genau am Boden); danach legt sich die Fläche um ihre Unterkante (das Scharnier der Tafel) flach ins Papier zurück, die Pfosten gleiten flach darunter. Farbe, Kanten, Rahmen und das zugeklappte
   // Blatt blassen dabei mit aus (falt.js dn; Kinder erben das nicht, siehe blassen unten): danach bleibt nichts liegen.
   const [bA0, bA1] = B.abflug, AB = KON.abbau, bAt = u => bA0 + (bA1 - bA0) * u;
-  const ab = K.narrow ? null : { t0: bAt(AB.von), tm: bAt(AB.von + (AB.bis - AB.von) * AB.beine), t1: bAt(AB.bis) };
+  const ab = K.narrow || !AB.an ? null : { t0: bAt(AB.von), tm: bAt(AB.von + (AB.bis - AB.von) * AB.beine), t1: bAt(AB.bis) };
   const uBeine = b => ab ? sm3((b - ab.t0) / (ab.tm - ab.t0)) : 0, uLegen = b => ab ? sm3((b - ab.tm) / (ab.t1 - ab.tm)) : 0;
   const dnLegen = ab ? { t0: ab.tm, d: ab.t1 - ab.tm } : null;
   // eigene Kurve fn = dieselbe Mechanik wie ohne fn (falt.js mech); sie stellt zugleich das Ausblassen der Kinder (blassen), bevor diese im selben Bild gerechnet werden
@@ -138,12 +138,35 @@ export async function modelle(K) {
   // Deckblatt des Fliegers (Tafelfarbe über der Karte, flieger3d.js): Runde 4 – es bleibt bis zum Ende des Abbaus liegen und blasst mit der Tafel aus (vorher verschwand es bei .8 des Zurücklegens,
   // darunter erschien kurz die schon weggeflogene Karte als helles Rechteck). Das Mesh wird beim Bau abgefangen (K.add), flieger3d.js bleibt unverändert.
   const neu = [], addAlt = K.add; K.add = o => { neu.push(o); return addAlt(o); };
-  const fl = fliegerKontakt(K, { G, schein: K.konSchein, keil: K.konKeil, halbVon: KON.blatt.offen, tafel: ab ? flaeche : null, ausAb: ab ? ab.t1 : undefined });
+  const fl = fliegerKontakt(K, { G, schein: K.konSchein, keil: K.konKeil, halbVon: KON.blatt.offen, tafel: flaeche, ausAb: ab ? ab.t1 : undefined });
   K.add = addAlt;
   const deck = neu.find(o => o.isMesh && o.material && o.material.uniforms && o.material.uniforms.uCol && o.geometry.parameters && Math.abs(o.geometry.parameters.width - (G.cw + .03)) < 1e-6);
-  if (ab && deck) {
+  if (deck) {
     const P0 = K.COL.PAPER, col = deck.material.uniforms.uCol.value;
     K.anim(b => { const k = blass(b); col.setRGB(P0[0] + (BOARD[0] - P0[0]) * k, P0[1] + (BOARD[1] - P0[1]) * k, P0[2] + (BOARD[2] - P0[2]) * k); });
+  }
+  // ---------- Aushang (24.11.2026, lage.js KON.aushang): nach dem Abflug steht auf der Tafel, wo die Karte lag, die Überschrift und die Kontaktwege ----------
+  // Es ist dasselbe HTML wie auf der Karte (#kontakt .karte-kopf, .karte-wege: Mail, Telefon, LinkedIn als echte Links, Ortszeile), kein zweiter Satz. seite.js blendet es mit dem Beginn von abflug aus
+  // (txIv, Karte und Druck auf dem Flieger gehen ineinander über); hier kehrt es zurück, sobald der Flieger die Karte verlassen hat, flach auf der Tafel (ohne die Schräge des angelehnten Blatts,
+  // die Karte ist fort; die Tafel steht frontal). Deckkraft, Maus und Lage setzt dieser Lauf inline je Bild aus dem Scrollstand (x wie der Flieger: fl.xAussen, sonst aus b), nie mit Zeit; die Werte
+  // von seite.js (--an, Klasse an) bleiben unberührt: vorher gilt deren Stand. Mit Tastatur bleibt alles erreichbar (stil.css :focus-within).
+  const AH = KON.aushang, tk = document.querySelector("#kontakt .karte-kopf"), tw = document.querySelector("#kontakt .karte-wege"), ort = tw && tw.querySelector("li.ort");
+  if (AH && AH.an && fl && tk && tw) {
+    // halo: die Spur des Fliegers (der rote Schlauch im Canvas, flug3d.js) bleibt, bis sich die Bühne löst, und quert die Tafel hinter den Kontaktwegen; ein Hof in der Farbe der Tafel um die Buchstaben
+    // lässt sie dahinter durchlaufen, statt durch die Schrift zu schneiden (wirkt nur, wo sie sich kreuzen)
+    const [b0, b1] = B.abflug, g = AH.grund, halo = `0 0 2px ${g}, 0 0 3px ${g}, 0 0 5px ${g}, 0 0 8px ${g}, 0 0 8px ${g}`; let alt = "";
+    K.anim(b => {
+      const x = Number.isFinite(fl.xAussen) ? fl.xAussen : (b - b0) / (b1 - b0), n = Math.round(sm3((x - AH.von) / (AH.bis - AH.von)) * 1000) / 1000;
+      // Kontaktwege um dy Kartenhöhen versetzt (seite.js legt sie mittig auf die rechte Kartenhälfte; --s = Bildpunkte je Entwurfs-px): die Ortszeile sitzt für sich bei ortBei Kartenhöhen (von der Oberkante der Karte; 1 = Unterkante), tief auf der Tafel unter der Spur (sie liegt je nach Fenstergröße verschieden tief)
+      const s = parseFloat(tk.parentNode.style.getPropertyValue("--s")) || 1, dy = Math.round(AH.dy * KON.mass.H * s * 10) / 10, dOrt = ort ? Math.round(((tk.offsetTop + tk.offsetHeight / 2 + (AH.ortBei - .5) * KON.mass.H * s) - (tw.offsetTop + ort.offsetTop + ort.offsetHeight / 2) - dy) * 10) / 10 : 0, key = n + "|" + dy + "|" + dOrt;
+      if (key === alt) return; alt = key;
+      if (ort) ort.style.transform = n > 0 && dOrt ? `translateY(${dOrt}px)` : "";
+      for (const el of [tk, tw]) {
+        const an = Number(el.dataset.an) || 0;
+        if (n > 0) { el.style.opacity = String(Math.max(an, n)); el.style.pointerEvents = n > .5 ? "auto" : ""; el.style.transform = el === tw && dy ? `translateY(${dy}px)` : "none"; el.style.textShadow = halo; }
+        else { el.style.opacity = ""; el.style.pointerEvents = ""; el.style.transform = ""; el.style.textShadow = ""; }
+      }
+    });
   }
   return { G, karte: { blatt: leaf, tafel: flaeche, G, winkel: w1 * ZU }, flieger: fl };
 }

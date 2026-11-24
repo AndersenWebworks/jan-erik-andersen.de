@@ -10,7 +10,7 @@ import { ALT } from "./migration-schirme.js";
 import { NEU_R } from "./migration-raum-layout.js";
 import { schirme, stueckeFliegen, BILD_LISTE } from "./schirme.js";
 import { BZ, e2b, bVon } from "./ablauf.js";
-import { geraeteMig, MIG } from "./lage.js";
+import { geraeteMig, MIG, migHebung, migMatrix } from "./lage.js";
 import { fliegerMigration } from "./flieger3d.js";
 
 const ink = a => `rgba(48,48,51,${a})`;
@@ -18,6 +18,21 @@ function rr(x, X, Y, w, h, r) { x.beginPath(); x.roundRect(X, Y, w, h, r); }
 
 export async function modelle(K, fmt, handy = false) {
   const { F, R, THREE, sm } = K, N = fmt === "n", G = geraeteMig(fmt, handy);
+  // Hebung (lage.js MIG.hebung; Erik, 24.11.2026): nach dem Transfer rücken Flachbildschirm (hoch, größer, gedreht) und Röhrenmonitor (links unten, kleiner) am Modell, ohne Kamerafahrt. Jedes Gerät hängt an einer Hülle
+  // (Schiebeknoten ohne Lauf, falt.js bleibt unberührt) und einem Fühler gleich dahinter: der Fühler rechnet bei jedem Zustand die Abbildung migMatrix aus dem Scrollstand (K.szT, szT) in die Matrix der Hülle ein, alles
+  // darunter (Wände, Drucke, Bildschirme, Gerüst, Schatten) geht mit. Hülle und Fühler stehen vor dem Lauf der Teile (t0 weit hinter dem Bauzustand: kein Beitrag zu Farbe und Haarkanten). Handy: keine Hülle.
+  const huelle = (par, dev) => {
+    if (handy) return par;
+    const h = F.slide(par, [0, 0, 0], 10, 1, { ease: () => 0 });
+    F.slide(h, [0, 0, 0], 10, 1, { ease: () => {
+      const u = migHebung(K.szT); if (!(u > 0)) return 0;
+      const A = migMatrix(u, dev, G), M = h.M, m = M.slice();
+      for (let r = 0; r < 3; r++) for (let q = 0; q < 4; q++) M[r * 4 + q] = A[r * 4] * m[q] + A[r * 4 + 1] * m[4 + q] + A[r * 4 + 2] * m[8 + q] + (q === 3 ? A[r * 4 + 3] : 0);
+      return 0;
+    } });
+    return h;
+  };
+  if (!handy) Object.defineProperty(K, "takt", { configurable: true, get: () => 1e-6 * migHebung(K.szT) });   // ändert sich mit der Hebung: falt.js update rechnet den Lauf dann neu (b steht still)
   // Schriften und Bilder vor dem Bau (höchstens 4 s): die Texturen der Bildschirme zeigen sie vom ersten Zeichnen an
   const lade = f => document.fonts && document.fonts.load ? document.fonts.load(f).catch(() => {}) : Promise.resolve();
   await Promise.race([Promise.all([lade('400 20px "Inter"'), lade('500 20px "Inter"'), ...BILD_LISTE(fmt).map(bildBereit)]), new Promise(r => setTimeout(r, 4000))]);
@@ -30,8 +45,9 @@ export async function modelle(K, fmt, handy = false) {
 
   // ---------- Röhrenmonitor ----------
   F.part("crt", .016, .05);
+  const HR = huelle(R, "roehre");
   // Aufklappen im Ereignis alt (e 0 … .3), Zerfall im Ereignis neu (e .72 … 1; eigener Schritt neu-flach, ablauf.js MIG_PLAN)
-  const crt = K.box(R, X0, X1, ZF, ZF - DEP, CHT, bAlt(0), (BZ.alt - BZ.satz) * .3, { col: BODY, fcol: FRONTC, hf: CHT, hb: HB, over: .05 });
+  const crt = K.box(HR, X0, X1, ZF, ZF - DEP, CHT, bAlt(0), (BZ.alt - BZ.satz) * .3, { col: BODY, fcol: FRONTC, hf: CHT, hb: HB, over: .05 });
   // Gesamtfassung (Halt vorspann, lage.js MIG: die Überschrift steht oben links über dem Röhrenmonitor, während er aufklappt). In der Reihenfolge der Faltschachtel (Rückwand, dann Deckel)
   // stünde der Deckel kurz senkrecht auf der fertigen Rückwand, rund 160 px über dem Gerät, mitten in der Überschrift. Hier schwenkt der Deckel zuerst über die flach liegende Rückwand
   // in die Lage, die er am Ende hat (geneigt nach vorn), und bleibt so, während die Rückwand aufsteht (Winkel des Deckels gegen die Rückwand gerechnet). Zeitfenster und Endzustand bleiben.
@@ -138,10 +154,11 @@ export async function modelle(K, fmt, handy = false) {
 
   // ---------- Flachbildschirm: der gemeinsame Monitor (monitor.js) steht im Ereignis mit auf (e 0 … .2) ----------
   F.part("neu", .03, .05);
+  const HF = huelle(R, "flach");
   // Polish R2 (Restpunkt „beim Hochklappen kurz eine leere helle Fläche vor dem Rahmen“): Rahmen und Anzeige drucken sich schon, während das Blatt aufsteht (ab rund einem Achtel
   // seines Aufklappens an, bis es zur Hälfte steht), nicht erst, wenn es fast steht; das Blatt selbst ist gehäusegrau (blatt), seine Rückseite war beim Aufklappen leeres helles Papier
   const RAHMEN_AB = b3(.084), RAHMEN_D = b3(.096) - b3(.084);
-  const MON = monitor(K, { par: R, x: XN, z: ZFB, breite: DX, hoehe: DY, kinn: CH, hals: NH, halsBreite: NW, fuss: FW, fussTiefe: NH, rand: G.rand, rahmen: BZB, neigung: LEAN, px: N ? PX : 260, blatt: N ? undefined : "#cdd0d5",
+  const MON = monitor(K, { par: HF, x: XN, z: ZFB, breite: DX, hoehe: DY, kinn: CH, hals: NH, halsBreite: NW, fuss: FW, fussTiefe: NH, rand: G.rand, rahmen: BZB, neigung: LEAN, px: N ? PX : 260, blatt: N ? undefined : "#cdd0d5",
     zeit: { fuss: [b3(0), b3(.08) - b3(0)], hals: [b3(.03), b3(.12) - b3(.03)], schirm: [b3(.08), b3(.2) - b3(.08)], rahmen: [RAHMEN_AB, RAHMEN_D] } });
   const { scr } = MON;
   // Polish C4 (Sollte, 23.11.2026; Befund: heller Rahmen plus dunkler Innenrahmen, Fuß blass): Rahmen einfarbig wie der Monitor der Neuen Website – ein Druck über dem ganzen Blatt in
@@ -160,7 +177,7 @@ export async function modelle(K, fmt, handy = false) {
       x.fillStyle = FUSS_NEU; rr(x, 0, 0, Wp, Hp, Hp * .22); x.fill();
       x.strokeStyle = ink(.34); x.lineWidth = Math.max(1.5, Hp * .025); rr(x, 1, 1, Wp - 2, Hp - 2, Hp * .22); x.stroke();
     }, FW, NH, b3(.06), .03);
-    K.onFlat(R, fuss, XN, ZFB + NH / 2, .046);
+    K.onFlat(HF, fuss, XN, ZFB + NH / 2, .046);
     const hals = K.decal(Math.round(NW * 220), Math.round(NH * 220), (x, Wp, Hp) => {
       x.fillStyle = FUSS_NEU; x.fillRect(0, 0, Wp, Hp);
       x.strokeStyle = ink(.3); x.lineWidth = Math.max(1.5, Wp * .03); x.beginPath(); x.moveTo(1, 0); x.lineTo(1, Hp); x.moveTo(Wp - 1, 0); x.lineTo(Wp - 1, Hp); x.stroke();
@@ -171,8 +188,8 @@ export async function modelle(K, fmt, handy = false) {
   // ---------- Schatten: weiches Oval unter jedem Gerät, solange es steht (die Seite ist der Boden) ----------
   // Flachbildschirm (Polish P2): unter dem Fuß (seiner Standfläche), nicht unter dem ganzen Bildschirm (vorher eine breite Wolke rechts neben dem Fuß)
   const schatten = K.schatten;
-  schatten(X0, X1, ZF - DEP, ZF, b => sm((b - bAlt(.1)) / (bAlt(.3) - bAlt(.1))) * (1 - sm((b - bU(Z.schatten[0])) / (bU(Z.schatten[1]) - bU(Z.schatten[0])))));
-  schatten(XN - FW / 2, XN + FW / 2, ZFB, ZFB + NH, b => sm((b - b3(.06)) / (b3(.2) - b3(.06))));
+  schatten(X0, X1, ZF - DEP, ZF, b => sm((b - bAlt(.1)) / (bAlt(.3) - bAlt(.1))) * (1 - sm((b - bU(Z.schatten[0])) / (bU(Z.schatten[1]) - bU(Z.schatten[0])))), HR);
+  schatten(XN - FW / 2, XN + FW / 2, ZFB, ZFB + NH, b => sm((b - b3(.06)) / (b3(.2) - b3(.06))), HF);
 
   // ---------- Bildschirme: HTML im Ereignis, Textur unterwegs (schirme.js; Ablauf wie migration-schirme.js) ----------
   const kA = DW / ALT[fmt].W, kN = DX / NEU_R[fmt].W;

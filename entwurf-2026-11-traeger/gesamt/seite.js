@@ -267,10 +267,11 @@ const ART = {
     zeit(h) { return zeitT(h); },
     weg(h) {
       if (!h.szene) return { d: [`M${f(V.sL)},-6L${f(V.sL)},${f(h.M.bh + 30)}`, "M0,0", "M0,0", "M0,0"], knoten: [], exitX: V.sL };
-      const w = h.migW = h.szene.weg(V.sL, AUS_NAH, 22);                              // Ausgang dicht hinter dem Fuß des Flachbildschirms (AUS_NAH)
-      h.migZ = migZerfall(w); h.migKey = null;
+      // Hebung (lage.js MIG.hebung): w = Ruhelage (A, B, D bis zur Hebung), wE = Lage nach der Hebung (C, Ausgang und Zerfall: der Ausstieg sitzt am gehobenen Flachbildschirm; die Pfade der Zwischenlagen baut vorher)
+      const w = h.migW = h.szene.weg(V.sL, AUS_NAH, 22), wE = h.migWE = h.szene.hebungBei && h.szene.hebungBei(MIG.hebung.t[1]) > 0 ? h.szene.weg(V.sL, AUS_NAH, 22, null, MIG.hebung.t[1]) : w;   // Ausgang dicht hinter dem Fuß des Flachbildschirms (AUS_NAH)
+      h.migZ = migZerfall(wE); h.migKey = null;
       // Runde 4 (22.11.2026, C1 „die Linie tritt unter dem Röhrenmonitor ohne Knoten hervor“): Knoten am Ausstieg (Anfang von B rechts neben dem Gehäuse), geht wie der des Steckers mit der Brücke
-      return { d: [w.A, w.B, w.C, w.D], knoten: [w.docks.alt, w.docks.mit, w.docks.aus], exitX: w.exitX };
+      return { d: [w.A, w.B, wE.C, w.D], knoten: [w.docks.alt, w.docks.mit, w.docks.aus], exitX: wE.exitX };
     },
     strecken(h, s0) {
       const M = h.M, L = h.weg.len, P = h.pfade, Br = MIG.bruecke, n = S(h, "neu-flach"), fm = S(h, "fahrt-mit"), au = S(h, "ausgang"), k = h.kugel;
@@ -290,14 +291,16 @@ const ART = {
       if (!h.M || !h.str || h.str.length < 2 || !h.migW || !h.szene) return;
       const y = yS; if (h.M.gTop - y > 2 * V.vh || y - h.M.gBot > V.vh) return;
       const Z = h.migZ, n = S(h, "neu-flach"), auf = !!Z && y >= n.a + n.w * MIG.bruecke[0];
-      const g = !auf && h.szene.fokusBei ? h.szene.fokusBei(zeitVon(y, h.M.zeit)) : null;
+      const t = zeitVon(y, h.M.zeit), g = !auf && h.szene.fokusBei ? h.szene.fokusBei(t) : null;
       const zoom = !!g && Math.abs(g.k - 1) + Math.abs(g.x) + Math.abs(g.y) > .01;
-      const key = auf ? "Z" : zoom ? f(g.k * 1000) + "," + f(g.x) + "," + f(g.y) : "-";
+      // Hebung der Geräte nach dem Transfer (lage.js MIG.hebung, uH 0 … 1): A, B, C und D werden im Zustand des Augenblicks neu gebaut, die Linie dockt an den verschobenen Geräten an (buehne3d.js weg, t)
+      const uH = h.szene.hebungBei ? h.szene.hebungBei(t) : 0, neu = zoom || uH > 0;
+      const key = auf ? "Z" : neu ? f((zoom ? g.k : 1) * 1000) + "," + f(zoom ? g.x : 0) + "," + f(zoom ? g.y : 0) + "," + f(uH * 1000) : "-";
       if (key === h.migKey) return;
-      h.migKey = key; const P = h.pfade, K = h.weg.knoten, w0 = h.migW, w = zoom ? h.szene.weg(V.sL, AUS_NAH, 22, g) : w0;
-      const q = auf ? Z.neu : Z && !zoom ? Z.alt : { A: w.A, B: w.B, D: w0.D, kn: w.docks.alt };
-      P[0].setAttribute("d", q.A); P[1].setAttribute("d", q.B); P[3].setAttribute("d", q.D); P[3].style.strokeDashoffset = "0";   // Brücke: blendet nur ein (ohne Strichmuster)
-      [0, 1].forEach(i => { const s = h.str[i]; s.len = P[i].getTotalLength(); s.ist = -2; });
+      h.migKey = key; const P = h.pfade, K = h.weg.knoten, w0 = h.migW, w = auf ? h.migWE : neu ? h.szene.weg(V.sL, AUS_NAH, 22, g, t) : w0;
+      const q = auf ? Z.neu : neu ? { A: w.A, B: w.B, D: w.D, kn: w.docks.alt } : Z ? Z.alt : { A: w.A, B: w.B, D: w0.D, kn: w.docks.alt };
+      P[0].setAttribute("d", q.A); P[1].setAttribute("d", q.B); P[2].setAttribute("d", w.C); P[3].setAttribute("d", q.D); P[3].style.strokeDashoffset = "0";   // Brücke: blendet nur ein (ohne Strichmuster)
+      [0, 1, 2].forEach(i => { const s = h.str[i]; s.len = P[i].getTotalLength(); s.ist = -2; });
       const setze = (c, p) => { if (c && p) { c.setAttribute("cx", f(p[0])); c.setAttribute("cy", f(p[1])); } };
       setze(K[0], q.kn); setze(K[1], w.docks.mit); setze(K[2], w.docks.aus);
     },
@@ -1260,7 +1263,7 @@ async function laden(h) {
     if (ER.laedt) await ER.laedt;                                               // zuerst der Schreibtisch der Eröffnung
     // nacheinander bauen: erst die Häuser darüber, die schon laden
     for (const v of HAEUSER) { if (v === h) break; if (v.laedt) await new Promise(r => { const t = setInterval(() => { if (v.szene || v.fehler) { clearInterval(t); r(); } }, 60); }); }
-    h.szene = await mod[h.art.bau]({ narrow: klein.matches });
+    h.szene = await mod[h.art.bau]({ narrow: klein.matches }); modellKlein(h.szene, h.id);
     h.fmt = klein.matches ? "n" : "d";
     alles();
     // Vorwärmen (Feinschliff 20.11.2026: beim ersten Zeichnen einer Szene hakte es rund 0,3 s): Shader, Geometrie und Texturen gleich nach dem Bau im Leerlauf an die Grafikkarte geben, nicht erst,
@@ -1277,7 +1280,7 @@ function ladenEr() {
   ER.laedt = (async () => {
     try {
       const mod = await basis();
-      ER.szene = await mod.eroeffnung({ narrow: klein.matches });
+      ER.szene = await mod.eroeffnung({ narrow: klein.matches }); modellKlein(ER.szene, "er");
       if (ER.szene.vorwaermen) ER.szene.vorwaermen();                          // Shader und Geometrie sofort (der Tisch muss beim Laden ohne Haken da sein)
       ER.t0 = ER.feld.getBoundingClientRect().bottom > 0 ? performance.now() : -1;
       alles();
@@ -1285,6 +1288,24 @@ function ladenEr() {
   })();
 }
 
+// Weiter weg (Erik, 24.11.2026; lage.js SEITE.modell): EIN Faktor für alle Szenen. Jede Szene bekommt beim Laden ein passen, das den Ausschnitt der Modelle (und seine Teilausschnitte je Halt, Objekte mit x0 x1 y0 y1;
+// Listen wie region.texte = Textzeilen bleiben) um SEITE.modell verkleinert: waagerecht um die Mitte, senkrecht bei Szenen mit unten bündiger Kamera (nw, shop, sst, ges, bet, wer, Eröffnung, region.anker "unten") um die
+// Unterkante (die Bodenlinie liegt wie vorher), sonst um die Mitte. Handy: unverändert. Die Linie rechnet aus der Projektion der Modelle und folgt von selbst.
+const MODELL_UNTEN = ["nw", "shop", "sst", "ges", "bet", "wer", "er"];
+function kleinerFeld(R, k, unten, anker) {
+  if (!R || typeof R !== "object" || Array.isArray(R)) return R;
+  const box = ["x0", "x1", "y0", "y1"].every(n => typeof R[n] === "number"), u = R.anker ? R.anker === "unten" : unten, o = {};
+  for (const n of Object.keys(R)) o[n] = box && ["x0", "x1", "y0", "y1"].includes(n) ? R[n] : kleinerFeld(R[n], k, unten, anker);
+  if (box) {
+    const w = (R.x1 - R.x0) * k, hh = (R.y1 - R.y0) * k, mx = (R.x0 + R.x1) / 2, my = (R.y0 + R.y1) / 2;
+    o.x0 = mx - w / 2; o.x1 = mx + w / 2; o.y0 = u ? R.y1 - hh : my - hh / 2; o.y1 = u ? R.y1 : my + hh / 2;
+  }
+  return o;
+}
+function modellKlein(szene, id) {
+  const p = szene.passen; if (!p) return;
+  szene.passen = (W, H, R) => p.call(szene, W, H, V && !V.k && SEITE.modell && SEITE.modell < 1 ? kleinerFeld(R, SEITE.modell, MODELL_UNTEN.includes(id)) : R);
+}
 // Szene auf ihre Bühne rechnen: Breitbild die Bühne mit dem Ausschnitt der Modelle (region). Handy: die Kamera blickt auf einen Bildrahmen von der Höhe der Bühne (Perspektive wie im Breitbild), dessen MITTE auf der Mitte des Feldes
 // der Modelle liegt (zeichne3d verschiebt den Rahmen entsprechend). Läge das Feld außermittig im Rahmen, stünden die Modelle schräg im Bild (Parallaxe), und ihre Höhe käme anders heraus als gerechnet (Shops am Handy:
 // 202 statt 365 px, tmp/handy/t2.mjs); rechnete man auf einen Rahmen nur so hoch wie das Feld, wäre die Kamera viel zu nah (starke Perspektive).

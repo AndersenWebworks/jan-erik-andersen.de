@@ -38,7 +38,11 @@ export const SCHMAL = 820;
 // mit diesem Anteil der Mehrbreite weiter (1920 → 1628 px, 2560 → 1801 px; stil.css --vb rechnet dasselbe, seite.js messen), Schrift und Textspalten im selben Verhältnis (stil.css), Modelle mit
 // dem Bildband (band · Spaltenbreite). Bis breite (1440 × 900) ändert sich nichts.
 // Reparaturrunde 5 (Befund Schlussdurchsicht 2, S3: „2560 bleibt eine Vignette“): .27 → .33 (1920 → 1652 px, 2560 → 1863 px Spalte); bis 1520 px Fensterbreite gleich (1440 × 900 pixelgleich)
-export const SEITE = { breite: 1520, wachsen: .33, band: .72, blende: false };  // vorher { innen: 28, aussen: 20 }; Erik 24.11.2026: weg
+// Weiter weg (Erik, 24.11.2026: „insgesamt noch sehr großflächig … die Kamera weiter draußen … mehr Raum rechts und links würde es filigraner machen“):
+//  wachsen .33 → .08: über der Höchstbreite wächst die Seite kaum noch mit (1920 → 1552 px, 2560 → 1603 px; stil.css --vb rechnet dasselbe), große Schirme bekommen links und rechts Weißraum wie eine normale Website.
+//  modell: alle Modelle stehen Breitbild etwa 12 % kleiner in ihrem Feld (buehne3d.js kamera().passen: der Ausschnitt, in den die Geräte eingepasst werden, schrumpft um diesen Faktor um seine Mitte, bei
+//  anker „unten“ um die Mitte der Unterkante). EIN Faktor für alle Szenen samt Eröffnung; 1 = wie vorher. Handy bleibt bei 1 (seite.js passenFeld).
+export const SEITE = { breite: 1520, wachsen: .08, band: .72, modell: .88, blende: false };  // vorher { innen: 28, aussen: 20 }; Erik 24.11.2026: weg
 
 // ---------- Anlauf einer Szene (Erik, 20.11.2026: „den Haltepunkt am Anfang der Sektion weglassen … die ersten Modellaufbauten brauchen keinen Haltepunkt“) ----------
 // Die Abschnitte vor der ersten Fahrt (ablauf.js *_PLAN: der Aufbau des ersten Modells, bei der Migration Bastelspur und Röhrenmonitor) laufen nicht mehr bei stehender Bühne, sondern
@@ -405,6 +409,15 @@ export const MIG = {
     blass: .05,
     schatten: [.2, .7]
   },
+  // Hebung (Erik, 24.11.2026, Halt Onlinekatalog: „Flachbildschirm steht zu tief, oben rechts viel leeres Papier, die Röhre ragt unten in den Textblock“): nach dem Transfer rückt der Flachbildschirm
+  // über die Abschnitte bis zu neu-bedienen sparsam am Modell (keine Kamerafahrt) nach oben, wird etwas größer und dreht sich dezent zum Betrachter, bis seine Oberkante etwa auf Höhe der
+  // Überschrift „Im neuen Onlinekatalog“ steht; der Röhrenmonitor rückt dabei nach links unten und wird kleiner (aus dem Fokus). Beide bleiben auf dem Boden (Fuß und Schatten gehen mit, kein Schweben),
+  // die Linie dockt an den verschobenen Geräten an (wegMig, migStand). Weich am Scrollstand (szT), vorwärts wie rückwärts; nur Breitbild. Der Zerfall des Röhrenmonitors danach läuft im selben Rahmen.
+  //  t: [von, bis] in szT (50 = Ende des Transfers, 60 = Beginn von neu-bedienen), smoothstep dazwischen
+  //  flach: s = Maßstab um die Mitte seines Fußes (1 = wie gebaut), dx, dz = Verschub am Boden in Einheiten (z negativ = nach hinten = im Bild nach oben), gier = Drehung um die Senkrechte in Grad
+  //    (negativ: er blickt etwas nach links, zur Mitte der Seite)
+  //  roehre: s = Maßstab um die Mitte seiner Standfläche, dx, dz = Verschub (x negativ = links, z positiv = nach vorn = im Bild nach unten)
+  hebung: { t: [50, 60], flach: { s: 1.26, dx: 0, dz: -2.2, gier: -9 }, roehre: { s: .78, dx: -.8, dz: .5 } },
   // Transfer: hover = wie weit die Stücke zum Betrachter abheben, rise = wie hoch sie steigen, seite = seitlich, gross = Vergrößerung auf dem Scheitel des Flugs,
   // dauer = Flugzeit eines Stücks (Anteil des Ereignisses; die Szene hatte .17). Die Starts werden so gestaucht, dass das letzte Stück mit dem Ereignis landet: es sind mehr Stücke zugleich in der Luft.
   // wende = wann sich ein Stück vom Druck zum Onlinekatalog wendet (Anteile seines Flugs; die Szene: .08 … .7). Breitbild erst nach dem Scheitel: oben zeigt es groß den Druck, beim Sinken wird es online.
@@ -590,6 +603,23 @@ export function geraeteMig(f, handy = false) {
   const c0 = .035, zL = ZF + c0, crtPlugX = X0 - .06, yIn = .3;
   return { N, CW, ISX, TOPI, CHIN, DW, DH, CHT, HB, DEP, CX, X0, X1, ZF, XN, ZFB, NH, NW: NWh, FW, DX, DY, CH, BZB, SW, SL, LEAN, rand, c0, zL, crtPlugX, yIn, hoeheOben: MM.hoeheOben, zurueck: MM.zurueck };
 }
+// Hebung (MIG.hebung): Anteil 0 … 1 zur Zeit szT (smoothstep zwischen hebung.t); 0 = Ruhelage. Gelesen von modelle-migration.js (Knoten der Geräte), buehne3d.js (Weg der Linie) und seite.js (Pfade neu bauen).
+export function migHebung(t) {
+  const H = MIG.hebung; if (!H || typeof t !== "number" || !(t > H.t[0])) return 0;
+  const x = Math.min(1, (t - H.t[0]) / (H.t[1] - H.t[0]));
+  return x * x * (3 - 2 * x);
+}
+// Abbildung eines Geräts bei Hebung u (0 … 1) als Matrix 3 × 4 (Zeilen, wie die Knoten in falt.js): Maßstab und Drehung um die Senkrechte um den Drehpunkt (Mitte des Fußes bzw. der Standfläche, auf dem Boden), dazu Verschub am Boden.
+// dev: "flach" oder "roehre" (G aus geraeteMig)
+export function migMatrix(u, dev, G) {
+  const H = MIG.hebung[dev], F = dev === "flach", c = F ? [G.XN, G.ZFB + G.NH / 2] : [G.CX, G.ZF - G.DEP / 2];
+  const s = 1 + (H.s - 1) * u, dx = (H.dx || 0) * u, dz = (H.dz || 0) * u, g = (H.gier || 0) * u * Math.PI / 180, co = Math.cos(g) * s, si = Math.sin(g) * s;
+  return [co, 0, si, c[0] + dx - (co * c[0] + si * c[1]), 0, s, 0, 0, -si, 0, co, c[1] + dz - (-si * c[0] + co * c[1])];
+}
+export function migPunkt(u, dev, G, p) {
+  const M = migMatrix(u, dev, G);
+  return [M[0] * p[0] + M[1] * p[1] + M[2] * p[2] + M[3], M[4] * p[0] + M[5] * p[1] + M[6] * p[2] + M[7], M[8] * p[0] + M[9] * p[1] + M[10] * p[2] + M[11]];
+}
 // Punkte, die in der Fassung stehen sollen: beide Geräte aufgebaut. Der Flug der Stücke gehört nicht dazu (er darf über die Seite hinausfliegen).
 export function fassungMig(G) {
   const P = [], { X0, X1, ZF, DEP, CHT, HB, XN, ZFB, SW, FW, NH } = G;
@@ -602,9 +632,20 @@ export function fassungMig(G) {
 // rechts wieder hinaus (alt_aus), in den Fuß des Flachbildschirms (mit_in), nach dem Ereignis neu als Datenimpuls heraus (puls). Ab puls rechnet buehne3d.js den Rest in der Ebene des Bildes (rechts, dann hinunter).
 // Breitbild: rechts am Röhrenmonitor geht es hinunter und gleich nach vorn auf die Tiefe des Fußes (zm), dann auf dieser Linie in den Fuß; im Bild (buehne3d.js tron2d) ist das EINE Senkrechte und
 // EINE Waagerechte. Vorher lief der Weg erst auf der Lauflinie zL ein kurzes Stück nach rechts und dann nach vorn: zwei Ecken dicht hintereinander, im Bild ein S (Erik, 20.11.2026).
-export function wegMig(G, xs) {
+export function wegMig(G, xs, u = 0) {
   const { X1, XN, ZFB, NH, FW, SW, c0, zL, crtPlugX, yIn } = G, RH = .15;
   const w = (x, y, z, o = {}) => ({ p: [x, y, z], ...o });
+  // Hebung (u > 0, nur Breitbild, MIG.hebung): beide Geräte stehen verschoben und im Maßstab; die Punkte der Linie gehen mit (Höhe der Lauflinie c0 bleibt, die des Steckers wächst mit), dazu am Fuß des
+  // Flachbildschirms der Weg über Eck (er steht gedreht: linkes und rechtes Ende des Fußes liegen in verschiedener Tiefe). xs kommt schon in der Lage der Röhre (buehne3d.js weg).
+  if (u > 0) {
+    const R = (x, y, z, o) => { const q = migPunkt(u, "roehre", G, [x, y, z]); return w(q[0], y === c0 ? c0 : q[1], q[2], o); };
+    const zm0 = ZFB + NH / 2, d1 = migPunkt(u, "flach", G, [XN - FW / 2 - .05, c0, zm0]), d2 = migPunkt(u, "flach", G, [XN + FW / 2 + .06, c0, zm0]);
+    const a0 = R(X1 + .2, c0, zL, { r: .09 }), zr = R(0, c0, zL).p[2];
+    const A = [w(xs, c0, zr, { name: "start" }), R(crtPlugX, c0, zL, { r: RH }), R(crtPlugX, yIn, zL, { name: "alt_in", aus: true, r: .09 }), R(X1 + .2, yIn, zL, { name: "alt_aus", an: true, r: .09 }), a0];
+    const zz = d1[2], z2 = Math.abs(d2[2] - zz) < .12 ? zz : d2[2];
+    return [...A, ...(Math.abs(zz - a0.p[2]) > 1e-6 ? [w(a0.p[0], c0, zz, { r: .15 })] : []), w(d1[0], c0, zz, { name: "mit_in", aus: true }),
+      ...(z2 !== zz ? [w(d2[0], c0, zz, { r: .05 })] : []), w(d2[0], c0, z2, { name: "puls", an: true })];
+  }
   const A = [w(xs, c0, zL, { name: "start" }), w(crtPlugX, c0, zL, { r: RH }), w(crtPlugX, yIn, zL, { name: "alt_in", aus: true, r: .09 }),
     w(X1 + .2, yIn, zL, { name: "alt_aus", an: true, r: .09 }), w(X1 + .2, c0, zL, { r: .09 })];
   const zm = ZFB + NH / 2, xl = XN - SW / 2 - .06;
@@ -1229,7 +1270,17 @@ export const KON = {
   // abbau (nur Breitbild): im Schritt abflug faltet sich die leere Tafel von von bis bis (Anteile des Schritts) zusammen, der Flieger ist dann schon hoch oben rechts (modelle-kontakt.js).
   // Runde 4 (22.11.2026, Befund „Tischplatte mit Beinen“): im ersten Anteil beine klappen die Pfosten nach hinten ein und die Fläche sinkt aufs Papier, danach legt sie sich um ihre Unterkante
   // flach zurück; Farbe, Kanten, Rahmen und Blatt blassen dabei ganz aus. bis .97 statt 1: das Bild ist leer, bevor sich die Bühne löst (danach kommt gleich die Schleife, SCHLEIFE.vor)
-  abbau: { von: .7, bis: .97, beine: .4 }
+  // Aushang (24.11.2026, Erik: „nach dem Abflug der Karte wirkt die Kontakt-Szene leer“; Befund: die Tafel faltete sich leer zusammen und lag flach im Papier, die Angaben waren fort): an false = der
+  // Abbau oben läuft nicht (wie am Handy): die Tafel bleibt stehen, samt Pfosten, Rahmen und Schatten, bis sich die Bühne löst. Statt der Karte steht dort, wo sie lag, der Aushang: Überschrift und
+  // Kontaktwege (dasselbe HTML wie auf der Karte, die echten Links) kehren ruhig und flach auf die Tafel zurück, sobald der Flieger die Karte verlassen hat (modelle-kontakt.js, Fenster [von, bis] in
+  // x = Fortschritt im Schritt abflug wie flieger3d.js; er ist dann schon über der Tafel, die flache Linie läuft hinter ihm in die Schiene). Vorwärts wie rückwärts am Scrollstand. an false = alter Abbau.
+  // dy = Versatz der Kontaktwege in Kartenhöhen (− = hinauf), ortBei = Lage der Ortszeile für sich (Mitte der Zeile, in Kartenhöhen ab Oberkante der Karte; 1 = Unterkante): die Spur des Fliegers (bleibt,
+  // bis sich die Bühne löst) quert die Tafel von der Schrift „geht“ schräg nach rechts oben und liegt je nach Fenstergröße verschieden tief (1440 × 900: bis .67, 2560 × 1440: bis .81 der Kartenhöhe);
+  // die drei Wege stehen darüber, die Ortszeile darunter, die Spur läuft in der Lücke durch, nicht durch Schrift.
+  // grund = Farbe der Tafel im Bild (Hof um die Schrift, wo die Spur des Fliegers hinter ihr quert).
+  // bis 1 statt .97: Impressum · Datenschutz steht, solange die Tafel steht (seite.js ART.kon.txIv rb)
+  aushang: { an: true, von: .72, bis: .9, grund: "#e5e8ec", dy: -.2, ortBei: 1 },
+  abbau: { an: false, von: .7, bis: 1.12, beine: .4 }
 };
 // Lage der Tafel und der Karte (Welt). Die Tafel steht mit der Vorderseite bei z = 0, die Karte liegt mittig darauf; Linie C0 vor der Fläche.
 export function lageKon() {
@@ -1373,7 +1424,9 @@ export const FLIEGER = {
     //   Eröffnung); px = Länge im Bild (Fensterhöhen), solange die Eröffnung ihre noch nicht gerechnet hat; vor = der Schlauch liegt so weit vor der Karte; stuecke = Teilung des Schlauchs
     raum: { punkte: [[.69, .57, .4], [.8, .58, .9], [.89, .5, 1.3], [.92, .32, 1.3], [.88, .11, 1.0], [.79, -.09, .6], [.69, -.36, .3]],
       verlauf: [[.04, 0], [.06, 1], [.075, 2], [.106, 3], [.34, 3.7], [.42, 4.6], [.5, 5.5], [.58, 6.4], [.66, 7.3], [.74, 8.2], [.82, 9.1], [.9, 10], [.98, 11]], ende: 1.3,
-      bogen: 28, schwenk: [.16, .36], druckAus: [.18, .38], px: .14, vor: .08, abstand: .05, stuecke: 360, lage: { zeigen: 1.1, direkt: true },
+      bogen: 28, schwenk: [.16, .36], druckAus: [.18, .38], px: .14, vor: .08, abstand: .05, stuecke: 360, lage: { zeigen: 1.6, rollen: .08, kippen: .7, direkt: true },
+      // Flieger beim Steigen (24.11.2026, Erik: „recht steil und eher von der Kante zu sehen – flacher, mit etwas Schräglage, die Flügel von oben“): lage.zeigen 1,6 statt 1,1 (Flügeloberseite stärker zum Betrachter), rollen .08 statt .15 (weniger Querlage in der Bildebene,
+      // die zeigte die Flügel von der Kante), kippen .7 (flug3d.js lage: die Nase neigt sich mit dem Quadrat der Steigung um bis zu atan(.7) zum Betrachter, er steht flacher im Bild)
       // Reparaturrunde 5 (S7): gross = [beim Falten, beim Austritt] mal die Größe des Fliegers der Eröffnung (vorher 1: vor der großen Tafel winzig); schrumpf = Fenster in x, in dem er auf dem
       // Weg nach oben vom einen zum anderen schrumpft (er fliegt weg); beim Austritt etwa so groß, wie er gleich darauf oben rechts wieder hereinkommt (SCHLEIFE.flug.punkte[0], Tiefe .12)
       gross: [1.8, 1.1], schrumpf: [.62, .96] } }

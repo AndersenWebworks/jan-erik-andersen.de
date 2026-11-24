@@ -321,7 +321,15 @@ h1, h2, h3, p { margin: 0; }
 /* Schleife (schleife.js, lage.js SCHLEIFE): nach Kontakt das erste Fenster der Seite als Kopie (Höhen setzt das Skript), davor geht das Papier in den Himmel der Eröffnung über;
    steht die Kopie genau im Fenster, springt die Seite an den Anfang. Nur Breitbild mit Maus; ohne Skript, am Handy und an Touchgeräten aus (.aus). */
 .schleife { position: relative; }
-.schleife-vor { background: linear-gradient(var(--licht), var(--himmel)); }
+/* Himmel ohne Kante (Erik, 24.11.2026: beim Hereinsteigen des Abbilds sah man mitten im Bild eine waagerechte Grenze zwischen Papier und Himmel): der Übergang Papier → Himmel lief nur über die
+   Höhe von .schleife-vor (.12 Fensterhöhen, rund 110 px) und endete in vollem Himmelblau am Rand der Kopie. Jetzt läuft er zusätzlich über --himmel-lang nach oben (hinter den Inhalt der Seite, durchsichtig
+   → Himmelblau, weich beschleunigt, Stützstellen einer Glättungskurve): der Verlauf wird sehr lang, am Rand der Kopie ist das Blau schon da und geht in ihren eigenen Himmel über (gleiche Farbe, gleiche
+   Steigung null). Der Abschnitt wird dadurch nicht länger (Scrollweg unverändert), und die Kopie selbst bleibt unberührt: an der Sprungstelle steht sie pixelgleich zu Scroll 0. */
+.schleife { --himmel-lang: 120vh; }
+.schleife-vor { position: relative; }
+.schleife-vor::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; top: calc(-1 * var(--himmel-lang)); pointer-events: none;
+  background: linear-gradient(180deg, rgba(218, 231, 248, 0) 0%, rgba(218, 231, 248, .012) 10%, rgba(218, 231, 248, .06) 25%, rgba(218, 231, 248, .18) 42%, rgba(218, 231, 248, .4) 58%,
+    rgba(218, 231, 248, .68) 74%, rgba(218, 231, 248, .9) 88%, rgba(218, 231, 248, .985) 96%, #dae7f8 100%); }
 .schleife-bild { position: relative; overflow: hidden; }
 .schleife-bild .eroeffnung { height: var(--er-gang, auto); }
 html:not(.js) .schleife, .schleife.aus { display: none; }

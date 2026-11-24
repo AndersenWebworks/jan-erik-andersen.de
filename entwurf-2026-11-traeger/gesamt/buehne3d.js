@@ -22,7 +22,7 @@ import { modelle as modelleGes } from "./modelle-gestaltung.js";
 import { modelle as modelleWer } from "./modelle-werdegang.js";
 import { modelle as modelleEr } from "./modelle-eroeffnung.js";
 import { HZ, bVon, zeitVon, SHOP_B, SHOP_PUNKT, SHOP_HAKEN, shopKamBei, SST_B, sstPan, sstFokusBei, migFokusBei, werFokusBei, SHOP_T, BET_B, betKamBei, WER_B } from "./ablauf.js";
-import { NW, MIG, SHOP, SST, BET, fassungNW, linieNW, fassungMig, wegMig, fassungShop, wegShop, fassungSst, wegSst, fassungBet, wegBet, KON, fassungKon, GES, fassungGes, WER, fassungWer, EROEFFNUNG, fassungEroeffnung, FLIEGER, HANDY } from "./lage.js";
+import { NW, MIG, SHOP, SST, BET, fassungNW, linieNW, fassungMig, wegMig, migHebung, migPunkt, fassungShop, wegShop, fassungSst, wegSst, fassungBet, wegBet, KON, fassungKon, GES, fassungGes, WER, fassungWer, EROEFFNUNG, fassungEroeffnung, FLIEGER, HANDY } from "./lage.js";
 import { tronWeg } from "./tron.js";
 import { fliegerRaum, fliegerKonRaum } from "./flug3d.js";
 import { modelle as modelleZus } from "./modelle-zusammenarbeit.js";
@@ -427,6 +427,13 @@ export async function migration({ narrow }) {
   };
   // Bildausschnitt zur Zeit t: Fokus (Halt alt) und Versatz im Anlauf (aufBei) zusammen; null = ganzes Bild an seinem Ort
   const bildBei = t => { const g = FK ? fokusBei(t) : null, v = aufBei(t); if (!v) return g; const q = g || { k: 1, x: 0, y: 0 }; return { ...q, y: q.y + v }; };
+  // Hebung (lage.js MIG.hebung): das Gerüst des Flachbildschirms (Haarlinien des fertigen Geräts, feste Lage im Raum) blendet aus, solange die Geräte rücken; sonst stünden seine Striche am alten Platz
+  const gerGl = k.group.children.find(o => o.isLineSegments && k.modell && o.geometry === k.modell.geoG);
+  const gerFaden = t => {
+    if (!gerGl || narrow) return;
+    const mt = gerGl.material, U = mt.uniforms.uLin.value; if (mt.userData.lin0 === undefined) mt.userData.lin0 = U.x;
+    U.x = mt.userData.lin0 * (1 - migHebung(t));
+  };
   let QB = null;                                                          // Umriss des Röhrenmonitors im ungezoomten Bild (passen; beim Zeichnen steht der Bildausschnitt des letzten Bildes in der Kamera)
   function frei(W, H, reg) {
     cam.passen(W, H, reg);
@@ -450,16 +457,20 @@ export async function migration({ narrow }) {
     },
     // Bildausschnitt zur Zeit szT ({ k, x, y }; null ohne Fokus)
     fokusBei: t => bildBei(t),
+    // Hebung der Geräte (0 … 1) zur Zeit szT; Handy 0 (seite.js ART.mig.vorher)
+    hebungBei: t => narrow ? 0 : migHebung(t),
     // Linie in Bühnenpixeln (im Bild nach dem Tron-Prinzip, tron2d): A (Schiene bei railX von oben, am Boden zum Stecker, senkrecht hinauf in den Stecker), B (rechts aus dem Röhrenmonitor
     // senkrecht hinunter, am Boden zum Flachbildschirm, senkrecht vor auf die Höhe des Fußes, in den Fuß), C (aus dem Fuß nach rechts bis exitX, hinunter). Ein- und Ausstieg am
     // Röhrenmonitor liegen weit auseinander (links hinein, rechts heraus), darum bleibt der Ausstieg ein eigenes Stück (D überbrückt sie, wenn der Monitor zerfällt).
     // g (optional, Breitbild): Bildausschnitt { k, x, y } – die Bildpunkte der Geräte werden damit abgebildet, die Schiene bei railX bleibt
-    weg(railX, exitX, r = 22, g = null) {
+    // t (szT, optional, Breitbild): Hebung der Geräte (lage.js MIG.hebung): Röhrenmonitor und Flachbildschirm stehen verschoben, die Linie dockt dort an (wegMig, u); ohne t Ruhelage
+    weg(railX, exitX, r = 22, g = null, t = null) {
       if (k.camera.view && k.camera.view.enabled) k.camera.clearViewOffset();      // Projektion ohne den Bildausschnitt des letzten Zeichnens (Aufruf je Bild aus seite.js ART.mig.vorher)
       const H = cam.H, T = g && Math.abs(g.k - 1) + Math.abs(g.x) + Math.abs(g.y) > 1e-4 ? g : null;
-      const yRow = cam.px(G.X0 - 1, G.c0, G.zL)[1];
-      const xs = cam.aufEbeneZ(T ? (railX - T.x) / T.k : railX, yRow, G.zL).x;
-      const wg = tronWeg(wegMig(G, xs), { r: .3 });
+      const uH = !narrow && t !== null && t !== undefined ? migHebung(t) : 0, q0 = uH > 0 ? migPunkt(uH, "roehre", G, [G.X0 - 1, G.c0, G.zL]) : [G.X0 - 1, G.c0, G.zL];
+      const yRow = cam.px(q0[0], G.c0, q0[2])[1];
+      const xs = cam.aufEbeneZ(T ? (railX - T.x) / T.k : railX, yRow, q0[2]).x;
+      const wg = tronWeg(wegMig(G, xs, uH), { r: .3 });
       if (wg.fehler && wg.fehler.length) console.warn("[gesamt] Weg der Linie (Migration):", wg.fehler);
       const WEG = wegPaket(wg), s = WEG.s, mk = wg.marken, pr = p => { const q = cam.px(...p); return T ? [T.x + T.k * q[0], T.y + T.k * q[1]] : q; };
       const bei = q => { let i = 1; while (i < s.length - 1 && s[i] < q) i++; const a = wg.pts[i - 1], b = wg.pts[i], u = (q - s[i - 1]) / Math.max(1e-9, s[i] - s[i - 1]); return a.map((v, j) => v + (b[j] - v) * u); };
@@ -471,7 +482,7 @@ export async function migration({ narrow }) {
       const D = `M${f1(da[0])},${f1(da[1])}L${f1(b0[0])},${f1(b0[1])}`;
       return { A, B, C, D, docks: { alt: da, mit: TB ? TB.ende : da, aus: b0 }, exitX: Math.max(exitX, p0[0] + 2 * r) };
     },
-    zeichne(szT, L) { const g = bildBei(szT); k.zeichne(bVon(szT), szT, g ? { ...L, W: L.W * g.k, H: L.H * g.k, x: L.x + g.x, y: L.y + g.y } : L); },
+    zeichne(szT, L) { const g = bildBei(szT); gerFaden(szT); k.zeichne(bVon(szT), szT, g ? { ...L, W: L.W * g.k, H: L.H * g.k, x: L.x + g.x, y: L.y + g.y } : L); },
     vorschau: k.vorschau,     // Vorschau-Linien des flach liegenden Flachbildschirms (seite.js ART.mig.vorschau, Runde 4)
     verbergen: k.verbergen, vorwaermen: k.vorwaermen, bewegt: k.bewegt, klammer: k.klammer, deck: k.deck
   };

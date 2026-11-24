@@ -73,7 +73,7 @@ export function kern(renderer, { narrow, name, schlicht = true, tiefe = null, li
     // weicher Schatten in der Farbe des Lichts der Seite unter einem Gerät, solange es steht; sched(b) = Deckkraft. x0 … z1 = Standfläche des Geräts (ohne Zugabe).
     // Polish A1 (P6, 23.11.2026, vorher ein großes sattes Oval, je Szene anders versetzt): für alle Szenen gleich (SCHATTEN) – knapp größer als die Standfläche, hell, weich auslaufend
     // (abgerundetes Rechteck statt Oval: auch lange Modelle wie Treppe und Bretter stehen an den Ecken auf ihm), eine Lichtrichtung (von links oben: nach rechts vorn versetzt)
-    schatten(x0, x1, z0, z1, sched) {
+    schatten(x0, x1, z0, z1, sched, par = R) {
       const S = SCHATTEN, w = x1 - x0, d = z1 - z0, m = S.rand * (w + d) / 2;
       const ox = Math.min(S.versatz[0] * w, m), oz = Math.min(S.versatz[1] * d, m * .6);
       const bw = w + 2 * m, bd = d + 2 * m, W = 256, H = Math.max(32, Math.round(W * bd / bw)), r = S.rund * Math.min(w, d), fi = S.innen * Math.min(w, d) / 2;
@@ -88,7 +88,7 @@ export function kern(renderer, { narrow, name, schlicht = true, tiefe = null, li
         }
         x.putImageData(img, 0, 0);
       }, bw, bd, 0);
-      K.onFlat(R, pr, (x0 + x1) / 2 + ox, (z0 + z1) / 2 + oz, .004);
+      K.onFlat(par, pr, (x0 + x1) / 2 + ox, (z0 + z1) / 2 + oz, .004);
       pr.sched = sched;
       return pr;
     },
@@ -118,7 +118,7 @@ export function kern(renderer, { narrow, name, schlicht = true, tiefe = null, li
   function zeichne(b, szT, L) {
     if (!M) return;
     K.szT = szT;
-    M.update(b, 0);
+    M.update(b, K.takt || 0);   // K.takt: Szenen, deren Modell auch bei gleichem Bauzustand b von der Zeit szT abhängt (Migration, Hebung), setzen einen sich ändernden Wert (tiefer Bereich, nur ungleich dem letzten), sonst übersprang falt.js update den Lauf
     rissMat.uniforms.uB.value = b;
     if (gerMat) { gerMat.uniforms.uB.value = b; gerMat.uniforms.uVor.value = F.vorschau; }
     for (const a of anims) a(b, 0);
