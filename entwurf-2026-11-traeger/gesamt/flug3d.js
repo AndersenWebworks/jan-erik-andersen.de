@@ -19,13 +19,16 @@ import { EROEFFNUNG, SCHLEIFE, FLIEGER, fliegerKonHalb } from "./lage.js";
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const kl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const weich = x => { x = kl(x); return x * x * (3 - 2 * x); };
+// weiches Maximum: wie max(a, b), im Abstand unter k um die Mitte gerundet (stetig, ab k Abstand exakt max)
+const smax = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.max(a, b) + h * h * k * .25; };
 
 // Farbe der Linie (stil.css --rot), ohne Licht: derselbe Rotton wie die flache Linie, die Naht fällt nicht auf (rund wirkt der Schlauch durch seinen Umriss und die Perspektive)
 const VS = `varying vec3 vN;
   void main() { vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
-// Schlauch: Radius je Ring über aT (Anteil der Bahn) mit runder Spitze am freien Ende (uVon, uSpitze)
-const VS_S = `attribute vec3 aMitte; attribute float aT; uniform float uVon; uniform float uSpitze;
-  void main() { float x = uSpitze > 0. ? clamp((aT - uVon) / uSpitze, 0., 1.) : 1.; float f = sqrt(x * (2. - x)); vec3 p = aMitte + (position - aMitte) * f;
+// Schlauch: Radius je Ring über aT (Anteil der Bahn) mit runder Spitze am freien Ende (uVon, uSpitze); uEnde = (Länge, Faktor): auf dem letzten Anteil Länge der Bahn nimmt der Radius weich auf
+// den Faktor ab (Landung der Eröffnung: der Schlauch geht dort in die dünnere flache Linie über)
+const VS_S = `attribute vec3 aMitte; attribute float aT; uniform float uVon; uniform float uSpitze; uniform vec2 uEnde;
+  void main() { float x = uSpitze > 0. ? clamp((aT - uVon) / uSpitze, 0., 1.) : 1.; float f = sqrt(x * (2. - x)); if (uEnde.x > 0.) f *= mix(1., uEnde.y, smoothstep(1. - uEnde.x, 1., aT)); vec3 p = aMitte + (position - aMitte) * f;
     gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`;
 const FS = `uniform vec3 uFarbe;
   void main() { gl_FragColor = vec4(uFarbe, 1.); }`;
@@ -52,7 +55,7 @@ export function schlauch(eltern, n, o = {}) {
   geo.setAttribute("aMitte", new THREE.BufferAttribute(mit, 3)); geo.setAttribute("aT", new THREE.BufferAttribute(aT, 1));
   // Farbe als sRGB-Werte ohne Umrechnung (das Material gibt sie so aus, wie die flache Linie sie zeigt)
   const c = new THREE.Color(), hex = parseInt((o.farbe || "#d40235").slice(1), 16), farbe = new THREE.Vector3((hex >> 16 & 255) / 255, (hex >> 8 & 255) / 255, (hex & 255) / 255);
-  const mat = new THREE.ShaderMaterial({ vertexShader: VS_S, fragmentShader: FS, uniforms: { uFarbe: { value: farbe }, uVon: { value: 0 }, uSpitze: { value: 0 } } });
+  const mat = new THREE.ShaderMaterial({ vertexShader: VS_S, fragmentShader: FS, uniforms: { uFarbe: { value: farbe }, uVon: { value: 0 }, uSpitze: { value: 0 }, uEnde: { value: new THREE.Vector2(0, 1) } } });
   const punktMat = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, uniforms: { uFarbe: { value: farbe } } });          // Kugel: dieselbe Farbe, ohne Spitze
   const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.renderOrder = 4; mesh.visible = false;
   eltern.add(mesh);
@@ -83,6 +86,8 @@ export function schlauch(eltern, n, o = {}) {
       mesh.visible = b > a;
       geo.setDrawRange(a * seg * 6, Math.max(0, b - a) * seg * 6);
     },
+    // Radius auf dem letzten Anteil laenge der Bahn weich auf den Faktor f verjüngen (laenge 0: aus)
+    ende(laenge, f) { mat.uniforms.uEnde.value.set(laenge, f); },
     aus() { mesh.visible = false; }
   };
 }
@@ -164,7 +169,13 @@ export function flugTeile(eltern, fl, o) {
     const Lf = Math.max(1e-3, gross) * fl.laenge, th = Math.max(0, t - Lf / Math.max(1e-6, laenge)), tm = Math.max(0, t - GL.mitte[heck ? 1 : 0] * Lf / Math.max(1e-6, laenge));
     heckT = heck ? th : null;
     NASE.copy(punkt(t));
-    if (R.direkt) return fl.lageOben(V3(), richtung(tm, Lf), obenBei(tm, Lf), Math.max(1e-3, gross));
+    if (R.direkt) {
+      // kippen (Kontakt, 24.11.2026, Erik: „beim Steigen recht steil, eher von der Kante zu sehen“): die Nase neigt sich mit dem Quadrat der Steigung zum Betrachter (steil nach oben: um atan(kippen)), so steht
+      // der Flieger flacher im Bild und zeigt seine Flügel von oben; stetig überall (keine Begrenzung der Neigung wie weichSteil: die kehrte beim senkrechten Flug die Richtung schlagartig um)
+      const v = richtung(tm, Lf);
+      if (R.kippen) { const zc = o.cam().position.clone().sub(punkt(tm)).normalize(); v.addScaledVector(zc, R.kippen * v.y * v.y).normalize(); }
+      return fl.lageOben(V3(), v, obenBei(tm, Lf), Math.max(1e-3, gross));
+    }
     return fl.lageFlieger(V3(), weichSteil(richtung(tm, Lf), R.steil, null), rollwinkel(tm, Lf), Math.max(1e-3, gross));
   }
   // Flieger in die Lage L setzen und mit der Nase genau auf NASE schieben
@@ -193,7 +204,9 @@ export function flugTeile(eltern, fl, o) {
   // Ohne Flieger (aktiv false) liegt die Mittellinie wieder genau auf der Bahn.
   const Q = []; let verformt = false;
   const hQ = u => { u = kl(u); return u * u * u * (10 - 15 * u + 6 * u * u); }, kQ = u => { u = kl(u); return u * u * u * (-4 + 7 * u - 3 * u * u); };
-  function anhaengen(t, aktiv, ab = 0) {
+  // zMin (optional, Kontakt): die Brücke bleibt vor der Tafel (Welt-z mindestens zMin): kommt die Rumpfachse schräg auf den Betrachter zu, holte sie sonst hinter dem Heck aus und tauchte hinter die Tafel (Lücke in der Spur,
+  // 24.11.2026, mit stärkerer Zuwendung der Flügel zum Betrachter); weiche Obergrenze nach unten (smax), ab k über zMin unverändert
+  function anhaengen(t, aktiv, ab = 0, zMin = null) {
     const B = PV || P, nz = aktiv && fl.gruppe.visible && t > ab + 1e-4 ? fl.nase() : null, hk = nz ? fl.heck() : null, ls = hk ? nz.distanceTo(hk) : 0;
     if (!(ls > 1e-5)) { if (verformt) { rohr.setze(B, rIst); verformt = false; } return t; }
     while (Q.length < B.length) Q.push(V3());
@@ -203,7 +216,7 @@ export function flugTeile(eltern, fl, o) {
     for (let i = 0; i < B.length; i++) {
       const s = i / n;
       if (s <= rs) Q[i].copy(B[i]);
-      else if (s <= th) { const u = (s - rs) / Math.max(1e-6, th - rs); Q[i].copy(B[i]).addScaledVector(D, hQ(u)).addScaledVector(g, Lb * kQ(u)); }
+      else if (s <= th) { const u = (s - rs) / Math.max(1e-6, th - rs); Q[i].copy(B[i]).addScaledVector(D, hQ(u)).addScaledVector(g, Lb * kQ(u)); if (zMin !== null) Q[i].z = smax(Q[i].z, zMin, .04); }
       else Q[i].copy(hk);
     }
     rohr.setze(Q, rIst); verformt = true;
@@ -227,7 +240,14 @@ function bildRaum(kamera) {
   };
 }
 // Zusätzliche Punkte auf der Ellipse des Anflugs (Winkel in Grad, von der Landung aus gezählt: 90 = letzter Stützpunkt am Tisch, 0 = Landung), fliegerRaum bahn
-const ANFLUG_EXTRA = [75, 67, 52, 44, 37, 24, 18, 12, 8, 5, 3];
+const ANFLUG_EXTRA = [84, 78, 72, 66, 54, 48, 42, 36, 24, 18, 12, 8, 5, 3, 1.5];
+// Griffe der Bézierkurve des Anflugs als Anteil der Schenkel zur Ecke T (am Tisch, an der Landung), fliegerRaum bahn
+const ANFLUG_BOGEN = [.75, .95];
+// Verjüngung des Schlauchs vor der Landung [Länge in Bildpixeln, Faktor des Radius]: er ist mit dem Durchmesser R.dicke gut einen Bildpunkt dicker als die flache Linie (stil.css .linie, 2,5 px) und wird auf dem
+// letzten Stück auf deren Stärke zurückgenommen, so ist an der Naht kein Sprung in der Strichstärke zu sehen (gemessen: 3,4 px Schlauch, 2,5 px Linie)
+const SPUR_ENDE = [60, .72];
+// Winkel (Grad vom Beginn des Viertelbogens über dem Schlusspunkt des Kontakt-Abflugs; 45 und 90 sind die Stützpunkte S1 und S2, nicht aufgeführt), fliegerKonRaum bahn
+const KON_BOGEN = [4, 10, 18, 28, 37, 53, 62, 71, 80];
 // Stückweise gleichmäßiger Verlauf [[x, k], …] → k bei x (davor der erste, danach der letzte Wert)
 const verlaufBei = (VL, x) => { if (x <= VL[0][0]) return VL[0][1]; for (let i = 1; i < VL.length; i++) if (x <= VL[i][0]) return VL[i - 1][1] + (VL[i][1] - VL[i - 1][1]) * (x - VL[i - 1][0]) / (VL[i][0] - VL[i - 1][0]); return VL[VL.length - 1][1]; };
 
@@ -262,22 +282,25 @@ export function fliegerRaum(k, o) {
     const tisch = R.punkte.map(p => V3(...o.dreh(p, u))), L0 = tisch[tisch.length - 1], [ex, ey] = bild(L0), dL = c.position.distanceTo(L0);
     // Anflug (ebenso): vom letzten Stützpunkt am Tisch auf einer Viertelellipse zur Landung, dort senkrecht in die Schiene; Punkte als Anteile [fx, fy] des Weges vom Landepunkt zu ihm
     // (fx waagerecht, fy senkrecht), im Abstand von seinem zu dem des Tisches übergehend (an der Landung liegt der Schlauch wieder in der Ebene der flachen Linie)
-    // Einschwenken (24.11.2026, Erik: „kleiner Schönheitsfehler, die Linie“: die Spur kam mit rund 17° Neigung an und knickte in die senkrechte Schiene): die Bahn ist ein Spline, sein Ende läuft
-    // in Richtung der letzten Sehne, und die Sehne vom letzten Punkt der Ellipse (30°) zur Landung ist schräg. Darum liegen auf der Ellipse zusätzliche Hilfspunkte (ANFLUG_EXTRA, dichter zur
-    // Landung hin, damit die Sehnen gleichmäßig kürzer und steiler werden), der letzte genau senkrecht über der Landung: die letzte Sehne steht senkrecht im Bild, die Spur kommt tangential in die
-    // flache Schiene und biegt zuvor in einem weiten Bogen ein. Die Stützpunkte (Index für lage.js weg.verlauf) bleiben dieselben, die Hilfspunkte zählen dort nicht mit.
+    // Einschwenken (24.11.2026, Erik: „kleiner Schönheitsfehler, die Linie“: die Spur kam mit rund 17° Neigung an und knickte in die senkrechte Schiene; Erik 24.11. abends: „wieder ein Knick“):
+    // der Anflug ist eine kubische Bézierkurve im Bild, kein Ellipsenviertel. Er beginnt im letzten Stützpunkt am Tisch in der Richtung, in der die Spur dort ankommt (kein Buckel, keine S-Welle unter
+    // der Platte), und endet senkrecht über der Landung. Die Tangente vom Tisch her schneidet die Senkrechte durch die Landung in der Ecke T; die Griffe liegen auf den Schenkeln zur Ecke (ANFLUG_BOGEN:
+    // Anteil des Schenkels am Tisch, Anteil des Schenkels zur Landung): so ist die Krümmung überall einseitig und am Ende gering (ab 1440 px Breite über 300 px, nie die enge Kurve, in der die Spur kurz vor der
+    // Naht von 40° auf 0° einschwenkte). Auf der Kurve liegen die Stützpunkte (R.anflug, Index für lage.js weg.verlauf) und dazwischen Hilfspunkte (ANFLUG_EXTRA, zur Landung hin dichter), der letzte
+    // genau senkrecht über der Landung: die letzte Sehne steht senkrecht, die Spur läuft tangential in die flache Schiene. Parameter der Kurve ist der Winkel w der alten Ellipse (90° am Tisch, 0 an der Landung).
     const grad = Math.PI / 180, winkel = ([fx, fy]) => Math.atan2(fy, 1 - fx) / grad;
-    const anf = R.anflug.map(f => ({ f, w: winkel(f), s: true }));
-    ANFLUG_EXTRA.forEach((w, i) => anf.push({ f: [i === ANFLUG_EXTRA.length - 1 ? 0 : 1 - Math.cos(w * grad), Math.sin(w * grad)], w, s: false }));
+    const anf = R.anflug.map(f => ({ w: winkel(f), s: true }));
+    ANFLUG_EXTRA.forEach(w => anf.push({ w, s: false }));
     anf.sort((p, q) => q.w - p.w);
-    // Buckel (24.11.2026, Erik: „die Spur schlägt unter der Tischplatte eine kleine S-Welle“): die Viertelellipse beginnt am letzten Stützpunkt waagerecht, die Spur kommt aber schräg abwärts aus dem Tisch
-    // an (sie fällt dort nach links unten): erst flachte sie ab und bog dann wieder ab, eine S-Welle. Darum wird die Ellipse im Bild um B · sin 2w / 2 senkrecht verzogen (an der Landung und am letzten
-    // Stützpunkt 0, dort aber mit der Richtung der Spur davor als Anfangsrichtung; die Landung bleibt senkrecht): sie beginnt in der Richtung, in der die Spur ankommt, und biegt nur noch in eine Richtung
-    const [vx, vy] = bild(tisch[tisch.length - 2]), din = [ex - vx, ey - vy], B = Math.abs(din[0]) > 1 ? (lx - ex) * din[1] / din[0] : 0;
+    const [vx, vy] = bild(tisch[tisch.length - 2]), dl = Math.hypot(ex - vx, ey - vy) || 1, di = [(ex - vx) / dl, (ey - vy) / dl], sT = Math.abs(di[0]) > .05 ? (lx - ex) / di[0] : -1;
+    const Tx = sT > 0 && ey + sT * di[1] < ly - 20 ? [lx, ey + sT * di[1]] : [lx, (ey + ly) / 2];           // Ecke T (sonst die Mitte der Senkrechten)
+    const [c1x, c1y] = [ex + ANFLUG_BOGEN[0] * (Tx[0] - ex), ey + ANFLUG_BOGEN[0] * (Tx[1] - ey)], [c2x, c2y] = [lx, ly + ANFLUG_BOGEN[1] * (Tx[1] - ly)];
+    const bez = t => { const u = 1 - t, a = u * u * u, b = 3 * u * u * t, c = 3 * u * t * t, d = t * t * t; return [a * ex + b * c1x + c * c2x + d * lx, a * ey + b * c1y + c * c2y + d * ly]; };
     const pts = [strahl(sx, sy, dist), ...R.ausholen.map(([fx, fy]) => strahl(sx + fx * (tx - sx), sy + fy * (ty - sy), dist + (dT - dist) * fy)), ...tisch,
-      ...anf.map(({ f: [fx, fy], w }) => strahl(lx + fx * (ex - lx), ly + fy * (ey - ly) + B * Math.sin(2 * w * grad) / 2, dist + (dL - dist) * fy)), strahl(lx, ly, dist)];
+      ...anf.map(({ w }, i) => { const [x, y] = bez(1 - w / 90); return strahl(i === anf.length - 1 ? lx : x, y, dist + (dL - dist) * Math.sin(w * grad)); }), strahl(lx, ly, dist)];
     const stuetz = pts.map((_, i) => i).filter(i => { const j = i - (1 + R.ausholen.length + tisch.length); return j < 0 || j >= anf.length || anf[j].s; });
     E.bahn(pts, R.dicke / 2 * wPx, stuetz);
+    E.rohr.ende(SPUR_ENDE[0] * wPx / Math.max(1e-6, E.laenge), SPUR_ENDE[1]);
     return true;
   }
   // Ankunft (lage.js SCHLEIFE.flug.punkte: [dx, dy] in Fensterhöhen vom Punkt des Namens in der Kopie, Tiefe als Anteil des Abstands, + zum Betrachter), zuletzt der Punkt des Namens selbst.
@@ -374,10 +397,17 @@ export function fliegerKonRaum(fl, eltern, o) {
     // Die flache Linie kommt von unten in den Schlusspunkt: der Schlauch steigt weiter bis auf die Höhe der Nase und biegt dort rund nach rechts (Viertelbogen wie die Ecken der flachen Linie,
     // Stützpunkte 1 und 2: Mitte und Ende des Bogens), statt im Schlusspunkt eckig abzuknicken
     const [sx, sy] = anker.s, G0 = o.mitte.clone().setZ(o.z + vor), [gx, gy] = B.bild(G0), r = kl(sy - gy, 6, Math.min(KR.bogen, Math.max(6, (gx - sx) / 2))), yb = Math.min(sy - 6, gy);
-    const S0 = B.ebene(sx, sy, o.z + vor), S1 = B.ebene(sx + r * (1 - Math.SQRT1_2), yb + r * (1 - Math.SQRT1_2), o.z + vor), S2 = B.ebene(sx + r, yb, o.z + vor);
+    // Knick am Schlusspunkt (24.11.2026, Erik: „oben am senkrechten Stück der flachen Linie, wo sie in den Bogen übergeht, sitzt ein winziger Knick“): mit nur S1 auf dem Viertelbogen lief die Bahn im Schlusspunkt
+    // in Richtung der Sehne S0 → S1, bei kurzem geraden Stück rund 20° schräg zur senkrechten flachen Linie (und der Bogen war kein Kreis). Darum liegt der Bogen als Kreis auf Hilfspunkten (KON_BOGEN, Winkel
+    // vom Beginn des Bogens), davor genau senkrecht über dem Schlusspunkt der Beginn des Bogens (ohne gerades Stück ein Punkt knapp darüber): die erste Sehne steht senkrecht, die Spur läuft tangential aus
+    // der flachen Linie. S1 und S2 bleiben die Stützpunkte 1 und 2 (lage.js raum.verlauf), die Hilfspunkte zählen dort nicht mit.
+    const Z = o.z + vor, bogenPkt = w => B.ebene(sx + r * (1 - Math.cos(w * Math.PI / 180)), yb + r * (1 - Math.sin(w * Math.PI / 180)), Z);
+    const gerade = sy - yb - r, vor0 = gerade > 1 ? B.ebene(sx, yb + r, Z) : B.ebene(sx, sy - Math.min(1.5, r * .25), Z);
+    const S0 = B.ebene(sx, sy, Z), arc = [...KON_BOGEN.filter(w => w < 45).map(bogenPkt), bogenPkt(45), ...KON_BOGEN.filter(w => w > 45 && w < 90).map(bogenPkt), bogenPkt(90)];
+    const iS1 = 1 + 1 + KON_BOGEN.filter(w => w < 45).length, iS2 = iS1 + 1 + KON_BOGEN.filter(w => w > 45 && w < 90).length, S2 = arc[arc.length - 1];
     const H0 = G0.clone().add(G0.clone().sub(S2).multiplyScalar(.5));
     const x0 = K.x0 ?? 0, x1 = K.x1 ?? K.W;                                         // fx: Anteile des Ausschnitts der Tafel (breite Fenster: in der Spalte)
-    T.bahn([S0, S1, S2, G0, H0, ...KR.punkte.map(([fx, fy, dz]) => B.ebene(x0 + fx * (x1 - x0), fy * K.H, o.z + dz))], R.dicke / 2 * wPx);
+    T.bahn([S0, vor0, ...arc, G0, H0, ...KR.punkte.map(([fx, fy, dz]) => B.ebene(x0 + fx * (x1 - x0), fy * K.H, o.z + dz))], R.dicke / 2 * wPx, [0, iS1, iS2, iS2 + 1, iS2 + 2, ...KR.punkte.map((_, i) => iS2 + 3 + i)]);
     // Größe des Fliegers (Welt je Einheit der Karte): so lang im Bild wie der Flieger der Eröffnung (anker.px; ohne ihn KR.px Fensterhöhen), im Abstand der Karte
     s1 = Math.min(1, (anker.px > 0 ? anker.px : KR.px * K.H) * wPx / fl.laenge);
     return true;
@@ -407,7 +437,7 @@ export function fliegerKonRaum(fl, eltern, o) {
     T.punktAn(x < xh1 ? T.punkt(t) : T.NASE, R.punkt * wPx, x < xh1 ? 0 : Math.max(0, (u - h1) / (1 - h1)));
     // Spur: ein Strang vom Schlusspunkt (Stützpunkt 0, dort läuft die flache Linie hinein, sie bleibt stehen) bis zum Heck (24.11.2026: T.anhaengen ab der Ecke am Schlusspunkt, Stützpunkt 2, damit der
     // Anfang auf der flachen Linie liegt); kein loses Ende, nichts auf dem Flieger (Erik: „die Spur beginnt lose mitten auf der leeren Tafel“, „die rote Linie läuft längs durch ihn“)
-    T.rohr.zeige(0, T.anhaengen(t, x >= xh1, T.tVonK(2)));
+    T.rohr.zeige(0, T.anhaengen(t, x >= xh1, T.tVonK(2), o.z - M.z + KR.abstand));
     return true;
   }
   // Der Flieger ist oben aus dem Bild (x ≥ ende): die Spur bleibt bis zum Ende der Bahn stehen, hinter dem Bildrand (nichts reißt ab, solange die Bühne im Bild ist); kein Punkt
