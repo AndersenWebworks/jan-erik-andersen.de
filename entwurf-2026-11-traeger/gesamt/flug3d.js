@@ -108,12 +108,14 @@ export function flugTeile(eltern, fl, o) {
   let P = [], PV = null, KT = [0, 1], laenge = 0, rIst = 0;
   const NASE = V3(), AY = V3(0, 1, 0);
   // Bahn durch die Punkte pts (Vector3), Schlauch mit dem Radius r (Welt)
-  function bahn(pts, r) {
+  // stuetz (optional): Indizes der Punkte, die als Stützpunkte zählen (lage.js *.verlauf); die übrigen sind Hilfspunkte, die die Bahn nur runder machen (Standard: alle)
+  function bahn(pts, r, stuetz) {
     const kurve = new THREE.CatmullRomCurve3(pts, false, "centripetal");
     kurve.arcLengthDivisions = 800;
     P = kurve.getSpacedPoints(n); laenge = kurve.getLength();
     // Anteil der Bahn (Bogenlänge) an jedem Stützpunkt: der Scrollweg wird in Stützpunkten angegeben (lage.js *.verlauf)
-    const ls = kurve.getLengths(800); KT = pts.map((_, i) => ls[Math.round(i / (pts.length - 1) * 800)] / ls[800]);
+    const ls = kurve.getLengths(800), lsBei = x => { const i = Math.min(799, Math.floor(x)); return ls[i] + (ls[i + 1] - ls[i]) * (x - i); };
+    KT = (stuetz || pts.map((_, i) => i)).map(i => lsBei(i / (pts.length - 1) * 800) / ls[800]);
     rohr.setze(P, r); rIst = r; PV = null; verformt = false;
   }
   // Bahn mit je Punkt verschobener Mittellinie (fn(p) → Vector3; Ankunft der Schleife, fliegerRaum versatz): Schlauch, Ort und Richtung des Fliegers folgen der verschobenen Bahn
@@ -238,6 +240,8 @@ function bildRaum(kamera) {
     bild: p => ohneVersatz(c => { const K = kamera(), q = p.clone().project(c); return [(q.x + 1) / 2 * K.W, (1 - q.y) / 2 * K.H]; })
   };
 }
+// Zusätzliche Punkte auf der Ellipse des Anflugs (Winkel in Grad, von der Landung aus gezählt: 90 = letzter Stützpunkt am Tisch, 0 = Landung), fliegerRaum bahn
+const ANFLUG_EXTRA = [75, 67, 52, 44, 37, 24, 18, 12, 8, 5, 3];
 // Stückweise gleichmäßiger Verlauf [[x, k], …] → k bei x (davor der erste, danach der letzte Wert)
 const verlaufBei = (VL, x) => { if (x <= VL[0][0]) return VL[0][1]; for (let i = 1; i < VL.length; i++) if (x <= VL[i][0]) return VL[i - 1][1] + (VL[i][1] - VL[i - 1][1]) * (x - VL[i - 1][0]) / (VL[i][0] - VL[i - 1][0]); return VL[VL.length - 1][1]; };
 
@@ -272,9 +276,18 @@ export function fliegerRaum(k, o) {
     const tisch = R.punkte.map(p => V3(...o.dreh(p, u))), L0 = tisch[tisch.length - 1], [ex, ey] = bild(L0), dL = c.position.distanceTo(L0);
     // Anflug (ebenso): vom letzten Stützpunkt am Tisch auf einer Viertelellipse zur Landung, dort senkrecht in die Schiene; Punkte als Anteile [fx, fy] des Weges vom Landepunkt zu ihm
     // (fx waagerecht, fy senkrecht), im Abstand von seinem zu dem des Tisches übergehend (an der Landung liegt der Schlauch wieder in der Ebene der flachen Linie)
+    // Einschwenken (24.11.2026, Erik: „kleiner Schönheitsfehler, die Linie“: die Spur kam mit rund 17° Neigung an und knickte in die senkrechte Schiene): die Bahn ist ein Spline, sein Ende läuft
+    // in Richtung der letzten Sehne, und die Sehne vom letzten Punkt der Ellipse (30°) zur Landung ist schräg. Darum liegen auf der Ellipse zusätzliche Hilfspunkte (ANFLUG_EXTRA, dichter zur
+    // Landung hin, damit die Sehnen gleichmäßig kürzer und steiler werden), der letzte genau senkrecht über der Landung: die letzte Sehne steht senkrecht im Bild, die Spur kommt tangential in die
+    // flache Schiene und biegt zuvor in einem weiten Bogen ein. Die Stützpunkte (Index für lage.js weg.verlauf) bleiben dieselben, die Hilfspunkte zählen dort nicht mit.
+    const grad = Math.PI / 180, winkel = ([fx, fy]) => Math.atan2(fy, 1 - fx) / grad;
+    const anf = R.anflug.map(f => ({ f, w: winkel(f), s: true }));
+    ANFLUG_EXTRA.forEach((w, i) => anf.push({ f: [i === ANFLUG_EXTRA.length - 1 ? 0 : 1 - Math.cos(w * grad), Math.sin(w * grad)], w, s: false }));
+    anf.sort((p, q) => q.w - p.w);
     const pts = [strahl(sx, sy, dist), ...R.ausholen.map(([fx, fy]) => strahl(sx + fx * (tx - sx), sy + fy * (ty - sy), dist + (dT - dist) * fy)), ...tisch,
-      ...R.anflug.map(([fx, fy]) => strahl(lx + fx * (ex - lx), ly + fy * (ey - ly), dist + (dL - dist) * fy)), strahl(lx, ly, dist)];
-    E.bahn(pts, R.dicke / 2 * wPx);
+      ...anf.map(({ f: [fx, fy] }) => strahl(lx + fx * (ex - lx), ly + fy * (ey - ly), dist + (dL - dist) * fy)), strahl(lx, ly, dist)];
+    const stuetz = pts.map((_, i) => i).filter(i => { const j = i - (1 + R.ausholen.length + tisch.length); return j < 0 || j >= anf.length || anf[j].s; });
+    E.bahn(pts, R.dicke / 2 * wPx, stuetz);
     return true;
   }
   // Ankunft (lage.js SCHLEIFE.flug.punkte: [dx, dy] in Fensterhöhen vom Punkt des Namens in der Kopie, Tiefe als Anteil des Abstands, + zum Betrachter), zuletzt der Punkt des Namens selbst.
