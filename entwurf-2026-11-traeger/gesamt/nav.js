@@ -6,10 +6,10 @@
 // Stationen: seite.js navStationen() (Kopfkommentar dort) rechnet sie aus den Abschnitten und Textfenstern der Szenen, neu nach jedem Neumessen (Ereignis „seite-neu“). Hier steht keine Stelle von Hand.
 // Fahrt (Knopf, Pfeil rechts / links): Ziel ist die nächste Station vor bzw. hinter dem jetzigen Scrollstand (Toleranz TOL), Dauer nach Abstand (lage.js NAV.fahrt), Verlauf Sinus. Eigene rAF-Fahrt
 // (window.scrollTo je Bild), auch mit Lenis (lenis.reset() beendet vorher ein gleitendes Mausrad). Erneuter Druck in dieselbe Richtung: zur übernächsten Station, mit der Geschwindigkeit der laufenden Fahrt.
-// Anzeige: Leiste unten mittig; zwischen den Pfeilen der Name des Kapitels (Überschrift der Szene, davor „Start“) und darunter ein feiner Fortschrittsstrich über alle Stationen.
+// Anzeige: Leiste unten mittig, feste Breite; zwischen den Pfeilen nur ein feiner Fortschrittsstrich über alle Stationen (Kapitelname entfernt, Erik 24.11.2026: „die navi springt in der breite“).
 // Loop rückwärts (24.11.2026, schleife.js): Pfeil links / Zurück an Station 0 springt nicht in den Rückwärts-Loop (bleibt deaktiviert); Pfeil auf und Bild auf lösen ihn dort aus (schleife.js), nicht diese Leiste.
 // Tasten: Pfeil rechts = nächste, Pfeil links = vorige Station. Pfeil auf / ab, Bild auf / ab, Leertaste, Pos1, Ende bleiben natives Scrollen. Nicht bei Strg, Alt, Meta, Umschalt, in Eingabefeldern, auf Links.
-// Handy (bis lage.js SCHMAL): größere Flächen, die Leiste blendet sich aus, solange der Finger die Seite bewegt. Druck: ausgeblendet. Markup index.html .nav, Gestaltung stil.css „Stationsnavigation“.
+// Handy (bis lage.js SCHMAL): keine Leiste (Erik 24.11.2026: „Am Handy weglassen“, stil.css); die Touch-Logik unten bleibt harmlos. Druck: ausgeblendet. Markup index.html .nav, Gestaltung stil.css „Stationsnavigation“.
 import { NAV, SCHMAL } from "./lage.js";
 import { nav as seite } from "./seite.js";
 
@@ -18,7 +18,7 @@ const wurzel = $(".nav");
 if (NAV.an && wurzel) start();
 
 function start() {
-  const zurueck = $(".nav-zurueck", wurzel), vor = $(".nav-vor", wurzel), titel = $(".nav-titel", wurzel), balken = $(".nav-balken i", wurzel);
+  const zurueck = $(".nav-zurueck", wurzel), vor = $(".nav-vor", wurzel), balken = $(".nav-balken i", wurzel);
   const klein = matchMedia(`(max-width: ${SCHMAL}px)`);
   const TOL = 6;                                                   // px: so nah an einer Station gilt man als dort
   const lenis = seite.lenis;
@@ -28,9 +28,6 @@ function start() {
   const sanft = u => .5 - Math.cos(Math.PI * u) / 2;
   const aus = u => 1 - (1 - u) ** 3;
   const dauer = (abstand, q) => Math.min(q.max, q.min + q.je * abstand / innerHeight) * 1000;
-  // Kapitelname je Szene: die ganze Überschrift („Neue Website“, nicht nur ihr fetter Teil)
-  const namen = {};
-  d.querySelectorAll("section.haus[data-haus]").forEach(s => { const h = $("h2", s); if (h) namen[s.dataset.haus] = h.textContent.replace(/\s+/g, " ").trim(); });
 
   // ---------- Anzeige ----------
   let warte = 0;
@@ -45,8 +42,6 @@ function start() {
     wurzel.classList.toggle("ende", !weiter && S.length > 0);
     if (!S.length) return;
     let i = 0; S.forEach((s, k) => { if (s.y <= y + TOL) i = k; });   // aktuelle Station: die letzte erreichte (während einer Fahrt das Ziel)
-    const n = S[i].haus ? namen[S[i].haus] || "" : "Start";
-    if (titel.textContent !== n) titel.textContent = n;
     balken.style.transform = `scaleX(${S.length > 1 ? (i / (S.length - 1)).toFixed(4) : 1})`;
   }
 
