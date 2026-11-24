@@ -111,13 +111,16 @@ export const HANDY = {
   luft: 18,                    // Abstand zwischen Modellfeld und Text (px)
   unten: 22,                   // Abstand des Textes zur Unterkante der Bühne (px, mindestens)
   minMod: .26, maxMod: .6,     // Höhe des Modellfelds in Anteilen der Bühnenhöhe (Grenzen)
-  hoch: .25,                   // Runde 25 (Erik: „Leerraum über den Modellen weg“): .5 → .25, die Bühne steht oben, der Rest bleibt unten (zwischen den Bühnen entfällt er, ueberlapp); je Szene überstimmbar (*.handy.hoch). Der Block aus Modellfeld und Text sitzt so weit über der Mitte: Anteil des freien Rests oberhalb (0,5 = mittig; Abnahme 20.11.2026: mit .42 blieben unter kurzen Texten 200–400 px leer, mittig teilt sich der Rest)
+  hoch: .5,                    // Runde 26 (Erik: „unten bleibt ein Drittel leer“): wieder mittig (Runde 25: .25; die Lücke zwischen den Bühnen schließt ueberlapp unabhängig von der Lage des Blocks), der Raum über dem Block ist auf obenMax begrenzt, der Block steht mittig für die mittlere Texthöhe der Halte (bezug). Früher: Runde 25 (Erik: „Leerraum über den Modellen weg“): .5 → .25, die Bühne steht oben, der Rest bleibt unten (zwischen den Bühnen entfällt er, ueberlapp); je Szene überstimmbar (*.handy.hoch). Der Block aus Modellfeld und Text sitzt so weit über der Mitte: Anteil des freien Rests oberhalb (0,5 = mittig; Abnahme 20.11.2026: mit .42 blieben unter kurzen Texten 200–400 px leer, mittig teilt sich der Rest)
+  obenMax: .2,                 // Runde 26: der Raum über dem Modellfeld beträgt höchstens so viel der Bühnenhöhe (mindestens oben)
   konFuge: 34,                 // Kontakt: Abstand der Kontaktwege unter der Überschrift (px; Runde 2: 20 → 34, in der Fuge läuft die Linie unter „worum es geht“ in den Schlusspunkt)
   bezug: "mittel",             // Runde 2: der Block steht mittig für die mittlere Texthöhe der Bühne ("mittel"; sonst für die größte), der längste Text reicht tiefer, bleibt aber über unten
   rampe: .07,                  // Scrollweg des Textwechsels in Bildschirmhöhen (Breitbild .09; Abnahme 20.11.2026: .12 ließ an kurzen Fahrten den ganzen Übergang ohne Text, der Daumen ist schnell)
   schrift: { min: 16 },        // Fließtext mindestens 16 px
   ueberlapp: 48,               // Runde 25: so viel Papier (px) bleibt zwischen dem letzten Text einer Bühne und dem Modellfeld der nächsten; der Rest des Leerraums dazwischen entfällt (seite.js messen)
   anlauf: .75,                 // der Aufbau des ersten Modells einer Szene läuft auf den letzten so vielen Fensterhöhen vor dem Anschlag der Bühne (wie ANLAUF.weg im Breitbild; das Feld steht oben in der Bühne)
+  anlaufRand: 20,             // Runde 26: der Aufbau beginnt, wenn die Unterkante des Modellfelds so viele px über dem Fensterrand steht (Feld ganz im Bild), höchstens auf HANDY.anlauf Fensterhöhen, mindestens anlaufMin
+  anlaufMin: .3,
   pixel: 1.75,                 // Pixelverhältnis des Canvas höchstens
   maskeRand: 14,               // der Canvas zeichnet höchstens so viele px unter dem Modellfeld (Schere der GPU; liegende Teile, Kanten und Spuren darunter bleiben vom Text fern), weniger als luft
   maskeOben: 12,               // und höchstens so viele px über dem Feld (Abnahme 20.11.2026: Zusammenarbeit pan glitt sonst über das Feld hinauf ins Papier)
@@ -324,7 +327,7 @@ export const MIG = {
   // Runde Handy 25 (24.11.2026, Erik: „so einbauen“): am Handy stehen die Geräte quer (Format d, Breitbild-Maße) und diagonal (Röhrenmonitor links hinten, Flachbildschirm rechts vorn), die Kamera blickt
   // etwas steiler (el 24) und das Feld ist breiter als hoch (asp 1,3): die Geräte füllen die Feldbreite, statt hochkant klein in einem hohen Feld zu stehen. geraete und kamera gelten nur am Handy
   // (MIG.geraete.d und MIG.kamera bleiben dem Breitbild).
-  handy: { asp: 1.3, hoch: .2, geraete: { roehre: { x: -1.95, z: -2.2 }, flach: { x: 2.15, z: 1.7 } }, kamera: { el: 24, fov: { d: 30 } }, masse: 2.0, rampe: .12, anteil: { spur: .22, roehre: .30, stecker: .04, nah: .04, katalog: .60, abgang: .12, "fahrt-mit": .12, flach: .12, transfer: .50, "wechsel-seite": .15, "wechsel-html": .08, "neu-bedienen": .55, "neu-flach": .30, ausgang: .08 } },
+  handy: { asp: 1.3, geraete: { roehre: { x: -1.95, z: -2.2 }, flach: { x: 2.15, z: 1.7 } }, kamera: { el: 24, fov: { d: 30 } }, masse: 2.0, rampe: .12, anteil: { spur: .22, roehre: .30, stecker: .04, nah: .04, katalog: .60, abgang: .12, "fahrt-mit": .12, flach: .12, transfer: .50, "wechsel-seite": .15, "wechsel-html": .08, "neu-bedienen": .55, "neu-flach": .30, ausgang: .08 } },
   // Ausschnitt am Halt alt im Breitbild (Polish C4/A3, Muss; Raumfassung migration-h02-alt: der Röhrenmonitor groß und frontal neben dem Text): Rechteck rechts der Schrift des Halts alt
   // (luft px Abstand), bis rechts px vor dem Spaltenrand, oben/unten als Anteil des Bildbands; der Röhrenmonitor füllt es (rand = Zugabe um ihn, Anteil), höchstens um gross vergrößert.
   // Das Bild wird als Ganzes verschoben und vergrößert (Bildausschnitt der Kamera, buehne3d.js migration fokusBei); die Linie wird dafür in der Bühne neu gebaut (seite.js ART.mig.vorher):

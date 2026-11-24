@@ -1151,7 +1151,7 @@ function handyLage(h, bh, BW) {
   // Runde 2 (22.11.2026, Befund: unter flachen Modellen viel Leerraum unter kurzen Texten): der Block steht mittig für die mittlere Texthöhe der Bühne (H.bezug), nicht für die größte; der längste
   // Text reicht dann tiefer, aber nie näher als H.unten an die Unterkante (Kontakt: Überschrift und Wege stehen zusammen, dort zählt die Summe)
   const hp = hh.filter(v => v > 0), tRef = h.id === "kon" || !hp.length || H.bezug !== "mittel" ? tmax : hp.reduce((a, v) => a + v, 0) / hp.length;
-  const block = hm + H.luft + tRef, y0 = Math.max(H.oben, Math.min((bh - block) * (hc.hoch ?? H.hoch), bh - H.unten - tmax - H.luft - hm)), textTop = Math.round(y0 + hm + H.luft);
+  const block = hm + H.luft + tRef, y0 = Math.max(H.oben, Math.min(Math.min((bh - block) * (hc.hoch ?? H.hoch), H.obenMax * bh), bh - H.unten - tmax - H.luft - hm)), textTop = Math.round(y0 + hm + H.luft);
   tf.style.setProperty("--ht", textTop + "px");
   return { region: { x0, x1, y0, y1: y0 + hm }, textTop, tmax, hm, ueber: textTop + tmax + H.unten - bh };
 }
@@ -1187,9 +1187,12 @@ function messen() {
   spalteSetzen();
   for (const h of HAEUSER) {
     const g = pos(h.gang), bh = h.buehne.offsetHeight || vh, BW = h.buehne.clientWidth || W;
+    // Handy, Runde 26 (24.11.2026, Befund „lose graue Striche unten links am Ende der Migration“): der Aufbau beginnt erst, wenn das Modellfeld ganz im Bild ist (Unterkante des Feldes mindestens
+    // HANDY.anlaufRand über dem Fensterrand), nicht schon, wenn nur seine Oberkante unter dem Text der Bühne davor hereinragt; die Schere zeigte dort Teile des Gerüsts ohne Zusammenhang
+    const wAmax = k && h !== HAEUSER[0] ? Math.max(HANDY.anlaufMin * vh, Math.min(HANDY.anlauf * vh, vh - HANDY.anlaufRand - handyLage(h, bh, BW).region.y1)) : anlaufWeg() * vh;
     // Abschnitte: je Abschnitt von a bis e im Scrollstand, streng nacheinander, ganze Pixel. Die nA Anlauf-Abschnitte teilen sich die letzten ANLAUF.weg Fensterhöhen vor dem Anschlag
     // der Bühne (anteilig), alle weiteren folgen ab dem Anschlag mit ihrem Scrollweg
-    const P = PLAN[h.id], nA = anlaufN(h), sA = P.slice(0, nA).reduce((a, q) => a + wegVon(h, q), 0), wA = nA ? anlaufWeg() * vh : 0;
+    const P = PLAN[h.id], nA = anlaufN(h), sA = P.slice(0, nA).reduce((a, q) => a + wegVon(h, q), 0), wA = nA ? wAmax : 0;
     let y = g.y - wA;
     const st = P.map((q, i) => {
       const w = i < nA ? wA * wegVon(h, q) / sA : bh * wegVon(h, q), a = Math.round(y); y += w;
@@ -1860,7 +1863,7 @@ function zeichne3d(jetzt) {
   }
   for (const h of HAEUSER) {
     if (!h.szene || !h.M) continue;
-    const r = h.buehne.getBoundingClientRect(), sicht = r.bottom > -80 && r.top < ch + 80;
+    const r = h.buehne.getBoundingClientRect(), sicht = r.bottom > -80 && r.top < ch + 80 && !(V.k && h !== HAEUSER[0] && yS < h.M.st[0].a);   // Handy, Runde 26: vor dem Anlauf zeichnet die Bühne nichts (sonst standen lose Ansätze des Gerüsts unten im Bild, unter dem Text der Bühne davor)
     if (!sicht) { if (h.sicht) { h.szene.verbergen(); h.sicht = false; schmutzig = true; } continue; }
     const z = zeitVon(yS, h.M.zeit);
     const key = z.toFixed(4) + "|" + f(r.top) + "|" + f(r.left) + "|" + cw + "x" + ch;

@@ -254,9 +254,9 @@ export async function modelle(K, fmt) {
   }, PWD, PHG, .11), PWD / 2, PHG / 2, 1, null, .004);   // .11 statt .15: wie der Laptop, das Handy steht nicht als dunkler Block auf (Flächen ab .125)
   // Bildschirme (bildschirm.js): Textur mit dem Foto, sobald der Bildschirm steht (wie Neue Website ohne HTML darüber: die Geräte stehen auf der Seite kleiner als in der Welt)
   bildschirm(K, { name: "shops-laptop", W: SC.laptop.W, H: SC.laptop.H, w: SC.laptop.w, h: SC.laptop.h, layout: () => laptopLayout(fmt), zustand: () => ({}), sicht: () => 0, textur: 1.8,
-    aufsetzen: pr => { pr.on = .15; K.onPanel(scr, pr, LW / 2, SHT / 2, 1, null, .006); } });
+    aufsetzen: pr => { pr.on = fmt === "n" ? .135 : .15; if (fmt === "n") pr.fade = .02; K.onPanel(scr, pr, LW / 2, SHT / 2, 1, null, .006); } });
   bildschirm(K, { name: "shops-handy", W: SC.handy.W, H: SC.handy.H, w: SC.handy.w, h: SC.handy.h, layout: () => handyLayout(fmt), zustand: () => ({}), sicht: () => 0, textur: 2.5,
-    aufsetzen: pr => { pr.on = .16; K.onPanel(ph, pr, PWD / 2, .045 + SC.handy.h / 2, 1, null, .006); } });
+    aufsetzen: pr => { pr.on = fmt === "n" ? .135 : .16; if (fmt === "n") pr.fade = .02; K.onPanel(ph, pr, PWD / 2, .045 + SC.handy.h / 2, 1, null, .006); } });   // Runde 26 (24.11.2026, Befund „Handy-Bildschirm bleibt weiß, der Laptop zeigt schon sein Bild“): am Handy blenden beide Fotos zusammen bei b .135 ein (fertig .155, vor dem Ende des Aufbaus bei .17); Breitbild unverändert (.15 / .16)
 
   // ---------- Steinstapel auf Palette (Halt palette): erst die Holzpalette, dann Lage für Lage die Steine ----------
   // Polish P3 (23.11.2026, C5 „glatter Klotz mit Fugenlinien, wirkt wie ein Glaskasten“): statt eines Quaders mit aufgedruckten Lagen eine Palette aus Brettern und Klötzen (drei Bodenbretter,
