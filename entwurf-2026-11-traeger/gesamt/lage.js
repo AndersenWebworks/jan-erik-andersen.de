@@ -1244,7 +1244,17 @@ export const FLIEGER = {
   // Mittelfalte in die wartende Lage, das hohe schmale Dreieck steht nicht mehr; nur Shops nutzt legen (plan.rast)
   // Runde 6 (22.11.2026, Befund „steht in heraus .15 … .35 noch als Dreieck“): legen 0, shop.falten [.04, .45]: er neigt sich vom ersten Falz an nach hinten und liegt, bevor die Mittelfalte ihn spitz macht;
   // dazu shop.heben [0, 1.2, −1.2] statt [0, .3, −.2] und rast z −.75 statt −.45: beim Kippen ragte eine Flügelspitze unter die rote Lauflinie
-  bahn: { neigung: 9, max: .75, einschwenken: .16, legen: 0, entfalten: [.25, 1] },
+  bahn: { neigung: 9, max: .75, einschwenken: .4, legen: 0, entfalten: [.25, 1], steil: 1.2 },
+  // Weiche Ausrichtung (24.11.2026, Erik: „das Drehen des Fliegers fühlt sich teils etwas abrupt an“; flieger3d.js weichSteil/mittel/flugbahn, flug3d.js flugTeile): Richtung und Querlage hängen nur an der
+  // Bahn, nie an der Zeit (kein Nachziehen: vorwärts, rückwärts und bei Scrollsprüngen steht er an derselben Stelle gleich). richtung = halbes Fenster, über das die Flugrichtung als Sehne gemittelt
+  // wird, in Längen des Fliegers; krumm = halbes Fenster der Krümmung (Querlage), roll = Schritt der Mittelung der Querlage (je 3 Schritte nach beiden Seiten, Dreiecksgewichte), beides ebenso
+  // in Längen des Fliegers (die Querlage ändert sich also höchstens so schnell, wie die Bahn lang ist); steilWeich = Faktor auf die größte Neigung der Nase (steil, tanh statt hartem Anschlag);
+  // bruecke = Länge (in Längen des Fliegers vor dem Heck), auf der die Spur aus der Bahn in den Kiel übergeht (er hängt immer am Heck des Fliegers: Heck, Kiel bis zur Nase, Punkt);
+  // spitze = so lang (in Fensterhöhen) läuft das freie Ende der Spur (Kontakt, nach dem Einzug der flachen Linie) in eine feine Spitze aus, statt als abgeschnittener Stumpf zu enden;
+  // gerade = so lang (Fensterhöhen) ist dieses Ende zur Sehne gestreckt, damit es nicht mitten in der Ecke am Schlusspunkt endet (kleiner Haken in der Luft)
+  // Drehungen am Rand der Flüge (24.11.2026): einschwenken .4 statt .16 (Migration, Shops: der Flieger dreht sich aus der Faltlage in die Bahn über 40 % des Flugs statt über 16 %: vorher rund 100° in
+  // 80 px Scrollweg) und shop.flug/landen bis .6 statt .78 (die Landung dreht ihn aus der Bahn in das stehende Blatt, vorher in rund 150 px; jetzt gut ein Drittel länger, die Bahn davor etwas kürzer)
+  glatt: { richtung: .55, krumm: .4, roll: .3, steilWeich: 1.3, bruecke: 1.5, spitze: .09, gerade: .12 },
   // Runde 9 (23.11.2026, Erik: „solang die linie fliegt darf sie modelle schneiden als flieger … überall wo der flieger vorkommt damit der richtig sinn macht und cool aussieht“): stärkere Querneigung
   // (neigung 9 statt 7, max .75 statt .5); mig: er steigt rechts zwischen den Geräten auf, legt sich in die Kurve und taucht von oben in den Flachbildschirm (vorher fast waagerecht auf Augenhöhe, im
   // Bild nur als Kante zu sehen); shop: gleitet zuletzt von oben auf den Lieferschein zu statt waagerecht; kon: Steigkurve zum Betrachter und hinaus statt gerader Schräge
@@ -1259,7 +1269,7 @@ export const FLIEGER = {
   // beginnt gleich nach dem Falten (heraus .5), er fliegt vor den Hallen nach rechts los, reist in der Kamerafahrt in Sichtweite des Punktes mit (nie über die Schiene, die ist dann längst links
   // hinaus), zieht während des Hausbaus eine weite Runde über der Terrassenfläche vor dem Haus (links der Textspalte), gleitet im anflug zurück und landet wie bisher vor der Terrasse.
   // Stützpunkte relativ zum Ziel: vor den Hallen, auf halber Fahrt, über der Terrasse links hinten, rechts hinten, rechts vorn, Mitte vorn, ein letzter Steigbogen vor dem Gleitflug.
-  shop: { falten: [.04, .45], rast: [0, .02, -.75], flug: [-3.25, .78], landen: [.78, 1], heben: [0, 1.2, -1.2],
+  shop: { falten: [.04, .45], rast: [0, .02, -.75], flug: [-3.25, .6], landen: [.6, 1], heben: [0, 1.2, -1.2],
     bahn: [[-11.57, .51, .72], [-5.57, 1.11, .42], [.43, .91, -1.08], [4.53, 1.31, -2.08], [5.53, .91, .32], [3.43, .61, 1.32], [2.23, 1.71, -1.08]], anflug: [1.0, 1.1, 1.0] },
   // flug bis 1.6 (Feinschliff 20.11.2026): der Flieger war bei rund 80 % des Schritts oben aus dem Bild, danach lief der Scrollweg leer. Der Flug ist auf den Schritt gerechnet, als ginge er
   // darüber hinaus: am Ende des Schritts ist er bei knapp der Hälfte der Bahn, also gerade hinter dem oberen Rand (1440 × 900, Sichtprüfung: die Nase verlässt das Bild bei rund 95 %),
@@ -1271,7 +1281,14 @@ export const FLIEGER = {
   // Polish R2 (Restpunkt „am Ende des Faltens noch flacher Umriss“): lage.fenster [.3, 1] → [.12, .72]: er dreht sich schon während des Faltens aus der Tafel, am Ende des Faltens steht er in Perspektive
   // Loop-Flug (24.11.2026, Erik: „ein toller Loop zur Eröffnung mit demselben flüssigen Flugverhalten und Stil“): falten [.04, .34] statt [.06, .5] (der Schritt abflug ist doppelt so lang, KON.anteil),
   // druck .03; der Flug selbst steht in raum (flug3d.js fliegerKonRaum), flug, heben, start, bahn und ende gelten nur noch ohne ihn (auftritt)
-  kon: { falten: [.04, .34], flug: [.5, 1.6], heben: [0, .3, 1.6], z: .02, zDeck: .012, druck: .03, linie: [.06, .5], lage: { roll: -60, gier: -34, fenster: [.12, .72] },
+  // Flieger 24 (24.11.2026, Erik: „grafikfehler, und das Drehen des Fliegers fühlt sich teils etwas abrupt an“): kon.lage roll −32 statt −60, gier 0 statt −34 (die Nase drehte zum Betrachter, das Heck schwang so hinter die Tafel: der Flieger schnitt sie, daher die zerfaserten Kanten; dazu raum.abstand: der tiefste Punkt des Fliegers bleibt so weit vor der Tafel) und raum.lage.zeigen 1,1 statt .45: die Tafel
+  // steht frontal und die Kamera in Höhe der Tafel, mit Flügeln in der Waagerechten (roll −60) und der Eröffnungs-Querlage (zeigen .45) sah man den Flieger beim Zuklappen und Abheben nur als dünnen
+  // Strich mit zerfaserten Kanten; jetzt zeigen die Flügel der Kamera immer rund die Hälfte ihrer Fläche (alle Lagen dazwischen, auch die Mischung des Schwenkens, bleiben in diesem Kegel).
+  // raum.lage.direkt: Flügeloberseite als Vektor statt als Winkel gegen die Waagerechte (flug3d.js obenBei): die Schleife in der Bildebene führt durch den senkrechten Flug, dort hatte der Winkel
+  // keine Bezugsachse und der Flieger drehte beim Wechsel von rechts nach links in wenigen Pixeln um fast 180° (Drehaudit, 1440 × 900, je rund 20 px Scrollweg: Kontakt vorher bis 22°, jetzt höchstens 5°; Eröffnung vorher 110° und 73° in einem Schritt, jetzt höchstens 13°; Migration 31° → 12°). raum.abstand: tiefster Punkt des Fliegers mindestens so weit vor der Tafel.
+  // Die Spur hängt am Heck und läuft durch den Kiel zum Punkt an der Nase (flug3d.js anhaengen), liegt über dem Flieger (kein Tiefentest, zeigeUeber) und ihr freies Ende läuft in eine Spitze aus
+  // (glatt.spitze, glatt.gerade); alles in FLIEGER.glatt oben.
+  kon: { falten: [.04, .34], flug: [.5, 1.6], heben: [0, .3, 1.6], z: .02, zDeck: .012, druck: .03, linie: [.06, .5], lage: { roll: -32, gier: 0, fenster: [.12, .72] },
     // start: Richtung am Anfang der Bahn (vorher fest .6, .1, .8: er tauchte zum Betrachter hin nach unten ab); schatten (Polish P5): Schatten auf der Tafel – a Deckkraft, ein Anteil des Schritts
     // zum Einblenden nach dem Zuklappen, aus [von, bis] Anteile (fort vor dem Abbau KON.abbau.von), weg Höhe über der Tafel, bei der er verschwunden ist, versatz [x, y] je Einheit Höhe, weich Zugabe je Einheit Höhe, gross Maßstab auf den Umriss
     start: [.8, .35, .5], schatten: { a: .3, ein: .1, aus: [.16, .26], weg: 3.5, versatz: [.28, -.36], weich: .18, gross: .85 },
@@ -1284,7 +1301,7 @@ export const FLIEGER = {
     //   Eröffnung); px = Länge im Bild (Fensterhöhen), solange die Eröffnung ihre noch nicht gerechnet hat; vor = der Schlauch liegt so weit vor der Karte; stuecke = Teilung des Schlauchs
     raum: { punkte: [[.69, .57, .4], [.8, .58, .9], [.89, .5, 1.3], [.92, .32, 1.3], [.88, .11, 1.0], [.79, -.09, .6], [.69, -.36, .3]],
       verlauf: [[.04, 0], [.06, 1], [.075, 2], [.106, 3], [.34, 3.7], [.42, 4.6], [.5, 5.5], [.58, 6.4], [.66, 7.3], [.74, 8.2], [.82, 9.1], [.9, 10], [.98, 11]], ende: 1.3,
-      einzug: [.1, .32], spur: .28, lang: .3, kurz: .16, bogen: 28, schwenk: [.16, .36], druckAus: [.18, .38], px: .14, vor: .08, stuecke: 360, lage: {},
+      einzug: [.1, .32], spur: .28, lang: .3, kurz: .16, bogen: 28, schwenk: [.16, .36], druckAus: [.18, .38], px: .14, vor: .08, abstand: .05, stuecke: 360, lage: { zeigen: 1.1, direkt: true },
       // Reparaturrunde 5 (S7): gross = [beim Falten, beim Austritt] mal die Größe des Fliegers der Eröffnung (vorher 1: vor der großen Tafel winzig); schrumpf = Fenster in x, in dem er auf dem
       // Weg nach oben vom einen zum anderen schrumpft (er fliegt weg); beim Austritt etwa so groß, wie er gleich darauf oben rechts wieder hereinkommt (SCHLEIFE.flug.punkte[0], Tiefe .12)
       gross: [1.8, 1.1], schrumpf: [.62, .96] } }

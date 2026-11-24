@@ -78,7 +78,7 @@ function faltPlan(w, h, o) {
   for (const sg of [-1, 1]) schritte.push({ n: "m" + (sg < 0 ? "L" : "R"), A: N, B: P(0, -L / 2), seite: sg, spiegel: false, vorn: true, winkel: F.mitte, fen: F.fenster.mitte });
   // Reihenfolge der Drehungen je Punkt (innen zuerst): Zuklappen, Ecken, Kanten, Flügel (in der Hälfte), Mitte. Mit Zuklappen rücken die übrigen Fenster hinter dessen Fenster (FLIEGER.falt.fenster.halb)
   if (o.halb) { const h1 = F.fenster.halb[1]; for (const st of schritte) if (st.n !== "halb") st.fen = st.fen.map(v => h1 + (1 - h1) * v); }
-  return { schritte, ax, bx, cx, L, B, N };
+  return { schritte, ax, bx, cx, L, B, N, H: P(0, -L / 2) };
 }
 
 // Polygon (Punkte { c: [x, y] flach, o: [x, y] Ruhelage, e: Falz der Kante zum nächsten Punkt, −1 = Rand des Blatts }) an der Linie A → B (Schritt i0) zerschneiden: [links, rechts].
@@ -203,6 +203,15 @@ export function papierflieger(K, o) {
     const qw = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x2, y2, z));
     return { p: p.clone(), q: qw.multiply(qFl), s };
   };
+  // Lage aus Flugrichtung v und der Richtung der Flügeloberseite oben (nicht nötig senkrecht zu v, sie wird gerade gerichtet): ohne Bezug auf „oben“ der Welt, also auch bei senkrechtem Flug
+  // ohne Sprung (die Welt-Lage von lageFlieger hat dort keine eindeutige Querachse, der Flieger klappte durch)
+  const lageOben = (p, v, oben, s = 1) => {
+    const z = v.clone().normalize(), y = oben.clone().addScaledVector(z, -oben.dot(z));
+    if (y.lengthSq() < 1e-10) { y.set(0, 0, 1).addScaledVector(z, -z.z); if (y.lengthSq() < 1e-10) y.set(1, 0, 0); }
+    y.normalize();
+    const x = V3().crossVectors(y, z), qw = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
+    return { p: p.clone(), q: qw.multiply(qFl), s };
+  };
   // Lage setzen: p ist der Ort der Mitte des Fliegers (aktives Rechteck), die Gruppe sitzt um mitte versetzt
   function setze(L) {
     gruppe.quaternion.copy(L.q); gruppe.scale.setScalar(Math.max(1e-4, L.s));
@@ -212,19 +221,36 @@ export function papierflieger(K, o) {
   const mische = (u, A, B) => ({ p: A.p.clone().lerp(B.p, u), q: A.q.clone().slerp(B.q, u), s: A.s + (B.s - A.s) * u });
   form(0);
   return {
-    gruppe, form, setze, mische, lageBlatt, lageFlieger,
+    gruppe, form, setze, mische, lageBlatt, lageFlieger, lageOben,
     alsBlatt(p, qq) { setze(lageBlatt(p, qq)); }, alsFlieger(p, v, roll, s) { setze(lageFlieger(p, v, roll, s)); },
     druckNeu() { if (map) map.needsUpdate = true; },
     druckAn(o) { mat.uniforms.uDruck.value = kl(o); },                              // Deckkraft des Drucks (Kontakt: er blendet ein, während das HTML der Karte ausblendet)
     aus() { gruppe.visible = false; },
     // Nase des Fliegers in Welt (durch sie laufen alle Falze: sie bleibt beim Falten an ihrem Ort im Blatt), null, wenn er nicht sichtbar ist; dort trägt die Seite den roten Punkt (Kontakt, seite.js ART.kon.punktBei)
     nase() { if (!gruppe.visible) return null; gruppe.updateWorldMatrix(true, false); return gruppe.localToWorld(V3(plan.N[0], plan.N[1], 0)); },
+    // Heck des Fliegers in Welt (Mitte der Hinterkante, liegt wie die Nase auf der Achse aller Falze: sie bleibt beim Falten an ihrem Ort im Blatt); Nase bis Heck ist der Kiel, an dem die Spur hängt (flug3d.js flugTeile anhaengen)
+    heck() { if (!gruppe.visible) return null; gruppe.updateWorldMatrix(true, false); return gruppe.localToWorld(V3(plan.H[0], plan.H[1], 0)); },
     laenge: plan.L,                                                                  // Länge des gefalteten Fliegers (Einheiten des Blatts, entlang der Nase; flug3d.js: gleiche Größe im Bild)
     get faltstand() { return fIst; }
   };
 }
 
+// ---------- Weiche Ausrichtung (24.11.2026, Erik: „das Drehen des Fliegers fühlt sich teils etwas abrupt an“) ----------
+// Alles hängt nur an der Bahn, nie an der Zeit: Richtung = gemittelte Sehnen über ein Fenster um die Stelle (Bruchteil der Länge des Fliegers, FLIEGER.glatt), Neigung der Nase weich
+// begrenzt (tanh statt hartem Anschlag), Querlage aus der Krümmung (weich begrenzt) und über die Bahn gemittelt (so ändert sie sich höchstens so schnell, wie die Bahn lang ist: vorwärts wie
+// rückwärts, bei jedem Scrollsprung dieselbe Lage an derselben Stelle).
+export const sanft = (x, m) => m * Math.tanh(x / m);                                   // weiche Begrenzung auf ±m (Steigung 1 bei 0, nie ein Knick)
+// Neigung der Richtung v (Einheitsvektor) weich auf etwa ±steil (Bogenmaß) begrenzt; fast senkrecht (kein Richtungsbezug) bleibt die waagerechte Richtung aus fallback
+export function weichSteil(v, steil, fallback) {
+  const m = steil * FLIEGER.glatt.steilWeich, e = Math.asin(kl(v.y, -1, 1)), e2 = sanft(e, m), hz = Math.hypot(v.x, v.z);
+  if (hz < 1e-5) { const f = fallback && Math.hypot(fallback.x, fallback.z) > 1e-6 ? fallback : V3(1, 0, 0), h = Math.hypot(f.x, f.z); return V3(f.x / h * Math.cos(e2), Math.sin(e2), f.z / h * Math.cos(e2)); }
+  const c = Math.cos(e2) / hz; return V3(v.x * c, Math.sin(e2), v.z * c);
+}
+// gewichtetes Mittel von fn(Versatz) über die Versätze −3 … 3 · schritt (Dreiecksgewichte 1 2 3 4 3 2 1)
+export function mittel(fn, schritt) { let s = 0; for (let k = -3; k <= 3; k++) s += fn(k * schritt) * (4 - Math.abs(k)); return s / 16; }
+
 // ---------- Flugbahn: Catmull-Rom (zentripetal) durch die Stützpunkte, gleichmäßig nach Bogenlänge; Querneigung aus der Kursänderung (wie STADT flug.js) ----------
+// o.fenster: Länge des Fliegers in Welt (Fenster der Glättung, Vorgabe 6 % der Bahn)
 export function flugbahn(punkte, o = {}) {
   const P = punkte.map(p => p.isVector3 ? p.clone() : V3(...p));
   // Richtung am Anfang und am Ende: gedachter Punkt davor bzw. danach
@@ -235,14 +261,19 @@ export function flugbahn(punkte, o = {}) {
   // Anteil der echten Bahn (ohne die gedachten Punkte)
   const ls = kurve.getLengths(400), Lg = ls[ls.length - 1];
   const uVon = i => { const t = i / (P.length - 1); const k = Math.round(t * 400); return ls[k] / Lg; };
-  const u0 = o.start ? uVon(1) : 0, u1 = o.ende ? uVon(P.length - 2) : 1, NEIG = FLIEGER.bahn;
-  const kurs = u => { const t = kurve.getTangentAt(kl(u)); return Math.atan2(t.x, t.z); };
+  const u0 = o.start ? uVon(1) : 0, u1 = o.ende ? uVon(P.length - 2) : 1, NEIG = FLIEGER.bahn, GL = FLIEGER.glatt;
+  // Fenster in Anteilen der ganzen Kurve (u): Länge des Fliegers (Welt) / Länge der Kurve
+  const hw = kl(GL.richtung * (o.fenster || .06 * Lg) / Lg, .004, .1);
+  const pt = w => kurve.getPointAt(kl(w));
+  const sehne = (w, h) => pt(w + h).sub(pt(w - h)).normalize();
+  const richt = w => sehne(w, hw * .5).add(sehne(w, hw)).addScaledVector(sehne(w, hw * 1.8), .8).normalize();
+  const kurs = w => { const t = richt(w); return Math.atan2(t.x, t.z); };
+  const rollRoh = w => { let d = kurs(w + hw * GL.krumm) - kurs(w - hw * GL.krumm); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; return sanft(-d * NEIG.neigung * .02 / (2 * hw * GL.krumm), NEIG.max); };
   return {
     laenge: Lg * (u1 - u0),
     bei(u) {
-      const uu = u0 + (u1 - u0) * kl(u), p = kurve.getPointAt(uu), v = kurve.getTangentAt(uu);
-      let d = kurs(uu + .01) - kurs(uu - .01); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI;
-      return { p, v, roll: kl(-d * NEIG.neigung, -NEIG.max, NEIG.max) };
+      const uu = u0 + (u1 - u0) * kl(u), p = pt(uu), v = weichSteil(richt(uu), NEIG.steil, null);
+      return { p, v, roll: mittel(k => rollRoh(uu + k), hw * GL.roll) };
     }
   };
 }
@@ -314,7 +345,7 @@ export function fliegerMigration(K, o) {
     const A = lageVon(pA), B = lageVon(pB), nA = V3(0, 0, 1).applyQuaternion(A.q), nB = V3(0, 0, 1).applyQuaternion(B.q);
     const heben = nA.clone().multiplyScalar(M.heben), s0 = A.p.clone().add(heben), s1 = B.p.clone();
     const k = [...s0.toArray(), ...s1.toArray()].map(v => v.toFixed(3)).join();
-    if (k !== schluessel) { schluessel = k; bahn = flugbahn([s0, ...zwischen(s0, s1, M.bahn), s1], { ende: nB.clone().negate() }); }
+    if (k !== schluessel) { schluessel = k; bahn = flugbahn([s0, ...zwischen(s0, s1, M.bahn), s1], { ende: nB.clone().negate(), fenster: fl.laenge * (1 + M.gross) / 2 }); }
     auftritt(fl, x, { blatt: () => A, falten: M.falten, heben: heben.toArray(), flug: M.flug, bahn, ein: M.ein, gross: u => 1 + (M.gross - 1) * Math.pow(Math.sin(Math.PI * u), 1.3) });
   });
   return fl;
@@ -335,7 +366,7 @@ export function fliegerShops(K, o) {
   const rast = { p: [G.XT + M.rast[0], M.rast[1], G.ZL + M.rast[2]], v: [1, 0, 0] };
   // Bahn: aus der wartenden Lage vor der Halle (links außerhalb des Bildes der Terrasse) hoch, oben quer ins Bild, in einer weiten Kurve über der Terrasse zurück und zum Ziel (Stützpunkte relativ zum Ziel)
   const ziel = blattBei(G.XB), r0 = V3(...rast.p), e = ziel.p.clone().add(V3(...M.anflug));
-  const bahn = flugbahn([r0, ...M.bahn.map(d => ziel.p.clone().add(V3(...d))), e], { start: V3(1, .35, 0), ende: ziel.p.clone().sub(e) });
+  const bahn = flugbahn([r0, ...M.bahn.map(d => ziel.p.clone().add(V3(...d))), e], { start: V3(1, .35, 0), ende: ziel.p.clone().sub(e), fenster: fl.laenge });
   const plan = { blatt: () => blattBei(G.XT), falten: [inH(M.falten[0]), inH(M.falten[1])], heben: M.heben, rast, flug: [inA(M.flug[0]), inA(M.flug[1])], landen: [inA(M.landen[0]), 1], ziel: () => ziel, bahn };
   K.anim(() => {
     const x = X(K.szT);
@@ -371,7 +402,7 @@ export function fliegerKontakt(K, o) {
   for (const pr of [o.schein, o.keil]) if (pr) { const an = pr.sched; pr.sched = b => (an ? an(b) : K.sm((b - pr.on) / pr.fade)) * (1 - weich((b - bH0) / (bH1 - bH0))); }
   const blatt = { p: mitte, q: q0 };
   const s0 = fl.lageBlatt(mitte.clone().add(V3(...M.heben)), q0).p;
-  const bahn = flugbahn([s0, ...M.bahn.map(d => s0.clone().add(V3(...d))), s0.clone().add(V3(...M.ende))], { start: V3(...(M.start || [.6, .1, .8])) });
+  const bahn = flugbahn([s0, ...M.bahn.map(d => s0.clone().add(V3(...d))), s0.clone().add(V3(...M.ende))], { start: V3(...(M.start || [.6, .1, .8])), fenster: fl.laenge });
   // Polish P5 (23.11.2026, Plan A9): nach dem Zuklappen dreht sich das Blatt beim Falten aus der Ebene der Tafel in Flugrichtung (lage.js FLIEGER.kon.lage: roll um die Längsachse, gier um die
   // Senkrechte, im Fenster fenster des Faltstands); mit heben löst es sich dabei von der Tafel und steht in Perspektive, statt als flacher Umriss auf ihr zu liegen. Der Flug beginnt aus dieser Lage.
   const LG = M.lage, GRAD = Math.PI / 180, qR = new THREE.Quaternion(), qG = new THREE.Quaternion(), AX = V3(1, 0, 0), AY = V3(0, 1, 0);
