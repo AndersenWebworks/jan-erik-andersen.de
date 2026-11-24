@@ -177,7 +177,7 @@ export const SHOP_PLAN = zeitplan([
   fa("an-haus", { dt: 3, punkt: ["ls_b", "haus"] }),
   fa("ausgang", { dt: 5, punkt: ["haus", "ende"] })
 ], -10);
-const SHOP_T = tabelle(SHOP_PLAN);
+export const SHOP_T = tabelle(SHOP_PLAN);
 export const SHOP_B = kanal(SHOP_PLAN, "b");
 export const SHOP_KAM = kanal(SHOP_PLAN, "kam");
 export const SHOP_PUNKT = kanal(SHOP_PLAN, "punkt");

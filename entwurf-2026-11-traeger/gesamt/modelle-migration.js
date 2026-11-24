@@ -16,8 +16,8 @@ import { fliegerMigration } from "./flieger3d.js";
 const ink = a => `rgba(48,48,51,${a})`;
 function rr(x, X, Y, w, h, r) { x.beginPath(); x.roundRect(X, Y, w, h, r); }
 
-export async function modelle(K, fmt) {
-  const { F, R, THREE, sm } = K, N = fmt === "n", G = geraeteMig(fmt);
+export async function modelle(K, fmt, handy = false) {
+  const { F, R, THREE, sm } = K, N = fmt === "n", G = geraeteMig(fmt, handy);
   // Schriften und Bilder vor dem Bau (höchstens 4 s): die Texturen der Bildschirme zeigen sie vom ersten Zeichnen an
   const lade = f => document.fonts && document.fonts.load ? document.fonts.load(f).catch(() => {}) : Promise.resolve();
   await Promise.race([Promise.all([lade('400 20px "Inter"'), lade('500 20px "Inter"'), ...BILD_LISTE(fmt).map(bildBereit)]), new Promise(r => setTimeout(r, 4000))]);

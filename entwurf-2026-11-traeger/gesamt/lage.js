@@ -111,11 +111,12 @@ export const HANDY = {
   luft: 18,                    // Abstand zwischen Modellfeld und Text (px)
   unten: 22,                   // Abstand des Textes zur Unterkante der Bühne (px, mindestens)
   minMod: .26, maxMod: .6,     // Höhe des Modellfelds in Anteilen der Bühnenhöhe (Grenzen)
-  hoch: .5,                    // der Block aus Modellfeld und Text sitzt so weit über der Mitte: Anteil des freien Rests oberhalb (0,5 = mittig; Abnahme 20.11.2026: mit .42 blieben unter kurzen Texten 200–400 px leer, mittig teilt sich der Rest)
+  hoch: .25,                   // Runde 25 (Erik: „Leerraum über den Modellen weg“): .5 → .25, die Bühne steht oben, der Rest bleibt unten (zwischen den Bühnen entfällt er, ueberlapp); je Szene überstimmbar (*.handy.hoch). Der Block aus Modellfeld und Text sitzt so weit über der Mitte: Anteil des freien Rests oberhalb (0,5 = mittig; Abnahme 20.11.2026: mit .42 blieben unter kurzen Texten 200–400 px leer, mittig teilt sich der Rest)
   konFuge: 34,                 // Kontakt: Abstand der Kontaktwege unter der Überschrift (px; Runde 2: 20 → 34, in der Fuge läuft die Linie unter „worum es geht“ in den Schlusspunkt)
   bezug: "mittel",             // Runde 2: der Block steht mittig für die mittlere Texthöhe der Bühne ("mittel"; sonst für die größte), der längste Text reicht tiefer, bleibt aber über unten
   rampe: .07,                  // Scrollweg des Textwechsels in Bildschirmhöhen (Breitbild .09; Abnahme 20.11.2026: .12 ließ an kurzen Fahrten den ganzen Übergang ohne Text, der Daumen ist schnell)
   schrift: { min: 16 },        // Fließtext mindestens 16 px
+  ueberlapp: 48,               // Runde 25: so viel Papier (px) bleibt zwischen dem letzten Text einer Bühne und dem Modellfeld der nächsten; der Rest des Leerraums dazwischen entfällt (seite.js messen)
   anlauf: .75,                 // der Aufbau des ersten Modells einer Szene läuft auf den letzten so vielen Fensterhöhen vor dem Anschlag der Bühne (wie ANLAUF.weg im Breitbild; das Feld steht oben in der Bühne)
   pixel: 1.75,                 // Pixelverhältnis des Canvas höchstens
   maskeRand: 14,               // der Canvas zeichnet höchstens so viele px unter dem Modellfeld (Schere der GPU; liegende Teile, Kanten und Spuren darunter bleiben vom Text fern), weniger als luft
@@ -167,7 +168,9 @@ export const EROEFFNUNG = {
   // Runde 2 (22.11.2026, Erik: „Tisch eher klein, viel Papier darunter“): annaeherung wie im Breitbild (fast frontal füllt er die Breite, vorher passte er in jeder Lage in denselben Ausschnitt und stand
   // am Ende rund 240 px breit), anker "unten" (er steht unten im Ausschnitt, die Linie quert dicht unter ihm)
   // hoch .42 statt .52: mit anker "unten" steht der Tisch tiefer im Ausschnitt; so bleibt über ihm und unter der Linie etwa gleich viel Papier
-  handy: { asp: 1.25, rand: 24, hoch: .42, strecke: 2.2, tempo: .8, annaeherung: true, anker: "unten" },
+  // Runde 25 (Erik: „Tisch am Handy größer, Anfang weniger dünn“): der weiche Schatten zählt nicht mehr zum Ausschnitt (schatten false; die Schere der GPU lässt ihn über das Feld hinaus bis an den Fensterrand,
+  // seite.js feldRand), der Tisch wird so rund ein Siebtel breiter; neigung: der Blick am Anfang steiler (38° statt 28° zusätzlich zur Blickhöhe, die Platte steht weniger flach und dünn im Bild), am Ende wie bisher
+  handy: { asp: 1.25, rand: 28, hoch: .42, strecke: 2.2, tempo: .8, annaeherung: true, anker: "unten", schatten: false, neigung: [38, 3] },
   // Ausschnitt des Tisches im Feld .kopf (Breitbild; seite.js messen, ER.M.region): links = linke Kante in Anteilen der Spalte (--vb) ab ihrem Rand, oben = Abstand unter der Unterzeile (px),
   // luft = Abstand zur Bahn des Fliegers rechts und unten (px; Bahn: flieger.rechts, flieger.unten), hoch = höchstens so hoch wie breit · hoch (breite Fenster: der Tisch steht dann mittig in
   // der Höhe). Der Tisch wird so eingepasst, dass er in JEDER Lage der Drehung hineinpasst, unten bündig (seine Füße stehen knapp über der Bahn, auf der der Flieger vorn vorbeizieht).
@@ -318,7 +321,10 @@ export const MIG = {
   strecke: 10.10,
   anteil: { spur: .22, roehre: .30, stecker: .10, nah: .20, katalog: .60, abgang: .20, "fahrt-mit": .35, flach: .12, transfer: .50, "wechsel-seite": .15, "wechsel-html": .08, "neu-bedienen": .55, "neu-flach": .30, ausgang: .30 },
   // Handy: Röhrenmonitor links hinten, Flachbildschirm rechts vorn (diagonal, nichts verdeckt etwas; lage.js MIG.geraete.n); die Fahrten zum Flachbildschirm und hinaus sind gekürzt
-  handy: { asp: .91, masse: 2.0, rampe: .12, anteil: { spur: .22, roehre: .30, stecker: .04, nah: .04, katalog: .60, abgang: .12, "fahrt-mit": .12, flach: .12, transfer: .50, "wechsel-seite": .15, "wechsel-html": .08, "neu-bedienen": .55, "neu-flach": .30, ausgang: .08 } },
+  // Runde Handy 25 (24.11.2026, Erik: „so einbauen“): am Handy stehen die Geräte quer (Format d, Breitbild-Maße) und diagonal (Röhrenmonitor links hinten, Flachbildschirm rechts vorn), die Kamera blickt
+  // etwas steiler (el 24) und das Feld ist breiter als hoch (asp 1,3): die Geräte füllen die Feldbreite, statt hochkant klein in einem hohen Feld zu stehen. geraete und kamera gelten nur am Handy
+  // (MIG.geraete.d und MIG.kamera bleiben dem Breitbild).
+  handy: { asp: 1.3, hoch: .2, geraete: { roehre: { x: -1.95, z: -2.2 }, flach: { x: 2.15, z: 1.7 } }, kamera: { el: 24, fov: { d: 30 } }, masse: 2.0, rampe: .12, anteil: { spur: .22, roehre: .30, stecker: .04, nah: .04, katalog: .60, abgang: .12, "fahrt-mit": .12, flach: .12, transfer: .50, "wechsel-seite": .15, "wechsel-html": .08, "neu-bedienen": .55, "neu-flach": .30, ausgang: .08 } },
   // Ausschnitt am Halt alt im Breitbild (Polish C4/A3, Muss; Raumfassung migration-h02-alt: der Röhrenmonitor groß und frontal neben dem Text): Rechteck rechts der Schrift des Halts alt
   // (luft px Abstand), bis rechts px vor dem Spaltenrand, oben/unten als Anteil des Bildbands; der Röhrenmonitor füllt es (rand = Zugabe um ihn, Anteil), höchstens um gross vergrößert.
   // Das Bild wird als Ganzes verschoben und vergrößert (Bildausschnitt der Kamera, buehne3d.js migration fokusBei); die Linie wird dafür in der Bühne neu gebaut (seite.js ART.mig.vorher):
@@ -450,7 +456,9 @@ export const SHOP = {
   strecke: 11.91,
   anteil: { aufbau: .35, vorspann: .3, laptop: .6, "an-palette": .22, "kamera-palette": .1, palette: .5, "an-hallen": .2, "kamera-hallen": .1, "hallen-bau": .24, "an-tor": .12, haendler: .08, heraus: .18, "kamera-terrasse": .18, "haus-bau": .3, anflug: .3, "terrasse-bau": .3, "an-haus": .12, geliefert: .15, ausgang: .3 },
   // Handy: die Fahrten des Punktes (vorspann, an-*, heraus, ausgang) sind gekürzt, Animationen und Kamerafahrten bleiben
-  handy: { asp: 1.17, masse: 2.0, rampe: .12, anteil: { aufbau: .35, vorspann: .06, laptop: .6, "an-palette": .05, "kamera-palette": .12, palette: .5, "an-hallen": .05, "kamera-hallen": .12, "hallen-bau": .36, "an-tor": .04, haendler: .1, heraus: .05, "kamera-terrasse": .12, "haus-bau": .3, anflug: .04, "terrasse-bau": .3, "an-haus": .04, geliefert: .15, ausgang: .08 } },
+  // vorspann (Runde 25, Befund „Vorspann: Laptop und Handy klein, darüber viel Papier“): am Handy passt die Kamera im Vorspann auf Laptop und Handy allein (fassungShop vorspann) und zieht im Schritt laptop auf den Halt laptop zurück
+  // (Anteile des Schritts: bis von voll, bis bis wieder ganz die Kamera des Halts; die Steine legen sich dort erst)
+  handy: { vorspann: [.1, .7], asp: 1.17, masse: 2.0, rampe: .12, anteil: { aufbau: .35, vorspann: .06, laptop: .6, "an-palette": .05, "kamera-palette": .12, palette: .5, "an-hallen": .05, "kamera-hallen": .12, "hallen-bau": .36, "an-tor": .04, haendler: .1, heraus: .05, "kamera-terrasse": .12, "haus-bau": .3, anflug: .04, "terrasse-bau": .3, "an-haus": .04, geliefert: .15, ausgang: .08 } },
   rampe: .09,
   // rote Linie: Ausgang rechts neben dem Haus (Einheiten)
   linie: { rechts: 1.1 },
@@ -495,6 +503,8 @@ export function fassungShop(G) {
   const lauf = (x0, x1) => [[x0, 0, G.ZL], [x1, 0, G.ZL]];
   const hallen = G.HL.flatMap(([x0, z0, w, d, h]) => [...quader(x0, x0 + w, h, z0 - d, z0), [x0 + w / 2, h + G.FH(w), z0], [x0 + w / 2, h + G.FH(w), z0 - d]]), haus = [...quader(G.HX0, G.HX1, G.HHS, G.ZH - G.HD, G.ZH), ...quader(G.TX0, G.TX1, .95, G.TZB, G.TZF + .8)];
   return {
+    // Handy, Runde 25: der Vorspann zeigt nur Laptop und Handy, die Kamera passt darauf (ohne die Fläche der Steine), buehne3d.js shops kamBei
+    vorspann: [...quader(G.LX0, G.LX1, G.LH, G.LZB, G.LZF), ...[G.LX0, G.LX1].map(x => [x, G.LH + G.SHT * Math.cos(G.LEAN), G.LZB - G.SHT * Math.sin(G.LEAN)]), ...quader(G.PHX0, G.PHX0 + G.PWD, G.PHG, G.PHZ - .32, G.PHZ - .28), ...lauf(G.LX0, G.PHX0 + G.PWD)],
     laptop: [...quader(G.PX0, G.PX1, .15, G.PZB, G.PZF), ...quader(G.LX0, G.LX1, G.LH, G.LZB, G.LZF), ...[G.LX0, G.LX1].map(x => [x, G.LH + G.SHT * Math.cos(G.LEAN), G.LZB - G.SHT * Math.sin(G.LEAN)]),
       ...quader(G.PHX0, G.PHX0 + G.PWD, G.PHG, G.PHZ - .32, G.PHZ - .28), ...scheinBox(G, G.P2X, G.ZL, G.SK0), ...lauf(G.LX0 + .4, G.P2X + G.SW0 / 2)],
     palette: [...quader(G.AX0, G.AX1, G.AH, G.AZ1, G.AZ0), ...scheinBox(G, G.P3X, G.ZL, G.SK0), ...lauf(Math.min(G.AX0, G.P3X - G.SW0 / 2), Math.max(G.AX1, G.P3X + G.SW0 / 2))],
@@ -525,8 +535,8 @@ export function wegShop(G, xs) {
 
 // ---------- Maße der Migrationsgeräte (wie lage() der Szene entwurf-2026-11/seite/migration-raum-masse.js, nur die Stellung kommt aus MIG.geraete) ----------
 const ALT_ABM = { d: { W: 470, H: 325 }, n: { W: 250, H: 268 } }, NEU_ABM = { n: { W: 240, H: 521 } };
-export function geraeteMig(f) {
-  const N = f === "n", P = MIG.geraete[f];
+export function geraeteMig(f, handy = false) {
+  const N = f === "n", P = handy ? MIG.handy.geraete : MIG.geraete[f];
   // Röhrenmonitor: Keilgehäuse (vorn hoch, hinten niedrig), Frontwand = Bildschirm mit Kinn; hochkant hochformatig
   const CW = N ? 3.2 : 3.5, ISX = N ? .3 : .36, TOPI = .22, CHIN = N ? .8 : .76, DW = CW - 2 * ISX, DH = DW * ALT_ABM[f].H / ALT_ABM[f].W, CHT = TOPI + DH + CHIN, HB = N ? 1.6 : 1.5, DEP = N ? 2.4 : 1.8;
   const CX = P.roehre.x, X0 = CX - CW / 2, X1 = CX + CW / 2, ZF = P.roehre.z;
@@ -659,7 +669,9 @@ export const SST = {
   // Handy: das Bild ist ein Fries von rund 25 Einheiten, bei voller Breite wären die Geräte nur rund 80 px breit. Darum fährt der Bildausschnitt (ablauf.js SST_PLAN fok, buehne3d.js fokusSst) groß an den Motiven entlang:
   // Website-Bildschirm, das erste Brett ganz, die Warenwirtschaft (Zwischenstück), das zweite Brett ganz; die Fahrt dorthin (an-erp) und die Verschiebung (pan) tragen die Bewegung.
   // Das Feld ist niedrig (asp 1,2); die Fahrten ohne Bewegung (vorspann, an-wbg, an-login, ausgang) sind auf einen Hauch gekürzt.
-  handy: { asp: 1.2, masse: 2.0, rampe: .12, anteil: { aufbau: .35, vorspann: .06, geraete: .5, "an-erp": .16, erp: .3, "an-wbg": .04, pan: .22, wbg: .5, "an-login": .06, login: .31, ausgang: .08 } },
+  // Runde 25 (Befund „am Handy zu blass“): die Kamera steht am Handy weit weg (Abstand 115, Breitbild 54: lange Brennweite), Papier und Linien verblassten dort zu Weiß (falt.js FAR 70 … 140, nur noch rund 30 %);
+  // tiefe schiebt das Verblassen hinaus (kern-klein.js kern), linien macht die Haarlinien kräftiger (Deckkraft ×, Farbe × dunkler; am Handy liegt das Canvas auf höchstens 1,75 Pixeln je CSS-Pixel, eine Linie ist dünner als im Breitbild)
+  handy: { tiefe: { far: [260, 420] }, linien: [1.5, .8], asp: 1.2, masse: 2.0, rampe: .12, anteil: { aufbau: .35, vorspann: .06, geraete: .5, "an-erp": .16, erp: .3, "an-wbg": .04, pan: .22, wbg: .5, "an-login": .06, login: .31, ausgang: .08 } },
   rampe: .09
 };
 const C225 = Math.cos(22.5 * Math.PI / 180);
@@ -968,7 +980,8 @@ export const WER = {
   // dem Punkt in den Fahrten (lauf zoomt auf Stufe 1, hoch2 … hoch5 gleiten von Zeichen zu Zeichen, ausgang zoomt heraus); darum haben diese Fahrten am Handy Weg.
   // maskeRand 0: die Schere schneidet genau an der Unterkante des Feldes (= Unterkante der Setzstufe des Halts), keine Reste der tieferen Stufen über dem Text (20.11.2026)
   // splitter (Runde 2): das Zeichen zwei Stufen tiefer bleibt mit seinem rechten Rand so viele px links der Feldkante (hinter der Schere an der Schiene, HANDY.schere; buehne3d.js fokusWer)
-  handy: { asp: 1.35, maskeRand: 0, splitter: 12, masse: 2.0, rampe: .12, anteil: { aufbau: .55, lauf: .12, bau1: .12, hoch1: .05, stufe1: .28, bau2: .12, hoch2: .06, stufe2: .28, bau3: .12, hoch3: .06, stufe3: .28, bau4: .12, hoch4: .06, stufe4: .28, bau5: .12, hoch5: .06, stufe5: .28, ausgang: .10 } },
+  // linien (Runde 25, Befund „Gerüst zu blass“): Haarlinien am Handy kräftiger (falt.js uLin: Deckkraft ×, Farbe ×)
+  handy: { linien: [1.8, .75], asp: 1.35, maskeRand: 0, splitter: 12, masse: 2.0, rampe: .12, anteil: { aufbau: .55, lauf: .12, bau1: .12, hoch1: .05, stufe1: .28, bau2: .12, hoch2: .06, stufe2: .28, bau3: .12, hoch3: .06, stufe3: .28, bau4: .12, hoch4: .06, stufe4: .28, bau5: .12, hoch5: .06, stufe5: .28, ausgang: .10 } },
   rampe: .09,
   // je Stufe: ev = [Anfang, Ende] des Ereignisses als Anteil der Zeit des Halts (szT 10 · i … 10 · i + 10; modelle-werdegang.js und ablauf.js WER_PLAN: stufe<k> läuft in diesem Fenster, davor fährt der Punkt)
   phase: { stufe1: { ev: [.24, .78] }, stufe2: { ev: [.25, .75] }, stufe3: { ev: [.25, .75] }, stufe4: { ev: [.25, .75] }, stufe5: { ev: [.27, .75] } }

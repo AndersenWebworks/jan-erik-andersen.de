@@ -6,7 +6,7 @@
 // das Papier der Seite ist der Boden. Licht wie migration-modelle: flach liegendes Papier hat genau die Seitenfarbe.
 // Neu gegenüber migration-modelle: das Gerüst (F.geruest, Haarlinien des fertigen Geräts vor dem Aufbau) wird gezeichnet; Neue Website braucht es.
 import * as THREE from "three";
-import { Model, kit, paperMaterial, edgeMaterial, rissMaterial, geruestMaterial, COL, PI, Q, EPS, clamp, sm, mech } from "./falt.js";
+import { Model, kit, paperMaterial, edgeMaterial, rissMaterial, geruestMaterial, RAND, COL, PI, Q, EPS, clamp, sm, mech } from "./falt.js";
 
 const win = (b, t0, d) => clamp((b - t0) / d, 0, 1);
 // Beleuchtung des Papiers (falt.js): nach oben volle Seitenfarbe, vorn .7, rechts .5, links −.5
@@ -21,7 +21,10 @@ const SCHATTEN = { rand: .075, versatz: [.06, .04], rund: .45, innen: .75, a: .3
 // schlicht: ohne Tasse, Becher, Pflanze, Lampe (schreibtisch.js); die Eröffnung baut ihren Schreibtisch mit ihnen (schlicht: false)
 // tiefe (optional): { far: [von, bis], near: [von, bis] } = Abstände von der Kamera, in denen Papier und Kanten zu Weiß verblassen (far, falt.js FAR 70 … 140) bzw. weggedithert werden (near);
 // nur für Szenen mit einer Kamera weit weg (lange Brennweite); zurzeit nutzt es keine Szene, alle behalten die Vorgabe.
-export function kern(renderer, { narrow, name, schlicht = true, tiefe = null }) {
+// linien (Handy, Runde 25): [Deckkraft-Faktor, Farbfaktor] der Haarlinien, Gerüst und Bastellinien (falt.js uLin); null = unverändert
+// rand (Handy): so viele CSS-Pixel vor dem rechten Rand des Canvas lösen sich Papier und Linien weich auf, randL = [von, bis] links in CSS-Pixeln werden sie weich sichtbar (falt.js uRand); Szenen mit Fries oder Treppe, die aus dem Bild laufen, bekommen keine harte Kante
+export function kern(renderer, { narrow, name, schlicht = true, tiefe = null, linien = null, rand = 0, randL = null }) {
+  const linMat = m => { if (linien && m.uniforms && m.uniforms.uLin) m.uniforms.uLin.value.set(linien[0], linien[1]); return m; };
   const tiefeMat = m => { if (tiefe && m.uniforms) { if (m.uniforms.uFar && tiefe.far) m.uniforms.uFar = { value: new THREE.Vector2(...tiefe.far) }; if (m.uniforms.uNear && tiefe.near) m.uniforms.uNear = { value: new THREE.Vector2(...tiefe.near) }; } return m; };
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, .4, 300), group = new THREE.Group();
   scene.add(group);
@@ -98,13 +101,13 @@ export function kern(renderer, { narrow, name, schlicht = true, tiefe = null }) 
   // Nach dem Bau der Szene: Faltmodell abschließen, Flächen, Kanten, Bastellinien und Gerüst in die Szene hängen
   function fertig() {
     M = F.finish();
-    rissMat = rissMaterial();
+    rissMat = linMat(rissMaterial());
     const paper = tiefeMat(paperMaterial());
     paper.uniforms.uL.value = new THREE.Vector3(...LICHT);
-    const mesh = new THREE.Mesh(M.geoT, paper), lines = new THREE.LineSegments(M.geoL, tiefeMat(edgeMaterial())), riss = new THREE.LineSegments(M.geoR, rissMat);
+    const mesh = new THREE.Mesh(M.geoT, paper), lines = new THREE.LineSegments(M.geoL, linMat(tiefeMat(edgeMaterial()))), riss = new THREE.LineSegments(M.geoR, rissMat);
     for (const o of [mesh, lines, riss]) { o.frustumCulled = false; group.add(o); }
     mesh.renderOrder = 0; lines.renderOrder = 1; riss.renderOrder = 1;
-    if (M.geoG) { gerMat = geruestMaterial(); const gl = new THREE.LineSegments(M.geoG, gerMat); gl.frustumCulled = false; gl.renderOrder = 1; group.add(gl); }
+    if (M.geoG) { gerMat = linMat(geruestMaterial()); const gl = new THREE.LineSegments(M.geoG, gerMat); gl.frustumCulled = false; gl.renderOrder = 1; group.add(gl); }
     return M;
   }
 
@@ -126,6 +129,7 @@ export function kern(renderer, { narrow, name, schlicht = true, tiefe = null }) 
     }
     ausschnitt(L);
     camera.updateMatrixWorld();
+    { const pr = renderer.getPixelRatio(); RAND.set(rand > 0 ? (L.cw - rand) * pr : 1e9, rand > 0 ? L.cw * pr : 2e9, randL ? randL[0] * pr : -2, randL ? randL[1] * pr : -1); }
     renderer.clearDepth();
     renderer.render(scene, camera);
     for (const f of posts) f(true);

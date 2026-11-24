@@ -98,7 +98,7 @@ const PAPER_VERT = `
   }`;
 // Papier: flache Normale aus den Bildschirmableitungen, weiches Licht, leichte Bodenverschattung an stehenden Flächen
 const PAPER_FRAG = `
-  uniform vec3 uL; uniform vec2 uFar; uniform vec2 uNear; uniform vec4 uClip;
+  uniform vec3 uL; uniform vec2 uFar; uniform vec2 uNear; uniform vec4 uClip; uniform vec4 uRand;
   varying vec3 vCol; varying vec3 vW; varying vec3 vL; varying float vDepth;
   #ifdef GRID
   // Schneidematten-Raster, auf den Bogen gedruckt (Lage in der Ruhelage, wandert also mit dem Teil), nach b ein- und ausgeblendet.
@@ -131,7 +131,7 @@ const PAPER_FRAG = `
       c = mix(c, uInk * sh, ga);
     }
     #endif
-    float k = 1.0 - smoothstep(uFar.x, uFar.y, vDepth);
+    float k = (1.0 - smoothstep(uFar.x, uFar.y, vDepth)) * (1.0 - smoothstep(uRand.x, uRand.y, gl_FragCoord.x)) * smoothstep(uRand.z, uRand.w, gl_FragCoord.x);
     gl_FragColor = vec4(mix(vec3(1.0), c, k), 1.0);
     #include <colorspace_fragment>
   }`;
@@ -148,13 +148,13 @@ const EDGE_VERT = `
     gl_Position = projectionMatrix * mv;
   }`;
 const EDGE_FRAG = `
-  uniform vec2 uFar; uniform vec2 uNear; uniform vec4 uClip;
+  uniform vec2 uFar; uniform vec2 uNear; uniform vec4 uClip; uniform vec2 uLin; uniform vec4 uRand;
   varying vec4 vC; varying float vDepth; varying vec3 vL;
   void main() {
     ${CLIP_GLSL}
-    float a = vC.a * smoothstep(uNear.x, uNear.y + .3, vDepth) * (1.0 - smoothstep(uFar.x, uFar.y, vDepth));
+    float a = vC.a * smoothstep(uNear.x, uNear.y + .3, vDepth) * (1.0 - smoothstep(uFar.x, uFar.y, vDepth)) * (1.0 - smoothstep(uRand.x, uRand.y, gl_FragCoord.x)) * smoothstep(uRand.z, uRand.w, gl_FragCoord.x);
     if (a < 0.005) discard;
-    gl_FragColor = vec4(vC.rgb, min(a, 1.0));
+    gl_FragColor = vec4(vC.rgb * uLin.y, min(a * uLin.x, 1.0));
     #include <colorspace_fragment>
   }`;
 // Bastellinien: aP = (Start in b, Dauer in b, Lauf 0…1 entlang der Linie, Länge in m; negativ = gestrichelt)
@@ -164,7 +164,7 @@ const RISS_VERT = `
   varying vec4 vC; varying vec4 vP; varying vec3 vL;
   void main() { vC = aCol; vP = aP; vec4 wp = modelMatrix * vec4(position, 1.0); vL = uRot * (wp.xyz - uOrg); gl_Position = projectionMatrix * viewMatrix * wp; }`;
 const RISS_FRAG = `
-  uniform float uB; uniform vec4 uClip;
+  uniform float uB; uniform vec4 uClip; uniform vec2 uLin; uniform vec4 uRand;
   varying vec4 vC; varying vec4 vP; varying vec3 vL;
   void main() {
     ${CLIP_GLSL}
@@ -172,12 +172,15 @@ const RISS_FRAG = `
     g = g * (2.0 - g);
     if (g <= 0.0 || vP.z > g + 0.0001) discard;
     if (vP.w < 0.0 && fract(vP.z * -vP.w / 0.085) > 0.56) discard;
-    float a = vC.a * (1.0 + 0.6 * (1.0 - step(0.999, g)));
+    float a = vC.a * (1.0 + 0.6 * (1.0 - step(0.999, g))) * (1.0 - smoothstep(uRand.x, uRand.y, gl_FragCoord.x)) * smoothstep(uRand.z, uRand.w, gl_FragCoord.x);
     if (a < 0.004) discard;
-    gl_FragColor = vec4(vC.rgb, min(a, 1.0));
+    gl_FragColor = vec4(vC.rgb * uLin.y, min(a * uLin.x, 1.0));
     #include <colorspace_fragment>
   }`;
-const frameUniforms = () => ({ uOrg: { value: new THREE.Vector3() }, uRot: { value: new THREE.Matrix3() }, uClip: { value: NOCLIP() } });
+// uRand (Handy, Runde 25): rechts in Gerätepixeln von x … y löst sich alles weich in Papier auf, links von z … w wird es sichtbar (gl_FragCoord.x; ein gemeinsamer Wert für alle Materialien, kern-klein.js setzt ihn je Bild); Vorgabe weit außerhalb = aus
+export const RAND = new THREE.Vector4(1e9, 2e9, -2, -1);
+// uLin (Handy, Runde 25): Linien kräftiger – x Deckkraft-Faktor, y Farbfaktor (< 1 dunkler); 1, 1 = wie bisher (Breitbild), kern-klein.js kern linien
+const frameUniforms = () => ({ uOrg: { value: new THREE.Vector3() }, uRot: { value: new THREE.Matrix3() }, uClip: { value: NOCLIP() }, uLin: { value: new THREE.Vector2(1, 1) }, uRand: { value: RAND } });
 export function paperMaterial(col) {
   const m = new THREE.ShaderMaterial({
     uniforms: { uL: { value: LIGHT }, uFar: { value: FAR }, uNear: { value: NEAR }, uCol: { value: col ? new THREE.Color(col) : new THREE.Color() },
@@ -222,16 +225,16 @@ const GER_VERT = `
   }`;
 // uVor: Deckkraft der Vorschau (F.vorschau, Kamerafahrt der Gesamtfassung); das Gerüst steht nur, bevor das Teil einrastet, also ganz als Vorschau
 const GER_FRAG = `
-  uniform float uB; uniform float uVor; uniform vec4 uClip;
+  uniform float uB; uniform float uVor; uniform vec4 uClip; uniform vec2 uLin; uniform vec4 uRand;
   varying vec4 vC; varying vec4 vP; varying float vF; varying vec3 vL;
   void main() {
     ${CLIP_GLSL}
     float g = clamp((uB - vP.x) / vP.y, 0.0, 1.0);
     g = g * (2.0 - g);
     if (g <= 0.0 || vP.z > g + 0.0001) discard;
-    float a = vC.a * vF * uVor * (1.0 + 0.6 * (1.0 - step(0.999, g)));
+    float a = vC.a * vF * uVor * (1.0 + 0.6 * (1.0 - step(0.999, g))) * (1.0 - smoothstep(uRand.x, uRand.y, gl_FragCoord.x)) * smoothstep(uRand.z, uRand.w, gl_FragCoord.x);
     if (a < 0.004) discard;
-    gl_FragColor = vec4(vC.rgb, min(a, 1.0));
+    gl_FragColor = vec4(vC.rgb * uLin.y, min(a * uLin.x, 1.0));
     #include <colorspace_fragment>
   }`;
 export function geruestMaterial() {

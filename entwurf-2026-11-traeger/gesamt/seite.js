@@ -1151,7 +1151,7 @@ function handyLage(h, bh, BW) {
   // Runde 2 (22.11.2026, Befund: unter flachen Modellen viel Leerraum unter kurzen Texten): der Block steht mittig für die mittlere Texthöhe der Bühne (H.bezug), nicht für die größte; der längste
   // Text reicht dann tiefer, aber nie näher als H.unten an die Unterkante (Kontakt: Überschrift und Wege stehen zusammen, dort zählt die Summe)
   const hp = hh.filter(v => v > 0), tRef = h.id === "kon" || !hp.length || H.bezug !== "mittel" ? tmax : hp.reduce((a, v) => a + v, 0) / hp.length;
-  const block = hm + H.luft + tRef, y0 = Math.max(H.oben, Math.min((bh - block) * H.hoch, bh - H.unten - tmax - H.luft - hm)), textTop = Math.round(y0 + hm + H.luft);
+  const block = hm + H.luft + tRef, y0 = Math.max(H.oben, Math.min((bh - block) * (hc.hoch ?? H.hoch), bh - H.unten - tmax - H.luft - hm)), textTop = Math.round(y0 + hm + H.luft);
   tf.style.setProperty("--ht", textTop + "px");
   return { region: { x0, x1, y0, y1: y0 + hm }, textTop, tmax, hm, ueber: textTop + tmax + H.unten - bh };
 }
@@ -1165,6 +1165,19 @@ function messen() {
     // Sticky-Länge = Summe der Abschnitte (ablauf.js *_PLAN, lage.js *.strecke) ohne den Anlauf (er läuft vor dem Anschlag)
     const bh = h.buehne.offsetHeight || vh, sum = PLAN[h.id].slice(anlaufN(h)).reduce((a, q) => a + wegVon(h, q), 0);
     h.gang.style.setProperty("--gang", Math.round(bh * (1 + sum)) + "px");
+  }
+  // Handy, Runde 25 (24.11.2026, Befund „leere Übergänge“: zwischen zwei Bühnen stand rund ein halber Bildschirm Papier, unter dem letzten Text der einen und über dem Modellfeld der nächsten): die Bühne
+  // rückt um den Leerraum unter dem letzten Text der Bühne davor und über ihrem Feld hinauf (negativer Rand am Gang), bis HANDY.ueberlapp Papier zwischen Text und Feld bleibt; nichts liegt über Text oder
+  // Modell (die Bühnen sind durchsichtig, der Leerraum überlagert nur Leerraum). Nicht nach dem Nachlauf des Werdegangs (dort steht „Womit ich arbeite“) und nicht vor der ersten Bühne.
+  for (let i = 0; i < HAEUSER.length; i++) {
+    const h = HAEUSER[i], q = HAEUSER[i - 1];
+    let mt = 0;
+    if (k && q && !q.sec.querySelector(".nachlauf")) {
+      const lay = handyLage(h, h.buehne.offsetHeight || vh, h.buehne.clientWidth || W), layQ = handyLage(q, q.buehne.offsetHeight || vh, q.buehne.clientWidth || W), bq = q.buehne.offsetHeight || vh;
+      const tz = q.texte[q.texte.length - 1], textEnde = layQ.textTop + (tz ? tz.offsetHeight : layQ.tmax), pad = parseFloat(getComputedStyle(h.sec).paddingTop) || 0;
+      mt = -Math.max(0, Math.round(pad + (bq - textEnde) + lay.region.y0 - HANDY.ueberlapp));
+    }
+    h.gang.style.marginTop = mt ? mt + "px" : "";
   }
   const rand = pos($(".kern .lande")).x, sL = rand - Math.min(LINIE.rand, rand * .5);
   // Spalte der Seite (lage.js SEITE.breite, stil.css --vb): x0 … x1 in Seitenpixeln, bis zur Höchstbreite das ganze Fenster; der Ausgang der Linie liegt spiegelbildlich zur Schiene
@@ -1728,7 +1741,9 @@ function textFenster(h) {
   const eff = st.map((q, i) => { if (q.tx !== null || !klein.matches) return q.tx; const n = st.slice(i + 1).find(p => p.tx !== undefined && p.tx !== null); return n ? n.tx : null; });
   for (const [i, q] of st.entries()) {
     if (eff[i] !== undefined) tx = eff[i];
-    const j = tx === null ? -1 : h.cfg.halte.findIndex(c => c.name === tx);
+    let j = tx === null ? -1 : h.cfg.halte.findIndex(c => c.name === tx);
+    // Handy (Runde 25, Befund „Halt haendler ohne Text: halber Bildschirm leer“): ein Halt ohne Wort (Platz für späteren Inhalt, Shops haendler) zeigt den nächsten Text, der Wortlaut hat (Shops: „an Händler geliefert“ steht schon bei den Hallen)
+    if (klein.matches && j >= 0 && !h.texte[j].textContent.trim()) j = h.texte.findIndex((t, i) => i > j && t.textContent.trim());
     if (j !== cur) { zu(q.a); cur = j; von = q.a; }
   }
   zu(Infinity);
@@ -1801,7 +1816,7 @@ function spalteSetzen() {
 // Rand der Bühne (= Fensterrand): was bei einer Fahrt hinausgleitet, verschwindet an der Linie bzw. am Fensterrand, nicht an einer unsichtbaren Kante mitten im Papier. In Ruhe passt jedes Modell ins Feld.
 const feldRand = (v, pad = v.h.cfg && v.h.cfg.handy && v.h.cfg.handy.maskeRand !== undefined ? v.h.cfg.handy.maskeRand : HANDY.maskeRand) => {
   // (nur die Bühnen der Szenen: in der Eröffnung läuft die Linie rechts neben dem Tisch hinunter, dort bleibt die Schere am Feld)
-  const R = v.h.M.region, y0 = Math.max(0, R.y0 - HANDY.maskeOben), weit = !!v.h.art, xa = weit ? Math.min(R.x0 - 4, HANDY.linie.x + HANDY.schere.schiene) : R.x0 - 4, xb = weit ? Math.max(R.x1 + 6, v.h.M.BW || v.r.width) : R.x1 + 6;
+  const R = v.h.M.region, y0 = Math.max(0, R.y0 - HANDY.maskeOben), weit = !!v.h.art, er = v.h === ER && EROEFFNUNG.handy.schatten === false, xa = er ? 0 : weit ? Math.min(R.x0 - 4, HANDY.linie.x + HANDY.schere.schiene) : R.x0 - 4, xb = er ? v.r.width : weit ? Math.max(R.x1 + 6, v.h.M.BW || v.r.width) : R.x1 + 6;   // Eröffnung (Runde 25): der Schatten des Tisches reicht bis an den Fensterrand
   return { x: v.r.left + xa, y: v.r.top + y0, w: xb - xa, h: R.y1 + pad - y0 };
 };
 let klammerH = "";
