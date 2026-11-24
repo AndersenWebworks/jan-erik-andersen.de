@@ -83,13 +83,15 @@ export const NAV = {
 //  max: Fangbereich höchstens so viele Bildschirmhöhen (px-Grenze, gilt zusätzlich zu fang)
 //  dauer: Dauer der Fahrt in Sekunden: min bei kleinem Abstand, max beim größten Fangabstand
 //  handy: Werte, die am Handy (ohne Lenis) statt der obigen gelten (ruhe, fang, max, dauer)
+// Seitliche Fahrten (Schlüssel an-*, kamera-*, pan, fahrt-mit, lauf, heraus) haben im Breitbild 1,35-fachen Anteil, die strecke der Szene wuchs im selben Maß (die übrigen
+// Abschnitte behalten ihren Scrollweg; Erik, 24.11.2026: „horizontales scrollen etwas langsamer (durch mehr höhe)“). Handy unverändert.
 export const MAGNET = {
   an: true,
   ruhe: 200,
-  fang: .3,
-  max: .25,
+  fang: .42,   // Erik 24.11.2026: „etwas mehr reichweite / anziehungskraft“ (vorher .3 / .25)
+  max: .38,
   dauer: { min: .4, max: .7 },
-  handy: { ruhe: 220, fang: .25, max: .2, dauer: { min: .4, max: .6 } }
+  handy: { ruhe: 220, fang: .35, max: .3, dauer: { min: .4, max: .6 } }
 };
 
 export const LINIE = { hoehe: .56, kFlug: .2, kWeg: .28, rand: 40, radius: 28,
@@ -289,8 +291,8 @@ export const NW = {
   // Feinschliff: die Fahrten zwischen den Geräten (der Punkt fährt rund 200 px) und der Ausgang waren auf .30 gesetzt, das war Zeitlupe: nur noch .16; Aufbau .70, Fotos .20.
   // Polish P2 (23.11.2026): vorspann = Lesestrecke nach dem Aufbau (rund eine halbe Fensterhöhe: Überschrift und Einleitung bleiben stehen, Punkt und Aufbau laufen weiter; ablauf.js NW_PLAN);
   // die Fotos blenden jetzt in den Fahrten ein (an-*: .22), die Halte sind reine Lesestrecken (.17). Eine Einheit Anteil bleibt rund 2,7 Fensterhöhen (strecke = Summe · 2,69).
-  strecke: 6.0,
-  anteil: { aufbau: .70, vorspann: .19, "an-monitor": .24, monitor: .17, "an-laptop": .22, laptop: .17, "an-handy": .22, handy: .17, ausgang: .15 },
+  strecke: 6.64,
+  anteil: { aufbau: .7, vorspann: .19, "an-monitor": .324, monitor: .17, "an-laptop": .297, laptop: .17, "an-handy": .297, handy: .17, ausgang: .15 },
   // Handy: Fotos der Geräte am Scrollweg wie im Breitbild, die Fahrten des Punktes sind auf einen Hauch gekürzt (am Handy fährt nichts hinunter); vorspann: Lesestrecke wie im Breitbild, die Fotos
   // blenden in den (kurzen) Fahrten ein, darum dort etwas länger als vorher
   handy: { asp: 1.18, masse: 2.1, rampe: .12, anteil: { aufbau: .70, vorspann: .18, "an-monitor": .14, monitor: .14, "an-laptop": .14, laptop: .14, "an-handy": .14, handy: .14, ausgang: .06 } },
@@ -342,8 +344,8 @@ export const MIG = {
   // Polish P2 (23.11.2026): neuer Schritt nah (das Bild gleitet groß auf den Röhrenmonitor, MIG.fokus) .2, abgang .12 → .2 (das Bild gleitet dort zurück); strecke im selben Verhältnis
   // (9,69 · 4,09 / 3,81), alle anderen Abschnitte bleiben so lang wie vorher
   // Reparaturrunde 3 (K3): der Zerfall ist dichter (MIG.zerfall endet bei rund .66 statt .91), neu-flach darum .42 → .30; strecke im selben Verhältnis (10,40 · 3,97 / 4,09)
-  strecke: 10.10,
-  anteil: { spur: .22, roehre: .30, stecker: .10, nah: .20, katalog: .60, abgang: .20, "fahrt-mit": .35, flach: .12, transfer: .50, "wechsel-seite": .15, "wechsel-html": .08, "neu-bedienen": .55, "neu-flach": .30, ausgang: .30 },
+  strecke: 10.41,
+  anteil: { spur: .22, roehre: .3, stecker: .1, nah: .2, katalog: .6, abgang: .2, "fahrt-mit": .472, flach: .12, transfer: .5, "wechsel-seite": .15, "wechsel-html": .08, "neu-bedienen": .55, "neu-flach": .3, ausgang: .3 },
   // Handy: Röhrenmonitor links hinten, Flachbildschirm rechts vorn (diagonal, nichts verdeckt etwas; lage.js MIG.geraete.n); die Fahrten zum Flachbildschirm und hinaus sind gekürzt
   // Runde Handy 25 (24.11.2026, Erik: „so einbauen“): am Handy stehen die Geräte quer (Format d, Breitbild-Maße) und diagonal (Röhrenmonitor links hinten, Flachbildschirm rechts vorn), die Kamera blickt
   // etwas steiler (el 24) und das Feld ist breiter als hoch (asp 1,3): die Geräte füllen die Feldbreite, statt hochkant klein in einem hohen Feld zu stehen. geraete und kamera gelten nur am Handy
@@ -477,8 +479,8 @@ export const SHOP = {
   // Polish P3 (A2/C5): die Motive stehen näher, die Kamerafahrten sind kürzer (kamera-palette und kamera-hallen .13 → .10, kamera-terrasse .25 → .18), die Strecke im selben Verhältnis (12,75 · 4,84 / 4,97)
   // Reparaturrunde 5 (S6): hallen-bau .36 → .24 (dort fährt nur noch das Rolltor hoch; solange der Halt haendler ohne Wort ist, steht das Bild kürzer), terrasse-bau .38 → .3 (der Unterbau
   // steht schon mit dem Haus auf), die Strecke im selben Verhältnis kürzer (12,42 · 4,64 / 4,84)
-  strecke: 11.91,
-  anteil: { aufbau: .35, vorspann: .3, laptop: .6, "an-palette": .22, "kamera-palette": .1, palette: .5, "an-hallen": .2, "kamera-hallen": .1, "hallen-bau": .24, "an-tor": .12, haendler: .08, heraus: .18, "kamera-terrasse": .18, "haus-bau": .3, anflug: .3, "terrasse-bau": .3, "an-haus": .12, geliefert: .15, ausgang: .3 },
+  strecke: 13.01,
+  anteil: { aufbau: .35, vorspann: .3, laptop: .6, "an-palette": .297, "kamera-palette": .135, palette: .5, "an-hallen": .27, "kamera-hallen": .135, "hallen-bau": .24, "an-tor": .162, haendler: .08, heraus: .243, "kamera-terrasse": .243, "haus-bau": .3, anflug: .3, "terrasse-bau": .3, "an-haus": .162, geliefert: .15, ausgang: .3 },
   // Handy: die Fahrten des Punktes (vorspann, an-*, heraus, ausgang) sind gekürzt, Animationen und Kamerafahrten bleiben
   // vorspann (Runde 25, Befund „Vorspann: Laptop und Handy klein, darüber viel Papier“): am Handy passt die Kamera im Vorspann auf Laptop und Handy allein (fassungShop vorspann) und zieht im Schritt laptop auf den Halt laptop zurück
   // (Anteile des Schritts: bis von voll, bis bis wieder ganz die Kamera des Halts; die Steine legen sich dort erst)
@@ -688,8 +690,8 @@ export const SST = {
   //   wbg (Animation: Portal, Drehteller, Produkt), an-login (Fahrt vor die Login-Tafel), login (Animation: Tafel, Schloss, Kabel, Haken), ausgang (Fahrt hinaus)
   // Scrollweg der Bühne in Bildschirmhöhen (Summe der Anteile · 2,55 (Feinschliff 20.11.2026: Strecken ohne sichtbare Veränderung gestrafft); Tempo wie Migration: 9 Bildschirmhöhen für Summe 3,54, also 2,5 je Anteil) und Anteil jedes Abschnitts daran (nur die Verhältnisse zählen);
   // rampe: Scrollweg des Textwechsels in Bildschirmhöhen (erst blendet der alte aus, dann der neue ein; seite.js textStetig)
-  strecke: 9,
-  anteil: { aufbau: .35, vorspann: .3, geraete: .5, "an-erp": .25, erp: .3, "an-wbg": .07, pan: .4, wbg: .5, "an-login": .25, login: .31, ausgang: .3 },
+  strecke: 9.87,
+  anteil: { aufbau: .35, vorspann: .3, geraete: .5, "an-erp": .338, erp: .3, "an-wbg": .095, pan: .54, wbg: .5, "an-login": .338, login: .31, ausgang: .3 },
   // Handy: das Bild ist ein Fries von rund 25 Einheiten, bei voller Breite wären die Geräte nur rund 80 px breit. Darum fährt der Bildausschnitt (ablauf.js SST_PLAN fok, buehne3d.js fokusSst) groß an den Motiven entlang:
   // Website-Bildschirm, das erste Brett ganz, die Warenwirtschaft (Zwischenstück), das zweite Brett ganz; die Fahrt dorthin (an-erp) und die Verschiebung (pan) tragen die Bewegung.
   // Das Feld ist niedrig (asp 1,2); die Fahrten ohne Bewegung (vorspann, an-wbg, an-login, ausgang) sind auf einen Hauch gekürzt.
@@ -801,9 +803,9 @@ export const BET = {
   // rampe: Scrollweg des Textwechsels in Bildschirmhöhen (erst blendet der alte aus, dann der neue ein; seite.js textStetig)
   // Reparaturrunde 5 (S4): die Fahrten an-uhr, an-kalender, an-beleg (der Punkt allein bis an den Rand) entfallen, der Punkt fährt in der Kamerafahrt mit (ablauf.js BET_PLAN); jede Kamerafahrt
   // bekommt den größten Teil des Wegs beider (.18 + .2 → .34), die Strecke im selben Verhältnis kürzer (8,6 · 3,23 / 3,35), das Tempo aller anderen Abschnitte bleibt
-  strecke: 8.29,   // Polish P4: 9 → 8,6 (die drei Kamerafahrten sind kürzer, alle anderen Abschnitte behalten ihr Tempo)
+  strecke: 9.21,   // Polish P4: 9 → 8,6 (die drei Kamerafahrten sind kürzer, alle anderen Abschnitte behalten ihr Tempo)
   // Polish P4: kamera-* .25 → .2 (die Motive stehen näher, die Fahrt ist kürzer)
-  anteil: { aufbau: .5, vorspann: .25, titel: .34, "kamera-uhr": .34, uhr: .36, "kamera-kalender": .34, kalender: .26, "kamera-beleg": .34, beleg: .2, ausgang: .3 },
+  anteil: { aufbau: .5, vorspann: .25, titel: .34, "kamera-uhr": .459, uhr: .36, "kamera-kalender": .459, kalender: .26, "kamera-beleg": .459, beleg: .2, ausgang: .3 },
   // Handy: Fahrten des Punktes gekürzt, die Kamerafahrten (kamera-*) bleiben
   handy: { asp: .86, masse: 2.0, rampe: .12, anteil: { aufbau: .5, vorspann: .06, titel: .34, "kamera-uhr": .17, uhr: .36, "kamera-kalender": .17, kalender: .26, "kamera-beleg": .17, beleg: .2, ausgang: .08 },
     // Runde 4 (22.11.2026, B9): Blende an der Schiene während der Kamerafahrten wie im Breitbild (seite.js maskeSetzen): ab px rechts der Schiene (hinter der Schere, HANDY.schere.schiene),
@@ -898,8 +900,8 @@ export const GES = {
   // Feinschliff (20.11.2026, tote Strecken): die Animationen füllen jetzt ihren ganzen Abschnitt (ablauf.js GES_BZ: b-Fenster eng um das, was sich bewegt; vorher standen am Anfang und Ende von aufbau und
   // der drei Tafeln Bilder ohne Veränderung), darum bleibt die Geschwindigkeit der Animationen gleich, obwohl die Abschnitte kürzer sind; die Fahrten an die Tafeln (der Punkt fährt nur 55 bis 75 px)
   // waren Zeitlupe (.20), jetzt .08 (Platz für den Textwechsel, rampe); der Ausgang bleibt .30 (der Punkt fährt rund 870 px bis an die Ecke). Summe 3,0 → 7,8 Bildschirmhöhen statt 10,5.
-  strecke: 7.8,
-  anteil: { aufbau: .52, lauf: .22, skizze: .28, baum: .28, "an-novum": .08, novum: .38, "an-audi": .08, audi: .38, "an-plakat": .08, plakat: .38, ausgang: .30 },
+  strecke: 8.22,
+  anteil: { aufbau: .52, lauf: .297, skizze: .28, baum: .28, "an-novum": .108, novum: .38, "an-audi": .108, audi: .38, "an-plakat": .108, plakat: .38, ausgang: .3 },
   // Handy: Fahrten gekürzt
   handy: { asp: .8, masse: 2.0, rampe: .12, anteil: { aufbau: .52, lauf: .05, skizze: .28, baum: .28, "an-novum": .05, novum: .38, "an-audi": .05, audi: .38, "an-plakat": .05, plakat: .38, ausgang: .08 } },
   rampe: .09
@@ -997,8 +999,8 @@ export const WER = {
   // bauZeit: Anteil der Zeit vor dem Ereignis eines Halts, den bau<k> in szT bekommt (ablauf.js WER_PLAN).
   // Feinschliff (20.11.2026, Erik: die Bühne stand lang, 9,4 Bildschirmhöhen, und fühlte sich zäh an): lauf .2 (der Punkt fährt nur bis an den Fuß der Treppe), hoch .1, stufe .25 (die Zeichen enden
   // bei .75 … .78 ihres Fensters, danach stand das Bild). Summe 3,26 → strecke 8,5 (Tempo wie bisher, rund 2,61 je Anteil; stehendes Bild ohne den Anlauf rund 7 Fensterhöhen).
-  strecke: 8.5,
-  anteil: { aufbau: .55, lauf: .2, bau1: .12, hoch1: .1, stufe1: .25, bau2: .12, hoch2: .1, stufe2: .25, bau3: .12, hoch3: .1, stufe3: .25, bau4: .12, hoch4: .1, stufe4: .25, bau5: .12, hoch5: .1, stufe5: .25, ausgang: .16 },
+  strecke: 8.68,
+  anteil: { aufbau: .55, lauf: .27, bau1: .12, hoch1: .1, stufe1: .25, bau2: .12, hoch2: .1, stufe2: .25, bau3: .12, hoch3: .1, stufe3: .25, bau4: .12, hoch4: .1, stufe4: .25, bau5: .12, hoch5: .1, stufe5: .25, ausgang: .16 },
   bauZeit: .55,
   // Handy: die Treppe ist nur rund 360 px breit, die Zeichen wären 60 px klein; der Bildausschnitt steht groß auf dem Zeichen der Stufe mit seinen Nachbarn (ablauf.js WER_PLAN fok, buehne3d.js fokusWer, Rechnung tmp/handy/wer.mjs) und folgt
   // dem Punkt in den Fahrten (lauf zoomt auf Stufe 1, hoch2 … hoch5 gleiten von Zeichen zu Zeichen, ausgang zoomt heraus); darum haben diese Fahrten am Handy Weg.
@@ -1111,8 +1113,8 @@ export const ZUS = {
   //   pan (Animation: das Bild gleitet hinauf zum Tisch, der sich hinter dem Band aufbaut; die Namen erscheinen), an-agentur (Fahrt: der Punkt steigt links neben dem Tisch auf und läuft unter
   //   „Agentur“), agentur, unternehmen, team (Animation: der Bildschirm des Platzes geht an, der Satz fällt in seine Lage), an-unternehmen, an-team (Fahrt unter den Namen), ausgang (Fahrt rechts hinunter)
   // Scrollweg der Bühne in Bildschirmhöhen und Anteil jedes Abschnitts daran (nur die Verhältnisse zählen); rampe: Scrollweg eines Textwechsels in Bildschirmhöhen (seite.js textStetig).
-  strecke: 8.2,
-  anteil: { aufbau: .46, vorspann: .24, band: .40, pan: .50, "an-agentur": .24, agentur: .24, "an-unternehmen": .14, unternehmen: .24, "an-team": .14, team: .24, ausgang: .30 },
+  strecke: 9.13,
+  anteil: { aufbau: .46, vorspann: .24, band: .4, pan: .675, "an-agentur": .324, agentur: .24, "an-unternehmen": .189, unternehmen: .24, "an-team": .189, team: .24, ausgang: .3 },
   // Handy: Fahrten gekürzt, die Verschiebung des Bildes (pan) bleibt
   // pan (Runde 2): am Handy gleitet das Bild nur in diesem Fenster des Schritts pan (Anteile): das Band ist dann verblasst, das Tor liegt fast, der Tisch hebt erst seine Platte; vorher glitt der
   // halb gebaute Tisch über den ganzen Schritt oben und rechts angeschnitten durchs Feld
@@ -1199,8 +1201,8 @@ export const KON = {
   // wirkt nicht mehr, das Einziehen ist dieser Schritt, seite.js ART.kon.strecken knS); strecke um seinen Anteil länger (4,91 · 2,08 / 1,90), alle anderen Abschnitte gleich lang
   // Loop-Flug (24.11.2026, Erik: die Linie soll sich nicht vorher zurückziehen, der Flieger nimmt sie aus dem Schlusspunkt als roten Schlauch mit): einzug .01 statt .4 (nur noch ein Hauch, der
   // Schritt bleibt in ablauf.js stehen), abflug .79 statt .4 – die flache Linie zieht sich jetzt im Abflug ein, während er losfliegt (FLIEGER.kon.raum.einzug); strecke unverändert
-  strecke: 5.38,
-  anteil: { aufbau: .45, lauf: .26, auf: .30, setzen: .12, wege: .15, einzug: .01, abflug: .79 },
+  strecke: 5.62,
+  anteil: { aufbau: .45, lauf: .351, auf: .3, setzen: .12, wege: .15, einzug: .01, abflug: .79 },
   // Handy: Lauf gekürzt, die Kontaktwege bekommen Lesezeit (kein Flieger am Handy: einzug und abflug nur ein Hauch, die Karte bleibt offen, die Linie endet im Schlusspunkt)
   // text (Runde 2): am Handy erscheint die Überschrift unter dem Feld schon ab diesem Anteil des Schritts auf, bis dahin bleibt der Vorspann (vorher stand das Aufklappen lang ohne Text)
   handy: { asp: 1.9, masse: 2.0, rampe: .12, text: .3, anteil: { aufbau: .45, lauf: .08, auf: .30, setzen: .04, wege: .20, einzug: .01, abflug: .04 } },
