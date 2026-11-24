@@ -38,7 +38,7 @@ export const SCHMAL = 820;
 // mit diesem Anteil der Mehrbreite weiter (1920 → 1628 px, 2560 → 1801 px; stil.css --vb rechnet dasselbe, seite.js messen), Schrift und Textspalten im selben Verhältnis (stil.css), Modelle mit
 // dem Bildband (band · Spaltenbreite). Bis breite (1440 × 900) ändert sich nichts.
 // Reparaturrunde 5 (Befund Schlussdurchsicht 2, S3: „2560 bleibt eine Vignette“): .27 → .33 (1920 → 1652 px, 2560 → 1863 px Spalte); bis 1520 px Fensterbreite gleich (1440 × 900 pixelgleich)
-export const SEITE = { breite: 1520, wachsen: .33, band: .72, blende: { innen: 28, aussen: 20 } };
+export const SEITE = { breite: 1520, wachsen: .33, band: .72, blende: false };  // vorher { innen: 28, aussen: 20 }; Erik 24.11.2026: weg
 
 // ---------- Anlauf einer Szene (Erik, 20.11.2026: „den Haltepunkt am Anfang der Sektion weglassen … die ersten Modellaufbauten brauchen keinen Haltepunkt“) ----------
 // Die Abschnitte vor der ersten Fahrt (ablauf.js *_PLAN: der Aufbau des ersten Modells, bei der Migration Bastelspur und Röhrenmonitor) laufen nicht mehr bei stehender Bühne, sondern
@@ -55,19 +55,18 @@ export const ANLAUF = { weg: 1 };
 // Scrollleiste, Sprungmarken und Touch bleiben nativ; sonst greift nichts in Rad, Touch oder Tasten ein (keine Schritte, keine Haltepunkte).
 export const WEICH = { lerp: .09, rad: 1 };
 
-// ---------- Stationsnavigation (Erik, 24.11.2026: „dezente vor und zurück buttons … mit nem guten tempo von station zu station, tastatursteuerung und einen dezenten play button“; nav.js) ----------
+// ---------- Stationsnavigation (Erik, 24.11.2026: „dezente vor und zurück buttons … mit nem guten tempo von station zu station, tastatursteuerung“; Play am selben Tag wieder entfernt; nav.js) ----------
 // Stationen rechnet seite.js navStationen() aus den vorhandenen Daten (Abschnitte ablauf.js *_PLAN, Textfenster, *.rampe): je Halt (*.halte) die Stelle, an der sein Text ganz steht und die Animation des Halts
-// zu Ende ist; dazu Eröffnung (Seitenanfang), Kernsatz und „Womit ich arbeite“. Keine Pixelwerte von Hand. Der Nutzer behält Rad, Touch und Scrollleiste: jede Eingabe bricht eine Fahrt und Play ab.
+// zu Ende ist; dazu Eröffnung (Seitenanfang), Kernsatz und „Womit ich arbeite“. Keine Pixelwerte von Hand. Der Nutzer behält Rad, Touch und Scrollleiste: jede Eingabe bricht eine Fahrt ab.
 //  an: Stationsnavigation (Knöpfe und Tasten) ein oder aus
-//  fahrt: Knopf oder Taste (Pfeil rechts / links): Dauer in Sekunden = min + je · Abstand in Bildschirmhöhen, höchstens max; wird währenddessen erneut gedrückt, geht es zur übernächsten Station weiter
-//  play: Dauer der Fahrten (wie fahrt, ruhiger); lesen = Pause an jeder Station: basis + wort · Wörter des neuen Texts, höchstens max, ohne Text leer (Sekunden); start = Pause vor der ersten Fahrt
+//  fahrt: Knopf oder Taste (Pfeil rechts / links): Dauer in Sekunden = min + je · Abstand in Bildschirmhöhen, höchstens max; wird währenddessen erneut gedrückt, geht es zur übernächsten Station weiter.
+//    Die Animationen laufen im Tempo der Fahrt mit (Erik: „im next / prev mode etwas zu schnell“): größer heißt ruhiger. Eine Station mit 1,5 Bildschirmhöhen Abstand braucht so 3 s.
 //  ruhe: in einem Abschnitt „halt“ (nichts bewegt sich) steht die Station bei diesem Anteil seiner Länge, nach einer Animation an ihrem Ende
 //  dicht: Stationen enger als so viele Bildschirmhöhen zählen als eine
-//  ende: Szene → Abschnitt, ab dem keine Station mehr folgt (Kontakt: ab dem Einziehen der Linie beginnt der Flug in die Schleife; Play hält davor und löst sie nie aus)
+//  ende: Szene → Abschnitt, ab dem keine Station mehr folgt (Kontakt: ab dem Einziehen der Linie beginnt der Flug in die Schleife; die Knöpfe lösen ihn nie aus)
 export const NAV = {
   an: true,
-  fahrt: { min: .9, max: 2.2, je: .45 },
-  play: { fahrt: { min: 1.6, max: 3, je: .6 }, lesen: { basis: 2.5, wort: .055, max: 9, leer: 1.2 }, start: .6 },
+  fahrt: { min: 1.5, max: 4, je: 1 },
   ruhe: .4,
   dicht: .04,
   ende: { kon: "einzug" }

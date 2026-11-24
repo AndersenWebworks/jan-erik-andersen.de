@@ -473,27 +473,31 @@ html:not(.js) .buehne { display: none; }
   .schleife { display: none; }
 }
 
-/* ---------- Stationsnavigation (nav.js, lage.js NAV; Erik, 24.11.2026) ----------
-   Drei kleine Knöpfe fest unten rechts: vorige Station, Play, nächste Station. Tinte (#303033) mit geringer Deckkraft, beim Hover und Fokus kräftiger; kein Rot (Rot bleibt Punkt und Linie).
-   Hell hinterlegt (Papier), damit die rote Linie, die rechts am Rand hinunterläuft, nicht durch die Knöpfe scheint. Unter den Modellen bleibt unten Papier (lage.js *.buehne unten ≥ .05),
-   Kontakt: die Zeile Impressum · Datenschutz endet bei 1440 px rund 15 px vor den Knöpfen (in schmaleren Fenstern bis 1300 px rückt die Leiste darüber). Handy: 40 px große Flächen, während des Wischens aus. */
-.nav { position: fixed; right: max(10px, env(safe-area-inset-right)); bottom: max(10px, env(safe-area-inset-bottom)); z-index: 30; display: flex; gap: 2px; padding: 3px; border-radius: 999px;
-  background: rgba(248, 250, 253, .84); border: 1px solid rgba(48, 48, 51, .12); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
-  font-family: var(--sans); color: var(--tinte); transition: opacity .3s; }
+/* ---------- Stationsnavigation (nav.js, lage.js NAV; Erik, 24.11.2026: „unten mittig und etwas schicker und intuitiver“) ----------
+   Eine schmale Papierleiste unten mittig: links und rechts ein Pfeil, dazwischen das Kapitel in Versalien und darunter ein feiner Fortschrittsstrich (Tinte, kein Rot: Rot bleibt Punkt und Linie).
+   Flach und tief gesetzt (unter der Linie, die meist rund 45 px über dem Fensterrand läuft). Ruhig bei 70 % Deckkraft, beim Überfahren ganz. Am Ende einer Richtung blasst der Pfeil ab. Handy: 44 px Flächen, während des Wischens aus; nach der letzten Station aus (dort steht Impressum · Datenschutz). */
+.nav { position: fixed; left: 50%; bottom: max(8px, env(safe-area-inset-bottom)); z-index: 30; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 2px; padding: 2px; border-radius: 999px;
+  background: rgba(250, 251, 253, .88); border: 1px solid rgba(48, 48, 51, .1); box-shadow: 0 6px 22px -10px rgba(40, 56, 90, .28);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  font-family: var(--sans); color: var(--tinte); opacity: .72; transition: opacity .3s, transform .3s; }
+.nav:hover, .nav:focus-within { opacity: 1; }
 .nav[hidden] { display: none; }
-.nav button { appearance: none; -webkit-appearance: none; display: grid; place-items: center; width: 28px; height: 28px; margin: 0; padding: 0; border: 0; border-radius: 50%; background: transparent;
-  color: var(--tinte); opacity: .5; cursor: pointer; font: inherit; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: opacity .2s, background-color .2s; }
-.nav svg { display: block; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-.nav .i-play { fill: currentColor; stroke-width: 1.2; }
-.nav-play[aria-pressed="true"] .i-play, .nav-play:not([aria-pressed="true"]) .i-pause { display: none; }
-.nav button:hover, .nav button:focus-visible, .nav-play[aria-pressed="true"] { opacity: .92; }
+.nav button { appearance: none; -webkit-appearance: none; display: grid; place-items: center; width: 30px; height: 30px; margin: 0; padding: 0; border: 0; border-radius: 50%; background: transparent;
+  color: var(--tinte); cursor: pointer; font: inherit; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: opacity .2s, background-color .2s, transform .15s; }
+.nav svg { display: block; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .nav button:hover { background: rgba(48, 48, 51, .07); }
+.nav button:active { transform: scale(.92); }
 .nav button:focus-visible { outline: 2px solid var(--tinte); outline-offset: 1px; }
-.nav button[aria-disabled="true"] { opacity: .2; cursor: default; background: transparent; }
-@media (max-width: 1300px) and (min-width: 821px) { .nav { bottom: max(56px, env(safe-area-inset-bottom)); } }
+.nav button[aria-disabled="true"] { opacity: .22; cursor: default; background: transparent; transform: none; }
+.nav-mitte { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 11em; padding: 0 6px; }
+.nav-titel { font: 500 .625rem/1 var(--sans); letter-spacing: .14em; text-transform: uppercase; white-space: nowrap; }
+.nav-balken { display: block; width: 100%; height: 2px; border-radius: 2px; background: rgba(48, 48, 51, .12); overflow: hidden; }
+.nav-balken i { display: block; height: 100%; background: var(--tinte); transform-origin: left center; transform: scaleX(0); transition: transform .5s ease; }
 @media (max-width: 820px), (hover: none) and (pointer: coarse) {
-  .nav { right: max(8px, env(safe-area-inset-right)); bottom: max(8px, env(safe-area-inset-bottom)); }
-  .nav button { width: 40px; height: 40px; }
-  .nav.still { opacity: 0; pointer-events: none; }
+  .nav { bottom: max(10px, env(safe-area-inset-bottom)); opacity: .9; }
+  .nav button { width: 44px; height: 44px; }
+  .nav-mitte { min-width: 8.5em; }
+  .nav.still, .nav.ende { opacity: 0; pointer-events: none; }
 }
 @media print { .nav { display: none !important; } }

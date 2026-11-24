@@ -1752,7 +1752,8 @@ function maskeSetzen(vis) {
 function spalteSetzen() {
   const R = d.documentElement, an = !V.k && V.x0 > 0, b = SEITE.blende;
   R.classList.toggle("spalte", an);
-  if (!an) { for (const n of ["--sp-a0", "--sp-a1", "--sp-b1", "--sp-b0"]) R.style.removeProperty(n); return; }
+  // SEITE.blende false (Erik, 24.11.2026: „der weisse fade rechts und links kann eigentlich weg“): keine Blende, die Stopps bleiben außerhalb des Fensters
+  if (!an || !b) { for (const n of ["--sp-a0", "--sp-a1", "--sp-b1", "--sp-b0"]) R.style.removeProperty(n); return; }
   R.style.setProperty("--sp-a0", (V.x0 - b.aussen) + "px"); R.style.setProperty("--sp-a1", (V.x0 + b.innen) + "px");
   R.style.setProperty("--sp-b1", (V.x1 - b.innen) + "px"); R.style.setProperty("--sp-b0", (V.x1 + b.aussen) + "px");
 }
