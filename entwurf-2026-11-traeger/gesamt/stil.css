@@ -481,11 +481,11 @@ html:not(.js) .buehne { display: none; }
   .schleife { display: none; }
 }
 
-/* ---------- Stationsnavigation (nav.js, lage.js NAV; Erik, 24.11.2026: „unten mittig und etwas schicker und intuitiver“) ----------
-   Eine schmale Papierleiste unten mittig in fester Breite: links und rechts ein Pfeil, dazwischen nur ein feiner Fortschrittsstrich (Tinte, kein Rot: Rot bleibt Punkt und Linie).
-   Flach und tief gesetzt (unter der Linie, die meist rund 45 px über dem Fensterrand läuft). Ruhig bei 70 % Deckkraft, beim Überfahren ganz. Am Ende einer Richtung blasst der Pfeil ab. Handy: keine Leiste. */
-.nav { position: fixed; left: 50%; bottom: max(8px, env(safe-area-inset-bottom)); z-index: 30; transform: translateX(-50%);
-  display: flex; align-items: center; gap: 2px; padding: 2px; border-radius: 999px;
+/* ---------- Stationsnavigation (nav.js, lage.js NAV; Erik, 24.11.2026: „navi senkrecht rechts“, unten mittig lag sie über der Linie) ----------
+   Eine schmale Papierleiste senkrecht am rechten Rand, mittig in der Höhe: oben Pfeil hoch (vorige Station), unten Pfeil runter (nächste), dazwischen der Fortschritt als feiner
+   senkrechter Strich (Tinte, kein Rot: Rot bleibt Punkt und Linie). Sie zeigt in die Richtung, in die man scrollt. Ruhig bei 70 % Deckkraft, beim Überfahren ganz. Handy: keine Leiste. */
+.nav { position: fixed; right: max(12px, env(safe-area-inset-right)); top: 50%; z-index: 30; transform: translateY(-50%);
+  display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 2px; border-radius: 999px;
   background: rgba(250, 251, 253, .88); border: 1px solid rgba(48, 48, 51, .1); box-shadow: 0 6px 22px -10px rgba(40, 56, 90, .28);
   -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
   font-family: var(--sans); color: var(--tinte); opacity: .72; transition: opacity .3s, transform .3s; }
@@ -498,9 +498,9 @@ html:not(.js) .buehne { display: none; }
 .nav button:active { transform: scale(.92); }
 .nav button:focus-visible { outline: 2px solid var(--tinte); outline-offset: 1px; }
 .nav button[aria-disabled="true"] { opacity: .22; cursor: default; background: transparent; transform: none; }
-.nav-mitte { display: flex; align-items: center; width: 7.5rem; padding: 0 8px; }
-.nav-balken { display: block; width: 100%; height: 2px; border-radius: 2px; background: rgba(48, 48, 51, .12); overflow: hidden; }
-.nav-balken i { display: block; height: 100%; background: var(--tinte); transform-origin: left center; transform: scaleX(0); transition: transform .5s ease; }
+.nav-mitte { display: flex; justify-content: center; height: 5.5rem; padding: 6px 0; }
+.nav-balken { display: block; width: 2px; height: 100%; border-radius: 2px; background: rgba(48, 48, 51, .12); overflow: hidden; }
+.nav-balken i { display: block; width: 100%; height: 100%; background: var(--tinte); transform-origin: center top; transform: scaleY(0); transition: transform .5s ease; }
 @media (max-width: 820px), (hover: none) and (pointer: coarse) {
   .nav { display: none !important; }   /* Erik 24.11.2026: am Handy keine Leiste, man wischt */
 }

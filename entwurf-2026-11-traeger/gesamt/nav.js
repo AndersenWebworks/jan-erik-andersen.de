@@ -47,7 +47,7 @@ function start() {
     wurzel.classList.toggle("ende", !weiter && S.length > 0);
     if (!S.length) return;
     let i = 0; S.forEach((s, k) => { if (s.y <= y + TOL) i = k; });   // aktuelle Station: die letzte erreichte (während einer Fahrt das Ziel)
-    balken.style.transform = `scaleX(${S.length > 1 ? (i / (S.length - 1)).toFixed(4) : 1})`;
+    balken.style.transform = `scaleY(${S.length > 1 ? (i / (S.length - 1)).toFixed(4) : 1})`;
   }
 
   // ---------- Fahrt ----------

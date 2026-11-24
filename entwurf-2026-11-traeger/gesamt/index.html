@@ -420,11 +420,11 @@
 <!-- Nur Handy (seite.js bauePfadHandy, festSetzen): Punkt und Decke der Schiene stehen fest im Fenster, solange der Punkt auf der senkrechten Schiene läuft (kein Nachziehen je Bild, das beim Wischen ruckelt) -->
 <svg class="faden-fest" aria-hidden="true" focusable="false"><rect class="fest-decke"/><circle class="fest-punkt" r="7"/></svg>
 
-<!-- Stationsnavigation (nav.js, lage.js NAV, stil.css „Stationsnavigation“): vorige / nächste Station, dazwischen der Fortschritt (Kapitelname am 24.11. entfernt: die Leiste sprang mit seiner Länge). Nur Desktop. Bleibt verborgen, bis nav.js läuft. -->
+<!-- Stationsnavigation (nav.js, lage.js NAV, stil.css „Stationsnavigation“): senkrecht am rechten Rand, oben vorige / unten nächste Station, dazwischen der Fortschritt (Kapitelname am 24.11. entfernt: die Leiste sprang mit seiner Länge). Nur Desktop. Bleibt verborgen, bis nav.js läuft. -->
 <nav class="nav" aria-label="Stationen" hidden>
-  <button type="button" class="nav-zurueck" aria-label="Vorige Station" title="Vorige Station (Pfeil links)"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 6.5 8.5 12l5.5 5.5"/></svg></button>
+  <button type="button" class="nav-zurueck" aria-label="Vorige Station" title="Vorige Station (Pfeil links)"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.5 14 12 8.5l5.5 5.5"/></svg></button>
   <span class="nav-mitte" aria-hidden="true"><span class="nav-balken"><i></i></span></span>
-  <button type="button" class="nav-vor" aria-label="Nächste Station" title="Nächste Station (Pfeil rechts)"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 6.5 15.5 12 10 17.5"/></svg></button>
+  <button type="button" class="nav-vor" aria-label="Nächste Station" title="Nächste Station (Pfeil rechts)"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.5 10 12 15.5 17.5 10"/></svg></button>
 </nav>
 
 <script type="module" src="seite.js"></script>
