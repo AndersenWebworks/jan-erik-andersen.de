@@ -423,6 +423,8 @@
 <!-- Zeitleiste und Menü (nav.js, lage.js NAV, stil.css „Stationsnavigation“; Erik, 24.11.2026): senkrecht am rechten Rand. Oben der Menüknopf (Liste der Kapitel, Impressum, Datenschutz), dann Pfeil hoch (vorige Station),
      die Zeitleiste (Kapitelmarken, Stationen, roter Punkt; beim Überfahren klappen die Kapitelnamen links auf), Pfeil runter (nächste Station). Marken, Namen und Menüliste baut nav.js aus den Überschriften der
      Sektionen .haus und den Links Impressum / Datenschutz dieser Seite (keine Namen doppelt gepflegt). Handy: nur der Menüknopf, fest oben rechts. Bleibt verborgen, bis nav.js läuft. -->
+<!-- Kleine Wortmarke oben rechts über der Leiste (Erik, 24.11.2026: „Oben rechts über der Leiste“): steht nur, solange kein großer Name (.marke, auch die Kopie der Schleife) im Fenster ist; Klick springt an den Anfang (nav.js) -->
+<a class="kleinmarke" href="#" aria-label="Jan-Erik Andersen, zum Anfang" hidden>Jan-Erik <em>Andersen</em></a>
 <nav class="nav" aria-label="Kapitel und Stationen" hidden>
   <button type="button" class="nav-menue-knopf" id="nav-menue-knopf" aria-expanded="false" aria-controls="nav-menue" aria-label="Menü" title="Menü"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.5 8.5h11M6.5 12h11M6.5 15.5h11"/></svg></button>
   <div class="nav-menue" id="nav-menue" hidden></div>

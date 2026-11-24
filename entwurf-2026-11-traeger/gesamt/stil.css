@@ -18,7 +18,7 @@
   /* Spalte der Seite (lage.js SEITE.breite, Erik 20.11.2026: Weißraum rechts und links statt riesiger Modelle): --vb ist die Breite der Spalte (das Fenster, höchstens 1520 px). Alle Maße,
      die am Fenster hingen (vw), hängen an ihr; --rand wächst um den Rand der Spalte, damit alles, was bei --rand steht (Texte, Schiene, Auftakte, Schluss), mit in die Spalte rückt.
      Bis 1520 px ändert sich nichts; bei 2560 steht die Spalte mittig, das Papier läuft weiter. seite.js kennt dieselbe Spalte (V.x0 / V.x1) für Modelle und Linie. */
-  --vb: min(100vw, calc(1520px + (100vw - 1520px) * .33));     /* Reparaturrunde 5: .27 → .33 (lage.js SEITE.wachsen) */
+  --vb: min(100vw, calc(1520px + (100vw - 1520px) * .08));     /* Weiter weg (24.11.2026): .33 → .08 (lage.js SEITE.wachsen) */
   /* Reparaturrunde 4 (S2, 24.11.2026): über 1520 px wächst die Spalte maßvoll mit (lage.js SEITE.wachsen: 1920 → 1628 px, 2560 → 1801 px); alle Maße mit Obergrenze wachsen über 1520 im
      selben Verhältnis weiter (clamp(…, max(Obergrenze, --vb · Obergrenze / 1520))): bis 1520 px ist alles wie vorher, darüber steht die Seite wie eine vergrößerte 1520er Fassung. */
   --rand: calc((100vw - var(--vb)) / 2 + clamp(22px, calc(var(--vb) * .08), max(150px, calc(var(--vb) * 0.09868))));
@@ -552,6 +552,19 @@ html:not(.js) .buehne { display: none; }
 }
 /* Ausklappende Kapitelnamen an der Leiste aus (Erik, 24.11.2026: „dieser ausklapper kann weg der burger reicht“); Markup und Code bleiben, Marken und Punkt stehen weiter */
 .nav-namen { display: none !important; }
+/* Kleine Wortmarke oben rechts über der Leiste (nav.js „Kleine Wortmarke“): Newsreader in Tinte, ohne Punkt (der gehört dem Erzähler); blendet ein, wenn kein großer Name im Fenster ist.
+   Handy: links neben dem Menüknopf auf seiner Höhe. */
+.kleinmarke { position: fixed; z-index: 30; top: max(16px, env(safe-area-inset-top)); right: max(16px, env(safe-area-inset-right)); font: 400 19px/1 var(--serif); letter-spacing: -.01em;
+  color: var(--tinte); text-decoration: none; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .35s ease; }
+.kleinmarke em { font-style: italic; }
+.kleinmarke.da { opacity: .86; pointer-events: auto; }
+.kleinmarke.da:hover { opacity: 1; }
+.kleinmarke:focus-visible { outline: 2px solid var(--tinte); outline-offset: 3px; border-radius: 2px; }
+.kleinmarke[hidden] { display: none; }
+@media (max-width: 820px), (hover: none) and (pointer: coarse) {
+  .kleinmarke { top: max(10px, env(safe-area-inset-top)); right: calc(max(10px, env(safe-area-inset-right)) + 48px); height: 40px; display: flex; align-items: center; font-size: 17px; }
+}
+@media print { .kleinmarke { display: none !important; } }
 /* Blende des Menüsprungs (nav.js springe, lage.js NAV.sprung): Papier über der ganzen Seite, unter Leiste und Menü */
 .nav-blende { position: fixed; inset: 0; z-index: 29; background: var(--papier, #f8f9fc); opacity: 0; pointer-events: none; transition: opacity .3s ease; }
 .nav-blende.an { opacity: 1; pointer-events: auto; }

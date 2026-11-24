@@ -164,6 +164,22 @@ function start() {
     }, Q.aus * 1000);
   }
 
+  // ---------- Kleine Wortmarke (index.html .kleinmarke, stil.css) ----------
+  // Sichtbar, solange kein großer Name im Fenster steht (Eröffnung und ihre Kopie in der Schleife); nie zwei Namen zugleich. Klick: Sprung an den Anfang wie im Menü.
+  const wortmarke = $(".kleinmarke");
+  let kleinWarte = 0;
+  function kleinPruefen() {
+    kleinWarte = 0; if (!wortmarke) return;
+    const gross = $$(".marke").some(m => { const r = m.getBoundingClientRect(); return r.height > 0 && r.bottom > 0 && r.top < innerHeight; });
+    wortmarke.classList.toggle("da", !gross);
+  }
+  const kleinBald = () => { if (!kleinWarte) kleinWarte = requestAnimationFrame(kleinPruefen); };
+  if (wortmarke) {
+    wortmarke.hidden = false; kleinPruefen();
+    wortmarke.addEventListener("click", e => { e.preventDefault(); springe(0); });
+    addEventListener("scroll", kleinBald, { passive: true }); addEventListener("resize", kleinBald, { passive: true }); d.addEventListener("seite-neu", kleinBald);
+  }
+
   // ---------- Fahrt ----------
   const stop = () => { if (fahrt) { cancelAnimationFrame(fahrt.id); fahrt = null; bald(); } };
   function fahre(y, q, folge = false) {
