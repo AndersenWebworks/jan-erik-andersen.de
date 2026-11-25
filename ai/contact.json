@@ -1,10 +1,10 @@
 {
   "@context": "https://schema.org",
   "@type": "ContactPage",
-  "name": "Kontakt Andersen Webworks",
+  "name": "Kontakt Jan-Erik Andersen",
   "inLanguage": "de",
-  "url": "https://jan-erik-andersen.de/kontakt/",
-  "dateModified": "2026-05-06",
+  "url": "https://jan-erik-andersen.de/",
+  "dateModified": "2026-11-25",
   "mainEntity": {
     "@type": "ProfessionalService",
     "@id": "https://jan-erik-andersen.de/#service",
@@ -14,29 +14,25 @@
         "@type": "ContactPoint",
         "email": "mail@andersen-webworks.de",
         "telephone": "+49 38733 270015",
-        "contactType": "customer service",
-        "availableLanguage": ["de", "en"],
-        "areaServed": "DE"
+        "availableLanguage": ["de", "en"]
       }
     ],
-    "sameAs": ["https://www.linkedin.com/in/andersen-erik"]
+    "address": {
+      "@type": "PostalAddress",
+      "streetAddress": "Am Ahrendsberg 18",
+      "postalCode": "19395",
+      "addressLocality": "Ganzlin",
+      "addressCountry": "DE"
+    },
+    "sameAs": ["https://www.linkedin.com/in/andersen-erik/"]
   },
-  "guarantees": [
-    "Antwort auf E-Mails innerhalb eines Werktags",
-    "Kostenloses Erstgespraech (bis zu 1 Stunde)",
-    "Verfuegbarkeit innerhalb von zwei Wochen",
-    "Keine Follow-up-Mails, kein Druck",
-    "Alles dokumentiert, jederzeit uebertragbar",
-    "Offene Standards, kein Vendor Lock-in"
-  ],
   "workingMode": {
     "remote": true,
-    "areaServed": "Deutschland",
-    "location": {
-      "@type": "PostalAddress",
-      "addressLocality": "Plau am See",
-      "addressRegion": "Mecklenburg-Vorpommern",
-      "addressCountry": "DE"
-    }
+    "location": "Raum Plau am See"
+  },
+  "legal": {
+    "impressum": "https://jan-erik-andersen.de/de/impressum.html",
+    "datenschutz": "https://jan-erik-andersen.de/de/datenschutz.html",
+    "barrierefreiheit": "https://jan-erik-andersen.de/de/barrierefreiheit.html"
   }
 }

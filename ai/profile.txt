@@ -1,6 +1,6 @@
 {
   "@context": "https://schema.org",
-  "dateModified": "2026-05-25",
+  "dateModified": "2026-11-25",
   "@graph": [
     {
       "@type": "Person",
@@ -9,66 +9,51 @@
       "givenName": "Jan-Erik",
       "familyName": "Andersen",
       "jobTitle": "Freiberuflicher Webentwickler",
-      "url": "https://jan-erik-andersen.de",
+      "url": "https://jan-erik-andersen.de/",
       "email": "mail@andersen-webworks.de",
       "telephone": "+49 38733 270015",
-      "sameAs": ["https://www.linkedin.com/in/andersen-erik"],
+      "sameAs": ["https://www.linkedin.com/in/andersen-erik/"],
       "worksFor": {"@id": "https://jan-erik-andersen.de/#service"},
       "alumniOf": [
-        {"@type": "EducationalOrganization", "name": "HTK Hamburg", "description": "Multimedia Design"}
-      ],
-      "knowsAbout": [
-        "Webentwicklung", "Webdesign", "WordPress", "WooCommerce", "YOOtheme Pro",
-        "Schema.org", "JSON-LD", "WCAG 2.2 AA-orientiert", "BFSG-Scope-Check", "GEO", "AVO",
-        "B2B-Shops", "Custom Plugins", "Website-Betreuung",
-        "Vanilla JavaScript", "statisches HTML", "Remote-Zusammenarbeit"
+        {"@type": "EducationalOrganization", "name": "HTK Hamburg", "description": "Zertifikat in Multimedia Design"}
       ],
       "knowsLanguage": ["de", "en"],
       "address": {
         "@type": "PostalAddress",
-        "addressLocality": "Plau am See",
-        "addressRegion": "Mecklenburg-Vorpommern",
+        "streetAddress": "Am Ahrendsberg 18",
+        "postalCode": "19395",
+        "addressLocality": "Ganzlin",
         "addressCountry": "DE"
       },
-      "description": "Freiberuflicher Webentwickler seit 1999, selbststaendig seit 2010, ausschliesslich freiberuflich seit 2023. Schwerpunkte: WordPress, WooCommerce, Website-Betreuung, Barrierefreiheit und KI-Sichtbarkeit. Hintergrund: Multimedia Design (HTK Hamburg), drei Jahre QA in der Games-Branche (Goodgame Studios, Deep Silver FISHLABS, Daedalic Entertainment, InnoGames), 2017 bei YOOtheme, danach Frontend in der Werbeagentur Tangram."
+      "description": "Jan-Erik Andersen baut Websites und Onlineshops, verbindet sie mit dem, was bei seinen Kunden schon läuft, und bleibt dran, solange sie laufen. Freiberuflich, ganz remote, im Raum Plau am See. Nach eigener Aussage seit 1998 dabei."
     },
     {
       "@type": "ProfessionalService",
       "@id": "https://jan-erik-andersen.de/#service",
       "name": "Andersen Webworks",
-      "founder": {"@id": "https://jan-erik-andersen.de/#person"},
-      "url": "https://jan-erik-andersen.de",
+      "url": "https://jan-erik-andersen.de/",
       "email": "mail@andersen-webworks.de",
       "telephone": "+49 38733 270015",
-      "priceRange": "EUR 200 bis EUR 7500+",
-      "areaServed": {"@type": "Country", "name": "Deutschland"},
-      "availableLanguage": ["de", "en"],
+      "foundingDate": "2018",
+      "founder": {"@id": "https://jan-erik-andersen.de/#person"},
+      "areaServed": "Deutschland",
       "address": {
         "@type": "PostalAddress",
-        "addressLocality": "Plau am See",
-        "addressRegion": "Mecklenburg-Vorpommern",
+        "streetAddress": "Am Ahrendsberg 18",
+        "postalCode": "19395",
+        "addressLocality": "Ganzlin",
         "addressCountry": "DE"
-      },
-      "serviceType": [
-        "Web development", "Web design", "WordPress", "WooCommerce",
-        "Shop development", "Website maintenance", "Web accessibility", "AI visibility / GEO"
-      ],
-      "slogan": "Websites, WooCommerce-Shops, Betreuung und KI-Sichtbarkeit",
-      "foundingDate": "2010"
+      }
     }
   ],
-  "stats": {
-    "yearsInWeb": 27,
-    "yearsFreelance": 16,
-    "projects": "50+",
-    "industries": "14+",
-    "managedSites": "20+"
-  },
-  "editorial": {
-    "lectoredBy": "Annemarie Andersen, professionelle Lektorin und Korrektorin"
-  },
-  "workingMode": {
-    "remote": true,
-    "areaServed": "Deutschland"
-  }
+  "career": [
+    "Pixel Arrays, Zertifikat in Multimedia Design (HTK Hamburg)",
+    "Gamersunity, eigene Spielprototypen, Spieletests bei Goodgame Studios und Deep Silver FISHLABS",
+    "MediaPunk, Commodule, kurz Support bei YOOtheme",
+    "2017 bis 2023 Werbeagentur Tangram",
+    "seit 2018 Andersen Webworks",
+    "2023 bis 2025 freier Partner der Runden Group"
+  ],
+  "tools": ["WordPress", "WooCommerce", "YOOtheme Pro", "Germanized", "Shopify", "HTML", "CSS", "JavaScript", "PHP", "Python", "Node.js", "Git", "three.js", "SVG", "Schema.org", "JSON-LD", "WCAG", "GitHub Pages", "Salesforce", "Concludis", "WebDeck", "WebRotate 360°", "Figma", "Adobe Photoshop, Illustrator und InDesign", "Blender", "Claude und weitere KI-Werkzeuge"],
+  "fullText": "https://jan-erik-andersen.de/llms-full.txt"
 }

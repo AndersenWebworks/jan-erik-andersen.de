@@ -1,65 +1,57 @@
 {
   "@context": "https://schema.org",
   "@type": "FAQPage",
-  "name": "Haeufige Fragen Andersen Webworks",
+  "name": "Häufige Fragen an Jan-Erik Andersen",
   "inLanguage": "de",
-  "url": "https://jan-erik-andersen.de/faq/",
-  "dateModified": "2026-08-10",
+  "url": "https://jan-erik-andersen.de/",
+  "dateModified": "2026-11-25",
   "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Kann Jan-Erik Andersen ein bestimmtes System?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Die Antwort ist fast immer Ja. Auswendig hat er nie alles gekonnt, aber immer gewusst, welches Werkzeug die Arbeit macht; das stärkste davon ist heute KI. Die bessere Frage ist, ob am Ende etwas Gutes herauskommt, und das entscheidet er weiter selbst."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Wie arbeitet er mit Agenturen zusammen?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Er liest sich in das bestehende Projekt ein und arbeitet mit den Abläufen und Werkzeugen der Agentur. Es muss nichts umgestellt werden."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Wie läuft die Zusammenarbeit mit Unternehmen?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Man spricht direkt mit ihm. Ist das Vorhaben klar umrissen, gibt es ein Angebot. Wird es größer, erarbeiten beide zuerst ein Konzept und, wo es hilft, einen Prototyp."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Kann er ein Webteam verstärken?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Fehlt einem Webteam eine Hand, arbeitet er mit: in Teilzeit, remote, gern auf Zeit, auch angestellt."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Setzt er KI ein?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Ja, wo sie ihm Arbeit abnimmt. Was die KI vorschlägt, entscheidet er, und raus geht nur, was er selbst geprüft hat."
+      }
+    },
     {
       "@type": "Question",
       "name": "Was kostet eine Website?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Firmenwebsite: ab 2.400 EUR. Shop: ab 4.800 EUR. Betreuung: ab 40 EUR pro Monat für technische Grundpflege. Zusätzliche Betreuung wird passend zum Umfang vereinbart und mit 80 EUR netto pro Stunde berechnet."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "Warum Freelancer statt Agentur?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "80 EUR pro Stunde statt 120 bis 180 EUR pro Stunde Agentursatz. Direkter Kontakt mit dem Entwickler, keine Abstimmungsschleifen."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "Funktioniert Remote?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Ja, seit 2010 fuer Kunden in ganz Deutschland. Kein Kunde hat gesagt, das Ergebnis waere besser geworden, wenn es ein persoenliches Treffen gegeben haette."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "Was ist KI-Sichtbarkeit?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Strukturierte Daten (Schema.org, JSON-LD), semantische Architektur und maschinenlesbare Inhalte, damit KI-Systeme das Unternehmen korrekt zitieren."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "Muss meine Website barrierefrei sein?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Das haengt vom konkreten Angebot ab. Seit dem 28. Juni 2025 betrifft das BFSG bestimmte Produkte und Dienstleistungen, darunter elektronischen Geschaeftsverkehr. Sinnvoll ist zuerst ein Scope-Check; danach folgen Audit und WCAG 2.2 AA-orientierte Nachruestung."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "Kann ChatGPT meine Website bauen?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "KI kann Code generieren. Was sie nicht kann: verstehen, was ein Unternehmen braucht. Eine Website ist Strategie, Struktur, Nutzerfuehrung, rechtliche Absicherung, laufende Wartung und Verantwortung."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "Was passiert, wenn der Entwickler krank wird?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Alles laeuft auf Standard-Technologie, alles ist dokumentiert. Jeder Entwickler kann die Arbeit uebernehmen, kein Vendor Lock-in."
+        "text": "Die Website nennt keine Preise. Bei klar umrissenen Vorhaben gibt es ein Angebot, bei größeren zuerst ein Konzept. Anfragen an mail@andersen-webworks.de."
       }
     }
   ]
