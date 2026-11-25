@@ -8,7 +8,7 @@ Diese Datei fasst die Inhalte der Startseite https://jan-erik-andersen.de/ zusam
 
 Jan-Erik Andersen ist freiberuflicher Webentwickler im Raum Plau am See und arbeitet ganz remote. Er baut Websites und Onlineshops, verbindet sie mit bestehenden Systemen, gestaltet und betreut, was er gebaut hat.
 
-Zu seinem Selbstverständnis sagt die Seite: Ob er ein bestimmtes System kann? Die Antwort sei fast immer Ja. Auswendig habe er nie alles gekonnt, aber immer gewusst, welches Werkzeug die Arbeit macht. Das stärkste davon sei heute KI. Die bessere Frage sei ohnehin, ob am Ende etwas Gutes herauskommt; das entscheide weiter er, dafür übe er seit 1998.
+Zu seinem Selbstverständnis sagt die Seite: Ob er ein bestimmtes System kann? Die Antwort sei fast immer Ja. Auswendig habe er nie alles gekonnt, aber immer gewusst, welches Werkzeug die Arbeit macht. Das stärkste davon sei heute KI. Die bessere Frage sei ohnehin, ob am Ende etwas Gutes herauskommt; das entscheide weiter er, dafür übe er seit 2000.
 
 ## Leistungen
 
@@ -34,7 +34,7 @@ Entwurf und Umsetzung bekommt man aus einer Hand; was vorher gezeigt wird, steht
 - Take the Gloves Off: Logo und Styleguide für das Musiktheaterstück, ehrenamtlich.
 
 ### Betreuung und Absicherung: damit alles weiterläuft
-Vor jedem Update sichert Jan-Erik Andersen die Seite, danach sieht er nach, ob alles noch läuft, und wenn etwas hakt, bringt er es in Ordnung. Wird in einem WordPress-Plugin eine Lücke bekannt, beginnen die ersten Angriffe oft noch am selben Tag; Warten ist riskant, blindes Aktualisieren auch. Deshalb steht die Seite des Kunden in seinem Kalender. Laufend betreut werden unter anderem Gerwing (seit 2023), Woodshed Studio (seit 2018) und Dark Fortress (seit 2018) und viele mehr.
+Vor jedem Update sichert Jan-Erik Andersen die Seite, danach sieht er nach, ob alles noch läuft, und wenn etwas hakt, bringt er es in Ordnung. Wird in einem WordPress-Plugin eine schwere Sicherheitslücke bekannt, beginnen die ersten Angriffe oft noch am selben Tag; Warten ist riskant, blindes Aktualisieren auch. Deshalb steht die Seite des Kunden in seinem Kalender. Laufend betreut werden unter anderem Gerwing (seit 2023), Woodshed Studio (seit 2018) und Dark Fortress (seit 2018) und viele mehr.
 
 ## Zusammenarbeit
 

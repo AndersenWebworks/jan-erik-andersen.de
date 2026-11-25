@@ -25,7 +25,7 @@ export const TEXTE = {
     heil: "Wiederhergestellt"
   },
   // Halt „uhr“: auf der Vorderseite der Tischuhr unter dem Zifferblatt
-  uhr: "Wird in einem WordPress-Plugin eine Lücke bekannt, beginnen die ersten Angriffe oft noch am selben Tag. Warten ist riskant, blindes Aktualisieren auch.",
+  uhr: "Wird in einem WordPress-Plugin eine schwere Sicherheitslücke bekannt, beginnen die ersten Angriffe oft noch am selben Tag. Warten ist riskant, blindes Aktualisieren auch.",
   // Halt „kalender“: auf dem Fuß des Aufstellkalenders, unter den umschlagenden Blättern
   kalender: "Deshalb steht Ihre Seite bei mir im Kalender. Sie müssen nicht daran denken.",
   // Kalenderblätter: Monatsnamen (Abkürzung, keine Jahreszahl), sie schlagen bei Halt „kalender“ Monat für Monat um; Wochentage im Raster

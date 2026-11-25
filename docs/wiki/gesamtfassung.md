@@ -34,7 +34,7 @@ Führende Beschreibung der Fassung, die online gehen soll. Ältere Festlegungen:
 - **Darstellung:** Auf großen Schirmen Weißraum links und rechts wie bei einer normalen Website (Spalte gedeckelt), Modelle 12 % kleiner als zuvor. Bruchstücke von Nachbarmodellen in den breiten Rändern dürfen stehen bleiben, dürfen aber keinen Text überdecken.
 - **Navigation:** Leiste senkrecht rechts mit Pfeilen, Kapitelmarken und rotem Punkt; keine aufklappenden Kapitelnamen. Burger-Menü springt per Blende direkt ins Kapitel. Am Handy nur der Menüknopf. Kleine Wortmarke „Jan-Erik Andersen“ oben rechts, solange kein großer Name im Bild ist.
 - **Drehungen als Pseudokamera:** Modelle leicht drehen statt Kamerafahrt, sparsam und nur wo es etwas zeigt (gefällt Erik bei Neue Website und Zusammenarbeit).
-- **Inhalte:** Kein Kapazitätssatz bei Kontakt. Werkzeugliste im Werdegang ergänzt wie genannt. Kein Monitor auf dem Eröffnungstisch. Englisch kommt später.
+- **Inhalte:** Werdegang „Dafür übe ich seit 2000“ (nicht 1998) und Betreuung „Wird in einem WordPress-Plugin eine schwere Sicherheitslücke bekannt …“ (Erik, 25.11.2026; überall gleich: Seite, `inhalt/betreuung.js`, `llms*.txt`, `ai/profile.*`). Texte gehen als Word-Datei mit Briefing und Vergleich aller früheren Fassungen zur Überarbeitung an Annemarie (25.11.2026). Kein Kapazitätssatz bei Kontakt. Werkzeugliste im Werdegang ergänzt wie genannt. Kein Monitor auf dem Eröffnungstisch. Englisch kommt später.
 - **Helfer:** Sonnet high als Standard; Fable/Opus nur, wenn Erik es für einen Lauf freigibt.
 
 ## Verworfene Wege (nicht wieder aufnehmen)
