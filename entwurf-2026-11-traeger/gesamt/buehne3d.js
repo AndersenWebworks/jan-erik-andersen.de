@@ -12,6 +12,7 @@
 // Senkrechte und Viertelkreise, ein Knoten je Gerät (die Linie kommt aus dem Knoten wieder heraus, in dem sie hineinging).
 import * as THREE from "three";
 import { kern } from "./kern-klein.js";
+export { bau } from "./kern-klein.js";
 import { modelle as modelleNW } from "./modelle-neuewebsite.js";
 import { modelle as modelleMig } from "./modelle-migration.js";
 import { modelle as modelleShop } from "./modelle-shops.js";

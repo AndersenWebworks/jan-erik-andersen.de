@@ -1335,9 +1335,29 @@ async function laden(h) {
     // Danach alles Sichtbare neu zeichnen (Abnahme 20.11.2026): der Canvas hat kein preserveDrawingBuffer, nach dem vorgewärmten Bild ist der Puffer leer; stand gerade ein ruhendes Bild (der Tisch der
     // Eröffnung, während Neue Website 2,2 Fensterhöhen vor ihrem Anschlag lädt), blieb es bis zum nächsten Scrollen weg
     if (h.szene.vorwaermen) leer().then(() => { if (!h.sicht) { h.szene.vorwaermen(); schmutzig = true; ruf(); } });
+    vorbauen();
   } catch (e) { h.fehler = true; console.error("[gesamt] 3D nicht gestartet:", e); d.documentElement.classList.add("kein3d"); alles(); }
 }
 
+// Vorbau (Leistung, 25.11.2026): die nächste Szene wird schon im Leerlauf gebaut, bevor man sie braucht (Messung Handy: Szenenbau mitten im Scrollen = Bilder von 250 bis 580 ms). Gebaut wird bis zu der Szene
+// nach der, in der man gerade steht (VORBAU); die Reihenfolge und der Bau selbst bleiben die von laden(). Eilig (bau.eilig): eine ungebaute Szene ist weniger als 1,5 Fensterhöhen entfernt, dann
+// zeichnet kern-klein.js zeichnen() ohne auf Leerlauf zu warten.
+const VORBAU = 1;
+function vorbauen() {
+  if (!ER.szene || !V || !B3) return;
+  const jetzt = performance.now();
+  if (ER.t0 > 0 && jetzt < ER.t0 + EA.dauer * 1000 + 300) return;                // der Tisch der Eröffnung baut sich in der Zeit auf, das soll nicht haken
+  let i0 = HAEUSER.findIndex(h => h.M && h.M.gBot > scrollY);
+  if (i0 < 0) i0 = HAEUSER.length - 1;
+  const ziel = Math.min(HAEUSER.length - 1, i0 + VORBAU);
+  for (let i = 0; i <= ziel; i++) {
+    const h = HAEUSER[i];
+    if (!h.M) return;
+    if (h.laedt) continue;
+    if (!h.vorbau) { h.vorbau = true; leer().then(() => laden(h)); }
+    return;                                                                       // eine Szene nach der anderen (laden() hängt sich an den Bau der vorigen)
+  }
+}
 // Schreibtisch der Eröffnung laden (nach dem Auftakt der Linie, basis() wartet darauf); der Aufbau läuft ab dann in der Zeit, steht man schon tiefer in der Seite, ist er fertig
 function ladenEr() {
   if (ER.laedt || !ER.feld) return;
@@ -1348,6 +1368,7 @@ function ladenEr() {
       if (ER.szene.vorwaermen) ER.szene.vorwaermen();                          // Shader und Geometrie sofort (der Tisch muss beim Laden ohne Haken da sein)
       ER.t0 = ER.feld.getBoundingClientRect().bottom > 0 ? performance.now() : -1;
       alles();
+      setTimeout(vorbauen, ER.t0 > 0 ? EA.dauer * 1000 + 400 : 0);
     } catch (e) { ER.fehler = true; console.error("[gesamt] Eröffnung nicht gestartet:", e); }
   })();
 }
@@ -1998,6 +2019,7 @@ function rahmen(t) {
     const v = HAEUSER[i - 1], davor = v ? !!(v.M && v.laedt && v.M.gTop - scrollY < V.vh) : !!ER.szene && (ER.t0 <= 0 || jetzt >= ER.t0 + EA.dauer * 1000);
     if (davor || h.M.gTop - scrollY < 2.2 * V.vh) laden(h);
   });
+  if (B3) { B3.bau.eilig = HAEUSER.some(h => h.laedt && !h.szene && !h.fehler && h.M && h.M.gTop - scrollY < 1.5 * V.vh); vorbauen(); }
   let weiter = false;
   if (lenis) { lenis.raf(t); if (lenis.isScrolling) weiter = true; }                  // weiches Mausrad zwischen den Bühnen: läuft nur, solange es gleitet
   if (SCH && SCH.sprung()) weiter = true;                                        // Schleife: über die Sprungstelle unter Kontakt → an den Anfang, noch vor dem Zeichnen dieses Bildes

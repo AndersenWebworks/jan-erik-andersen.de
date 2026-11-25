@@ -12,6 +12,7 @@ const win = (b, t0, d) => clamp((b - t0) / d, 0, 1);
 // Kurz an den Browser abgeben (nächste Aufgabe, Eingaben und Bilder kommen dazwischen); MessageChannel statt setTimeout (keine 4-ms-Bremse, im Hintergrund nicht gedrosselt)
 const kanal = typeof MessageChannel === "function" ? new MessageChannel() : null, wartende = [];
 if (kanal) kanal.port1.onmessage = () => { const r = wartende.shift(); if (r) r(); };
+export const bau = { eilig: false };   // seite.js setzt es, solange eine noch ungebaute Szene bald ins Bild kommt (dann nicht auf Leerlauf warten)
 export const pause = () => new Promise(r => { if (kanal) { wartende.push(r); kanal.port2.postMessage(0); } else setTimeout(r, 0); });
 // Beleuchtung des Papiers (falt.js): nach oben volle Seitenfarbe, vorn .7, rechts .5, links −.5
 const LICHT = [.5, 1, .7];
@@ -108,14 +109,13 @@ export function kern(renderer, { narrow, name, schlicht = true, tiefe = null, li
     ruhe: () => performance.now() > ruheBis
   });
 
-  // Schlange der Drucke abarbeiten (Zeitscheiben): nach jedem Druck, der die Scheibe von SCHEIBE ms überschreitet, kurz an den Browser abgeben (Eingaben, Bilder). Vor fertig() aufrufen; was dann noch
-  // fehlt, zeichnet fertig() sofort.
-  const SCHEIBE = 6;
+  // Schlange der Drucke abarbeiten (Zeitscheiben). Nicht eilig (die Szene ist noch weit weg): je Leerlauf-Fenster des Browsers so viele Drucke, wie hineinpassen (mindestens einer, spätestens nach 1 s);
+  // eilig (bau.eilig, seite.js: die Szene kommt gleich ins Bild): ein Druck je Aufgabe, dazwischen gibt der Browser Eingaben und Bilder frei. Vor fertig() aufrufen; was dann noch fehlt, zeichnet fertig() sofort.
+  const leerlauf = () => new Promise(r => { if (bau.eilig || !window.requestIdleCallback) pause().then(() => r(null)); else requestIdleCallback(r, { timeout: 1000 }); });
   async function zeichnen() {
-    let t0 = performance.now();
     while (jobs.length) {
-      jobs.shift()();
-      if (performance.now() - t0 > SCHEIBE) { await pause(); t0 = performance.now(); }
+      const fenster = await leerlauf();
+      do { jobs.shift()(); } while (jobs.length && fenster && fenster.timeRemaining() > 12);
     }
   }
   let M = null, rissMat = null, gerMat = null;
