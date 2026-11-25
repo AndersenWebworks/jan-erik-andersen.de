@@ -1334,7 +1334,7 @@ async function laden(h) {
     // wenn die Bühne ins Bild kommt (kern-klein.js vorwaermen: ein Bild in ein Pixel am Rand)
     // Danach alles Sichtbare neu zeichnen (Abnahme 20.11.2026): der Canvas hat kein preserveDrawingBuffer, nach dem vorgewärmten Bild ist der Puffer leer; stand gerade ein ruhendes Bild (der Tisch der
     // Eröffnung, während Neue Website 2,2 Fensterhöhen vor ihrem Anschlag lädt), blieb es bis zum nächsten Scrollen weg
-    if (h.szene.vorwaermen) leer().then(() => { if (!h.sicht) { h.szene.vorwaermen(); schmutzig = true; ruf(); } });
+    if (h.szene.vorwaermen) leer().then(async () => { if (!h.sicht) { if (h.szene.vorwaermenAsync) await h.szene.vorwaermenAsync(); else h.szene.vorwaermen(); schmutzig = true; ruf(); } });
     vorbauen();
   } catch (e) { h.fehler = true; console.error("[gesamt] 3D nicht gestartet:", e); d.documentElement.classList.add("kein3d"); alles(); }
 }
@@ -1364,8 +1364,10 @@ function ladenEr() {
   ER.laedt = (async () => {
     try {
       const mod = await basis();
-      ER.szene = await mod.eroeffnung({ narrow: klein.matches }); modellKlein(ER.szene, "er");
-      if (ER.szene.vorwaermen) ER.szene.vorwaermen();                          // Shader und Geometrie sofort (der Tisch muss beim Laden ohne Haken da sein)
+      const sz = await mod.eroeffnung({ narrow: klein.matches }); modellKlein(sz, "er");
+      // Shader und Geometrie sofort (der Tisch muss beim Laden ohne Haken da sein); die Shader übersetzt der Browser nebenher (vorwaermenAsync), erst danach gilt die Szene als da
+      if (sz.vorwaermenAsync) await sz.vorwaermenAsync(); else if (sz.vorwaermen) sz.vorwaermen();
+      ER.szene = sz;
       ER.t0 = ER.feld.getBoundingClientRect().bottom > 0 ? performance.now() : -1;
       alles();
       setTimeout(vorbauen, ER.t0 > 0 ? EA.dauer * 1000 + 400 : 0);

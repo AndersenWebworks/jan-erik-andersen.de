@@ -169,6 +169,17 @@ export function kern(renderer, { narrow, name, schlicht = true, tiefe = null, li
     renderer.render(scene, camera);
     renderer.clear(); renderer.setScissorTest(false);
   }
+  // Vorwärmen ohne den Hauptthread zu blockieren (Leistung, 25.11.2026): zuerst die Shader mit compileAsync übersetzen (KHR_parallel_shader_compile: der Browser übersetzt nebenher, das Warten auf den
+  // Link im ersten Bild, am Handy 170 ms in einer Aufgabe, entfällt), dann wie vorwaermen() ein Pixel zeichnen (Geometrie und Texturen hochladen). Vorher alle Drucke sichtbar, damit compile sie sieht.
+  async function vorwaermenAsync() {
+    if (!M) return;
+    if (renderer.compileAsync) {
+      M.update(0.5, 0); group.updateMatrixWorld(true);
+      for (const pr of prints) { pr.mat.opacity = 1; pr.mesh.visible = true; }
+      try { await renderer.compileAsync(scene, camera); } catch (e) { /* dann übersetzt vorwaermen() wie bisher beim Zeichnen */ }
+    }
+    vorwaermen();
+  }
   // Handy: die Bildschirme dieser Szene (HTML) nur innerhalb des Feldes der Modelle zeigen (clip-path, "" hebt auf); das Feld des Canvas setzt seite.js maskeHandy
   const klammer = p => { const r = K.__bsWurzel; if (r) r.style.clipPath = r.style.webkitClipPath = p || ""; };
   // Deckung der Linien (Handy, Runde 27, 24.11.2026; Befund „lose Bleistiftstriche unten rechts im Leeren“ am Übergang Migration → Shops): w 0 … 1 mal die Deckkraft aller Linien der Szene (Kanten, Bastellinien,
@@ -183,5 +194,5 @@ export function kern(renderer, { narrow, name, schlicht = true, tiefe = null, li
   const vorschau = v => { F.vorschau = Math.min(1, Math.max(0, v)); };
   // Seitenverhältnis der Bühne (ohne Ausschnitt; passen() in buehne3d.js rechnet die Kamera in Bühnenpixeln)
   function groesse(W, H) { camera.clearViewOffset(); camera.aspect = W / H; camera.updateProjectionMatrix(); }
-  return { K, F, R, THREE, camera, group, scene, fertig, zeichnen, zeichne, verbergen, vorwaermen, bewegt, klammer, deck, vorschau, groesse, name, get modell() { return M; } };
+  return { K, F, R, THREE, camera, group, scene, fertig, zeichnen, zeichne, verbergen, vorwaermen, vorwaermenAsync, bewegt, klammer, deck, vorschau, groesse, name, get modell() { return M; } };
 }
