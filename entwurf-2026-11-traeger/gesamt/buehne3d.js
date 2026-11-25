@@ -1022,22 +1022,36 @@ export async function kontakt({ narrow }) {
   const cam = kamera(k.camera, KON.kamera, fmt, fassungKon(G), [0, G.by1 / 2, 0]);
   // Drehung um die Mitte der Standfläche: u 1 = schräg (Beginn des Aufbaus) … 0 = frontal (ab KON_BZ.eingang)
   const D = KON.dreh, mitte = new THREE.Vector3(0, 0, .3), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), AX = new THREE.Vector3(1, 0, 0), AY = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3();
-  let uIst = -1;
+  // Durchlaufende Drehung (Erik, 25.11.2026, lage.js KON.dreh.bis; nur Breitbild): u kommt von seite.js (ART.kon.vorher) aus dem Scrollstand und gilt statt des Bauzustands b: die Drehung hängt nicht mehr
+  // nur am Aufbau, sondern läuft stetig über den Schritt lauf weiter und ist erst zu seinem Ende frontal (u 0); ab dort (Karte, Texte, Schlusspunkt, Flieger) steht das Modell wie bisher. dreh(u) setzt u, null = alt.
+  let uIst = -1, uExt = null;
+  const quat = u => qa.setFromAxisAngle(AX, D.neigung * u * RAD).multiply(qb.setFromAxisAngle(AY, D.gier * u * RAD));
   // Loop-Flug (24.11.2026, flug3d.js fliegerKonRaum): ab dem Zuklappen fliegt der Flieger der Karte wie der der Eröffnung, mit Schlauch und Kugel; Bahn im Bild dieser Bühne (Kamera ohne Ausschnitt)
   let regIst = null;                                                                // Ausschnitt der Tafel (passen): die Bahn des Abflugs bleibt in seiner Breite (breite Fenster: in der Spalte)
   const fl = m.flieger, raum = fl ? fliegerKonRaum(fl, fl.gruppe.parent || k.group, { kamera: () => ({ cam: k.camera, W: cam.W, H: cam.H, x0: regIst ? regIst.x0 : 0, x1: regIst ? regIst.x1 : cam.W }), z: G.ZB + FLIEGER.kon.z,
     mitte: new THREE.Vector3((G.kx0 + G.kx1) / 2, (G.ky0 + G.ky1) / 2, G.ZB + FLIEGER.kon.z) }) : null;
   if (fl) fl.raum = raum;
   const lage = b => {
-    const x = Math.min(1, Math.max(0, b / KON_BZ.eingang)), u = 1 - x * x * (3 - 2 * x);
+    const x = Math.min(1, Math.max(0, b / KON_BZ.eingang)), u = uExt !== null ? uExt : 1 - x * x * (3 - 2 * x);
     if (Math.abs(u - uIst) < 1e-5) return; uIst = u;
-    qa.setFromAxisAngle(AX, D.neigung * u * RAD).multiply(qb.setFromAxisAngle(AY, D.gier * u * RAD));
+    quat(u);
     k.group.quaternion.copy(qa); k.group.position.copy(mitte).sub(v.copy(mitte).applyQuaternion(qa));
   };
   return {
     fmt, G,
     // mittig im Ausschnitt (nicht unten bündig): in hohen Fenstern (2560 × 1440) begrenzt die Breite der Spalte die Tafel, sie stünde sonst tief unter dem Vorspann mit leerer Mitte
     passen(W, H, reg) { k.groesse(W, H); regIst = reg; cam.passen(W, H, { ...reg, anker: "mitte" }); },
+    dreh(u) { uExt = u; },
+    // Bildpunkte der Tafel; u (0 = frontal, sonst die Lage der Drehung, 0 … 1 wie dreh()): für die Linie in der Drehung (seite.js ART.kon.bauen) nur boden, xl, yRandU, xr
+    punkteBei(u) {
+      // Bühnenpixel ohne den Bildausschnitt des letzten Zeichnens (kern-klein.js zeichne setzt ihn je Bild); danach wieder gesetzt, damit nase() und das Zeichnen ihn wie bisher vorfinden
+      const cv = k.camera.view, vw = cv && cv.enabled ? { ...cv } : null; if (vw) k.camera.clearViewOffset();
+      quat(u); const v2 = new THREE.Vector3();
+      const p = (x, y) => { v2.set(x, y, z).sub(mitte).applyQuaternion(qa).add(mitte); return cam.px(v2.x, v2.y, v2.z); };
+      const r = { boden: p(G.xl, 0)[1], xl: p(G.xl, 0)[0], xr: p(G.xr, 0)[0], yRandU: p(0, G.yRandU)[1] };
+      if (vw) k.camera.setViewOffset(vw.fullWidth, vw.fullHeight, vw.offsetX, vw.offsetY, vw.width, vw.height);
+      return r;
+    },
     punkte() {
       const p = (x, y) => cam.px(x, y, z);
       const [kx0, ky1] = p(G.kx0, G.ky1), [kx1, ky0] = p(G.kx1, G.ky0), xF = p(G.falzX, G.ky1)[0];

@@ -1245,7 +1245,12 @@ export const KON = {
   kamera: { el: 10, fov: { d: 22, n: 34 } },
   // Pseudokamera beim Aufbau (Grad): das Modell steht schräg (gier um die Senkrechte, neigung zusätzlich zur Blickhöhe) und dreht sich, während die Tafel aufsteht, bis zum Ende des Aufbaus
   // (ablauf.js KON_BZ.eingang) in die Frontale. Der Ausschnitt ist auf die Frontale gerechnet; die Linie erreicht die Tafel erst danach (Schritt lauf).
-  dreh: { gier: -13, neigung: 7 },
+  // Durchlaufend (Erik, 25.11.2026: wählt Drehungen als Pseudokamera für Werdegang, Shops, Kontakt, Betreuung; nur Breitbild): bis = Schritt, an dessen Ende das Modell frontal steht. Die Drehung läuft dann nicht
+  // mehr nur im Aufbau, sondern gleichmäßig am Scrollstand (weich an beiden Enden, vorwärts wie rückwärts) vom Anfang des Aufbaus bis zum Ende dieses Schritts: das Modell steht noch schräg, wenn der
+  // Aufbau endet, und dreht sich beim Lauf der Linie an die Tafel in die Frontale; die Linie (Boden, Pfosten, Tafelrand) wird in der Lage des Augenblicks gebaut (seite.js ART.kon.vorher). Weiter über die
+  // Halte auf, setzen und wege wird nicht gedreht: Überschrift und Kontaktwege (echte Links) liegen per matrix3d auf der Karte, ihr Druck geht in den Flieger über, der Schlusspunkt und der Abflug
+  // (flieger3d.js fliegerKonRaum, Anker am Schlusspunkt) sind auf die Frontale gerechnet; die Drehung darf sie nicht verschieben. bis weglassen = wie vorher (Ende im Aufbau, KON_BZ.eingang).
+  dreh: { gier: -13, neigung: 7, bis: "lauf" },
   // Klappkarte: offen = so viele Grad bleibt das Blatt am Ende vor der Tafel angelehnt (0 = flach); schatten = Deckkraft seines Schattens auf der Tafel
   blatt: { offen: 17, schatten: .5 },
   // Ausschnitt (Breitbild): links/rechts px innerhalb der Schiene bzw. des Ausgangs der Linie, oben/unten Anteile der Bühnenhöhe (die Bodenlinie liegt unten bündig)

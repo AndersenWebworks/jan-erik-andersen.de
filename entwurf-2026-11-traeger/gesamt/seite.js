@@ -1016,20 +1016,34 @@ const ART = {
       }
       return { texte, linien };
     },
+    // Weg A aus den Bildpunkten P der Tafel (frontal oder in einer Lage der Drehung): Pfad d, lFuss (bis vor die Ecke am Fuß des linken Pfostens), lKante (bis an die Unterkante der Karte), len.
+    // Misst auf dem Pfadelement der Bühne; der Aufrufer setzt danach den endgültigen Pfad. (xD, yD) = Schlusspunkt im HTML der Karte (fest), K = Karte im Bild (frontal)
+    bauen(h, P, K, xD, yD, r) {
+      const k = KON.linie.klein ?? r, a = [V.sL, -6], zug = (e, R) => `M${f(a[0])},${f(a[1])}` + ecken(a, e, R), yB = P.boden, yU = P.yRandU;
+      // A: Schiene, Boden, linker Pfosten, unterer Rand der Tafel, unter dem Schlusspunkt hinauf in ihn hinein (Ende der Linie)
+      const E = [[V.sL, yB], [P.xl, yB], [P.xl, yU], [xD, yU], [xD, yD]], R = [r, r, k, k, 0], p = h.pfade[0];
+      // Halt vorspann: A bis vor die Ecke am Fuß des linken Pfostens; lKante: bis an die Unterkante der Karte (dort wartet der Punkt, während sie aufklappt)
+      p.setAttribute("d", zug(E.slice(0, 2), [r, 0])); const lFuss = p.getTotalLength() - r - 1;
+      const d = zug(E, R); p.setAttribute("d", d); const len = p.getTotalLength();
+      return { d, lFuss, lKante: len - Math.max(0, K.y1 - yD), len };
+    },
     weg(h, r) {
-      const M = h.M, k = KON.linie.klein ?? r;
+      const M = h.M;
       h.punktK = h.punktK || $(".schlusspunkt", h.sec);
       if (!h.szene) return { d: [`M${f(V.sL)},-6L${f(V.sL)},${f(M.bh + 30)}`], knoten: [], exitX: V.sL };
-      const P = h.szene.punkte(), K = P.karte, [xD, yD] = this.karte(h, K, P.blatt), yB = P.boden, yU = P.yRandU;
-      const a = [V.sL, -6], zug = (e, R) => `M${f(a[0])},${f(a[1])}` + ecken(a, e, R);
-      // A: Schiene, Boden, linker Pfosten, unterer Rand der Tafel, unter dem Schlusspunkt hinauf in ihn hinein (Ende der Linie)
-      const E = [[V.sL, yB], [P.xl, yB], [P.xl, yU], [xD, yU], [xD, yD]], R = [r, r, k, k, 0];
-      // Halt vorspann: A bis vor die Ecke am Fuß des linken Pfostens; lKante: bis an die Unterkante der Karte (dort wartet der Punkt, während sie aufklappt)
-      h.pfade[0].setAttribute("d", zug(E.slice(0, 2), [r, 0])); h.lFuss = h.pfade[0].getTotalLength() - r - 1;
-      h.pfade[0].setAttribute("d", zug(E, R));
-      h.lKante = h.pfade[0].getTotalLength() - Math.max(0, K.y1 - yD);
+      const P = h.szene.punkte(), K = P.karte, [xD, yD] = this.karte(h, K, P.blatt), w = this.bauen(h, P, K, xD, yD, r);
+      h.lFuss = w.lFuss; h.lKante = w.lKante;
       h.schluss = [xD, yD];                                                        // Lage des Schlusspunkts (für den Abflug, punktBei)
-      return { d: [zug(E, R)], knoten: [], exitX: V.exitX };
+      h.konK = K; h.konKey = null; h.konA = h.konB = null;
+      return { d: [w.d], knoten: [], exitX: V.exitX };
+    },
+    // Anker auf dem Pfad (Längen): Anfang, Fuß des linken Pfostens, Unterkante der Karte, Ende; wie die Marken in strecken()
+    anker(h) { return [0, h.lFuss, h.lKante, h.pfade[0].getTotalLength()]; },
+    // gezeichnete Länge: v (Länge beim Bau) stückweise zwischen den Ankern auf die Anker des Augenblicks abgebildet (Drehung, lage.js KON.dreh.bis)
+    laenge(h, s, v) {
+      const A = h.konA, B = h.konB; if (!A || !B) return Math.min(v, s.len);
+      for (let i = 1; i < A.length; i++) if (v <= A[i] || i === A.length - 1) return B[i - 1] + (B[i] - B[i - 1]) * (v - A[i - 1]) / Math.max(1e-6, A[i] - A[i - 1]);
+      return v;
     },
     // A (Schritt lauf) bis an die Unterkante der Karte, (Schritt setzen) hinauf in den Schlusspunkt; dort steht der Punkt (die Kugel der Linie selbst, in der Größe des Schlusspunkts; der HTML-Punkt
     // .schlusspunkt bleibt unsichtbarer Platzhalter, so bleibt der Punkt auch stehen, wenn die Überschrift vor dem Abflug ausblendet), bis ihn der Abflug an die Nase holt
@@ -1037,15 +1051,28 @@ const ART = {
       const M = h.M, Pp = h.pfade, k = h.kugel, L = h.weg.len;
       if (!h.szene) return [{ el: Pp[0], len: L[0], kn: steigend([[s0, 0], [M.gBot - LINIE.hoehe * V.vh, L[0]]]), kugel: k }];
       const kn = marken(h, s0, h.lFuss, [["lauf", h.lKante], ["setzen", L[0]]]);
+      h.konA = h.konB = this.anker(h);
       // 24.11.2026 (Erik: „die Spur beginnt lose mitten auf der leeren Tafel“, „endet unten im Leeren“): die Linie wird nicht mehr eingezogen. Sie bleibt stehen und läuft im Schlusspunkt in den Schlauch des Fliegers
       // (flug3d.js fliegerKonRaum: er beginnt dort), ein Strang von der Schiene bis zum Flieger, nirgends ein loses Ende
-      return [{ el: Pp[0], len: L[0], kn: steigend(kn), kugel: k }];
+      return [{ el: Pp[0], len: L[0], kn: steigend(kn), kugel: k, dyn: 0 }];
     },
     knoten() {},                                                                 // keine Knoten; der Schlusspunkt ist die Kugel der Linie (strecken)
     // FLIEGER, je Bild vor dem Zeichnen: Fortschritt im Schritt abflug (abflugU 0 … 1, abflugX ungekappt: der Flug läuft weiter, während die Bühne sich löst) an die Szene, mit dem Schlusspunkt (Anfang
     // des Schlauchs) und der Größe des Fliegers der Eröffnung im Bild (Loop-Flug: Kontakt faltet seinen Flieger auf dieselbe Größe)
     vorher(h) {
       h.abflugU = 0; h.abflugX = 0;
+      // Durchlaufende Drehung (lage.js KON.dreh.bis, nur Breitbild): u 1 → 0 gleichmäßig am Scrollstand vom Anfang des Aufbaus bis zum Ende des Schritts lauf (weich an beiden Enden), danach frontal.
+      // Die Szene dreht sich nach u, Weg A (Boden, Pfosten, Tafelrand) wird in der Lage des Augenblicks neu gebaut; die Marken (Längen beim Bau) bildet laenge() auf die neuen Anker ab
+      if (h.szene && h.szene.dreh && h.szene.punkteBei && h.konK && h.M && KON.dreh.bis && !V.k) {
+        const q0 = S(h, "aufbau"), q1 = S(h, KON.dreh.bis), u = 1 - sanft((yS - q0.a) / Math.max(1, q1.e - q0.a));
+        h.szene.dreh(u);
+        const key = f(u * 1000);
+        if (key !== h.konKey && h.str && h.str.length && h.konA) {
+          h.konKey = key;
+          const w = this.bauen(h, h.szene.punkteBei(u), h.konK, h.schluss[0], h.schluss[1], LINIE.radius), s = h.str[0];
+          h.lFuss = w.lFuss; h.lKante = w.lKante; h.pfade[0].setAttribute("d", w.d); s.len = h.weg.len[0] = w.len; s.ist = -2; h.konB = this.anker(h);
+        }
+      }
       if (!h.szene || !h.M || !h.szene.flieger) return;
       const q = S(h, "abflug"); if (!q) return;
       const x = (yS - q.a) / Math.max(1, q.e - q.a);
