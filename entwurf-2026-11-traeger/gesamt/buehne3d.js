@@ -605,8 +605,11 @@ export async function shops({ narrow }) {
       const c = kamBei(t);
       // Drehung (SHOP.dreh): die Welt steht im Winkel a; die Lauflinie hinter dem Tor der mittleren Halle (waagerechter Lauf bis vor die Treppe) liegt im Bild in EINER Zeile, der Zeile vor der Treppe
       // (tron2d nimmt die des Anfangsknotens, der sonst weit links in anderer Tiefe läge)
-      const a = dreh0(t), pr0 = P => proj(c, drehP(P, a)), yD = a ? pr0([G.XHS, G.c0, G.ZL])[1] : 0, xT = G.gate(1);
-      const pr = !a ? pr0 : P => { const q = pr0(P); return Math.abs(P[2] - G.ZL) < 1e-6 && P[0] >= xT ? [q[0], yD, q[2]] : q; };
+      // Reparatur 25.11.2026 (Rest-Durchsicht, 2560 × 1440, Halt terrasse-bau … an-haus: Diagonale links vom Tor der mittleren Halle, 16 px auf 220 px): die Zeile galt nur rechts vom Tor (x ≥ gate(1)); links davon kippte
+      // die Bodenlinie mit der gedrehten Welt, zwei waagerechte Läufe mit verschiedener Zeile verband tron2d schräg. Jetzt liegt auch der Lauf links vom Tor in EINER Zeile, der vor dem Tor (yT, gerechnet an der Ecke vor dem Tor, dort
+      // beginnt der Stich zum Torknoten); sichtbar wird das nur in breiten Fenstern, in denen die Halle während der Drehung noch im Bild steht
+      const a = dreh0(t), pr0 = P => proj(c, drehP(P, a)), yD = a ? pr0([G.XHS, G.c0, G.ZL])[1] : 0, xT = G.gate(1), yT = a ? pr0([xT - SHOP.andock.tor, G.c0, G.ZL])[1] : 0;
+      const pr = !a ? pr0 : P => { const q = pr0(P); return Math.abs(P[2] - G.ZL) < 1e-6 ? [q[0], P[0] >= xT ? yD : yT, q[2]] : q; };
       const r = rad, mk = WEG.mk, yA = pr(WEG.pts[0])[1], xR = rail + pr(WEG.pts[0])[0] - proj(KAM.laptop, WEG.pts[0])[0], x0 = xR + r, rand = { x0: -RANDX, x1: W + RANDX };
       const TA = tron2d(WEG, pr, 0, mk.laptop, r, { x0 }), kA = TA ? TA.ende : [x0, yA];
       const A = mitSchiene(xR, -6, yA, r, TA);
