@@ -192,7 +192,7 @@ function wegPaket(wg) {
 export async function eroeffnung({ narrow }) {
   const fmt = narrow ? "n" : "d", k = kern(renderer, { narrow, name: "eroeffnung", schlicht: false });
   const m = await modelleEr(k.K, fmt);
-  k.fertig();
+  await k.zeichnen(); k.fertig();
   const G = m.G, D = narrow && EROEFFNUNG.handy.neigung ? { ...EROEFFNUNG.drehung, neigung: EROEFFNUNG.handy.neigung } : EROEFFNUNG.drehung, FL = EROEFFNUNG.flieger.fuesse, mitte = new THREE.Vector3(0, 0, (G.ZF + G.ZB) / 2);
   // Lage u: erst die Gier um die Senkrechte, dann die Neigung um die Waagerechte des Bildes
   const qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), AX = new THREE.Vector3(1, 0, 0), AY = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3();
@@ -250,7 +250,7 @@ export async function eroeffnung({ narrow }) {
 export async function neueWebsite({ narrow }) {
   const fmt = narrow ? "n" : "d", k = kern(renderer, { narrow, name: "neuewebsite" });
   const m = await modelleNW(k.K, fmt);
-  k.fertig();
+  await k.zeichnen(); k.fertig();
   const GS = m.GS, LN = linieNW(GS), P = fassungNW(GS);
   const xa = Math.min(...GS.map(g => g.box.x0)), xb = Math.max(...GS.map(g => g.box.x1));
   const mitte = [(xa + xb) / 2, 1.2, LN.z / 2];
@@ -316,7 +316,7 @@ export async function migration({ narrow }) {
   const fmt = "d", k = kern(renderer, { narrow: false, name: "migration" }), K = k.K;
   K.hz = HZ; K.szT = 0;
   const m = await modelleMig(K, fmt, !!narrow);
-  k.fertig();
+  await k.zeichnen(); k.fertig();
   const G = m.G;
   const cam = kamera(k.camera, narrow ? MIG.handy.kamera : MIG.kamera, fmt, fassungMig(G), [(G.X0 + G.XN + G.SW / 2) / 2, 1.8, (G.ZF + G.ZFB) / 2]);
   let FK = null;
@@ -501,7 +501,7 @@ const bsMaske = K => (x0, x1) => { const r = K.__bsWurzel; if (!r) return; r.cla
 export async function shops({ narrow }) {
   const fmt = narrow ? "n" : "d", k = kern(renderer, { narrow, name: "shops" }), K = k.K;
   const m = await modelleShop(K, fmt);
-  k.fertig();
+  await k.zeichnen(); k.fertig();
   const G = m.G, FIT = fassungShop(G), fov = SHOP.kamera.fov[fmt] * RAD, tv = Math.tan(fov / 2), HALTE = ["laptop", "palette", "hallen", "terrasse"];
   let W = 1, H = 1, KAM = null, WEG = null;
   // Pseudokamera (Erik, 25.11.2026, lage.js SHOP.dreh; nur Breitbild): ab dem Terrassenbau dreht sich die ganze Welt der Szene sparsam um die Senkrechte durch die Mitte von Haus und Terrasse (wie NW.dreh:
@@ -646,7 +646,7 @@ export async function shops({ narrow }) {
 export async function schnittstellen({ narrow }) {
   const fmt = narrow ? "n" : "d", k = kern(renderer, { narrow, name: "schnittstellen", tiefe: narrow ? SST.handy.tiefe : null, linien: narrow ? SST.handy.linien : null, rand: narrow ? HANDY.rechts : 0, randL: narrow ? [HANDY.linie.x + HANDY.schere.schiene, HANDY.linie.x + HANDY.schere.schiene + 14] : null }), K = k.K;
   const m = await modelleSst(K, fmt);
-  k.fertig();
+  await k.zeichnen(); k.fertig();
   const G = m.G, FIT = fassungSst(G), fov = SST.kamera.fov[fmt] * RAD, tv = Math.tan(fov / 2), el = SST.kamera.el * RAD, se = Math.sin(el), ce = Math.cos(el);
   let VW = 1, H = 1, D = 0, LG = [{ k: 1, x: 0, y: 0 }, { k: 1, x: 0, y: 0 }], FK = null, X1 = -1e9, X2 = 1e9;
   const c = { T: [0, 0, 0], L: 40 };
@@ -755,7 +755,7 @@ export async function schnittstellen({ narrow }) {
 export async function gestaltung({ narrow }) {
   const fmt = narrow ? "n" : "d", k = kern(renderer, { narrow, name: "gestaltung" });
   const m = await modelleGes(k.K, fmt);
-  k.fertig();
+  await k.zeichnen(); k.fertig();
   const G = m.G;
   const cam = kamera(k.camera, GES.kamera, fmt, fassungGes(G), [(G.XT - G.SW / 2) / 2, G.RY / 2, .5]);
   return {
@@ -784,7 +784,7 @@ export async function gestaltung({ narrow }) {
 export async function betreuung({ narrow }) {
   const fmt = narrow ? "n" : "d", k = kern(renderer, { narrow, name: "betreuung" }), K = k.K;
   const m = await modelleBet(K, fmt);
-  k.fertig();
+  await k.zeichnen(); k.fertig();
   const G = m.G, FIT = fassungBet(G), fov = BET.kamera.fov[fmt] * RAD, tv = Math.tan(fov / 2), HALTE = ["titel", "uhr", "kalender", "beleg"];
   let W = 1, H = 1, KAM = null, WEG = null;
   // Pseudokamera (Erik, 25.11.2026, lage.js BET.dreh; nur Breitbild; Muster shops): von der Kamerafahrt zur Uhr bis zum Ende des Halts kalender dreht sich die ganze Welt der Szene gleichmäßig (weich an beiden
@@ -879,7 +879,7 @@ export async function werdegang({ narrow }) {
   const fmt = narrow ? "n" : "d", k = kern(renderer, { narrow, name: "werdegang", linien: narrow ? WER.handy.linien : null, rand: narrow ? HANDY.rechts : 0 }), K = k.K;
   K.szT = -10;
   const m = await modelleWer(K, fmt);
-  k.fertig();
+  await k.zeichnen(); k.fertig();
   const G = m.G;
   // Pseudokamera (Polish P5, lage.js WER.dreh): bis zur Zeit dreh.bis (szT, Ende von lauf) dreht sich die Treppe aus der Schrägansicht in die Frontale, um den Fuß der Setzstufe 1 (dort dockt
   // die Linie an). Erweitert (Erik, 25.11.2026, WER.dreh.durch; nur Breitbild): danach dreht sie sich gleichmäßig weiter (gier 0 → durch.gier von durch.von bis durch.bis, weich an beiden Enden, um denselben
@@ -969,7 +969,7 @@ export async function werdegang({ narrow }) {
 export async function zusammenarbeit({ narrow }) {
   const fmt = narrow ? "n" : "d", k = kern(renderer, { narrow, name: "zusammenarbeit" }), K = k.K;
   const m = await modelleZus(K, fmt);
-  k.fertig();
+  await k.zeichnen(); k.fertig();
   const G = m.G, FIT = fassungZus(G), fov = ZUS.kamera.fov[fmt] * RAD, tv = Math.tan(fov / 2), el = ZUS.kamera.el * RAD, se = Math.sin(el), ce = Math.cos(el);
   let W = 1, H = 1, V0 = { s: 1, P: [0, 0] }, V1 = V0;
   const c = { T: [G.TX, G.HT, G.TZ], L: ZUS.kamera.L };
@@ -1031,7 +1031,7 @@ export async function zusammenarbeit({ narrow }) {
 export async function kontakt({ narrow }) {
   const fmt = narrow ? "n" : "d", k = kern(renderer, { narrow, name: "kontakt" });
   const m = await modelleKon(k.K);
-  k.fertig();
+  await k.zeichnen(); k.fertig();
   const G = m.G, z = G.ZB + G.C0;
   const cam = kamera(k.camera, KON.kamera, fmt, fassungKon(G), [0, G.by1 / 2, 0]);
   // Drehung um die Mitte der Standfläche: u 1 = schräg (Beginn des Aufbaus) … 0 = frontal (ab KON_BZ.eingang)

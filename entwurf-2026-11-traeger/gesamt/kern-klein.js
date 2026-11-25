@@ -9,6 +9,10 @@ import * as THREE from "three";
 import { Model, kit, paperMaterial, edgeMaterial, rissMaterial, geruestMaterial, RAND, COL, PI, Q, EPS, clamp, sm, mech } from "./falt.js";
 
 const win = (b, t0, d) => clamp((b - t0) / d, 0, 1);
+// Kurz an den Browser abgeben (nächste Aufgabe, Eingaben und Bilder kommen dazwischen); MessageChannel statt setTimeout (keine 4-ms-Bremse, im Hintergrund nicht gedrosselt)
+const kanal = typeof MessageChannel === "function" ? new MessageChannel() : null, wartende = [];
+if (kanal) kanal.port1.onmessage = () => { const r = wartende.shift(); if (r) r(); };
+export const pause = () => new Promise(r => { if (kanal) { wartende.push(r); kanal.port2.postMessage(0); } else setTimeout(r, 0); });
 // Beleuchtung des Papiers (falt.js): nach oben volle Seitenfarbe, vorn .7, rechts .5, links −.5
 const LICHT = [.5, 1, .7];
 const PRINT_LIFT = .014;
@@ -42,14 +46,20 @@ export function kern(renderer, { narrow, name, schlicht = true, tiefe = null, li
   };
 
   // Druck (Leinwand-Textur auf einer Fläche): draw(x, wpx, hpx) zeichnet in Bildpunkten, w × h Welteinheiten; on < 0 immer da, sonst blendet er ab b = on über fade ein (oder pr.sched(b))
+  // Leistung (Szenenbau in Zeitscheiben, 25.11.2026): Die Leinwand wird sofort angelegt (Größe, Textur), das Zeichnen darauf kommt in die Schlange und läuft in zeichnen() in Scheiben zwischen den
+  // Aufgaben des Browsers (ein Druck je Aufgabe; vorher rechnete der ganze Bau am Stück, am Handy bis 475 ms). Ergebnis und Reihenfolge der Zeichenaufrufe bleiben dieselben; vor fertig() ist alles gezeichnet.
+  const jobs = [];
   function decal(wpx, hpx, draw, w, h, on, fade = .025) {
-    const mk = () => {
-      const cv = document.createElement("canvas"), sc = Math.min(1, maxTex / Math.max(wpx, hpx));
+    const sc = Math.min(1, maxTex / Math.max(wpx, hpx));
+    const leinwand = () => {
+      const cv = document.createElement("canvas");
       cv.width = Math.max(1, Math.ceil(wpx * sc)); cv.height = Math.max(1, Math.ceil(hpx * sc));
-      const x = cv.getContext("2d"); if (sc < 1) x.scale(cv.width / wpx, cv.height / hpx);
-      draw(x, wpx, hpx); return cv;
+      return cv;
     };
-    const mat = new THREE.MeshBasicMaterial({ map: texOf(mk()), transparent: true, opacity: on < 0 ? 1 : 0, depthWrite: false, toneMapped: false, side: THREE.FrontSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+    const malen = cv => { const x = cv.getContext("2d"); if (sc < 1) x.scale(cv.width / wpx, cv.height / hpx); draw(x, wpx, hpx); };
+    const mk = () => { const cv = leinwand(); malen(cv); return cv; };
+    const cv0 = leinwand(); if (M) malen(cv0); else jobs.push(() => malen(cv0));   // nach fertig() (M gesetzt) sofort, sonst in die Schlange
+    const mat = new THREE.MeshBasicMaterial({ map: texOf(cv0), transparent: true, opacity: on < 0 ? 1 : 0, depthWrite: false, toneMapped: false, side: THREE.FrontSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
     scharf(mat);
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
     mesh.renderOrder = 2; mesh.frustumCulled = false; group.add(mesh);
@@ -98,9 +108,20 @@ export function kern(renderer, { narrow, name, schlicht = true, tiefe = null, li
     ruhe: () => performance.now() > ruheBis
   });
 
+  // Schlange der Drucke abarbeiten (Zeitscheiben): nach jedem Druck, der die Scheibe von SCHEIBE ms überschreitet, kurz an den Browser abgeben (Eingaben, Bilder). Vor fertig() aufrufen; was dann noch
+  // fehlt, zeichnet fertig() sofort.
+  const SCHEIBE = 6;
+  async function zeichnen() {
+    let t0 = performance.now();
+    while (jobs.length) {
+      jobs.shift()();
+      if (performance.now() - t0 > SCHEIBE) { await pause(); t0 = performance.now(); }
+    }
+  }
   let M = null, rissMat = null, gerMat = null;
   // Nach dem Bau der Szene: Faltmodell abschließen, Flächen, Kanten, Bastellinien und Gerüst in die Szene hängen
   function fertig() {
+    while (jobs.length) jobs.shift()();
     M = F.finish();
     rissMat = linMat(rissMaterial());
     const paper = tiefeMat(paperMaterial());
@@ -162,5 +183,5 @@ export function kern(renderer, { narrow, name, schlicht = true, tiefe = null, li
   const vorschau = v => { F.vorschau = Math.min(1, Math.max(0, v)); };
   // Seitenverhältnis der Bühne (ohne Ausschnitt; passen() in buehne3d.js rechnet die Kamera in Bühnenpixeln)
   function groesse(W, H) { camera.clearViewOffset(); camera.aspect = W / H; camera.updateProjectionMatrix(); }
-  return { K, F, R, THREE, camera, group, scene, fertig, zeichne, verbergen, vorwaermen, bewegt, klammer, deck, vorschau, groesse, name, get modell() { return M; } };
+  return { K, F, R, THREE, camera, group, scene, fertig, zeichnen, zeichne, verbergen, vorwaermen, bewegt, klammer, deck, vorschau, groesse, name, get modell() { return M; } };
 }
