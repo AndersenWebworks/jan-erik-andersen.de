@@ -1205,16 +1205,19 @@ function handyLage(h, bh, BW) {
   const hh = h.texte.map(t => t.offsetHeight);
   let tmax = Math.max(...hh);
   if (h.id === "kon") { const i = h.cfg.halte.findIndex(q => q.name === "karte"), j = h.cfg.halte.findIndex(q => q.name === "wege"), kh = hh[i] + H.konFuge; tf.style.setProperty("--kh", kh + "px"); tmax = Math.max(hh[0], kh + hh[j]); }
-  const x0 = H.links, x1 = BW - H.rechts, hMin = bh * H.minMod, hMax = bh * H.maxMod, frei = bh - H.oben - H.luft - tmax - H.unten;
+  // Kontakt, kurze Fenster (25.11.2026, Prüfung: bei 720 × 450, 320 × 568 und 360 × 640 lag die Zeile Impressum · Datenschutz · Barrierefreiheit über den Kontaktwegen): die Zeile sitzt unten (stil.css, 14 px über der
+  // Unterkante); ihr Platz zählt zum Rand unter den Wegen (unten), und das Modellfeld darf dafür bis auf 40 px schrumpfen und der Abstand oben auf 12 px. Wo die Wege ohnehin über ihr enden, ändert sich nichts.
+  const rc = h.id === "kon" ? h.tafel.querySelector(".recht") : null, unten = rc ? Math.max(H.unten, 14 + rc.offsetHeight + 8) : H.unten;
+  const x0 = H.links, x1 = BW - H.rechts, hMin = bh * H.minMod, hMax = bh * H.maxMod, oben = rc ? Math.min(H.oben, 12) : H.oben, frei = bh - oben - H.luft - tmax - unten;
   let hm = Math.min(hMax, Math.max(hMin, (x1 - x0) / hc.asp));
-  if (hm > frei) hm = Math.max(hMin, frei);
+  if (hm > frei) hm = Math.max(rc ? Math.min(hMin, 40) : hMin, frei);
   if (!Number.isFinite(hm) || hm < 40) hm = Math.max(40, hMin || 200);                // Sicherung: Schrift noch nicht geladen oder Bühne nicht im Layout
   // Runde 2 (22.11.2026, Befund: unter flachen Modellen viel Leerraum unter kurzen Texten): der Block steht mittig für die mittlere Texthöhe der Bühne (H.bezug), nicht für die größte; der längste
   // Text reicht dann tiefer, aber nie näher als H.unten an die Unterkante (Kontakt: Überschrift und Wege stehen zusammen, dort zählt die Summe)
   const hp = hh.filter(v => v > 0), tRef = h.id === "kon" || !hp.length || H.bezug !== "mittel" ? tmax : hp.reduce((a, v) => a + v, 0) / hp.length;
-  const block = hm + H.luft + tRef, y0 = Math.max(H.oben, Math.min(Math.min((bh - block) * (hc.hoch ?? H.hoch), H.obenMax * bh), bh - H.unten - tmax - H.luft - hm)), textTop = Math.round(y0 + hm + H.luft);
+  const block = hm + H.luft + tRef, y0 = Math.max(oben, Math.min(Math.min((bh - block) * (hc.hoch ?? H.hoch), H.obenMax * bh), bh - unten - tmax - H.luft - hm)), textTop = Math.round(y0 + hm + H.luft);
   tf.style.setProperty("--ht", textTop + "px");
-  return { region: { x0, x1, y0, y1: y0 + hm }, textTop, tmax, hm, ueber: textTop + tmax + H.unten - bh };
+  return { region: { x0, x1, y0, y1: y0 + hm }, textTop, tmax, hm, ueber: textTop + tmax + unten - bh };
 }
 function messen() {
   const vh = innerHeight, W = d.documentElement.clientWidth, k = klein.matches;

@@ -305,6 +305,9 @@ h1, h2, h3, p { margin: 0; }
 .wege a:hover .wert { background-image: linear-gradient(var(--tinte), var(--tinte)); }
 .wege a:focus-visible { outline: 2px solid var(--tinte); outline-offset: 4px; border-radius: 2px; }
 .wege .ort { padding-top: calc(var(--s, 1) * 18px); color: var(--grau); }
+/* Breitbild, sehr kurze Fenster (Prüfung 25.11.2026: bei 844 × 390 reichten die Kontaktwege mit 44 px je Zeile über die kleine Karte hinaus bis auf die Zeile Impressum · Datenschutz): die Zeilen folgen der Karte
+   (mindestens 24 px Trefferhöhe statt 44 px); ab 521 px Fensterhöhe bleibt alles wie bisher */
+@media (min-width: 821px) and (max-height: 520px) { .wege a { min-height: max(24px, calc(var(--s, 1) * 66px)); } }
 /* Kontaktwege auf dem angelehnten Blatt der Klappkarte: seite.js ART.kon.karte setzt --blatt (matrix3d: flache Kartenhälfte → Bildpunkte des Blatts). Überschrift und Kontaktwege blenden ohne
    Versatz ein und aus: beim Abflug geht das HTML in den Druck der Karte auf dem Faltblatt über (flieger3d.js karteDruck aus derselben Lage), nichts darf dabei rücken */
 .js #kontakt .karte-kopf { transform: none; }
