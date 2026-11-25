@@ -853,7 +853,22 @@ export async function werdegang({ narrow }) {
   const m = await modelleWer(K, fmt);
   k.fertig();
   const G = m.G;
-  const cam = kamera(k.camera, WER.kamera, fmt, fassungWer(G), [G.SB / 2, G.NS * G.H / 2, 0]);
+  // Pseudokamera (Polish P5, lage.js WER.dreh): bis zur Zeit dreh.bis (szT, Ende von lauf) dreht sich die Treppe aus der Schrägansicht in die Frontale, um den Fuß der Setzstufe 1 (dort dockt
+  // die Linie an). Erweitert (Erik, 25.11.2026, WER.dreh.durch; nur Breitbild): danach dreht sie sich gleichmäßig weiter (gier 0 → durch.gier von durch.von bis durch.bis, weich an beiden Enden, um denselben
+  // Fuß), über alle Halte. winkelBei(t) liefert [neigung, gier] in Grad; die Linie rechnet ihre Bildpunkte in der Lage der Zeit t (punkte(t), seite.js ART.wer.vorher), die Kamera ist auf Frontale
+  // und Endlage eingepasst.
+  const DR = WER.dreh, DU = DR && !narrow ? DR.durch : null, piv = new THREE.Vector3(G.s(1) - G.c0, 0, G.ZL), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), AXX = new THREE.Vector3(1, 0, 0), AXY = new THREE.Vector3(0, 1, 0), vp = new THREE.Vector3();
+  const klm = x => Math.min(1, Math.max(0, x)), glatt = x => { x = klm(x); return x * x * (3 - 2 * x); };
+  const winkelBei = t => {
+    const u = DR ? 1 - glatt((t + 10) / (DR.bis + 10)) : 0;
+    return [DR ? DR.neigung * u : 0, (DR ? DR.gier * u : 0) + (DU ? DU.gier * glatt((t - DU.von) / (DU.bis - DU.von)) : 0)];
+  };
+  const quat = (n, g) => qa.setFromAxisAngle(AXX, n * RAD).multiply(qb.setFromAxisAngle(AXY, g * RAD));
+  // Punkt p (Frontale) in der Lage [n, g] → Weltpunkt (wie group: Drehung um den Fuß der Setzstufe 1)
+  const lagePkt = (p, n, g) => { quat(n, g); return vp.set(p[0], p[1], p[2]).sub(piv).applyQuaternion(qa).add(piv).toArray(); };
+  const FIT = fassungWer(G), ENDE = DU ? [0, DU.gier] : [0, 0];
+  const cam = kamera(k.camera, WER.kamera, fmt, DU ? [...FIT, ...FIT.map(p => lagePkt(p, ENDE[0], ENDE[1]))] : FIT, [G.SB / 2, G.NS * G.H / 2, 0]);
+  const cpx = (x, y, z, n, g) => { const p = lagePkt([x, y, z], n, g); return cam.px(p[0], p[1], p[2]); };
   // Handy: die ganze Treppe ist nur rund 360 px breit, die Zeichen wären 60 px klein. Der Bildausschnitt (reine 2D-Abbildung, wie bei Migration und Schnittstellen; ablauf.js WER_PLAN fok) steht groß auf dem Zeichen der Stufe:
   // das Zeichen mit seinen Nachbarn (nichts davon angeschnitten) füllt die Breite des Feldes, das Zeichen steht senkrecht mittig; „alle“ ist das ganze Bild
   let FK = null;
@@ -881,28 +896,36 @@ export async function werdegang({ narrow }) {
     return S;
   };
   const fokusBei = t => { const [a, b, u] = werFokusBei(t), A = FK[a], B = FK[b]; return { k: A.k + (B.k - A.k) * u, x: A.x + (B.x - A.x) * u, y: A.y + (B.y - A.y) * u }; };
-  // Pseudokamera (Polish P5, lage.js WER.dreh): bis zur Zeit dreh.bis (szT, Ende von lauf) dreht sich die Treppe aus der Schrägansicht in die Frontale, um den Fuß der Setzstufe 1 (dort dockt
-  // die Linie an); punkte() gilt für die Frontale
-  const DR = WER.dreh, piv = new THREE.Vector3(G.s(1) - G.c0, 0, G.ZL), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), AXX = new THREE.Vector3(1, 0, 0), AXY = new THREE.Vector3(0, 1, 0), vp = new THREE.Vector3();
-  let uDreh = -1;
+  let wDreh = "";
   const drehen = t => {
-    const x = DR ? Math.min(1, Math.max(0, (t + 10) / (DR.bis + 10))) : 1, u = 1 - x * x * (3 - 2 * x);
-    if (Math.abs(u - uDreh) < 1e-5) return; uDreh = u;
-    qa.setFromAxisAngle(AXX, (DR ? DR.neigung : 0) * u * RAD).multiply(qb.setFromAxisAngle(AXY, (DR ? DR.gier : 0) * u * RAD));
+    const [n, g] = winkelBei(t), key = n.toFixed(4) + "," + g.toFixed(4);
+    if (key === wDreh) return; wDreh = key;
+    quat(n, g);
     k.group.quaternion.copy(qa); k.group.position.copy(piv).sub(vp.copy(piv).applyQuaternion(qa));
   };
+  // Zeit → Schlüssel der Lage (seite.js ART.wer.vorher baut die Linie nur neu, wenn er sich ändert)
+  const drehBei = t => { const [n, g] = winkelBei(t); return n.toFixed(2) + "," + g.toFixed(2); };
   return {
     fmt, G,
     passen(W, H, reg) { k.groesse(W, H); cam.passen(W, H, { ...reg, anker: "unten" }); FK = narrow ? fokusWer(reg) : null; },
-    punkte() {
-      const z = G.ZL, c0 = G.c0, xs = [], ys = [];
-      for (let i = 1; i <= G.NS; i++) { xs.push(cam.px(G.s(i) - c0, (i - .5) * G.H, z)[0]); ys.push(cam.px(G.s(i) + G.D / 2, i * G.H + c0, z)[1]); }
-      return { boden: cam.px(-.5, c0, z)[1], xs, ys, docks: G.zeichen.map(q => cam.px(q.x, q.k * G.H + c0, z)[0]), ende: cam.px(G.SB, G.NS * G.H, G.ZF)[0],
-        zeichen: G.zeichen.map(q => { const w = q.br * q.sc / 2 + .1, a = cam.px(q.x - w, q.k * G.H + q.h, q.z), b = cam.px(q.x + w, q.k * G.H + q.h, q.z); return { x0: a[0], x1: b[0], y0: Math.min(a[1], b[1]) }; }),
+    // Bildpunkte der Treppe in der Lage der Zeit t (ohne t: frontal); Linie: seite.js ART.wer.weg / vorher
+    punkte(t) {
+      if (k.camera.view && k.camera.view.enabled) k.camera.clearViewOffset();                 // Bildpunkte der Bühne ohne den Bildausschnitt des letzten Zeichnens (kern-klein.js zeichne; Aufruf je Bild aus ART.wer.vorher)
+      const z = G.ZL, c0 = G.c0, xs = [], ys = [], [wn, wg] = t === undefined ? [0, 0] : winkelBei(t), px = (x, y, zz) => cpx(x, y, zz, wn, wg);
+      for (let i = 1; i <= G.NS; i++) { xs.push(px(G.s(i) - c0, (i - .5) * G.H, z)[0]); ys.push(px(G.s(i) + G.D / 2, i * G.H + c0, z)[1]); }
+      return { boden: px(-.5, c0, z)[1], xs, ys, docks: G.zeichen.map(q => px(q.x, q.k * G.H + c0, z)[0]), ende: px(G.SB, G.NS * G.H, G.ZF)[0],
+        zeichen: G.zeichen.map(q => { const w = q.br * q.sc / 2 + .1, a = px(q.x - w, q.k * G.H + q.h, q.z), b = px(q.x + w, q.k * G.H + q.h, q.z); return { x0: Math.min(a[0], b[0]), x1: Math.max(a[0], b[0]), y0: Math.min(a[1], b[1]) }; }),
         // Reparaturrunde 3 (kleine Fenster): auch die Stufen selbst (Kasten jeder Stufe ab ihrer Setzstufe bis zum Ende, Oberkante an der hinteren Kante der Trittfläche), damit seite.js ART.wer.luft
         // keinen Text in die Treppe stellt
-        stufen: Array.from({ length: G.NS }, (_, i) => { const k = i + 1, a = cam.px(G.s(k), k * G.H, G.ZB), b = cam.px(G.s(k), k * G.H, G.ZF); return { x0: Math.min(a[0], b[0]), x1: cam.px(G.SB, k * G.H, G.ZF)[0], y0: Math.min(a[1], b[1]) }; }) };
+        stufen: Array.from({ length: G.NS }, (_, i) => { const k = i + 1, a = px(G.s(k), k * G.H, G.ZB), b = px(G.s(k), k * G.H, G.ZF), e = px(G.SB, k * G.H, G.ZF)[0]; return { x0: Math.min(a[0], b[0]), x1: e, y0: Math.min(a[1], b[1]) }; }) };
     },
+    // Hüllen der Treppe über alle Lagen der Halte (Zeichen und Stufen: weitester Rand, höchste Oberkante): seite.js ART.wer.luft hält die Texte frei davon, in jeder Lage der Drehung
+    punkteAlle() {
+      const T = (DU ? [0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => DU.von + (DU.bis - DU.von) * i / 8) : []).map(t => this.punkte(t)), P = this.punkte();
+      const hulle = a => T.reduce((r, p) => r.map((q, i) => ({ x0: Math.min(q.x0, p[a][i].x0), x1: Math.max(q.x1, p[a][i].x1), y0: Math.min(q.y0, p[a][i].y0) })), P[a]);
+      return { ...P, zeichen: hulle("zeichen"), stufen: hulle("stufen") };
+    },
+    drehBei,
     zeichne(t, L) { drehen(t); const g = FK ? fokusBei(t) : null; k.zeichne(zeitVon(t, WER_B), t, g ? { ...L, W: L.W * g.k, H: L.H * g.k, x: L.x + g.x, y: L.y + g.y } : L); },
     verbergen: k.verbergen, vorwaermen: k.vorwaermen, bewegt: k.bewegt, klammer: k.klammer, deck: k.deck
   };

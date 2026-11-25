@@ -1026,7 +1026,12 @@ export const WER = {
   // Pseudokamera (Polish P5, 23.11.2026, Plan C9: die Treppe stand starr): die Treppe „stellt sich“ – sie steht zu Beginn des Aufbaus um gier Grad um die Senkrechte gedreht und um neigung Grad
   // zusätzlich zum Betrachter geneigt und dreht sich bis zur Zeit bis (szT, Ende des Schritts lauf: der Punkt ist am Fuß der Setzstufe 1) in die Frontale (buehne3d.js werdegang). Drehpunkt ist der Fuß der
   // Setzstufe 1, wo der Punkt ankommt: die Linie dockt so an derselben Stelle an wie in der Frontale. Danach steht die Kamera, die Linie wird aus der Frontale gerechnet.
-  dreh: { gier: -7, neigung: 4, bis: 10 },
+  // Durchlaufende Drehung (Erik, 25.11.2026: wählt Drehungen als Pseudokamera für Werdegang, Shops, Kontakt, Betreuung; Vorbild Neue Website NW.dreh): von der Frontale (Zeit von = dreh.bis) an dreht
+  // sich die Treppe gleichmäßig (weich an beiden Enden, am Scrollstand, vorwärts wie rückwärts) um gier Grad weiter, um denselben Fuß der Setzstufe 1, bis zum Ende des Halts stufe5 (bis = szT 57,5; der
+  // Ausgang steht dann). Positiv: die rechte (hohe) Seite rückt nach hinten, die Treppe zeigt ihre Tiefe. Aufbau-Drehung und diese gehen stetig ineinander über (beide stehen bei von still).
+  // Die Linie rechnet ihre Bildpunkte in der Lage des Augenblicks (buehne3d.js werdegang punkte(t), seite.js ART.wer.vorher): Schiene, Stufen und Knoten wandern mit; Kamera auf Frontale und Endlage
+  // eingepasst, Texte halten Abstand zu allen Lagen (punkteAlle). Nur Breitbild; am Handy bleibt es bei der Aufbau-Drehung.
+  dreh: { gier: -7, neigung: 4, bis: 10, durch: { gier: 4, von: 10, bis: 57.5 } },
   // Drucke auf der vorderen Wange jeder Stufe (Raumfassung, Erik 20.11.2026: „Alte Details zurück“; modelle-werdegang.js), Maße in Einheiten der Treppe: rand Abstand von der linken Kante der Wange
   // (dort klettert die Linie), ende Luft rechts vor dem Ende der Wange (oberste Stufe), zahl Schriftgröße der Ordnungszahl (Inter 100), luft zwischen Zahl und Name, name Schriftgröße des Stationsnamens (Inter 800, Zeiträume Inter 300), zeile Zeilenhöhe
   // (Vielfaches von name), breit höchste Breite des Namens (darüber bricht er an „ · “ um), px Bildpunkte je Einheit der Druckleinwand. Zeiten im Ereignis des Halts: zahl, name = [Anfang, Dauer].

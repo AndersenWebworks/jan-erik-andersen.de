@@ -647,7 +647,8 @@ const ART = {
     // Reparaturrunde 3 (Zusatzprüfung kleine Fenster, 1366 × 768: der lange Text der Stufe 2 reichte auch ganz oben noch in die Pixelkachel): bleibt nach dem Hinaufrücken gemessen eine
     // Überdeckung, wird die Treppe kleiner – der Ausschnitt verliert oben so viel, wie fehlt, links im selben Verhältnis (die Treppe rückt dabei nach rechts unter den Texten weg), mehrmals,
     // höchstens bis WER.buehne.kleinst seiner Höhe. Ergebnis: die Bildpunkte der Treppe nach dem letzten Einpassen
-    luft(h, P) {
+    luft(h, hol) {
+      let P = hol();
       const M = h.M, frei = 26, R = M.region, h0 = R.y1 - R.y0, w0 = R.x1 - R.x0, yMax = R.y1 - h0 * WER.buehne.kleinst;
       const ueber = P => {
         let n = 0;
@@ -667,28 +668,60 @@ const ART = {
       for (let i = 0; i < 8 && !klein.matches && rest > .5 && R.y0 < yMax - .5; i++) {
         const d = Math.min(yMax - R.y0, rest + 1);
         R.y0 += d; R.x0 += d * w0 / h0;
-        h.szene.passen(M.BW, M.bh, R); P = h.szene.punkte(); rest = setzen(P);
+        h.szene.passen(M.BW, M.bh, R); P = hol(); rest = setzen(P);
       }
       if (rest > .5 && !klein.matches) console.warn("[gesamt] Werdegang: Text reicht in ein Zeichen", f(rest));
       return P;
     },
-    weg(h, r) {
-      const M = h.M, X = V.exitX;
-      if (!h.szene) return { d: [`M${f(V.sL)},-6L${f(V.sL)},${f(M.bh + 30)}`], knoten: [], exitX: V.sL };
-      const P = this.luft(h, h.szene.punkte()), a = [V.sL, -6], k = WER.linie.klein ?? r;
+    // Weg aus den Bildpunkten P der Treppe (in einer Lage der Drehung): Pfad d, Länge lFuss bis vor die Ecke am Fuß der Setzstufe 1, Halte { x, y, l } (Länge bis vor das Zeichen der Stufe).
+    // Misst auf dem Pfadelement der Bühne (Teilwege); der Aufrufer setzt danach den endgültigen Pfad.
+    bauen(h, P, r) {
+      const M = h.M, X = V.exitX, a = [V.sL, -6], k = WER.linie.klein ?? r;
       // Ecken der Treppenfigur: an der Schiene, am Fuß der Setzstufe 1, dann je Stufe oben an der Setzstufe und am Fuß der nächsten
       const E = [[V.sL, P.boden]], R = [r];
       P.xs.forEach((x, i) => { E.push([x, i ? P.ys[i - 1] : P.boden], [x, P.ys[i]]); R.push(k, k); });
-      const dd = `M${f(a[0])},${f(a[1])}` + ecken(a, [...E, [X, P.ys[P.ys.length - 1]], [X, M.bh + 30]], [...R, r, 0]);
+      const d = `M${f(a[0])},${f(a[1])}` + ecken(a, [...E, [X, P.ys[P.ys.length - 1]], [X, M.bh + 30]], [...R, r, 0]);
       // Länge bis zu jedem Halt: Teilweg bis vor das Zeichen der Stufe i (auf dem geraden Stück der Trittstufe); Halt vorspann: bis vor die Ecke am Fuß der Setzstufe 1
       const p = h.pfade[0];
-      p.setAttribute("d", `M${f(a[0])},${f(a[1])}` + ecken(a, E.slice(0, 2), [r, 0])); h.lFuss = p.getTotalLength() - k - 1;
-      h.halte = P.docks.map((x, i) => {
+      p.setAttribute("d", `M${f(a[0])},${f(a[1])}` + ecken(a, E.slice(0, 2), [r, 0])); const lFuss = p.getTotalLength() - k - 1;
+      const halte = P.docks.map((x, i) => {
         const e = [...E.slice(0, 3 + 2 * i), [x, P.ys[i]]];
         p.setAttribute("d", `M${f(a[0])},${f(a[1])}` + ecken(a, e, [...R.slice(0, 3 + 2 * i), 0]));
         return { x, y: P.ys[i], l: p.getTotalLength() };
       });
-      return { d: [dd], knoten: h.halte.map(q => [q.x, q.y]), exitX: X };
+      return { d, lFuss, halte };
+    },
+    weg(h, r) {
+      const M = h.M;
+      if (!h.szene) return { d: [`M${f(V.sL)},-6L${f(V.sL)},${f(M.bh + 30)}`], knoten: [], exitX: V.sL };
+      // Texte frei von der Treppe in jeder Lage der Drehung (punkteAlle), der Weg aus der Lage am Anfang (frontal; ART.wer.vorher setzt ihn je Bild auf die Lage des Augenblicks)
+      this.luft(h, h.szene.punkteAlle ? () => h.szene.punkteAlle() : () => h.szene.punkte());
+      const w = this.bauen(h, h.szene.punkte(), r);
+      h.lFuss = w.lFuss; h.halte = w.halte; h.werKey = null; h.werA = h.werB = null;
+      return { d: [w.d], knoten: h.halte.map(q => [q.x, q.y]), exitX: V.exitX };
+    },
+    // Anker auf dem Pfad (Längen): Anfang, Fuß der Setzstufe 1, die fünf Halte, Ecke des Ausgangs, Ende der Bühne (l0 − 30), Ende des Pfades; wie die Marken in strecken()
+    anker(h) {
+      const l0 = h.pfade[0].getTotalLength(), lU = l0 - 30;
+      return [0, h.lFuss, ...h.halte.map(q => q.l), eckLaenge(h.pfade[0], lU, h.halte[h.halte.length - 1].l), lU, l0];
+    },
+    // Durchlaufende Drehung (lage.js WER.dreh.durch): Pfad, Halte und Knoten in der Lage der Zeit; die Marken (Längen beim Bau) bildet laenge() auf die neuen Anker ab
+    vorher(h) {
+      if (!h.szene || !h.szene.drehBei || !WER.dreh.durch || !h.M || !h.werA || !h.str || !h.str.length || !h.weg) return;
+      const y = yS; if (h.M.gTop - y > 2 * V.vh || y - h.M.gBot > V.vh) return;
+      const t = zeitVon(y, h.M.zeit), key = h.szene.drehBei(t);
+      if (key === h.werKey) return; h.werKey = key;
+      const w = this.bauen(h, h.szene.punkte(t), LINIE.radius), p = h.pfade[0], s = h.str[0];
+      h.lFuss = w.lFuss; h.halte.forEach((q, i) => { q.x = w.halte[i].x; q.y = w.halte[i].y; q.l = w.halte[i].l; });
+      p.setAttribute("d", w.d); s.len = h.weg.len[0] = p.getTotalLength(); s.ist = -2;
+      h.werB = this.anker(h);
+      h.halte.forEach((q, i) => { const c = h.weg.knoten[i]; if (c) { c.setAttribute("cx", f(q.x)); c.setAttribute("cy", f(q.y)); } });
+    },
+    // gezeichnete Länge: v (Länge beim Bau) stückweise zwischen den Ankern auf die Anker des Augenblicks abgebildet
+    laenge(h, s, v) {
+      const A = h.werA, B = h.werB; if (!A || !B) return Math.min(v, s.len);
+      for (let i = 1; i < A.length; i++) if (v <= A[i] || i === A.length - 1) return B[i - 1] + (B[i] - B[i - 1]) * (v - A[i - 1]) / Math.max(1e-6, A[i] - A[i - 1]);
+      return v;
     },
     // Fahrten des Punktes: lauf bis an den Fuß der Setzstufe 1, hoch<k>: der Punkt klettert die Setzstufe hinauf und kommt vor dem Zeichen an (in der Animation stufe<k> steht er dort),
     // ausgang über die oberste Trittfläche hinaus
@@ -701,7 +734,8 @@ const ART = {
       const fo = [["lauf", h.lFuss], ...h.halte.map((q, i) => ["hoch" + (i + 1), q.l])], ende = M.gBot - LINIE.hoehe * V.vh, lU = l0 - 30;
       const kn = marken(h, s0, h.lFuss, fo, ["ausgang", ende, lU, eckLaenge(h.pfade[0], lU, h.halte[h.halte.length - 1].l)]);
       kn.push([kn[kn.length - 1][0] + 30, l0]);
-      return [{ el: h.pfade[0], len: l0, kn, kugel: h.kugel }];
+      h.werA = h.werB = this.anker(h);                                                    // Längen der Marken (Lage beim Bau bzw. des Augenblicks), laenge()
+      return [{ el: h.pfade[0], len: l0, kn, kugel: h.kugel, dyn: 0 }];
     },
     // Knoten vor den Zeichen; ein Knoten erscheint erst, wenn seine Stufe steht (sonst hinge er beim Aufbau in der Luft; zwischen zwei Stufen ruht b um WER_BZ.ruhe vor dem nächsten Fenster)
     knoten(h) {
