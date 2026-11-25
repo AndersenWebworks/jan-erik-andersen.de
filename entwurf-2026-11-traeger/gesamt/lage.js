@@ -517,6 +517,12 @@ export const SHOP = {
   // (Anteile des Schritts: bis von voll, bis bis wieder ganz die Kamera des Halts; die Steine legen sich dort erst)
   handy: { vorspann: [.1, .7], asp: 1.17, masse: 2.0, rampe: .12, anteil: { aufbau: .35, vorspann: .06, laptop: .6, "an-palette": .05, "kamera-palette": .12, palette: .5, "an-hallen": .05, "kamera-hallen": .12, "hallen-bau": .36, "an-tor": .04, haendler: .1, heraus: .05, "kamera-terrasse": .12, "haus-bau": .3, anflug: .04, "terrasse-bau": .3, "an-haus": .04, geliefert: .15, ausgang: .08 } },
   rampe: .09,
+  // Pseudokamera (Erik, 25.11.2026: wählt Drehungen als Pseudokamera für Werdegang, Shops, Kontakt, Betreuung; Vorbild Neue Website NW.dreh): ab dem Terrassenbau (von = Anfang des Schritts, bis = Ende des
+  // Schritts) dreht sich die ganze Welt der Szene gleichmäßig (weich an beiden Enden, am Scrollstand, vorwärts wie rückwärts) um gier Grad um die Senkrechte durch die Mitte von Haus und Terrasse
+  // (negativ: die rechte Seite rückt nach vorn, links geht es zurück; gewählt, weil bei der anderen Richtung der Lieferschein vor der Terrasse nach vorn kommt und die Linie ihn quert). Davor steht alles still: der Flug des Lieferscheins (FLIEGER.shop) und die Landung vor der Terrasse bleiben
+  // unberührt. Die Drehung endet mit an-haus, bevor der Ausgang beginnt (dessen Ecke steht so fest). Linie (Zeile vor der Treppe, Knoten) und Kamera des Halts terrasse (eingepasst auf Anfangs- und
+  // Endlage) rechnen dieselbe Drehung (buehne3d.js shops dreh0). Nur Breitbild.
+  dreh: { gier: -6, von: "terrasse-bau", bis: "an-haus" },
   // rote Linie: Ausgang rechts neben dem Haus (Einheiten)
   linie: { rechts: 1.1 },
   // Kamerafahrt (Runde 9, 23.11.2026, Erik: „Ich fand es schöner, als … man wirklich halt nach rechts weiter rüber geht“): die Schiene von oben gehört zur Welt wie die Modelle. Sie steht

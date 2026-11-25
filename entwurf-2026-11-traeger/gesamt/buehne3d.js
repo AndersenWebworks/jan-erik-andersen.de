@@ -504,6 +504,14 @@ export async function shops({ narrow }) {
   k.fertig();
   const G = m.G, FIT = fassungShop(G), fov = SHOP.kamera.fov[fmt] * RAD, tv = Math.tan(fov / 2), HALTE = ["laptop", "palette", "hallen", "terrasse"];
   let W = 1, H = 1, KAM = null, WEG = null;
+  // Pseudokamera (Erik, 25.11.2026, lage.js SHOP.dreh; nur Breitbild): ab dem Terrassenbau dreht sich die ganze Welt der Szene sparsam um die Senkrechte durch die Mitte von Haus und Terrasse (wie NW.dreh:
+  // gleichmäßig am Scrollstand, weich an beiden Enden, vorwärts wie rückwärts). Gruppe und Linie rechnen dieselbe Drehung (dreh0 = Winkel zur Zeit t, drehP = Punkt der Welt in dieser Lage); die Kamera
+  // des Halts terrasse ist auf Anfangs- und Endlage eingepasst. Davor steht alles still (Flug des Lieferscheins unberührt).
+  const DS = narrow ? null : SHOP.dreh, DPX = (G.HX0 + G.HX1) / 2, DPZ = (G.ZH - G.HD + G.TZF) / 2;
+  const dreh0 = t => { if (!DS) return 0; const t0 = SHOP_T[DS.von][0], t1 = SHOP_T[DS.bis][1], x = Math.min(1, Math.max(0, (t - t0) / (t1 - t0))); return DS.gier * RAD * x * x * (3 - 2 * x); };
+  const drehP = (P, a) => { if (!a) return P; const c = Math.cos(a), s = Math.sin(a), dx = P[0] - DPX, dz = P[2] - DPZ; return [DPX + c * dx + s * dz, P[1], DPZ - s * dx + c * dz]; };
+  if (DS) FIT.terrasse = [...FIT.terrasse, ...FIT.terrasse.map(p => drehP(p, DS.gier * RAD))];
+  let aIst = 0;
   // Bildpunkt (Bühnenpixel) und Tiefe eines Punktes P für die Kamera c { T, L, el }
   const proj = (c, P) => {
     const se = Math.sin(c.el), ce = Math.cos(c.el), dx = P[0] - c.T[0], dy = P[1] - c.T[1] - c.L * se, dz = P[2] - c.T[2] - c.L * ce;
@@ -594,7 +602,12 @@ export async function shops({ narrow }) {
     // Die Schiene xR rückt wie der Bildpunkt des Anfangs des Weges (Welt; am Halt laptop steht sie an der Schiene der Seite): fährt die Kamera nach rechts, läuft sie mit allem anderen links hinaus. Links von −RANDX und rechts von W + RANDX wird
     // nichts gezeichnet (Pfade mit Koordinaten weit außerhalb zeichnet der Browser beim Wechsel der Dashmuster mit Resten).
     linie(t) {
-      const c = kamBei(t), r = rad, mk = WEG.mk, pr = P => proj(c, P), yA = pr(WEG.pts[0])[1], xR = rail + pr(WEG.pts[0])[0] - proj(KAM.laptop, WEG.pts[0])[0], x0 = xR + r, rand = { x0: -RANDX, x1: W + RANDX };
+      const c = kamBei(t);
+      // Drehung (SHOP.dreh): die Welt steht im Winkel a; die Lauflinie hinter dem Tor der mittleren Halle (waagerechter Lauf bis vor die Treppe) liegt im Bild in EINER Zeile, der Zeile vor der Treppe
+      // (tron2d nimmt die des Anfangsknotens, der sonst weit links in anderer Tiefe läge)
+      const a = dreh0(t), pr0 = P => proj(c, drehP(P, a)), yD = a ? pr0([G.XHS, G.c0, G.ZL])[1] : 0, xT = G.gate(1);
+      const pr = !a ? pr0 : P => { const q = pr0(P); return Math.abs(P[2] - G.ZL) < 1e-6 && P[0] >= xT ? [q[0], yD, q[2]] : q; };
+      const r = rad, mk = WEG.mk, yA = pr(WEG.pts[0])[1], xR = rail + pr(WEG.pts[0])[0] - proj(KAM.laptop, WEG.pts[0])[0], x0 = xR + r, rand = { x0: -RANDX, x1: W + RANDX };
       const TA = tron2d(WEG, pr, 0, mk.laptop, r, { x0 }), kA = TA ? TA.ende : [x0, yA];
       const A = mitSchiene(xR, -6, yA, r, TA);
       const TB = tron2d(WEG, pr, mk.laptop, mk.halle, r, rand), kB = TB ? TB.ende : kA;
@@ -609,7 +622,8 @@ export async function shops({ narrow }) {
     maske: bsMaske(K),
     vorschau: k.vorschau,     // Kamerafahrt: Vorschau-Linien zurück (seite.js fahrtAnteil)
     zeichne(t, L) {
-      const c = kamBei(t), cam = k.camera, se = Math.sin(c.el), ce = Math.cos(c.el);
+      const c = kamBei(t), cam = k.camera, se = Math.sin(c.el), ce = Math.cos(c.el), da = dreh0(t);
+      if (da !== aIst) { aIst = da; const co = Math.cos(da), si = Math.sin(da); k.group.rotation.y = da; k.group.position.set(DPX - (co * DPX + si * DPZ), 0, DPZ - (-si * DPX + co * DPZ)); }   // SHOP.dreh
       K.zs = { s: punktBei(t), mk: WEG && WEG.mk, haken: SHOP_HAKEN.map(w => win(t, w)), kam: shopKamBei(t) };
       cam.fov = fov / RAD; cam.position.set(c.T[0], c.T[1] + c.L * se, c.T[2] + c.L * ce); cam.lookAt(c.T[0], c.T[1], c.T[2]);
       k.zeichne(zeitVon(t, SHOP_B), t, L);
