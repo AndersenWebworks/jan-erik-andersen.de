@@ -1295,6 +1295,12 @@ function messen() {
 // ---------- 3D laden, einrichten ----------
 let B3 = null, B3laedt = null, introBis = 0;
 const modulB3 = import("./buehne3d.js");                                          // gleich beim Start holen, parallel zum Rest der Seite
+if (!klein.matches) import("./flug3d.js").catch(() => {});                           // Flug der Eröffnung (nur Breitbild): kommt mit, wird aber von buehne3d.js erst beim Bau der Eröffnung per import() angefordert
+// Szenenmodule (Leistung, 25.11.2026): stehen nicht mehr im ersten Ladeweg (buehne3d.js lädt sie beim Bau der jeweiligen Szene per import()); nach dem ersten 3D-Bild holt der Browser sie mit niedriger Priorität vor
+const SZENEN_MODULE = ["modelle-neuewebsite.js", "modelle-migration.js", "modelle-shops.js", "modelle-schnittstellen.js", "modelle-gestaltung.js", "modelle-betreuung.js", "modelle-werdegang.js", "modelle-zusammenarbeit.js", "modelle-kontakt.js", "flug3d.js"];
+function szenenVorladen() {
+  for (const f of SZENEN_MODULE) { const l = d.createElement("link"); l.rel = "modulepreload"; l.href = f; l.setAttribute("fetchpriority", "low"); d.head.appendChild(l); }
+}
 const dprFuer = (W, H) => { let p = Math.min(devicePixelRatio || 1, klein.matches ? HANDY.pixel : 1.75); while (p > 1 && W * H * p * p > 4.2e6) p -= .25; return Math.max(1, p); };
 const leer = () => new Promise(r => window.requestIdleCallback ? requestIdleCallback(r, { timeout: 1200 }) : setTimeout(r, 200));
 const canvas = $("canvas.raum");
@@ -1368,6 +1374,7 @@ function ladenEr() {
       // Shader und Geometrie sofort (der Tisch muss beim Laden ohne Haken da sein); die Shader übersetzt der Browser nebenher (vorwaermenAsync), erst danach gilt die Szene als da
       if (sz.vorwaermenAsync) await sz.vorwaermenAsync(); else if (sz.vorwaermen) sz.vorwaermen();
       ER.szene = sz;
+      szenenVorladen();
       ER.t0 = ER.feld.getBoundingClientRect().bottom > 0 ? performance.now() : -1;
       alles();
       setTimeout(vorbauen, ER.t0 > 0 ? EA.dauer * 1000 + 400 : 0);
