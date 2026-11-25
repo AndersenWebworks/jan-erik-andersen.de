@@ -847,6 +847,11 @@ export const BET = {
   // Polish P4: uhr und kalender .35 → .22 (die Motive stehen größer neben dem Text)
   // Polish R2: uhr und kalender .22 → .08 (oben stand rund 40 % leeres Papier)
   rahmen: { titel: .1, uhr: .08, kalender: .08, beleg: .1, namen: 1.05 },
+  // Pseudokamera (Erik, 25.11.2026: wählt Drehungen als Pseudokamera für Werdegang, Shops, Kontakt, Betreuung; Vorbild Neue Website NW.dreh; nur Breitbild): von Anfang des Schritts von bis Ende des Schritts bis
+  // dreht sich die ganze Welt der Szene gleichmäßig (weich an beiden Enden, am Scrollstand, vorwärts wie rückwärts) um gier Grad um die Senkrechte durch die Mitte zwischen Uhr und Kalender (positiv: die rechte
+  // Seite rückt nach hinten); danach steht sie in der Endlage (Fahrt zum Beleg, Halt beleg, Ausgang). Die Linie (Bügel, Bodenzeilen, Knoten), die Namen der Belege und die Kamera jedes Halts (eingepasst auf alle Lagen,
+  // die dort vorkommen) rechnen dieselbe Drehung (buehne3d.js betreuung dreh0).
+  dreh: { gier: 4, von: "kamera-uhr", bis: "kalender" },
   // rote Linie: Bodenlinie so weit vor den Vorderkanten (Einheiten); Bügel an jedem Fuß so weit links/rechts seiner Mitte (wegBet).
   // Runde 9 (23.11.2026): vorn .55 → .8, damit der Bügel von der Bodenlinie an die Vorderkante des Fußes im Bild zwei volle Viertelkreise hat (am Halt titel waren es rund 41 px, nötig 44)
   linie: { vorn: .8, stecker: .32 },

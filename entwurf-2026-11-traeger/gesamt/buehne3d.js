@@ -21,7 +21,7 @@ import { modelle as modelleKon } from "./modelle-kontakt.js";
 import { modelle as modelleGes } from "./modelle-gestaltung.js";
 import { modelle as modelleWer } from "./modelle-werdegang.js";
 import { modelle as modelleEr } from "./modelle-eroeffnung.js";
-import { HZ, bVon, zeitVon, SHOP_B, SHOP_PUNKT, SHOP_HAKEN, shopKamBei, SST_B, sstPan, sstFokusBei, migFokusBei, werFokusBei, SHOP_T, BET_B, betKamBei, WER_B } from "./ablauf.js";
+import { HZ, bVon, zeitVon, SHOP_B, SHOP_PUNKT, SHOP_HAKEN, shopKamBei, SST_B, sstPan, sstFokusBei, migFokusBei, werFokusBei, SHOP_T, BET_T, BET_B, betKamBei, WER_B } from "./ablauf.js";
 import { NW, MIG, SHOP, SST, BET, fassungNW, linieNW, fassungMig, wegMig, migHebung, migPunkt, fassungShop, wegShop, fassungSst, wegSst, fassungBet, wegBet, KON, fassungKon, GES, fassungGes, WER, fassungWer, EROEFFNUNG, fassungEroeffnung, FLIEGER, HANDY } from "./lage.js";
 import { tronWeg } from "./tron.js";
 import { fliegerRaum, fliegerKonRaum } from "./flug3d.js";
@@ -784,6 +784,16 @@ export async function betreuung({ narrow }) {
   k.fertig();
   const G = m.G, FIT = fassungBet(G), fov = BET.kamera.fov[fmt] * RAD, tv = Math.tan(fov / 2), HALTE = ["titel", "uhr", "kalender", "beleg"];
   let W = 1, H = 1, KAM = null, WEG = null;
+  // Pseudokamera (Erik, 25.11.2026, lage.js BET.dreh; nur Breitbild; Muster shops): von der Kamerafahrt zur Uhr bis zum Ende des Halts kalender dreht sich die ganze Welt der Szene gleichmäßig (weich an beiden
+  // Enden, am Scrollstand, vorwärts wie rückwärts) um die Senkrechte durch die Mitte zwischen Uhr und Kalender, danach bleibt sie in der Endlage stehen (Fahrt zum Beleg, Halt beleg, Ausgang). Gruppe, Linie und
+  // die Namen der Belege rechnen dieselbe Drehung (dreh0 = Winkel zur Zeit t, drehP = Punkt der Welt in dieser Lage); die Kamera jedes Halts ist auf alle Lagen eingepasst, die dort vorkommen.
+  const DB = narrow ? null : BET.dreh, DPX = (G.CX0 + G.CLK.W / 2 + G.KX0 + G.CW / 2) / 2, DPZ = G.ZF - .5;
+  const dreh0 = t => { if (!DB) return 0; const t0 = BET_T[DB.von][0], t1 = BET_T[DB.bis][1], x = Math.min(1, Math.max(0, (t - t0) / (t1 - t0))); return DB.gier * RAD * x * x * (3 - 2 * x); };
+  const drehP = (P, a) => { if (!a) return P; const c = Math.cos(a), s = Math.sin(a), dx = P[0] - DPX, dz = P[2] - DPZ; return [DPX + c * dx + s * dz, P[1], DPZ - s * dx + c * dz]; };
+  const aEnde = dreh0(Infinity);
+  // Lagen der Drehung, die an einem Halt vorkommen (Winkel am Anfang und Ende seiner Zeit)
+  const LAGEN = { titel: [0], uhr: [0, dreh0(BET_T.uhr[1])], kalender: [dreh0(BET_T.kalender[0]), aEnde], beleg: [aEnde] };
+  let aIst = 0;
   // Bildpunkt (Bühnenpixel) und Tiefe eines Punktes P für die Kamera c { T, L, el } (wie shops)
   const proj = (c, P) => {
     const se = Math.sin(c.el), ce = Math.cos(c.el), dx = P[0] - c.T[0], dy = P[1] - c.T[1] - c.L * se, dz = P[2] - c.T[2] - c.L * ce;
@@ -815,7 +825,7 @@ export async function betreuung({ narrow }) {
   return {
     fmt, G,
     // reg: Ausschnitt je Halt (reg.titel …) oder einer für alle (hochkant)
-    passen(w, h, reg) { W = w; H = h; k.groesse(w, h); KAM = {}; for (const n of HALTE) KAM[n] = einpassen(FIT[n], BET.kamera.el[n], reg[n] || reg); },
+    passen(w, h, reg) { W = w; H = h; k.groesse(w, h); KAM = {}; for (const n of HALTE) KAM[n] = einpassen(DB ? [...new Set(LAGEN[n])].flatMap(a => FIT[n].map(p => drehP(p, a))) : FIT[n], BET.kamera.el[n], reg[n] || reg); },
     // Weg im Raum: beginnt auf der Bodenlinie dort, wo die Schiene der Seite (railX) am Halt titel im Bild steht (höchstens eine Einheit vor dem ersten Stecker)
     weg(railX, exitX, r = 22) {
       rail = railX; ausX = exitX; rad = r;
@@ -831,7 +841,7 @@ export async function betreuung({ narrow }) {
     // Uhr, Kalender), Ausgang. Jedes Stück beginnt im Knoten, in dem das vorige endet (ein Strang). Die Schiene xR rückt wie der Bildpunkt des Anfangs des Weges (am Halt titel an der Schiene der
     // Seite); links von −RANDX wird nichts gezeichnet.
     linie(t) {
-      const c = kamBei(t), r = rad, mk = WEG.mk, pr = P => proj(c, P), yA = pr(WEG.pts[0])[1], xR = rail + pr(WEG.pts[0])[0] - proj(KAM.titel, WEG.pts[0])[0], x0 = xR + r, rand = { x0: -RANDX };
+      const c = kamBei(t), a = dreh0(t), r = rad, mk = WEG.mk, pr = P => proj(c, drehP(P, a)), yA = pr(WEG.pts[0])[1], xR = rail + pr(WEG.pts[0])[0] - proj(KAM.titel, WEG.pts[0])[0], x0 = xR + r, rand = { x0: -RANDX };
       const TA = tron2d(WEG, pr, 0, mk.monitor_in, r, { x0 }), kA = TA ? TA.ende : [x0, yA];
       const A = mitSchiene(xR, -6, yA, r, TA);
       const TB = tron2d(WEG, pr, mk.monitor_in, mk.uhr_in, r, rand), kB = TB ? TB.ende : kA;
@@ -844,12 +854,13 @@ export async function betreuung({ narrow }) {
       return { A, B: TB ? TB.d : M0(kA), C: TC ? TC.d : M0(kB), D: TD ? TD.d : M0(kC), E, len: [null, TB ? TB.len : null0, TC ? TC.len : null0, TD ? TD.len : null0, null], knoten: [kA, kB, kC], exitX: X };
     },
     // Lage der Namen der Belege im Bild am Halt beleg (die Kamera steht dort, wenn sie erscheinen)
-    belege() { return m.belege.map(q => { const [x, y] = proj(KAM.beleg, q.p); return { x, y, on: q.on, mehr: !!q.mehr }; }); },
+    belege() { return m.belege.map(q => { const [x, y] = proj(KAM.beleg, drehP(q.p, aEnde)); return { x, y, on: q.on, mehr: !!q.mehr }; }); },
     bAt: t => zeitVon(t, BET_B),
     maske: bsMaske(K),
     vorschau: k.vorschau,     // Kamerafahrt: Vorschau-Linien zurück (seite.js fahrtAnteil)
     zeichne(t, L) {
-      const c = kamBei(t), cam = k.camera, se = Math.sin(c.el), ce = Math.cos(c.el);
+      const c = kamBei(t), cam = k.camera, se = Math.sin(c.el), ce = Math.cos(c.el), da = dreh0(t);
+      if (da !== aIst) { aIst = da; const co = Math.cos(da), si = Math.sin(da); k.group.rotation.y = da; k.group.position.set(DPX - (co * DPX + si * DPZ), 0, DPZ - (-si * DPX + co * DPZ)); }   // BET.dreh
       cam.fov = fov / RAD; cam.position.set(c.T[0], c.T[1] + c.L * se, c.T[2] + c.L * ce); cam.lookAt(c.T[0], c.T[1], c.T[2]);
       k.zeichne(zeitVon(t, BET_B), t, L);
     },

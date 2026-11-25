@@ -288,6 +288,7 @@ export const BET_PLAN = (() => {
     fa("ausgang")
   ], -10);
 })();
+export const BET_T = tabelle(BET_PLAN);                 // Schritt → [Anfang, Ende] in szT (lage.js BET.dreh: von, bis)
 export const BET_B = kanal(BET_PLAN, "b");
 export const BET_KAM = kanal(BET_PLAN, "kam");
 export const betKamBei = t => kamFolge(BET_KAM, t);
