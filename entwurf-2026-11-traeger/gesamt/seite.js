@@ -174,6 +174,17 @@ const textVon = (h, n) => h.texte[h.cfg.halte.findIndex(q => q.name === n)];
 const vorspannUnten = h => { const t = textVon(h, "vorspann"); return t ? t.offsetTop + t.offsetHeight : 0; };
 // Bildband der Bühne (lage.js SEITE.band; messen setzt M.by0 / M.bH): Höhe in Bühnenpixeln beim Anteil a der Bandhöhe. Bei 1440 × 900 ist das Band die ganze Bühne (by0 0, bH bh); in hohen Fenstern
 // (16:9) ist es höchstens Spaltenbreite · band hoch und steht mittig: Ausschnitte der Modelle und Texte rechnen alle Höhenanteile (*.buehne oben/unten, *.halte oben/mitte) damit statt mit M.bh.
+// Zeilenrechtecke eines Textes (Range.getClientRects über den Inhalt von el) OHNE die versteckten Bildbeschreibungen (.sr, stil.css: 1 × 1 px großer Kasten mit nowrap-Text): getClientRects meldet den überlaufenden
+// Text eines .sr trotz overflow:hidden und clip-path in voller Länge (rund 550 bis 1000 px breit). Seit f9945d7 (Bildbeschreibungen für Vorlesegeräte, 25.11.2026) stand sie in jedem Text der Bühnen; messen() hielt sie für Schrift
+// und schob den Ausschnitt der Modelle hinter sie (Neue Website: x0 1014 statt 533, Modelle winzig unten rechts; Migration: Hindernisbox quer über dem Katalog). Der Bereich wird deshalb in Stücke zwischen den .sr geteilt.
+function textRechtecke(el) {
+  const rg = d.createRange(), sr = el.querySelectorAll(".sr"), aus = [];
+  if (!sr.length) { rg.selectNodeContents(el); return [...rg.getClientRects()]; }
+  rg.setStart(el, 0);
+  for (const s of sr) { rg.setEndBefore(s); aus.push(...rg.getClientRects()); rg.setStartAfter(s); }
+  rg.setEnd(el, el.childNodes.length); aus.push(...rg.getClientRects());
+  return aus;
+}
 const bandY = (h, a) => h.M.by0 + h.M.bH * a;
 const ART = {
   // Haus 1: Neue Website. Bodenlinie unten bündig unter dem untersten Text, Halt vor jedem Gerät, rechts hinunter.
@@ -188,7 +199,7 @@ const ART = {
       if (zuviel > 0) h.texte.forEach(t => { t.style.top = Math.max(bh * .03, t.offsetTop - zuviel) + "px"; });
       // rechte Kante der Schrift (nicht der Spalte)
       let tr = 0;
-      for (const t of h.texte) { const rg = d.createRange(); rg.selectNodeContents(t); for (const r of rg.getClientRects()) if (r.width > 1) tr = Math.max(tr, r.right - br.left); }
+      for (const t of h.texte) for (const r of textRechtecke(t)) if (r.width > 1) tr = Math.max(tr, r.right - br.left);
       return { x0: tr + B.spalte, x1: V.x1 - B.rechts, y0: bandY(h, B.oben), y1, anker: "unten" };
     },
     // Zeit szT der Schritte (Polish P2: b und die Drehung der Geräte rechnet die Bühne daraus, ablauf.js NW_B, nwDreh)
@@ -253,14 +264,13 @@ const ART = {
     region(h) {
       const B = MIG.buehne, R = MIG.fokus, br = h.buehne.getBoundingClientRect(), t = textVon(h, "alt");
       let tr = 0;
-      if (t && R) { const rg = d.createRange(); rg.selectNodeContents(t); for (const r of rg.getClientRects()) if (r.width > 1) tr = Math.max(tr, r.right - br.left); }
+      if (t && R) for (const r of textRechtecke(t)) if (r.width > 1) tr = Math.max(tr, r.right - br.left);
       const nah = tr ? { x0: tr + R.luft, x1: V.x1 - R.rechts, y0: bandY(h, R.oben), y1: bandY(h, 1 - R.unten) } : null;
       // Zeilen aller Texte in Bühnenpixeln (Reparaturrunde 3: kein Gerät über Text, buehne3d.js migration frei), ohne den Versatz des Ein- und Ausblendens (stil.css .tafel .text translateY)
       const texte = [];
       h.texte.forEach((t, j) => {
-        const tf = getComputedStyle(t).transform, dy = tf && tf !== "none" ? new DOMMatrixReadOnly(tf).m42 : 0, rg = d.createRange(), halt = h.cfg.halte[j] && h.cfg.halte[j].name;
-        rg.selectNodeContents(t);
-        for (const r of rg.getClientRects()) if (r.width > 1 && r.height > 1) texte.push({ halt, x0: r.left - br.left, x1: r.right - br.left, y0: r.top - br.top - dy, y1: r.bottom - br.top - dy });
+        const tf = getComputedStyle(t).transform, dy = tf && tf !== "none" ? new DOMMatrixReadOnly(tf).m42 : 0, halt = h.cfg.halte[j] && h.cfg.halte[j].name;
+        for (const r of textRechtecke(t)) if (r.width > 1 && r.height > 1) texte.push({ halt, x0: r.left - br.left, x1: r.right - br.left, y0: r.top - br.top - dy, y1: r.bottom - br.top - dy });
       });
       return { x0: V.rand + B.links, x1: V.x1 - B.rechts, y0: bandY(h, B.oben), y1: bandY(h, 1 - B.unten), nah, texte, luft: B.luft || 0 };
     },
@@ -343,9 +353,8 @@ const ART = {
       if (!V.k) {
         const br = h.buehne.getBoundingClientRect(), texte = [];
         h.texte.forEach((t, j) => {
-          const tf = getComputedStyle(t).transform, dy = tf && tf !== "none" ? new DOMMatrixReadOnly(tf).m42 : 0, rg = d.createRange(), halt = h.cfg.halte[j] && h.cfg.halte[j].name;
-          rg.selectNodeContents(t);
-          for (const q of rg.getClientRects()) if (q.width > 1 && q.height > 1) texte.push({ halt, x0: q.left - br.left, x1: q.right - br.left, y0: q.top - br.top - dy, y1: q.bottom - br.top - dy });
+          const tf = getComputedStyle(t).transform, dy = tf && tf !== "none" ? new DOMMatrixReadOnly(tf).m42 : 0, halt = h.cfg.halte[j] && h.cfg.halte[j].name;
+          for (const q of textRechtecke(t)) if (q.width > 1 && q.height > 1) texte.push({ halt, x0: q.left - br.left, x1: q.right - br.left, y0: q.top - br.top - dy, y1: q.bottom - br.top - dy });
         });
         r.texte = texte; r.luft = SHOP.frei; r.spitze = Math.min(V.x1, r.x1 + LINIE.spitze);   // die Spitze der Linie bleibt bis dorthin im Bild (spitzeRand)
       }
@@ -774,8 +783,7 @@ const ART = {
       tb.style.top = "";
       const b = tb.querySelector(".pruefsatz b");
       if (b) {
-        const rg = d.createRange(); rg.selectNodeContents(b);
-        const rs = [...rg.getClientRects()].filter(q => q.width > 1), fs = parseFloat(getComputedStyle(b).fontSize);
+        const rs = textRechtecke(b).filter(q => q.width > 1), fs = parseFloat(getComputedStyle(b).fontSize);
         if (rs.length) {
           const grund = rs[rs.length - 1].bottom - tb.getBoundingClientRect().top - .24 * fs;
           tb.style.top = px(Math.max(bandY(h, ZUS.satz.oben), by(V0, P.balken) + ZUS.satz.grund - grund));
@@ -1535,9 +1543,8 @@ function kopfLinie(n, xe, r) {
   const x0 = Math.min(V.sL, xe) - r, x1 = Math.max(V.sL, xe) + r, tb = n.tafel.getBoundingClientRect(), h2 = n.sec.querySelector("h2");
   let oben = Infinity;
   for (const t of n.texte) {
-    const tf = getComputedStyle(t).transform, dy = tf && tf !== "none" ? new DOMMatrixReadOnly(tf).m42 : 0, rg = d.createRange();
-    rg.selectNodeContents(t);
-    for (const q of rg.getClientRects()) if (q.width > 1 && q.height > 1 && q.right - tb.left > x0 && q.left - tb.left < x1) oben = Math.min(oben, q.top - tb.top - dy);
+    const tf = getComputedStyle(t).transform, dy = tf && tf !== "none" ? new DOMMatrixReadOnly(tf).m42 : 0;
+    for (const q of textRechtecke(t)) if (q.width > 1 && q.height > 1 && q.right - tb.left > x0 && q.left - tb.left < x1) oben = Math.min(oben, q.top - tb.top - dy);
   }
   const R = n.M.region, boxen = R ? [R, ...Object.values(R).filter(v => v && typeof v === "object" && "x0" in v && "y0" in v)] : [];
   for (const b of boxen) if (b.x1 > x0 && b.x0 < x1) oben = Math.min(oben, b.y0);
