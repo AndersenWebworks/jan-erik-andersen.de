@@ -109,9 +109,9 @@ export function kern(renderer, { narrow, name, schlicht = true, tiefe = null, li
     ruhe: () => performance.now() > ruheBis
   });
 
-  // Schlange der Drucke abarbeiten (Zeitscheiben). Nicht eilig (die Szene ist noch weit weg): je Leerlauf-Fenster des Browsers so viele Drucke, wie hineinpassen (mindestens einer, spätestens nach 1 s);
+  // Schlange der Drucke abarbeiten (Zeitscheiben). Nicht eilig (die Szene ist noch weit weg): je Leerlauf-Fenster des Browsers so viele Drucke, wie hineinpassen (mindestens einer, spätestens nach 0,4 s);
   // eilig (bau.eilig, seite.js: die Szene kommt gleich ins Bild): ein Druck je Aufgabe, dazwischen gibt der Browser Eingaben und Bilder frei. Vor fertig() aufrufen; was dann noch fehlt, zeichnet fertig() sofort.
-  const leerlauf = () => new Promise(r => { if (bau.eilig || !window.requestIdleCallback) pause().then(() => r(null)); else requestIdleCallback(r, { timeout: 1000 }); });
+  const leerlauf = () => new Promise(r => { if (bau.eilig || !window.requestIdleCallback) pause().then(() => r(null)); else requestIdleCallback(r, { timeout: 400 }); });
   async function zeichnen() {
     while (jobs.length) {
       const fenster = await leerlauf();

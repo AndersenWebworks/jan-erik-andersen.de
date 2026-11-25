@@ -1346,16 +1346,20 @@ async function laden(h) {
 }
 
 // Vorbau (Leistung, 25.11.2026): die nächste Szene wird schon im Leerlauf gebaut, bevor man sie braucht (Messung Handy: Szenenbau mitten im Scrollen = Bilder von 250 bis 580 ms). Gebaut wird bis zu der Szene
-// nach der, in der man gerade steht (VORBAU, erst nach einem halben Fenster Scrollen); die Reihenfolge und der Bau selbst bleiben die von laden(). Eilig (bau.eilig): eine ungebaute Szene ist weniger als 1,5 Fensterhöhen entfernt, dann
+// nach der, in der man gerade steht (VORBAU; die übernächste ab einem halben Fenster Scrollen oder 8 s nach dem Laden); die Reihenfolge und der Bau selbst bleiben die von laden(). Eilig (bau.eilig): eine ungebaute Szene ist weniger als 3 Fensterhöhen entfernt, dann
 // zeichnet kern-klein.js zeichnen() ohne auf Leerlauf zu warten.
-const VORBAU = 1;
+const VORBAU = 1, VORBAU_ALTER = 8000;
+let vorbauUhr = 0;
 function vorbauen() {
   if (!ER.szene || !V || !B3) return;
   const jetzt = performance.now();
   if (ER.t0 > 0 && jetzt < ER.t0 + EA.dauer * 1000 + 300) return;                // der Tisch der Eröffnung baut sich in der Zeit auf, das soll nicht haken
   let i0 = HAEUSER.findIndex(h => h.M && h.M.gBot > scrollY);
   if (i0 < 0) i0 = HAEUSER.length - 1;
-  const ziel = Math.min(HAEUSER.length - 1, i0 + (scrollY > .5 * V.vh ? VORBAU : 0));          // am Seitenanfang nur die erste Szene (wie bisher), die übernächste erst, wenn man losscrollt (Datenvolumen: Migration allein bringt 1,3 MB Bilder)
+  // Die Szene nach der aktuellen kommt dazu, sobald man losscrollt oder die Seite 8 s steht (wer sofort wieder geht, lädt die Bilder der Migration, 1,3 MB, nicht mit); Seitenanfang davor: nur die erste Szene wie bisher
+  const spaet = scrollY > .5 * V.vh || jetzt > VORBAU_ALTER;
+  if (!spaet && !vorbauUhr) vorbauUhr = setTimeout(() => { vorbauUhr = 0; vorbauen(); }, VORBAU_ALTER + 100 - jetzt);
+  const ziel = Math.min(HAEUSER.length - 1, i0 + (spaet ? VORBAU : 0));
   for (let i = 0; i <= ziel; i++) {
     const h = HAEUSER[i];
     if (!h.M) return;
@@ -2028,7 +2032,7 @@ function rahmen(t) {
     const v = HAEUSER[i - 1], davor = v ? !!(v.M && v.laedt && v.M.gTop - scrollY < V.vh) : !!ER.szene && (ER.t0 <= 0 || jetzt >= ER.t0 + EA.dauer * 1000);
     if (davor || h.M.gTop - scrollY < 2.2 * V.vh) laden(h);
   });
-  if (B3) { B3.bau.eilig = HAEUSER.some(h => h.laedt && !h.szene && !h.fehler && h.M && h.M.gTop - scrollY < 1.5 * V.vh); vorbauen(); }
+  if (B3) { B3.bau.eilig = HAEUSER.some(h => h.laedt && !h.szene && !h.fehler && h.M && h.M.gTop - scrollY < 3 * V.vh); vorbauen(); }
   let weiter = false;
   if (lenis) { lenis.raf(t); if (lenis.isScrolling) weiter = true; }                  // weiches Mausrad zwischen den Bühnen: läuft nur, solange es gleitet
   if (SCH && SCH.sprung()) weiter = true;                                        // Schleife: über die Sprungstelle unter Kontakt → an den Anfang, noch vor dem Zeichnen dieses Bildes
