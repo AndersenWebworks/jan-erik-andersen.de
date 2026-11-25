@@ -1,156 +1,76 @@
-# Jan-Erik Andersen – Freiberuflicher Webentwickler (vollständig)
+# Jan-Erik Andersen (vollständig)
 
-> Websites, WooCommerce-Shops, Website-Betreuung und KI-Sichtbarkeit. WordPress, WooCommerce, statisches HTML. Seit 1999 Webprojekte, seit 2010 selbstständig. Deutschlandweit remote, Plau am See.
+> Jan-Erik Andersen baut Websites und Onlineshops, verbindet sie mit dem, was bei seinen Kunden schon läuft, und bleibt dran, solange sie laufen. Freiberuflich, remote, im Raum Plau am See. Firma: Andersen Webworks (gegründet 2018).
 
-## Über Jan-Erik Andersen
+Diese Datei fasst die Inhalte der Startseite https://jan-erik-andersen.de/ zusammen. Die Website ist eine einzige Scrollseite mit 3D-Darstellung; ihr Text steht vollständig als HTML auf der Seite. Es gibt keine Preisangaben. Die Kurzfassung steht in https://jan-erik-andersen.de/llms.txt.
 
-Hintergrund: Multimedia Design (HTK Hamburg). Drei Jahre professionelle Qualitätssicherung in der Games-Branche (Goodgame Studios, Deep Silver FISHLABS, Daedalic Entertainment, InnoGames). 2017 bei YOOtheme – dem Hersteller des Page Builders, den er heute noch einsetzt. Danach Frontend-Entwicklung in einer Werbeagentur (Tangram). Seit 2010 selbstständig, seit 2023 ausschließlich freiberuflich.
+## Wer
 
-Alle Texte werden von Annemarie Andersen lektoriert – sie ist professionelle Lektorin und Korrektorin.
+Jan-Erik Andersen ist freiberuflicher Webentwickler im Raum Plau am See und arbeitet ganz remote. Er baut Websites und Onlineshops, verbindet sie mit bestehenden Systemen, gestaltet und betreut, was er gebaut hat.
 
-Standort: Plau am See, Mecklenburg-Vorpommern, Deutschland.
-Arbeitsweise: 100 % remote, deutschlandweit.
+Zu seinem Selbstverständnis sagt die Seite: Man dürfe ihn ruhig fragen, ob er ein bestimmtes System kann, die Antwort sei fast immer Ja. Auswendig habe er nie alles gekonnt, aber immer gewusst, welches Werkzeug die Arbeit macht. Das stärkste davon sei heute KI. Die bessere Frage sei ohnehin, ob am Ende etwas Gutes herauskommt; das entscheide weiter er, dafür übe er seit 1998.
 
-## Drei Schwerpunkte
+## Leistungen
 
-### KI-Sichtbarkeit und GEO-Optimierung
-Damit Websites in ChatGPT, Perplexity und Claude zitiert werden – nicht nur in Google ranken. Strukturierte Daten (Schema.org, JSON-LD), semantische Architektur, llms.txt, FAQPage-Schema, robots.txt-Konfiguration für KI-Crawler.
+### Neue Website: von der ersten Idee bis zum Livegang
+Der Kunde erzählt, was er vorhat, und am Ende steht seine Website im Netz. Alles dazwischen macht Jan-Erik Andersen selbst: Konzept, Gestaltung, Technik, Text. Danach ist er weiter da. Beispiele:
+- Onkologie Laatzen (https://onkolaatzen.de/): eine Praxis für Hämatologie und Onkologie, gebaut in Laatzen und bis heute betreut.
+- Soundhealing Hamburg (https://soundhealing-hamburg.de/): Website und Shop für Mindblossom und Soundhealing Hamburg, gebaut und betreut.
+- Bäckerei Behrens (https://baeckerei-behrens-plau.de/): die neue Website der Bäckerei in Plau am See.
 
-GEO (Generative Engine Optimization): Optimierung von Inhalten und Struktur, damit Antwortsysteme Inhalte korrekt verstehen und zitieren. Wissenschaftlich belegt: +37–40 % Visibility (Aggarwal et al., 2024).
+### Modernisierung und Migration: alles zieht mit um
+Die Website bekommt ein neues Zuhause: anderes System, anderer Server, anderer Shop. Jan-Erik Andersen nimmt mit, was sich der Kunde aufgebaut hat: Inhalte, Adressen, alles, was Google schon kennt. Danach läuft die Seite mit der Technik von heute. Beispiel CASARO Textil (Sansibar-Heimtextilien für den Fachhandel): Der Katalog war ein gedruckter, 80 Seiten A5, zuletzt nur noch als PDF. Ein kleines Programm hat die Seiten ausgelesen; beim Durchgehen wurden verfälschte Größen und falsche Nummern berichtigt und zuletzt fehlende Artikel ergänzt. Im neuen Onlinekatalog tippen Händler eine Artikelnummer ein oder filtern nach Farbe, Größe und Design. Es sind rund 400 Artikel in rund 50 Produktfamilien, und wer angemeldet ist, sieht gleich den Händlerpreis. Domain, Logo und der PDF-Download sind geblieben.
 
-AVO (Agent Visibility Optimization): Die praktische Zielgröße – wie gut eine Website für KI-Agenten auffindbar, zitierbar und nutzbar ist.
+### Shops: wenn Standard nicht reicht
+Ein Shop soll so verkaufen, wie die Kunden einkaufen. Beispiel Gerwing (Onlineshop seit 2023): Man bestellt Pflastersteine, Terrassenplatten und Mauersteine nach Fläche. Kunden tippen ein, wie viele Quadratmeter sie brauchen; der Shop rechnet das in ganze Steine um, auf Wunsch mit Verschnitt. Er kennt das Gewicht der Steine und die Postleitzahl und nennt die Fracht, bevor jemand bestellt. Die Bestellung geht an den nächsten Händler, wer lieber selbst vorbeifährt, findet ihn über die Händlersuche.
 
-Beleg: Die Website jan-erik-andersen.de selbst ist der technische Live-Test.
+### Schnittstellen: Systeme, die miteinander reden
+Stehen Kundendaten an einer Stelle, Bestellungen an einer anderen und die Website weiß von beidem nichts, tippt jemand alles doppelt ein. Jan-Erik Andersen verbindet die Systeme, damit das aufhört. Passt kein Adapter und gibt es keinen zu kaufen, baut er ihn, und wo keine fertige Software passt, auch das Werkzeug dazu. Beispiel WBG Pooling (Anbieter von Mehrwegbehältern, 2023 bis 2025): Kunden drehen die Produkte am Bildschirm von allen Seiten; dazu kam ein geschützter Bereich für den Vertrieb. Anfragen von der Website landen direkt im Kundensystem der Firma, offene Stellen holt sich die Seite selbst aus dem Bewerbersystem. Beteiligt: WebDeck, Salesforce, Concludis. Niemand pflegt etwas zweimal.
 
-- Im Projekt integriert oder als Update ab 800 EUR
-- Mehr: https://jan-erik-andersen.de/leistungen/ki-sichtbarkeit/
+### Gestaltung: Entwurf und Bau aus einer Hand
+Entwurf und Umsetzung bekommt man aus einer Hand; was vorher gezeigt wird, steht hinterher genau so im Netz. Arbeiten:
+- NOVUM, Cover, 2008: Das Designmagazin ließ Studierende je einen Buchstaben als Titel gestalten; sein C lag gedruckt am Kiosk.
+- 100 Jahre Audi, Motiv 1940er, 2009: Audi Hamburg ließ Studierende zehn Epochen der Firmengeschichte gestalten; von über 120 Arbeiten wurde sein Motiv für die 1940er ausgezeichnet.
+- Take the Gloves Off: Logo und Styleguide für das Musiktheaterstück, ehrenamtlich.
 
-### BFSG-Check und Barrierefreiheit
-Prüfung, Neubau oder Nachrüstung für vom BFSG betroffene digitale Angebote. WCAG-orientiert, ohne Overlay-Scheinlösung.
+### Betreuung und Absicherung: damit alles weiterläuft
+Vor jedem Update sichert Jan-Erik Andersen die Seite, danach sieht er nach, ob alles noch läuft, und wenn etwas hakt, bringt er es in Ordnung. Wird in einem WordPress-Plugin eine Lücke bekannt, beginnen die ersten Angriffe oft noch am selben Tag; Warten ist riskant, blindes Aktualisieren auch. Deshalb steht die Seite des Kunden in seinem Kalender. Laufend betreut werden unter anderem Gerwing (seit 2023), Woodshed Studio (seit 2018) und Dark Fortress (seit 2018) und viele mehr.
 
-Leistungen: Semantisches HTML, ARIA-Labels, Tastaturbedienbarkeit, Kontrastprüfung, Screenreader-Tests, Formulare mit Labels, Bilder mit Alt-Texten.
+## Zusammenarbeit
 
-Overlay-Lösungen wie AccessiWay oder UserWay sind keine echte Barrierefreiheit, sondern Pflaster.
+Er arbeitet ganz remote und nimmt KI-Werkzeuge dazu, wo sie ihm Arbeit abnehmen. Was die KI vorschlägt, entscheidet er, und raus geht nur, was er selbst geprüft hat.
+- Agentur: Er liest sich in das bestehende Projekt ein und arbeitet mit den Abläufen und Werkzeugen der Agentur. Es muss nichts umgestellt werden.
+- Unternehmen: Man spricht direkt mit ihm. Ist das Vorhaben klar umrissen, gibt es ein Angebot. Wird es größer, erarbeiten beide zuerst ein Konzept und, wo es hilft, einen Prototyp.
+- Team: Fehlt einem Webteam eine Hand, arbeitet er mit, in Teilzeit, remote, gern auf Zeit, auch angestellt.
 
-Beleg: Wirkungsbericht des Bundesverbands Senior Partner in School e.V. – professionell und barrierefreundlich aufgesetzt.
+## Werdegang
 
-- Im Projekt integriert oder als Update ab 1.200 EUR
-- Audit: ab 400 EUR
-- Mehr: https://jan-erik-andersen.de/leistungen/bfsg-barrierefreiheit/
+- Pixel Arrays, HTK Hamburg: Anfang mit Gestaltung; erste Selbstständigkeit, Websites und Fansites für Spiele; Zertifikat in Multimedia Design an der HTK Hamburg.
+- Gamersunity, PahuPahu, Games: Portale für Fansites gestaltet, Redaktion, Teamführung; als PahuPahu eigene Spielprototypen; später Spieletests bei Goodgame Studios und Deep Silver FISHLABS.
+- MediaPunk, Commodule, YOOtheme: Websites für Künstler und Entertainer (MediaPunk), Onlineshops (Commodule); kurz im Support bei YOOtheme, deren Baukasten er bis heute einsetzt.
+- Tangram, 2017 bis 2023, und Andersen Webworks, seit 2018: bei der Werbeagentur Tangram gebaut, was Besucher auf den Seiten sehen, unter anderem für Nissen, EMPORE und den Shop von BIG Arbeitsschutz; nebenher 2018 Andersen Webworks gegründet.
+- Runden Group, 2023 bis 2025: freier Partner, viele Websites und Anwendungen der Firmengruppe umgesetzt.
 
-### WooCommerce-Shops und Custom-Lösungen
-WooCommerce mit B2B-Features, Händlerportalen, eigenen Plugins. Preisgruppen, Musterbestellsysteme, Germanized für Rechtstexte und E-Rechnung.
+## Womit er arbeitet
 
-Leistungen: B2B-Preisgruppen, Musterbestellsysteme mit E-Mail-Nachverfolgung, Custom Plugins, Produktstruktur (Varianten, Attribute, Filter), Germanized-Integration.
+- Websites und Shops: auf dem System, das zur Aufgabe passt, oder auf dem, das schon da ist.
+- Anbindungen: Die Website spricht mit den Systemen, in denen die Daten liegen.
+- Gestaltung: Oberflächen entwerfen und genau so bauen.
+- Spiele und Interaktives: seit den Flash-Zeiten.
+- KI-native Arbeit: tägliche Arbeit mit KI; deshalb gibt es kaum ein System, in das er sich nicht schnell einarbeitet.
 
-- Standard-Shop ab 4.800 EUR, B2B ab 7.500 EUR
-- Mehr: https://jan-erik-andersen.de/leistungen/shops-und-custom/
-
-## Weitere Leistungen
-- Webdesign (WordPress, statisches HTML) – ab 2.400 EUR
-- Frontend-Entwicklung (Figma zu Website, YOOtheme Pro)
-- Projektmanagement und Beratung
-- Website-Analyse (Performance, SEO, Barrierefreiheit, Sicherheit) – ab 400 EUR
-
-## Betreuung (Retainer)
-- Basis: 200 EUR/Monat (2,5h inkl.) – Updates, Sicherheit, Monitoring, kleine Content-Änderungen
-- Standard: 400 EUR/Monat (5h inkl.) – dazu Performance-Überwachung, Content-Änderungen, kleinere Features
-- Shop: 800 EUR/Monat (10h inkl.) – dazu WooCommerce-spezifisch, Produkt- und Shopmanagement, neue Features, Prio-Support
-- Monatlich kündbar, keine Mindestlaufzeit
-- Stundensatz bei offenem Umfang: 80 EUR/h netto
-
-## Referenzen (Case Studies)
-
-### Gerwing Steinwerke
-- Branche: B2B / Industrie (Pflastersteine)
-- Aufgabe: Shop-Neubau 2023
-- Technologie: WooCommerce, Custom Plugins
-- Features: Steinmuster-Bestellsystem mit E-Mail-Nachverfolgung, Produktfilter nach Farbe/Format/Einsatzbereich, B2B-Preisgruppen
-- Status: Alleinige technische Verantwortung seit 2023, laufende Betreuung
-- Website: https://gerwing.de
-
-### Runden Group
-- Branche: Firmengruppe (Kreislaufwirtschaft, Logistik, IT, Gebäudeplanung, Landwirtschaft)
-- Aufgabe: Kompletter Web-Auftritt
-- Umfang: 11 Websites, zweisprachig (DE/EN), Karriereportal, Podcast-Bereich
-- Technologie: WordPress, YOOtheme Pro, Custom Plugins
-- Zeitraum: 2023–2025 (2 Jahre alleinige Verantwortung)
-- Besonderheit: Internes Mitarbeiter-Onboarding-Portal (mehrsprachig: DE/EN/ES/PL)
-- Website: https://runden-group.eu
-
-### WBG Pooling
-- Branche: Logistik / Kreislaufwirtschaft (Mehrweg-Transportverpackungen)
-- Aufgabe: Industrie-Portal + internes Sales Center
-- Technologie: WordPress, Custom Plugin (WebDeck), WebRotate 360°
-- Features: 360°-Produktansichten, Kreislauf-Diagramm, Job-Board-Anbindung (Concludis API), passwortgeschütztes Sales Center (WebDeck: Quiz-System, Fortschritts-Tracking, PDF-Zertifikate)
-- Integrationen: Salesforce (Web-to-Lead), Concludis (Job-Board API)
-- Website: https://wbg-pooling.eu
-
-### Pro Bono
-- Senior Partner in School e.V.: Digitaler Wirkungsbericht mit interaktiver SVG-Deutschlandkarte (statisches HTML)
-- Streunerhilfe Plau e.V.: Tierschutz-Website mit Spendensystem und Adoptions-Listings (WordPress + YOOtheme Pro)
-
-## Kundenstimmen (Google-Bewertungen, ungekürzt)
-
-Karin Chierchia, Vorsitzende Senior Partner in School e.V.:
-„Seniorpartner in School ist eine bundesweit agierende Sozialorganisation. Ein gut aufgestellter digitaler Wirkungsbericht ist für unsere Arbeit wichtig. Jan-Erik und die kompetente Texterin Annemarie haben das für uns neue Format professionell und barrierefreundlich aufgesetzt. Super Teamarbeit, verlässlich und engagiert. SiS sagt DANKE!"
-
-Corvin Jaedicke, ai-coustics:
-„Berufsbedingt habe ich schon mit verschiedenen Mediendesignern zusammengearbeitet und freue mich, mit Andersen Webworks seit nun mehreren Jahren einen zuverlässigen Partner gefunden zu haben. Professionelles Webdesign, das mich immer wieder überrascht. Meine Vorstellungen werden ernst genommen und bekommen von Herrn Andersen den letzten Schliff. So setzt man sich von der Konkurrenz ab!"
-
-## Häufige Fragen (Auswahl)
-
-**Was kostet eine Website?**
-Firmenwebsite: ab 2.400 EUR. Shop: ab 4.800 EUR. Betreuung: ab 200 EUR/Monat. Festpreise nach Erstgespräch.
-
-**Warum Freelancer statt Agentur?**
-80 EUR/h statt 120–180 EUR/h Agentursatz. Direkter Kontakt mit dem Entwickler, keine Abstimmungsschleifen.
-
-**Funktioniert Remote?**
-Ja, seit 2010 für Kunden in ganz Deutschland. Kein Kunde hat gesagt, das Ergebnis wäre besser geworden, wenn es ein persönliches Treffen gegeben hätte.
-
-**Was ist KI-Sichtbarkeit?**
-Strukturierte Daten (Schema.org, JSON-LD), semantische Architektur und maschinenlesbare Inhalte – damit KI-Systeme Ihr Unternehmen korrekt zitieren.
-
-**Muss meine Website barrierefrei sein?**
-Das hängt vom konkreten Angebot ab. Seit dem 28. Juni 2025 betrifft das BFSG bestimmte Produkte und Dienstleistungen, darunter elektronischen Geschäftsverkehr. B2C-Shops und digitale Bestellstrecken können betroffen sein; Kleinstunternehmen, die Dienstleistungen anbieten, sind ausgenommen.
-
-**Kann ChatGPT meine Website bauen?**
-KI kann Code generieren. Was sie nicht kann: verstehen, was Ihr Unternehmen braucht. Eine Website ist Strategie, Struktur, Nutzerführung, rechtliche Absicherung, laufende Wartung und Verantwortung.
-
-**Was passiert, wenn Sie krank werden?**
-Alles läuft auf Standard-Technologie, alles ist dokumentiert. Jeder Entwickler kann die Arbeit übernehmen – kein Vendor Lock-in.
-
-**Vollständige FAQ:** https://jan-erik-andersen.de/faq/
-
-## Technologien
-WordPress, WooCommerce, YOOtheme Pro, statisches HTML, Vanilla JavaScript, Schema.org, JSON-LD, CSS3, HTML5
-
-## Zahlen
-- 27+ Jahre Webprojekte (seit 1999)
-- 50+ Projekte
-- 14+ Branchen
-- 20+ betreute Live-Websites
-
-## Garantien
-- Antwort auf Mails innerhalb eines Werktags
-- Kostenloses Erstgespräch (bis zu 1 Stunde)
-- Verfügbarkeit innerhalb von zwei Wochen
-- Keine Follow-up-Mails, kein Druck
-- Alles dokumentiert, jederzeit übertragbar
-- Offene Standards – kein Vendor Lock-in
+Zuletzt gebaut mit: WordPress, WooCommerce, YOOtheme Pro, Germanized, Shopify, HTML, CSS, JavaScript, PHP, Python, Node.js, Git, three.js, SVG, Schema.org, JSON-LD, WCAG, statisches HTML, GitHub Pages, Salesforce, Concludis, WebDeck, WebRotate 360°, Figma, Adobe Photoshop, Illustrator und InDesign, Blender, Flash, ActionScript 3, Haxe, HaxeFlixel, Box2D, Flashpunk, Flixel, Playtomic, Claude und weitere KI-Werkzeuge. Sprachen: Deutsch, Englisch.
 
 ## Kontakt
+
 - E-Mail: mail@andersen-webworks.de
 - Telefon: +49 38733 270015
-- LinkedIn: linkedin.com/in/andersen-erik
-- Website: https://jan-erik-andersen.de
-- Standort: Plau am See, Mecklenburg-Vorpommern, Deutschland
-- Arbeitsweise: 100 % remote, deutschlandweit
+- LinkedIn: https://www.linkedin.com/in/andersen-erik/
+- Anschrift: Andersen Webworks, Inhaber Jan-Erik Andersen, Am Ahrendsberg 18, 19395 Ganzlin
+- Sitz der Arbeit: Raum Plau am See, remote
 
-## Maschinenlesbare Endpoints
-- /llms.txt – Kurzversion dieser Datei
-- /llms-full.txt – diese Datei (vollständig)
-- /sitemap.xml – alle URLs
-- /robots.txt – Crawler-Konfiguration
-- /ai/manifest.json – AI-native Discovery
+## Rechtliches
+
+- Impressum: https://jan-erik-andersen.de/de/impressum.html
+- Datenschutz (keine Cookies, keine Analyse, Hosting bei GitHub Pages): https://jan-erik-andersen.de/de/datenschutz.html
+- Erklärung zur Barrierefreiheit (freiwillig, Ziel WCAG 2.2 AA): https://jan-erik-andersen.de/de/barrierefreiheit.html

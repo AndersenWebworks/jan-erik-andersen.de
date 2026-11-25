@@ -1,25 +1,11 @@
 # robots.txt für jan-erik-andersen.de
-# AI-native Website — maschinenlesbare Daten bevorzugt
+# Suchmaschinen und KI-Crawler (zum Beispiel GPTBot, OAI-SearchBot, ClaudeBot, PerplexityBot, Google-Extended) sind willkommen.
+# Gesperrt sind nur Entwurfs- und Arbeitsordner.
 
 User-agent: *
 Allow: /
+Disallow: /entwurf-
+Disallow: /docs/
+Disallow: /.claude/
 
-# Öffentliche Maschinenlesbarkeit
-Allow: /*.json
-Allow: /*.jsonld
-Allow: /*.txt
-
-# Nicht öffentliche Arbeitsdateien, falls versehentlich vorhanden
-Disallow: /.git/
-Disallow: /.htaccess
-Disallow: /*.md$
-Disallow: /*.psd$
-
-# Sitemaps
 Sitemap: https://jan-erik-andersen.de/sitemap.xml
-
-# llms.txt fuer KI-Systeme
-# https://jan-erik-andersen.de/llms.txt
-
-# AI-Manifest (maschinenlesbare Endpoints, Schema.org JSON-LD)
-# https://jan-erik-andersen.de/ai/manifest.json

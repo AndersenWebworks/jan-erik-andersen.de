@@ -2,242 +2,82 @@
 <html lang="de" dir="ltr">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="referrer" content="strict-origin-when-cross-origin">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
-  <title>Impressum — Jan-Erik Andersen</title>
-  <meta name="description" content="Impressum von Jan-Erik Andersen / Andersen Webworks. Angaben gemäß § 5 DDG.">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; base-uri 'self'; form-action 'none'; object-src 'none'">
+  <meta name="theme-color" content="#f8fafd">
+  <title>Impressum · Jan-Erik Andersen</title>
+  <meta name="description" content="Impressum von Jan-Erik Andersen, Andersen Webworks, Ganzlin. Angaben nach § 5 DDG: Anschrift, Telefon und E-Mail.">
   <link rel="canonical" href="https://jan-erik-andersen.de/de/impressum.html">
-  <link rel="alternate" hreflang="de" href="https://jan-erik-andersen.de/de/impressum.html">
-  <link rel="alternate" hreflang="en" href="https://jan-erik-andersen.de/en/imprint.html">
-  <link rel="alternate" hreflang="x-default" href="https://jan-erik-andersen.de/de/impressum.html">
-  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
-  <link rel="stylesheet" href="../style.css">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <style>
+    :root { --licht: #f8fafd; --himmel: #dae7f8; --schatten: #a9c6ea; --tinte: #303033; --grau: #66666a; --rot: #d6002f; }
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body { margin: 0; background: var(--licht); color: var(--tinte); font: 400 1.0625rem/1.65 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+    .sprunglink { position: absolute; left: -9999px; top: 0; background: var(--tinte); color: var(--licht); padding: .6rem 1rem; z-index: 10; }
+    .sprunglink:focus { left: 1rem; top: 1rem; }
+    .kopf { background: linear-gradient(180deg, var(--himmel) 0, var(--licht) 100%); padding: 1.5rem clamp(1.25rem, 6vw, 4rem) 2.25rem; }
+    .innen { max-width: 44rem; margin: 0 auto; }
+    main { max-width: 44rem; margin: 0 auto; padding: 1rem clamp(1.25rem, 6vw, 4rem) 4rem; }
+    a { color: var(--tinte); text-decoration: underline; text-decoration-color: var(--schatten); text-decoration-thickness: 2px; text-underline-offset: .2em; overflow-wrap: anywhere; }
+    a:hover { color: var(--rot); text-decoration-color: currentColor; }
+    a:focus-visible { outline: 2px solid var(--tinte); outline-offset: 3px; border-radius: 2px; }
+    .start { display: inline-block; font-weight: 500; }
+    h1, h2 { font-family: Georgia, "Times New Roman", serif; font-weight: 600; line-height: 1.2; }
+    h1 { font-size: clamp(2.1rem, 6vw, 3rem); margin: 2rem 0 0; letter-spacing: -.01em; }
+    h1 .punkt { display: inline-block; width: .115em; height: .115em; margin-left: .05em; border-radius: 50%; background: var(--rot); }
+    h2 { font-size: 1.5rem; margin: 2.5rem 0 .6rem; }
+    p { margin: 0 0 1rem; }
+    .stand { color: var(--grau); }
+    .fuss { border-top: 1px solid var(--schatten); padding: 1.5rem clamp(1.25rem, 6vw, 4rem) 2.5rem; color: var(--grau); font-size: .95rem; }
+    .fuss ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; }
+    .fuss a { color: var(--tinte); }
+    .fuss a[aria-current="page"] { font-weight: 600; text-decoration: none; }
+  </style>
 </head>
 <body>
-  <a class="skip-link" href="#main">Zum Inhalt springen</a>
+  <a class="sprunglink" href="#inhalt">Zum Inhalt springen</a>
 
-  <header class="site-header has-nav" id="site-header">
-    <div class="site-header-inner">
-      <a href="../" class="header-brand">
-        <img src="../andersen-webworks-logo.png" alt="" class="header-brand-icon" width="24" height="24">
-        <span class="header-brand-name">Jan-Erik</span>
-        <span class="header-brand-surname">Andersen</span>
-      </a>
-      <nav class="header-nav" id="header-nav">
-        <div class="header-nav-dropdown"><a href="../leistungen/" aria-haspopup="true" aria-expanded="false" aria-controls="header-services-menu">Leistungen</a><div class="header-nav-dropdown-menu" id="header-services-menu"><a href="../leistungen/ki-sichtbarkeit/"><span>KI-Sichtbarkeit</span><small>ChatGPT, Perplexity, Claude</small></a><a href="../leistungen/bfsg-barrierefreiheit/"><span>BFSG &amp; Barrierefreiheit</span><small>WCAG 2.2 AA-orientiert</small></a><a href="../leistungen/shops-und-custom/"><span>Shops &amp; Custom</span><small>WooCommerce + B2B</small></a></div></div>
-        <a href="../projekte/">Projekte</a>
-        <a href="../preise/">Preise</a>
-        <a href="../faq/">FAQ</a>
-        <a href="../ueber/">Über mich</a>
-        <a href="../kontakt/" class="header-nav-cta">Kontakt</a>
-      </nav>
-      <div class="header-right">
-        <label class="pill-toggle">
-          <input type="checkbox" id="darkmode-toggle" class="darkmode-checkbox" aria-label="Farbschema umschalten">
-          <span class="pill-track">
-            <span class="pill-option">Hell</span>
-            <span class="pill-option">Dunkel</span>
-            <span class="pill-indicator"></span>
-          </span>
-        </label>
-        <div class="pill-toggle">
-          <div class="pill-track">
-            <a href="../de/impressum.html" class="pill-option active" aria-current="page">DE</a>
-            <a href="../en/imprint.html" class="pill-option">EN</a>
-            <span class="pill-indicator"></span>
-          </div>
-        </div>
-        <a href="../kontakt/" class="header-meta-cta">Erstgespräch <span aria-hidden="true">→</span></a>
-        <a href="https://www.linkedin.com/in/andersen-erik/" target="_blank" rel="noopener" class="logo-link">
-          <img src="../linkedin-logo.png" alt="LinkedIn" width="24" height="24">
-        </a>
-        <button class="header-hamburger" id="header-hamburger" aria-expanded="false" aria-controls="mobile-menu" aria-label="Menü öffnen">
-          <svg class="hamburger-open" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
-          <svg class="hamburger-close" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-        </button>
-      </div>
-      <div class="header-mobile-menu" id="mobile-menu" aria-hidden="true" hidden inert>
-        <nav>
-          <a href="../leistungen/">Leistungen</a>
-          <a href="../leistungen/ki-sichtbarkeit/" class="header-mobile-sub">KI-Sichtbarkeit</a>
-          <a href="../leistungen/bfsg-barrierefreiheit/" class="header-mobile-sub">BFSG &amp; Barrierefreiheit</a>
-          <a href="../leistungen/shops-und-custom/" class="header-mobile-sub">Shops &amp; Custom</a>
-          <a href="../projekte/">Projekte</a>
-          <a href="../preise/">Preise</a>
-          <a href="../faq/">FAQ</a>
-          <a href="../ueber/">Über mich</a>
-          <a href="../kontakt/" class="header-nav-cta">Kontakt</a>
-        </nav>
-        <div class="mobile-menu-footer">
-          <label class="pill-toggle">
-            <input type="checkbox" class="darkmode-checkbox-mobile" aria-label="Farbschema umschalten">
-            <span class="pill-track">
-              <span class="pill-option">Hell</span>
-              <span class="pill-option">Dunkel</span>
-              <span class="pill-indicator"></span>
-            </span>
-          </label>
-          <div class="pill-toggle">
-            <div class="pill-track">
-              <a href="../de/impressum.html" class="pill-option active" aria-current="page">DE</a>
-              <a href="../en/imprint.html" class="pill-option">EN</a>
-              <span class="pill-indicator"></span>
-            </div>
-          </div>
-        </div>
-      </div>
+  <header class="kopf">
+    <div class="innen">
+      <a class="start" href="/">← Zur Startseite</a>
+      <h1>Impressum<span class="punkt" aria-hidden="true"></span></h1>
     </div>
   </header>
 
-  <main id="main">
+  <main id="inhalt">
 
-    <section class="hero">
-      <div class="container">
-        <h1>Impressum</h1>
-      </div>
-    </section>
+    <h2>Angaben nach § 5 DDG</h2>
+    <p>
+      <strong>Andersen Webworks</strong><br>
+      Inhaber: Jan-Erik Andersen<br>
+      Am Ahrendsberg 18<br>
+      19395 Ganzlin
+    </p>
 
-    <section>
-      <div class="container">
+    <h2>Kontakt</h2>
+    <p>
+      Telefon: <a href="tel:+4938733270015">038733 270015</a><br>
+      E-Mail: <a href="mailto:mail@andersen-webworks.de">mail@andersen-webworks.de</a>
+    </p>
 
-        <h2>Angaben gemäß § 5 DDG</h2>
-        <p>
-          <strong>Andersen Webworks</strong><br>
-          Inhaber: Jan-Erik Andersen<br>
-          Am Ahrendsberg 18<br>
-          19395 Ganzlin
-        </p>
+    <h2>Verbraucherschlichtung</h2>
+    <p>Ich bin nicht bereit oder verpflichtet, an Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teilzunehmen.</p>
 
-        <h2>Kontakt</h2>
-        <p>
-          Telefon: 038733 270015<br>
-          E-Mail: <a href="mailto:mail@andersen-webworks.de">mail@andersen-webworks.de</a>
-        </p>
-
-        <h2>Verbraucher­schlichtungs­verfahren</h2>
-        <p>
-          Wir sind nicht bereit oder verpflichtet, an Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teilzunehmen.
-        </p>
-
-        <h2>Umsatzsteuer</h2>
-        <p>Eine Umsatzsteuer-Identifikationsnummer wird auf dieser Website nicht angegeben.</p>
-
-      </div>
-    </section>
+    <h2>Umsatzsteuer</h2>
+    <p>Eine Umsatzsteuer-Identifikationsnummer wird auf dieser Website nicht angegeben.</p>
 
   </main>
 
-  <footer class="site-footer">
-    <div class="container">
-      <div class="footer-content">
-        <span>© 2026 Andersen Webworks · <a href="../">Jan-Erik Andersen</a></span>
-        <ul class="footer-links">
-          <li><a href="../leistungen/">Leistungen</a></li>
-          <li><a href="../projekte/">Projekte</a></li>
-          <li><a href="../preise/">Preise</a></li>
-          <li><a href="../faq/">FAQ</a></li>
-          <li><a href="../de/impressum.html">Impressum</a></li>
-          <li><a href="../de/datenschutz.html">Datenschutz</a></li>
-          <li><a href="../de/barrierefreiheit.html">Barrierefreiheit</a></li>
-        </ul>
-      </div>
+  <footer class="fuss">
+    <div class="innen">
+      <ul>
+        <li><a href="/">Zur Startseite</a></li>
+        <li><a href="/de/impressum.html" aria-current="page">Impressum</a></li>
+        <li><a href="/de/datenschutz.html">Datenschutz</a></li>
+        <li><a href="/de/barrierefreiheit.html">Barrierefreiheit</a></li>
+      </ul>
     </div>
   </footer>
-  <script>
-  (function() {
-    var cb = document.getElementById('darkmode-toggle');
-    var mobileDm;
-    var stored = null;
-    try { stored = localStorage.getItem('darkmode'); } catch (e) {}
-    var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-    function syncDarkmode(isDark, persist) {
-      if (cb) {
-        cb.checked = isDark;
-        cb.setAttribute('aria-label', isDark ? 'Farbschema auf hell umschalten' : 'Farbschema auf dunkel umschalten');
-      }
-      if (mobileDm) {
-        mobileDm.checked = isDark;
-        mobileDm.setAttribute('aria-label', isDark ? 'Farbschema auf hell umschalten' : 'Farbschema auf dunkel umschalten');
-      }
-      if (persist) {
-        try { localStorage.setItem('darkmode', isDark ? '1' : '0'); } catch (e) {}
-      }
-    }
-    syncDarkmode(stored === '1' || (stored !== '0' && prefersDark), false);
-    if (cb) {
-      cb.addEventListener('change', function() {
-        syncDarkmode(cb.checked, true);
-      });
-    }
-
-    // Header accessibility
-    var serviceDropdown = document.querySelector('.header-nav-dropdown');
-    var serviceTrigger = serviceDropdown ? serviceDropdown.querySelector('a[aria-haspopup="true"]') : null;
-    function setServicesExpanded(expanded) {
-      if (serviceTrigger) serviceTrigger.setAttribute('aria-expanded', expanded ? 'true' : 'false');
-    }
-    if (serviceDropdown && serviceTrigger) {
-      serviceDropdown.addEventListener('mouseenter', function() { setServicesExpanded(true); });
-      serviceDropdown.addEventListener('mouseleave', function() { setServicesExpanded(false); });
-      serviceDropdown.addEventListener('focusin', function() { setServicesExpanded(true); });
-      serviceDropdown.addEventListener('focusout', function(e) {
-        if (!serviceDropdown.contains(e.relatedTarget)) setServicesExpanded(false);
-      });
-      serviceDropdown.addEventListener('keydown', function(e) {
-        if (e.key === 'Escape') {
-          setServicesExpanded(false);
-          serviceTrigger.focus();
-        }
-      });
-    }
-
-    var hamburger = document.getElementById('header-hamburger');
-    var mobileMenu = document.getElementById('mobile-menu');
-    if (hamburger && mobileMenu) {
-      mobileDm = mobileMenu.querySelector('.darkmode-checkbox-mobile');
-      syncDarkmode(cb ? cb.checked : false, false);
-
-      function setMobileMenu(open, returnFocus) {
-        hamburger.setAttribute('aria-expanded', open ? 'true' : 'false');
-        hamburger.setAttribute('aria-label', open ? 'Menü schließen' : 'Menü öffnen');
-        mobileMenu.setAttribute('aria-hidden', open ? 'false' : 'true');
-        mobileMenu.hidden = !open;
-        if (open) {
-          mobileMenu.removeAttribute('inert');
-          var firstTarget = mobileMenu.querySelector('a[href], button:not([disabled]), input:not([disabled])');
-          if (firstTarget) window.requestAnimationFrame(function() { firstTarget.focus(); });
-        } else {
-          mobileMenu.setAttribute('inert', '');
-          if (returnFocus) hamburger.focus();
-        }
-      }
-
-      setMobileMenu(false, false);
-      hamburger.addEventListener('click', function() {
-        setMobileMenu(this.getAttribute('aria-expanded') !== 'true', false);
-      });
-      mobileMenu.addEventListener('click', function(e) {
-        if (e.target.closest('a[href]')) setMobileMenu(false, true);
-      });
-      document.addEventListener('click', function(e) {
-        if (hamburger.getAttribute('aria-expanded') === 'true' && !mobileMenu.contains(e.target) && !hamburger.contains(e.target)) {
-          setMobileMenu(false, true);
-        }
-      });
-      document.addEventListener('keydown', function(e) {
-        if (e.key === 'Escape') {
-          if (hamburger.getAttribute('aria-expanded') === 'true') setMobileMenu(false, true);
-          if (serviceTrigger) setServicesExpanded(false);
-        }
-      });
-      if (mobileDm) {
-        mobileDm.addEventListener('change', function() {
-          syncDarkmode(this.checked, true);
-        });
-      }
-    }
-  })();
-  </script>
 </body>
 </html>
