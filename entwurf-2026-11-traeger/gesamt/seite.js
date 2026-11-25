@@ -1346,7 +1346,7 @@ async function laden(h) {
 }
 
 // Vorbau (Leistung, 25.11.2026): die nächste Szene wird schon im Leerlauf gebaut, bevor man sie braucht (Messung Handy: Szenenbau mitten im Scrollen = Bilder von 250 bis 580 ms). Gebaut wird bis zu der Szene
-// nach der, in der man gerade steht (VORBAU); die Reihenfolge und der Bau selbst bleiben die von laden(). Eilig (bau.eilig): eine ungebaute Szene ist weniger als 1,5 Fensterhöhen entfernt, dann
+// nach der, in der man gerade steht (VORBAU, erst nach einem halben Fenster Scrollen); die Reihenfolge und der Bau selbst bleiben die von laden(). Eilig (bau.eilig): eine ungebaute Szene ist weniger als 1,5 Fensterhöhen entfernt, dann
 // zeichnet kern-klein.js zeichnen() ohne auf Leerlauf zu warten.
 const VORBAU = 1;
 function vorbauen() {
@@ -1355,7 +1355,7 @@ function vorbauen() {
   if (ER.t0 > 0 && jetzt < ER.t0 + EA.dauer * 1000 + 300) return;                // der Tisch der Eröffnung baut sich in der Zeit auf, das soll nicht haken
   let i0 = HAEUSER.findIndex(h => h.M && h.M.gBot > scrollY);
   if (i0 < 0) i0 = HAEUSER.length - 1;
-  const ziel = Math.min(HAEUSER.length - 1, i0 + VORBAU);
+  const ziel = Math.min(HAEUSER.length - 1, i0 + (scrollY > .5 * V.vh ? VORBAU : 0));          // am Seitenanfang nur die erste Szene (wie bisher), die übernächste erst, wenn man losscrollt (Datenvolumen: Migration allein bringt 1,3 MB Bilder)
   for (let i = 0; i <= ziel; i++) {
     const h = HAEUSER[i];
     if (!h.M) return;
