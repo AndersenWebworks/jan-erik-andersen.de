@@ -22,6 +22,7 @@ import { modelle as modelleEr } from "./modelle-eroeffnung.js";
 import { HZ, bVon, zeitVon, SHOP_B, SHOP_PUNKT, SHOP_HAKEN, shopKamBei, SST_B, sstPan, sstFokusBei, migFokusBei, werFokusBei, SHOP_T, BET_T, BET_B, betKamBei, WER_B } from "./ablauf.js";
 import { NW, MIG, SHOP, SST, BET, fassungNW, linieNW, fassungMig, wegMig, migHebung, migPunkt, fassungShop, wegShop, fassungSst, wegSst, fassungBet, wegBet, KON, fassungKon, GES, fassungGes, WER, fassungWer, EROEFFNUNG, fassungEroeffnung, FLIEGER, HANDY } from "./lage.js";
 import { tronWeg } from "./tron.js";
+import { ecken as eckenK, eckSaetze, eckSatz, ECKE } from "./kurve.js";
 import { ZUS_B, zusPan, zusPanIn, zusSchwenk, KON_BZ, konAbflug } from "./ablauf.js";
 import { ZUS, fassungZus } from "./lage.js";
 import { BZ } from "./ablauf.js";
@@ -81,19 +82,10 @@ function kamera(camera, KAM, fmt, punkte, mitte) {
   return { passen, px: (x, y, z) => px(new THREE.Vector3(x, y, z)), aufEbeneZ, get W() { return W; }, get H() { return H; } };
 }
 
-// rechtwinkliger Weg in der Ebene des Bildes mit runden Ecken: ab a durch die Ecken e (letzter Punkt = Ende); r: ein Radius für alle Ecken oder je Ecke eine Liste (0 = scharfe Ecke, T-Stoß)
-function ecken(a, e, r) {
-  let s = "", v = a;
-  for (let i = 0; i < e.length; i++) {
-    const c = e[i], n = e[i + 1];
-    if (!n) { s += `L${f1(c[0])},${f1(c[1])}`; break; }
-    // Anfang und Ende sind keine Ecken: die erste und die letzte Ecke dürfen die ganze Gerade dorthin nutzen (Runde 9), sonst teilen sich zwei Ecken eine Gerade
-    const d1 = Math.hypot(c[0] - v[0], c[1] - v[1]), d2 = Math.hypot(n[0] - c[0], n[1] - c[1]), rr = Math.min(Array.isArray(r) ? r[i] : r, d1 / (i === 0 ? 1 : 2), d2 / (i === e.length - 2 ? 1 : 2));
-    const e1 = [c[0] - (c[0] - v[0]) / d1 * rr, c[1] - (c[1] - v[1]) / d1 * rr], e2 = [c[0] + (n[0] - c[0]) / d2 * rr, c[1] + (n[1] - c[1]) / d2 * rr];
-    s += `L${f1(e1[0])},${f1(e1[1])}Q${f1(c[0])},${f1(c[1])} ${f1(e2[0])},${f1(e2[1])}`; v = c;
-  }
-  return s;
-}
+// rechtwinkliger Weg in der Ebene des Bildes mit weichen Ecken (kurve.js: Übergangsbogen mit stetiger Krümmung statt Viertelkreis, 26.11.2026): ab a durch die Ecken e (letzter Punkt = Ende); r: ein Radius
+// (der bisherige Radius der Ecke; die Setzstrecke ist eckSatz(r) = ECKE.faktor · r) für alle Ecken oder je Ecke eine Liste (0 = scharfe Ecke, T-Stoß). Anfang und Ende sind keine Ecken: die erste und
+// die letzte Ecke dürfen die ganze Gerade dorthin nutzen (Runde 9), sonst teilen sich zwei Ecken eine Gerade. o.satz: r sind schon Setzstrecken.
+const ecken = (a, e, r, o) => eckenK(a, e, r, { ganz: true, ...o });
 
 // ---------- Linie im Bild nach dem Tron-Prinzip (Erik, 20.11.2026: „nur gerade Stücke parallel zu den Achsen und Viertelkreise“, Befund: S-Kurve vor dem Laptop) ----------
 // Der Weg der Linie liegt im Raum (lage.js weg*, tron.js: achsparallele Geraden, Viertelkreise). Projiziert man ihn Punkt für Punkt, werden Strecken in die Tiefe (z) oder Höhe (y) durch die
@@ -106,9 +98,9 @@ function ecken(a, e, r) {
 //   o.r0 / o.r1: Radius der ersten bzw. letzten Ecke des Stücks (sonst r). T-Stoß am Geräteknoten (Feinschliff 20.11.2026, Befund „die beiden Kurven am Laptop-Knoten bilden eine kleine Gabel“): wo das
 //   Stück davor senkrecht in den Knoten hinaufläuft und das Stück danach aus demselben Knoten senkrecht wieder herunterkommt, teilen sich beide die Senkrechte; mit zwei Viertelkreisen an ihrem Fuß
 //   entstand eine Gabel. Mit r1 = 0 (Ecke vor dem Knoten) und r0 = 0 (Ecke nach dem Knoten) wird daraus ein sauberer T-Stoß: die Bodenlinie läuft durch, der Stich zum Gerät zweigt rechtwinklig ab.
-// Ergebnis: K Knoten [{ x, y, s, eck }], d (SVG, beginnt mit M), rr (Radius je Punkt von Gm: Anfang, Ecken, Ende), len(s) → px, at(s) → [x, y] auf dem Stück, total, ende [x, y] (vor dem Schnitt an x1),
+// Ergebnis: K Knoten [{ x, y, s, eck }], d (SVG, beginnt mit M), rr (Setzstrecke der Ecke je Punkt von Gm: Anfang, Ecken, Ende), len(s) → px, at(s) → [x, y] auf dem Stück, total, ende [x, y] (vor dem Schnitt an x1),
 // gekappt (an x1 geschnitten); null ohne Weg
-const QL = 1.62322;                      // Länge eines Viertelkreises, wie ecken() ihn zeichnet (quadratische Kurve mit der Ecke als Stützpunkt), je px Radius
+// Länge einer Ecke je px Setzstrecke: ECKE.laenge (kurve.js; vorher QL = 1,62322 je px Radius für den Viertelkreis)
 function tron2d(WEG, proj, q0, q1, r, o = {}) {
   const G = WEG.st.filter(st => st.art === "gerade" && st.s1 > q0 + 1e-6 && st.s0 < q1 - 1e-6);
   if (!G.length) return null;
@@ -152,27 +144,29 @@ function tron2d(WEG, proj, q0, q1, r, o = {}) {
     const i = K.findIndex(k => k.x > o.x1);
     if (i === 0) { K.splice(1); gekappt = true; } else if (i > 0) { K.splice(i, K.length - i, schnitt(i, o.x1)); gekappt = true; }
   }
-  // Geometrie: Anfang, Ecken, Ende; Radien wie ecken(); Länge im Bild je Knoten = Polygonzug bis dorthin abzüglich der Verkürzung der Ecken davor (2 r − Bogen), an einer Ecke bis zur Bogenmitte
+  // Geometrie: Anfang, Ecken, Ende; Setzstrecken wie ecken() (eckSatz(r), begrenzt durch die Geraden); Länge im Bild je Knoten = Polygonzug bis dorthin abzüglich der Verkürzung der Ecken davor (2 T − Bogen), an einer Ecke bis zur Bogenmitte
   const Gm = K.filter((k, i) => i === 0 || i === K.length - 1 || k.eck), pt = k => [k.x, k.y], dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   const rVon = i => i === 1 && o.r0 !== undefined ? o.r0 : i === Gm.length - 2 && o.r1 !== undefined ? o.r1 : r;
   // Ecke neben dem Anfang oder Ende des Stücks: dort sitzt keine Ecke, sie darf die ganze Gerade nutzen (Runde 9: der Bügel am Knoten hat sonst nur halbe Radien, der Knoten liegt mitten auf seiner Waagerechten)
-  const rr = Gm.map((k, i) => i === 0 || i === Gm.length - 1 ? 0 : Math.min(rVon(i), dist(Gm[i - 1], k) / (i === 1 ? 1 : 2), dist(k, Gm[i + 1]) / (i === Gm.length - 2 ? 1 : 2)));
+  const rr = Gm.map((k, i) => i === 0 || i === Gm.length - 1 ? 0 : Math.min(eckSatz(rVon(i)), dist(Gm[i - 1], k) / (i === 1 ? 1 : 2), dist(k, Gm[i + 1]) / (i === Gm.length - 2 ? 1 : 2)));
   const Lk = new Array(K.length); let D = 0, kurz = 0, j = 0;
   for (let i = 0; i < K.length; i++) {
     if (i) D += dist(K[i - 1], K[i]);
-    if (Gm[j] === K[i]) { const p = rr[j]; Lk[i] = D - kurz - p + QL * p / 2; kurz += p * (2 - QL); j++; } else Lk[i] = D - kurz;
+    if (Gm[j] === K[i]) { const p = rr[j]; Lk[i] = D - kurz - p + ECKE.laenge * p / 2; kurz += p * (2 - ECKE.laenge); j++; } else Lk[i] = D - kurz;
   }
   const total = Lk[K.length - 1];
-  const d = `M${f1(K[0].x)},${f1(K[0].y)}` + (Gm.length > 1 ? ecken(pt(Gm[0]), Gm.slice(1).map(pt), rr.slice(1)) : "");
+  const d = `M${f1(K[0].x)},${f1(K[0].y)}` + (Gm.length > 1 ? ecken(pt(Gm[0]), Gm.slice(1).map(pt), rr.slice(1), { satz: true }) : "");
   const zwischen = (s, fn) => { if (s <= K[0].s) return fn(0, 0); for (let i = 1; i < K.length; i++) if (s <= K[i].s) return fn(i, (s - K[i - 1].s) / Math.max(1e-9, K[i].s - K[i - 1].s)); return fn(K.length - 1, 0); };
   const len = s => zwischen(s, (i, u) => i ? Lk[i - 1] + (Lk[i] - Lk[i - 1]) * u : 0);
   const at = s => zwischen(s, (i, u) => i ? [K[i - 1].x + (K[i].x - K[i - 1].x) * u, K[i - 1].y + (K[i].y - K[i - 1].y) * u] : pt(K[0]));
   return { K, d, rr, len, at, total, ende, gekappt };
 }
-// Schiene von oben (x = rail, ab y = oben) bis auf die Bildzeile row, Viertelkreis nach rechts, dann das Stück T (links auf rail + r geschnitten: tron2d mit o.x0 = rail + r; seine Ecken mit seinen Radien, T.rr); ohne T endet sie am Bogen
+// Schiene von oben (x = rail, ab y = oben) bis auf die Bildzeile row, weiche Ecke nach rechts, dann das Stück T (links auf rail + Setzstrecke geschnitten: tron2d mit o.x0 = rail + eckSatz(r); seine Ecken
+// mit ihren Setzstrecken, T.rr); ohne T endet sie an der Ecke
 function mitSchiene(rail, oben, row, r, T) {
-  let d = `M${f1(rail)},${f1(oben)}L${f1(rail)},${f1(row - r)}Q${f1(rail)},${f1(row)} ${f1(rail + r)},${f1(row)}`;
-  if (T && T.K.length > 1) { const Gm = T.K.filter((k, i) => i === 0 || i === T.K.length - 1 || k.eck).map(k => [k.x, k.y]); d += ecken(Gm[0], Gm.slice(1), T.rr.slice(1)); }
+  const t = Math.min(eckSatz(r), row - oben);
+  let d = `M${f1(rail)},${f1(oben)}` + ecken([rail, oben], [[rail, row], [rail + 1, row]], t, { satz: true, ohneEnde: true });
+  if (T && T.K.length > 1) { const Gm = T.K.filter((k, i) => i === 0 || i === T.K.length - 1 || k.eck).map(k => [k.x, k.y]); d += ecken(Gm[0], Gm.slice(1), T.rr.slice(1), { satz: true }); }
   return d;
 }
 // Bogenlängen s je Punkt des Tron-Wegs und das Paket, das tron2d liest
@@ -282,17 +276,18 @@ export async function neueWebsite({ narrow }) {
       cam.passen(W, H, { ...reg, x0: reg.x0 - sx, x1: reg.x1 - sx });
     },
     // Linie in Bühnenpixeln: Schiene bei railX von oben (−6) bis zur Bodenlinie, darauf nach rechts an den drei Geräten vorbei (Halte), bei exitX hinunter unter den Rand der Bühne.
-    // Ergebnis: d (SVG-Pfad), halte [{ x, y, l }] (l = Länge bis zum Halt, Lage der Drehung zur Zeit t), len, y, quer (Länge bis zum Beginn der Bodenlinie)
+    // Ergebnis: d (SVG-Pfad), halte [{ x, y, l }] (l = Länge bis zum Halt, Lage der Drehung zur Zeit t), len, y, quer (Länge bis zum Ende der ersten Ecke), ecke (Setzstrecke der ersten Ecke)
     weg(railX, exitX, r = 28, t = 0) {
       roh();
       const H = cam.H, enden = [[xa, 0, LN.z], [xb, 0, LN.z], ...GS.map(g => [g.cx, 0, LN.z])];
       const y = Math.max(...LAGEN.flatMap(u => enden.map(p => px(dreh(p, gier(u)))[1])));
       const xs = halteX(gier(m.drehVon(t)));
-      const d = `M${f1(railX)},-6` + ecken([railX, -6], [[railX, y], [exitX, y], [exitX, H + 30]], r);
-      const quer = (y + 6 - r) + Math.PI * r / 2;
-      const halte = xs.map(x => ({ x, y, l: quer + (x - railX - r) }));
-      const len = quer + (exitX - railX - 2 * r) + Math.PI * r / 2 + (H + 30 - y - r);
-      return { d, halte, len, y, quer };
+      const E = [[railX, y], [exitX, y], [exitX, H + 30]], d = `M${f1(railX)},-6` + ecken([railX, -6], E, r), [t0, t1] = eckSaetze([railX, -6], E, r, { ganz: true }), EL = ECKE.laenge;
+      // Längen: Schiene bis zum Beginn der ersten Ecke (t0 vor der Bodenzeile) + die Ecke = quer; auf der Bodenlinie t0 hinter der Schiene beginnt die Gerade; zweite Ecke t1 vor exitX
+      const quer = (y + 6 - t0) + EL * t0;
+      const halte = xs.map(x => ({ x, y, l: quer + (x - railX - t0) }));
+      const len = quer + (exitX - railX - t0 - t1) + EL * t1 + (H + 30 - y - t1);
+      return { d, halte, len, y, quer, ecke: t0 };
     },
     // Halte (Bildpunkte x) zur Zeit t: sie wandern mit der Drehung
     halteBei: t => halteX(gier(m.drehVon(t))),
@@ -470,8 +465,8 @@ export async function migration({ narrow }) {
       if (wg.fehler && wg.fehler.length) console.warn("[gesamt] Weg der Linie (Migration):", wg.fehler);
       const WEG = wegPaket(wg), s = WEG.s, mk = wg.marken, pr = p => { const q = cam.px(...p); return T ? [T.x + T.k * q[0], T.y + T.k * q[1]] : q; };
       const bei = q => { let i = 1; while (i < s.length - 1 && s[i] < q) i++; const a = wg.pts[i - 1], b = wg.pts[i], u = (q - s[i - 1]) / Math.max(1e-9, s[i] - s[i - 1]); return a.map((v, j) => v + (b[j] - v) * u); };
-      const TA = tron2d(WEG, pr, 0, mk.alt_in, r, { x0: railX + r }), yA = pr(wg.pts[0])[1];
-      const A = mitSchiene(railX, -6, yA, r, TA), da = TA ? TA.ende : [railX + r, yA];
+      const TA = tron2d(WEG, pr, 0, mk.alt_in, r, { x0: railX + eckSatz(r) }), yA = pr(wg.pts[0])[1];
+      const A = mitSchiene(railX, -6, yA, r, TA), da = TA ? TA.ende : [railX + eckSatz(r), yA];
       const TB = tron2d(WEG, pr, mk.alt_aus, mk.mit_in, r), B = TB ? TB.d : `M${f1(da[0])},${f1(da[1])}`, b0 = TB ? [TB.K[0].x, TB.K[0].y] : da;
       const p0 = pr(bei(mk.puls));
       const C = `M${f1(p0[0])},${f1(p0[1])}` + ecken(p0, [[Math.max(exitX, p0[0] + 2 * r), p0[1]], [Math.max(exitX, p0[0] + 2 * r), H + 30]], r);
@@ -606,7 +601,7 @@ export async function shops({ narrow }) {
       // beginnt der Stich zum Torknoten); sichtbar wird das nur in breiten Fenstern, in denen die Halle während der Drehung noch im Bild steht
       const a = dreh0(t), pr0 = P => proj(c, drehP(P, a)), yD = a ? pr0([G.XHS, G.c0, G.ZL])[1] : 0, xT = G.gate(1), yT = a ? pr0([xT - SHOP.andock.tor, G.c0, G.ZL])[1] : 0;
       const pr = !a ? pr0 : P => { const q = pr0(P); return Math.abs(P[2] - G.ZL) < 1e-6 ? [q[0], P[0] >= xT ? yD : yT, q[2]] : q; };
-      const r = rad, mk = WEG.mk, yA = pr(WEG.pts[0])[1], xR = rail + pr(WEG.pts[0])[0] - proj(KAM.laptop, WEG.pts[0])[0], x0 = xR + r, rand = { x0: -RANDX, x1: W + RANDX };
+      const r = rad, mk = WEG.mk, yA = pr(WEG.pts[0])[1], xR = rail + pr(WEG.pts[0])[0] - proj(KAM.laptop, WEG.pts[0])[0], x0 = xR + eckSatz(r), rand = { x0: -RANDX, x1: W + RANDX };
       const TA = tron2d(WEG, pr, 0, mk.laptop, r, { x0 }), kA = TA ? TA.ende : [x0, yA];
       const A = mitSchiene(xR, -6, yA, r, TA);
       const TB = tron2d(WEG, pr, mk.laptop, mk.halle, r, rand), kB = TB ? TB.ende : kA;
@@ -730,8 +725,8 @@ export async function schnittstellen({ narrow }) {
       const WEG = wegPaket(wg), mk = wg.marken, pr = p => proj(p), yA = pr(wg.pts[0])[1];
       // Andocken (Runde 9, 23.11.2026, lage.js SST Verschiebung): A läuft auf der Zeile einen Radius über der linken vorderen Ecke des Fußes heran und biegt im Viertelkreis hinunter in den Knoten
       // an dieser Ecke; B geht aus ihm geradeaus weiter hinunter auf die Bodenlinie (vorher kam A waagerecht in den Knoten und B knickte darin rechtwinklig ab)
-      const TA = tron2d(WEG, pr, 0, mk.m1_in, r, { x0: railX + r }), kx = TA ? TA.ende[0] : railX + 2 * r, yK = pr([G.M1X - G.FW / 2, G.c0, G.FD])[1], yR = Math.min(yK - r, yA), kA = [kx, yK];
-      const A = `M${f1(railX)},${f1(oben)}L${f1(railX)},${f1(yR - r)}Q${f1(railX)},${f1(yR)} ${f1(railX + r)},${f1(yR)}L${f1(kx - r)},${f1(yR)}Q${f1(kx)},${f1(yR)} ${f1(kx)},${f1(yR + r)}L${f1(kx)},${f1(yK)}`;
+      const TA = tron2d(WEG, pr, 0, mk.m1_in, r, { x0: railX + eckSatz(r) }), kx = TA ? TA.ende[0] : railX + 2 * eckSatz(r), yK = pr([G.M1X - G.FW / 2, G.c0, G.FD])[1], yR = Math.min(yK - eckSatz(r), yA), kA = [kx, yK];
+      const A = `M${f1(railX)},${f1(oben)}` + ecken([railX, oben], [[railX, yR], [kx, yR], [kx, yK]], r);
       const TB = tron2d(WEG, pr, mk.m1_aus, mk.m2_in, r, { start: kA }), kB = TB ? TB.ende : kA;
       const TC = tron2d(WEG, pr, mk.m2_aus, mk.ende, r / L2.k), pe = TC ? TC.ende : kB, X = Math.max(ausX, pe[0] + 2 * r / L2.k);
       const C = (TC ? TC.d : `M${f1(pe[0])},${f1(pe[1])}`) + ecken(pe, [[X, pe[1]], [X, unten]], r / L2.k);
@@ -840,7 +835,7 @@ export async function betreuung({ narrow }) {
     // Uhr, Kalender), Ausgang. Jedes Stück beginnt im Knoten, in dem das vorige endet (ein Strang). Die Schiene xR rückt wie der Bildpunkt des Anfangs des Weges (am Halt titel an der Schiene der
     // Seite); links von −RANDX wird nichts gezeichnet.
     linie(t) {
-      const c = kamBei(t), a = dreh0(t), r = rad, mk = WEG.mk, pr = P => proj(c, drehP(P, a)), yA = pr(WEG.pts[0])[1], xR = rail + pr(WEG.pts[0])[0] - proj(KAM.titel, WEG.pts[0])[0], x0 = xR + r, rand = { x0: -RANDX };
+      const c = kamBei(t), a = dreh0(t), r = rad, mk = WEG.mk, pr = P => proj(c, drehP(P, a)), yA = pr(WEG.pts[0])[1], xR = rail + pr(WEG.pts[0])[0] - proj(KAM.titel, WEG.pts[0])[0], x0 = xR + eckSatz(r), rand = { x0: -RANDX };
       const TA = tron2d(WEG, pr, 0, mk.monitor_in, r, { x0 }), kA = TA ? TA.ende : [x0, yA];
       const A = mitSchiene(xR, -6, yA, r, TA);
       const TB = tron2d(WEG, pr, mk.monitor_in, mk.uhr_in, r, rand), kB = TB ? TB.ende : kA;

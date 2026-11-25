@@ -16,6 +16,7 @@
 import * as THREE from "three";
 import { papierflieger, sanft, weichSteil, mittel, weicheLinie } from "./flieger3d.js";
 import { EROEFFNUNG, SCHLEIFE, FLIEGER, fliegerKonHalb } from "./lage.js";
+import { ECKE, eckePunkt } from "./kurve.js";
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const kl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const weich = x => { x = kl(x); return x * x * (3 - 2 * x); };
@@ -247,12 +248,16 @@ const ANFLUG_EXTRA = [84, 78, 72, 66, 54, 48, 42, 36, 24, 18, 12, 8, 5, 3, 1.5];
 // Weiche Linie (25.11.2026, Erik: „durchgehend organische, weiche Fluglinie ohne feine Knicke“): [.8, 1] statt [.75, .95], der Griff an der Landung liegt auf der Ecke selbst: der engste Radius des Bogens wächst
 // im Bild von 134 auf 145 Pixel (gerechnet für 1440 breit; die Suche über alle Griffe ergibt für eine kubische Kurve nichts Weicheres) und die Kurve schwingt ruhiger in die Senkrechte, der Krümmungssprung an der Naht
 // zur flachen Linie ist kleiner (Radius dort 215 statt 156 Pixel)
-const ANFLUG_BOGEN = [.8, 1];
+// Naht (26.11.2026, Erik: Linie organisch und weich, Naht krümmungsstetig): die flache Linie läuft ab der Landung GERADE (senkrechte Schiene, Krümmung 0). Damit die Bahn dort nicht nur in Ort und Richtung,
+// sondern auch in der Krümmung ankommt, endet der Anflug mit Krümmung 0: der erste Griff liegt auf der Ecke T selbst (Anteil 1) – dann sind die beiden letzten Griffpunkte der Bézierkurve senkrecht übereinander
+// und die Krümmung der Kurve an der Landung ist genau 0, sie wächst von dort kubisch an (wie die weichen Ecken der flachen Linie, kurve.js) –, der zweite Griff sitzt auf halber Höhe zwischen Ecke und Landung
+// (Anteil .5; die Suche über die Griffe für diese Bedingung ergab den kleinsten engsten Radius bei .4 … .6, rund 105 statt 125 Bildpixel bei 1440 Breite, gerechnet am Muster). Vorher [.8, 1]: Radius an der Naht 215 Pixel.
+const ANFLUG_BOGEN = [1, .5];
 // Verjüngung des Schlauchs vor der Landung [Länge in Bildpixeln, Faktor des Radius]: er ist mit dem Durchmesser R.dicke gut einen Bildpunkt dicker als die flache Linie (stil.css .linie, 2,5 px) und wird auf dem
 // letzten Stück auf deren Stärke zurückgenommen, so ist an der Naht kein Sprung in der Strichstärke zu sehen (gemessen: 3,4 px Schlauch, 2,5 px Linie)
 const SPUR_ENDE = [60, .72];
-// Winkel (Grad vom Beginn des Viertelbogens über dem Schlusspunkt des Kontakt-Abflugs; 45 und 90 sind die Stützpunkte S1 und S2, nicht aufgeführt), fliegerKonRaum bahn
-const KON_BOGEN = [4, 10, 18, 28, 37, 53, 62, 71, 80];
+// Winkel (Grad der Tangente, gezählt vom Beginn des weichen Bogens über dem Schlusspunkt des Kontakt-Abflugs; 45 und 90 sind die Stützpunkte S1 und S2, nicht aufgeführt), fliegerKonRaum bahn
+const KON_BOGEN = [4, 10, 18, 28, 37, 53, 62, 71, 80, 85, 88];                      // 85 und 88 (26.11.2026): der weiche Bogen läuft am Ende flach aus, die Sehne vor S2 soll dort die Richtung der Geraden haben
 // Stückweise gleichmäßiger Verlauf [[x, k], …] → k bei x (davor der erste, danach der letzte Wert)
 const verlaufBei = (VL, x) => { if (x <= VL[0][0]) return VL[0][1]; for (let i = 1; i < VL.length; i++) if (x <= VL[i][0]) return VL[i - 1][1] + (VL[i][1] - VL[i - 1][1]) * (x - VL[i - 1][0]) / (VL[i][0] - VL[i - 1][0]); return VL[VL.length - 1][1]; };
 
@@ -399,20 +404,22 @@ export function fliegerKonRaum(fl, eltern, o) {
     const vor = KR.vor;
     // Schlusspunkt und Nase der Karte liegen knapp vor ihr (vor), dahinter auf derselben Geraden ein Hilfspunkt (Stützpunkt 4, halbe Strecke weiter): so bleibt die Spur vom Schlusspunkt zur Nase
     // gerade und vor der Karte (sonst biegt die Kurve schon dort zum ersten Punkt in den Raum und taucht hinter das Papier), er fliegt in dieser Richtung weiter
-    // Die flache Linie kommt von unten in den Schlusspunkt: der Schlauch steigt weiter bis auf die Höhe der Nase und biegt dort rund nach rechts (Viertelbogen wie die Ecken der flachen Linie,
+    // Die flache Linie kommt von unten in den Schlusspunkt: der Schlauch steigt weiter bis auf die Höhe der Nase und biegt dort weich nach rechts (weicher Bogen wie die Ecken der flachen Linie, kurve.js,
     // Stützpunkte 1 und 2: Mitte und Ende des Bogens), statt im Schlusspunkt eckig abzuknicken
-    const [sx, sy] = anker.s, G0 = o.mitte.clone().setZ(o.z + vor), [gx, gy] = B.bild(G0), r = kl(sy - gy, 6, Math.min(KR.bogen, Math.max(6, (gx - sx) / 2))), yb = Math.min(sy - 6, gy);
+    // Setzstrecke T des weichen Bogens (kurve.js, wie die Ecken der flachen Linie: ECKE.faktor · Radius), höchstens so groß, wie senkrecht und waagerecht Platz ist
+    const [sx, sy] = anker.s, G0 = o.mitte.clone().setZ(o.z + vor), [gx, gy] = B.bild(G0), r = kl(sy - gy, 6, Math.min(ECKE.faktor * KR.bogen, Math.max(6, (gx - sx) / 2))), yb = Math.min(sy - 6, gy);
     // Knick am Schlusspunkt (24.11.2026, Erik: „oben am senkrechten Stück der flachen Linie, wo sie in den Bogen übergeht, sitzt ein winziger Knick“): mit nur S1 auf dem Viertelbogen lief die Bahn im Schlusspunkt
     // in Richtung der Sehne S0 → S1, bei kurzem geraden Stück rund 20° schräg zur senkrechten flachen Linie (und der Bogen war kein Kreis). Darum liegt der Bogen als Kreis auf Hilfspunkten (KON_BOGEN, Winkel
     // vom Beginn des Bogens), davor genau senkrecht über dem Schlusspunkt der Beginn des Bogens (ohne gerades Stück ein Punkt knapp darüber): die erste Sehne steht senkrecht, die Spur läuft tangential aus
     // der flachen Linie. S1 und S2 bleiben die Stützpunkte 1 und 2 (lage.js raum.verlauf), die Hilfspunkte zählen dort nicht mit.
-    const Z = o.z + vor, bogenPkt = w => B.ebene(sx + r * (1 - Math.cos(w * Math.PI / 180)), yb + r * (1 - Math.sin(w * Math.PI / 180)), Z);
+    // Bogen: Ort bei Tangentenwinkel w (Grad vom Beginn des Bogens; Einheitsecke aus kurve.js: Krümmung 0 am Schlusspunkt, steigt weich an und fällt zum Ende wieder auf 0, wie die Ecken der flachen Linie)
+    const Z = o.z + vor, bogenPkt = w => { const [ex, ey] = eckePunkt(w * Math.PI / 180); return B.ebene(sx + r * ey, yb + r * (1 - ex), Z); };
     const gerade = sy - yb - r, vor0 = gerade > 1 ? B.ebene(sx, yb + r, Z) : B.ebene(sx, sy - Math.min(1.5, r * .25), Z);
     const S0 = B.ebene(sx, sy, Z), arc = [...KON_BOGEN.filter(w => w < 45).map(bogenPkt), bogenPkt(45), ...KON_BOGEN.filter(w => w > 45 && w < 90).map(bogenPkt), bogenPkt(90)];
     const iS1 = 1 + 1 + KON_BOGEN.filter(w => w < 45).length, iS2 = iS1 + 1 + KON_BOGEN.filter(w => w > 45 && w < 90).length, S2 = arc[arc.length - 1];
     const H0 = G0.clone().add(G0.clone().sub(S2).multiplyScalar(.5));
     const x0 = K.x0 ?? 0, x1 = K.x1 ?? K.W;                                         // fx: Anteile des Ausschnitts der Tafel (breite Fenster: in der Spalte)
-    // Weiche Linie (25.11.2026): der Viertelbogen am Schlusspunkt (Stützpunkte 0 bis S2) bleibt, wie er ist: er ist die Ecke der flachen Linie (gleicher Radius, gleiche Form) und liegt an ihrer Naht;
+    // Weiche Linie (25.11.2026): der Bogen am Schlusspunkt (Stützpunkte 0 bis S2) bleibt, wie er ist: er ist die Ecke der flachen Linie (26.11.2026: dieselbe weiche Form mit Krümmung 0 an der Naht, kurve.js) und liegt an ihrer Naht;
     // dahinter wird die Bahn ab S2 (Ort und Richtung fest) weich geglättet
     const pts = [S0, vor0, ...arc, G0, H0, ...KR.punkte.map(([fx, fy, dz]) => B.ebene(x0 + fx * (x1 - x0), fy * K.H, o.z + dz))];
     T.bahn(pts, R.dicke / 2 * wPx, [0, iS1, iS2, iS2 + 1, iS2 + 2, ...KR.punkte.map((_, i) => iS2 + 3 + i)], { fest: [0, iS2, pts.length - 1], roh: [0] });

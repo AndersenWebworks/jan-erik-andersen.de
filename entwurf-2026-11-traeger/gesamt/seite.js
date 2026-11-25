@@ -90,6 +90,7 @@ import { zeitVon, steigend, PLAN, SHOP_PUNKT, BET_PUNKT, WER_BZ, WER_B, shopKamB
 import { NW, MIG, SHOP, SST, GES, BET, WER, KON, ZUS, LINIE, EROEFFNUNG, SCHMAL, WEICH, HANDY, SEITE, ANLAUF, FLIEGER, fliegerKonHalb, SCHLEIFE, NAV } from "./lage.js";
 import Lenis from "./vendor/lenis.mjs";
 import { schleife } from "./schleife.js";
+import { ecken, eckSaetze, eckSatz, geraden, ECKE } from "./kurve.js";
 
 const d = document, $ = (s, r = d) => r.querySelector(s);
 const klein = matchMedia(`(max-width: ${SCHMAL}px)`);
@@ -138,14 +139,15 @@ function randLaenge(el, len, rand) {
 // senkrecht hinunter, D Brücke Stecker → Anfang von B). neu: A endet auf seiner Bodenzeile unter dem Stecker, D läuft auf derselben Zeile weiter und biegt im Viertelkreis in B hinunter, B beginnt unter dem Bogen.
 // null, wenn A nicht in den Stecker ansteigt oder B nicht senkrecht beginnt (dann bleibt alles wie gebaut).
 function migZerfall(w) {
-  const num = s => (String(s).match(/-?\d+(?:\.\d+)?/g) || []).map(Number), a = num(w.A), dd = num(w.D), b = num(w.B), kopf = String(w.A).match(/^M[^LQ]*L[^LQ]*Q[^LQ]*/);
+  // Aufbau der Pfade (buehne3d.js mitSchiene, tron2d, kurve.js): A = M Schiene, L bis zum Beginn der ersten Ecke, C … C (weiche Ecke, endet auf der Bodenzeile yA), L …; D = M L; B = M L (erste Gerade) …
+  const num = s => (String(s).match(/-?\d+(?:\.\d+)?/g) || []).map(Number), a = num(w.A), dd = num(w.D), b = num(w.B), kopf = String(w.A).match(/^M[^LCQ]*L[^LCQ]*(?:[CQ][^LCQ]*)+/);
   if (a.length < 8 || dd.length < 4 || b.length < 4 || !kopf) return null;
-  const yA = a[5], [dx, dy, bx, by] = dd;
+  const kn = num(kopf[0]), yA = kn[kn.length - 1], tK = kn[kn.length - 2] - a[0], [dx, dy, bx, by] = dd;
   if (dy >= yA - .5 || Math.abs(b[2] - bx) > .5 || b[3] <= yA || bx - dx < 4) return null;
-  const rr = Math.max(0, Math.min(a[6] - a[0], b[3] - yA, (bx - dx) / 2));              // Radius wie die Ecke an der Schiene (a[6] − a[0])
+  const rr = Math.max(0, Math.min(tK, b[3] - yA, (bx - dx) / 2));                       // Setzstrecke wie die Ecke an der Schiene (tK)
   return {
     alt: { A: w.A, B: w.B, D: w.D, kn: [dx, dy] },
-    neu: { A: `${kopf[0]}L${f(dx)},${f(yA)}`, D: `M${f(dx)},${f(yA)}L${f(bx - rr)},${f(yA)}Q${f(bx)},${f(yA)} ${f(bx)},${f(yA + rr)}`, B: String(w.B).replace(/^M[^LQ]*/, `M${f(bx)},${f(yA + rr)}`), kn: [dx, yA] }
+    neu: { A: `${kopf[0]}L${f(dx)},${f(yA)}`, D: `M${f(dx)},${f(yA)}` + ecken([dx, yA], [[bx, yA], [bx, yA + rr]], rr, { satz: true, ohneEnde: true }), B: String(w.B).replace(/^M[^LCQ]*/, `M${f(bx)},${f(yA + rr)}`), kn: [dx, yA] }
   };
 }
 d.documentElement.classList.add("js");
@@ -208,9 +210,9 @@ const ART = {
       const M = h.M;
       h.nwKey = null; h.nwQuer = 0;
       if (!h.szene) {                                                              // Ersatz ohne 3D: Bodenlinie unten im Ausschnitt
-        const y = M.region.y1, xs = [.3, .62, .9].map(u => M.region.x0 + (M.region.x1 - M.region.x0) * u), quer = (y + 6 - r) + Math.PI * r / 2;
-        const dd = `M${f(V.sL)},-6L${f(V.sL)},${f(y - r)}Q${f(V.sL)},${f(y)} ${f(V.sL + r)},${f(y)}L${f(V.exitX - r)},${f(y)}Q${f(V.exitX)},${f(y)} ${f(V.exitX)},${f(y + r)}L${f(V.exitX)},${f(M.bh + 30)}`;
-        h.halte = xs.map(x => ({ x, y, l: quer + x - V.sL - r }));
+        const y = M.region.y1, xs = [.3, .62, .9].map(u => M.region.x0 + (M.region.x1 - M.region.x0) * u), E = [[V.sL, y], [V.exitX, y], [V.exitX, M.bh + 30]], a0 = [V.sL, -6], [t0] = eckSaetze(a0, E, r, { ganz: true }), quer = (y + 6 - t0) + ECKE.laenge * t0;
+        const dd = `M${f(V.sL)},-6` + ecken(a0, E, r, { ganz: true });
+        h.nwT = t0; h.halte = xs.map(x => ({ x, y, l: quer + x - V.sL - t0 }));
         return { d: [dd], knoten: h.halte.map(q => [q.x, q.y]), exitX: V.exitX };
       }
       // der letzte Halt (Handy) muss frei vor der Abbiegung liegen, in jeder Lage der Drehung (lage.js NW.dreh): sonst rückt der Ausschnitt rechts ein und die Kamera wird neu gerechnet
@@ -218,13 +220,13 @@ const ART = {
       const t = zeitVon(yS, M.zeit), T = M.st.map(q => q.t1);
       for (let i = 0; i < 4; i++) {
         w = h.szene.weg(V.sL, V.exitX, r, t);
-        const last = Math.max(...[0, ...T].map(z => h.szene.halteBei(z)[2])), frei = V.exitX - r - LINIE.frei - 6;
+        const last = Math.max(...[0, ...T].map(z => h.szene.halteBei(z)[2])), frei = V.exitX - eckSatz(r) - LINIE.frei - 6;
         if (last <= frei + .5) break;
         M.region.x1 -= last - frei + 1; h.szene.passen(M.BW, M.bh, M.region);
         w = null;
       }
       if (!w) w = h.szene.weg(V.sL, V.exitX, r, t);                                // nach dem letzten Einrücken neu (sonst gälte der Weg der Kamera davor)
-      h.halte = w.halte; h.nwQuer = w.quer;
+      h.halte = w.halte; h.nwQuer = w.quer; h.nwT = w.ecke;
       return { d: [w.d], knoten: w.halte.map(q => [q.x, q.y]), exitX: V.exitX };
     },
     // eine Strecke: Schiene, Bodenlinie mit Halt an jedem Gerät (Fahrt an-monitor, an-laptop, an-handy; dazwischen steht der Punkt), rechts hinunter (Fahrt ausgang).
@@ -251,7 +253,7 @@ const ART = {
       const y = yS; if (h.M.gTop - y > 2 * V.vh || y - h.M.gBot > V.vh) return;
       const xs = h.szene.halteBei(zeitVon(y, h.M.zeit)), key = xs.map(x => f(x)).join(",");
       if (key === h.nwKey) return; h.nwKey = key;
-      xs.forEach((x, i) => { const q = h.halte[i]; q.x = x; q.l = h.nwQuer + (x - V.sL - LINIE.radius); const c = h.weg.knoten[i]; if (c) c.setAttribute("cx", f(x)); });
+      xs.forEach((x, i) => { const q = h.halte[i]; q.x = x; q.l = h.nwQuer + (x - V.sL - h.nwT); const c = h.weg.knoten[i]; if (c) c.setAttribute("cx", f(x)); });
     },
     knoten(h) { const s = h.str[0]; h.halte.forEach((q, i) => h.weg.knoten[i].classList.toggle("an", s.l >= q.l - 1)); },
     knotenVon: ["an-monitor", "an-laptop", "an-handy"]
@@ -437,7 +439,7 @@ const ART = {
       const B = SST.buehne, hoch = Math.max(0, ...h.texte.map(t => t.offsetHeight || 0));
       const y1 = Math.round(Math.min(bandY(h, 1 - B.unten), h.M.by0 + h.M.bH - B.luft - hoch - (B.fuss || 0)));
       h.texte.forEach(t => { t.style.top = y1 + B.luft + "px"; });                  // Texte unter der Bodenlinie
-      return { x0: V.rand + B.links, x1: V.x1 - B.rechts, y0: bandY(h, B.oben), y1, aus: V.exitX - LINIE.radius - LINIE.frei - 40 };
+      return { x0: V.rand + B.links, x1: V.x1 - B.rechts, y0: bandY(h, B.oben), y1, aus: V.exitX - eckSatz(LINIE.radius) - LINIE.frei - 40 };
     },
     // Scrollstand → szT aus den Schritten (ablauf.js SST_PLAN, lage.js SST.weg)
     zeit(h) { return zeitT(h); },
@@ -534,10 +536,10 @@ const ART = {
       if (!h.szene) return { d: [`M${f(V.sL)},-6L${f(V.sL)},${f(M.bh + 30)}`], knoten: [], exitX: V.sL };
       const P = h.szene.punkte(), yB = P.boden, yA = P.yAb, a = [V.sL, -6], X = P.xR;
       const vorn = [[V.sL, yB], [P.xL, yB], [P.xL, yA]];
-      const dd = `M${f(a[0])},${f(a[1])}` + ecken(a, [...vorn, [X, yA], [X, M.bh + 30]], r);
-      // Länge bis zu jedem Halt: Teilweg bis dorthin messen (der Halt liegt auf dem geraden Stück der Ablage)
+      const eF = [...vorn, [X, yA], [X, M.bh + 30]], dd = `M${f(a[0])},${f(a[1])}` + ecken(a, eF, r), TF = eckSaetze(a, eF, r);
+      // Länge bis zu jedem Halt: Teilweg bis dorthin messen (der Halt liegt auf dem geraden Stück der Ablage); die Ecken des Teilwegs haben die Setzstrecken des ganzen Weges (TF)
       const p = h.pfade[0];
-      h.halte = P.docks.map(x => { p.setAttribute("d", `M${f(a[0])},${f(a[1])}` + ecken(a, [...vorn, [x, yA]], r)); return { x, y: yA, l: p.getTotalLength() }; });
+      h.halte = P.docks.map(x => { p.setAttribute("d", `M${f(a[0])},${f(a[1])}` + ecken(a, [...vorn, [x, yA]], [...TF.slice(0, vorn.length), 0], { satz: true })); return { x, y: yA, l: p.getTotalLength() }; });
       return { d: [dd], knoten: h.halte.map(q => [q.x, q.y]), exitX: X };
     },
     // Fahrten des Punktes: lauf auf die Ablage unter die erste Tafel, an-novum, an-audi, an-plakat zur nächsten Tafel (in den Animationen steht er unter ihr), ausgang rechts hinunter und hinaus
@@ -648,7 +650,7 @@ const ART = {
     region(h) {
       const B = WER.buehne;
       h.texte.forEach(t => { t.style.top = ""; });
-      return { x0: V.rand + B.links, x1: V.exitX - LINIE.radius - LINIE.frei - B.rechts, y0: bandY(h, B.oben), y1: bandY(h, 1 - B.unten) };
+      return { x0: V.rand + B.links, x1: V.exitX - eckSatz(LINIE.radius) - LINIE.frei - B.rechts, y0: bandY(h, B.oben), y1: bandY(h, 1 - B.unten) };
     },
     // Scrollstand → szT aus den Schritten (ablauf.js WER_PLAN, lage.js WER.weg): Aufbau −10 … 0, Halt i von 10 · i bis 10 · i + 10 (Halt 0 vorspann), die Zeichen stehen im Fenster WER.phase[…].ev auf
     zeit(h) { return zeitT(h); },
@@ -689,13 +691,14 @@ const ART = {
       // Ecken der Treppenfigur: an der Schiene, am Fuß der Setzstufe 1, dann je Stufe oben an der Setzstufe und am Fuß der nächsten
       const E = [[V.sL, P.boden]], R = [r];
       P.xs.forEach((x, i) => { E.push([x, i ? P.ys[i - 1] : P.boden], [x, P.ys[i]]); R.push(k, k); });
-      const d = `M${f(a[0])},${f(a[1])}` + ecken(a, [...E, [X, P.ys[P.ys.length - 1]], [X, M.bh + 30]], [...R, r, 0]);
-      // Länge bis zu jedem Halt: Teilweg bis vor das Zeichen der Stufe i (auf dem geraden Stück der Trittstufe); Halt vorspann: bis vor die Ecke am Fuß der Setzstufe 1
+      const eF = [...E, [X, P.ys[P.ys.length - 1]], [X, M.bh + 30]], RF = [...R, r, 0], d = `M${f(a[0])},${f(a[1])}` + ecken(a, eF, RF), TF = eckSaetze(a, eF, RF);
+      // Länge bis zu jedem Halt: Teilweg bis vor das Zeichen der Stufe i (auf dem geraden Stück der Trittstufe); Halt vorspann: bis vor die Ecke am Fuß der Setzstufe 1. Die Ecken der Teilwege haben die
+      // Setzstrecken des ganzen Weges (TF), sonst fielen sie bei kurzem Rest bis zum Halt kleiner aus als am wirklichen Weg
       const p = h.pfade[0];
-      p.setAttribute("d", `M${f(a[0])},${f(a[1])}` + ecken(a, E.slice(0, 2), [r, 0])); const lFuss = p.getTotalLength() - k - 1;
+      p.setAttribute("d", `M${f(a[0])},${f(a[1])}` + ecken(a, E.slice(0, 2), [TF[0], 0], { satz: true })); const lFuss = p.getTotalLength() - TF[1] - 1;
       const halte = P.docks.map((x, i) => {
         const e = [...E.slice(0, 3 + 2 * i), [x, P.ys[i]]];
-        p.setAttribute("d", `M${f(a[0])},${f(a[1])}` + ecken(a, e, [...R.slice(0, 3 + 2 * i), 0]));
+        p.setAttribute("d", `M${f(a[0])},${f(a[1])}` + ecken(a, e, [...TF.slice(0, 3 + 2 * i), 0], { satz: true }));
         return { x, y: P.ys[i], l: p.getTotalLength() };
       });
       return { d, lFuss, halte };
@@ -766,7 +769,7 @@ const ART = {
     // Ausschnitte je Motiv (Breitbild): band rechts in der Spalte der Seite (lage.js ZUS.buehne.band), tisch über die ganze Breite zwischen Schiene und Ausgang, unter den Spalten
     region(h) {
       const B = ZUS.buehne, cw = V.x1 - V.x0, b = B.band, t = B.tisch;
-      const band = { x0: V.x0 + cw * b.x0, x1: Math.min(V.x0 + cw * b.x1, V.exitX - LINIE.radius - LINIE.frei), y0: bandY(h, b.y0), y1: bandY(h, b.y1) };
+      const band = { x0: V.x0 + cw * b.x0, x1: Math.min(V.x0 + cw * b.x1, V.exitX - eckSatz(LINIE.radius) - LINIE.frei), y0: bandY(h, b.y0), y1: bandY(h, b.y1) };
       const tisch = { x0: V.sL + t.links, x1: V.exitX - t.rechts, y0: bandY(h, t.oben), y1: bandY(h, 1 - t.unten) };
       return { x0: Math.min(band.x0, tisch.x0), x1: Math.max(band.x1, tisch.x1), y0: Math.min(band.y0, tisch.y0), y1: Math.max(band.y1, tisch.y1), band, tisch };
     },
@@ -837,16 +840,18 @@ const ART = {
       const P = klein.matches ? { ...ZUS.pan, ...ZUS.handy.linie } : ZUS.pan, u0 = sanft(P.heben[0]), u1 = sanft(P.heben[1]), w = sanft((A.u - u0) / (u1 - u0));
       const yFl = Y(Z.yF), yB = Math.min(yFl, bandY(h, 1) - P.unten), xA = X(Z.xA), yN = Y(Z.yN), xB = X(Z.band);
       const yH = Math.max(yN, yB + (yN - yB) * w), flach = yH - yN < .5;
-      const a = inv([V.sL, -6]), c1 = [V.sL, yH], c2 = [xA, yH], c3 = [xA, yN], zu = flach ? [[V.sL, yN]] : [c1, c2, c3];
+      const a = inv([V.sL, -6]), c1 = [V.sL, yH], c2 = [xA, yH], c3 = [xA, yN], zu = flach ? [[V.sL, yN]] : [c1, c2, c3], T = eckSatz(r);
+      const eF = [...zu, [V.exitX, yN], [V.exitX, M.bh + 30]].map(inv), TF = eckSaetze(a, eF, r / s);
       const zug = e => `M${f(a[0])},${f(a[1])}` + ecken(a, e.map(inv), r / s);
-      const p = h.pfade[0], bis = e => { p.setAttribute("d", zug(e)); return p.getTotalLength(); };
+      // Teilwege bis zu den Halten: die Ecken haben die Setzstrecken des ganzen Weges (TF), das Ende des Teilwegs ist keine Ecke
+      const p = h.pfade[0], bis = e => { p.setAttribute("d", `M${f(a[0])},${f(a[1])}` + ecken(a, e.map(inv), [...TF.slice(0, e.length - 1), 0], { satz: true })); return p.getTotalLength(); };
       const l2 = flach ? bis([zu[0], [xA, yN]]) : bis([c1, c2]);
-      const L = [0, bis([c1, [Math.max(xB, V.sL + 2 * r), yH]]), l2, flach ? l2 : bis([c1, c2, c3]), ...Z.docks.map(x => bis([...zu, [X(x), yN]]))];
+      const L = [0, bis([c1, [Math.max(xB, V.sL + T + r), yH]]), l2, flach ? l2 : bis([c1, c2, c3]), ...Z.docks.map(x => bis([...zu, [X(x), yN]]))];
       const d = zug([...zu, [V.exitX, yN], [V.exitX, M.bh + 30]]);
       p.setAttribute("d", d); const len = p.getTotalLength();
       L.push(eckLaenge(p, len, L[6]), len);
       for (let i = 1; i < L.length; i++) L[i] = Math.max(L[i], L[i - 1]);
-      return { d, L, len, bandAuf: yH > yFl - .5 && xB > V.sL + 2 * r };
+      return { d, L, len, bandAuf: yH > yFl - .5 && xB > V.sL + T + r };
     },
     // Ansicht für die Linie: wie der Bildausschnitt (Maßstab gerundet wie im transform von .b-faden)
     ansichtBei(h, y) { const A = h.szene.ansicht(h.M.zeit ? zeitVon(y, h.M.zeit) : 0); return { u: A.u, s: Math.round(A.s * 1e4) / 1e4, P: A.P }; },
@@ -885,10 +890,10 @@ const ART = {
       const V0 = h.szene.V0, V1 = h.szene.V1;
       const yN = inv(V1, 0, T.y)[1];
       // Aufstieg: am Tisch ZUS.spalten.aufstieg px links neben der linken Kante des Tisches (nicht links der Schiene der Seite), mindestens drei Radien rechts vom Halt band
-      let xA = inv(V1, Math.max(V.sL + 2 * r, V1.s * P.tL - V1.P[0] - ZUS.spalten.aufstieg), 0)[0];
+      let xA = inv(V1, Math.max(V.sL + 2 * eckSatz(r), V1.s * P.tL - V1.P[0] - ZUS.spalten.aufstieg), 0)[0];
       // Reparaturrunde 3: ist der Tisch kleiner geworden (weg, Spalten in niedrigen Fenstern), liegen die px des Aufstiegs im Grundbild weiter links; dann rückt er still nach rechts. Eine Warnung nur,
       // wenn er dabei an oder in den Tisch geriete (dann stimmt lage.js ZUS.band.x nicht)
-      if (xA < P.band + 3 * r / V0.s) { xA = P.band + 3 * r / V0.s; if (xA > P.tL - 2 * r / V1.s) console.warn("[gesamt] Zusammenarbeit: Aufstieg rechts vom Halt band verschoben (lage.js ZUS.band.x)"); }
+      if (xA < P.band + (eckSatz(r) + 2 * r) / V0.s) { xA = P.band + (eckSatz(r) + 2 * r) / V0.s; if (xA > P.tL - 2 * r / V1.s) console.warn("[gesamt] Zusammenarbeit: Aufstieg rechts vom Halt band verschoben (lage.js ZUS.band.x)"); }
       h.zw = { yF: P.boden, xA, yN, band: P.band, docks: T.x.map(x => inv(V1, x, 0)[0]) }; h.zr = r;
       const G = this.geo(h, { u: 0, s: V0.s, P: V0.P });
       h.zl = G.L;
@@ -1031,7 +1036,8 @@ const ART = {
       // A: Schiene, Boden, linker Pfosten, unterer Rand der Tafel, unter dem Schlusspunkt hinauf in ihn hinein (Ende der Linie)
       const E = [[V.sL, yB], [P.xl, yB], [P.xl, yU], [xD, yU], [xD, yD]], R = [r, r, k, k, 0], p = h.pfade[0];
       // Halt vorspann: A bis vor die Ecke am Fuß des linken Pfostens; lKante: bis an die Unterkante der Karte (dort wartet der Punkt, während sie aufklappt)
-      p.setAttribute("d", zug(E.slice(0, 2), [r, 0])); const lFuss = p.getTotalLength() - r - 1;
+      const TF = eckSaetze(a, E, R);
+      p.setAttribute("d", `M${f(a[0])},${f(a[1])}` + ecken(a, E.slice(0, 2), [TF[0], 0], { satz: true })); const lFuss = p.getTotalLength() - TF[1] - 1;
       const d = zug(E, R); p.setAttribute("d", d); const len = p.getTotalLength();
       return { d, lFuss, lKante: len - Math.max(0, K.y1 - yD), len };
     },
@@ -1445,18 +1451,8 @@ const ZIEL = $(".schluss .ziel");                 // Ende der Linie: Punkt hinte
 const VB = HAEUSER.map(() => { const p = d.createElementNS(NS, "path"); p.setAttribute("class", "linie"); p.setAttribute("fill", "none"); svg.insertBefore(p, erKnoten); return p; });
 let tab = [], len1 = 0, gebaut = false, t0 = 0, erP0 = [0, 0];   // erP0: Punkt des Namens (EROEFFNUNG: dort steht der Punkt, bis er sich zum Flieger faltet)
 let STR = [];                                    // Strecken der Linie in ihrer Reihenfolge
-// rechtwinkliger Weg mit runden Ecken (ab dem Punkt a durch die Ecken e bis zum letzten Punkt); r: ein Radius für alle Ecken oder je Ecke (Liste wie e, Werdegang)
-const ecken = (a, e, r) => {
-  let s = "", v = a;
-  for (let i = 0; i < e.length; i++) {
-    const c = e[i], n = e[i + 1];
-    if (!n) { s += `L${f(c[0])},${f(c[1])}`; break; }
-    const d1 = Math.hypot(c[0] - v[0], c[1] - v[1]), d2 = Math.hypot(n[0] - c[0], n[1] - c[1]), rr = Math.min(Array.isArray(r) ? r[i] : r, d1 / 2, d2 / 2);
-    const e1 = [c[0] - (c[0] - v[0]) / d1 * rr, c[1] - (c[1] - v[1]) / d1 * rr], e2 = [c[0] + (n[0] - c[0]) / d2 * rr, c[1] + (n[1] - c[1]) / d2 * rr];
-    s += `L${f(e1[0])},${f(e1[1])}Q${f(c[0])},${f(c[1])} ${f(e2[0])},${f(e2[1])}`; v = c;
-  }
-  return s;
-};
+// rechtwinkliger Weg mit weichen Ecken (kurve.js ecken: Übergangsbogen mit stetiger Krümmung statt Viertelkreis, 26.11.2026; ab dem Punkt a durch die Ecken e bis zum letzten Punkt); r: der bisherige Radius der Ecke
+// (Setzstrecke eckSatz(r) = ECKE.faktor · r, höchstens die halbe Gerade) für alle Ecken oder je Ecke eine Liste (Werdegang)
 // Länge des Weges am nächsten Tabellenpunkt zu p (ab dem letzten Fund)
 function abtaster(el) {
   const L = el.getTotalLength(), n = Math.max(2, Math.ceil(L / 4)), pts = new Array(n + 1);
@@ -1468,12 +1464,7 @@ function abtaster(el) {
 // Scrollmarke (wie linie.js): die Spitze steht bei LINIE.hoehe der Fensterhöhe, waagerechte Strecken bekommen eigenen Scrollweg (k je px)
 const dazu = (mk, l, y, k) => { const v = mk[mk.length - 1]; mk.push([Math.max(y - LINIE.hoehe * V.vh, v[0] + (l - v[1]) * k), l]); };
 
-// Längen der ersten und der letzten Geraden eines Weges aus ecken() (a Anfang, e Ecken, r ein Radius)
-function geraden(a, e, r) {
-  const n = e.length, rr = i => { const v = i ? e[i - 1] : a, c = e[i], w = e[i + 1]; return w ? Math.min(r, Math.hypot(c[0] - v[0], c[1] - v[1]) / 2, Math.hypot(w[0] - c[0], w[1] - c[1]) / 2) : 0; };
-  const v = n > 1 ? e[n - 2] : a;
-  return { erste: Math.hypot(e[0][0] - a[0], e[0][1] - a[1]) - rr(0), letzte: Math.hypot(e[n - 1][0] - v[0], e[n - 1][1] - v[1]) - (n > 1 ? rr(n - 2) : 0) };
-}
+// Längen der ersten und der letzten Geraden eines Weges aus ecken() (a Anfang, e Ecken, r ein Radius): kurve.js geraden
 // Wie weit eine Bühne gerade gegen ihre Ruhelage in der Seite verschoben ist (px, + tiefer; sticky): am Eingang gegen die Oberkante des Gangs (ende = false), am Ausgang
 // gegen die Lage unten im Gang (ende = true). Die Linie in der Bühne (auch mit Kamerafahrt oder Pan) bleibt dabei, wie sie ist.
 const bVersatz = (h, ende) => { const M = h.M; return bTop(h, scrollY) - (ende ? M.gBot - M.bh : M.gTop); };
@@ -1491,7 +1482,7 @@ function anfangWeg(h) {
 // so schließt die Linie ohne Lücke an die Linie in der Bühne an und der Punkt läuft ohne Sprung hinüber. Die Scrollmarken bleiben, gemessen wird auf dem Grundweg (len0) und
 // die Länge stückweise auf den gezogenen Weg (lenD) umgerechnet (ziehL).
 function ziehen() {
-  const { sL } = V, r = LINIE.radius;
+  const { sL } = V, r = LINIE.radius, rT = eckSatz(r);
   for (const s of STR) {
     const z = s.zug; if (!z) continue;
     // Anfang höchstens bis kurz vor die erste Ecke, Ende höchstens bis kurz hinter die letzte (der Weg kehrt nie um)
@@ -1502,8 +1493,8 @@ function ziehen() {
       // Kopflinie: rückt die Schiene der Bühne weg (Kamerafahrt, Pan), zieht sich der Verbinder zurück (wie sonst) und die Linie der Bühne ist wieder ab ihrem Anfang gezeichnet (abAus)
       z.hinten.abAus = Math.abs(w.x) > 2 || Math.abs(w.y) > 2;
     }
-    if (!s.eins && z.n > 1) yA = Math.min(yA, e0[1] - r - 2);
-    if (eV) yE = Math.max(yE, eV[1] + r + 2);
+    if (!s.eins && z.n > 1) yA = Math.min(yA, e0[1] - rT - 2);
+    if (eV) yE = Math.max(yE, eV[1] + rT + 2);
     if (s.eins) yE = Math.max(yE, z.land[1] + 2);
     if (Math.abs(yA - z.yA) < .05 && Math.abs(yE - z.yE) < .05) continue;
     z.yA = yA; z.yE = yE;
@@ -1561,7 +1552,7 @@ function verbinder(el, h, n, s0, Hd) {
     // Anteil quer je Abschnitt aus stil.css --quer (Polish R2: Migration quert tiefer, sonst liefen ihre Querung und die Bodenlinie der Neuen Website als zwei Waagerechte dicht übereinander)
     // Abschnitte mit --kopf (Reparaturrunde 4): Querung in der Bühne dicht über der Überschrift (kopfLinie), die Linie der Bühne beginnt an der Einmündung (n.kopfAb, bauePfad)
     const top = n.M.gTop, oben = n.vorlauf || n.sec, cs = getComputedStyle(oben), pt = parseFloat(cs.paddingTop) || 0, q = parseFloat(cs.getPropertyValue("--quer")) || LINIE.quer;
-    const kp = Math.abs(a[0] - V.sL) < 1 ? null : kopfLinie(n, a[0], r);
+    const kp = Math.abs(a[0] - V.sL) < 1 ? null : kopfLinie(n, a[0], eckSatz(r));
     const yQ = kp ? top + kp.y : n.vorlauf || pt ? pos(oben).y + (pt || 120) * q : a[1] + (top - a[1]) * q;
     n.kopfAb = kp ? kp.ab : 0;
     e = Math.abs(a[0] - V.sL) < 1 ? [[V.sL, top]] : [[a[0], yQ], [V.sL, yQ], [V.sL, kp ? top + kp.j : top]];
