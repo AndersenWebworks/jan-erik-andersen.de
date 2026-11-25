@@ -6,7 +6,7 @@
 // schlauch(eltern, n, o): Schlauch mit n Stücken, einmal gebaut (Index fest); setze(punkte, r) legt die Mittellinie (n + 1 Punkte) und den Radius fest (nur wenn sich Lage oder Kamera ändern),
 //   zeige(von, bis, spitze) enthüllt die Stücke von … bis (Anteile 0 … 1) über drawRange; ist spitze > 0, läuft das freie Ende ab von auf dieser Länge (Anteil der Bahn) in eine runde Spitze aus
 //   (Vertex-Shader aus der Mitte und dem Anteil des Rings, die Geometrie bleibt unberührt); aus() verbirgt ihn.
-// flugTeile(eltern, fl, o): was jeder Flug teilt (Loop-Flug, 24.11.2026, Erik: „ein toller Loop zur Eröffnung mit demselben flüssigen Flugverhalten und Stil“): Bahn (Catmull-Rom zentripetal,
+// flugTeile(eltern, fl, o): was jeder Flug teilt (Loop-Flug, 24.11.2026, Erik: „ein toller Loop zur Eröffnung mit demselben flüssigen Flugverhalten und Stil“): Bahn (Catmull-Rom zentripetal, über die Bogenlänge geglättet: weiche Linie ohne feine Knicke, 25.11.2026,
 //   gleichmäßig nach Bogenlänge), Schlauch, rote Kugel an der Nase, Lage des Fliegers auf der Bahn (Nase höchstens steil geneigt, Querneigung in die Kurve und zum Betrachter; Richtung und Querlage
 //   weich aus der Bahn gemittelt, lage.js FLIEGER.glatt, um die Mitte des Rumpfes). Die Spur endet am Heck (24.11.2026, Erik: „Spur endet am Heck“): anhaengen(t) biegt ihr Ende über bruecke Längen des
 //   Fliegers weich auf das Heck und in die Richtung der Rumpfachse (Ort und Richtung stetig, kein Haken, kein Buckel); auf dem Flieger liegt keine Linie. Der rote Punkt ist im Flug fort: punktAn schrumpft ihn
@@ -14,7 +14,7 @@
 // fliegerRaum(k, o): Flug der Eröffnung (lage.js EROEFFNUNG.flieger.raum) und Ankunft in der Schleife (lage.js SCHLEIFE.flug); Schnittstelle in buehne3d.js eroeffnung (anker, stand, px).
 // fliegerKonRaum(fl, eltern, o): Abflug bei Kontakt (lage.js FLIEGER.kon.raum) mit dem Flieger aus der Karte (flieger3d.js fliegerKontakt); Schnittstelle in buehne3d.js kontakt (abflug).
 import * as THREE from "three";
-import { papierflieger, sanft, weichSteil, mittel } from "./flieger3d.js";
+import { papierflieger, sanft, weichSteil, mittel, weicheLinie } from "./flieger3d.js";
 import { EROEFFNUNG, SCHLEIFE, FLIEGER, fliegerKonHalb } from "./lage.js";
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const kl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -103,13 +103,15 @@ export function flugTeile(eltern, fl, o) {
   const NASE = V3(), AY = V3(0, 1, 0);
   // Bahn durch die Punkte pts (Vector3), Schlauch mit dem Radius r (Welt)
   // stuetz (optional): Indizes der Punkte, die als Stützpunkte zählen (lage.js *.verlauf); die übrigen sind Hilfspunkte, die die Bahn nur runder machen (Standard: alle)
-  function bahn(pts, r, stuetz) {
-    const kurve = new THREE.CatmullRomCurve3(pts, false, "centripetal");
-    kurve.arcLengthDivisions = 800;
-    P = kurve.getSpacedPoints(n); laenge = kurve.getLength();
+  // Weiche Linie (25.11.2026, Erik: „durchgehend organische, weiche Fluglinie ohne feine Knicke“): die Catmull-Rom-Kurve durch die Punkte hat an jedem Stützpunkt einen Sprung der Krümmung (und aus
+  // fast geraden Folgen zwei Geraden mit feinem Knick); flieger3d.js weicheLinie glättet sie über die Bogenlänge (Krümmung stetig und gleichmäßig wechselnd), Anfang und Ende bleiben mit Ort und Richtung
+  // genau (Nahtstellen zur flachen Linie). Der Anteil der Bahn an jedem Stützpunkt (KT) kommt aus derselben Linie: Scrollweg und Ablauf bleiben an denselben Stellen.
+  // opt (optional): fest, roh, weite an weicheLinie (feste Stützpunkte mit Ort und Richtung, unverändert bleibende Abschnitte, Breite der Glättung)
+  function bahn(pts, r, stuetz, opt) {
+    const kurve = weicheLinie(pts, opt);
+    P = kurve.punkte(n); laenge = kurve.laenge;
     // Anteil der Bahn (Bogenlänge) an jedem Stützpunkt: der Scrollweg wird in Stützpunkten angegeben (lage.js *.verlauf)
-    const ls = kurve.getLengths(800), lsBei = x => { const i = Math.min(799, Math.floor(x)); return ls[i] + (ls[i + 1] - ls[i]) * (x - i); };
-    KT = (stuetz || pts.map((_, i) => i)).map(i => lsBei(i / (pts.length - 1) * 800) / ls[800]);
+    KT = (stuetz || pts.map((_, i) => i)).map(i => kurve.kt[i]);
     rohr.setze(P, r); rIst = r; PV = null; verformt = false;
   }
   // Bahn mit je Punkt verschobener Mittellinie (fn(p) → Vector3; Ankunft der Schleife, fliegerRaum versatz): Schlauch, Ort und Richtung des Fliegers folgen der verschobenen Bahn
@@ -242,7 +244,10 @@ function bildRaum(kamera) {
 // Zusätzliche Punkte auf der Ellipse des Anflugs (Winkel in Grad, von der Landung aus gezählt: 90 = letzter Stützpunkt am Tisch, 0 = Landung), fliegerRaum bahn
 const ANFLUG_EXTRA = [84, 78, 72, 66, 54, 48, 42, 36, 24, 18, 12, 8, 5, 3, 1.5];
 // Griffe der Bézierkurve des Anflugs als Anteil der Schenkel zur Ecke T (am Tisch, an der Landung), fliegerRaum bahn
-const ANFLUG_BOGEN = [.75, .95];
+// Weiche Linie (25.11.2026, Erik: „durchgehend organische, weiche Fluglinie ohne feine Knicke“): [.8, 1] statt [.75, .95], der Griff an der Landung liegt auf der Ecke selbst: der engste Radius des Bogens wächst
+// im Bild von 134 auf 145 Pixel (gerechnet für 1440 breit; die Suche über alle Griffe ergibt für eine kubische Kurve nichts Weicheres) und die Kurve schwingt ruhiger in die Senkrechte, der Krümmungssprung an der Naht
+// zur flachen Linie ist kleiner (Radius dort 215 statt 156 Pixel)
+const ANFLUG_BOGEN = [.8, 1];
 // Verjüngung des Schlauchs vor der Landung [Länge in Bildpixeln, Faktor des Radius]: er ist mit dem Durchmesser R.dicke gut einen Bildpunkt dicker als die flache Linie (stil.css .linie, 2,5 px) und wird auf dem
 // letzten Stück auf deren Stärke zurückgenommen, so ist an der Naht kein Sprung in der Strichstärke zu sehen (gemessen: 3,4 px Schlauch, 2,5 px Linie)
 const SPUR_ENDE = [60, .72];
@@ -407,7 +412,10 @@ export function fliegerKonRaum(fl, eltern, o) {
     const iS1 = 1 + 1 + KON_BOGEN.filter(w => w < 45).length, iS2 = iS1 + 1 + KON_BOGEN.filter(w => w > 45 && w < 90).length, S2 = arc[arc.length - 1];
     const H0 = G0.clone().add(G0.clone().sub(S2).multiplyScalar(.5));
     const x0 = K.x0 ?? 0, x1 = K.x1 ?? K.W;                                         // fx: Anteile des Ausschnitts der Tafel (breite Fenster: in der Spalte)
-    T.bahn([S0, vor0, ...arc, G0, H0, ...KR.punkte.map(([fx, fy, dz]) => B.ebene(x0 + fx * (x1 - x0), fy * K.H, o.z + dz))], R.dicke / 2 * wPx, [0, iS1, iS2, iS2 + 1, iS2 + 2, ...KR.punkte.map((_, i) => iS2 + 3 + i)]);
+    // Weiche Linie (25.11.2026): der Viertelbogen am Schlusspunkt (Stützpunkte 0 bis S2) bleibt, wie er ist: er ist die Ecke der flachen Linie (gleicher Radius, gleiche Form) und liegt an ihrer Naht;
+    // dahinter wird die Bahn ab S2 (Ort und Richtung fest) weich geglättet
+    const pts = [S0, vor0, ...arc, G0, H0, ...KR.punkte.map(([fx, fy, dz]) => B.ebene(x0 + fx * (x1 - x0), fy * K.H, o.z + dz))];
+    T.bahn(pts, R.dicke / 2 * wPx, [0, iS1, iS2, iS2 + 1, iS2 + 2, ...KR.punkte.map((_, i) => iS2 + 3 + i)], { fest: [0, iS2, pts.length - 1], roh: [0] });
     // Größe des Fliegers (Welt je Einheit der Karte): so lang im Bild wie der Flieger der Eröffnung (anker.px; ohne ihn KR.px Fensterhöhen), im Abstand der Karte
     s1 = Math.min(1, (anker.px > 0 ? anker.px : KR.px * K.H) * wPx / fl.laenge);
     return true;

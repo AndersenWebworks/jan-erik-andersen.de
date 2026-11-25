@@ -42,8 +42,8 @@ Glättung der Szenen hinter dem Scrollstand, Tempolimit, Kriechen an Knoten, Slo
 
 ## Offen bis zum Livegang (Stand 25.11.2026, 01 Uhr)
 
-1. **Überlappungen auf großen Schirmen** (Helfer lief beim Wechsel): Betreuung, Halt „laufend betreut“: Kalender ragt im linken Rand über „Bei diesen Seiten“. Zusammenarbeit: Lampe vor Bildschirm 1 und 2, Stiftebecher vor Bildschirm 3, Überschriften Agentur/Unternehmen/Team oben angeschnitten.
-2. **Fluglinie organisch:** Eröffnung unter dem Tisch zwei fast gerade Stücke mit feinem Knick, harte Kurve am Tischbein; Landung vor dem Kernsatz eine gerade Schräge mit enger Kurve ins Senkrechte. Gewünscht: überall eine durchgehend weiche Bahn mit gleichmäßig wechselnder Krümmung, auch bei Migration, Shops, Kontakt.
+1. ~~Überlappungen auf großen Schirmen~~ erledigt (8b62521): Kalender bei Betreuung weiter links, Teamtisch breiter, Lampe und Stiftebecher in den Lücken. Bei 2560 × 1440 noch von Erik anzusehen.
+2. **Fluglinie organisch** (25.11.2026): Alle Flüge laufen über `weicheLinie()` in `flieger3d.js` (Catmull-Rom dicht abgetastet, nach Bogenlänge geglättet, Enden und Nahtstellen in Ort und Richtung fest, Stützpunkt-Anteile neu gerechnet, Scrollweg gleich). Eröffnung und Kontakt-Abflug gesehen und ohne Knick; Migration, Shops, Schleifen-Ankunft nur gerechnet. Die Landung vor dem Kernsatz bleibt eine Schräge mit Kurve ins Senkrechte (zu wenig Platz zwischen Linie und Text), etwas runder (`ANFLUG_BOGEN` .8/1). **Rest:** Shops hat kurz vor der Landung eine enge Kehre, verursacht von den Stützpunkten in `lage.js FLIEGER.shop.bahn` (Vorschlag: letzter Punkt `[2.6, 1.9, 1.4]`, ungesehen).
 3. **Drehungen ausweiten:** Vorschlag Werdegang-Treppe (am meisten), Shops-Terrasse, Kontakt-Tafel, Betreuung Uhr/Kalender. Nicht Migration und Schnittstellen. Erik hat noch nicht gewählt.
 4. **Ungesehen nach den letzten Umbauten:** Handy, Rückwärtsscrollen über die Hebung bei Migration, Eröffnung mit kleineren Modellen.
 5. **Restfunde der Durchsichten** in `tmp/SCHLUSS-DURCHSICHT-2.md` gegen den aktuellen Stand prüfen.

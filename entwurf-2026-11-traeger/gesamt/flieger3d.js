@@ -18,7 +18,8 @@
 //   fl.lageBlatt(p, q), fl.lageFlieger(p, v, roll, gross)   rechnen nur die Lage ({ p, q, s }), ohne sie zu setzen; fl.setze(lage)
 //   fl.aus()          ausblenden;  fl.gruppe: THREE.Group (in K.add gehängt);  fl.nase() → Vector3 der Nase in Welt (null, wenn ausgeblendet);  fl.druckAn(o) Deckkraft des Drucks
 //     halbVon         Grad, um die die Klappkarte zu Beginn schon zugeklappt ist (Kontakt: das angelehnte Blatt)
-//   const bahn = flugbahn(punkte, { start, ende })   ruhige Bahn durch Stützpunkte (Catmull-Rom, gleichmäßig nach Bogenlänge); start/ende: Richtung am Anfang/Ende (Vector3, optional)
+//   const bahn = flugbahn(punkte, { start, ende })   ruhige Bahn durch Stützpunkte (Catmull-Rom, gleichmäßig nach Bogenlänge, über die Bogenlänge geglättet: weicheLinie); start/ende: Richtung am Anfang/Ende (Vector3, optional)
+//   weicheLinie(punkte, { fest, roh, weite })   die weiche Linie selbst (25.11.2026, Erik: „durchgehend organische, weiche Fluglinie ohne feine Knicke“; auch von flug3d.js flugTeile bahn benutzt), siehe dort
 //     bahn.bei(u) → { p, v, roll }   Ort, Flugrichtung und Querneigung beim Anteil u (0 … 1)
 //   auftritt(fl, x, plan)   ein ganzer Auftritt aus einem Fortschritt x (0 … 1): plan = { blatt: () => { p, q }, falten: [a, b], heben: [dx, dy, dz] (Weg beim Falten, Welt),
 //     flug: [c, d], bahn, landen: [e, g] und ziel: () => { p, q } (entfaltet sich in diese Blattlage; ohne ziel taucht er am Ende der Bahn ein: gross → 0), rast: { p, v } (Lage zwischen Falten und Flug) }
@@ -249,22 +250,85 @@ export function weichSteil(v, steil, fallback) {
 // gewichtetes Mittel von fn(Versatz) über die Versätze −3 … 3 · schritt (Dreiecksgewichte 1 2 3 4 3 2 1)
 export function mittel(fn, schritt) { let s = 0; for (let k = -3; k <= 3; k++) s += fn(k * schritt) * (4 - Math.abs(k)); return s / 16; }
 
-// ---------- Flugbahn: Catmull-Rom (zentripetal) durch die Stützpunkte, gleichmäßig nach Bogenlänge; Querneigung aus der Kursänderung (wie STADT flug.js) ----------
+// ---------- Weiche Linie (25.11.2026, Erik: „durchgehend organische, weiche Fluglinie ohne feine Knicke“) ----------
+// Alle Bahnen der Gesamtfassung (Eröffnung, Migration, Shops, Kontakt, Ankunft der Schleife) laufen hierdurch. Die Catmull-Rom-Kurve durch die Stützpunkte ist nur in Ort und Richtung stetig (C1): ihre Krümmung
+// springt an jedem Stützpunkt, und fast gerade Punktfolgen mit kleinem Winkel dazwischen werden zu zwei Geraden mit feinem Knick und plötzlicher Kurve. Darum wird die Kurve dicht abgetastet, nach Bogenlänge
+// gleichmäßig verteilt und mit einem Kastenfilter über die Bogenlänge gemittelt, dreimal hintereinander (wie ein kubischer B-Spline: Ort, Richtung UND Krümmung stetig, die Krümmung wechselt gleichmäßig).
+// Breite: weite = Anteil der Bahnlänge je Durchgang (Vorgabe WEITE). Sie wächst von den festen Enden aus mit dem Abstand (höchstens gleich dem Abstand: die Fenster liegen immer ganz in der Bahn und
+// symmetrisch um den Punkt): an den festen Enden (fest: Indizes der Stützpunkte, Vorgabe erster und letzter, auch mittendrin möglich) bleiben Ort UND Richtung exakt die der Catmull-Rom-Kurve, an der
+// Naht zur flachen Linie entsteht kein neuer Knick. roh: Nummern der Abschnitte zwischen den festen Stützpunkten, die unverändert bleiben (Kontakt: der Viertelbogen am Schlusspunkt). Vor dem ersten und
+// nach dem letzten festen Stützpunkt (gedachte Punkte von flugbahn) bleibt die Kurve unverändert.
+// Nur Glätten zöge jede Kurve nach innen (ein Bogen vom Radius ρ rückte um σ² / 2ρ auf seinen Mittelpunkt zu: die Bahn kröche in Tischbeine und Modelle, um die sie vorher herumlief). Darum läuft das
+// Verfahren doppelt (S = 2 · G(Q) − G(G(Q)), G = die drei Durchgänge): was der erste Durchlauf nach innen nimmt, schlägt der zweite wieder auf, ein Kreisbogen bleibt, wo er war (die Übertragung 2g − g²
+// ist bis zur vierten Ordnung 1), nur das Feine verschwindet; die Bahn weicht dadurch kaum von der Catmull-Rom-Kurve ab (gemessen Eröffnung: im Mittel unter 0,1, an den Knicken bis 0,25 Welteinheiten bei
+// 26 Länge). Beide Läufe erhalten Ort und Richtung an den festen Enden.
+// Rückgabe: { laenge, kt (Anteil der Bahn an jedem Stützpunkt, nach Bogenlänge der geglätteten Bahn: Scrollweg und Ablauf bleiben an denselben Stützpunkten), bei(u) → Punkt beim Anteil u (0 … 1),
+// punkte(n) → n + 1 Punkte gleichmäßig nach Bogenlänge, abweichung = größter Abstand zur Catmull-Rom-Kurve, proben = geglättete Proben (x, y, z hintereinander) }
+const WEITE = .05, TEILE = 1500;
+export function weicheLinie(pts, o = {}) {
+  const N = pts.length, kurve = new THREE.CatmullRomCurve3(pts, false, "centripetal");
+  const m = Math.max(1, Math.ceil(4000 / (N - 1))), M = (N - 1) * m, c = new Float64Array(M + 1), D = new Array(M + 1);
+  for (let j = 0; j <= M; j++) { D[j] = kurve.getPoint(j / M); if (j) c[j] = c[j - 1] + D[j].distanceTo(D[j - 1]); }
+  // gleichmäßig nach Bogenlänge (K + 1 Proben); sK: Lage der Stützpunkte in Proben
+  const K = o.teile || TEILE, L0 = Math.max(1e-9, c[M]), Q = new Float64Array(3 * (K + 1)), sK = [];
+  for (let i = 0; i < N; i++) sK.push(c[i * m] / L0 * K);
+  for (let k = 0, j = 0; k <= K; k++) {
+    const s = k / K * L0; while (j < M - 1 && c[j + 1] < s) j++;
+    const f = c[j + 1] > c[j] ? kl((s - c[j]) / (c[j + 1] - c[j])) : 0, a = D[j], b = D[j + 1];
+    Q[3 * k] = a.x + (b.x - a.x) * f; Q[3 * k + 1] = a.y + (b.y - a.y) * f; Q[3 * k + 2] = a.z + (b.z - a.z) * f;
+  }
+  // Abschnitte zwischen je zwei festen Stützpunkten (fest, aufsteigend): [von, bis, geglättet?]; roh: Nummern der Abschnitte, die unverändert bleiben (Kontakt: der Viertelbogen am Schlusspunkt)
+  const fest = o.fest || [0, N - 1], roh = o.roh || [], hmax = (o.weite ?? WEITE) * K;
+  const AB = fest.slice(1).map((b, j) => [sK[fest[j]], sK[b], !roh.includes(j)]);
+  // ein Durchgang: Mittel über [k − h, k + h] der Linie zwischen den Proben (Summen der Flächen), h = Abstand zum nächsten festen Ende, weich auf hmax begrenzt
+  const F = new Float64Array(3 * (K + 2));
+  const durchgang = A => {
+    for (let d = 0; d < 3; d++) { F[d] = 0; for (let k = 0; k < K; k++) F[3 * (k + 1) + d] = F[3 * k + d] + (A[3 * k + d] + A[3 * (k + 1) + d]) / 2; }
+    const I = (x, d) => { const i = Math.min(K - 1, Math.floor(x)), f = x - i, a = A[3 * i + d], b = A[3 * (i + 1) + d]; return F[3 * i + d] + f * (a + (b - a) * f / 2); };
+    const B = Float64Array.from(A);
+    for (const [sa, sb, glatt] of AB) {
+      if (!glatt) continue;
+      for (let k = Math.ceil(sa); k <= Math.floor(sb); k++) {
+        const hr = Math.min(k - sa, sb - k), h = hr / Math.sqrt(1 + (hr / hmax) * (hr / hmax));
+        if (h < 1e-6) continue;
+        for (let d = 0; d < 3; d++) B[3 * k + d] = (I(k + h, d) - I(k - h, d)) / (2 * h);
+      }
+    }
+    return B;
+  };
+  // doppelter Lauf gegen das Schrumpfen nach innen (siehe oben): S = 2 · G(Q) − G(G(Q)), G = drei Durchgänge
+  const G = A => { let X = A; for (let i = 0; i < 3; i++) X = durchgang(X); return X; };
+  const S1 = G(Q), S2 = G(S1), S = new Float64Array(S1.length);
+  for (let i = 0; i < S.length; i++) S[i] = o.treu === false ? S1[i] : 2 * S1[i] - S2[i];
+  // Bogenlänge der geglätteten Linie, größte Abweichung von der Catmull-Rom-Kurve
+  const cum = new Float64Array(K + 1); let ab = 0;
+  for (let k = 1; k <= K; k++) cum[k] = cum[k - 1] + Math.hypot(S[3 * k] - S[3 * k - 3], S[3 * k + 1] - S[3 * k - 2], S[3 * k + 2] - S[3 * k - 1]);
+  for (let k = 0; k <= K; k++) ab = Math.max(ab, Math.hypot(S[3 * k] - Q[3 * k], S[3 * k + 1] - Q[3 * k + 1], S[3 * k + 2] - Q[3 * k + 2]));
+  const Lg = cum[K], cumBei = x => { x = kl(x, 0, K); const i = Math.min(K - 1, Math.floor(x)); return cum[i] + (cum[i + 1] - cum[i]) * (x - i); };
+  const bei = (u, v = V3()) => {
+    const s = kl(u) * Lg; let a = 0, b = K;
+    while (b - a > 1) { const mid = (a + b) >> 1; if (cum[mid] <= s) a = mid; else b = mid; }
+    const f = cum[b] > cum[a] ? (s - cum[a]) / (cum[b] - cum[a]) : 0;
+    return v.set(S[3 * a] + (S[3 * b] - S[3 * a]) * f, S[3 * a + 1] + (S[3 * b + 1] - S[3 * a + 1]) * f, S[3 * a + 2] + (S[3 * b + 2] - S[3 * a + 2]) * f);
+  };
+  return { laenge: Lg, kt: sK.map(s => cumBei(s) / Lg), bei, punkte: n => Array.from({ length: n + 1 }, (_, i) => bei(i / n)), abweichung: ab, proben: S };
+}
+
+// ---------- Flugbahn: Catmull-Rom (zentripetal) durch die Stützpunkte, weich geglättet (weicheLinie), gleichmäßig nach Bogenlänge; Querneigung aus der Kursänderung (wie STADT flug.js) ----------
 // o.fenster: Länge des Fliegers in Welt (Fenster der Glättung, Vorgabe 6 % der Bahn)
 export function flugbahn(punkte, o = {}) {
   const P = punkte.map(p => p.isVector3 ? p.clone() : V3(...p));
   // Richtung am Anfang und am Ende: gedachter Punkt davor bzw. danach
   if (o.start) P.unshift(P[0].clone().addScaledVector(o.start.clone().normalize(), -P[0].distanceTo(P[1]) * .5));
   if (o.ende) P.push(P[P.length - 1].clone().addScaledVector(o.ende.clone().normalize(), P[P.length - 1].distanceTo(P[P.length - 2]) * .5));
-  const kurve = new THREE.CatmullRomCurve3(P, false, "centripetal");
-  kurve.arcLengthDivisions = 400;
+  // die echten Enden (nicht die gedachten Punkte) bleiben mit Ort und Richtung fest
+  const kurve = weicheLinie(P, { fest: [o.start ? 1 : 0, o.ende ? P.length - 2 : P.length - 1] });
   // Anteil der echten Bahn (ohne die gedachten Punkte)
-  const ls = kurve.getLengths(400), Lg = ls[ls.length - 1];
-  const uVon = i => { const t = i / (P.length - 1); const k = Math.round(t * 400); return ls[k] / Lg; };
-  const u0 = o.start ? uVon(1) : 0, u1 = o.ende ? uVon(P.length - 2) : 1, NEIG = FLIEGER.bahn, GL = FLIEGER.glatt;
+  const Lg = kurve.laenge;
+  const u0 = o.start ? kurve.kt[1] : 0, u1 = o.ende ? kurve.kt[P.length - 2] : 1, NEIG = FLIEGER.bahn, GL = FLIEGER.glatt;
   // Fenster in Anteilen der ganzen Kurve (u): Länge des Fliegers (Welt) / Länge der Kurve
   const hw = kl(GL.richtung * (o.fenster || .06 * Lg) / Lg, .004, .1);
-  const pt = w => kurve.getPointAt(kl(w));
+  const pt = w => kurve.bei(w);
   const sehne = (w, h) => pt(w + h).sub(pt(w - h)).normalize();
   const richt = w => sehne(w, hw * .5).add(sehne(w, hw)).addScaledVector(sehne(w, hw * 1.8), .8).normalize();
   const kurs = w => { const t = richt(w); return Math.atan2(t.x, t.z); };
