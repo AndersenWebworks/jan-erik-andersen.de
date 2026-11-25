@@ -208,10 +208,11 @@ export async function modelle(K, fmt) {
   dtTasse(KD, { top, cx: P1 - .85, cz: ZM - .1, t: o([.235, .045]), th: o([.275, .02]), tag: "d1tasse", tagH: "d1henkel" });
   dtTastatur(K, { top, x0: P1 - .56, x1: P1 + .56, z0: ZM - .22, z1: ZM + .22, t: o([.245, .035]), tag: "d1tastatur" });
   dtMaus(K, { top, cx: P1 + .86, cz: ZM + .02, t: o([.25, .025]), tag: "d1maus" });
-  dtLampe(KD, { top, cx: (P1 + P2) / 2 + (N ? .05 : 0), cz: z(-.2), tb: o([.24, .025]), ts: o([.255, .045]), ta: o([.30, .03]), tsh: o([.328, .03]), tag: "d2lampe", col: HELL.lampe });
+  dtLampe(KD, { top, cx: (P1 + P2) / 2 + (N ? .05 : .1), cz: z(-.2), tb: o([.24, .025]), ts: o([.255, .045]), ta: o([.30, .03]), tsh: o([.328, .03]), tag: "d2lampe", col: HELL.lampe });
   dtMaus(K, { top, cx: P2 + .82, cz: ZM + .02, t: o([.265, .025]), tag: "d2maus" });
-  dtTasse(KD, { top, cx: (P2 + P3) / 2, cz: z(.15), t: o([.28, .045]), th: o([.32, .02]), tag: "d3tasse", tagH: "d3henkel" });
-  dtBecher(KD, { top, cx: P3 - .95, cz: ZM - .08, t: o([.30, .045]), tp: o([.34, .025]), tag: "d3becher", tagP: "d3stifte", col: HELL.becher });
+  // Breitbild: Tasse rechts neben dem dritten Platz, Stiftebecher in der Lücke zwischen zweitem und drittem Monitor: ohne die Bildschirme zu überdecken (25.11.2026); Handy wie vorher
+  dtTasse(KD, { top, cx: N ? (P2 + P3) / 2 : P3 + .7, cz: N ? z(.15) : ZM - .1, t: o([.28, .045]), th: o([.32, .02]), tag: "d3tasse", tagH: "d3henkel" });
+  dtBecher(KD, { top, cx: N ? P3 - .95 : (P2 + P3) / 2, cz: ZM - .08, t: o([.30, .045]), tp: o([.34, .025]), tag: "d3becher", tagP: "d3stifte", col: HELL.becher });
   dtTastatur(K, { top, x0: P3 - .56, x1: P3 + .56, z0: ZM - .22, z1: ZM + .22, t: o([.305, .035]), tag: "d3tastatur" });
   dtPflanze(KD, { top, cx: X1 - .4, cz: z(-.75), t: o([.285, .05]), tl: o([.325, .04]), tag: "d3pflanze", tagL: "d3blaetter", col: HELL.pflanze });
 

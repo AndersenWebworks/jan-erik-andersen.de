@@ -819,9 +819,13 @@ export function wegSst(G, xs) {
 // außerhalb des Fensters, nie unter dem Text: CX0 7.6 → 6.1, KX0 15.2 → 12.4, KX 22.6 → 19.6), die Kamera greift bei der Fahrt voraus (fahrt.vorgriff) und die Motive stehen mit weniger Luft
 // größer im Bild (rahmen); so zeigt jede Fahrt das alte Motiv, das links hinausläuft, und schon früh das neue, nie ein leeres Feld. Schildchen breiter (CWK 1.7 → 2.1, DZ 1.15 → 1.35).
 // Hochkant unverändert (dort füllt das Motiv die ganze Breite).
+// Überlappung am Halt beleg (25.11.2026, Erik: bei rund 2550 px stand der Kalender im linken Rand und ragte über den Anfang des Fließtexts): der Abstand Kalender – Schildchen (KX − KX0 − CW, in
+// Einheiten, gilt für jede Fensterbreite gleich) reichte nicht. Am Halt beleg füllen die Schildchen den Ausschnitt rechts der Textspalte, der Kalender steht um diesen Abstand links davon, und
+// die Textspalte ist je Breite nur rund 100 px (2560 px), 70 px (1920 px) und 20 px (1440 px) davon entfernt (gemessen am Kalender samt Schimmer, tmp/ueberlapp/stand.mjs); KX 19.6 → 20.2 schiebt
+// ihn um .6 Einheiten (rund 80 bis 100 px) weiter nach links: bei 1440 × 900 bleiben über 100 px Luft, bei 2560 steht der Kalender als Bruchstück im linken Rand.
 export const BET = {
   lage: {
-    d: { MX: 0, CX0: 6.1, KX0: 12.4, KX: 19.6, CWK: 2.1, DZ: 1.35 },
+    d: { MX: 0, CX0: 6.1, KX0: 12.4, KX: 20.2, CWK: 2.1, DZ: 1.35 },
     n: { MX: 0, CX0: 7.6, KX0: 15.2, KX: 22.6, CWK: 1.7, DZ: 1.15 }
   },
   // Kamerafahrt (Polish P4): Verlauf der Fahrt von Halt zu Halt; die Kamera eilt voraus (1 − (1 − u)^vorgriff auf den weichen Anteil u, ablauf.js kamFolge) und setzt sich zuletzt sanft an
@@ -1103,7 +1107,10 @@ export const ZUS = {
   // x: Mitte des Tors (links der Tischmitte: die Linie steigt rechts vom Halt band und links vom Tisch auf), vor: Abstand der Torebene vor der Vorderkante des Tisches
   band: { CW: 2.35, CH: 1.35, PO: .28, balken: .16, anlauf: .4, BZ: .55, x: -2.2, vor: 3.1 },
   // Tisch: Abstand der Plätze, Rand außen vom äußeren Platz bis zur Tischkante, Höhe, halbe Tiefe, Breite der Anzeige der Monitore
-  tisch: { abstand: 2.35, rand: 1.15, HT: 1.25, tiefe: 1.3, monitor: 1.85 },
+  // abstandD (Breitbild) 2.35 → 2.9, abstand gilt am Handy unverändert weiter (25.11.2026, Erik: bei 2550 × 1440 stand die Schreibtischlampe vor dem Rand des ersten und des zweiten Bildschirms, der Stiftebecher vor dem dritten): zwischen zwei Monitoren
+  // (Breite samt Rand 2,02) blieben nur .33 Einheiten, der Lampenschirm (von vorn mit Perspektive rund .6 breit) stand halb davor; jetzt .88. Lampe in der Lücke 1 | 2, Stiftebecher in der Lücke 2 | 3
+  // (modelle-zusammenarbeit.js), die Tasse rechts neben dem dritten Platz; der Tisch wird breiter, die Monitore stehen bei 1440 × 900 gleich groß (der Ausschnitt war nicht an der Breite voll)
+  tisch: { abstand: 2.35, abstandD: 2.9, rand: 1.15, HT: 1.25, tiefe: 1.3, monitor: 1.85 },
   // rote Linie am Boden: so weit vor dem Band, Höhe über der Fläche
   linie: { vorn: .2, c0: .035 },
   // Kamera frontal auf den Tisch: el Blickhöhe (Grad), fov Sichtfeld, L Abstand zur Tischmitte (Stärke der Perspektive; die Größe macht der Bildausschnitt), schwenk: Drehung des Blicks um das Band
@@ -1193,11 +1200,11 @@ export function lageZus(f) {
   // Torebene, Mitte des Bandes (es beginnt knapp vor den Pfosten: das flach gelegte Tor liegt dahinter auf dem Papier, nicht auf dem Band), Fuß der Karte (vor den Pfosten), Linie am Boden
   const ZG = T.tiefe + B.vor, ZH = ZG + BZ + .02, ZC = ZH - .05, zL = ZH + BZ + L.vorn;
   const X0K = XG - FO - CW / 2 - B.anlauf, BX0 = X0K - CW / 2 - .6, BX1 = XG + FO + .9;         // Karte erscheint links vor dem Tor; Band
-  const TW = T.abstand + T.rand;
+  const AB = f === "n" ? T.abstand : T.abstandD, TW = AB + T.rand;
   const mon = monitorMass({ breite: T.monitor, neigung: .1 });
   return { N: f === "n", CW, CH, PO, HP, BALKEN: B.balken, FO, XG, FZ, BK, ZG, ZH, BZ, ZC, X0K, XE: XG, BX0, BX1, Y0: .008,
     zL, c0: L.c0, bandHalt: XG - CW / 2 - .14, piv: [(BX0 + BX1) / 2, 0, ZH],
-    HT: T.HT, ZF: T.tiefe, ZB: -T.tiefe, TW, X0: -TW, X1: TW, TX: 0, TZ: 0, LW: .18, platz: [-1, 0, 1].map(i => i * T.abstand), DXM: T.monitor, MZ: -.1, mon };
+    HT: T.HT, ZF: T.tiefe, ZB: -T.tiefe, TW, X0: -TW, X1: TW, TX: 0, TZ: 0, LW: .18, platz: [-1, 0, 1].map(i => i * AB), DXM: T.monitor, MZ: -.1, mon };
 }
 // Punkte, die im Ausschnitt stehen sollen: band (Tor mit Balken, Boden mit der Linie davor), tisch (Tisch bis zu den Füßen vorn, Oberkanten der Monitore)
 export function fassungZus(G) {
