@@ -199,7 +199,7 @@ Alle im Bestand belegt, Quelle in Klammern.
 - Die Werkzeuge begrenzen sich selbst auf 12 von 16 Kernen und niedrige Priorität (`seite-anbindung.mjs`, `schonen()`).
 - Vorschau-Server nur für die Prüfung starten und danach beenden (die Werkzeuge öffnen und schließen ihren eigenen Server).
 - Keine Pakete ins System-Python installieren; eigenes venv unter `tmp/<eigener-Unterordner>/`.
-- Blender nur über `D:/Tools/blender/blender.cmd` (höchstens 75 % Auslastung; nie `blender.exe` direkt).
+- Blender nur über `D:/Clautz/jan-erik-andersen.de/umgebung/blender/blender.cmd` (höchstens 75 % Auslastung; nie `blender.exe` direkt).
 - Wegwerfdateien (Skripte, Screenshots, Logs) nur unter `tmp/<eigener-Unterordner>/` (git-ignoriert). Prüfausgaben unter `_pruefung/` sind Prüfmaterial und werden nicht committet.
 
 ## 8. Laden und Leistung: die Seite ist eine Website, kein Spiel

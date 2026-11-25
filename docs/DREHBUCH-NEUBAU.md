@@ -223,7 +223,7 @@ Nach einem halben Tag war das Ergebnis nicht besser oder schneller als der Besta
 
 ### Rechnerlast (24.10.2026, Erik: „blender immer nur max. 75% systemauslastung! sofort für immer!“)
 
-Blender läuft nur über `D:/Tools/blender/blender.cmd`: höchstens 75 % der Kerne, niedrigere Priorität.
+Blender läuft nur über `D:/Clautz/jan-erik-andersen.de/umgebung/blender/blender.cmd`: höchstens 75 % der Kerne, niedrigere Priorität.
 
 ### Arbeitsweise (23.10.2026, aus den Pannen des Tages)
 - **Das Drehbuch ist die einzige Quelle** und steht immer auf dem heutigen Stand (siehe Pflege oben).

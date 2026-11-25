@@ -18,7 +18,7 @@ import szene as szn
 sys.path.insert(0, os.path.join(HIER, "werkzeug", "bildpruefung"))
 import bewertung as bildbew      # Bildprüfung: Messwerte -> OK/WARNUNG/FEHLER (projektneutral, Grenzwerte dort)
 
-BLENDER = os.environ.get("BLENDER") or r"D:\Tools\blender\blender-5.2.3-windows-x64\blender.exe"
+BLENDER = os.environ.get("BLENDER") or r"D:\Clautz\jan-erik-andersen.de\umgebung\blender\blender-5.2.3-windows-x64\blender.exe"
 ASSETS = os.path.join(HIER, "seite", "assets")
 TMP = os.path.join(HIER, "tmp")
 ANORDNUNGEN = ("breit", "hochkant")
