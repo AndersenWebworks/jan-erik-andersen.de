@@ -1399,8 +1399,10 @@ export const FLIEGER = {
   // beginnt gleich nach dem Falten (heraus .5), er fliegt vor den Hallen nach rechts los, reist in der Kamerafahrt in Sichtweite des Punktes mit (nie über die Schiene, die ist dann längst links
   // hinaus), zieht während des Hausbaus eine weite Runde über der Terrassenfläche vor dem Haus (links der Textspalte), gleitet im anflug zurück und landet wie bisher vor der Terrasse.
   // Stützpunkte relativ zum Ziel: vor den Hallen, auf halber Fahrt, über der Terrasse links hinten, rechts hinten, rechts vorn, Mitte vorn, ein letzter Steigbogen vor dem Gleitflug.
+  // Weiche Bahn (25.11.2026, Erik: „durchgehend organische, weiche Fluglinie ohne feine Knicke“): letzter Stützpunkt [2,2, 1,6, 1,6] statt [2,23, 1,71, −1,08]; die Bahn lief von hinten (z −1,08) vor
+  // den Anflugpunkt (z +1) und kehrte zum Ziel zurück, eine enge Kehre kurz vor der Landung. Jetzt kommt der Steigbogen vorn heraus und gleitet aus derselben Richtung an, in die er landet.
   shop: { falten: [.04, .45], rast: [0, .02, -.75], flug: [-3.25, .6], landen: [.6, 1], heben: [0, 1.2, -1.2],
-    bahn: [[-11.57, .51, .72], [-5.57, 1.11, .42], [.43, .91, -1.08], [4.53, 1.31, -2.08], [5.53, .91, .32], [3.43, .61, 1.32], [2.23, 1.71, -1.08]], anflug: [1.0, 1.1, 1.0] },
+    bahn: [[-11.57, .51, .72], [-5.57, 1.11, .42], [.43, .91, -1.08], [4.53, 1.31, -2.08], [5.53, .91, .32], [3.43, .61, 1.32], [2.2, 1.6, 1.6]], anflug: [1.0, 1.1, 1.0] },
   // flug bis 1.6 (Feinschliff 20.11.2026): der Flieger war bei rund 80 % des Schritts oben aus dem Bild, danach lief der Scrollweg leer. Der Flug ist auf den Schritt gerechnet, als ginge er
   // darüber hinaus: am Ende des Schritts ist er bei knapp der Hälfte der Bahn, also gerade hinter dem oberen Rand (1440 × 900, Sichtprüfung: die Nase verlässt das Bild bei rund 95 %),
   // der Rest der Bahn liegt außerhalb und wird nie gezeigt
