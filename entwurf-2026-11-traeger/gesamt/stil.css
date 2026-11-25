@@ -491,6 +491,14 @@ html:not(.js) .buehne { display: none; }
   .schleife { display: none; }
 }
 
+/* Womit ich arbeite, unter 340 px Breite (Prüfung 25.11.2026: bei 320 px war der Text rechts rund 17 px abgeschnitten, weil die längsten Einträge der Liste, etwa „Adobe Photoshop, Illustrator und InDesign ·“, die Spalte über den Rand schoben):
+   die Spalte bleibt so breit wie die Seite (minmax(0, 1fr)), lange Einträge umbrechen innerhalb ihrer Zeile und halten den Trennpunkt am Wort. Ab 340 px gilt das nicht, dort bleibt alles wie bisher. */
+@media (max-width: 339px) {
+  .womit .spalten { grid-template-columns: minmax(0, 1fr); }
+  .womit .liste span { display: inline-block; max-width: 100%; white-space: normal; vertical-align: top; }
+  .womit .liste i { white-space: nowrap; }
+}
+
 /* ---------- Stationsnavigation, Zeitleiste und Menü (nav.js, lage.js NAV; Erik, 24.11.2026: „navi senkrecht rechts“, dann „die Leiste wird die Seite im Kleinen“) ----------
    Eine schmale Papierleiste senkrecht am rechten Rand, mittig in der Höhe: oben der Menüknopf (drei Striche), dann Pfeil hoch (vorige Station), die Zeitleiste, unten Pfeil runter (nächste Station).
    Zeitleiste: ein feiner Strich (Länge --nav-h aus nav.js), darauf die Kapitel als Marken im Abstand ihrer echten Länge, dazwischen die Stationen als feinere Striche, der rote Punkt zeigt den Stand
