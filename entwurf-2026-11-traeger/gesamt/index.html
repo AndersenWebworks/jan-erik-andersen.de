@@ -3,9 +3,92 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex">
+<meta name="robots" content="noindex"><!-- LIVEGANG: dieses noindex beim Deploy entfernen (Entwurfsordner; siehe Kopfkommentar im Body) -->
 <meta name="theme-color" content="#f8fafd">
-<title>Jan-Erik Andersen · Gesamtfassung: Eröffnung, Neue Website, Modernisierung und Migration, Shops, Schnittstellen, Gestaltung, Betreuung, Werdegang, Kontakt</title>
+<title>Jan-Erik Andersen · Websites, Onlineshops und Betreuung · Raum Plau am See, remote</title>
+<meta name="description" content="Jan-Erik Andersen baut Websites und Onlineshops, verbindet sie mit dem, was bei Ihnen schon läuft, und bleibt dran, solange sie laufen. Freiberuflich, remote, Raum Plau am See.">
+<meta name="author" content="Jan-Erik Andersen">
+<link rel="canonical" href="https://jan-erik-andersen.de/">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://jan-erik-andersen.de/">
+<meta property="og:site_name" content="Jan-Erik Andersen">
+<meta property="og:locale" content="de_DE">
+<meta property="og:title" content="Jan-Erik Andersen · Websites, Onlineshops und Betreuung">
+<meta property="og:description" content="Ich baue Websites und Onlineshops, verbinde sie mit dem, was bei Ihnen schon läuft, und bleibe dran, solange sie laufen. Freiberuflich, remote, Raum Plau am See.">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Jan-Erik Andersen · Websites, Onlineshops und Betreuung">
+<meta name="twitter:description" content="Ich baue Websites und Onlineshops, verbinde sie mit dem, was bei Ihnen schon läuft, und bleibe dran, solange sie laufen.">
+<!-- Kein og:image / twitter:image: im Ordner bilder/ liegt kein passendes Vorschaubild (nur Bildschirmfotos einzelner Projekte). Eigenes Bild (1200 × 630) nachreichen, dann og:image setzen und twitter:card auf summary_large_image stellen. -->
+<!-- Strukturierte Daten: nur Angaben, die auf der Seite oder im Impressum (de/impressum.html) stehen. Kein FAQPage (die Seite hat keine Fragen und Antworten), keine Preise, keine Bewertungen. -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": "https://jan-erik-andersen.de/#website",
+      "url": "https://jan-erik-andersen.de/",
+      "name": "Jan-Erik Andersen",
+      "inLanguage": "de-DE",
+      "publisher": { "@id": "https://jan-erik-andersen.de/#organisation" }
+    },
+    {
+      "@type": "WebPage",
+      "@id": "https://jan-erik-andersen.de/#webpage",
+      "url": "https://jan-erik-andersen.de/",
+      "name": "Jan-Erik Andersen · Websites, Onlineshops und Betreuung",
+      "description": "Jan-Erik Andersen baut Websites und Onlineshops, verbindet sie mit dem, was bei Ihnen schon läuft, und bleibt dran, solange sie laufen.",
+      "inLanguage": "de-DE",
+      "isPartOf": { "@id": "https://jan-erik-andersen.de/#website" },
+      "about": { "@id": "https://jan-erik-andersen.de/#person" }
+    },
+    {
+      "@type": "Person",
+      "@id": "https://jan-erik-andersen.de/#person",
+      "name": "Jan-Erik Andersen",
+      "jobTitle": "Webentwickler",
+      "description": "Freiberuflicher Webentwickler im Raum Plau am See. Websites, Onlineshops, Anbindungen, Gestaltung und Betreuung, remote.",
+      "url": "https://jan-erik-andersen.de/",
+      "email": "mailto:mail@andersen-webworks.de",
+      "telephone": "+49 38733 270015",
+      "worksFor": { "@id": "https://jan-erik-andersen.de/#organisation" },
+      "sameAs": ["https://www.linkedin.com/in/andersen-erik/"],
+      "knowsAbout": ["WordPress", "WooCommerce", "YOOtheme Pro", "Shopify", "HTML", "CSS", "JavaScript", "PHP", "Python", "Node.js", "three.js", "Schema.org", "WCAG", "Salesforce", "Figma"]
+    },
+    {
+      "@type": "ProfessionalService",
+      "@id": "https://jan-erik-andersen.de/#organisation",
+      "name": "Andersen Webworks",
+      "url": "https://jan-erik-andersen.de/",
+      "description": "Websites, Onlineshops, Anbindungen, Gestaltung und Betreuung von Jan-Erik Andersen, freiberuflich und remote.",
+      "foundingDate": "2018",
+      "founder": { "@id": "https://jan-erik-andersen.de/#person" },
+      "email": "mailto:mail@andersen-webworks.de",
+      "telephone": "+49 38733 270015",
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "Am Ahrendsberg 18",
+        "postalCode": "19395",
+        "addressLocality": "Ganzlin",
+        "addressCountry": "DE"
+      },
+      "hasOfferCatalog": {
+        "@type": "OfferCatalog",
+        "name": "Leistungen",
+        "itemListElement": [
+          { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Neue Website", "description": "Von der ersten Idee bis zum Livegang: Konzept, Gestaltung, Technik und Text aus einer Hand." } },
+          { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Modernisierung und Migration", "description": "Die Website zieht auf ein anderes System, einen anderen Server oder in einen anderen Shop um, mit Inhalten und Adressen." } },
+          { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Shops", "description": "Onlineshops, die so verkaufen, wie Kunden einkaufen, auch wenn ein Standardformular nicht reicht." } },
+          { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Schnittstellen", "description": "Die Website wird mit Kundensystem, Warenwirtschaft und Bewerbersystem verbunden; wo es keinen fertigen Adapter gibt, entsteht einer." } },
+          { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Gestaltung", "description": "Entwurf und Umsetzung aus einer Hand, bis hin zu ganzen Erscheinungsbildern." } },
+          { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Betreuung und Absicherung", "description": "Sicherung vor jedem Update, Kontrolle danach und Hilfe, wenn etwas hakt." } }
+        ]
+      }
+    }
+  ]
+}
+</script>
 <script>document.documentElement.classList.add("js")</script>
 <link rel="preload" href="fonts/Inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/NewsreaderN4.woff2" as="font" type="font/woff2" crossorigin>
@@ -16,6 +99,7 @@
 <script type="importmap">{ "imports": { "three": "./vendor/three.min.js" } }</script>
 </head>
 <body>
+<a class="sprunglink" href="#inhalt">Zum Inhalt springen</a>
 <!-- Gesamtfassung (19.11.2026): Eröffnung, Haus 1 „Neue Website“, Haus 2 „Modernisierung und Migration“ als eine ruhige Scrollseite im Stil von entwurf-2026-11-einfach.
      Die Papiermodelle der Szenen stehen frei auf dem Papier (ein WebGL-Renderer, buehne3d.js) und bauen sich am Scrollweg auf, vorwärts wie rückwärts. Daneben echter Text.
      Eine rote Linie mit Punkt führt durch die ganze Seite (seite.js): vom Punkt des Namens mit dem Flieger am Schreibtisch vorbei, an den Geräten entlang bis ans Ende.
@@ -25,9 +109,14 @@
      Gestaltung aus inhalt/gestaltung.js (leistung, novum, audi, plakat; Zeile aus inhalt/eroeffnung.js)
      Betreuung aus inhalt/betreuung.js (Leistungssatz, uhr, kalender, beleg; Zeile aus inhalt/eroeffnung.js)
      Werdegang aus inhalt/werdegang.js (STUFEN: stufe, satz; OBEN: titel, text, felder, leitzeile, stack; Zeile aus inhalt/eroeffnung.js)
-     Kontakt aus inhalt/kontakt.js (kopf, wege, ort; Zeile aus inhalt/eroeffnung.js, Station Kontakt; Impressum · Datenschutz wie die Fußzeile der Seite entwurf-2026-11/seite/index.html)
+     Kontakt aus inhalt/kontakt.js (kopf, wege, ort; Zeile aus inhalt/eroeffnung.js, Station Kontakt; Impressum · Datenschutz · Barrierefreiheit wie die Fußzeile der Seite entwurf-2026-11/seite/index.html)
      (alle entwurf-2026-11/seite/). Lage der Modelle: lage.js.
-     Handy (Hochformat bis 820 px, 20.11.2026): dieselbe Seite, jede Bühne oben das Modellfeld, darunter der Text (seite.js handyLage, stil.css Ende, lage.js HANDY und *.handy); die Linie läuft als Schiene am linken Rand. -->
+     Handy (Hochformat bis 820 px, 20.11.2026): dieselbe Seite, jede Bühne oben das Modellfeld, darunter der Text (seite.js handyLage, stil.css Ende, lage.js HANDY und *.handy); die Linie läuft als Schiene am linken Rand.
+     Auffindbarkeit und Hilfstechnik (25.11.2026): Der Text der Seite steht vollständig als HTML in <main> (eine h1 im Kopf, je Kapitel eine h2 mit aria-labelledby, darunter h3). Es gibt keinen zweiten Textblock: Screenreader, Suchmaschinen und
+     KI-Crawler lesen genau diesen Text (die Deckkraft der Halte ist nur Optik; display:none setzt nichts davon außer Kraft). Inhalte, die nur als Bild oder Modell erscheinen, tragen eine .sr-Zeile („Abbildung: …“, stil.css .sr).
+     Kopf: title, description, canonical, Open Graph, Twitter-Karte und JSON-LD (WebSite, WebPage, Person, ProfessionalService); Angaben nur aus Seite und Impressum. Rechtslinks: Impressum, Datenschutz, Barrierefreiheit in .recht (Kontakt);
+     nav.js übernimmt sie ins Menü, am Handy der einzige Weg dorthin.
+     LIVEGANG-SCHRITT: meta robots „noindex“ im <head> beim Deploy entfernen (der Ordner ist ein Entwurf). Ohne das bleibt die Seite aus Google und den KI-Suchen draußen. Außerdem nötig: robots.txt, sitemap.xml und llms*.txt im Stamm auf die neue Seite abstimmen (nicht Teil dieses Ordners). -->
 
 <!-- Eröffnung: Name mit dem roten Punkt, Unterzeile, darunter das Feld des Schreibtischs aus der Ursprungseröffnung (3D, modelle-eroeffnung.js; er baut sich nach dem Laden auf
      und dreht sich beim Scrollen von schräg oben fast frontal, lage.js EROEFFNUNG). Der Punkt faltet sich zum Papierflieger, der im Raum des Tisches um ihn herum fliegt (hinter ihm ab, unter der Platte hindurch, vorn auf den Betrachter zu) und seine Spur als roten Schlauch zieht; vor dem Kernsatz landet er, und die Linie läuft flach weiter (flug3d.js, lage.js EROEFFNUNG.flieger).
@@ -42,7 +131,7 @@
 </header>
 </div>
 
-<main>
+<main id="inhalt" tabindex="-1">
   <!-- Kernsatz: hier landet der Flieger -->
   <section class="kern">
     <span class="lande" aria-hidden="true"></span>
@@ -69,18 +158,21 @@
           <h3>Onkologie <b>Laatzen</b></h3>
           <p>Eine Praxis für Hämatologie und Onkologie braucht eine ruhige, klare Seite. In Laatzen habe ich sie gebaut, und ich betreue sie bis heute.</p>
           <a href="https://onkolaatzen.de/" target="_blank" rel="noopener" aria-label="Onkologie Laatzen: onkolaatzen.de öffnen (neuer Tab)">onkolaatzen.de</a>
+          <span class="sr">Abbildung: Bildschirmfoto der Website onkolaatzen.de auf einem Monitor.</span>
         </article>
         <article class="text projekt" data-halt="soundhealing">
           <p class="kennzeile" data-platz></p>
           <h3>Soundhealing <b>Hamburg</b></h3>
           <p>Wer mit Klang arbeitet, braucht eine Seite mit Ruhe darin und einen Shop, der einfach funktioniert. Beides habe ich für Mindblossom und Soundhealing Hamburg gebaut und betreue es.</p>
           <a href="https://soundhealing-hamburg.de/" target="_blank" rel="noopener" aria-label="Soundhealing Hamburg: soundhealing-hamburg.de öffnen (neuer Tab)">soundhealing-hamburg.de</a>
+          <span class="sr">Abbildung: Bildschirmfoto der Website soundhealing-hamburg.de auf einem Laptop.</span>
         </article>
         <article class="text projekt" data-halt="baeckerei">
           <p class="kennzeile" data-platz></p>
           <h3>Bäckerei <b>Behrens</b></h3>
           <p>Die Bäckerei Behrens ist bei mir um die Ecke, in Plau am See. Die neue Website habe ich gebaut.</p>
           <a href="https://baeckerei-behrens-plau.de/" target="_blank" rel="noopener" aria-label="Bäckerei Behrens: baeckerei-behrens-plau.de öffnen (neuer Tab)">baeckerei-behrens-plau.de</a>
+          <span class="sr">Abbildung: Bildschirmfoto der Website baeckerei-behrens-plau.de auf einem Handy.</span>
         </article>
       </div>
       <!-- Bühne: Platz der Modelle (die Kamera wird auf sie gerechnet) und die rote Linie, die an den Geräten entlangläuft -->
@@ -108,12 +200,14 @@
         <article class="text halt" data-halt="alt">
           <p class="kennzeile" data-platz></p>
           <p><strong class="kopf2"><span>Der</span> <b>Katalog</b></strong> von CASARO Textil, Sansibar-Heimtextilien für den Fachhandel, war ein gedruckter: 80 Seiten A5, von Hand gesetzt, zuletzt nur noch als PDF. Wer etwas suchte, blätterte. Über die Jahre waren Kleinigkeiten hineingerutscht, zum Beispiel eine Artikelnummer, die zum Nachbarprodukt gehört.</p>
+          <span class="sr">Abbildung: Seiten des gedruckten Katalogs auf einem Röhrenmonitor, dazu die Leiste eines PDF-Betrachters („Seite 1 von 80“).</span>
         </article>
         <article class="text halt" data-halt="mit">
           <p><strong class="kopf2"><span>Abtippen</span> <b>kam nicht in Frage.</b></strong> Ein kleines Programm hat die Seiten ausgelesen. Beim Durchgehen habe ich verfälschte Größen und falsche Nummern berichtigt und Artikel ergänzt, die zuletzt fehlten. Bei einem Umzug kommt alles mit, sonst wäre es ein Neubau.</p>
         </article>
         <article class="text halt" data-halt="neu">
           <p><strong class="kopf2"><span>Im neuen</span> <b>Onlinekatalog</b></strong> tippen Händler eine Artikelnummer ein und sind da. Oder sie filtern nach Farbe, Größe und Design, bis nur übrig ist, was sie suchen. Rund 400 Artikel in rund 50 Produktfamilien, und wer angemeldet ist, sieht gleich den Händlerpreis. Domain, Logo und der PDF-Download sind geblieben.</p>
+          <span class="sr">Abbildung: Bildschirmfoto des Onlinekatalogs auf einem Flachbildschirm. Im Suchfeld wird die Artikelnummer 122_34 eingetippt.</span>
         </article>
       </div>
       <div class="buehne" aria-hidden="true">
@@ -140,6 +234,7 @@
           <p class="kennzeile">Gerwing · Onlineshop · seit 2023</p>
           <p class="paar"><span>24 m²</span> <b>672 Stück</b></p>
           <p>Ihre Kunden tippen ein, wie viele Quadratmeter sie brauchen. Der Shop rechnet das in ganze Steine um, auf Wunsch gleich mit Verschnitt. Ein Standardformular kann das nicht.</p>
+          <span class="sr">Abbildung: Bildschirmfoto der Produktseite „Pflastersteine Tosca Antik Impresso“ im Shop von Gerwing auf einem Laptop und auf einem Handy. Die Zahlen stammen aus einem Beispiel-Lieferschein, nicht aus Gerwing-Daten.</span>
         </article>
         <article class="text halt" data-halt="palette">
           <p class="paar"><span>3.494 kg</span> <b>3 Paletten</b></p>
@@ -147,7 +242,7 @@
         </article>
         <!-- Platz für den Text an den Hallen (Polish P3): steht, solange die Kamera vor den Hallen steht (lage.js SHOP.halte, ablauf.js SHOP_PLAN); der Wortlaut kommt mit dem neuen Inhalt
              (Bausteine .kennzeile, .schluessel, .satz wie an den anderen Halten) -->
-        <article class="text halt" data-halt="haendler"></article>
+        <article class="text halt" data-halt="haendler" aria-hidden="true"></article>
         <article class="text halt" data-halt="hallen">
           <p class="paar"><span>an Händler</span> <b>geliefert</b></p>
           <p>Die Bestellung geht an den nächsten Händler, und wer lieber selbst vorbeifährt, findet ihn über die Händlersuche. Sie verkaufen etwas, das in kein Standardformular passt? Dafür baue ich Ihnen den Shop.</p>
@@ -178,6 +273,7 @@
         <article class="text halt" data-halt="wbg">
           <p class="kennzeile">WBG Pooling · 2023 bis 2025</p>
           <p>Bei WBG Pooling, einem Anbieter von Mehrwegbehältern, drehen Kunden die Produkte am Bildschirm von allen Seiten, als hielten sie sie in der Hand. Dazu kam ein geschützter Bereich für den Vertrieb, in den nur kommt, wer dazugehört.</p>
+          <span class="sr">Abbildung: Modell der Anmeldeseite „Sales Center“ mit den Punkten Übersicht, Produkte, Dokumente und Anfragen und den verbundenen Systemen Salesforce und Concludis.</span>
         </article>
         <article class="text halt" data-halt="login">
           <p>Anfragen von der Website landen direkt im Kundensystem der Firma, und offene Stellen holt sich die Seite selbst aus dem Bewerbersystem.</p>
@@ -209,16 +305,19 @@
           <p class="kennzeile">Cover, 2008</p>
           <h3 class="werk">NOVUM</h3>
           <p>Angefangen hat es mit Print: Das Designmagazin NOVUM ließ Studierende je einen Buchstaben als Titel gestalten. Mein C lag gedruckt am Kiosk.</p>
+          <span class="sr">Abbildung: Skizzen und Schriftproben auf Papier, darauf eine Kaffeetasse, von oben fotografiert.</span>
         </article>
         <article class="text halt" data-halt="audi">
           <p class="kennzeile">Motiv 1940er, 2009</p>
           <h3 class="werk">100 Jahre Audi</h3>
           <p>Zum Jubiläum „100 Jahre Audi“ ließ Audi Hamburg uns Studierende zehn Epochen der Firmengeschichte gestalten. Von über 120 Arbeiten wurde mein Motiv für die 1940er ausgezeichnet.</p>
+          <span class="sr">Abbildung: das Motiv in Schwarzweiß, ein Audi aus den 1940er Jahren in einer leeren Halle, links in der Tür ein Mann, unten rechts das Zeichen „100 Jahre Vorsprung durch Technik“.</span>
         </article>
         <article class="text halt" data-halt="plakat">
           <p class="kennzeile">Logo und Styleguide, ehrenamtlich</p>
           <h3 class="werk">Take the Gloves Off</h3>
           <p>Heute entwerfe ich ganze Erscheinungsbilder. Für das Musiktheaterstück „Take the Gloves Off“ habe ich Logo und Styleguide entworfen, ehrenamtlich.</p>
+          <span class="sr">Abbildung: das Plakat zum Stück, ein weißes und rotes Zeichen neben dem Titel „Take the Gloves Off“ auf einem dunklen Probenfoto, darunter die Zeile „Where justice bends, the body breaks“.</span>
         </article>
       </div>
       <div class="buehne" aria-hidden="true">
@@ -240,6 +339,7 @@
         </div>
         <article class="text halt" data-halt="titel">
           <p class="stufen"><span>Vor jedem Update sichere ich Ihre Seite,</span> <span>danach sehe ich nach, ob alles noch läuft.</span> <span>Hakt etwas, bringe ich es in Ordnung.</span></p>
+          <span class="sr">Abbildung: Bildschirm mit der Liste der Plugins, dem Hinweis „Update verfügbar“, der WordPress-Fehlermeldung „Es gab einen kritischen Fehler auf Ihrer Website.“ und dem Schild „Wiederhergestellt“.</span>
         </article>
         <article class="text halt" data-halt="uhr">
           <p>Wird in einem WordPress-Plugin eine Lücke bekannt, beginnen die ersten Angriffe oft</p>
@@ -261,6 +361,7 @@
             <li><b>Dark Fortress,</b> <span>seit 2018</span></li>
             <li class="mehr">und viele mehr</li>
           </ul>
+          <span class="sr">Abbildung: Bildschirmfotos der Websites von Gerwing, Woodshed Studio und Dark Fortress.</span>
         </article>
       </div>
       <div class="buehne" aria-hidden="true">
@@ -322,7 +423,7 @@
         </dl>
         <div class="stack">
           <p class="leit">Damit habe ich zuletzt gebaut:</p>
-          <p class="liste"><span>WordPress ·</span> <span>WooCommerce ·</span> <span>YOOtheme Pro ·</span> <span>Germanized ·</span> <span>Shopify ·</span> <span>HTML ·</span> <span>CSS ·</span> <span>JavaScript ·</span> <span>PHP ·</span> <span>Python ·</span> <span>Node.js ·</span> <span>Git ·</span> <span>three.js ·</span> <span>SVG ·</span> <span>Schema.org ·</span> <span>JSON-LD ·</span> <span>WCAG ·</span> <span>statisches HTML ·</span> <span>GitHub Pages ·</span> <span>Salesforce ·</span> <span>Concludis ·</span> <span>WebDeck ·</span> <span>WebRotate 360° ·</span> <span>Figma ·</span> <span>Adobe Photoshop, Illustrator und InDesign ·</span> <span>Blender ·</span> <span>Flash ·</span> <span>ActionScript 3 ·</span> <span>Haxe ·</span> <span>HaxeFlixel ·</span> <span>Box2D ·</span> <span>Flashpunk ·</span> <span>Flixel ·</span> <span>Playtomic ·</span> <span>Claude und weitere KI-Werkzeuge ·</span> <span>Deutsch ·</span> <span>Englisch</span></p>
+          <p class="liste"><span>WordPress<i aria-hidden="true"> ·</i></span> <span>WooCommerce<i aria-hidden="true"> ·</i></span> <span>YOOtheme Pro<i aria-hidden="true"> ·</i></span> <span>Germanized<i aria-hidden="true"> ·</i></span> <span>Shopify<i aria-hidden="true"> ·</i></span> <span>HTML<i aria-hidden="true"> ·</i></span> <span>CSS<i aria-hidden="true"> ·</i></span> <span>JavaScript<i aria-hidden="true"> ·</i></span> <span>PHP<i aria-hidden="true"> ·</i></span> <span>Python<i aria-hidden="true"> ·</i></span> <span>Node.js<i aria-hidden="true"> ·</i></span> <span>Git<i aria-hidden="true"> ·</i></span> <span>three.js<i aria-hidden="true"> ·</i></span> <span>SVG<i aria-hidden="true"> ·</i></span> <span>Schema.org<i aria-hidden="true"> ·</i></span> <span>JSON-LD<i aria-hidden="true"> ·</i></span> <span>WCAG<i aria-hidden="true"> ·</i></span> <span>statisches HTML<i aria-hidden="true"> ·</i></span> <span>GitHub Pages<i aria-hidden="true"> ·</i></span> <span>Salesforce<i aria-hidden="true"> ·</i></span> <span>Concludis<i aria-hidden="true"> ·</i></span> <span>WebDeck<i aria-hidden="true"> ·</i></span> <span>WebRotate 360°<i aria-hidden="true"> ·</i></span> <span>Figma<i aria-hidden="true"> ·</i></span> <span>Adobe Photoshop, Illustrator und InDesign<i aria-hidden="true"> ·</i></span> <span>Blender<i aria-hidden="true"> ·</i></span> <span>Flash<i aria-hidden="true"> ·</i></span> <span>ActionScript 3<i aria-hidden="true"> ·</i></span> <span>Haxe<i aria-hidden="true"> ·</i></span> <span>HaxeFlixel<i aria-hidden="true"> ·</i></span> <span>Box2D<i aria-hidden="true"> ·</i></span> <span>Flashpunk<i aria-hidden="true"> ·</i></span> <span>Flixel<i aria-hidden="true"> ·</i></span> <span>Playtomic<i aria-hidden="true"> ·</i></span> <span>Claude und weitere KI-Werkzeuge<i aria-hidden="true"> ·</i></span> <span>Deutsch<i aria-hidden="true"> ·</i></span> <span>Englisch</span></p>
         </div>
       </div>
     </div>
@@ -369,7 +470,7 @@
   <!-- Haus 9: Kontakt (Endstation). Die Bühne steht: eine Tafel mit Klappkarte über die ganze Breite. Der Auftakt ist der erste Halt der Bühne (wie Shops): Überschrift und Zeile links oben,
        die Tafel baut sich darunter auf und dreht sich in die Frontale (das Blatt klappt zu). Die Linie läuft am linken Pfosten hinauf, im unteren Rand der Tafel bis unter „geht“ und wartet an der
        Karte; die Karte klappt auf (das Blatt bleibt angelehnt, die Kontaktwege liegen darauf), dann steigt die Linie hinauf und endet als Schlusspunkt hinter „geht“, dem letzten Punkt der Seite
-       (seite.js ART.kon). Unten rechts die ruhige Zeile Impressum · Datenschutz. Danach (Schritt abflug, flieger3d.js) gehen die Texte von der Karte, der Punkt löst sich an die Nase der Karte, sie klappt zu,
+       (seite.js ART.kon). Unten rechts die ruhige Zeile Impressum · Datenschutz · Barrierefreiheit. Danach (Schritt abflug, flieger3d.js) gehen die Texte von der Karte, der Punkt löst sich an die Nase der Karte, sie klappt zu,
        faltet sich zum Papierflieger und fliegt mit dem Punkt oben rechts hinaus, die Linie zieht sich zurück; dann kommt die Schleife zur Eröffnung. Lage und Scrollweg: lage.js KON, FLIEGER.kon. -->
   <section class="haus" id="kontakt" data-haus="kon" aria-labelledby="t-kontakt">
     <div class="gang">
@@ -390,7 +491,7 @@
             <li class="ort">Ich sitze im Raum Plau am See.</li>
           </ul>
         </div>
-        <p class="text recht" data-halt="recht"><a href="/de/impressum.html">Impressum</a><span aria-hidden="true"> · </span><a href="/de/datenschutz.html">Datenschutz</a></p>
+        <p class="text recht" data-halt="recht"><a href="/de/impressum.html">Impressum</a><span aria-hidden="true"> · </span><a href="/de/datenschutz.html">Datenschutz</a><span aria-hidden="true"> · </span><a href="/de/barrierefreiheit.html">Barrierefreiheit</a></p>
       </div>
       <div class="buehne" aria-hidden="true">
         <svg class="b-faden" focusable="false"><path class="b-linie b-a"/><g class="b-knoten"></g><circle class="b-kugel" r="7"/></svg>
@@ -420,9 +521,9 @@
 <!-- Nur Handy (seite.js bauePfadHandy, festSetzen): Punkt und Decke der Schiene stehen fest im Fenster, solange der Punkt auf der senkrechten Schiene läuft (kein Nachziehen je Bild, das beim Wischen ruckelt) -->
 <svg class="faden-fest" aria-hidden="true" focusable="false"><rect class="fest-decke"/><circle class="fest-punkt" r="7"/></svg>
 
-<!-- Zeitleiste und Menü (nav.js, lage.js NAV, stil.css „Stationsnavigation“; Erik, 24.11.2026): senkrecht am rechten Rand. Oben der Menüknopf (Liste der Kapitel, Impressum, Datenschutz), dann Pfeil hoch (vorige Station),
+<!-- Zeitleiste und Menü (nav.js, lage.js NAV, stil.css „Stationsnavigation“; Erik, 24.11.2026): senkrecht am rechten Rand. Oben der Menüknopf (Liste der Kapitel, Impressum, Datenschutz, Barrierefreiheit), dann Pfeil hoch (vorige Station),
      die Zeitleiste (Kapitelmarken, Stationen, roter Punkt; beim Überfahren klappen die Kapitelnamen links auf), Pfeil runter (nächste Station). Marken, Namen und Menüliste baut nav.js aus den Überschriften der
-     Sektionen .haus und den Links Impressum / Datenschutz dieser Seite (keine Namen doppelt gepflegt). Handy: nur der Menüknopf, fest oben rechts. Bleibt verborgen, bis nav.js läuft. -->
+     Sektionen .haus und den Rechtslinks (.recht) dieser Seite (keine Namen doppelt gepflegt). Handy: nur der Menüknopf, fest oben rechts. Bleibt verborgen, bis nav.js läuft. -->
 <!-- Kleine Wortmarke oben rechts über der Leiste (Erik, 24.11.2026: „Oben rechts über der Leiste“): steht nur, solange kein großer Name (.marke, auch die Kopie der Schleife) im Fenster ist; Klick springt an den Anfang (nav.js) -->
 <a class="kleinmarke" href="#" aria-label="Jan-Erik Andersen, zum Anfang" hidden>Jan-Erik <em>Andersen</em></a>
 <nav class="nav" aria-label="Kapitel und Stationen" hidden>

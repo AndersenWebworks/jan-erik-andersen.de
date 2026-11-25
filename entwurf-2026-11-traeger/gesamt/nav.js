@@ -11,7 +11,7 @@
 // bis zur Sprungstelle der Schleife; neu gerechnet nach jedem „seite-neu“), die Stationen als feinere Striche dazwischen. Der rote Punkt zeigt den Stand und folgt dem Scrollen direkt (Scrollereignis, keine Verzögerung).
 // Kapitelnamen: nur aus dem HTML gelesen (Überschrift jeder Sektion .haus; NAV.start nennt die erste Marke). Beim Überfahren der Leiste oder bei Tastaturfokus darin klappen links alle Namen zugleich auf (CSS);
 // Klick auf Name oder Marke fährt wie die Pfeile (Dauer NAV.fahrt) zur ersten Station des Kapitels. Das Kapitel des Stands (während einer Fahrt das Ziel) steht kräftiger, aria-current.
-// Menü: der Knopf (drei Striche) öffnet eine Liste in Klarschrift: die Kapitel, abgesetzt Impressum und Datenschutz (Links der Kontakt-Sektion .recht, hier nicht doppelt gepflegt). Escape und Klick daneben schließen,
+// Menü: der Knopf (drei Striche) öffnet eine Liste in Klarschrift: die Kapitel, abgesetzt Impressum, Datenschutz und Barrierefreiheit (Links der Kontakt-Sektion .recht, hier nicht doppelt gepflegt; am Handy der Weg zu den Rechtsseiten). Escape und Klick daneben schließen,
 // der Fokus geht beim Öffnen in die Liste und beim Schließen mit Escape zurück auf den Knopf, Pfeil auf / ab, Pos1 und Ende laufen durch die Liste, aria-expanded am Knopf.
 // Loop rückwärts (24.11.2026, schleife.js): Pfeil links / Zurück an Station 0 springt nicht in den Rückwärts-Loop (bleibt deaktiviert); Pfeil auf und Bild auf lösen ihn dort aus (schleife.js), nicht diese Leiste.
 // Tasten: Pfeil rechts = nächste, Pfeil links = vorige Station. Pfeil auf / ab, Bild auf / ab, Leertaste, Pos1, Ende bleiben natives Scrollen. Nicht bei Strg, Alt, Meta, Umschalt, in Eingabefeldern, auf Links.
@@ -120,7 +120,7 @@ function start() {
   marken.addEventListener("click", e => { const m = e.target instanceof Element && e.target.closest(".nav-m"); if (m) zuKapitel(+m.dataset.k); });
 
   // ---------- Menü ----------
-  // Liste: die Kapitel, darunter abgesetzt Impressum und Datenschutz (Links der Seite, .recht in Kontakt)
+  // Liste: die Kapitel, darunter abgesetzt die Rechtslinks der Seite (.recht in Kontakt: Impressum, Datenschutz, Barrierefreiheit)
   const ul = el("ul"), recht = el("ul", { class: "nav-menue-recht" });
   KAP.forEach((k, i) => { const li = el("li"); li.append(el("a", { href: k.ziel ? "#" + k.ziel : "#", "data-k": i }, k.name)); ul.append(li); });
   const rechtHref = new Set();

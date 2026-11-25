@@ -114,6 +114,8 @@ export function schleife({ wurzel, lenis, letzter, weck, startHtml = null, rot =
     for (const q of quellen) {
       const k = q.cloneNode(true);
       k.removeAttribute("id"); for (const e of k.querySelectorAll("[id]")) e.removeAttribute("id");
+      // Die Kopie ist nur Bild (Abschnitt aria-hidden, inert): keine zweite h1 im Dokument (Überschriftenfolge für Hilfstechnik und Suchmaschinen), die Schrift hängt an .marke
+      for (const h of k.querySelectorAll("h1")) { const n = d.createElement("div"); n.className = h.className; n.append(...h.childNodes); h.replaceWith(n); }
       frag.appendChild(k);
     }
     bild.textContent = ""; bild.appendChild(frag);
