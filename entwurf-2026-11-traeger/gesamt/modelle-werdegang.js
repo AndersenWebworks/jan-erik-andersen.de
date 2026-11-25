@@ -81,7 +81,9 @@ function drawWindow(x, W, H) {
 const istZeitraum = s => /^(\d{4}|seit )/.test(s);
 const schrift = (wt, e) => `${wt} ${e}px Inter, system-ui, sans-serif`;
 const messLw = document.createElement("canvas").getContext("2d");
-const breite = (t, wt, e) => { messLw.font = schrift(wt, e); return messLw.measureText(t).width; };
+// Leistung (25.11.2026): gleiche Messung nur einmal (Schrift setzen und messen kostete am Handy 128 ms im Bau der Szene); die Schrift ist vor dem Bau geladen (modelle: document.fonts.load)
+const breiten = new Map();
+const breite = (t, wt, e) => { const k = wt + "|" + e + "|" + t; let w = breiten.get(k); if (w === undefined) { messLw.font = schrift(wt, e); w = messLw.measureText(t).width; breiten.set(k, w); } return w; };
 // Satz eines Stationsnamens in Einheiten: Zeilen aus Teilen („ · “), Zeiträume dünn; die Teile laufen in einer Zeile, solange sie in max passen, ein Zeitraum bleibt bei seinem Namen
 function satzName(stufe, e, max) {
   const teile = stufe.split(" · ").map(t => ({ t, wt: istZeitraum(t) ? 300 : 800 })), sep = breite(" · ", 300, e), zeilen = [];
