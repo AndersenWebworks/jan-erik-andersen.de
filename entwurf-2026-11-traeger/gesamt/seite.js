@@ -1341,7 +1341,7 @@ async function laden(h) {
     // Danach alles Sichtbare neu zeichnen (Abnahme 20.11.2026): der Canvas hat kein preserveDrawingBuffer, nach dem vorgewärmten Bild ist der Puffer leer; stand gerade ein ruhendes Bild (der Tisch der
     // Eröffnung, während Neue Website 2,2 Fensterhöhen vor ihrem Anschlag lädt), blieb es bis zum nächsten Scrollen weg
     if (h.szene.vorwaermen) leer().then(async () => { if (!h.sicht) { if (h.szene.vorwaermenAsync) await h.szene.vorwaermenAsync(); else h.szene.vorwaermen(); schmutzig = true; ruf(); } });
-    vorbauen();
+    try { vorbauen(); } catch (e) { /* der Vorbau ist nur eine Beschleunigung */ }
   } catch (e) { h.fehler = true; console.error("[gesamt] 3D nicht gestartet:", e); d.documentElement.classList.add("kein3d"); alles(); }
 }
 

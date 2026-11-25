@@ -13,6 +13,9 @@
 import * as THREE from "three";
 // Leistung (25.11.2026): die Modelle der Szenen (modelle-*.js samt Bildschirmen) und flug3d.js stehen nicht mehr im ersten Ladeweg, sondern kommen beim Bau der jeweiligen Szene per import() (seite.js
 // lädt sie nach dem ersten 3D-Bild vor); vor dem ersten Bild brauchte der Handy-Weg sonst 140 KB mehr, die er erst viel später braucht.
+// import() mit einem zweiten Versuch (ein fehlgeschlagener Abruf bleibt für dieselbe Adresse sonst im Modulspeicher; die Zusatzzahl macht eine neue daraus): ein kurzer Netzfehler beim Nachladen einer Szene
+// schaltet sonst die ganze 3D-Ansicht ab (seite.js laden: kein3d)
+const modul = async f => { try { return await import(f); } catch (e) { await new Promise(r => setTimeout(r, 800)); return import(f + "?neu=" + Date.now()); } };
 import { kern } from "./kern-klein.js";
 export { bau } from "./kern-klein.js";
 import { modelle as modelleEr } from "./modelle-eroeffnung.js";
@@ -210,7 +213,7 @@ export async function eroeffnung({ narrow }) {
     cam.passen(reg.W, reg.H, reg.r);
   };
   let uIst = -1;
-  const flug = narrow ? null : (await import("./flug3d.js")).fliegerRaum(k, { kamera: () => ({ cam: k.camera, W: cam.W, H: cam.H }), dreh, mitte });
+  const flug = narrow ? null : (await modul("./flug3d.js")).fliegerRaum(k, { kamera: () => ({ cam: k.camera, W: cam.W, H: cam.H }), dreh, mitte });
   const lage = u => {
     if (u === uIst) return; uIst = u;
     k.group.quaternion.copy(winkel(u));
@@ -242,7 +245,7 @@ export async function eroeffnung({ narrow }) {
 //  - Halte der Linie wandern mit ihren Geräten (halteBei(t), seite.js ART.nw.vorher); die Bodenzeile steht fest, in jeder Lage der Drehung vor den Geräten (tiefster Bildpunkt der Bodenlinie).
 export async function neueWebsite({ narrow }) {
   const fmt = narrow ? "n" : "d", k = kern(renderer, { narrow, name: "neuewebsite" });
-  const m = await (await import("./modelle-neuewebsite.js")).modelle(k.K, fmt);
+  const m = await (await modul("./modelle-neuewebsite.js")).modelle(k.K, fmt);
   await k.zeichnen(); k.fertig();
   const GS = m.GS, LN = linieNW(GS), P = fassungNW(GS);
   const xa = Math.min(...GS.map(g => g.box.x0)), xb = Math.max(...GS.map(g => g.box.x1));
@@ -308,7 +311,7 @@ export async function migration({ narrow }) {
   // Handy (Runde 25): Geräte quer im Format d (Breitbild-Bildschirme, Stellung MIG.handy.geraete, Kamera MIG.handy.kamera); der Rest der Funktion rechnet weiter mit narrow (Bildausschnitt, Texte)
   const fmt = "d", k = kern(renderer, { narrow: false, name: "migration" }), K = k.K;
   K.hz = HZ; K.szT = 0;
-  const m = await (await import("./modelle-migration.js")).modelle(K, fmt, !!narrow);
+  const m = await (await modul("./modelle-migration.js")).modelle(K, fmt, !!narrow);
   await k.zeichnen(); k.fertig();
   const G = m.G;
   const cam = kamera(k.camera, narrow ? MIG.handy.kamera : MIG.kamera, fmt, fassungMig(G), [(G.X0 + G.XN + G.SW / 2) / 2, 1.8, (G.ZF + G.ZFB) / 2]);
@@ -493,7 +496,7 @@ export async function migration({ narrow }) {
 const bsMaske = K => (x0, x1) => { const r = K.__bsWurzel; if (!r) return; r.classList.toggle("maske", x0 >= 0); if (x0 >= 0) { r.style.setProperty("--mk-a", x0 + "px"); r.style.setProperty("--mk-b", x1 + "px"); } };
 export async function shops({ narrow }) {
   const fmt = narrow ? "n" : "d", k = kern(renderer, { narrow, name: "shops" }), K = k.K;
-  const m = await (await import("./modelle-shops.js")).modelle(K, fmt);
+  const m = await (await modul("./modelle-shops.js")).modelle(K, fmt);
   await k.zeichnen(); k.fertig();
   const G = m.G, FIT = fassungShop(G), fov = SHOP.kamera.fov[fmt] * RAD, tv = Math.tan(fov / 2), HALTE = ["laptop", "palette", "hallen", "terrasse"];
   let W = 1, H = 1, KAM = null, WEG = null;
@@ -638,7 +641,7 @@ export async function shops({ narrow }) {
 // C rechts hinaus vor die Login-Tafel, an die rechte Brettkante und in der Ebene des Bildes rechts hinaus und hinunter.
 export async function schnittstellen({ narrow }) {
   const fmt = narrow ? "n" : "d", k = kern(renderer, { narrow, name: "schnittstellen", tiefe: narrow ? SST.handy.tiefe : null, linien: narrow ? SST.handy.linien : null, rand: narrow ? HANDY.rechts : 0, randL: narrow ? [HANDY.linie.x + HANDY.schere.schiene, HANDY.linie.x + HANDY.schere.schiene + 14] : null }), K = k.K;
-  const m = await (await import("./modelle-schnittstellen.js")).modelle(K, fmt);
+  const m = await (await modul("./modelle-schnittstellen.js")).modelle(K, fmt);
   await k.zeichnen(); k.fertig();
   const G = m.G, FIT = fassungSst(G), fov = SST.kamera.fov[fmt] * RAD, tv = Math.tan(fov / 2), el = SST.kamera.el * RAD, se = Math.sin(el), ce = Math.cos(el);
   let VW = 1, H = 1, D = 0, LG = [{ k: 1, x: 0, y: 0 }, { k: 1, x: 0, y: 0 }], FK = null, X1 = -1e9, X2 = 1e9;
@@ -747,7 +750,7 @@ export async function schnittstellen({ narrow }) {
 // aus dem Scrollstand). Die Linie baut seite.js (ART.ges) aus punkte(): Bodenlinie vor den Füßen, Enden und Höhe der Ablage, die vier Halte auf der Ablage (Bühnenpixel).
 export async function gestaltung({ narrow }) {
   const fmt = narrow ? "n" : "d", k = kern(renderer, { narrow, name: "gestaltung" });
-  const m = await (await import("./modelle-gestaltung.js")).modelle(k.K, fmt);
+  const m = await (await modul("./modelle-gestaltung.js")).modelle(k.K, fmt);
   await k.zeichnen(); k.fertig();
   const G = m.G;
   const cam = kamera(k.camera, GES.kamera, fmt, fassungGes(G), [(G.XT - G.SW / 2) / 2, G.RY / 2, .5]);
@@ -776,7 +779,7 @@ export async function gestaltung({ narrow }) {
 // Runde 9 (23.11.2026): die Schiene steht am Bildpunkt des Anfangs des Weges (Welt) und läuft bei den Kamerafahrten mit den Motiven links aus dem Bild (wie Shops).
 export async function betreuung({ narrow }) {
   const fmt = narrow ? "n" : "d", k = kern(renderer, { narrow, name: "betreuung" }), K = k.K;
-  const m = await (await import("./modelle-betreuung.js")).modelle(K, fmt);
+  const m = await (await modul("./modelle-betreuung.js")).modelle(K, fmt);
   await k.zeichnen(); k.fertig();
   const G = m.G, FIT = fassungBet(G), fov = BET.kamera.fov[fmt] * RAD, tv = Math.tan(fov / 2), HALTE = ["titel", "uhr", "kalender", "beleg"];
   let W = 1, H = 1, KAM = null, WEG = null;
@@ -871,7 +874,7 @@ export async function betreuung({ narrow }) {
 export async function werdegang({ narrow }) {
   const fmt = narrow ? "n" : "d", k = kern(renderer, { narrow, name: "werdegang", linien: narrow ? WER.handy.linien : null, rand: narrow ? HANDY.rechts : 0 }), K = k.K;
   K.szT = -10;
-  const m = await (await import("./modelle-werdegang.js")).modelle(K, fmt);
+  const m = await (await modul("./modelle-werdegang.js")).modelle(K, fmt);
   await k.zeichnen(); k.fertig();
   const G = m.G;
   // Pseudokamera (Polish P5, lage.js WER.dreh): bis zur Zeit dreh.bis (szT, Ende von lauf) dreht sich die Treppe aus der Schrägansicht in die Frontale, um den Fuß der Setzstufe 1 (dort dockt
@@ -961,7 +964,7 @@ export async function werdegang({ narrow }) {
 // bevor die Linie das Band erreicht. punkte() liefert Bildpunkte im Grundbild F (Linie, Lage der Texte über den Monitoren und neben dem Tor).
 export async function zusammenarbeit({ narrow }) {
   const fmt = narrow ? "n" : "d", k = kern(renderer, { narrow, name: "zusammenarbeit" }), K = k.K;
-  const m = await (await import("./modelle-zusammenarbeit.js")).modelle(K, fmt);
+  const m = await (await modul("./modelle-zusammenarbeit.js")).modelle(K, fmt);
   await k.zeichnen(); k.fertig();
   const G = m.G, FIT = fassungZus(G), fov = ZUS.kamera.fov[fmt] * RAD, tv = Math.tan(fov / 2), el = ZUS.kamera.el * RAD, se = Math.sin(el), ce = Math.cos(el);
   let W = 1, H = 1, V0 = { s: 1, P: [0, 0] }, V1 = V0;
@@ -1023,7 +1026,7 @@ export async function zusammenarbeit({ narrow }) {
 // seine Nase in Bühnenpixeln, dort sitzt im Abflug der Punkt der Seite.
 export async function kontakt({ narrow }) {
   const fmt = narrow ? "n" : "d", k = kern(renderer, { narrow, name: "kontakt" });
-  const m = await (await import("./modelle-kontakt.js")).modelle(k.K);
+  const m = await (await modul("./modelle-kontakt.js")).modelle(k.K);
   await k.zeichnen(); k.fertig();
   const G = m.G, z = G.ZB + G.C0;
   const cam = kamera(k.camera, KON.kamera, fmt, fassungKon(G), [0, G.by1 / 2, 0]);
@@ -1035,7 +1038,7 @@ export async function kontakt({ narrow }) {
   const quat = u => qa.setFromAxisAngle(AX, D.neigung * u * RAD).multiply(qb.setFromAxisAngle(AY, D.gier * u * RAD));
   // Loop-Flug (24.11.2026, flug3d.js fliegerKonRaum): ab dem Zuklappen fliegt der Flieger der Karte wie der der Eröffnung, mit Schlauch und Kugel; Bahn im Bild dieser Bühne (Kamera ohne Ausschnitt)
   let regIst = null;                                                                // Ausschnitt der Tafel (passen): die Bahn des Abflugs bleibt in seiner Breite (breite Fenster: in der Spalte)
-  const fl = m.flieger, raum = fl ? (await import("./flug3d.js")).fliegerKonRaum(fl, fl.gruppe.parent || k.group, { kamera: () => ({ cam: k.camera, W: cam.W, H: cam.H, x0: regIst ? regIst.x0 : 0, x1: regIst ? regIst.x1 : cam.W }), z: G.ZB + FLIEGER.kon.z,
+  const fl = m.flieger, raum = fl ? (await modul("./flug3d.js")).fliegerKonRaum(fl, fl.gruppe.parent || k.group, { kamera: () => ({ cam: k.camera, W: cam.W, H: cam.H, x0: regIst ? regIst.x0 : 0, x1: regIst ? regIst.x1 : cam.W }), z: G.ZB + FLIEGER.kon.z,
     mitte: new THREE.Vector3((G.kx0 + G.kx1) / 2, (G.ky0 + G.ky1) / 2, G.ZB + FLIEGER.kon.z) }) : null;
   if (fl) fl.raum = raum;
   const lage = b => {
