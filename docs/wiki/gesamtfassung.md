@@ -55,6 +55,49 @@ Glättung der Szenen hinter dem Scrollstand, Tempolimit, Kriechen an Knoten, Slo
 8. **Livegang:** Eriks Durchscrollen am Rechner und Handy, dann **die Stamm-`index.html` durch die neue Seite ersetzen** (`entwurf-2026-11-traeger/gesamt/` ist ein Entwurfsordner, der von der Domain nicht als Startseite ausgeliefert wird und in `robots.txt` gesperrt ist: Inhalt von `gesamt/` samt Skripten, Bildern, Schriften und Modellen in den Stamm bzw. an die Pfade bringen, die die Seite erwartet, und `/` darauf zeigen lassen; die alte Stamm-`index.html` ist bis dahin noch die alte Seite mit Preisen), außerdem **meta robots „noindex“ in der neuen `index.html` entfernen** (der Ordner ist Entwurf; ohne diesen Schritt bleibt die Seite aus Google und den KI-Suchen draußen), Stamm-Dateien (`robots.txt`, `sitemap.xml`, `llms*.txt`) sind seit dem 25.11.2026 abgestimmt, dann Push und Deploy über den Deploy-Weg des Projekts mit Eriks Ja.
 9. **Nachbesserungen nach der Prüfung Barrierefreiheit und SEO** (25.11.2026, Prüfmaterial lokal `tmp/pruefung-live/`): (a) Rechtsseiten `de/*.html`: Überschriften `overflow-wrap: break-word`, `hyphens: manual`, weiche Trennstellen in „Daten&shy;schutz&shy;erklärung“ und „Verbraucher&shy;schlichtung“ (kein waagerechtes Scrollen mehr bei 320 bis 390 px; `hyphens: auto` trennte „Datenschutzer-klärung“). (b) `stil.css` „Womit ich arbeite“ unter 340 px: Spalte `minmax(0, 1fr)`, lange Einträge der Liste umbrechen (`inline-block`, Trennpunkt am Wort); ab 340 px unverändert. (c) Kontakt bei kurzen Fenstern: Handy-Lage (`seite.js handyLage`) rechnet den Platz der Zeile `.recht` zum Rand unter den Wegen (`unten`), das Modellfeld darf dafür auf 40 px schrumpfen, oben 12 px; Breitbild unter 521 px Höhe: `.wege a` mindestens 24 statt 44 px (`stil.css`). Nachgemessen: 720 × 450, 320 × 568, 360 × 640, 375 × 667 und 844 × 390 ohne Überdeckung; 390 × 844, 412 × 915, 1024 × 600, 1440 × 900 unverändert. (d) Wortmarke `a.kleinmarke` 134 × 25 px Trefferfläche (3 px Innenabstand, Oberkante 3 px höher, Schrift steht wie vorher). (e) LinkedIn-Link `aria-label="LinkedIn andersen-erik (neuer Tab)"`; `.recht` trägt `role="contentinfo" aria-label="Rechtliches"` (Element und Lage unverändert, `nav.js` liest weiter `.haus .recht a`; ein Prüfwerkzeug wie axe kann bemängeln, dass der Landmark in `main` liegt). (f) `404.html` im Stamm (Stil der Rechtsseiten, noindex, nur absolute Pfade). (g) Erklärung zur Barrierefreiheit: neuer Abschnitt „Was geprüft wurde“ (Kontraste mindestens rund 4,7 : 1 in Stichproben aus Bildschirmfotos, Ausnahme kleine Wortmarke über wechselnden Bildern; Zoom über 320 px und 720 × 450 nachgestellt) und neu gefasstes „Noch nicht geprüft“ (Screenreader, echter Browser-Zoom, Kontraste nur stichprobenartig). **Offen:** im Prüfwerkzeug meldet 720 × 450 weitere „Überlappungen“ von Zeilenteilen großer Überschriften (Messung der Textboxen, nicht gesichtet, Ursache nicht untersucht).
 
+## Leistung (25.11.2026, Lab-Messung, keine Felddaten)
+
+Auftrag von Erik: flüssiger, ohne dass sich das Bild ändert (Nachladeruckler am Anfang, Handy reagiert beim Tippen verzögert). Gemessen mit Playwright und CDP wie in `entwurf-2026-11/seite/SZENENBAU.md` Abschnitt 8 beschrieben: Handy 390 × 844, Pixelratio 3, 4× CPU, 1,6 MBit/s, 150 ms RTT; Desktop 1440 × 900, 10 MBit/s, 40 ms RTT; 20 s ruhig, dann Scrollen mit 1200 px/s durch die ganze Seite. Vorher gegen nachher abwechselnd in derselben Sitzung (Vorher 6 Läufe, Nachher 3 Läufe, Median; die Maschine war nicht leer, Einzelläufe streuen). Werkzeuge und Rohdaten lokal in `entwurf-2026-11-traeger/gesamt/tmp/leistung/` (nicht im Git).
+
+| Kennzahl (Median) | Handy vorher | Handy nachher | Desktop vorher | Desktop nachher |
+|---|---|---|---|---|
+| FCP = LCP (ms) | 1756 | 1764 | 520 | 504 |
+| erstes 3D-Bild (ms) | 5840 | 4892 | 1209 | 1109 |
+| Anfragen / KB bis zum ersten 3D-Bild | 45 / 874 | 19 / 715 | 45 / 874 | 25 / 773 |
+| Blockzeit ab FCP bis 20 s (Summe der Aufgabenzeit über 50 ms, ms) | 692 | 642 | 106 | 10 |
+| längste Aufgabe in 20 s (ms) | 616 | 615 | 156 | 130 |
+| Eingabeverzögerung max, ab FCP (ms) | 318 | 136 | 9 | 25 |
+| Eingabedauer max, ab FCP (ms) | 388 | 192 | 60 | 88 |
+| Scroll-Ruckler (Bildabstand über 50 ms), Anzahl / max (ms) | 16 / 450 | 13 / 300 | 16 / 267 | 8 / 233 |
+| Scrollen: längste Aufgabe (ms) / Blockzeit Summe (ms) | 367 / 1161 | 212 / 367 | 130 / 338 | 83 / 110 |
+| Bühne leer bei 1200 px/s: Migration / Shops (ms) | 2240 / 1505 | 0 / 0 | 0 / 0 | 0 / 0 |
+
+**Ursachen (Beleg: CPU-Profil und Trace der ersten 20 s und des Scrollens, `tmp/leistung/profil.mjs`):**
+- *Szenenbau mitten im Scrollen:* Aufgaben von 120 bis 475 ms am Handy, jede ein Szenenbau am Stück: Leinwände der Drucke (`decal`/`mk`, Schatten, Bildschirmtexturen, 40 bis 140 ms je Szene), `F.finish` in `falt.js` (Shops 175 bis 230 ms), Textmessung im Werdegang (128 ms), danach `alles()` (45 bis 80 ms je Szene).
+- *Vorwärmen der Eröffnung:* 440 ms in einer Aufgabe, davon 170 ms Warten auf Linken und Uniform-Abfrage der Shader im ersten Bild (`getUniforms`, `getProgramParameter`).
+- *Erstes 3D-Bild am Handy hängt am Netz:* 874 KB bis zum ersten Bild, davon rund 160 KB Szenenmodule, die erst Sekunden später gebraucht werden.
+- *Bühne leer bei schnellem Scrollen:* Migration baut erst, wenn man schon davor steht (1,3 MB Bilder, bei 1,6 MBit/s allein 7 s).
+- *FCP am Handy (nicht behoben):* `stil.css` (18 KB) kommt erst nach rund 1 s an, weil sie sich die 1,6 MBit mit sechs gleichzeitigen Anfragen (Schriften, Module) teilt (HTTP/1.1 im Lab; mit HTTP/2-Priorität auf dem Server wahrscheinlich weniger). Danach kostet das erste Layout 0,8 bis 1,0 s in einer Aufgabe (Trace `Layout`, 739 Objekte) und der Schriftwechsel ein zweites von 0,5 s. Belegt: ohne Skripte, ohne `@font-face`, mit `Arial` überall bleibt es bei 0,65 bis 0,85 s; ohne die Haus-Abschnitte 0,17 s; `text-wrap`, `hyphens`, Kerning und `letter-spacing` ändern daran nichts. Die Kosten wachsen mit der Textmenge in `<main>`.
+
+**Geändert (je ein Commit, Zweig `fundament-2026-11`):**
+1. `ddbed8b` Drucke der Szenen in Zeitscheiben zeichnen (`kern-klein.js zeichnen`, jede Szene wartet in `buehne3d.js` darauf, bevor `fertig()` das Modell abschließt).
+2. `7a43bfa` Vorbau: `seite.js vorbauen()` baut die nächste Szene im Leerlauf (`requestIdleCallback`, ohne ihn je Druck eine Aufgabe), `bau.eilig` ab drei Fensterhöhen Abstand ohne Warten. Danach angepasst: `c4aa187`, `bedd572` (am Seitenanfang nur die erste Szene, die übernächste nach 8 s Stillstand oder ab einem halben Fenster Scrollen, damit nicht jeder Besucher die Migrationsbilder mitlädt), `969f6f3` (zweiter Versuch beim Nachladen der Szenenmodule, Vorbau in `try`).
+3. `dd02a3b` Shader beim Vorwärmen mit `compileAsync` nebenher übersetzen (`vorwaermenAsync`); die Eröffnung gilt erst danach als da.
+4. `2146fdc` Werdegang misst gleiche Beschriftungen nur einmal.
+5. `3ec0188` Szenenmodule (`modelle-*.js`) und `flug3d.js` nicht mehr im ersten Ladeweg: `buehne3d.js` holt sie beim Bau per `import()`, `seite.js` lädt sie nach dem ersten 3D-Bild mit niedriger Priorität vor.
+
+**Bild gleich:** Fingerabdruck als Hash des Fensterbilds an 56 festen Scrollständen (je Szene sechs, dazu Anfang und Halbbild), Breitbild und Handy, vorher gegen nachher, Abweichung ab 8 Stufen je Farbkanal. Handy 0 von 56. Breitbild 1 von 56 mit 2 Pixeln (Rauschen). Ein Zwischenstand zeigte in Migration (drei Stände, 106 Pixel, Katalogfoto im Röhrenmonitor, höchstens 23 Stufen) eine Abweichung; sie tritt unverändert auch am alten Stand auf, wenn man nur langsamer durch die Seite scrollt (Zeitabhängigkeit der Textur, schon vorher vorhanden, nicht durch die Änderungen).
+
+**Nicht besser oder zurückgenommen:**
+- FCP und Eingabeverzögerung vor dem ersten Bild (bis rund 2,2 s am Handy 400 bis 700 ms) bleiben: zwei volle Layouts (siehe oben). Skripte erst nach dem Laden einhängen brachte FCP 1652 auf 1262 ms, verschob aber das erste 3D-Bild von 5893 auf 6424 ms: nicht übernommen. `content-visibility` für die Abschnitte nicht versucht (Seite misst alle Abschnitte beim Start, Bild und Linie hängen an den Maßen).
+- `img.decode()` vor dem Zeichnen der Fotos in die Textur: die Aufgabe „Decode Image“ blieb im Hauptthread (8 Ereignisse 301 ms, danach 9 Ereignisse 406 ms): zurückgenommen, nie eingecheckt.
+- Frühes Scrollen (4 s nach dem Laden, Handy-Emulation) bleibt wie vorher: Migration 3,8 s (nachher 4,0 s), Shops 4,2 s (4,8 s) leer, weil das Netz die Reihenfolge bestimmt (zwei Läufe, innerhalb der Streuung).
+- Desktop, Eingabeverzögerung in den ersten 20 s: Median 9 auf 25 ms (ab FCP), ganze 20 s 14 auf 55 ms; Einzelläufe überlappen (vorher bis 126 ms), weil der Bau der ersten Szene jetzt in Leerlauf-Aufgaben liegt.
+- Am Handy sind es nach dem Durchscrollen 3595 statt 3107 KB: drei Migrationsbilder wurden im Lab doppelt abgerufen (Lab-Server mit `no-store`, kein Cache); ob das auf dem echten Server auch passiert, ist ungeprüft. In den ersten 20 s fließen 2287 statt 1080 KB, weil nach 8 s Stillstand die Migration vorgebaut wird.
+- Restliche lange Aufgaben im Szenenbau (Handy, 4×): `F.finish` Shops 175 bis 230 ms (O(n²)-Prüfung der Schnittkanten in `falt.js`), `modelle-shops` 134 bis 185 ms, `alles()`/`messen` 45 bis 130 ms, Kabel in Schnittstellen 60 ms. Sie sind nicht in Scheiben teilbar, ohne `falt.js` und die Modelle umzubauen.
+
+**Ungeprüft:** Echtgeräte (Android, iPhone), Safari und Firefox (dort fehlt `requestIdleCallback` teilweise: der Zweig ohne ihn läuft in Chromium ohne Fehler, die Wirkung nicht gemessen), HTTP/2 auf dem echten Server, Feldwerte.
+
 ## Bekannte Stolperfallen
 
 - Vorschau-Links im Webchat gelten 12 Stunden; fehlen Bilder (Ersatztafel „C“), Vorschau neu laden.
