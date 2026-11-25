@@ -6,13 +6,13 @@ export const TEXTE = {
     satz2: "Was ich Ihnen vorher zeige, steht hinterher genau so im Netz."
   },
   novum: {
-    text: "Auch Print gehört dazu: Das Designmagazin NOVUM ließ Studierende je einen Buchstaben als Titel gestalten. Mein C lag gedruckt am Kiosk.",
+    text: "Auch Print gehört dazu: Das Designmagazin NOVUM ließ angehende Designer je einen Buchstaben als Titel gestalten. Mein C lag gedruckt am Kiosk.",
     titel: "NOVUM",
     angabe: "Cover, 2008",
     zeichen: "C"                        // typografische Tafel, solange das Bild des Covers fehlt: der Buchstabe aus dem Satz
   },
   audi: {
-    text: "Zum Jubiläum „100 Jahre Audi“ ließ Audi Hamburg uns Studierende zehn Epochen der Firmengeschichte gestalten. Unter mehr als 120 Arbeiten wurde mein Motiv für die 1940er-Jahre ausgezeichnet.",
+    text: "Zum Jubiläum „100 Jahre Audi“ ließ Audi Hamburg uns angehende Designer zehn Epochen der Firmengeschichte gestalten. Unter mehr als 120 Arbeiten wurde mein Motiv für die 1940er-Jahre ausgezeichnet.",
     titel: "100 Jahre Audi",
     angabe: "Motiv 1940er, 2009",
     zeichen: "1940er"                   // typografische Tafel, solange das Bild des Motivs fehlt: die Epoche aus der Angabe
