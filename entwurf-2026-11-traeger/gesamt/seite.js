@@ -1304,7 +1304,8 @@ function kleinerFeld(R, k, unten, anker) {
 }
 function modellKlein(szene, id) {
   const p = szene.passen; if (!p) return;
-  szene.passen = (W, H, R) => p.call(szene, W, H, V && !V.k && SEITE.modell && SEITE.modell < 1 ? kleinerFeld(R, SEITE.modell, MODELL_UNTEN.includes(id)) : R);
+  const k = SEITE.modellJe && typeof SEITE.modellJe[id] === "number" ? SEITE.modellJe[id] : SEITE.modell;   // lage.js SEITE.modellJe
+  szene.passen = (W, H, R) => p.call(szene, W, H, V && !V.k && k && k < 1 ? kleinerFeld(R, k, MODELL_UNTEN.includes(id)) : R);
 }
 // Szene auf ihre Bühne rechnen: Breitbild die Bühne mit dem Ausschnitt der Modelle (region). Handy: die Kamera blickt auf einen Bildrahmen von der Höhe der Bühne (Perspektive wie im Breitbild), dessen MITTE auf der Mitte des Feldes
 // der Modelle liegt (zeichne3d verschiebt den Rahmen entsprechend). Läge das Feld außermittig im Rahmen, stünden die Modelle schräg im Bild (Parallaxe), und ihre Höhe käme anders heraus als gerechnet (Shops am Handy:

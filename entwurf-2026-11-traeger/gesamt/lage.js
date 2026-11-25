@@ -42,7 +42,8 @@ export const SCHMAL = 820;
 //  wachsen .33 → .08: über der Höchstbreite wächst die Seite kaum noch mit (1920 → 1552 px, 2560 → 1603 px; stil.css --vb rechnet dasselbe), große Schirme bekommen links und rechts Weißraum wie eine normale Website.
 //  modell: alle Modelle stehen Breitbild etwa 12 % kleiner in ihrem Feld (buehne3d.js kamera().passen: der Ausschnitt, in den die Geräte eingepasst werden, schrumpft um diesen Faktor um seine Mitte, bei
 //  anker „unten“ um die Mitte der Unterkante). EIN Faktor für alle Szenen samt Eröffnung; 1 = wie vorher. Handy bleibt bei 1 (seite.js passenFeld).
-export const SEITE = { breite: 1520, wachsen: .08, band: .72, modell: .88, blende: false };  // vorher { innen: 28, aussen: 20 }; Erik 24.11.2026: weg
+// modellJe (Erik, 25.11.2026: „monitore beide etwas größer“ bei Migration): eigener Faktor je Szene (Kennung wie in seite.js), überstimmt modell; fehlt die Szene, gilt modell
+export const SEITE = { breite: 1520, wachsen: .08, band: .72, modell: .88, modellJe: { mig: .97 }, blende: false };  // vorher { innen: 28, aussen: 20 }; Erik 24.11.2026: weg
 
 // ---------- Anlauf einer Szene (Erik, 20.11.2026: „den Haltepunkt am Anfang der Sektion weglassen … die ersten Modellaufbauten brauchen keinen Haltepunkt“) ----------
 // Die Abschnitte vor der ersten Fahrt (ablauf.js *_PLAN: der Aufbau des ersten Modells, bei der Migration Bastelspur und Röhrenmonitor) laufen nicht mehr bei stehender Bühne, sondern
@@ -417,7 +418,8 @@ export const MIG = {
   //  flach: s = Maßstab um die Mitte seines Fußes (1 = wie gebaut), dx, dz = Verschub am Boden in Einheiten (z negativ = nach hinten = im Bild nach oben), gier = Drehung um die Senkrechte in Grad
   //    (negativ: er blickt etwas nach links, zur Mitte der Seite)
   //  roehre: s = Maßstab um die Mitte seiner Standfläche, dx, dz = Verschub (x negativ = links, z positiv = nach vorn = im Bild nach unten)
-  hebung: { t: [50, 60], flach: { s: 1.26, dx: 0, dz: -2.2, gier: -9 }, roehre: { s: .78, dx: -.8, dz: .5 } },
+  // an: false (Erik, 25.11.2026: „hebung streichen“): der Hals wuchs, der Bildschirm hob vom Fuß ab; beide Geräte bleiben in Ruhelage (Werte bleiben zum Vergleich)
+  hebung: { an: false, t: [50, 60], flach: { s: 1.26, dx: 0, dz: -2.2, gier: -9 }, roehre: { s: .78, dx: -.8, dz: .5 } },
   // Transfer: hover = wie weit die Stücke zum Betrachter abheben, rise = wie hoch sie steigen, seite = seitlich, gross = Vergrößerung auf dem Scheitel des Flugs,
   // dauer = Flugzeit eines Stücks (Anteil des Ereignisses; die Szene hatte .17). Die Starts werden so gestaucht, dass das letzte Stück mit dem Ereignis landet: es sind mehr Stücke zugleich in der Luft.
   // wende = wann sich ein Stück vom Druck zum Onlinekatalog wendet (Anteile seines Flugs; die Szene: .08 … .7). Breitbild erst nach dem Scheitel: oben zeigt es groß den Druck, beim Sinken wird es online.
@@ -605,7 +607,7 @@ export function geraeteMig(f, handy = false) {
 }
 // Hebung (MIG.hebung): Anteil 0 … 1 zur Zeit szT (smoothstep zwischen hebung.t); 0 = Ruhelage. Gelesen von modelle-migration.js (Knoten der Geräte), buehne3d.js (Weg der Linie) und seite.js (Pfade neu bauen).
 export function migHebung(t) {
-  const H = MIG.hebung; if (!H || typeof t !== "number" || !(t > H.t[0])) return 0;
+  const H = MIG.hebung; if (!H || H.an === false || typeof t !== "number" || !(t > H.t[0])) return 0;
   const x = Math.min(1, (t - H.t[0]) / (H.t[1] - H.t[0]));
   return x * x * (3 - 2 * x);
 }
