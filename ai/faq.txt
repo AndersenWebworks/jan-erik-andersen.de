@@ -43,7 +43,7 @@
       "name": "Setzt er KI ein?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Ja, wo sie ihm Arbeit abnimmt. Was die KI vorschlägt, entscheidet er, und raus geht nur, was er selbst geprüft hat."
+        "text": "Ja, wo sie ihm Arbeit abnimmt. Die KI schlägt vor, er entscheidet, und raus geht nur, was er selbst geprüft hat."
       }
     },
     {

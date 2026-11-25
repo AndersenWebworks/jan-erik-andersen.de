@@ -32,7 +32,7 @@ Die Website jan-erik-andersen.de besteht aus einer einzigen Scrollseite mit 3D-D
 
 ## Zusammenarbeit
 
-- Jan-Erik Andersen arbeitet ganz remote und nimmt KI-Werkzeuge dazu, wo sie ihm Arbeit abnehmen. Was die KI vorschlägt, entscheidet er, und raus geht nur, was er selbst geprüft hat.
+- Jan-Erik Andersen arbeitet ganz remote und nimmt KI-Werkzeuge dazu, wo sie ihm Arbeit abnehmen. Die KI schlägt vor, er entscheidet, und raus geht nur, was er selbst geprüft hat.
 - Agenturen: Einlesen in das bestehende Projekt, Arbeit mit den vorhandenen Abläufen und Werkzeugen
 - Unternehmen: direkter Kontakt mit ihm; bei klar umrissenen Vorhaben ein Angebot, bei größeren zuerst ein Konzept und, wo es hilft, ein Prototyp
 - Webteams: Mitarbeit in Teilzeit, remote, auch auf Zeit oder angestellt

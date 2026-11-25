@@ -8,13 +8,13 @@ Diese Datei fasst die Inhalte der Startseite https://jan-erik-andersen.de/ zusam
 
 Jan-Erik Andersen ist freiberuflicher Webentwickler im Raum Plau am See und arbeitet ganz remote. Er baut Websites und Onlineshops, verbindet sie mit bestehenden Systemen, gestaltet und betreut, was er gebaut hat.
 
-Zu seinem Selbstverständnis sagt die Seite: Man dürfe ihn ruhig fragen, ob er ein bestimmtes System kann, die Antwort sei fast immer Ja. Auswendig habe er nie alles gekonnt, aber immer gewusst, welches Werkzeug die Arbeit macht. Das stärkste davon sei heute KI. Die bessere Frage sei ohnehin, ob am Ende etwas Gutes herauskommt; das entscheide weiter er, dafür übe er seit 1998.
+Zu seinem Selbstverständnis sagt die Seite: Ob er ein bestimmtes System kann? Die Antwort sei fast immer Ja. Auswendig habe er nie alles gekonnt, aber immer gewusst, welches Werkzeug die Arbeit macht. Das stärkste davon sei heute KI. Die bessere Frage sei ohnehin, ob am Ende etwas Gutes herauskommt; das entscheide weiter er, dafür übe er seit 1998.
 
 ## Leistungen
 
 ### Neue Website: von der ersten Idee bis zum Livegang
 Der Kunde erzählt, was er vorhat, und am Ende steht seine Website im Netz. Alles dazwischen macht Jan-Erik Andersen selbst: Konzept, Gestaltung, Technik, Text. Danach ist er weiter da. Beispiele:
-- Onkologie Laatzen (https://onkolaatzen.de/): eine Praxis für Hämatologie und Onkologie, gebaut in Laatzen und bis heute betreut.
+- Onkologie Laatzen (https://onkolaatzen.de/): eine Praxis für Hämatologie und Onkologie in Laatzen, gebaut und bis heute betreut.
 - Soundhealing Hamburg (https://soundhealing-hamburg.de/): Website und Shop für Mindblossom und Soundhealing Hamburg, gebaut und betreut.
 - Bäckerei Behrens (https://baeckerei-behrens-plau.de/): die neue Website der Bäckerei in Plau am See.
 
@@ -30,7 +30,7 @@ Stehen Kundendaten an einer Stelle, Bestellungen an einer anderen und die Websit
 ### Gestaltung: Entwurf und Bau aus einer Hand
 Entwurf und Umsetzung bekommt man aus einer Hand; was vorher gezeigt wird, steht hinterher genau so im Netz. Arbeiten:
 - NOVUM, Cover, 2008: Das Designmagazin ließ Studierende je einen Buchstaben als Titel gestalten; sein C lag gedruckt am Kiosk.
-- 100 Jahre Audi, Motiv 1940er, 2009: Audi Hamburg ließ Studierende zehn Epochen der Firmengeschichte gestalten; von über 120 Arbeiten wurde sein Motiv für die 1940er ausgezeichnet.
+- 100 Jahre Audi, Motiv 1940er, 2009: Audi Hamburg ließ Studierende zehn Epochen der Firmengeschichte gestalten; unter mehr als 120 Arbeiten wurde sein Motiv für die 1940er-Jahre ausgezeichnet.
 - Take the Gloves Off: Logo und Styleguide für das Musiktheaterstück, ehrenamtlich.
 
 ### Betreuung und Absicherung: damit alles weiterläuft
@@ -38,7 +38,7 @@ Vor jedem Update sichert Jan-Erik Andersen die Seite, danach sieht er nach, ob a
 
 ## Zusammenarbeit
 
-Er arbeitet ganz remote und nimmt KI-Werkzeuge dazu, wo sie ihm Arbeit abnehmen. Was die KI vorschlägt, entscheidet er, und raus geht nur, was er selbst geprüft hat.
+Er arbeitet ganz remote und nimmt KI-Werkzeuge dazu, wo sie ihm Arbeit abnehmen. Die KI schlägt vor, er entscheidet, und raus geht nur, was er selbst geprüft hat.
 - Agentur: Er liest sich in das bestehende Projekt ein und arbeitet mit den Abläufen und Werkzeugen der Agentur. Es muss nichts umgestellt werden.
 - Unternehmen: Man spricht direkt mit ihm. Ist das Vorhaben klar umrissen, gibt es ein Angebot. Wird es größer, erarbeiten beide zuerst ein Konzept und, wo es hilft, einen Prototyp.
 - Team: Fehlt einem Webteam eine Hand, arbeitet er mit, in Teilzeit, remote, gern auf Zeit, auch angestellt.
@@ -47,7 +47,7 @@ Er arbeitet ganz remote und nimmt KI-Werkzeuge dazu, wo sie ihm Arbeit abnehmen.
 
 - Pixel Arrays, HTK Hamburg: Anfang mit Gestaltung; erste Selbstständigkeit, Websites und Fansites für Spiele; Zertifikat in Multimedia Design an der HTK Hamburg.
 - Gamersunity, PahuPahu, Games: Portale für Fansites gestaltet, Redaktion, Teamführung; als PahuPahu eigene Spielprototypen; später Spieletests bei Goodgame Studios und Deep Silver FISHLABS.
-- MediaPunk, Commodule, YOOtheme: Websites für Künstler und Entertainer (MediaPunk), Onlineshops (Commodule); kurz im Support bei YOOtheme, deren Baukasten er bis heute einsetzt.
+- MediaPunk, Commodule, YOOtheme: wieder für Kunden gebaut, Websites für Künstler und Entertainer (MediaPunk), Onlineshops (Commodule); kurz im Support bei YOOtheme, deren Baukasten er bis heute einsetzt.
 - Tangram, 2017 bis 2023, und Andersen Webworks, seit 2018: bei der Werbeagentur Tangram gebaut, was Besucher auf den Seiten sehen, unter anderem für Nissen, EMPORE und den Shop von BIG Arbeitsschutz; nebenher 2018 Andersen Webworks gegründet.
 - Runden Group, 2023 bis 2025: freier Partner, viele Websites und Anwendungen der Firmengruppe umgesetzt.
 
@@ -59,7 +59,7 @@ Er arbeitet ganz remote und nimmt KI-Werkzeuge dazu, wo sie ihm Arbeit abnehmen.
 - Spiele und Interaktives: seit den Flash-Zeiten.
 - KI-native Arbeit: tägliche Arbeit mit KI; deshalb gibt es kaum ein System, in das er sich nicht schnell einarbeitet.
 
-Zuletzt gebaut mit: WordPress, WooCommerce, YOOtheme Pro, Germanized, Shopify, HTML, CSS, JavaScript, PHP, Python, Node.js, Git, three.js, SVG, Schema.org, JSON-LD, WCAG, statisches HTML, GitHub Pages, Salesforce, Concludis, WebDeck, WebRotate 360°, Figma, Adobe Photoshop, Illustrator und InDesign, Blender, Flash, ActionScript 3, Haxe, HaxeFlixel, Box2D, Flashpunk, Flixel, Playtomic, Claude und weitere KI-Werkzeuge. Sprachen: Deutsch, Englisch.
+Gearbeitet hat er früher und heute mit: WordPress, WooCommerce, YOOtheme Pro, Germanized, Shopify, HTML, CSS, JavaScript, PHP, Python, Node.js, Git, three.js, SVG, Schema.org, JSON-LD, WCAG, statisches HTML, GitHub Pages, Salesforce, Concludis, WebDeck, WebRotate 360, Figma, Adobe Photoshop, Illustrator und InDesign, Blender, Flash, ActionScript 3, Haxe, HaxeFlixel, Box2D, FlashPunk, Flixel, Playtomic, Claude und weitere KI-Werkzeuge. Sprachen: Deutsch, Englisch.
 
 ## Kontakt
 

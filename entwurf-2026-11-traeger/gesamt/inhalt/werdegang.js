@@ -26,7 +26,7 @@ export const STUFEN = [
   },
   {
     halt: "stufe3", stufe: "MediaPunk · Commodule · YOOtheme",
-    satz: "Danach kamen Kunden: Websites für Künstler und Entertainer (MediaPunk) und Onlineshops (Commodule). Kurz war ich im Support bei YOOtheme, deren Baukasten ich bis heute einsetze."
+    satz: "Danach habe ich wieder für Kunden gebaut: Websites für Künstler und Entertainer (MediaPunk) und Onlineshops (Commodule). Kurz war ich im Support bei YOOtheme, deren Baukasten ich bis heute einsetze."
   },
   {
     halt: "stufe4", stufe: "Tangram · 2017 bis 2023 · Andersen Webworks · seit 2018",

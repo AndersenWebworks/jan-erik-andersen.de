@@ -54,6 +54,6 @@
     "seit 2018 Andersen Webworks",
     "2023 bis 2025 freier Partner der Runden Group"
   ],
-  "tools": ["WordPress", "WooCommerce", "YOOtheme Pro", "Germanized", "Shopify", "HTML", "CSS", "JavaScript", "PHP", "Python", "Node.js", "Git", "three.js", "SVG", "Schema.org", "JSON-LD", "WCAG", "GitHub Pages", "Salesforce", "Concludis", "WebDeck", "WebRotate 360°", "Figma", "Adobe Photoshop, Illustrator und InDesign", "Blender", "Claude und weitere KI-Werkzeuge"],
+  "tools": ["WordPress", "WooCommerce", "YOOtheme Pro", "Germanized", "Shopify", "HTML", "CSS", "JavaScript", "PHP", "Python", "Node.js", "Git", "three.js", "SVG", "Schema.org", "JSON-LD", "WCAG", "GitHub Pages", "Salesforce", "Concludis", "WebDeck", "WebRotate 360", "Figma", "Adobe Photoshop, Illustrator und InDesign", "Blender", "Claude und weitere KI-Werkzeuge"],
   "fullText": "https://jan-erik-andersen.de/llms-full.txt"
 }

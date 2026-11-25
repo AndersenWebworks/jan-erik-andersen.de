@@ -14,6 +14,7 @@ Führende Beschreibung der Fassung, die online gehen soll. Ältere Festlegungen:
 - Ordner: `entwurf-2026-11-traeger/gesamt/`, Zweig `fundament-2026-11`. Vorschau: `/api/project-preview/?projectId=jea-website&path=entwurf-2026-11-traeger/gesamt/index.html`.
 - Sicherungsmarken: `gesamt-vor-mitlauf` (Schritt-Scrollen), `gesamt-vor-nachtbau-20-11`.
 - `tmp/` und `_pruefung/` sind ignoriert (Prüfbilder, Skripte). Commits nur mit `git add entwurf-2026-11-traeger/gesamt` und `git commit --only -- entwurf-2026-11-traeger/gesamt`.
+- **Stand der Texte** (25.11.2026): Die als Fehler eingestuften Funde des unabhängigen Lektorats (`entwurf-2026-11-traeger/gesamt/tmp/text/LEKTORAT.md`, 23.11.2026) sind in index.html, `inhalt/*.js`, `llms.txt`, `llms-full.txt` und `ai/` eingebaut; die Stil- und Geschmacksfunde (sollte/Geschmack) liegen als Fragen bei Annemarie und sind noch nicht eingebaut.
 - Push und Deploy nur mit ausdrücklichem Ja von Erik. Die Board-Karte „jan-erik-andersen.de online“ bleibt unverändert stehen (Erik: „Nein, nichts tun“).
 
 ## Aufbau
