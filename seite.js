@@ -1,0 +1,2183 @@
+// Steuerung der Gesamtfassung. Kein Build. Alle Szenen sind stehende Bilder, deren Ablauf am Scrollen hängt (Erik, 20.11.2026: „Alle wie Migration“; „es bleibt stehen und wird animiert obwohl ich weiter scrolle, sticky“):
+// die Bühne klebt (sticky) für lage.js <Szene>.strecke Bildschirmhöhen im Fenster, die Seite scrollt nativ (Lenis glättet nur das Mausrad), und der Scrollstand yS treibt Modelle, Linie, Punkt und Texte
+// stufenlos an, vorwärts wie rückwärts. Keine Haltepunkte, keine Schritte, keine Mindestdauer, kein Tempolimit; kein Eingriff in Rad, Touch oder Tasten (schritte.js ist stillgelegt und wird nicht geladen).
+// Danach löst sich das Bild und scrollt mit dem Rest weg.
+// Grundlage (Erik, 20.11.2026; für alle Szenen-Helfer):
+//  - Spalte: Die Seite ist höchstens lage.js SEITE.breite px breit und steht darüber mittig (stil.css --vb, --rand); das Papier läuft links und rechts weiter. messen() setzt V.x0 / V.x1 (Spaltenränder in
+//    Seitenpixeln; bis zur Höchstbreite 0 und Fensterbreite). Ausschnitte der Modelle enden rechts an V.x1 (nie an M.BW, der Bühnenbreite), die Schiene V.sL liegt links neben dem Text, der Ausgang
+//    V.exitX spiegelbildlich dazu; die Spitze der Linie (imBild, spitzeRand) bleibt am Ausschnitt bzw. in der Spalte. Bühne, Canvas und SVG bleiben fensterbreit (alle Koordinaten sind Seitenpixel).
+//  - Bildband (Feinschliff 20.11.2026): In hohen Fenstern (16:9, 2560 × 1440) hängen die Modelle in der Breite an der Spalte, die Bühne aber an der Fensterhöhe; damit über und unter den Modellen nicht
+//    ein Drittel Papier bleibt, rechnen alle Bühnen ihre Ausschnitte und Texthöhen auf ein Band von höchstens Spaltenbreite · lage.js SEITE.band px, mittig in der Bühne (messen: M.by0, M.bH; bandY(h, a)
+//    statt M.bh · a). Bei 1440 × 900 ist das Band die ganze Bühne. Texte der Halte: lage.js *.halte oben (Oberkante) oder mitte (Mitte des Blocks) als Anteil des Bands, messen setzt --oben in px.
+//  - Sektionsstart ohne Halt: Die Abschnitte vor der ersten Fahrt (der Aufbau des ersten Modells, ablauf.js *_PLAN; anlaufN) laufen auf den letzten lage.js ANLAUF.weg Fensterhöhen VOR dem Anschlag der
+//    Bühne, während die Sektion von unten ins Bild scrollt (a < gTop). Rastet die Bühne ein, steht das Modell, und die erste Fahrt (vorspann, lauf, an-monitor …) beginnt bei gTop: die Linie dockt nie an
+//    einem halb gebauten Modell an. Die Sticky-Länge (--gang) enthält den Anlauf nicht mehr. Wer eine Szene baut: erster Abschnitt eine Animation (Aufbau), danach die Fahrt in das Modell; mehr ist nicht nötig.
+//  - Andocken (Tron im Bild): Die Linie in einer Bühne besteht aus Waagerechten, Senkrechten und Viertelkreisen (LINIE.radius bzw. der an weg()/linie() übergebene Radius). Szenen mit einem Weg im Raum
+//    (mig, shop, sst, bet) bauen ihn über buehne3d.js tron2d aus dem projizierten Raumweg; Szenen mit festem Bild (nw, ges, wer, zus, kon) direkt mit ecken(). Je Gerät EIN Knoten: wo die Linie in ein
+//    Gerät geht und wieder herauskommt, kommt sie aus demselben Knoten (tron2d o.start), außer Ein- und Ausstieg liegen weit auseinander (Migration, Portal). Genau ein Punkt, immer auf der Linie.
+// Aufgaben:
+//  1. Messen: Lage der Abschnitte, Höhe der Gänge (messen(): jeder Abschnitt des Ablaufs, ablauf.js *_PLAN, bekommt am Scrollweg seinen Anteil: strecke · anteil / Summe der Anteile, lage.js), je Abschnitt a … e im Scrollstand.
+//  2. EINE rote Linie durch die ganze Seite, zusammengesetzt aus Strecken, die nacheinander gezeichnet werden (Liste STR, Reihenfolge = Reihenfolge auf der Seite):
+//     Flug (Tron: Punkt des Namens → Flieger waagerecht nach rechts, rechts neben dem Schreibtisch hinunter, vorn unter seinen Füßen quer nach links, an der Schiene links hinunter; auf der Höhe der
+//     ersten Zeile des Kernsatzes hat er sich in den Punkt gefaltet, die Schiene läuft links neben dem Kernsatz weiter zur ersten Bühne),
+//     dann je Bühne ihre Strecken (in der Bühne, SVG .b-faden) und danach ein Verbinder in der Seite (SVG .faden): aus dem Ausgang der Bühne hinunter, quer über den Vorlauf
+//     der nächsten Bühne, an deren Schiene hinunter. Die Linie endet in der letzten Bühne (Kontakt, ART.kon.ende: im Schlusspunkt hinter „geht“; Erik 20.11.2026), danach kein Verbinder.
+//     Loop-Flug (24.11.2026, Übergang 26.11.2026): im Schritt abflug der Kontaktbühne faltet sich die Karte zum selben Papierflieger wie in der Eröffnung und hebt sich zum Betrachter: er steht über dem Linienende,
+//     die Nase mit der roten Kugel im Bildpunkt des Schlusspunkts (die flache Linie bleibt stehen und endet im Punkt), und fliegt von dort auf den Betrachter zu; er zieht die Linie als roten Schlauch im Raum
+//     mit (er beginnt im Schlusspunkt) in einem weiten Bogen nach rechts und oben hinaus
+//     (ART.kon vorher/punktBei, flug3d.js fliegerKonRaum); die leere Tafel legt sich zurück ins Papier (lage.js KON.abbau). In der Kopie des Seitenkopfs unter Kontakt gleitet er von rechts auf den
+//     Namen zu und faltet sich hinter „Andersen“ in den Punkt (flug3d.js fliegerRaum, Ankunft; zeichne3d), dann springt die Schleife an den Anfang (ein Kreis: Punkt → Flieger → Kontakt → Flieger → Punkt).
+//     Handy: die Schiene biegt am Ende unter „worum es geht“ in den Schlusspunkt (bauePfadHandy), keine Schleife.
+//     (Ohne ende liefe sie wie früher in den Punkt hinter dem Namen im Schluss .schluss .ziel bzw. bis ans Seitenende, lage.js LINIE.anschluss.)
+//     Linie, 3D-Szenen und Texte lesen im selben Bild denselben Scrollstand yS (= scrollY); genau ein Punkt (auf der letzten begonnenen Strecke; im Gerät ist er der Zeiger im Bildschirm), der Flieger nur im Flug.
+//     Abschnitte (ablauf.js *_PLAN): Fahrt (nur der Punkt fährt), Animation (ein Modell, eine Kamerafahrt; der Punkt steht), Halt (nichts bewegt sich). zeit() der Arten rechnet aus den Abschnitten Zeit bzw. Bauzustand,
+//     strecken() die Marken des Punktes (marken()), textFenster() den Text. Die Fahrt ausgang endet an der Ecke des Ausgangs (eckLaenge()), hinunter läuft der Punkt dann mit der Seite.
+//  3. Texte der Bühnen stehen an ihrem Platz und wechseln am Scrollweg (textStetig, lage.js *.rampe Bildschirmhöhen: erst blendet der alte aus, dann der neue ein; --an statt Zeitübergang). Während einer Kamerafahrt ohne
+//     Text (ablauf.js tx: null) steht keiner. Die Verbinder der Seite ziehen an den Bühnengrenzen mit der Sticky-Lage mit (ziehen()), damit die Linie keine Lücke hat.
+//  4. 3D: buehne3d.js (und damit three.js und die Bilder) wird nach dem Auftakt der Linie geladen (zuerst der Schreibtisch der Eröffnung, ER), die Szenen erst, wenn ihr Abschnitt naht; je Szene ein eigener Bau, nacheinander.
+//     Eröffnung (ER, lage.js EROEFFNUNG): der Tisch baut sich nach dem Laden in einigen Sekunden an (Skizze, die einzige Zeit); der Rest baut sich am Scrollstand, während das Feld .kopf sticky steht (EROEFFNUNG.aufbau.plan)
+//     (EROEFFNUNG.halt.strecke Bildschirmhöhen), und der Tisch dreht sich dabei von schräg oben fast frontal (Pseudokamera: das Modell dreht sich, der Ausschnitt rückt mit, EROEFFNUNG.kamera.annaeherung);
+//     der Punkt faltet sich zum Papierflieger, der im Raum des Tisches fliegt und die Linie als roten Schlauch zieht (EROEFFNUNG.flieger, erFlug, flug3d.js; Anker der Nahtstellen in bauePfad),
+//     nach dem Lösen landet er in einem weiten Bogen links neben dem Kernsatz auf der Schiene und faltet sich in den Punkt. Breitbild: das Feld .kopf ist eine
+//     Fensterhöhe, messen() setzt den Ausschnitt des Tisches (ER.M.region) und die Bahn des Fliegers (ER.M.bahn) aus Unterzeile, Spalte und EROEFFNUNG.buehne / .flieger.
+//     Schnittstelle für den Loop am Seitenende (EROEFFNUNG noch einmal im Startzustand): erBei(p) = Zustand { b, u } bei Fortschritt p des stehenden Bildes, erStart() = erBei(0)
+//     (zeichnen mit ER.szene.zeichne(erStart(), lage)); Flieger: Startlage = Mitte von lage.js EROEFFNUNG.flieger.start.ort (Punkt hinter „Andersen“), Startrichtung flieger.start.richtung
+//     (0 = nach rechts); bei Scroll 0 liegt er gefaltet im Punkt (nur die Kugel sichtbar), danach bleibt dort der Knoten .er-knoten als Ursprung der Linie. Prüfhilfe: window.__schritte.erStart().
+//     Gezeichnet wird nur, wenn eine Bühne im Bild ist und sich etwas ändert (Scrollen, danach 0,6 s für die Bildschirme); in Ruhe steht die Schleife still.
+//
+// Schleife (Erik, 20.11.2026; schleife.js, lage.js SCHLEIFE, Block SCHLEIFE unten): unter Kontakt eine Kopie des ersten Fensters bei Scroll 0 (HTML geklont, Linie mit schleifeLinie() für yS = 0 gezeichnet
+//  und kopiert, Tisch der Eröffnung mit erZustand(jetzt, 0) in das Feld der Kopie gezeichnet, zeichne3d); steht sie genau im Fenster, springt rahmen() noch vor dem Zeichnen an den Anfang (Lenis-Rest gleitet weiter).
+//  Vorwärts über die Sprungstelle, rückwärts (24.11.2026) von Scroll 0 aus bei echter Absicht nach oben (schleife.js, SCHLEIFE.rueck); nicht beim Ziehen der Scrollleiste, nur Breitbild mit Lenis. Schnittstelle zur Eröffnung: Kopfkommentar schleife.js. Abschnitt abflug (Kontakt) und Kartenobjekt für den Papierflieger:
+//  ART.kon.abflug(h) (Scrollbereich, Fortschritt), buehne3d.js kontakt().karte(), ablauf.js KON_BZ.abflug / konAbflug(b).
+//
+// Handy (Hochformat, Fensterbreite bis lage.js SCHMAL, 20.11.2026): dieselben Szenen und Abläufe, andere Aufteilung. Jede Bühne ist oben das Modellfeld, darunter der Text (handyLage misst den höchsten Text an der echten Schrift,
+//  lage.js HANDY und *.handy: asp, masse, anteil, rampe); die Kamera blickt auf die Mitte des Feldes (passenFeld, zeichne3d), gezeichnet wird nur im Feld (Schere der GPU, buehne3d.js klemme; Bildschirme: clip-path, klammerHandy).
+//  Migration, Schnittstellen und Werdegang fahren mit einem Bildausschnitt groß an den Motiven entlang (Stationen ablauf.js *_PLAN fok, buehne3d.js fokusMig, fokusSst, fokusWer). Die Linie ist eine Schiene am linken Rand
+//  (bauePfadHandy, zeichneLinieHandy), kein Flieger, nichts in den Bühnen. Lenis aus, Canvas in der großen Fensterhöhe (fensterHoehe), die Höhe ändert beim Wischen keinen Neuaufbau (neu).
+//  Gestaltung 20.11.2026 abends: die Linie beginnt im Schlusspunkt des Namens (genau ein roter Punkt) und fährt im stehenden Bild der Eröffnung rechts um den Tisch an die Schiene; der Aufbau des ersten
+//  Modells jeder Szene läuft wie im Breitbild beim Hereinscrollen (HANDY.anlauf); Werdegang steht unten bündig auf der Setzstufe des Halts (fokusWer, WER.handy.maskeRand 0).
+//  Abnahme 20.11.2026 nachts: Tisch der Eröffnung breiter und tiefer (EROEFFNUNG.handy rand, hoch), Block aus Feld und Text mittig (HANDY.hoch .5), Textwechsel kürzer (HANDY.rampe .07), Kamerafahrten
+//  am Handy kurz (lage.js *.handy.anteil kamera-*, pan), Schere auch oben am Feld (HANDY.maskeOben), Schnittstellen fahren an den Geräten entlang statt auf das ganze Brett (fok geraete), Kontaktwege
+//  zusammen mit der Überschrift (ART.kon.txIv). Beide Formate: nach dem Vorwärmen einer Szene wird alles Sichtbare neu gezeichnet (laden), die Spitze der Linie ist nur bis M.sticky am Ausschnitt gehalten (imBild).
+//
+// Neue Szene einfügen (z. B. Werdegang zwischen Betreuung und Kontakt):
+//  - index.html: <section class="haus" id="…" data-haus="<art>"> mit optional .vorlauf (Überschrift, Sätze; der Verbinder quert oben darüber) oder dem Auftakt als erstem Halt der Bühne
+//    (<div class="text auftakt" data-halt="vorspann"> vorn in der .tafel, oben am Abschnitt ein Innenabstand: darin quert der Verbinder), .gang mit .tafel (Texte .text[data-halt])
+//    und .buehne mit <svg class="b-faden"> (je Strecke ein <path class="b-linie">, dazu <g class="b-knoten"> und <circle class="b-kugel" r="7">). Sie gehört VOR <section id="kontakt">:
+//    Kontakt ist die letzte Szene (die Linie endet dort), danach kommt nur die Schleife zur Eröffnung. An Kontakt und an der Schleife ist dafür nichts zu ändern.
+//  - lage.js: Stellgrößen der Art (halte mit name/oben für die Texte, strecke, anteil und rampe, buehne, kamera, Geräte), wie NW und MIG; ablauf.js: die Abschnitte der Art (*_PLAN) und in PLAN eintragen.
+//  - buehne3d.js: export async function <bau>({ narrow }) → { fmt, passen(W, H, region), weg(railX, exitX, r), zeichne(zustand, lage), verbergen, bewegt }.
+//  - hier: ART.<art> = { cfg, bau, region(h), zeit(h), weg(h, r), strecken(h, s0), knoten(h) } (Muster: nw, mig). Die Bühnenlinie beginnt oben an der Schiene x = V.sL (y −6)
+//    und endet unten (y Bühnenhöhe + 30) bei weg().exitX; Verbinder davor und danach baut bauePfad() von selbst, der Anschluss am Seitenende wandert mit nach unten.
+//  - Feste Kamera ohne Fahrt mit Text rechts (Gestaltung): wie nw, die Bühne liefert punkte() (Bildpunkte der Bodenlinie, der Ablage und der Halte), weg() misst die Länge bis zu jedem Halt. Muster: ges.
+//  - Fährt die Kamera einer Szene (Shops), ändert sich der Weg der Linie in der Bühne mit dem Scrollstand. Dann zusätzlich: vorher(h) (je Bild vor dem Zeichnen: Pfade neu setzen,
+//    Längen der Strecken nachführen, Strecke mit dyn markieren), laenge(h, strecke, v) (gezeichnete Länge aus dem Fortschritt v der Scrollmarken). Kamerafahrten sind eigene Abschnitte (ablauf.js, art "anim", tx: null
+//    nimmt den Text weg). Muster: shop.
+//  - Schiebt sich nur das Bild als Ganzes (Schnittstellen: feste Kamera, breiter Fries), bleiben die Pfade fest: vorher(h) setzt dann nur transform auf .b-faden (gleich weit wie der
+//    Bildausschnitt der Kamera, buehne3d.js pan); auch die Schiene rückt mit und läuft links aus dem Bild (Runde 9). Muster: sst.
+//  - Kamerafahrten (shop, sst, bet; Runde 9, 23.11.2026, Erik: „wirklich nach rechts weiter rüber gehen“): alles, was zur Welt gehört, bleibt an seinem Weltort – Schiene von oben, Modelle,
+//    Bodenlinie, Knoten laufen links aus dem Bild, rechts kommt das nächste Motiv herein; nichts wird mitgezogen oder an der Schiene ausgeblendet. Die Linie ist ein Strang ohne Abzweig
+//    (an jedem Gerät ein Bügel mit dem Knoten, lage.js wegShop, wegBet; buehne3d.js schnittstellen weg).
+//  - Fahrende Kamera mit eigenem Ausschnitt je Halt (Betreuung: Text links, je Halt ein Motiv groß rechts daneben): region(h) liefert zusätzlich Teilausschnitte je Haltname
+//    ({ …, titel: {…}, uhr: {…} }), die Baufunktion nimmt reg[halt] || reg. Muster: bet (dazu Namen der Belege als HTML in der Tafel, Lage aus der Projektion).
+//  - Feste Kamera mit einer Treppenfigur und Ecken verschiedener Größe (Werdegang): ecken(a, e, r) nimmt für r auch eine Liste (je Ecke). Muster: wer.
+//  - Vorspann als erster Halt über einem Modell, das den Ausschnitt sonst ganz füllt (Zusammenarbeit, Kontakt): region(h) beginnt unter dem Vorspann (vorspannUnten); Schritte und Texte nach Namen
+//    (S, textVon), nicht nach Stelle. Muster: zus, kon.
+//  - Sollen mehrere Texte zugleich stehen (Kontakt: Überschrift und Kontaktwege auf derselben Karte), liefert txIv(h) je Text die Scrollbereiche [von, bis], in denen er steht, statt der Texte aus ablauf.js (tx). Muster: kon.
+//  - Zwei Motive vor- und hintereinander in EINEM perspektivischen Bild, je Motiv ein Bildausschnitt, dazwischen gleitet das Bild (wie sst, aber mit Maßstab), dazu eine leichte Drehung des Blicks
+//    beim Anrücken; Texte aus der Projektion an die Modelle gelegt, mehrere zugleich (Zusammenarbeit, nach der Raumfassung der Stadthaus-Fassung): die Linie ist EINE feste Strecke aus punkte(),
+//    der Punkt fährt mit dem Bild gleich weich mit. Muster: zus.
+import { zeitVon, steigend, PLAN, SHOP_PUNKT, BET_PUNKT, WER_BZ, WER_B, shopKamBei, betKamBei, SHOP_B } from "./ablauf.js";
+import { NW, MIG, SHOP, SST, GES, BET, WER, KON, ZUS, LINIE, EROEFFNUNG, SCHMAL, WEICH, HANDY, SEITE, ANLAUF, FLIEGER, fliegerKonHalb, SCHLEIFE, NAV } from "./lage.js";
+import Lenis from "./vendor/lenis.mjs";
+import { schleife } from "./schleife.js";
+import { ecken, eckSaetze, eckSatz, geraden, ECKE } from "./kurve.js";
+
+const d = document, $ = (s, r = d) => r.querySelector(s);
+const klein = matchMedia(`(max-width: ${SCHMAL}px)`);
+const f = n => Math.round(n * 10) / 10, kl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const pos = el => { const r = el.getBoundingClientRect(); return { x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height, r: r.right + scrollX }; };
+const NS = "http://www.w3.org/2000/svg";
+// Abschnitt einer Bühne nach Namen: { n, art, a / e (Scrollstand von / bis), w (px), t0 / t1 (Zeit szT), tx (Text) }; messen() baut sie aus ablauf.js *_PLAN und lage.js *.strecke / *.anteil
+const S = (h, n) => h.M.sN[n];
+// Ausgang einer Bühne (Polish R2, 23.11.2026, A6/B2): Szenen, deren letztes Motiv in der Mitte steht (Migration, Shops, Betreuung; Gestaltung in ART.ges.weg), führen die Linie zwei Radien hinter
+// dem letzten Gerät bzw. Halt hinunter statt am Boden bis an den rechten Spaltenrand (V.exitX). Die Baufunktion nimmt max(exitX, Ende + 2 r); 0 heißt „so nah wie möglich“.
+// Nicht in Neue Website (letztes Gerät steht rechts), Schnittstellen und Zusammenarbeit (unter der Linie stehen Texte, die eine Senkrechte schneiden würde), Werdegang (oberste Stufe rechts).
+const AUS_NAH = 0;
+// Scrollmarken [Scrollstand, Länge] des Punktes auf der ersten Strecke einer Bühne: Anlauf (s0 bis zum Anschlag gTop: der Punkt fährt mit der Schiene hinunter, in der Höhe wie vorher, höchstens bis zur
+// halben Länge lErst bis zum ersten Haltepunkt), danach je Fahrt [Schritt, Länge am Ende]; zwischen den Fahrten (Animation, Halt) steht der Punkt. aus: [Schritt, Scrollstand, Länge, Länge an der Ecke]
+// = letzte Fahrt hinaus: im Schritt bis an die Ecke des Ausgangs (eckLaenge), danach mit der Seite hinunter bis über das Ende des Stickys.
+function marken(h, s0, lErst, folge, aus) {
+  const M = h.M, kn = [[s0, 0]];
+  let l = Math.min(Math.max(0, M.gTop - s0), .5 * lErst);
+  kn.push([M.gTop, l]);
+  for (const [n, len] of folge) { const q = S(h, n); kn.push([q.a, l], [q.e, len]); l = len; }
+  if (aus) { const [n, y, len, eck] = aus, q = S(h, n); kn.push([q.a, l]); if (eck !== undefined) kn.push([q.e, eck]); kn.push([y, len]); }
+  return steigend(kn);
+}
+// Länge auf dem Pfad el (Länge len), an der die letzte Senkrechte des Ausgangs beginnt (dort, wo er die x-Lage seines Endes erreicht; ab: frühestens hier, z. B. am letzten Halt).
+// Bis hierher fährt der Punkt im Schritt ausgang, den Rest hinunter läuft er mit der Seite.
+function eckLaenge(el, len, ab = 0) {
+  const X = el.getPointAtLength(len).x; let lo = Math.max(0, Math.min(ab, len)), hi = len;
+  for (let i = 0; i < 26; i++) { const m = (lo + hi) / 2; if (el.getPointAtLength(m).x >= X - .5) hi = m; else lo = m; }
+  return hi;
+}
+// Rechte Grenze für die Spitze der Linie einer Bühne (Seitenpixel): LINIE.spitze px rechts vom Ausschnitt der Modelle, nie über den Spaltenrand hinaus (lage.js SEITE); so läuft sie einer
+// Kamera oder dem Bild voraus nur bis dorthin, nicht bis an den Fensterrand ins Leere
+const spitzeRand = h => Math.min(V.x1, (h.M && h.M.region ? h.M.region.x1 : V.x1) + LINIE.spitze);
+// Kamerafahrt einer Bühne (Runde 2, 22.11.2026; Szenen mit fahrender Kamera tragen ART.*.kamBei, ablauf.js kamFolge: [Halt a, Halt b, Anteil]): 0 an den Halten, 1 in der Mitte einer Fahrt,
+// weich dazwischen. Gemeinsamer Wert für alles, was während der Fahrt anders ist: am Handy die Blende an der Schiene (maskeSetzen, lage.js *.handy.maske), die Vorschau-Linien noch nicht
+// stehender Teile (falt.js Gerüst, Schnitt und Falz) nehmen sich zurück (zeichne3d → szene.vorschau), damit keine losen Striche in leeren Flächen stehen, an denen die Kamera gerade vorbeifährt.
+const fahrtAnteil = h => { if (!h.art || !h.art.kamBei || !h.M) return 0; const [a, b, u] = h.art.kamBei(zeitVon(yS, h.M.zeit)); return a === b ? 0 : Math.sin(Math.PI * u); };
+// Länge auf dem Pfad el (Länge len), bis zu der seine Spitze im Bild bleibt (bis rand, Bild nicht verschoben); danach wartete sie am Rand, bis das Bild nachrückt (imBild)
+function randLaenge(el, len, rand) {
+  if (el.getPointAtLength(len).x <= rand) return len;
+  let lo = 0, hi = len;
+  for (let i = 0; i < 26; i++) { const m = (lo + hi) / 2; if (el.getPointAtLength(m).x <= rand) lo = m; else hi = m; }
+  return lo;
+}
+// Migration: Pfade vor und nach dem Zerfall des Röhrenmonitors (ART.mig.vorher). w: Ergebnis von buehne3d.js migration().weg (A Schiene → Boden → senkrecht hinauf in den Stecker, B rechts aus dem Gerät
+// senkrecht hinunter, D Brücke Stecker → Anfang von B). neu: A endet auf seiner Bodenzeile unter dem Stecker, D läuft auf derselben Zeile weiter und biegt im Viertelkreis in B hinunter, B beginnt unter dem Bogen.
+// null, wenn A nicht in den Stecker ansteigt oder B nicht senkrecht beginnt (dann bleibt alles wie gebaut).
+function migZerfall(w) {
+  // Aufbau der Pfade (buehne3d.js mitSchiene, tron2d, kurve.js): A = M Schiene, L bis zum Beginn der ersten Ecke, C … C (weiche Ecke, endet auf der Bodenzeile yA), L …; D = M L; B = M L (erste Gerade) …
+  const num = s => (String(s).match(/-?\d+(?:\.\d+)?/g) || []).map(Number), a = num(w.A), dd = num(w.D), b = num(w.B), kopf = String(w.A).match(/^M[^LCQ]*L[^LCQ]*(?:[CQ][^LCQ]*)+/);
+  if (a.length < 8 || dd.length < 4 || b.length < 4 || !kopf) return null;
+  const kn = num(kopf[0]), yA = kn[kn.length - 1], tK = kn[kn.length - 2] - a[0], [dx, dy, bx, by] = dd;
+  if (dy >= yA - .5 || Math.abs(b[2] - bx) > .5 || b[3] <= yA || bx - dx < 4) return null;
+  const rr = Math.max(0, Math.min(tK, b[3] - yA, (bx - dx) / 2));                       // Setzstrecke wie die Ecke an der Schiene (tK)
+  return {
+    alt: { A: w.A, B: w.B, D: w.D, kn: [dx, dy] },
+    neu: { A: `${kopf[0]}L${f(dx)},${f(yA)}`, D: `M${f(dx)},${f(yA)}` + ecken([dx, yA], [[bx, yA], [bx, yA + rr]], rr, { satz: true, ohneEnde: true }), B: String(w.B).replace(/^M[^LCQ]*/, `M${f(bx)},${f(yA + rr)}`), kn: [dx, yA] }
+  };
+}
+d.documentElement.classList.add("js");
+let V = null;                                    // Maße der Seite (messen)
+
+// ---------- Arten der Bühnen ----------
+// region(h): Ausschnitt der Geräte in der Bühne (Bühnenpixel, Breitbild), zeit(h): Stützstellen Scrollstand → Zustand der 3D-Szene, weg(h, r): Weg der Linie in der Bühne
+// ({ d: [Pfad je .b-linie], knoten: [[x, y]], exitX }), strecken(h, s0): Strecken der Linie ab dem Scrollstand s0, knoten(h): Knoten an den Geräten schalten.
+// Polish A8 (P6, 23.11.2026, Befund: offene Ringe vor leeren Stellen, Neue Website drei am Boden, Gestaltung vier auf der Ablage): in Bühnen mit ART.<art>.knotenVon erscheint der Ring j erst
+// mit dem Beginn des Schritts knotenVon[j] – dann bricht der Punkt zu ihm auf, und sein Gerät bzw. seine Tafel steht schon –, und bleibt; rückwärts geht er wieder (weich, stil.css .b-knoten .vor).
+// Shops (SHOP.knotenAb), Migration, Werdegang und Zusammenarbeit schalten ihre Ringe selbst (Gerät steht, Bild am Tisch).
+function knotenSicht(h) {
+  const v = h.art.knotenVon; if (!v || !h.szene || !h.M || !h.M.sN) return;
+  h.weg.knoten.forEach((c, j) => { const q = v[j] && S(h, v[j]); if (!q) return; const vor = yS < q.a - 1; if (c.kVor !== vor) { c.kVor = vor; c.classList.toggle("vor", vor); } });
+}
+// Stützstellen Scrollstand → Wert aus den Schritten der Bühne: wert(q) liefert [von, bis] des Schritts (Wert am Anfang und am Ende); liefert sie nichts, steht der Wert des Schritts davor
+function stuetz(M, wert) {
+  const zt = []; let v = 0;
+  for (const q of M.st) { const w = wert(q) || [v, v]; zt.push([q.a, w[0]], [q.e, w[1]]); v = w[1]; }
+  return steigend(zt);
+}
+// Zeit szT aus den Schritten (Migration, Shops, Schnittstellen, Betreuung, Werdegang, Zusammenarbeit); M.inv: Zeit → Scrollstand (für die Marken des Punktes, sv(t))
+function zeitT(h) { const zt = stuetz(h.M, q => [q.t0, q.t1]); h.M.inv = zt.map(([y, t]) => [t, y]); return zt; }
+// Text einer Bühne nach Namen (Werdegang, Zusammenarbeit, Kontakt: vorn steht der Text vorspann); Unterkante des Vorspanns in Bühnenpixeln (Tafel und Bühne teilen die Rasterzelle)
+const textVon = (h, n) => h.texte[h.cfg.halte.findIndex(q => q.name === n)];
+const vorspannUnten = h => { const t = textVon(h, "vorspann"); return t ? t.offsetTop + t.offsetHeight : 0; };
+// Bildband der Bühne (lage.js SEITE.band; messen setzt M.by0 / M.bH): Höhe in Bühnenpixeln beim Anteil a der Bandhöhe. Bei 1440 × 900 ist das Band die ganze Bühne (by0 0, bH bh); in hohen Fenstern
+// (16:9) ist es höchstens Spaltenbreite · band hoch und steht mittig: Ausschnitte der Modelle und Texte rechnen alle Höhenanteile (*.buehne oben/unten, *.halte oben/mitte) damit statt mit M.bh.
+// Zeilenrechtecke eines Textes (Range.getClientRects über den Inhalt von el) OHNE die versteckten Bildbeschreibungen (.sr, stil.css: 1 × 1 px großer Kasten mit nowrap-Text): getClientRects meldet den überlaufenden
+// Text eines .sr trotz overflow:hidden und clip-path in voller Länge (rund 550 bis 1000 px breit). Seit f9945d7 (Bildbeschreibungen für Vorlesegeräte, 25.11.2026) stand sie in jedem Text der Bühnen; messen() hielt sie für Schrift
+// und schob den Ausschnitt der Modelle hinter sie (Neue Website: x0 1014 statt 533, Modelle winzig unten rechts; Migration: Hindernisbox quer über dem Katalog). Der Bereich wird deshalb in Stücke zwischen den .sr geteilt.
+function textRechtecke(el) {
+  const rg = d.createRange(), sr = el.querySelectorAll(".sr"), aus = [];
+  if (!sr.length) { rg.selectNodeContents(el); return [...rg.getClientRects()]; }
+  rg.setStart(el, 0);
+  for (const s of sr) { rg.setEndBefore(s); aus.push(...rg.getClientRects()); rg.setStartAfter(s); }
+  rg.setEnd(el, el.childNodes.length); aus.push(...rg.getClientRects());
+  return aus;
+}
+const bandY = (h, a) => h.M.by0 + h.M.bH * a;
+const ART = {
+  // Haus 1: Neue Website. Bodenlinie unten bündig unter dem untersten Text, Halt vor jedem Gerät, rechts hinunter.
+  nw: {
+    cfg: NW, bau: "neueWebsite",
+    region(h) {
+      const M = h.M, B = NW.buehne, bh = M.bh, br = h.buehne.getBoundingClientRect();
+      // unterster Text: liegt er zu tief für die Linie, rücken die Texte hinauf (die Bodenlinie liegt immer bei (1 − unten) der Höhe, die Geräte stehen bis dorthin: Feinschliff, die untere Bildhälfte bleibt nicht leer)
+      const unten = () => Math.max(...h.texte.map(t => t.offsetTop + t.offsetHeight));
+      h.texte.forEach(t => { t.style.top = ""; });
+      const y1 = bandY(h, 1 - B.unten), zuviel = unten() + B.luft - y1;
+      if (zuviel > 0) h.texte.forEach(t => { t.style.top = Math.max(bh * .03, t.offsetTop - zuviel) + "px"; });
+      // rechte Kante der Schrift (nicht der Spalte)
+      let tr = 0;
+      for (const t of h.texte) for (const r of textRechtecke(t)) if (r.width > 1) tr = Math.max(tr, r.right - br.left);
+      return { x0: tr + B.spalte, x1: V.x1 - B.rechts, y0: bandY(h, B.oben), y1, anker: "unten" };
+    },
+    // Zeit szT der Schritte (Polish P2: b und die Drehung der Geräte rechnet die Bühne daraus, ablauf.js NW_B, nwDreh)
+    zeit(h) { return zeitT(h); },
+    weg(h, r) {
+      const M = h.M;
+      h.nwKey = null; h.nwQuer = 0;
+      if (!h.szene) {                                                              // Ersatz ohne 3D: Bodenlinie unten im Ausschnitt
+        const y = M.region.y1, xs = [.3, .62, .9].map(u => M.region.x0 + (M.region.x1 - M.region.x0) * u), E = [[V.sL, y], [V.exitX, y], [V.exitX, M.bh + 30]], a0 = [V.sL, -6], [t0] = eckSaetze(a0, E, r, { ganz: true }), quer = (y + 6 - t0) + ECKE.laenge * t0;
+        const dd = `M${f(V.sL)},-6` + ecken(a0, E, r, { ganz: true });
+        h.nwT = t0; h.halte = xs.map(x => ({ x, y, l: quer + x - V.sL - t0 }));
+        return { d: [dd], knoten: h.halte.map(q => [q.x, q.y]), exitX: V.exitX };
+      }
+      // der letzte Halt (Handy) muss frei vor der Abbiegung liegen, in jeder Lage der Drehung (lage.js NW.dreh): sonst rückt der Ausschnitt rechts ein und die Kamera wird neu gerechnet
+      let w;
+      const t = zeitVon(yS, M.zeit), T = M.st.map(q => q.t1);
+      for (let i = 0; i < 4; i++) {
+        w = h.szene.weg(V.sL, V.exitX, r, t);
+        const last = Math.max(...[0, ...T].map(z => h.szene.halteBei(z)[2])), frei = V.exitX - eckSatz(r) - LINIE.frei - 6;
+        if (last <= frei + .5) break;
+        M.region.x1 -= last - frei + 1; h.szene.passen(M.BW, M.bh, M.region);
+        w = null;
+      }
+      if (!w) w = h.szene.weg(V.sL, V.exitX, r, t);                                // nach dem letzten Einrücken neu (sonst gälte der Weg der Kamera davor)
+      h.halte = w.halte; h.nwQuer = w.quer; h.nwT = w.ecke;
+      return { d: [w.d], knoten: w.halte.map(q => [q.x, q.y]), exitX: V.exitX };
+    },
+    // eine Strecke: Schiene, Bodenlinie mit Halt an jedem Gerät (Fahrt an-monitor, an-laptop, an-handy; dazwischen steht der Punkt), rechts hinunter (Fahrt ausgang).
+    // Polish P2: Lesestrecke vorspann (der Punkt läuft die Schiene hinunter und um die Ecke auf die Bodenlinie, der Text der Überschrift bleibt); die Halte wandern mit der Drehung der Geräte
+    // (vorher): die Marken sind in den Längen beim Bau gerechnet (nwL0), laenge() bildet sie stückweise auf die Halte des Augenblicks ab (dyn).
+    strecken(h, s0) {
+      const M = h.M, l0 = h.weg.len[0], Lg = h.nwL0 = h.halte.map(q => q.l), Q = h.nwQuer || 0;
+      const lA = Math.min(Math.max(0, M.gTop - s0), .5 * Lg[0]), Lq = Math.min(Lg[0] - 1, Math.max(lA, Q));
+      const fo = [["vorspann", Lq], ["an-monitor", Lg[0]], ["an-laptop", Lg[1]], ["an-handy", Lg[2]]];
+      const eck = h.nwEck = eckLaenge(h.pfade[0], l0, Lg[2]);
+      return [{ el: h.pfade[0], len: l0, len0: l0, dyn: 0, kn: marken(h, s0, Lg[0], fo, ["ausgang", M.gBot - LINIE.hoehe * V.vh, l0, eck]), kugel: h.kugel }];
+    },
+    // gezeichnete Länge: v (Länge beim Bau) stückweise zwischen Ecke der Schiene, den Halten und der Ecke des Ausgangs auf die Halte des Augenblicks abgebildet
+    laenge(h, s, v) {
+      const A = h.nwL0, B = h.halte; if (!A || !B || !h.szene || !h.nwQuer) return v;
+      const xa = [h.nwQuer, ...A, h.nwEck || s.len], xb = [h.nwQuer, ...B.map(q => q.l), h.nwEck || s.len];
+      if (v <= xa[0]) return v;
+      for (let i = 1; i < xa.length; i++) if (v <= xa[i]) return xb[i - 1] + (xb[i] - xb[i - 1]) * (v - xa[i - 1]) / Math.max(1e-6, xa[i] - xa[i - 1]);
+      return v;
+    },
+    // je Bild: Halte und Knoten mit den Geräten verschieben (Drehung, lage.js NW.dreh); die Bodenlinie selbst bleibt
+    vorher(h) {
+      if (!h.szene || !h.szene.halteBei || !h.M || !h.halte || !h.nwQuer) return;
+      const y = yS; if (h.M.gTop - y > 2 * V.vh || y - h.M.gBot > V.vh) return;
+      const xs = h.szene.halteBei(zeitVon(y, h.M.zeit)), key = xs.map(x => f(x)).join(",");
+      if (key === h.nwKey) return; h.nwKey = key;
+      xs.forEach((x, i) => { const q = h.halte[i]; q.x = x; q.l = h.nwQuer + (x - V.sL - h.nwT); const c = h.weg.knoten[i]; if (c) c.setAttribute("cx", f(x)); });
+    },
+    knoten(h) { const s = h.str[0]; h.halte.forEach((q, i) => h.weg.knoten[i].classList.toggle("an", s.l >= q.l - 1)); },
+    knotenVon: ["an-monitor", "an-laptop", "an-handy"]
+  },
+  // Haus 2: Modernisierung und Migration. Stehendes Bild (sticky), Ablauf am Scrollen (Abschnitte statt Haltepunkte, lage.js MIG.anteil). Erster Abschnitt vorspann (Überschrift und Einleitung, kein Vorlauf; der Verbinder quert im oberen Abstand des Abschnitts): der Röhrenmonitor klappt
+  // daneben auf (Schritt roehre), A läuft in seinen Stecker (Schritt stecker). B in den Fuß des Flachbildschirms (fahrt-mit), D Brücke (blendet im Schritt neu-flach ein, wenn der Röhrenmonitor flach liegt), C hinaus (ausgang).
+  mig: {
+    cfg: MIG, bau: "migration",
+    // nah (Polish C4/A3, 23.11.2026): Rechteck für den Röhrenmonitor am Halt alt, rechts neben der Schrift des Halts (lage.js MIG.fokus; buehne3d.js migration fokus)
+    region(h) {
+      const B = MIG.buehne, R = MIG.fokus, br = h.buehne.getBoundingClientRect(), t = textVon(h, "alt");
+      let tr = 0;
+      if (t && R) for (const r of textRechtecke(t)) if (r.width > 1) tr = Math.max(tr, r.right - br.left);
+      const nah = tr ? { x0: tr + R.luft, x1: V.x1 - R.rechts, y0: bandY(h, R.oben), y1: bandY(h, 1 - R.unten) } : null;
+      // Zeilen aller Texte in Bühnenpixeln (Reparaturrunde 3: kein Gerät über Text, buehne3d.js migration frei), ohne den Versatz des Ein- und Ausblendens (stil.css .tafel .text translateY)
+      const texte = [];
+      h.texte.forEach((t, j) => {
+        const tf = getComputedStyle(t).transform, dy = tf && tf !== "none" ? new DOMMatrixReadOnly(tf).m42 : 0, halt = h.cfg.halte[j] && h.cfg.halte[j].name;
+        for (const r of textRechtecke(t)) if (r.width > 1 && r.height > 1) texte.push({ halt, x0: r.left - br.left, x1: r.right - br.left, y0: r.top - br.top - dy, y1: r.bottom - br.top - dy });
+      });
+      return { x0: V.rand + B.links, x1: V.x1 - B.rechts, y0: bandY(h, B.oben), y1: bandY(h, 1 - B.unten), nah, texte, luft: B.luft || 0 };
+    },
+    zeit(h) { return zeitT(h); },
+    weg(h) {
+      if (!h.szene) return { d: [`M${f(V.sL)},-6L${f(V.sL)},${f(h.M.bh + 30)}`, "M0,0", "M0,0", "M0,0"], knoten: [], exitX: V.sL };
+      // Hebung (lage.js MIG.hebung): w = Ruhelage (A, B, D bis zur Hebung), wE = Lage nach der Hebung (C, Ausgang und Zerfall: der Ausstieg sitzt am gehobenen Flachbildschirm; die Pfade der Zwischenlagen baut vorher)
+      const w = h.migW = h.szene.weg(V.sL, AUS_NAH, 22), wE = h.migWE = h.szene.hebungBei && h.szene.hebungBei(MIG.hebung.t[1]) > 0 ? h.szene.weg(V.sL, AUS_NAH, 22, null, MIG.hebung.t[1]) : w;   // Ausgang dicht hinter dem Fuß des Flachbildschirms (AUS_NAH)
+      h.migZ = migZerfall(wE); h.migKey = null;
+      // Runde 4 (22.11.2026, C1 „die Linie tritt unter dem Röhrenmonitor ohne Knoten hervor“): Knoten am Ausstieg (Anfang von B rechts neben dem Gehäuse), geht wie der des Steckers mit der Brücke
+      return { d: [w.A, w.B, wE.C, w.D], knoten: [w.docks.alt, w.docks.mit, w.docks.aus], exitX: wE.exitX };
+    },
+    strecken(h, s0) {
+      const M = h.M, L = h.weg.len, P = h.pfade, Br = MIG.bruecke, n = S(h, "neu-flach"), fm = S(h, "fahrt-mit"), au = S(h, "ausgang"), k = h.kugel;
+      h.migKey = null;                                                               // vorher setzt die Pfade für den Scrollstand neu (Längen L sind die vor dem Zerfall und ohne Fokus)
+      return [
+        { el: P[0], len: L[0], len0: L[0], dyn: 0, kn: steigend([[s0, 0], [M.gTop, Math.min(Math.max(0, M.gTop - s0), .5 * L[0])], [S(h, "stecker").e, L[0]]]), kugel: k, innen: true },       // A: mit der Seite bis zum Anschlag (Anlauf), dann gleichmäßig am Scrollweg bis in den Stecker (Ende des Abschnitts stecker), nicht erst im letzten Stück
+        { el: P[1], len: L[1], len0: L[1], dyn: 1, kn: steigend([[fm.a, 0], [fm.e, L[1]]]), kugel: k, innen: true },
+        { el: P[3], len: L[3], kn: steigend([[n.a + n.w * Br[0], 0], [n.a + n.w * Br[1], 1]]), blende: true },
+        { el: P[2], len: L[2], kn: steigend([[au.a, 0], [au.e, eckLaenge(P[2], L[2])], [M.gBot - LINIE.hoehe * V.vh, L[2]]]), kugel: k }
+      ];
+    },
+    // Röhrenmonitor zerfallen (Runde 1, 22.11.2026: „Knotenring bleibt im Leeren stehen“): sobald seine Frontwand liegt (Beginn der Brücke, MIG.bruecke[0]), laufen A, Brücke und B auf der
+    // Bodenzeile von A durch (migZerfall: ohne den Anstieg in den Stecker, die Brücke biegt mit einem Viertelkreis in B hinunter); der Knoten des Steckers blendet mit der Brücke aus. Rückwärts zurück.
+    // Fokus (Polish C4/A3, Breitbild): solange das Bild groß auf dem Röhrenmonitor steht oder dorthin gleitet (Schritte nah … abgang), werden A und B im verschobenen Bild neu gebaut
+    // (buehne3d.js migration weg(…, g)): die Schiene bleibt, Bodenzeile, Stecker und die Knoten rücken mit dem Gerät; A ist dann ganz gezeichnet, B noch nicht (laenge: im Verhältnis).
+    vorher(h) {
+      if (!h.M || !h.str || h.str.length < 2 || !h.migW || !h.szene) return;
+      const y = yS; if (h.M.gTop - y > 2 * V.vh || y - h.M.gBot > V.vh) return;
+      const Z = h.migZ, n = S(h, "neu-flach"), auf = !!Z && y >= n.a + n.w * MIG.bruecke[0];
+      const t = zeitVon(y, h.M.zeit), g = !auf && h.szene.fokusBei ? h.szene.fokusBei(t) : null;
+      const zoom = !!g && Math.abs(g.k - 1) + Math.abs(g.x) + Math.abs(g.y) > .01;
+      // Hebung der Geräte nach dem Transfer (lage.js MIG.hebung, uH 0 … 1): A, B, C und D werden im Zustand des Augenblicks neu gebaut, die Linie dockt an den verschobenen Geräten an (buehne3d.js weg, t)
+      const uH = h.szene.hebungBei ? h.szene.hebungBei(t) : 0, neu = zoom || uH > 0;
+      const key = auf ? "Z" : neu ? f((zoom ? g.k : 1) * 1000) + "," + f(zoom ? g.x : 0) + "," + f(zoom ? g.y : 0) + "," + f(uH * 1000) : "-";
+      if (key === h.migKey) return;
+      h.migKey = key; const P = h.pfade, K = h.weg.knoten, w0 = h.migW, w = auf ? h.migWE : neu ? h.szene.weg(V.sL, AUS_NAH, 22, g, t) : w0;
+      const q = auf ? Z.neu : neu ? { A: w.A, B: w.B, D: w.D, kn: w.docks.alt } : Z ? Z.alt : { A: w.A, B: w.B, D: w0.D, kn: w.docks.alt };
+      P[0].setAttribute("d", q.A); P[1].setAttribute("d", q.B); P[2].setAttribute("d", w.C); P[3].setAttribute("d", q.D); P[3].style.strokeDashoffset = "0";   // Brücke: blendet nur ein (ohne Strichmuster)
+      [0, 1, 2].forEach(i => { const s = h.str[i]; s.len = P[i].getTotalLength(); s.ist = -2; });
+      const setze = (c, p) => { if (c && p) { c.setAttribute("cx", f(p[0])); c.setAttribute("cy", f(p[1])); } };
+      setze(K[0], q.kn); setze(K[1], w.docks.mit); setze(K[2], w.docks.aus);
+    },
+    // Vorschau-Linien (Runde 4, C5 „Vorschau-Gerüst des Flachbildschirms als angeschnittene Kiste am unteren Rand“): Schnitt und Falz des noch flach liegenden Flachbildschirms nehmen sich
+    // zurück, während der Punkt in den Stecker läuft, und kommen erst auf der Fahrt zu ihm wieder (lage.js MIG.vorschau, szT); der Röhrenmonitor steht dann schon, ihn betrifft das nicht
+    vorschau(t) { const q = V.k && MIG.vorschau.handy ? MIG.vorschau.handy : MIG.vorschau, g = x => { x = kl(x); return x * x * (3 - 2 * x); }; return t < q.an[0] ? 1 - g((t - q.aus[0]) / (q.aus[1] - q.aus[0])) : g((t - q.an[0]) / (q.an[1] - q.an[0])); },
+    // A und B: gezeichnete Länge im Verhältnis (die Marken sind auf die Längen vor dem Zerfall gerechnet; danach sind beide ganz gezeichnet)
+    // Kopflinie (Reparaturrunde 5, S2): bis zur Einmündung ab ist der Weg in jeder Lage derselbe (Schiene), erst danach im Verhältnis (sonst stünde unter der Querung ein Stummel, solange das Bild
+    // im Anlauf tiefer steht, buehne3d.js migration aufBei)
+    laenge(h, s, v) { if (!s.len0) return v; const ab = s.ab || 0; return v <= ab || s.len0 <= ab ? v : ab + (v - ab) * (s.len - ab) / (s.len0 - ab); },
+    knoten(h) {
+      const K = h.weg.knoten;
+      [0, 1].forEach(j => K[j] && K[j].classList.toggle("an", h.str[j].l >= h.str[j].len - .5));
+      if (K[2]) K[2].classList.toggle("an", h.str[1].l > .5);                         // Ausstieg: an, sobald B aus dem Gerät läuft
+      const o = h.migZ && h.str[2] ? 1 - kl(h.str[2].l) : 1;                         // Knoten des Steckers und des Ausstiegs gehen mit der Brücke (str[2]: Deckkraft 0 … 1)
+      for (const c of [K[0], K[2]]) if (c && c.ioMig !== o) { c.ioMig = o; c.style.opacity = o; c.style.display = o < .01 ? "none" : ""; }
+      // Knoten am Fuß des Flachbildschirms: kommt und geht mit dessen Vorschau-Linien (sonst stünde er im Katalog als leerer Ring allein im Papier; Runde 4, C5)
+      const vm = h.M && h.M.zeit ? f(this.vorschau(zeitVon(yS, h.M.zeit)) * 100) / 100 : 1;
+      if (K[1] && K[1].ioVor !== vm) { K[1].ioVor = vm; K[1].style.opacity = vm; K[1].style.display = vm < .01 ? "none" : ""; }
+    }
+  },
+  // Haus 3: Shops. Erster Halt vorspann (Überschrift und Einleitung, wie nw wand; kein Vorlauf, der Verbinder quert im oberen Abstand des Abschnitts): die Kamera steht am Laptop, er baut
+  // sich daneben auf, A läuft in ihn hinein. Dann fährt die Kamera von Halt zu Halt (laptop, palette, Hallen, Terrasse; je in eigenem Schritt, der Punkt fährt ihr voraus), der Text steht rechts und nur, solange die Kamera steht. Die Linie in der Bühne
+  // wird darum je Bild neu projiziert (vorher): A Schiene und Lauflinie bis in den Laptop, B aus dem Laptop bis ins Tor der mittleren Halle, C daneben heraus zur Terrasse und rechts hinaus.
+  // Fortschritt: A in px (während A läuft, steht die Kamera), B und C als Bogenlänge im Raum (die Kamera steht auch dort, wenn der Punkt fährt; die Länge im Bild folgt der Kamera); C hinter dem Ende des Weges (Ausgang) wieder in px.
+  shop: {
+    cfg: SHOP, bau: "shops",
+    region(h) {
+      const M = h.M, B = SHOP.buehne, tl = Math.min(...h.texte.map(t => t.offsetLeft || M.BW));
+      const r = { x0: V.rand + B.links, x1: tl - B.luft, y0: bandY(h, B.oben), y1: bandY(h, 1 - B.unten) };
+      // Halt hallen (Runde 2, 22.11.2026, Erik: „oben und rechts fast ein halbes Bild leeres Papier“): dort steht kein Text (lage.js SHOP.halte, Text hallen erst an der Terrasse), der Ausschnitt reicht
+      // spiegelbildlich zur Schiene über die ganze Spalte; die anderen Halte bleiben links der Textspalte
+      // Polish P3 (A2/C5): an den Hallen steht jetzt ein Text (Halt haendler), der Ausschnitt endet wie an den anderen Halten vor der Textspalte (die volle Spalte von Runde 2 gilt nicht mehr)
+      // Reparatur R3 (S3, 23.11.2026, Befund „Halt an den Hallen ohne Text, Hallen klein“): solange der Platz haendler leer ist (der Wortlaut kommt mit dem neuen Inhalt), gilt wieder die volle
+      // Spalte von Runde 2 (spiegelbildlich zur Schiene); sobald er Text trägt, endet der Ausschnitt von selbst vor der Textspalte
+      const H = SHOP.hallenAusschnitt, th = h.texte.find(t => t.dataset.halt === "haendler"), leer = !th || !th.textContent.trim();
+      r.hallen = { ...r, ...(leer && !V.k ? { x1: V.x0 + V.x1 - r.x0 } : {}), y0: bandY(h, H.oben), y1: bandY(h, 1 - H.unten) };
+      // Reparaturrunde 5 (M1, Befund: in flachen Fenstern lag der Lieferschein am Ende des Halts palette über dem Text): Zeilen der Texte in Bühnenpixeln mit ihrem Halt, gemessen wie
+      // bei Migration (ohne den Versatz des Ein- und Ausblendens); buehne3d.js shops hält den Lieferschein damit unter der Schrift (frei)
+      if (!V.k) {
+        const br = h.buehne.getBoundingClientRect(), texte = [];
+        h.texte.forEach((t, j) => {
+          const tf = getComputedStyle(t).transform, dy = tf && tf !== "none" ? new DOMMatrixReadOnly(tf).m42 : 0, halt = h.cfg.halte[j] && h.cfg.halte[j].name;
+          for (const q of textRechtecke(t)) if (q.width > 1 && q.height > 1) texte.push({ halt, x0: q.left - br.left, x1: q.right - br.left, y0: q.top - br.top - dy, y1: q.bottom - br.top - dy });
+        });
+        r.texte = texte; r.luft = SHOP.frei; r.spitze = Math.min(V.x1, r.x1 + LINIE.spitze);   // die Spitze der Linie bleibt bis dorthin im Bild (spitzeRand)
+      }
+      return r;
+    },
+    // Scrollstand → szT aus den Schritten (ablauf.js SHOP_PLAN, lage.js SHOP.weg)
+    zeit(h) { return zeitT(h); },
+    weg(h, r) {
+      if (!h.szene) return { d: [`M${f(V.sL)},-6L${f(V.sL)},${f(h.M.bh + 30)}`, "M0,0", "M0,0"], knoten: [], exitX: V.sL };
+      h.wegS = h.szene.weg(V.sL, AUS_NAH, 22);                                    // Ausgang dicht hinter dem Ende des Weges (AUS_NAH)
+      const g = h.szene.linie(zeitVon(yS, h.M.zeit));
+      // Ausgang: wie ihn die Kamera am letzten Halt zeigt (dort läuft C hinaus; der Verbinder beginnt dort, AUS_NAH)
+      return { d: [g.A, g.B, g.C], knoten: g.knoten, exitX: h.szene.linie(S(h, "ausgang").t0).exitX };
+    },
+    // Geometrie der Linie für die Kamera zur Zeit t in die Pfade schreiben; Ergebnis: aktuelle Längen
+    geo(h, t) {
+      const g = h.szene.linie(t), P = h.pfade;
+      P[0].setAttribute("d", g.A); P[1].setAttribute("d", g.B); P[2].setAttribute("d", g.C);
+      h.geo = { g, len: [P[0].getTotalLength(), P[1].getTotalLength(), P[2].getTotalLength()], t };
+      return h.geo;
+    },
+    strecken(h, s0) {
+      const M = h.M, P = h.pfade, k = h.kugel, ende = M.gBot - LINIE.hoehe * V.vh;
+      if (!h.szene) return [{ el: P[0], len: h.weg.len[0], kn: steigend([[s0, 0], [ende, h.weg.len[0]]]), kugel: k }];
+      const sv = t => zeitVon(t, M.inv), mk = h.wegS.marken;
+      const lA = h.lA = this.geo(h, S(h, "vorspann").t1).len[0];                           // Kamera am Halt laptop (steht, solange A läuft)
+      const L = this.geo(h, zeitVon(yS, M.zeit)).len;                               // Pfade und Längen für den jetzigen Scrollstand
+      const iB = SHOP_PUNKT.findIndex(q => q[1] === "laptop_aus"), jB = SHOP_PUNKT.findIndex(q => q[1] === "halle"), jC = SHOP_PUNKT.findIndex(q => q[1] === "halle_aus");
+      // C: Bogenlänge ab halle_aus mit dem Punkt (ablauf.js SHOP_PUNKT, Schritte heraus, an-haus, ausgang), danach bis ans Ende des Weges (mk.ende) und in den Ausgang (mk.ende + 1)
+      const kC = SHOP_PUNKT.slice(jC).map(([t, n]) => [sv(t), mk[n]]);
+      // Ende des Schritts ausgang: an der Ecke des Ausgangs (Anteil des Ausgangs in der Ebene des Bildes; Kamera am Halt Terrasse, sie steht im Schritt)
+      const Ga = this.geo(h, S(h, "ausgang").t0), eck = eckLaenge(P[2], Ga.len[2], Ga.g.lenC0), qa = kC[kC.length - 1];
+      if (Ga.len[2] > Ga.g.lenC0 + 1) qa[1] = mk.ende + kl((eck - Ga.g.lenC0) / (Ga.len[2] - Ga.g.lenC0));
+      kC.push([ende, mk.ende + 1]);
+      return [
+        // A ohne innen (Runde 9, 23.11.2026, Regel „genau ein roter Punkt“): am Halt laptop sitzt der Punkt sichtbar im Knoten am Bügel vor dem Laptop (lage.js wegShop)
+        { el: P[0], dyn: 0, len: L[0], kn: marken(h, s0, lA, [["vorspann", lA]]), kugel: k },
+        // B ohne innen (Runde 6, 22.11.2026, Regel „genau ein roter Punkt“): im Halt haendler sitzt der Punkt sichtbar im Ring am Tor statt unsichtbar hinter der dunklen Torfläche;
+        // C beginnt am selben Knoten (buehne3d.js linie, start kB), der Punkt springt also nicht
+        { el: P[1], dyn: 1, len: L[1], kn: steigend(SHOP_PUNKT.slice(iB, jB + 1).map(([t, n]) => [sv(t), mk[n]])), kugel: k },
+        { el: P[2], dyn: 2, len: L[2], kn: steigend(kC), kugel: k }
+      ];
+    },
+    // je Bild: Kamera folgt dem Scrollstand, die Linie wird neu projiziert (nur, wenn die Bühne nahe ist)
+    vorher(h) {
+      if (!h.szene || !h.M || !h.str.length) return;
+      const y = yS; if (h.M.gTop - y > 2 * V.vh || y - h.M.gBot > V.vh) return;
+      const t = zeitVon(y, h.M.zeit); if (h.geo && h.geo.t === t) return;
+      const G = this.geo(h, t);
+      h.str.forEach((s, i) => { s.len = G.len[i]; s.ist = -2; });
+      // Knoten, deren Gerät noch nicht steht, ausblenden (Runde 1, 22.11.2026: kein Knoten ohne Gerät; lage.js SHOP.knotenAb: Laptop, Tor der mittleren Halle). Fährt die Kamera weiter,
+      // laufen sie mit ihrem Gerät links aus dem Bild (Runde 9)
+      const b = zeitVon(t, SHOP_B), ab = SHOP.knotenAb || [];
+      G.g.knoten.forEach((p, j) => { const c = h.weg.knoten[j]; if (c) { c.setAttribute("cx", f(p[0])); c.setAttribute("cy", f(p[1])); c.style.display = b < (ab[j] || 0) ? "none" : ""; } });
+    },
+    // gezeichnete Länge einer Strecke aus ihrem Fortschritt v (A: px; B, C: Bogenlänge im Raum; C hinter dem Ende des Weges: Anteil des Ausgangs in der Ebene des Bildes)
+    laenge(h, s, v) {
+      const g = h.geo.g, mk = h.wegS.marken;
+      if (s.dyn === 1) return g.lenB(v);
+      if (s.dyn === 2) return v <= mk.ende ? g.lenC(v) : g.lenC0 + (v - mk.ende) * (s.len - g.lenC0);
+      // A ganz, sobald der Punkt im Knoten ist (Runde 9: in der Fahrt ändert sich die Länge von A im Bild mit Abstand und Höhe der Kamera; vorher fehlte dann ein Stück vor dem Knoten)
+      return s.dyn === 0 && v >= h.lA - .5 ? s.len : Math.min(v, s.len);
+    },
+    knoten(h) { if (!h.szene) return; h.weg.knoten.forEach((c, j) => c.classList.toggle("an", h.str[j].l >= h.str[j].len - .5)); },
+    // Kamerafahrten (ablauf.js SHOP_KAM): fahrtAnteil nimmt währenddessen die Vorschau-Linien zurück
+    kamBei: shopKamBei
+  },
+  // Haus 4: Schnittstellen. Die Modelle stehen als Fries über den Texten (Texte darunter links). Erster Halt vorspann (Überschrift und Zeile unter dem Fries, kein Vorlauf, wie shop):
+  // das erste Brett baut sich darüber auf, A läuft in den Fuß des Website-Bildschirms. Feste Kamera; im Schritt pan (zwischen erp und wbg) gleitet das Bild als Ganzes von Lage 1 (erstes Brett,
+  // hoch im Bild) zu Lage 2 (zweites Brett, eigener Maßstab): Bildausschnitt der Kamera (buehne3d.js lage) und die Ebene der Bühnenlinie (Pfade, Knoten, Schilder; hier per transform)
+  // rücken gleich, die Pfade selbst bleiben fest. Strich, Punkt und Knoten werden gegen den Maßstab gerechnet (--sk), damit sie so stark bleiben wie die Linie der Seite.
+  // A Schiene von oben links in den Fuß des Website-Bildschirms, B vorn hinaus auf die Bodenlinie, Halt vor der Warenwirtschaft, dann zum Fuß des Portals (rechts außerhalb des Bildes; erst danach schiebt sich das Bild dorthin), C vor die Login-Tafel und rechts hinaus.
+  // Runde 9 (23.11.2026, Erik: „nach rechts weiter rüber gehen“): auch die Schiene gehört zum Bild und läuft im Schritt pan mit dem ersten Brett links aus dem Fenster (Runden 4 bis 8 stand sie
+  // fest, und Modelle, Schilder und Knoten blendeten an ihr streifenweise aus). Der Punkt sitzt sichtbar im Andockring statt unsichtbar im Gerät (punktBei, SST.punkt). rb: Radius der Ecken in der
+  // Bühne (px im gedachten Bild).
+  sst: {
+    cfg: SST, bau: "schnittstellen", rb: 22,
+    region(h) {
+      // Reparatur R3 (S5/Zusatz kleine Fenster): die Bodenlinie liegt höchstens so tief, dass der höchste Text (gemessen) mit B.fuss px Abstand über dem unteren Rand der Bühne endet
+      const B = SST.buehne, hoch = Math.max(0, ...h.texte.map(t => t.offsetHeight || 0));
+      const y1 = Math.round(Math.min(bandY(h, 1 - B.unten), h.M.by0 + h.M.bH - B.luft - hoch - (B.fuss || 0)));
+      h.texte.forEach(t => { t.style.top = y1 + B.luft + "px"; });                  // Texte unter der Bodenlinie
+      return { x0: V.rand + B.links, x1: V.x1 - B.rechts, y0: bandY(h, B.oben), y1, aus: V.exitX - eckSatz(LINIE.radius) - LINIE.frei - 40 };
+    },
+    // Scrollstand → szT aus den Schritten (ablauf.js SST_PLAN, lage.js SST.weg)
+    zeit(h) { return zeitT(h); },
+    weg(h, r) {
+      const g = h.svg.querySelector(".b-schilder"); if (g) g.textContent = "";
+      if (!h.szene) return { d: [`M${f(V.sL)},-6L${f(V.sL)},${f(h.M.bh + 30)}`, "M0,0", "M0,0"], knoten: [], exitX: V.sL };
+      const w = h.wegS = h.szene.weg(V.sL, V.exitX, this.rb);
+      // Namen der Geräte als Schilder über den Geräten (erscheinen mit der Front des Geräts)
+      h.schilder = w.schilder.map(q => {
+        const t = d.createElementNS(NS, "text"); t.setAttribute("x", f(q.x)); t.setAttribute("y", f(q.y - SST.buehne.schild)); t.textContent = q.text.toLocaleUpperCase("de-DE");
+        g.appendChild(t); return { el: t, on: q.on, an: null, x: q.x };
+      });
+      h.pan = null;
+      // Texte luft px unter der Bodenlinie ihrer Lage (Halte vor wbg: Lage 1, das erste Brett steht höher)
+      const [L1] = h.szene.lagen, iW = h.cfg.halte.findIndex(q => q.name === "wbg"), y1 = h.M.region.y1;
+      h.texte.forEach((t, i) => { t.style.top = Math.round(y1 + (i < iW ? L1.y : 0) + SST.buehne.luft) + "px"; });
+      // fünfter Knoten (Runde 4): der Austritt von C rechts aus dem Fuß des Portals (Ein- und Ausstieg liegen dort weit auseinander, wie am Röhrenmonitor der Migration); vorher kam C ohne Knoten aus dem Fuß
+      const c0 = String(w.C).match(/^M(-?[\d.]+),(-?[\d.]+)/), kC = c0 ? [+c0[1], +c0[2]] : w.knoten[2];
+      return { d: [w.A, w.B, w.C], knoten: [...w.knoten, kC], exitX: w.exitX };
+    },
+    strecken(h, s0) {
+      const M = h.M, P = h.pfade, k = h.kugel, L = h.weg.len, ende = M.gBot - LINIE.hoehe * V.vh;
+      if (!h.szene) return [{ el: P[0], len: L[0], kn: steigend([[s0, 0], [ende, L[0]]]), kugel: k }];
+      const w = h.wegS, a = S(h, "an-erp"), b = S(h, "an-wbg"), c = S(h, "an-login"), lR = Math.max(w.lErp, randLaenge(P[1], L[1], spitzeRand(h)));
+      // Runde 4 (Regel „genau ein roter Punkt“): A und B ohne innen – am Ende von A und B sitzt der Punkt sichtbar im Andockring (Fuß des Website-Bildschirms, Fuß des Portals) statt unsichtbar im Gerät;
+      // C beginnt erst nach dem ersten Anteil durchFuss des Schritts an-login, so lange gleitet der Punkt durch den Fuß des Portals an den Anfang von C (punktBei)
+      return [
+        { el: P[0], len: L[0], kn: marken(h, s0, L[0], [["vorspann", L[0]]]), kugel: k },                   // A endet im Schritt vorspann (der Punkt sitzt im Ring am Fuß)
+        // B: vor die Warenwirtschaft, dort warten (erp), dann bis in den Fuß des Portals (rechts außerhalb des Bildes; danach schiebt sich das Bild dorthin)
+        // Im Schritt an-wbg läuft die Spitze nur so weit, wie sie im Bild bleibt (lR: am rechten Fensterrand); der Rest des Weges liegt außerhalb und wird zu Beginn der Verschiebung (pan) gesetzt, dort hält der Rand die Spitze, bis das Bild nachrückt
+        // Reparaturrunde 5 (S5, Befund Schlussdurchsicht 2: „im Verschub wartet der Punkt am äußersten Rand, die rechte Hälfte ist leer“): in an-wbg fährt die Spitze nur ein Stück vom Halt erp
+        // weiter (halb bis zum Rand), den Rest bis in den Fuß des Portals fährt sie IN der Verschiebung im Takt des Bildes (SST_PAN, buehne3d.js panU): das erste Brett läuft links hinaus,
+        // das zweite kommt dem Punkt entgegen, er steht nie am Fensterrand vor leerem Papier
+        { el: P[1], len: L[1], kn: (() => { const l1 = w.lErp + (lR - w.lErp) * SST.punkt.vorPan, p = S(h, "pan"), kn = [[a.a, 0], [a.e, w.lErp], [b.a, w.lErp], [b.e, l1]];
+          for (let j = 1; j <= 24; j++) { const y = p.a + (p.e - p.a) * j / 24; kn.push([y, l1 + (L[1] - l1) * h.szene.panU(zeitVon(y, M.zeit))]); }
+          return steigend(kn); })(), kugel: k },
+        { el: P[2], len: L[2], kn: steigend([[c.a + Math.round(c.w * SST.punkt.durchFuss), 0], [c.e, w.lLogin], [S(h, "ausgang").a, w.lLogin], [S(h, "ausgang").e, eckLaenge(P[2], L[2], w.lLogin)], [ende, L[2]]]), kugel: k }
+      ];
+    },
+    // Punkt im Fuß des Portals (Ende von B): mit Beginn des Schritts an-login gleitet er auf dem Anteil SST.punkt.durchFuss des Schritts durch den Fuß an die Stelle, an der C herauskommt
+    // (Ein- und Ausstieg liegen am Portal weit auseinander); sonst undefined = auf der Linie
+    punktBei(h, s, l) {
+      if (!h.szene || !h.str || s !== h.str[1] || l < s.len - .5) return undefined;
+      const c = S(h, "an-login"), u = (yS - c.a) / Math.max(1, c.w * SST.punkt.durchFuss);
+      if (u <= 0) return undefined;
+      const v = kl(u), e = v * v * (3 - 2 * v), [ax, ay] = h.wegS.knoten[2], P = h.pfade[2].getPointAtLength(0);
+      return [ax + (P.x - ax) * e, ay + (P.y - ay) * e];
+    },
+    // Knoten: Fuß des Website-Bildschirms, Halt vor der Warenwirtschaft, Fuß des Portals (Einstieg), Halt vor der Login-Tafel, Austritt aus dem Fuß des Portals (an, sobald der Punkt dort angekommen ist: Beginn von C)
+    knoten(h) {
+      if (!h.szene) return;
+      const [A, B, C] = h.str, K = h.weg.knoten, w = h.wegS;
+      [A.l >= A.len - .5, B.l >= w.lErp - 1, B.l >= B.len - .5, C.l >= w.lLogin - 1, yS >= C.kn[0][0]].forEach((an, j) => K[j] && K[j].classList.toggle("an", an));
+      // Runde 6 (C5 „zwei Ringe am Portal-Fuß“): am Fuß des Portals steht immer nur ein Ring, der mit dem Punkt geht – bis zum Schritt an-login der Andockring (Einstieg, Punkt darin), während
+      // der Punkt durch den Fuß gleitet (SST.punkt.durchFuss), blendet er in den Austrittsring über, danach nur dieser (C kommt aus ihm). B endet dann im Fuß, nicht im Leeren.
+      if (K[2] && K[4]) {
+        const c = S(h, "an-login"), v = kl((yS - c.a) / Math.max(1, c.w * SST.punkt.durchFuss)), e = v * v * (3 - 2 * v), op = [, , 1 - e, , e];
+        for (const j of [2, 4]) {
+          const t = op[j] >= 1 ? null : String(f(op[j] * 100) / 100);
+          if (K[j].getAttribute("opacity") !== t) { if (t === null) K[j].removeAttribute("opacity"); else K[j].setAttribute("opacity", t); }
+        }
+      }
+    },
+    knotenVon: ["vorspann", "an-erp", "an-wbg", "an-login", "an-login"],
+    // je Bild: Ebene der Linie mit dem Bild verschieben (Pfade, Knoten, Schilder, Schiene: alles rückt mit), Schilder mit den Geräten zeigen (nur, wenn die Bühne nahe ist). Über der Höchstbreite
+    // blendet die Spalte die Ebene an ihren Rändern weich aus (stil.css html.spalte .buehne)
+    vorher(h) {
+      if (!h.szene || !h.M) return;
+      const y = yS; if (h.M.gTop - y > 2 * V.vh || y - h.M.gBot > V.vh) return;
+      const t = zeitVon(y, h.M.zeit), g = h.szene.lage(t), b = h.szene.bAt(t), sk = g.k.toFixed(4), p = f(g.x) + "," + f(g.y) + "," + sk;
+      if (p !== h.pan) {
+        h.pan = p; const st = h.svg.style;
+        st.transformOrigin = "0 0"; st.transform = `translate(${f(g.x)}px,${f(g.y)}px) scale(${sk})`; st.setProperty("--sk", sk);
+        h.kugel.setAttribute("r", f(7 / g.k)); h.weg.knoten.forEach(c => c.setAttribute("r", f(5 / g.k)));
+      }
+      for (const q of h.schilder || []) { const an = b >= q.on; if (an !== q.an) { q.an = an; q.el.classList.toggle("an", an); } }
+    }
+  },
+  // Haus 4b: Gestaltung. Feste Kamera, keine Fahrt: links die Staffelei mit den vier Tafeln, dahinter die Wand mit Fenster und Baum, rechts die Texte (wie Shops). Eine Strecke: Schiene von oben, Bodenlinie vor den Füßen,
+  // links neben der Ablage hinauf, auf der Ablage unter den Tafeln von Halt zu Halt (staffelei, novum, audi, plakat; der Punkt kommt an, dann klappt die Tafel), rechts hinunter, am Boden hinaus.
+  // Erster Halt vorspann (Überschrift und Zeile, wie shop; kein Vorlauf, der Verbinder quert im oberen Abstand des Abschnitts): die Staffelei baut sich daneben auf, der Punkt läuft bis auf
+  // den ersten Halt der Ablage; staffelei teilt sich diesen Halt (Halt der Ablage j = i − 1, vorspann 0).
+  ges: {
+    cfg: GES, bau: "gestaltung",
+    region(h) {
+      const M = h.M, B = GES.buehne, tl = Math.min(...h.texte.map(t => t.offsetLeft || M.BW));
+      return { x0: V.rand + B.links, x1: tl - B.luft, y0: bandY(h, B.oben), y1: bandY(h, 1 - B.unten) };
+    },
+    // Scrollstand → b aus den Schritten (ablauf.js GES_PLAN, lage.js GES.weg): b läuft nur in den Animationen, in den Fahrten steht das Bild
+    zeit(h) { return stuetz(h.M, q => q.b); },
+    // Ausgang (Polish R2, A6/B2): aus dem Bügel hinter der Staffelei geradeaus hinunter aus der Bühne (x = P.xR), nicht mehr am Boden bis an den rechten Spaltenrand; der Verbinder quert von dort
+    weg(h, r) {
+      const M = h.M;
+      if (!h.szene) return { d: [`M${f(V.sL)},-6L${f(V.sL)},${f(M.bh + 30)}`], knoten: [], exitX: V.sL };
+      const P = h.szene.punkte(), yB = P.boden, yA = P.yAb, a = [V.sL, -6], X = P.xR;
+      const vorn = [[V.sL, yB], [P.xL, yB], [P.xL, yA]];
+      const eF = [...vorn, [X, yA], [X, M.bh + 30]], dd = `M${f(a[0])},${f(a[1])}` + ecken(a, eF, r), TF = eckSaetze(a, eF, r);
+      // Länge bis zu jedem Halt: Teilweg bis dorthin messen (der Halt liegt auf dem geraden Stück der Ablage); die Ecken des Teilwegs haben die Setzstrecken des ganzen Weges (TF)
+      const p = h.pfade[0];
+      h.halte = P.docks.map(x => { p.setAttribute("d", `M${f(a[0])},${f(a[1])}` + ecken(a, [...vorn, [x, yA]], [...TF.slice(0, vorn.length), 0], { satz: true })); return { x, y: yA, l: p.getTotalLength() }; });
+      return { d: [dd], knoten: h.halte.map(q => [q.x, q.y]), exitX: X };
+    },
+    // Fahrten des Punktes: lauf auf die Ablage unter die erste Tafel, an-novum, an-audi, an-plakat zur nächsten Tafel (in den Animationen steht er unter ihr), ausgang rechts hinunter und hinaus
+    strecken(h, s0) {
+      const M = h.M, l0 = h.weg.len[0];
+      if (!h.szene) return [{ el: h.pfade[0], len: l0, kn: steigend([[s0, 0], [M.gBot - LINIE.hoehe * V.vh, l0]]), kugel: h.kugel }];
+      const Lg = h.halte.map(q => q.l);                                                   // Länge bis zu den vier Halten auf der Ablage
+      const fo = [["lauf", Lg[0]], ["an-novum", Lg[1]], ["an-audi", Lg[2]], ["an-plakat", Lg[3]]];
+      return [{ el: h.pfade[0], len: l0, kn: marken(h, s0, Lg[0], fo, ["ausgang", M.gBot - LINIE.hoehe * V.vh, l0, eckLaenge(h.pfade[0], l0, Lg[3])]), kugel: h.kugel }];
+    },
+    knoten(h) { if (!h.szene) return; const s = h.str[0]; h.halte.forEach((q, i) => h.weg.knoten[i] && h.weg.knoten[i].classList.toggle("an", s.l >= q.l - 1)); },
+    knotenVon: ["lauf", "an-novum", "an-audi", "an-plakat"]
+  },
+  // Haus 5: Betreuung. Der Text steht links, die Kamera fährt von Motiv zu Motiv (Bildschirm, Uhr, Kalender, Schildchen; Muster shop), jedes Motiv füllt den Ausschnitt rechts der Textspalte. Die Linie wird je Bild neu projiziert (vorher): A Schiene und Bodenlinie in den Fuß des Bildschirms, B in den Fuß der Uhr, C in den Fuß
+  // des Kalenders, D vor die Schildchen, E rechts hinaus. A und E in px (die Kamera steht, solange sie laufen), B bis D als Bogenlänge im Raum (sie laufen während der Fahrten).
+  // Die Namen der Belege stehen als HTML (.belege li im Text beleg) rechts neben den Schildchen, Lage aus der Kamera des Halts beleg, Zeit aus b.
+  // Erster Halt vorspann (Überschrift und Zeile, wie shop; kein Vorlauf, der Verbinder quert im oberen Abstand des Abschnitts): die Kamera steht am Bildschirm, er baut sich daneben auf,
+  // A läuft in seinen Fuß (A endet im Schritt vorspann).
+  // Links der Schiene zeichnet die Bühne nichts (buehne3d.js linie: die Bodenlinie beginnt an der Ecke der Schiene, Knoten dort sind aus).
+  bet: {
+    cfg: BET, bau: "betreuung",
+    // Kamerafahrten (ablauf.js BET_KAM): wie shop, Vorschau-Linien zurück (fahrtAnteil); am Handy dazu die Blende an der Schiene (lage.js BET.handy.maske)
+    kamBei: betKamBei,
+    region(h) {
+      const B = BET.buehne, y1 = Math.round(bandY(h, 1 - B.unten));
+      const rechts = Math.max(...h.texte.map(t => t.offsetLeft + t.offsetWidth));
+      return { x0: rechts + B.spalte, x1: V.x1 - B.rechts, y0: bandY(h, B.oben), y1 };
+    },
+    // Scrollstand → szT aus den Schritten (ablauf.js BET_PLAN, lage.js BET.weg)
+    zeit(h) { return zeitT(h); },
+    weg(h, r) {
+      if (!h.szene) return { d: [`M${f(V.sL)},-6L${f(V.sL)},${f(h.M.bh + 30)}`], knoten: [], exitX: V.sL };
+      h.wegS = h.szene.weg(V.sL, AUS_NAH, 22);                                    // Ausgang dicht hinter dem Halt beleg (AUS_NAH, buehne3d.js betreuung linie)
+      this.belege(h);
+      const g = h.szene.linie(zeitVon(yS, h.M.zeit));
+      // Ausgang: wie ihn die Kamera am letzten Halt zeigt (dort läuft E hinaus)
+      return { d: [g.A, g.B, g.C, g.D, g.E], knoten: g.knoten, exitX: h.szene.linie(S(h, "ausgang").t0).exitX };
+    },
+    // Namen der Belege über die Schildchen legen (Bühnenpixel → Lage im Text beleg; Tafel und Bühne teilen dieselbe Rasterzelle)
+    belege(h) {
+      const tb = h.texte[h.cfg.halte.findIndex(q => q.name === "beleg")], li = [...tb.querySelectorAll(".belege li")], P = h.szene.belege();
+      h.belegeLi = li.map((el, i) => {
+        const q = P[i]; if (!q) return null;
+        el.style.left = f(q.x - tb.offsetLeft) + "px"; el.style.top = f(q.y - tb.offsetTop) + "px";
+        return { el, on: q.on, an: null };
+      }).filter(Boolean);
+    },
+    // Bogenlänge q (zwischen a und b) auf dem Pfad i (B, C, D), bis zu der seine Spitze bei der Kamera zur Zeit t im Bild bleibt (am rechten Fensterrand); b, wenn der ganze Weg im Bild liegt
+    randBogen(h, i, t, a, b) {
+      const G = this.geo(h, t), l = randLaenge(h.pfade[i], G.len[i], spitzeRand(h));
+      if (l >= G.len[i] - .5) return b;
+      let lo = a, hi = b;
+      for (let n = 0; n < 30; n++) { const m = (lo + hi) / 2; if (G.g.len[i](m) <= l) lo = m; else hi = m; }
+      return lo;
+    },
+    // Geometrie der Linie für die Kamera zur Zeit t in die Pfade schreiben; Ergebnis: aktuelle Längen
+    geo(h, t) {
+      const g = h.szene.linie(t), P = h.pfade, D = [g.A, g.B, g.C, g.D, g.E];
+      P.forEach((p, i) => p.setAttribute("d", D[i]));
+      h.geo = { g, len: P.map(p => p.getTotalLength()), t };
+      return h.geo;
+    },
+    strecken(h, s0) {
+      const M = h.M, P = h.pfade, k = h.kugel, ende = M.gBot - LINIE.hoehe * V.vh;
+      if (!h.szene) return [{ el: P[0], len: h.weg.len[0], kn: steigend([[s0, 0], [ende, h.weg.len[0]]]), kugel: k }];
+      const sv = t => zeitVon(t, M.inv), mk = h.wegS.marken;
+      const lA = h.lA = this.geo(h, S(h, "vorspann").t1).len[0];                          // Kamera am Halt titel (steht, solange A läuft)
+      const lE = this.geo(h, S(h, "ausgang").t0).len[4], eE = eckLaenge(P[4], lE);         // Kamera am Halt beleg (steht, solange E läuft); Ecke des Ausgangs
+      // Reparaturrunde 5 (S4, Befund „der Punkt fährt in jeder Fahrt bis an den Spaltenrand ins Leere“): der Punkt fährt in der Kamerafahrt q von Marke a nach b, im Takt der Kamera (derselbe
+      // Anteil wie ihr Blickpunkt, mit dem Vorgriff BET.fahrt.vorgriff; buehne3d.js betreuung kamBei). Er bleibt so in der Mitte des Bildes, das alte Motiv läuft links hinaus, das neue
+      // kommt ihm entgegen; nie wartet er am Rand vor leerem Papier.
+      const VG = (BET.fahrt && BET.fahrt.vorgriff) || 1;
+      const mit = (a, b, q) => { const Q = S(h, q), A = mk[a], B = mk[b], kn = []; for (let j = 0; j <= 24; j++) { const y = Q.a + (Q.e - Q.a) * j / 24, [ka, kb, u0] = betKamBei(zeitVon(y, M.zeit)), u = ka === kb ? (j ? 1 : 0) : 1 - (1 - u0) ** VG; kn.push([y, A + (B - A) * u]); } return steigend(kn); };
+      const kB = mit("monitor_aus", "uhr_in", "kamera-uhr"), kC = mit("uhr_aus", "kal_in", "kamera-kalender"), kD = mit("kal_aus", "beleg", "kamera-beleg");
+      const L = this.geo(h, zeitVon(yS, M.zeit)).len;                                // Pfade und Längen für den jetzigen Scrollstand
+      return [
+        // ohne innen (Runde 9, Regel „genau ein roter Punkt“): an den Halten sitzt der Punkt sichtbar im Knoten am Bügel vor dem Fuß (lage.js wegBet)
+        { el: P[0], dyn: 0, len: L[0], kn: marken(h, s0, lA, [["vorspann", lA]]), kugel: k },
+        { el: P[1], dyn: 1, bogen: true, len: L[1], kn: kB, kugel: k },
+        { el: P[2], dyn: 2, bogen: true, len: L[2], kn: kC, kugel: k },
+        { el: P[3], dyn: 3, bogen: true, len: L[3], kn: kD, kugel: k },
+        { el: P[4], dyn: 4, len: L[4], kn: steigend([[S(h, "ausgang").a, 0], [S(h, "ausgang").e, eE], [ende, lE]]), kugel: k }
+      ];
+    },
+    // je Bild: Kamera folgt dem Scrollstand, die Linie wird neu projiziert, die Namen der Belege erscheinen mit ihren Fotos (nur, wenn die Bühne nahe ist)
+    vorher(h) {
+      if (!h.szene || !h.M || !h.str.length) return;
+      const y = yS; if (h.M.gTop - y > 2 * V.vh || y - h.M.gBot > V.vh) return;
+      const t = zeitVon(y, h.M.zeit), b = h.szene.bAt(t);
+      for (const q of h.belegeLi || []) { const an = b >= q.on; if (an !== q.an) { q.an = an; q.el.classList.toggle("an", an); } }
+      if (h.geo && h.geo.t === t) return;
+      const G = this.geo(h, t);
+      h.str.forEach((s, i) => { s.len = G.len[i]; s.ist = -2; });
+      G.g.knoten.forEach((p, j) => { const c = h.weg.knoten[j]; if (c) { c.setAttribute("cx", f(p[0])); c.setAttribute("cy", f(p[1])); } });
+    },
+    // gezeichnete Länge einer Strecke aus ihrem Fortschritt v (A, E: px; B, C, D: Bogenlänge im Raum)
+    // A ganz, sobald der Punkt im Knoten ist (wie shop: in den Fahrten ändert sich seine Länge im Bild)
+    laenge(h, s, v) { return s.bogen ? h.geo.g.len[s.dyn](v) : s.dyn === 0 && v >= h.lA - .5 ? s.len : Math.min(v, s.len); },
+    knoten(h) { if (!h.szene) return; h.weg.knoten.forEach((c, j) => c.classList.toggle("an", h.str[j].l >= h.str[j].len - .5)); },
+    knotenVon: ["vorspann", "kamera-uhr", "kamera-kalender", "kamera-beleg"]
+  },
+  // Haus 7: Werdegang. Feste Kamera, keine Fahrt: die Treppe steigt von links unten nach rechts oben, der Text steht links oben in der freien Ecke darüber. Erster Halt vorspann (Überschrift
+  // und Zeile, wie shop; kein Vorlauf): die Treppe baut sich daneben auf, der Punkt läuft die Schiene hinunter und am Boden bis an den Fuß der Setzstufe 1. Eine Strecke: Schiene von oben,
+  // am Boden zur Setzstufe 1, dann als Treppenfigur (Setzstufe hinauf, auf der Trittstufe knapp hinter der Vorderkante nach rechts) von Halt zu Halt (vor dem Zeichen der Stufe),
+  // über die oberste Trittfläche hinaus, rechts hinunter. Ecken an den Stufen klein (WER.linie.klein), an Schiene und Ausgang LINIE.radius.
+  wer: {
+    cfg: WER, bau: "werdegang",
+    region(h) {
+      const B = WER.buehne;
+      h.texte.forEach(t => { t.style.top = ""; });
+      return { x0: V.rand + B.links, x1: V.exitX - eckSatz(LINIE.radius) - LINIE.frei - B.rechts, y0: bandY(h, B.oben), y1: bandY(h, 1 - B.unten) };
+    },
+    // Scrollstand → szT aus den Schritten (ablauf.js WER_PLAN, lage.js WER.weg): Aufbau −10 … 0, Halt i von 10 · i bis 10 · i + 10 (Halt 0 vorspann), die Zeichen stehen im Fenster WER.phase[…].ev auf
+    zeit(h) { return zeitT(h); },
+    // Texte über den Zeichen halten: reicht ein Text bis an ein Zeichen unter ihm, rücken die Texte hinauf (wie nw)
+    // Reparaturrunde 3 (Zusatzprüfung kleine Fenster, 1366 × 768: der lange Text der Stufe 2 reichte auch ganz oben noch in die Pixelkachel): bleibt nach dem Hinaufrücken gemessen eine
+    // Überdeckung, wird die Treppe kleiner – der Ausschnitt verliert oben so viel, wie fehlt, links im selben Verhältnis (die Treppe rückt dabei nach rechts unter den Texten weg), mehrmals,
+    // höchstens bis WER.buehne.kleinst seiner Höhe. Ergebnis: die Bildpunkte der Treppe nach dem letzten Einpassen
+    luft(h, hol) {
+      let P = hol();
+      const M = h.M, frei = 26, R = M.region, h0 = R.y1 - R.y0, w0 = R.x1 - R.x0, yMax = R.y1 - h0 * WER.buehne.kleinst;
+      const ueber = P => {
+        let n = 0;
+        for (const t of h.texte) {
+          const x0 = t.offsetLeft, x1 = x0 + t.offsetWidth, y1 = t.offsetTop + t.offsetHeight;
+          for (const z of [...P.zeichen, ...(P.stufen || [])]) if (z.x1 > x0 && z.x0 < x1) n = Math.max(n, y1 + frei - z.y0);
+        }
+        return n;
+      };
+      const setzen = P => {
+        h.texte.forEach(t => { t.style.top = ""; });
+        const zuviel = ueber(P);
+        if (zuviel > 0) h.texte.forEach(t => { t.style.top = Math.max(M.bh * .03, t.offsetTop - zuviel) + "px"; });
+        return ueber(P);
+      };
+      let rest = setzen(P);
+      for (let i = 0; i < 8 && !klein.matches && rest > .5 && R.y0 < yMax - .5; i++) {
+        const d = Math.min(yMax - R.y0, rest + 1);
+        R.y0 += d; R.x0 += d * w0 / h0;
+        h.szene.passen(M.BW, M.bh, R); P = hol(); rest = setzen(P);
+      }
+      if (rest > .5 && !klein.matches) console.warn("[gesamt] Werdegang: Text reicht in ein Zeichen", f(rest));
+      return P;
+    },
+    // Weg aus den Bildpunkten P der Treppe (in einer Lage der Drehung): Pfad d, Länge lFuss bis vor die Ecke am Fuß der Setzstufe 1, Halte { x, y, l } (Länge bis vor das Zeichen der Stufe).
+    // Misst auf dem Pfadelement der Bühne (Teilwege); der Aufrufer setzt danach den endgültigen Pfad.
+    bauen(h, P, r) {
+      const M = h.M, X = V.exitX, a = [V.sL, -6], k = WER.linie.klein ?? r;
+      // Ecken der Treppenfigur: an der Schiene, am Fuß der Setzstufe 1, dann je Stufe oben an der Setzstufe und am Fuß der nächsten
+      const E = [[V.sL, P.boden]], R = [r];
+      P.xs.forEach((x, i) => { E.push([x, i ? P.ys[i - 1] : P.boden], [x, P.ys[i]]); R.push(k, k); });
+      const eF = [...E, [X, P.ys[P.ys.length - 1]], [X, M.bh + 30]], RF = [...R, r, 0], d = `M${f(a[0])},${f(a[1])}` + ecken(a, eF, RF), TF = eckSaetze(a, eF, RF);
+      // Länge bis zu jedem Halt: Teilweg bis vor das Zeichen der Stufe i (auf dem geraden Stück der Trittstufe); Halt vorspann: bis vor die Ecke am Fuß der Setzstufe 1. Die Ecken der Teilwege haben die
+      // Setzstrecken des ganzen Weges (TF), sonst fielen sie bei kurzem Rest bis zum Halt kleiner aus als am wirklichen Weg
+      const p = h.pfade[0];
+      p.setAttribute("d", `M${f(a[0])},${f(a[1])}` + ecken(a, E.slice(0, 2), [TF[0], 0], { satz: true })); const lFuss = p.getTotalLength() - TF[1] - 1;
+      const halte = P.docks.map((x, i) => {
+        const e = [...E.slice(0, 3 + 2 * i), [x, P.ys[i]]];
+        p.setAttribute("d", `M${f(a[0])},${f(a[1])}` + ecken(a, e, [...TF.slice(0, 3 + 2 * i), 0], { satz: true }));
+        return { x, y: P.ys[i], l: p.getTotalLength() };
+      });
+      return { d, lFuss, halte };
+    },
+    weg(h, r) {
+      const M = h.M;
+      if (!h.szene) return { d: [`M${f(V.sL)},-6L${f(V.sL)},${f(M.bh + 30)}`], knoten: [], exitX: V.sL };
+      // Texte frei von der Treppe in jeder Lage der Drehung (punkteAlle), der Weg aus der Lage am Anfang (frontal; ART.wer.vorher setzt ihn je Bild auf die Lage des Augenblicks)
+      this.luft(h, h.szene.punkteAlle ? () => h.szene.punkteAlle() : () => h.szene.punkte());
+      const w = this.bauen(h, h.szene.punkte(), r);
+      h.lFuss = w.lFuss; h.halte = w.halte; h.werKey = null; h.werA = h.werB = null;
+      return { d: [w.d], knoten: h.halte.map(q => [q.x, q.y]), exitX: V.exitX };
+    },
+    // Anker auf dem Pfad (Längen): Anfang, Fuß der Setzstufe 1, die fünf Halte, Ecke des Ausgangs, Ende der Bühne (l0 − 30), Ende des Pfades; wie die Marken in strecken()
+    anker(h) {
+      const l0 = h.pfade[0].getTotalLength(), lU = l0 - 30;
+      return [0, h.lFuss, ...h.halte.map(q => q.l), eckLaenge(h.pfade[0], lU, h.halte[h.halte.length - 1].l), lU, l0];
+    },
+    // Durchlaufende Drehung (lage.js WER.dreh.durch): Pfad, Halte und Knoten in der Lage der Zeit; die Marken (Längen beim Bau) bildet laenge() auf die neuen Anker ab
+    vorher(h) {
+      if (!h.szene || !h.szene.drehBei || !WER.dreh.durch || !h.M || !h.werA || !h.str || !h.str.length || !h.weg) return;
+      const y = yS; if (h.M.gTop - y > 2 * V.vh || y - h.M.gBot > V.vh) return;
+      const t = zeitVon(y, h.M.zeit), key = h.szene.drehBei(t);
+      if (key === h.werKey) return; h.werKey = key;
+      const w = this.bauen(h, h.szene.punkte(t), LINIE.radius), p = h.pfade[0], s = h.str[0];
+      h.lFuss = w.lFuss; h.halte.forEach((q, i) => { q.x = w.halte[i].x; q.y = w.halte[i].y; q.l = w.halte[i].l; });
+      p.setAttribute("d", w.d); s.len = h.weg.len[0] = p.getTotalLength(); s.ist = -2;
+      h.werB = this.anker(h);
+      h.halte.forEach((q, i) => { const c = h.weg.knoten[i]; if (c) { c.setAttribute("cx", f(q.x)); c.setAttribute("cy", f(q.y)); } });
+    },
+    // gezeichnete Länge: v (Länge beim Bau) stückweise zwischen den Ankern auf die Anker des Augenblicks abgebildet
+    laenge(h, s, v) {
+      const A = h.werA, B = h.werB; if (!A || !B) return Math.min(v, s.len);
+      for (let i = 1; i < A.length; i++) if (v <= A[i] || i === A.length - 1) return B[i - 1] + (B[i] - B[i - 1]) * (v - A[i - 1]) / Math.max(1e-6, A[i] - A[i - 1]);
+      return v;
+    },
+    // Fahrten des Punktes: lauf bis an den Fuß der Setzstufe 1, hoch<k>: der Punkt klettert die Setzstufe hinauf und kommt vor dem Zeichen an (in der Animation stufe<k> steht er dort),
+    // ausgang über die oberste Trittfläche hinaus
+    strecken(h, s0) {
+      const M = h.M, l0 = h.weg.len[0];
+      if (!h.szene) return [{ el: h.pfade[0], len: l0, kn: steigend([[s0, 0], [M.gBot - LINIE.hoehe * V.vh, l0]]), kugel: h.kugel }];
+      // Ausgang (Runde 2, 22.11.2026: rückwärts stand am Ausgang ein Strichrest von rund 13 px unter dem Punkt): der Pfad reicht 30 px unter die Bühne (Überlappung mit dem Verbinder). Bisher fuhr
+      // der Punkt bis ans Ende dieser Zugabe und sprang dann auf den Anfang des Verbinders (30 px höher), die Zugabe blieb unter ihm stehen. Jetzt endet die Fahrt an der Unterkante der Bühne
+      // (dort beginnt der Verbinder, der Punkt geht ohne Sprung über), die Zugabe wächst danach unter dem Punkt auf dem Verbinder nach (gleiches Tempo: der Punkt läuft dort mit der Seite).
+      const fo = [["lauf", h.lFuss], ...h.halte.map((q, i) => ["hoch" + (i + 1), q.l])], ende = M.gBot - LINIE.hoehe * V.vh, lU = l0 - 30;
+      const kn = marken(h, s0, h.lFuss, fo, ["ausgang", ende, lU, eckLaenge(h.pfade[0], lU, h.halte[h.halte.length - 1].l)]);
+      kn.push([kn[kn.length - 1][0] + 30, l0]);
+      h.werA = h.werB = this.anker(h);                                                    // Längen der Marken (Lage beim Bau bzw. des Augenblicks), laenge()
+      return [{ el: h.pfade[0], len: l0, kn, kugel: h.kugel, dyn: 0 }];
+    },
+    // Knoten vor den Zeichen; ein Knoten erscheint erst, wenn seine Stufe steht (sonst hinge er beim Aufbau in der Luft; zwischen zwei Stufen ruht b um WER_BZ.ruhe vor dem nächsten Fenster)
+    knoten(h) {
+      if (!h.szene) return;
+      const s = h.str[0], b = zeitVon(zeitVon(yS, h.M.zeit), WER_B);
+      h.halte.forEach((q, i) => { const c = h.weg.knoten[i]; if (!c) return; c.classList.toggle("an", s.l >= q.l - 1); c.style.display = b >= WER_BZ.B0 + (i + 1) * WER_BZ.S - WER_BZ.ruhe - .005 ? "" : "none"; });
+    }
+  },
+  // Haus 8: Zusammenarbeit (ZUS; Fassung nach der Raumfassung der Stadthaus-Fassung, Erik 20.11.2026). Feste Kamera, je Motiv ein eigener Bildausschnitt aus Maßstab s und Verschiebung P
+  // (buehne3d.js zusammenarbeit): erst die Prüfstrecke (Tor rechts, links daneben der Satz mit „selbst geprüft“), im Schritt pan gleitet das Bild hinauf zum Teamtisch.
+  // EINE Strecke im Grundbild F: Schiene von oben, am Boden vor dem Band bis vor die Karte (Halt band), weiter nach rechts und dann links neben dem Tisch hinauf (am Tisch steht dieser Aufstieg
+  // auf der Schiene der Seite V.sL und kommt von unten ins Bild), auf der Höhe zwischen Namen und Sätzen der Spalten nach rechts (Halt je Spalte kurz vor ihr), am Ausgang hinunter und hinaus.
+  // vorher(h) legt dieselbe Abbildung (Bühnenpixel = s · F − P) auf .b-faden; Schiene und Ausgang sind so gerechnet, dass sie am Band bzw. am Tisch genau auf V.sL bzw. V.exitX stehen.
+  // Texte (HTML, texte()): der Satz des Halts band links neben dem Tor (Grundlinie von „geprüft“ auf der Unterkante des Torbalkens, wie die Raumfassung), die drei Spalten über den Monitoren
+  // (linke Kante = Monitor, Linie zwischen Name und Satz). Die Namen stehen, sobald das Bild am Tisch ist (txIv: mehrere Texte zugleich, Muster kon), der Satz eines Platzes fällt in dessen
+  // Schritt in seine Lage (--fall, vorher) und bleibt. Am Handy wie bisher: ein Text je Halt unter dem Modellfeld.
+  zus: {
+    cfg: ZUS, bau: "zusammenarbeit",
+    // Ausschnitte je Motiv (Breitbild): band rechts in der Spalte der Seite (lage.js ZUS.buehne.band), tisch über die ganze Breite zwischen Schiene und Ausgang, unter den Spalten
+    region(h) {
+      const B = ZUS.buehne, cw = V.x1 - V.x0, b = B.band, t = B.tisch;
+      const band = { x0: V.x0 + cw * b.x0, x1: Math.min(V.x0 + cw * b.x1, V.exitX - eckSatz(LINIE.radius) - LINIE.frei), y0: bandY(h, b.y0), y1: bandY(h, b.y1) };
+      const tisch = { x0: V.sL + t.links, x1: V.exitX - t.rechts, y0: bandY(h, t.oben), y1: bandY(h, 1 - t.unten) };
+      return { x0: Math.min(band.x0, tisch.x0), x1: Math.max(band.x1, tisch.x1), y0: Math.min(band.y0, tisch.y0), y1: Math.max(band.y1, tisch.y1), band, tisch };
+    },
+    // Scrollstand → szT aus den Schritten (ablauf.js ZUS_PLAN, lage.js ZUS.strecke, anteil)
+    zeit(h) { return zeitT(h); },
+    // Texte an die Modelle legen (Tafel und Bühne teilen dieselbe Rasterzelle: Bühnenpixel = Lage in der Tafel). Ergebnis (Bühnenpixel am Tisch, Ansicht V1): Höhe y der Linie zwischen Namen und
+    // Sätzen, x der Halte (kurz vor jeder Spalte)
+    // eng (Reparaturrunde 3, S6): auch der Abstand der Sätze zu den Monitoren darf schrumpfen (weg(), nach dem Senken des Tisches)
+    texte(h, P, eng = false) {
+      const M = h.M, Sp = ZUS.spalten, V0 = h.szene.V0, V1 = h.szene.V1, bx = (A, x) => A.s * x - A.P[0], by = (A, y) => A.s * y - A.P[1], px = v => f(v) + "px";
+      // Halt band: links neben dem Tor, die Grundlinie von „geprüft“ auf der Unterkante des Torbalkens (Inter: Unterlänge rund .24 em unter der Grundlinie)
+      const tb = textVon(h, "band"), rb = M.region.band;
+      tb.style.width = px(Math.max(280, Math.min(640, rb.x0 - ZUS.satz.luft - V.rand)));
+      tb.style.top = "";
+      const b = tb.querySelector(".pruefsatz b");
+      if (b) {
+        const rs = textRechtecke(b).filter(q => q.width > 1), fs = parseFloat(getComputedStyle(b).fontSize);
+        if (rs.length) {
+          const grund = rs[rs.length - 1].bottom - tb.getBoundingClientRect().top - .24 * fs;
+          tb.style.top = px(Math.max(bandY(h, ZUS.satz.oben), by(V0, P.balken) + ZUS.satz.grund - grund));
+        }
+      }
+      // Spalten über den Monitoren: linke Kante = linke Kante des Monitors, Breite bis kurz vor den nächsten; die Sätze enden luft über dem höchsten Monitor
+      const mon = P.mon.map(q => ({ x0: bx(V1, q.x0), x1: bx(V1, q.x1), y0: by(V1, q.y0) }));
+      const breite = mon[1].x0 - mon[0].x0 - Sp.spalt, sp = h.texte.filter(t => t.classList.contains("spalte"));
+      h.tafel.style.setProperty("--spw", f(breite) + "px");
+      // Sätze ohne Silbentrennung, ausgeglichener Umbruch (Runde 2; stil.css trennt sonst „Abläu-fen“, „umris-sen“ in den schmalen Spalten); am Handy bleibt stil.css
+      const tr = klein.matches ? "" : "manual";
+      sp.forEach((t, i) => {
+        t.style.left = px(mon[i].x0); t.style.width = px(breite); t.style.top = "0px";
+        const p = t.querySelector("p"); p.style.hyphens = tr; p.style.webkitHyphens = tr; p.style.textWrap = tr ? "pretty" : "";
+      });
+      const kopf = sp[0].querySelector("h3"), kH = kopf.offsetHeight, ps = sp.map(t => t.querySelector("p")), pm = parseFloat(getComputedStyle(ps[0]).marginTop) || 0;
+      ps.forEach(p => { p.style.fontSize = ""; });
+      let luft = Sp.luft;
+      const lage = () => Math.min(...mon.map(q => q.y0)) - luft - Math.max(...ps.map(p => p.offsetHeight)) - (pm - Sp.linie);
+      let y = lage();
+      // Runde 6 (Befund A1): reichen die Namen höher als ZUS.spalten.oben (Fenster mit wenig Höhe für ihre Breite: 1366 × 768, 1280 × 720, 1536 × 864), werden die Sätze in halben Pixeln
+      // kleiner gesetzt, höchstens bis ZUS.spalten.schrift (die Schrift der Seite rechnet nur mit der Breite); der Rest bleibt weg() (Tisch tiefer)
+      const grenze = bandY(h, Sp.oben);
+      // kleinste Schrift (Polish R2): ZUS.spalten.schrift [bei niedrigem, bei hohem Fenster], dazwischen nach der Höhe des Bildbands (768 … 900 px)
+      const sMin = Array.isArray(Sp.schrift) ? Sp.schrift[0] + (Sp.schrift[1] - Sp.schrift[0]) * kl((h.M.bH - 768) / 132) : Sp.schrift;
+      if (!klein.matches) for (let fs = parseFloat(getComputedStyle(ps[0]).fontSize); y - Sp.linie - kH < grenze - .5 && fs > sMin; ) {
+        fs = Math.max(sMin, fs - .5); ps.forEach(p => { p.style.fontSize = fs + "px"; }); y = lage();
+      }
+      // Reparaturrunde 3 (S6, 1366 × 768: nach Schrift und Senken fehlten noch rund 20 px, Warnung in der Konsole): zuletzt rücken die Sätze näher an die Monitore, höchstens bis ZUS.spalten.luftMin
+      if (eng && !klein.matches) while (y - Sp.linie - kH < grenze - .5 && luft > Sp.luftMin) { luft = Math.max(Sp.luftMin, luft - 1); y = lage(); }
+      // … und erst ganz zuletzt wird die Schrift noch kleiner, höchstens bis ZUS.spalten.schriftNot (Fließtext der Seite am Handy)
+      if (eng && !klein.matches) for (let fs = parseFloat(getComputedStyle(ps[0]).fontSize); y - Sp.linie - kH < grenze - .5 && fs > Sp.schriftNot; ) {
+        fs = Math.max(Sp.schriftNot, fs - .5); ps.forEach(p => { p.style.fontSize = fs + "px"; }); y = lage();
+      }
+      // Lage am Tisch (Ansicht V1); im Schritt pan rücken die Spalten mit dem Bild (vorher: dieselbe Abbildung, Ursprung in der Ecke der Tafel)
+      sp.forEach(t => { const top = y - Sp.linie - t.querySelector("h3").offsetHeight; t.style.top = px(top); t.style.transformOrigin = `${px(-t.offsetLeft)} ${px(-top)}`; t.style.transform = ""; t.dataset.tr = ""; });
+      return { y, x: mon.map(q => q.x0 - Sp.punkt), oben: y - Sp.linie - kH, mo: Math.min(...mon.map(q => q.y0)), breite, fs: parseFloat(getComputedStyle(ps[0]).fontSize) };
+    },
+    // Weg der Linie (Runde 1 vor dem Livegang, 22.11.2026: „die rote Linie reißt nach dem Pan ab“): bis dahin lag die ganze Strecke starr im Grundbild F und rückte mit dem Bild; am Tisch
+    // stand die Schiene bei x −1000, der Boden weit unter dem Fenster, und der Aufstieg kam von unten aus dem Leeren (nach dem Lösen endete er an der Unterkante der Bühne). Jetzt baut geo() den Weg
+    // je Bild in Bühnenpixeln: die Schiene steht fest auf V.sL (von oben, wo der Verbinder ankommt), der Boden liegt vor dem Band, höchstens ZUS.pan.unten px über der Unterkante des Bildbands
+    // (rutscht das Band hinaus, bleibt der Boden im Bild; das Band ist dann schon verblasst, modelle-zusammenarbeit.js), Aufstieg links neben dem Tisch, Linie unter den Namen und Ausgang hängen am Bild.
+    // Ergebnis in F (vorher legt die Abbildung des Bildausschnitts darauf), Längen bis zu den Ankern L: 0 Anfang, 1 Halt band, 2 Fuß des Aufstiegs, 3 obere Ecke des Aufstiegs (Runde 2, siehe unten),
+    // 4 … 6 die Plätze, 7 Ecke des Ausgangs, 8 Ende. Die Scrollmarken des Punktes zählen in Ankern (strecken), laenge() rechnet sie auf den Weg des jeweiligen Bildes um.
+    // Runde 2 (22.11.2026, Erik: am Tisch lief die Linie als schmales hohes U, die Schiene hinunter, unten kurz nach rechts, neben dem Tisch wieder hinauf – wirkt wie ein Umweg): im zweiten Teil
+    // des Pans (lage.js ZUS.pan.heben, das Band ist dann verblasst, sein Satz fort) hebt sich der Boden zwischen Schiene und Aufstieg bis auf die Höhe der Linie unter den Namen, der Aufstieg
+    // schrumpft dabei auf null. Am Tisch biegt die Linie so direkt von der Schiene unter die Namen ab (Schiene, Viertelkreis, Gerade). Der Punkt klettert im Pan auf dem schrumpfenden Aufstieg
+    // mit (Anker 2 → 3) und steht am Ende auf der Linie der Namen; Anker 3 ist jetzt die obere Ecke des Aufstiegs (vorher ZUS.pan.punkt der Höhe).
+    geo(h, A) {
+      const M = h.M, Z = h.zw, r = h.zr, s = A.s, X = x => s * x - A.P[0], Y = y => s * y - A.P[1], inv = ([x, y]) => [(x + A.P[0]) / s, (y + A.P[1]) / s];
+      const P = klein.matches ? { ...ZUS.pan, ...ZUS.handy.linie } : ZUS.pan, u0 = sanft(P.heben[0]), u1 = sanft(P.heben[1]), w = sanft((A.u - u0) / (u1 - u0));
+      const yFl = Y(Z.yF), yB = Math.min(yFl, bandY(h, 1) - P.unten), xA = X(Z.xA), yN = Y(Z.yN), xB = X(Z.band);
+      const yH = Math.max(yN, yB + (yN - yB) * w), flach = yH - yN < .5;
+      const a = inv([V.sL, -6]), c1 = [V.sL, yH], c2 = [xA, yH], c3 = [xA, yN], zu = flach ? [[V.sL, yN]] : [c1, c2, c3], T = eckSatz(r);
+      const eF = [...zu, [V.exitX, yN], [V.exitX, M.bh + 30]].map(inv), TF = eckSaetze(a, eF, r / s);
+      const zug = e => `M${f(a[0])},${f(a[1])}` + ecken(a, e.map(inv), r / s);
+      // Teilwege bis zu den Halten: die Ecken haben die Setzstrecken des ganzen Weges (TF), das Ende des Teilwegs ist keine Ecke
+      const p = h.pfade[0], bis = e => { p.setAttribute("d", `M${f(a[0])},${f(a[1])}` + ecken(a, e.map(inv), [...TF.slice(0, e.length - 1), 0], { satz: true })); return p.getTotalLength(); };
+      const l2 = flach ? bis([zu[0], [xA, yN]]) : bis([c1, c2]);
+      const L = [0, bis([c1, [Math.max(xB, V.sL + T + r), yH]]), l2, flach ? l2 : bis([c1, c2, c3]), ...Z.docks.map(x => bis([...zu, [X(x), yN]]))];
+      const d = zug([...zu, [V.exitX, yN], [V.exitX, M.bh + 30]]);
+      p.setAttribute("d", d); const len = p.getTotalLength();
+      L.push(eckLaenge(p, len, L[6]), len);
+      for (let i = 1; i < L.length; i++) L[i] = Math.max(L[i], L[i - 1]);
+      return { d, L, len, bandAuf: yH > yFl - .5 && xB > V.sL + T + r };
+    },
+    // Ansicht für die Linie: wie der Bildausschnitt (Maßstab gerundet wie im transform von .b-faden)
+    ansichtBei(h, y) { const A = h.szene.ansicht(h.M.zeit ? zeitVon(y, h.M.zeit) : 0); return { u: A.u, s: Math.round(A.s * 1e4) / 1e4, P: A.P }; },
+    weg(h, r) {
+      const M = h.M;
+      if (!h.szene) return { d: [`M${f(V.sL)},-6L${f(V.sL)},${f(M.bh + 30)}`], knoten: [], exitX: V.sL };
+      // Bühnenpixel → Grundbild F für den Ausschnitt am Band (V0) bzw. am Tisch (V1)
+      // Runde 6 (22.11.2026, Befund A1: bei 1366 × 768 standen die Namen 15 px über dem oberen Fensterrand): texte() setzt die Sätze dann kleiner (bis ZUS.spalten.schrift px); reicht das
+      // nicht, rückt der ganze Tisch-Ausschnitt um den Rest tiefer, höchstens um ZUS.spalten.senken seines Abstands zur Unterkante (gleiche Größe, also gleich breite Spalten; ein kleinerer
+      // Tisch hülfe nicht: die Spalten würden schmaler und die Sätze länger). Die Spalten stehen weiter ZUS.spalten.luft über den Monitoren, laufen also nie in den Tisch.
+      const P = h.szene.punkte(), inv = (A, x, y) => [(x + A.P[0]) / A.s, (y + A.P[1]) / A.s], R = M.region, grenze = bandY(h, ZUS.spalten.oben);
+      let T = this.texte(h, P);
+      // Reparaturrunde 3 (S6 und Erik, 23.11.2026, Edge rund 2000 × 1050: die Namen standen halb über dem oberen Fensterrand, der Tisch weit unten; in breiten, niedrigen Fenstern füllt der Tisch die
+      // Höhe seines Ausschnitts, Senken half dort nicht): reicht es nach dem Senken nicht, wird der Tisch kleiner – die Oberkante seines Ausschnitts rückt so weit unter die jetzige Oberkante der
+      // Monitore, wie den Spalten gemessen fehlt (T.oben gegen grenze). Schmalere Spalten haben höhere Sätze, darum mehrmals, bis sie passen; höchstens bis ZUS.spalten.kleinst der Höhe des
+      // Ausschnitts und nie schmaler als ZUS.spalten.breitMin Zeichen (Erik, 23.11.2026: bei .6 lief es in breiten, niedrigen Fenstern bis zu schmalen Spalten mit 7 bis 14 Zeilen über einem kleinen
+      // Tisch; ein Schritt, der darunter fiele, wird zurückgenommen). Erst danach rücken die Sätze näher an die Monitore und wird die Schrift kleiner (texte, eng)
+      if (T.oben < grenze - .5 && R.tisch) {
+        const t = R.tisch, d = Math.min(grenze - T.oben, (bandY(h, 1) - t.y1) * ZUS.spalten.senken);
+        t.y0 += d; t.y1 += d; R.y1 = Math.max(R.band.y1, t.y1);
+        h.szene.passen(M.BW, M.bh, R);
+        T = this.texte(h, P);
+        const yMax = t.y1 - (t.y1 - t.y0) * ZUS.spalten.kleinst;
+        for (let i = 0; i < 8 && T.oben < grenze - .5 && t.y0 < yMax - .5; i++) {
+          const vor = t.y0;
+          t.y0 = Math.min(yMax, Math.max(t.y0, T.mo) + grenze - T.oben + 1);
+          h.szene.passen(M.BW, M.bh, R);
+          const T2 = this.texte(h, P);
+          if (T2.breite < ZUS.spalten.breitMin * T2.fs) { t.y0 = vor; h.szene.passen(M.BW, M.bh, R); T = this.texte(h, P); break; }
+          T = T2;
+        }
+      }
+      if (T.oben < grenze - .5) T = this.texte(h, P, true);
+      // Warnung erst unter der harten Grenze ZUS.spalten.obenNot (Reparaturrunde 3: bei 1280 × 720 stehen die Namen nach allen Stufen rund 30 px unter dem Fensterrand, ganz lesbar)
+      if (T.oben < bandY(h, ZUS.spalten.obenNot) - .5) console.warn("[gesamt] Zusammenarbeit: Spalten reichen höher als ZUS.spalten.obenNot", f(T.oben));
+      const V0 = h.szene.V0, V1 = h.szene.V1;
+      const yN = inv(V1, 0, T.y)[1];
+      // Aufstieg: am Tisch ZUS.spalten.aufstieg px links neben der linken Kante des Tisches (nicht links der Schiene der Seite), mindestens drei Radien rechts vom Halt band
+      let xA = inv(V1, Math.max(V.sL + 2 * eckSatz(r), V1.s * P.tL - V1.P[0] - ZUS.spalten.aufstieg), 0)[0];
+      // Reparaturrunde 3: ist der Tisch kleiner geworden (weg, Spalten in niedrigen Fenstern), liegen die px des Aufstiegs im Grundbild weiter links; dann rückt er still nach rechts. Eine Warnung nur,
+      // wenn er dabei an oder in den Tisch geriete (dann stimmt lage.js ZUS.band.x nicht)
+      if (xA < P.band + (eckSatz(r) + 2 * r) / V0.s) { xA = P.band + (eckSatz(r) + 2 * r) / V0.s; if (xA > P.tL - 2 * r / V1.s) console.warn("[gesamt] Zusammenarbeit: Aufstieg rechts vom Halt band verschoben (lage.js ZUS.band.x)"); }
+      h.zw = { yF: P.boden, xA, yN, band: P.band, docks: T.x.map(x => inv(V1, x, 0)[0]) }; h.zr = r;
+      const G = this.geo(h, { u: 0, s: V0.s, P: V0.P });
+      h.zl = G.L;
+      h.halte = [{ x: P.band, y: P.boden, l: G.L[1] }, ...h.zw.docks.map((x, i) => ({ x, y: yN, l: G.L[4 + i] }))];
+      h.pan = null; h.knAus = null;
+      return { d: [G.d], knoten: h.halte.map(q => [q.x, q.y]), exitX: V.exitX };
+    },
+    // Fahrten des Punktes (in Ankern, geo): vorspann vor die Karte, im Schritt pan bis an den Fuß des Aufstiegs (ZUS.pan.ecke) und auf dem Aufstieg hinauf, der sich mit dem Boden bis auf die Linie der Namen hebt (so bleibt er im Bild,
+    // statt mit dem Band unten hinauszurutschen; Erik, 20.11.2026), an-agentur weiter unter „Agentur“, an-unternehmen und an-team unter die Namen, ausgang bis an die Ecke rechts und mit der Seite hinunter
+    strecken(h, s0) {
+      const M = h.M, k = h.kugel, ende = M.gBot - LINIE.hoehe * V.vh;
+      if (!h.szene) return [{ el: h.pfade[0], len: h.weg.len[0], kn: steigend([[s0, 0], [ende, h.weg.len[0]]]), kugel: k }];
+      const L0 = this.geo(h, { u: 0, s: h.szene.V0.s, P: h.szene.V0.P }).L, q = n => S(h, n), p = q("pan");
+      const an = Math.min(Math.max(0, M.gTop - s0), .5 * L0[1]) / Math.max(1, L0[1]);
+      const kn = [[s0, 0], [M.gTop, an], [q("vorspann").a, an], [q("vorspann").e, 1], [p.a, 1], [p.a + p.w * (klein.matches ? ZUS.handy.linie : ZUS.pan).ecke, 2], [p.e, 3]];
+      ["an-agentur", "an-unternehmen", "an-team", "ausgang"].forEach((n, i) => kn.push([q(n).a, 3 + i], [q(n).e, 4 + i]));
+      kn.push([ende, 8]);
+      const G = this.geo(h, this.ansichtBei(h, yS)); h.zl = G.L; h.pan = null;
+      return [{ el: h.pfade[0], dyn: 0, len: G.len, kn: steigend(kn), kugel: k }];
+    },
+    laenge(h, s, v) { const L = h.zl; if (!L) return Math.min(v, s.len); const i = Math.max(0, Math.min(L.length - 2, Math.floor(v))); return L[i] + (L[i + 1] - L[i]) * kl(v - i); },
+    knoten(h) { if (!h.szene) return; const s = h.str[0]; h.halte.forEach((q, i) => h.weg.knoten[i] && h.weg.knoten[i].classList.toggle("an", s.l >= q.l - 1)); },
+    // je Bild: dieselbe Abbildung wie der Bildausschnitt der Kamera auf die Ebene der Linie (nur, wenn die Bühne nahe ist); Punkt, Knoten und Strich behalten ihre Größe (--s, stil.css).
+    // Ändert sich der Ausschnitt (Schritt pan), baut geo() den Weg neu. Knoten: der am Band nur, solange das Bild dort ist und der Boden noch vor dem Band liegt, die an den Spalten erst am Tisch.
+    // --fall je Spalte: Fortschritt des Schritts ihres Platzes (der Satz fällt in seine Lage, stil.css)
+    vorher(h) {
+      if (!h.szene || !h.M || !h.zw) return;
+      const y = yS; if (h.M.gTop - y > 2 * V.vh || y - h.M.gBot > V.vh) return;
+      const A = this.ansichtBei(h, y), s = A.s, tr = `translate(${f(-A.P[0])}px,${f(-A.P[1])}px) scale(${s})`;
+      // Spalten: rücken mit dem Bild (Abbildung von V1 auf die jetzige Ansicht: Maßstab k, Verschiebung), der Satz fällt im Schritt seines Platzes (--fall)
+      const V1 = h.szene.V1, k = A.s / V1.s, sp = Math.abs(k - 1) < 1e-4 && Math.abs(A.P[0] - V1.P[0]) < .05 && Math.abs(A.P[1] - V1.P[1]) < .05 ? "" :
+        `translate(${f(k * V1.P[0] - A.P[0])}px,${f(k * V1.P[1] - A.P[1])}px) scale(${Math.round(k * 1e4) / 1e4})`;
+      if (!klein.matches) h.texte.forEach(t => {
+        if (!t.classList.contains("spalte")) return;
+        if (t.dataset.tr !== sp) { t.dataset.tr = sp; t.style.transform = sp; }
+        const q = S(h, t.dataset.halt), v = f(sanft((y - q.a) / q.w) * 1000) / 1000;
+        if (t.dataset.fall !== String(v)) { t.dataset.fall = v; t.style.setProperty("--fall", v); }
+      });
+      // Runde 4 (22.11.2026, Befund C8: am Anfang von pan lagen Punkt und Ring des Halts band kurz übereinander wie ein doppelter Knoten): der Ring am Band steht nur bis zum Beginn von pan,
+      // solange liegt der Punkt auf ihm; verlässt er ihn, ist der Ring schon fort (rückwärts kommt er mit dem Halt wieder)
+      const vorPan = y < S(h, "pan").a + 1;
+      if (tr === h.pan) { this.knotenSicht(h, A, vorPan); return; }
+      h.pan = tr; h.svg.style.transform = tr; h.svg.style.setProperty("--s", s);
+      h.kugel.setAttribute("r", f(7 / s)); for (const c of h.knotenG.children) c.setAttribute("r", f(5 / s));
+      const G = this.geo(h, A);
+      h.zl = G.L; h.weg.len[0] = G.len; h.halte.forEach((q, i) => { q.l = G.L[i ? i + 3 : 1]; });
+      if (h.str && h.str[0]) { h.str[0].len = G.len; h.str[0].ist = -2; }
+      h.bandAuf = G.bandAuf; this.knotenSicht(h, A, vorPan);
+    },
+    knotenSicht(h, A, vorPan) {
+      const kn = (vorPan && A.u < .5 && h.bandAuf ? "band" : "") + (A.u > .6 ? "tisch" : "");
+      if (kn !== h.knAus) { h.knAus = kn; h.weg.knoten.forEach((c, j) => { c.style.display = (j ? kn === "tisch" : kn === "band") ? "" : "none"; }); }
+    },
+    // Breitbild: Vorspann bis zum Halt band, der Satz des Halts band bis in den Schritt pan, die Namen der Spalten ab dem Ende von pan (dann bleiben alle drei stehen; die Sätze steuert --fall).
+    // Handy: ein Text je Halt (textFenster). Runde 6b: im Schritt pan steht der Satz des Bandes, bis Tor und Karte fort sind (ZUS.handy.text.band), „Agentur“ erst mit dem fertigen Tisch
+    // (ZUS.handy.text.namen); dazwischen baut sich der Tisch ohne Text auf (vorher stand „Agentur“ ab Beginn von pan über Tor und Karte)
+    txIv(h) {
+      const q = n => S(h, n), am = (n, u) => q(n).a + q(n).w * u;
+      if (klein.matches) {
+        const iv = textFenster(h), T = ZUS.handy.text, pa = q("pan").a;
+        iv.forEach((r, j) => r.forEach(v => {
+          if (h.cfg.halte[j].name === "band" && v[1] === pa) v[1] = am("pan", T.band);
+          if (h.cfg.halte[j].name === "agentur" && v[0] === pa) v[0] = am("pan", T.namen);
+        }));
+        return iv;
+      }
+      const P = ZUS.pan;
+      const tisch = [[am("pan", P.namen), Infinity]];
+      return [[[-Infinity, q("band").a]], [[q("band").a, am("pan", P.band)]], tisch, tisch, tisch];
+    }
+  },
+  // Haus 9: Kontakt (letzte Szene). Feste Kamera, die Tafel mit der Klappkarte über die ganze Breite. Überschrift (Text karte) und Kontaktwege (Text wege) liegen als HTML auf den beiden Hälften
+  // der Karte (Lage aus der Projektion der Kartenecken, Schriftgröße über --s = Bildpunkte je Entwurfs-px); die Kontaktwege liegen perspektivisch auf dem angelehnten Blatt (--blatt, matrix3d aus den
+  // vier Bildpunkten des Blatts). Erik, 20.11.2026 („Die Linie schließt nicht schön an“): EINE Strecke A: Schiene von oben, am Boden zum linken Pfosten, davor hinauf in den unteren Rand der Tafel,
+  // darin nach rechts bis unter den Schlusspunkt, an der Unterkante der Karte wartet der Punkt, während die Karte aufklappt; dann steigt die Linie durch das leere Papier unter „geht“ hinauf und endet
+  // im Schlusspunkt (.schlusspunkt, der letzte Punkt der Seite). Kein Ausgang, kein Verbinder danach (ende: true): unter Kontakt kommt die Schleife zur Eröffnung (schleife.js).
+  // Erster Halt vorspann (Überschrift und Zeile links oben, die Tafel darunter; kein Vorlauf): die Tafel baut sich beim Hereinscrollen auf und dreht sich in die Frontale (Anlauf).
+  // Schritt abflug (nach wege; FLIEGER, flieger3d.js fliegerKontakt, lage.js FLIEGER.kon): die Texte gehen von der Karte (ihr Druck auf dem Faltblatt blendet ein, txIv), die Karte klappt zu und faltet sich zum
+  // Flieger, der sich zum Betrachter hebt und über dem Linienende steht (Nase mit der roten Kugel im Bildpunkt des Schlusspunkts); die flache Linie bleibt stehen (sie endet im Punkt), der Flieger fliegt auf den
+  // Betrachter zu und zieht den Schlauch aus dem Schlusspunkt in einem weiten Bogen nach rechts oben hinaus (flug3d.js fliegerKonRaum). Der Punkt bleibt im Schlusspunkt, als Kugel im Raum (die Seite zeigt
+  // ab dem Zuklappen keinen, punktBei); in der Schleife kommt der Punkt hinter „Andersen“. Alles am Scrollstand, rückwärts kehrt alles zurück.
+  kon: {
+    cfg: KON, bau: "kontakt", ende: true,
+    region(h) {
+      const B = KON.buehne;
+      return { x0: V.sL + LINIE.radius + B.innen, x1: V.exitX - LINIE.radius - B.innen, y0: Math.max(bandY(h, B.oben), vorspannUnten(h) + B.luftV), y1: bandY(h, 1 - B.unten) };
+    },
+    // Scrollstand → b aus den Schritten (ablauf.js KON_PLAN, lage.js KON): Aufbau (die Tafel steht auf, das Blatt klappt zu), im Schritt auf klappt die Karte auf, im Schritt abflug läuft b weiter (KON_BZ.abflug)
+    zeit(h) { return stuetz(h.M, q => q.b); },
+    // Scrollbereich des Schritts abflug ({ a, e } im Scrollstand) und Fortschritt darin (0 … 1) beim Scrollstand y: für den Papierflieger
+    abflug(h, y = yS) { const q = S(h, "abflug"); return { a: q.a, e: q.e, u: kl((y - q.a) / Math.max(1, q.e - q.a)) }; },
+    // Texte auf die Karte legen (Bühne und Tafel teilen dieselbe Rasterzelle: Bühnenpixel = Lage in der Tafel); Ergebnis: Mitte des Schlusspunkts
+    karte(h, K, Q) {
+      const s = (K.x1 - K.x0) / KON.mass.W, I = KON.innen, tk = textVon(h, "karte"), tw = textVon(h, "wege"), px = v => f(v) + "px";
+      tk.parentNode.style.setProperty("--s", Math.round(s * 1000) / 1000);
+      // Überschrift links und Kontaktwege rechts stehen senkrecht mittig auf ihrer Kartenhälfte (höchstens der Innenabstand oben)
+      Object.assign(tk.style, { left: px(K.x0 + I.x * s), width: px(K.xF - K.x0 - 2 * I.x * s) });
+      Object.assign(tw.style, { left: px(K.xF + I.x * s), width: px(K.x1 - K.xF - 2 * I.x * s) });
+      const mitte = t => px(K.y0 + Math.max(I.y * s, (K.y1 - K.y0 - t.offsetHeight) / 2));
+      tk.style.top = mitte(tk); tw.style.top = mitte(tw);
+      // Kontaktwege auf das angelehnte Blatt: die flache rechte Kartenhälfte (xF … x1, y0 … y1) → die vier Bildpunkte des Blatts (Q), in den Koordinaten des Textkastens (transform-origin 0 0)
+      if (Q) {
+        const ox = parseFloat(tw.style.left), oy = parseFloat(tw.style.top), L = ([x, y]) => [x - ox, y - oy];
+        tw.style.setProperty("--blatt", matrix3d([[K.xF, K.y0], [K.x1, K.y0], [K.x1, K.y1], [K.xF, K.y1]].map(L), Q.map(L)));
+      } else tw.style.removeProperty("--blatt");
+      let x = 0, y = 0; const sp = h.punktK; for (let e = sp; e && e !== tk.parentNode; e = e.offsetParent) { x += e.offsetLeft; y += e.offsetTop; }
+      // FLIEGER: der Druck der Karte auf dem Faltblatt entsteht aus genau dieser Lage der Texte (flieger3d.js karteDruck), damit das HTML in den Druck übergeht, ohne zu springen
+      if (h.szene && h.szene.druck) h.szene.druck(this.druckLage(h, K, s));
+      return [x + sp.offsetWidth / 2, y + sp.offsetHeight / 2];
+    },
+    // Texte und Linien der Karte in Entwurfs-px (Ursprung linke obere Kartenecke, KON.mass.W × H), gemessen am HTML (Offsets, unabhängig von --blatt und --an): je Text Schrift, Farbe, linke Kante,
+    // Oberkante und Höhe seiner Zeile (die Grundlinie rechnet der Druck aus den Schriftmaßen), dazu die Trennlinien der Kontaktwege und die Unterstreichung der Werte
+    druckLage(h, K, s) {
+      const tk = textVon(h, "karte"), tw = textVon(h, "wege"), root = tk.parentNode, E = v => v / s;
+      const bei = el => { let x = 0, y = 0; for (let e = el; e && e !== root; e = e.offsetParent) { x += e.offsetLeft; y += e.offsetTop; } return [E(x - K.x0), E(y - K.y0)]; };
+      const texte = [], linien = [], n = v => parseFloat(v) || 0;
+      const text = el => {
+        const cs = getComputedStyle(el), [x, y] = bei(el), bt = n(cs.borderTopWidth), pt = n(cs.paddingTop), pb = n(cs.paddingBottom), bb = n(cs.borderBottomWidth), pl = n(cs.paddingLeft) + n(cs.borderLeftWidth);
+        const t = [...el.childNodes].filter(q => q.nodeType === 3).map(q => q.textContent).join("").trim(); if (!t) return;
+        const lh = n(cs.lineHeight) || (el.offsetHeight - bt - pt - pb - bb);
+        texte.push({ t, x: x + E(pl), y: y + E(bt + pt), lh: E(lh), fs: E(n(cs.fontSize)), fam: cs.fontFamily, w: cs.fontWeight, st: cs.fontStyle, col: cs.color, ls: E(n(cs.letterSpacing)) });
+      };
+      for (const el of tk.querySelectorAll(".kkopf > span, .kkopf em")) text(el);
+      const schatten = getComputedStyle(d.documentElement).getPropertyValue("--schatten").trim() || "#a9c6ea";
+      for (const li of tw.querySelectorAll("li")) {
+        const cs = getComputedStyle(li), [x, y] = bei(li), bt = n(cs.borderTopWidth);
+        if (bt) linien.push({ x0: x, x1: x + E(li.offsetWidth), y, h: E(bt), col: cs.borderTopColor });
+        if (li.classList.contains("ort")) text(li);
+        for (const sp of li.querySelectorAll(".art, .wert")) {
+          text(sp);
+          if (sp.classList.contains("wert")) { const [ux, uy] = bei(sp); linien.push({ x0: ux, x1: ux + E(sp.offsetWidth), y: uy + E(sp.offsetHeight - 2), h: E(2), col: schatten }); }
+        }
+      }
+      return { texte, linien };
+    },
+    // Weg A aus den Bildpunkten P der Tafel (frontal oder in einer Lage der Drehung): Pfad d, lFuss (bis vor die Ecke am Fuß des linken Pfostens), lKante (bis an die Unterkante der Karte), len.
+    // Misst auf dem Pfadelement der Bühne; der Aufrufer setzt danach den endgültigen Pfad. (xD, yD) = Schlusspunkt im HTML der Karte (fest), K = Karte im Bild (frontal)
+    bauen(h, P, K, xD, yD, r) {
+      const k = KON.linie.klein ?? r, a = [V.sL, -6], zug = (e, R) => `M${f(a[0])},${f(a[1])}` + ecken(a, e, R), yB = P.boden, yU = P.yRandU;
+      // A: Schiene, Boden, linker Pfosten, unterer Rand der Tafel, unter dem Schlusspunkt hinauf in ihn hinein (Ende der Linie)
+      const E = [[V.sL, yB], [P.xl, yB], [P.xl, yU], [xD, yU], [xD, yD]], R = [r, r, k, k, 0], p = h.pfade[0];
+      // Halt vorspann: A bis vor die Ecke am Fuß des linken Pfostens; lKante: bis an die Unterkante der Karte (dort wartet der Punkt, während sie aufklappt)
+      const TF = eckSaetze(a, E, R);
+      p.setAttribute("d", `M${f(a[0])},${f(a[1])}` + ecken(a, E.slice(0, 2), [TF[0], 0], { satz: true })); const lFuss = p.getTotalLength() - TF[1] - 1;
+      const d = zug(E, R); p.setAttribute("d", d); const len = p.getTotalLength();
+      return { d, lFuss, lKante: len - Math.max(0, K.y1 - yD), len };
+    },
+    weg(h, r) {
+      const M = h.M;
+      h.punktK = h.punktK || $(".schlusspunkt", h.sec);
+      if (!h.szene) return { d: [`M${f(V.sL)},-6L${f(V.sL)},${f(M.bh + 30)}`], knoten: [], exitX: V.sL };
+      const P = h.szene.punkte(), K = P.karte, [xD, yD] = this.karte(h, K, P.blatt), w = this.bauen(h, P, K, xD, yD, r);
+      h.lFuss = w.lFuss; h.lKante = w.lKante;
+      h.schluss = [xD, yD];                                                        // Lage des Schlusspunkts (für den Abflug, punktBei)
+      h.konK = K; h.konKey = null; h.konA = h.konB = null;
+      return { d: [w.d], knoten: [], exitX: V.exitX };
+    },
+    // Anker auf dem Pfad (Längen): Anfang, Fuß des linken Pfostens, Unterkante der Karte, Ende; wie die Marken in strecken()
+    anker(h) { return [0, h.lFuss, h.lKante, h.pfade[0].getTotalLength()]; },
+    // gezeichnete Länge: v (Länge beim Bau) stückweise zwischen den Ankern auf die Anker des Augenblicks abgebildet (Drehung, lage.js KON.dreh.bis)
+    laenge(h, s, v) {
+      const A = h.konA, B = h.konB; if (!A || !B) return Math.min(v, s.len);
+      for (let i = 1; i < A.length; i++) if (v <= A[i] || i === A.length - 1) return B[i - 1] + (B[i] - B[i - 1]) * (v - A[i - 1]) / Math.max(1e-6, A[i] - A[i - 1]);
+      return v;
+    },
+    // A (Schritt lauf) bis an die Unterkante der Karte, (Schritt setzen) hinauf in den Schlusspunkt; dort steht der Punkt (die Kugel der Linie selbst, in der Größe des Schlusspunkts; der HTML-Punkt
+    // .schlusspunkt bleibt unsichtbarer Platzhalter, so bleibt der Punkt auch stehen, wenn die Überschrift vor dem Abflug ausblendet), bis ihn im Abflug die Kugel im Raum ablöst (punktBei)
+    strecken(h, s0) {
+      const M = h.M, Pp = h.pfade, k = h.kugel, L = h.weg.len;
+      if (!h.szene) return [{ el: Pp[0], len: L[0], kn: steigend([[s0, 0], [M.gBot - LINIE.hoehe * V.vh, L[0]]]), kugel: k }];
+      const kn = marken(h, s0, h.lFuss, [["lauf", h.lKante], ["setzen", L[0]]]);
+      h.konA = h.konB = this.anker(h);
+      // 24.11.2026 (Erik: „die Spur beginnt lose mitten auf der leeren Tafel“, „endet unten im Leeren“): die Linie wird nicht mehr eingezogen. Sie bleibt stehen und läuft im Schlusspunkt in den Schlauch des Fliegers
+      // (flug3d.js fliegerKonRaum: er beginnt dort), ein Strang von der Schiene bis zum Flieger, nirgends ein loses Ende
+      return [{ el: Pp[0], len: L[0], kn: steigend(kn), kugel: k, dyn: 0 }];
+    },
+    knoten() {},                                                                 // keine Knoten; der Schlusspunkt ist die Kugel der Linie (strecken)
+    // FLIEGER, je Bild vor dem Zeichnen: Fortschritt im Schritt abflug (abflugU 0 … 1, abflugX ungekappt: der Flug läuft weiter, während die Bühne sich löst) an die Szene, mit dem Schlusspunkt (Anfang
+    // des Schlauchs) und der Größe des Fliegers der Eröffnung im Bild (Loop-Flug: Kontakt faltet seinen Flieger auf dieselbe Größe)
+    vorher(h) {
+      h.abflugU = 0; h.abflugX = 0;
+      // Durchlaufende Drehung (lage.js KON.dreh.bis, nur Breitbild): u 1 → 0 gleichmäßig am Scrollstand vom Anfang des Aufbaus bis zum Ende des Schritts lauf (weich an beiden Enden), danach frontal.
+      // Die Szene dreht sich nach u, Weg A (Boden, Pfosten, Tafelrand) wird in der Lage des Augenblicks neu gebaut; die Marken (Längen beim Bau) bildet laenge() auf die neuen Anker ab
+      if (h.szene && h.szene.dreh && h.szene.punkteBei && h.konK && h.M && KON.dreh.bis && !V.k) {
+        const q0 = S(h, "aufbau"), q1 = S(h, KON.dreh.bis), u = 1 - sanft((yS - q0.a) / Math.max(1, q1.e - q0.a));
+        h.szene.dreh(u);
+        const key = f(u * 1000);
+        if (key !== h.konKey && h.str && h.str.length && h.konA) {
+          h.konKey = key;
+          const w = this.bauen(h, h.szene.punkteBei(u), h.konK, h.schluss[0], h.schluss[1], LINIE.radius), s = h.str[0];
+          h.lFuss = w.lFuss; h.lKante = w.lKante; h.pfade[0].setAttribute("d", w.d); s.len = h.weg.len[0] = w.len; s.ist = -2; h.konB = this.anker(h);
+        }
+      }
+      if (!h.szene || !h.M || !h.szene.flieger) return;
+      const q = S(h, "abflug"); if (!q) return;
+      const x = (yS - q.a) / Math.max(1, q.e - q.a);
+      h.abflugU = kl(x); h.abflugX = x;
+      if (h.szene.abflug) h.szene.abflug(x, h.schluss ? { s: h.schluss, px: ER.szene && ER.szene.fliegerPx ? ER.szene.fliegerPx() : 0 } : null);
+    },
+    // Einzug: der Verbinder vor Kontakt geht, sobald der Anfang der Linie der Bühne sich von der Schiene löst (bauePfad; die Bühne klebt dann oben, sein Ende liegt über dem Fenster); sonst bliebe dort ein Stummel
+    vorAus() { return null; },
+    // FLIEGER: Punkt der Seite im Schritt abflug (zeichneLinie): bis zum Zuklappen der Karte sitzt er im Schlusspunkt (undefined: wie sonst am Ende der Linie); ab dann trägt ihn eine rote Kugel im Raum
+    // (flug3d.js fliegerKonRaum: sie steht im Schlusspunkt, beim Heben läuft sie auf dem Kamerastrahl mit der Nase des Fliegers, im Bild bleibt sie im Bildpunkt des Schlusspunkts), die Seite zeigt keinen
+    // (null). Der nächste ist der hinter „Andersen“ in der Schleife
+    punktBei(h) {
+      if (!h.schluss || !h.szene || !h.szene.abflug) return undefined;
+      return h.abflugX > fliegerKonHalb()[0] ? null : undefined;
+    },
+    // Vorspann (Kontakt, Hier erreichen Sie mich) steht die ganze Szene über der Tafel (sonst bliebe oben ein leeres Drittel); die Überschrift, sobald die Karte offen ist; Kontaktwege und
+    // Impressum · Datenschutz ab wege (alle bleiben stehen). Je Text in der Reihenfolge von h.texte.
+    // Handy: alle Texte stehen an derselben Stelle unter dem Modellfeld, der Vorspann geht dort wie bisher, wenn die Karte aufklappt
+    txIv(h) {
+      const q = S(h, "auf"), w = S(h, "wege");
+      // FLIEGER: im Breitbild gehen Überschrift und Kontaktwege mit dem Beginn von abflug von der Karte (ihr Druck auf dem Flieger blendet zugleich ein, flieger3d.js; dann klappt sie zu und faltet sich);
+      // die Zeile Impressum · Datenschutz bleibt. Am Handy kein Flieger, die Texte bleiben
+      // Reparaturrunde 3 (Zusatzprüfung: im Übergang lagen HTML und Druck der Karte halb übereinander, um einige px versetzt, als doppelte Schrift): das HTML ist ausgeblendet, wenn abflug
+      // beginnt (Fenster [a − rampe/2, a]); der Druck blendet erst danach ein (FLIEGER.kon.druck ab Anteil 0), so steht nie beides zugleich
+      const ab = S(h, "abflug"), bis = ab && !klein.matches ? ab.a + KON.rampe * V.vh / 2 : Infinity, k0 = q.a + q.w * (klein.matches ? KON.handy.text : KON.text.karte);
+      // Handy (Abnahme 20.11.2026): Kontaktwege und Impressum · Datenschutz kommen zusammen mit der Überschrift (sie stehen untereinander unter dem Feld; bis wege blieb sonst fast die halbe Höhe leer).
+      // Runde 2: der Vorspann bleibt bis zur Überschrift (KON.handy.text), vorher stand das Aufklappen der Karte ohne Text
+      const w0 = klein.matches ? k0 : w.a;
+      // Polish P5 (23.11.2026, Plan C11 Kann: in der Schleife stand Impressum · Datenschutz allein über dem Himmel der Eröffnung): mit Schleife (Breitbild mit Lenis) geht die Zeile.
+      // Reparaturrunde 3 (K10: sie stand nach dem Abbau der Tafel noch rund 0,3 Fensterhöhen allein im leeren Papier, bis der Himmel kam): sie geht mit der Tafel, unter der sie steht – ausgeblendet
+      // ist sie, wenn die Tafel flach liegt (KON.abbau.bis im Schritt abflug), gleich danach steigt der Himmel der Eröffnung herauf. Bis dahin steht sie über wege, einzug und abflug und nimmt
+      // die Maus (stil.css .text.an), mit der Tastatur erscheint sie immer (stil.css .text:focus-within). Ohne Schleife endet die Seite hier, die Zeile bleibt
+      const rb = !V.k && lenis && SCH && ab ? ab.a + (ab.e - ab.a) * KON.abbau.bis + KON.rampe * V.vh / 2 : Infinity;
+      return [[[-Infinity, klein.matches ? k0 : Infinity]], [[k0, bis]], [[w0, bis]], [[w0, rb]]];
+    }
+  }
+};
+// CSS matrix3d, die die vier Punkte src auf die vier Punkte dst abbildet (Projektion eines Rechtecks auf ein Viereck; Kontaktwege auf dem angelehnten Blatt)
+function matrix3d(src, dst) {
+  const A = [], bb = [];
+  for (let i = 0; i < 4; i++) {
+    const [x, y] = src[i], [u, v] = dst[i];
+    A.push([x, y, 1, 0, 0, 0, -u * x, -u * y]); bb.push(u);
+    A.push([0, 0, 0, x, y, 1, -v * x, -v * y]); bb.push(v);
+  }
+  // Gauß mit Spaltenpivot
+  for (let c = 0; c < 8; c++) {
+    let p = c; for (let r = c + 1; r < 8; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
+    [A[c], A[p]] = [A[p], A[c]]; [bb[c], bb[p]] = [bb[p], bb[c]];
+    for (let r = 0; r < 8; r++) { if (r === c) continue; const m = A[r][c] / A[c][c]; for (let k = c; k < 8; k++) A[r][k] -= m * A[c][k]; bb[r] -= m * bb[c]; }
+  }
+  const [a, b, c, d2, e, g, h1, h2] = bb.map((v, i) => v / A[i][i]);
+  return `matrix3d(${[a, d2, 0, h1, b, e, 0, h2, 0, 0, 1, 0, c, g, 0, 1].map(n => +n.toFixed(8)).join(",")})`;
+}
+
+// ---------- Häuser (in der Reihenfolge der Seite) ----------
+function mkHaus(sec) {
+  const art = ART[sec.dataset.haus], cfg = art.cfg, gang = $(".gang", sec), buehne = $(".buehne", sec), svg = $(".b-faden", sec);
+  const texte = cfg.halte.map(h => $(`.text[data-halt="${h.name}"]`, sec));
+  texte.forEach((t, i) => t.style.setProperty("--oben", (cfg.halte[i].oben ?? cfg.halte[i].mitte) * 100 + "%"));   // bis messen() das Bildband kennt (dort in px)
+  return { sec, id: sec.dataset.haus, art, gang, buehne, tafel: $(".tafel", sec), svg, texte, cfg, vorlauf: $(".vorlauf", sec), pfade: [...svg.querySelectorAll(".b-linie")], knotenG: $(".b-knoten", svg), kugel: $(".b-kugel", svg),
+    szene: null, laedt: false, M: null, weg: null, str: [], aktiv: -2, sicht: false, key: "" };
+}
+const HAEUSER = [...d.querySelectorAll("section.haus[data-haus]")].map(mkHaus);
+// Eröffnung: der Schreibtisch im Feld .tisch unter dem Namen (kein Haus: keine Bühne, keine Linie in einer Bühne; die Linie fliegt als Flug der Seite an ihm vorbei)
+const ER = { feld: $(".kopf .tisch"), szene: null, laedt: null, fehler: false, M: null, t0: 0, sicht: false, key: "" };
+// Stehendes Bild der Eröffnung (lage.js EROEFFNUNG.halt): das Feld .kopf klebt sticky (stil.css .eroeffnung, messen() setzt --er-gang), Aufbau und Drehung des Tisches hängen am Scrollstand. V.er = Länge in px (0 ohne halt.an).
+const EA = EROEFFNUNG.aufbau, ED = EROEFFNUNG.drehung;
+const sanft = x => { x = kl(x); return x * x * (3 - 2 * x); };
+// Drehung zum Scrollstand y (0 = schräg von oben, 1 = fast frontal): im stehenden Bild gleichmäßig über seinen Scrollweg (drehung.halt), sonst über Fensterhöhen ab Seitenanfang (drehung.von, bis)
+const ph = () => V.k ? EROEFFNUNG.handy.tempo : 1;                              // Handy: der Aufbau ist früher fertig (kein Flug, der den Rest des stehenden Bildes füllt), lage.js EROEFFNUNG.handy.tempo
+const erDreh = y => V.er > 0 ? sanft((y / V.er * ph() - ED.halt[0]) / (ED.halt[1] - ED.halt[0])) : sanft((y / V.vh - ED.von) / (ED.bis - ED.von));
+// Bauzustand: Skizze in der Zeit (EA.skizze, die einzige Zeit der Seite), der Rest am Scrollstand (im stehenden Bild nach EA.plan, stückweise gleichmäßig); zurück baut er sich bis zur Skizze wieder ab.
+const erPlan = s => { const P = EA.plan; if (s <= P[0][0]) return P[0][1]; for (let i = 1; i < P.length; i++) if (s <= P[i][0]) return P[i - 1][1] + (P[i][1] - P[i - 1][1]) * (s - P[i - 1][0]) / (P[i][0] - P[i - 1][0]); return P[P.length - 1][1]; };
+// EROEFFNUNG, Zustand bei Fortschritt p (0 … 1) des stehenden Bildes: { b, u } für ER.szene.zeichne(); zt = Anteil der Skizze in der Zeit (1 = fertig gezeichnet).
+// erBei(0) ist der Startzustand (Scroll 0: Skizze, schräg von oben); der Loop am Seitenende kann ihn so erneut zeichnen (ER.szene.zeichne(erStart(), lage)), dazu der Flieger gefaltet im
+// Punkt des Namens (lage.js EROEFFNUNG.flieger.start).
+const erBei = (p, zt = 1) => {
+  const sk = EA.b[0] + (EA.b[1] - EA.b[0]) * EA.skizze * zt, q = kl(p * ph());
+  return { b: Math.max(sk, erPlan(q)), u: sanft((q - ED.halt[0]) / (ED.halt[1] - ED.halt[0])) };
+};
+const erStart = () => erBei(0);
+// Flug im Raum (lage.js EROEFFNUNG.flieger.weg, Marken aus bauePfad: ER.flug { yF Ende des Faltens, yH Ende des stehenden Bildes, yL Landung }): { falten, t, landen, fertig } beim Scrollstand y,
+// für ER.szene.zeichne (flug3d.js). Bei Scroll 0 liegt der Flieger gefaltet im Punkt (falten 0), nach der Landung bleibt die ganze Spur (fertig).
+const erFlug = y => {
+  const M = ER.flug; if (!M) return null;
+  const W = EROEFFNUNG.flieger.weg, falten = kl(y / M.yF);
+  // k: Stützpunkt der Bahn (lage.js weg.verlauf, im stehenden Bild), nach: Rest der Bahn bis zur Landung (danach, mit der Seite)
+  const VL = W.verlauf, q = kl(y / M.yH);
+  let k = VL[VL.length - 1][1];
+  if (y < M.yH) for (let i = 1; i < VL.length; i++) if (q <= VL[i][0]) { k = VL[i - 1][1] + (VL[i][1] - VL[i - 1][1]) * (q - VL[i - 1][0]) / (VL[i][0] - VL[i - 1][0]); break; }
+  return { falten, k, nach: kl((y - M.yH) / Math.max(1, M.yL - M.yH)), fertig: y >= M.yL };
+};
+const erZustand = (jetzt, y) => {
+  const zt = ER.t0 < 0 ? 1 : ER.t0 ? sanft((jetzt - ER.t0) / (EA.dauer * 1000)) : 0, f = V.k ? null : erFlug(y);
+  if (V.er > 0) return { ...erBei(y / V.er, zt), f };
+  const rest = sanft(y / (EA.scroll * V.vh));
+  return { b: EA.b[0] + (EA.b[1] - EA.b[0]) * (EA.skizze * zt + (1 - EA.skizze) * rest), u: erDreh(y), f };
+};
+const erFlugKey = f => f && f.ankunft !== undefined ? "A" + f.ankunft.toFixed(4) + "/" + (f.frei || 0).toFixed(4) : f ? f.falten.toFixed(4) + "/" + f.k.toFixed(4) + "/" + f.nach.toFixed(4) + (f.fertig ? "!" : "") : "-";
+// Oberkante der Bühne in der Seite beim Scrollstand y (sticky im Gang)
+const bTop = (h, y) => { const M = h.M; return M.gTop + kl(y - M.gTop, 0, M.gBot - M.gTop - M.bh); };
+
+// ---------- Messen ----------
+// Scrollweg eines Abschnitts in Bildschirmhöhen: sein Anteil (lage.js *.anteil) an *.strecke; am Handy handy.masse · handy.anteil (lage.js: kürzer, Fahrten des Punktes nur ein Hauch)
+const wegVon = (h, q) => klein.matches && h.cfg.handy ? h.cfg.handy.masse * h.cfg.handy.anteil[q.n] : h.cfg.strecke * h.cfg.anteil[q.n] / PLAN[h.id].reduce((a, p) => a + h.cfg.anteil[p.n], 0);
+// Anlauf (lage.js ANLAUF): so viele Abschnitte am Anfang des Plans (die Animationen vor der ersten Fahrt: der Aufbau des ersten Modells) laufen, während die Sektion von unten ins Bild
+// scrollt, auf den letzten ANLAUF.weg Fensterhöhen vor dem Anschlag der Bühne; die Bühne klebt erst ab der ersten Fahrt. Am Handy ebenso, auf den letzten HANDY.anlauf Fensterhöhen (20.11.2026:
+// vorher baute sich das Modell erst im stehenden Bild, beim Hereinscrollen stand ein leeres Feld unter dem Text davor).
+const anlaufN = h => Math.max(0, PLAN[h.id].findIndex(q => q.art !== "anim"));
+const anlaufWeg = () => klein.matches ? HANDY.anlauf : ANLAUF.weg;
+
+// ---------- Handy: Aufteilung der Bühne ----------
+// Überschriften, Zeilen und Zahlenpaare sind größer als die schmale Spalte: so weit verkleinern, dass das breiteste Wort hineinpasst (nichts darf überstehen); gemessen an der echten Schrift
+const PASSEN = "h2, h3, .zeile, .kopf2, .paar, .werk, .gross, .pruefsatz, .stufen, .station, .kkopf, .kennzeile, .marke, .wege a";
+function schriftPassen(wurzel) {
+  for (const el of wurzel.querySelectorAll(PASSEN)) {
+    el.style.fontSize = "";
+    for (let i = 0; i < 8; i++) {
+      const w = el.clientWidth;
+      if (!w || el.scrollWidth <= w + 1) break;
+      el.style.fontSize = parseFloat(getComputedStyle(el).fontSize) * Math.max(.7, w / el.scrollWidth * .98) + "px";
+    }
+  }
+}
+// Modellfeld und Text einer Bühne am Handy: der höchste Text der Bühne (an der echten Schrift und Breite gemessen) bestimmt, wie viel Höhe das Modellfeld bekommt; das Feld ist höchstens so hoch, wie die Modelle
+// bei voller Breite sind (handy.asp), der Block aus Feld und Text sitzt leicht über der Mitte der Bühne. Setzt --ht (Oberkante der Texte) auf der Tafel; Kontakt: --kh (Höhe der Überschrift, die Wege stehen darunter).
+function handyLage(h, bh, BW) {
+  const H = HANDY, hc = h.cfg.handy, tf = h.tafel;
+  schriftPassen(tf);
+  const hh = h.texte.map(t => t.offsetHeight);
+  let tmax = Math.max(...hh);
+  if (h.id === "kon") { const i = h.cfg.halte.findIndex(q => q.name === "karte"), j = h.cfg.halte.findIndex(q => q.name === "wege"), kh = hh[i] + H.konFuge; tf.style.setProperty("--kh", kh + "px"); tmax = Math.max(hh[0], kh + hh[j]); }
+  // Kontakt, kurze Fenster (25.11.2026, Prüfung: bei 720 × 450, 320 × 568 und 360 × 640 lag die Zeile Impressum · Datenschutz · Barrierefreiheit über den Kontaktwegen): die Zeile sitzt unten (stil.css, 14 px über der
+  // Unterkante); ihr Platz zählt zum Rand unter den Wegen (unten), und das Modellfeld darf dafür bis auf 40 px schrumpfen und der Abstand oben auf 12 px. Wo die Wege ohnehin über ihr enden, ändert sich nichts.
+  const rc = h.id === "kon" ? h.tafel.querySelector(".recht") : null, unten = rc ? Math.max(H.unten, 14 + rc.offsetHeight + 8) : H.unten;
+  const x0 = H.links, x1 = BW - H.rechts, hMin = bh * H.minMod, hMax = bh * H.maxMod, oben = rc ? Math.min(H.oben, 12) : H.oben, frei = bh - oben - H.luft - tmax - unten;
+  let hm = Math.min(hMax, Math.max(hMin, (x1 - x0) / hc.asp));
+  if (hm > frei) hm = Math.max(rc ? Math.min(hMin, 40) : hMin, frei);
+  if (!Number.isFinite(hm) || hm < 40) hm = Math.max(40, hMin || 200);                // Sicherung: Schrift noch nicht geladen oder Bühne nicht im Layout
+  // Runde 2 (22.11.2026, Befund: unter flachen Modellen viel Leerraum unter kurzen Texten): der Block steht mittig für die mittlere Texthöhe der Bühne (H.bezug), nicht für die größte; der längste
+  // Text reicht dann tiefer, aber nie näher als H.unten an die Unterkante (Kontakt: Überschrift und Wege stehen zusammen, dort zählt die Summe)
+  const hp = hh.filter(v => v > 0), tRef = h.id === "kon" || !hp.length || H.bezug !== "mittel" ? tmax : hp.reduce((a, v) => a + v, 0) / hp.length;
+  const block = hm + H.luft + tRef, y0 = Math.max(oben, Math.min(Math.min((bh - block) * (hc.hoch ?? H.hoch), H.obenMax * bh), bh - unten - tmax - H.luft - hm)), textTop = Math.round(y0 + hm + H.luft);
+  tf.style.setProperty("--ht", textTop + "px");
+  return { region: { x0, x1, y0, y1: y0 + hm }, textTop, tmax, hm, ueber: textTop + tmax + unten - bh };
+}
+function messen() {
+  const vh = innerHeight, W = d.documentElement.clientWidth, k = klein.matches;
+  // stehendes Bild der Eröffnung: das Feld .kopf klebt sticky für EROEFFNUNG.halt.strecke Bildschirmhöhen; der Wrapper ist so viel höher
+  const er = EROEFFNUNG.halt.an && ER.feld ? Math.round((k ? EROEFFNUNG.handy.strecke : EROEFFNUNG.halt.strecke) * vh) : 0, ew = $(".eroeffnung"), kopf = $(".kopf");
+  if (k) for (const n of d.querySelectorAll(".namenszug, .schluss")) schriftPassen(n);
+  if (ew && kopf) ew.style.setProperty("--er-gang", er > 0 ? Math.round(kopf.offsetHeight + er) + "px" : "");
+  for (const h of HAEUSER) {
+    // Sticky-Länge = Summe der Abschnitte (ablauf.js *_PLAN, lage.js *.strecke) ohne den Anlauf (er läuft vor dem Anschlag)
+    const bh = h.buehne.offsetHeight || vh, sum = PLAN[h.id].slice(anlaufN(h)).reduce((a, q) => a + wegVon(h, q), 0);
+    h.gang.style.setProperty("--gang", Math.round(bh * (1 + sum)) + "px");
+  }
+  // Handy, Runde 25 (24.11.2026, Befund „leere Übergänge“: zwischen zwei Bühnen stand rund ein halber Bildschirm Papier, unter dem letzten Text der einen und über dem Modellfeld der nächsten): die Bühne
+  // rückt um den Leerraum unter dem letzten Text der Bühne davor und über ihrem Feld hinauf (negativer Rand am Gang), bis HANDY.ueberlapp Papier zwischen Text und Feld bleibt; nichts liegt über Text oder
+  // Modell (die Bühnen sind durchsichtig, der Leerraum überlagert nur Leerraum). Nicht nach dem Nachlauf des Werdegangs (dort steht „Womit ich arbeite“) und nicht vor der ersten Bühne.
+  for (let i = 0; i < HAEUSER.length; i++) {
+    const h = HAEUSER[i], q = HAEUSER[i - 1];
+    let mt = 0;
+    if (k && q && !q.sec.querySelector(".nachlauf")) {
+      const lay = handyLage(h, h.buehne.offsetHeight || vh, h.buehne.clientWidth || W), layQ = handyLage(q, q.buehne.offsetHeight || vh, q.buehne.clientWidth || W), bq = q.buehne.offsetHeight || vh;
+      const tz = q.texte[q.texte.length - 1], textEnde = layQ.textTop + (tz ? tz.offsetHeight : layQ.tmax), pad = parseFloat(getComputedStyle(h.sec).paddingTop) || 0;
+      mt = -Math.max(0, Math.round(pad + (bq - textEnde) + lay.region.y0 - HANDY.ueberlapp));
+    }
+    h.gang.style.marginTop = mt ? mt + "px" : "";
+  }
+  const rand = pos($(".kern .lande")).x, sL = rand - Math.min(LINIE.rand, rand * .5);
+  // Spalte der Seite (lage.js SEITE.breite, stil.css --vb): x0 … x1 in Seitenpixeln, bis zur Höchstbreite das ganze Fenster; der Ausgang der Linie liegt spiegelbildlich zur Schiene
+  // Reparaturrunde 4 (S2): über SEITE.breite wächst die Spalte um SEITE.wachsen der Mehrbreite (gerechnet auf innerWidth wie 100vw in stil.css --vb)
+  const vw = innerWidth || W, B = Math.min(W, Math.round(SEITE.breite + Math.max(0, vw - SEITE.breite) * (SEITE.wachsen || 0))), x0 = Math.round((W - B) / 2);
+  V = { vh, W, k, sL, rand, exitX: W - sL, er, x0, x1: W - x0 };
+  spalteSetzen();
+  for (const h of HAEUSER) {
+    const g = pos(h.gang), bh = h.buehne.offsetHeight || vh, BW = h.buehne.clientWidth || W;
+    // Handy, Runde 26 (24.11.2026, Befund „lose graue Striche unten links am Ende der Migration“): der Aufbau beginnt erst, wenn das Modellfeld ganz im Bild ist (Unterkante des Feldes mindestens
+    // HANDY.anlaufRand über dem Fensterrand), nicht schon, wenn nur seine Oberkante unter dem Text der Bühne davor hereinragt; die Schere zeigte dort Teile des Gerüsts ohne Zusammenhang
+    const wAmax = k && h !== HAEUSER[0] ? Math.max(HANDY.anlaufMin * vh, Math.min(HANDY.anlauf * vh, vh - HANDY.anlaufRand - handyLage(h, bh, BW).region.y1)) : anlaufWeg() * vh;
+    // Abschnitte: je Abschnitt von a bis e im Scrollstand, streng nacheinander, ganze Pixel. Die nA Anlauf-Abschnitte teilen sich die letzten ANLAUF.weg Fensterhöhen vor dem Anschlag
+    // der Bühne (anteilig), alle weiteren folgen ab dem Anschlag mit ihrem Scrollweg
+    const P = PLAN[h.id], nA = anlaufN(h), sA = P.slice(0, nA).reduce((a, q) => a + wegVon(h, q), 0), wA = nA ? wAmax : 0;
+    let y = g.y - wA;
+    const st = P.map((q, i) => {
+      const w = i < nA ? wA * wegVon(h, q) / sA : bh * wegVon(h, q), a = Math.round(y); y += w;
+      const e = Math.round(y);
+      return { ...q, a, e, w: e - a };
+    });
+    h.M = { gTop: g.y, gBot: g.y + g.h, bh, BW, st, sN: Object.fromEntries(st.map(q => [q.n, q])), sticky: g.y + g.h - bh };
+    // Bildband (lage.js SEITE.band, bandY): höchstens Spaltenbreite · band hoch, mittig in der Bühne; Handy: die ganze Bühne
+    h.M.bH = k ? bh : Math.min(bh, Math.round((V.x1 - V.x0) * SEITE.band)); h.M.by0 = Math.round((bh - h.M.bH) / 2);
+    // Texte der Halte auf das Band (lage.js *.halte: oben = Oberkante, mitte = Mitte des Textblocks beim Anteil der Bandhöhe; Handy: --ht überstimmt, stil.css)
+    h.texte.forEach((t, i) => { const q = h.cfg.halte[i]; t.style.setProperty("--oben", Math.round(q.mitte !== undefined ? bandY(h, q.mitte) - t.offsetHeight / 2 : bandY(h, q.oben)) + "px"); });
+    h.M.txIv = h.art.txIv ? h.art.txIv(h) : textFenster(h);                        // Scrollbereiche, in denen der Text j steht
+    if (k) { h.M.handy = handyLage(h, bh, BW); h.M.region = h.M.handy.region; } else h.M.region = h.art.region(h);
+    h.M.zeit = h.art.zeit(h);
+  }
+  if (ER.feld) {
+    const BW = ER.feld.clientWidth || W, bh = ER.feld.offsetHeight || vh, B = EROEFFNUNG.buehne, hb = EROEFFNUNG.handy;
+    // Handy: der Tisch steht mit hb.rand px Abstand mittig im Feld unter dem Namen (Höhe aus der Breite und hb.asp)
+    const hm = Math.min(bh * .92, (BW - 2 * hb.rand) / hb.asp), hy = Math.max(0, (bh - hm) * (hb.hoch ?? .4));
+    ER.M = { BW, bh, region: { x0: hb.rand, x1: BW - hb.rand, y0: hy, y1: hy + hm, anker: hb.anker } };   // anker "unten" (Runde 2): der Tisch steht unten im Ausschnitt, dicht über der Querung der Linie
+    // EROEFFNUNG Breitbild: das Feld .tisch ist das ganze Feld .kopf (eine Fensterhöhe). Bahn des Fliegers (bahn, Feldpixel): xR = Senkrechte rechts neben dem Tisch, yF = Waagerechte vorn
+    // unter seinen Füßen; der Tisch steht im Ausschnitt dazwischen: unter der Unterzeile, ab EROEFFNUNG.buehne.links der Spalte, mit buehne.luft Abstand zur Bahn, unten bündig.
+    if (!k) {
+      const fr = ER.feld.getBoundingClientRect(), nz = $(".namenszug").getBoundingClientRect(), vb = V.x1 - V.x0, FL = EROEFFNUNG.flieger;
+      const xR = V.x1 - fr.left - Math.max(FL.rechts.min, vb * FL.rechts.anteil);
+      let yF = bh - Math.max(FL.unten.min, vh * FL.unten.anteil);
+      const x0 = V.x0 - fr.left + vb * B.links, x1 = xR - B.luft;
+      let y0 = nz.bottom - fr.top + B.oben, y1 = yF - B.luft;
+      const hMax = (x1 - x0) * B.hoch;
+      if (y1 - y0 > hMax) { y0 += (y1 - y0 - hMax) * B.mitte; y1 = y0 + hMax; yF = y1 + B.luft; }   // hohe Fenster: Tisch und Bahn rücken in die Höhe (EROEFFNUNG.buehne.mitte, .5 = mittig)
+      ER.M = { BW, bh, region: { x0, x1, y0, y1, anker: "unten" }, bahn: { xR, yF } };
+    }
+  }
+}
+
+// ---------- 3D laden, einrichten ----------
+let B3 = null, B3laedt = null, introBis = 0;
+const modulB3 = import("./buehne3d.js");                                          // gleich beim Start holen, parallel zum Rest der Seite
+if (!klein.matches) import("./flug3d.js").catch(() => {});                           // Flug der Eröffnung (nur Breitbild): kommt mit, wird aber von buehne3d.js erst beim Bau der Eröffnung per import() angefordert
+// Szenenmodule (Leistung, 25.11.2026): stehen nicht mehr im ersten Ladeweg (buehne3d.js lädt sie beim Bau der jeweiligen Szene per import()); nach dem ersten 3D-Bild holt der Browser sie mit niedriger Priorität vor
+const SZENEN_MODULE = ["modelle-neuewebsite.js", "modelle-migration.js", "modelle-shops.js", "modelle-schnittstellen.js", "modelle-gestaltung.js", "modelle-betreuung.js", "modelle-werdegang.js", "modelle-zusammenarbeit.js", "modelle-kontakt.js", "flug3d.js"];
+function szenenVorladen() {
+  for (const f of SZENEN_MODULE) { const l = d.createElement("link"); l.rel = "modulepreload"; l.href = f; l.setAttribute("fetchpriority", "low"); d.head.appendChild(l); }
+}
+const dprFuer = (W, H) => { let p = Math.min(devicePixelRatio || 1, klein.matches ? HANDY.pixel : 1.75); while (p > 1 && W * H * p * p > 4.2e6) p -= .25; return Math.max(1, p); };
+const leer = () => new Promise(r => window.requestIdleCallback ? requestIdleCallback(r, { timeout: 1200 }) : setTimeout(r, 200));
+const canvas = $("canvas.raum");
+let cw = 0, ch = 0;
+// Höhe des Canvas: Handy = große Fensterhöhe (100lvh; die Adressleiste fährt beim Wischen ein und aus, die Bühnen sind 100svh hoch), sonst die Fensterhöhe. Der Canvas bekommt am Handy diese Höhe in px,
+// damit er bei eingefahrener Adressleiste nicht gestreckt wird und sich die Bühnen nicht verschieben.
+let sonde = null;
+const fensterHoehe = () => {
+  if (!klein.matches) return innerHeight;
+  if (!sonde) { sonde = d.createElement("div"); sonde.setAttribute("aria-hidden", "true"); sonde.style.cssText = "position:fixed;left:0;top:0;width:1px;height:100vh;visibility:hidden;pointer-events:none"; d.body.appendChild(sonde); }
+  sonde.style.height = "100vh"; const a = sonde.offsetHeight; sonde.style.height = "100lvh"; const b = sonde.offsetHeight;
+  return Math.max(innerHeight, a, b);
+};
+async function basis() {
+  if (B3laedt) return B3laedt;
+  B3laedt = (async () => {
+    // sofort: der Schreibtisch soll stehen, bevor man losscrollt (buehne3d.js und three.js lädt der Kopf schon als modulepreload)
+    const mod = await modulB3;
+    cw = d.documentElement.clientWidth; ch = fensterHoehe();
+    canvas.style.height = klein.matches ? ch + "px" : "";
+    mod.start(canvas, dprFuer(cw, ch)); mod.groesse(cw, ch);
+    B3 = mod; return mod;
+  })();
+  return B3laedt;
+}
+async function laden(h) {
+  if (h.laedt) return; h.laedt = true;
+  try {
+    const mod = await basis();
+    if (ER.laedt) await ER.laedt;                                               // zuerst der Schreibtisch der Eröffnung
+    // nacheinander bauen: erst die Häuser darüber, die schon laden
+    for (const v of HAEUSER) { if (v === h) break; if (v.laedt) await new Promise(r => { const t = setInterval(() => { if (v.szene || v.fehler) { clearInterval(t); r(); } }, 60); }); }
+    h.szene = await mod[h.art.bau]({ narrow: klein.matches }); modellKlein(h.szene, h.id);
+    h.fmt = klein.matches ? "n" : "d";
+    alles();
+    // Vorwärmen (Feinschliff 20.11.2026: beim ersten Zeichnen einer Szene hakte es rund 0,3 s): Shader, Geometrie und Texturen gleich nach dem Bau im Leerlauf an die Grafikkarte geben, nicht erst,
+    // wenn die Bühne ins Bild kommt (kern-klein.js vorwaermen: ein Bild in ein Pixel am Rand)
+    // Danach alles Sichtbare neu zeichnen (Abnahme 20.11.2026): der Canvas hat kein preserveDrawingBuffer, nach dem vorgewärmten Bild ist der Puffer leer; stand gerade ein ruhendes Bild (der Tisch der
+    // Eröffnung, während Neue Website 2,2 Fensterhöhen vor ihrem Anschlag lädt), blieb es bis zum nächsten Scrollen weg
+    if (h.szene.vorwaermen) leer().then(async () => { if (!h.sicht) { if (h.szene.vorwaermenAsync) await h.szene.vorwaermenAsync(); else h.szene.vorwaermen(); schmutzig = true; ruf(); } });
+    try { vorbauen(); } catch (e) { /* der Vorbau ist nur eine Beschleunigung */ }
+  } catch (e) { h.fehler = true; console.error("[gesamt] 3D nicht gestartet:", e); d.documentElement.classList.add("kein3d"); alles(); }
+}
+
+// Vorbau (Leistung, 25.11.2026): die nächste Szene wird schon im Leerlauf gebaut, bevor man sie braucht (Messung Handy: Szenenbau mitten im Scrollen = Bilder von 250 bis 580 ms). Gebaut wird bis zu der Szene
+// nach der, in der man gerade steht (VORBAU; die übernächste ab einem halben Fenster Scrollen oder 8 s nach dem Laden); die Reihenfolge und der Bau selbst bleiben die von laden(). Eilig (bau.eilig): eine ungebaute Szene ist weniger als 3 Fensterhöhen entfernt, dann
+// zeichnet kern-klein.js zeichnen() ohne auf Leerlauf zu warten.
+const VORBAU = 1, VORBAU_ALTER = 8000;
+let vorbauUhr = 0;
+function vorbauen() {
+  if (!ER.szene || !V || !B3) return;
+  const jetzt = performance.now();
+  if (ER.t0 > 0 && jetzt < ER.t0 + EA.dauer * 1000 + 300) return;                // der Tisch der Eröffnung baut sich in der Zeit auf, das soll nicht haken
+  let i0 = HAEUSER.findIndex(h => h.M && h.M.gBot > scrollY);
+  if (i0 < 0) i0 = HAEUSER.length - 1;
+  // Die Szene nach der aktuellen kommt dazu, sobald man losscrollt oder die Seite 8 s steht (wer sofort wieder geht, lädt die Bilder der Migration, 1,3 MB, nicht mit); Seitenanfang davor: nur die erste Szene wie bisher
+  const spaet = scrollY > .5 * V.vh || jetzt > VORBAU_ALTER;
+  if (!spaet && !vorbauUhr) vorbauUhr = setTimeout(() => { vorbauUhr = 0; vorbauen(); }, VORBAU_ALTER + 100 - jetzt);
+  const ziel = Math.min(HAEUSER.length - 1, i0 + (spaet ? VORBAU : 0));
+  for (let i = 0; i <= ziel; i++) {
+    const h = HAEUSER[i];
+    if (!h.M) return;
+    if (h.laedt) continue;
+    if (!h.vorbau) { h.vorbau = true; leer().then(() => laden(h)); }
+    return;                                                                       // eine Szene nach der anderen (laden() hängt sich an den Bau der vorigen)
+  }
+}
+// Schreibtisch der Eröffnung laden (nach dem Auftakt der Linie, basis() wartet darauf); der Aufbau läuft ab dann in der Zeit, steht man schon tiefer in der Seite, ist er fertig
+function ladenEr() {
+  if (ER.laedt || !ER.feld) return;
+  ER.laedt = (async () => {
+    try {
+      const mod = await basis();
+      const sz = await mod.eroeffnung({ narrow: klein.matches }); modellKlein(sz, "er");
+      // Shader und Geometrie sofort (der Tisch muss beim Laden ohne Haken da sein); die Shader übersetzt der Browser nebenher (vorwaermenAsync), erst danach gilt die Szene als da
+      if (sz.vorwaermenAsync) await sz.vorwaermenAsync(); else if (sz.vorwaermen) sz.vorwaermen();
+      ER.szene = sz;
+      szenenVorladen();
+      ER.t0 = ER.feld.getBoundingClientRect().bottom > 0 ? performance.now() : -1;
+      alles();
+      setTimeout(vorbauen, ER.t0 > 0 ? EA.dauer * 1000 + 400 : 0);
+    } catch (e) { ER.fehler = true; console.error("[gesamt] Eröffnung nicht gestartet:", e); }
+  })();
+}
+
+// Weiter weg (Erik, 24.11.2026; lage.js SEITE.modell): EIN Faktor für alle Szenen. Jede Szene bekommt beim Laden ein passen, das den Ausschnitt der Modelle (und seine Teilausschnitte je Halt, Objekte mit x0 x1 y0 y1;
+// Listen wie region.texte = Textzeilen bleiben) um SEITE.modell verkleinert: waagerecht um die Mitte, senkrecht bei Szenen mit unten bündiger Kamera (nw, shop, sst, ges, bet, wer, Eröffnung, region.anker "unten") um die
+// Unterkante (die Bodenlinie liegt wie vorher), sonst um die Mitte. Handy: unverändert. Die Linie rechnet aus der Projektion der Modelle und folgt von selbst.
+const MODELL_UNTEN = ["nw", "shop", "sst", "ges", "bet", "wer", "er"];
+function kleinerFeld(R, k, unten, anker) {
+  if (!R || typeof R !== "object" || Array.isArray(R)) return R;
+  const box = ["x0", "x1", "y0", "y1"].every(n => typeof R[n] === "number"), u = R.anker ? R.anker === "unten" : unten, o = {};
+  for (const n of Object.keys(R)) o[n] = box && ["x0", "x1", "y0", "y1"].includes(n) ? R[n] : kleinerFeld(R[n], k, unten, anker);
+  if (box) {
+    const w = (R.x1 - R.x0) * k, hh = (R.y1 - R.y0) * k, mx = (R.x0 + R.x1) / 2, my = (R.y0 + R.y1) / 2;
+    o.x0 = mx - w / 2; o.x1 = mx + w / 2; o.y0 = u ? R.y1 - hh : my - hh / 2; o.y1 = u ? R.y1 : my + hh / 2;
+  }
+  return o;
+}
+function modellKlein(szene, id) {
+  const p = szene.passen; if (!p) return;
+  const k = SEITE.modellJe && typeof SEITE.modellJe[id] === "number" ? SEITE.modellJe[id] : SEITE.modell;   // lage.js SEITE.modellJe
+  szene.passen = (W, H, R) => p.call(szene, W, H, V && !V.k && k && k < 1 ? kleinerFeld(R, k, MODELL_UNTEN.includes(id)) : R);
+}
+// Szene auf ihre Bühne rechnen: Breitbild die Bühne mit dem Ausschnitt der Modelle (region). Handy: die Kamera blickt auf einen Bildrahmen von der Höhe der Bühne (Perspektive wie im Breitbild), dessen MITTE auf der Mitte des Feldes
+// der Modelle liegt (zeichne3d verschiebt den Rahmen entsprechend). Läge das Feld außermittig im Rahmen, stünden die Modelle schräg im Bild (Parallaxe), und ihre Höhe käme anders heraus als gerechnet (Shops am Handy:
+// 202 statt 365 px, tmp/handy/t2.mjs); rechnete man auf einen Rahmen nur so hoch wie das Feld, wäre die Kamera viel zu nah (starke Perspektive).
+function passenFeld(szene, M) {
+  const R = M.region, fh = R.y1 - R.y0;
+  if (V.k) szene.passen(M.BW, M.bh, { x0: R.x0, x1: R.x1, y0: (M.bh - fh) / 2, y1: (M.bh + fh) / 2, ...(R.anker ? { anker: R.anker } : {}) });   // anker: nur die Eröffnung (EROEFFNUNG.handy.anker)
+  else szene.passen(M.BW, M.bh, R);
+}
+// Szene auf ihre Bühne rechnen und den Weg der Linie in der Bühne bauen (ohne 3D: einfacher Ersatzweg)
+function anpassen(h) {
+  const M = h.M;
+  if (h.szene) passenFeld(h.szene, M);
+  if (h.szene && h.szene.maske) h.szene.maske(-1, -1);                          // Bildschirme ohne Blende (am Handy setzt sie maskeSetzen nur während einer Kamerafahrt)
+  if (V.k) { h.weg = null; return; }                                            // hochkant: keine Linie
+  h.svg.setAttribute("width", M.BW); h.svg.setAttribute("height", M.bh); h.svg.setAttribute("viewBox", `0 0 ${M.BW} ${M.bh}`);
+  const w = h.art.weg(h, LINIE.radius);
+  h.pfade.forEach((p, i) => p.setAttribute("d", w.d[i] || "M0,0"));
+  h.knotenG.textContent = "";
+  const kreis = ([x, y]) => { const c = d.createElementNS(NS, "circle"); c.setAttribute("cx", f(x)); c.setAttribute("cy", f(y)); c.setAttribute("r", 5); h.knotenG.appendChild(c); return c; };
+  h.weg = { len: h.pfade.map(p => p.getTotalLength()), knoten: w.knoten.map(kreis), exitX: w.exitX };
+  for (let i = 0; i < h.pfade.length; i++) { const l = h.weg.len[i] || 0; h.pfade[i].style.strokeDasharray = `${f(l + 1)} ${f(l + 1)}`; h.pfade[i].style.strokeDashoffset = f(l + 1); }
+  h.svg.classList.add("bereit");
+  h.key = "";
+}
+
+// ---------- Rote Linie der Seite ----------
+const svg = $(".faden"), lp0 = $(".l-1"), kugel = $(".kugel"), erKnoten = $(".er-knoten");
+// Verbinder in der Seite: einer nach jeder Bühne (zur nächsten bzw. ans Seitenende)
+const ZIEL = $(".schluss .ziel");                 // Ende der Linie: Punkt hinter dem Namen im Schluss
+const VB = HAEUSER.map(() => { const p = d.createElementNS(NS, "path"); p.setAttribute("class", "linie"); p.setAttribute("fill", "none"); svg.insertBefore(p, erKnoten); return p; });
+let tab = [], len1 = 0, gebaut = false, t0 = 0, erP0 = [0, 0];   // erP0: Punkt des Namens (EROEFFNUNG: dort steht der Punkt, bis er sich zum Flieger faltet)
+let STR = [];                                    // Strecken der Linie in ihrer Reihenfolge
+// rechtwinkliger Weg mit weichen Ecken (kurve.js ecken: Übergangsbogen mit stetiger Krümmung statt Viertelkreis, 26.11.2026; ab dem Punkt a durch die Ecken e bis zum letzten Punkt); r: der bisherige Radius der Ecke
+// (Setzstrecke eckSatz(r) = ECKE.faktor · r, höchstens die halbe Gerade) für alle Ecken oder je Ecke eine Liste (Werdegang)
+// Länge des Weges am nächsten Tabellenpunkt zu p (ab dem letzten Fund)
+function abtaster(el) {
+  const L = el.getTotalLength(), n = Math.max(2, Math.ceil(L / 4)), pts = new Array(n + 1);
+  for (let i = 0; i <= n; i++) { const q = el.getPointAtLength(L * i / n); pts[i] = [q.x, q.y]; }
+  let ab = 0;
+  const laengeBei = p => { let best = ab, bd = Infinity; for (let i = ab; i <= n; i++) { const dd = (pts[i][0] - p[0]) ** 2 + (pts[i][1] - p[1]) ** 2; if (dd < bd) { bd = dd; best = i; } } ab = best; return L * best / n; };
+  return { L, pts, laengeBei };
+}
+// Scrollmarke (wie linie.js): die Spitze steht bei LINIE.hoehe der Fensterhöhe, waagerechte Strecken bekommen eigenen Scrollweg (k je px)
+const dazu = (mk, l, y, k) => { const v = mk[mk.length - 1]; mk.push([Math.max(y - LINIE.hoehe * V.vh, v[0] + (l - v[1]) * k), l]); };
+
+// Längen der ersten und der letzten Geraden eines Weges aus ecken() (a Anfang, e Ecken, r ein Radius): kurve.js geraden
+// Wie weit eine Bühne gerade gegen ihre Ruhelage in der Seite verschoben ist (px, + tiefer; sticky): am Eingang gegen die Oberkante des Gangs (ende = false), am Ausgang
+// gegen die Lage unten im Gang (ende = true). Die Linie in der Bühne (auch mit Kamerafahrt oder Pan) bleibt dabei, wie sie ist.
+const bVersatz = (h, ende) => { const M = h.M; return bTop(h, scrollY) - (ende ? M.gBot - M.bh : M.gTop); };
+// Wo der Anfang der Bühnenlinie gegen seine Ruhelage (V.sL, −6) steht: Pan (sst, zus) oder Kamerafahrt (shop, bet) rücken die Schiene mitten in der Szene weg.
+// Dann zieht sich das Ende des Verbinders mit zurück (höher: um so viel; seitlich weg: bis über den Fensterrand), sonst stünde ein Stummel über der Bühne.
+function anfangWeg(h) {
+  const s = h.str[0]; if (!s) return { x: 0, y: 0 };
+  const p = s.el.getPointAtLength(0), tr = h.svg.style.transform;
+  let y = p.y;
+  if (tr && tr !== "none") { if (h.trS !== tr) { h.trS = tr; h.trM = new DOMMatrix(tr); } y = h.trM.b * p.x + h.trM.d * p.y + h.trM.f; }
+  const x = tr && tr !== "none" ? h.trM.a * p.x + h.trM.c * p.y + h.trM.e : p.x;
+  return { x: x - V.sL, y: y + 6 };
+}
+// An den Bühnengrenzen: steht eine Bühne sticky gegen ihre Ruhelage verschoben (Versatz ≠ 0), wandern Anfang bzw. Ende des Verbinders mit (die erste bzw. letzte Gerade wird länger),
+// so schließt die Linie ohne Lücke an die Linie in der Bühne an und der Punkt läuft ohne Sprung hinüber. Die Scrollmarken bleiben, gemessen wird auf dem Grundweg (len0) und
+// die Länge stückweise auf den gezogenen Weg (lenD) umgerechnet (ziehL).
+function ziehen() {
+  const { sL } = V, r = LINIE.radius, rT = eckSatz(r);
+  for (const s of STR) {
+    const z = s.zug; if (!z) continue;
+    // Anfang höchstens bis kurz vor die erste Ecke, Ende höchstens bis kurz hinter die letzte (der Weg kehrt nie um)
+    const e0 = z.e[0], eV = z.n > 1 ? z.e[z.n - 2] : null;
+    let yA = z.vorn && z.vorn.M ? z.a[1] + bVersatz(z.vorn, true) : z.a[1], yE = z.e[z.n - 1][1];
+    if (z.hinten && z.hinten.M) {
+      const w = anfangWeg(z.hinten); yE += bVersatz(z.hinten, false) + Math.min(0, w.y); if (Math.abs(w.x) > 2) yE = Math.min(yE, scrollY - 20);
+      // Kopflinie: rückt die Schiene der Bühne weg (Kamerafahrt, Pan), zieht sich der Verbinder zurück (wie sonst) und die Linie der Bühne ist wieder ab ihrem Anfang gezeichnet (abAus)
+      z.hinten.abAus = Math.abs(w.x) > 2 || Math.abs(w.y) > 2;
+    }
+    if (!s.eins && z.n > 1) yA = Math.min(yA, e0[1] - rT - 2);
+    if (eV) yE = Math.max(yE, eV[1] + rT + 2);
+    if (s.eins) yE = Math.max(yE, z.land[1] + 2);
+    if (Math.abs(yA - z.yA) < .05 && Math.abs(yE - z.yE) < .05) continue;
+    z.yA = yA; z.yE = yE;
+    if (s.eins) {                                                              // Flug: nur die Schiene am Ende (von der Landung, schon auf der Schiene, zur ersten Bühne) zieht mit (EROEFFNUNG)
+      const e = [[sL, yE]];
+      s.el.setAttribute("d", z.kopf + ecken(z.land, e, r));
+      z.gD = geraden(z.land, e, r); z.lenD = z.len0 - z.g0.letzte + z.gD.letzte;
+    } else {
+      const a = [z.a[0], yA], e = z.e.map((p, i) => i === z.n - 1 ? [p[0], yE] : p);
+      s.el.setAttribute("d", `M${f(a[0])},${f(a[1])}` + ecken(a, e, r));
+      z.gD = geraden(a, e, r); z.lenD = s.el.getTotalLength();
+    }
+    s.ist = -3;
+  }
+}
+// Länge l auf dem Grundweg → Länge auf dem gezogenen Weg: erste Gerade gestreckt, Mitte verschoben, letzte Gerade gestreckt (ein einziges Stück: im Ganzen gestreckt)
+function ziehL(z, l) {
+  if (z.lenD === z.len0) return l;
+  if (z.n === 1 && !z.kopf) return l * z.lenD / z.len0;
+  const e0 = z.kopf ? 0 : z.g0.erste, e1 = z.kopf ? 0 : z.gD.erste, h0 = z.len0 - z.g0.letzte, h1 = z.lenD - z.gD.letzte;
+  if (l <= e0) return e0 ? l * e1 / e0 : 0;
+  if (l >= h0) return h1 + (l - h0) * z.gD.letzte / Math.max(1, z.g0.letzte);
+  return e1 + (l - e0) * (h1 - e1) / Math.max(1, h0 - e0);
+}
+
+// Verbinder nach der Bühne h zur Bühne n; nach der letzten Bühne zum Namen im Schluss (Kreis zum Namen: quer über den oberen Abstand des Schlusses, dann von oben in den Punkt hinter
+// „Andersen“, dort endet die Linie und der Punkt bleibt stehen) oder, ohne Schluss, ans Seitenende. Pfad und Scrollmarken ab s0
+// Kopflinie (Reparaturrunde 4, S1; lage.js LINIE.kopf, stil.css --kopf): Höhe der Querung vor der Bühne n in ihren Bühnenpixeln, dicht über dem Höchsten, was im Bereich der Querung
+// (Schiene … Ausgang xe der Bühne davor) in ihr steht: Zeilen aller Texte der Halte (auch der noch unsichtbaren; ohne den Versatz des Einblendens) und Ausschnitte der Modelle (region und ihre
+// Teilausschnitte). Abstand: LINIE.kopf.luft bzw. anteil · Schriftgröße der Überschrift, mindestens so tief, dass ihr Bogen unter dem Ende der Linie der Bühne davor beginnt (spur) und der Bogen
+// aus der Senkrechten seinen vollen Radius hat. Ergebnis { y Querung, j Einmündung in die Schiene, ab gezeichnete Linie der Bühne erst ab dieser Länge } oder null (Abschnitt ohne --kopf, Handy,
+// Schiene der Bühne gerade nicht in Ruhelage).
+function kopfLinie(n, xe, r) {
+  const K = LINIE.kopf, cs = getComputedStyle(n.sec);
+  if (!K || V.k || !n.M || !n.tafel || parseFloat(cs.getPropertyValue("--kopf")) !== 1) return null;
+  const w = n.str && n.str[0] ? anfangWeg(n) : { x: 0, y: 0 }; if (Math.abs(w.x) > 2 || Math.abs(w.y) > 2) return null;
+  const x0 = Math.min(V.sL, xe) - r, x1 = Math.max(V.sL, xe) + r, tb = n.tafel.getBoundingClientRect(), h2 = n.sec.querySelector("h2");
+  let oben = Infinity;
+  for (const t of n.texte) {
+    const tf = getComputedStyle(t).transform, dy = tf && tf !== "none" ? new DOMMatrixReadOnly(tf).m42 : 0;
+    for (const q of textRechtecke(t)) if (q.width > 1 && q.height > 1 && q.right - tb.left > x0 && q.left - tb.left < x1) oben = Math.min(oben, q.top - tb.top - dy);
+  }
+  const R = n.M.region, boxen = R ? [R, ...Object.values(R).filter(v => v && typeof v === "object" && "x0" in v && "y0" in v)] : [];
+  for (const b of boxen) if (b.x1 > x0 && b.x0 < x1) oben = Math.min(oben, b.y0);
+  if (!Number.isFinite(oben)) return null;
+  const pt = parseFloat(cs.paddingTop) || 0, fs = h2 ? parseFloat(getComputedStyle(h2).fontSize) : 0;
+  const y = Math.max(r + K.spur + 2 - pt, oben - Math.max(K.luft, fs * K.anteil)), j = y + r + 4;
+  return { y, j, ab: j + 6 };
+}
+function verbinder(el, h, n, s0, Hd) {
+  const r = LINIE.radius, a = [h.weg ? h.weg.exitX : V.exitX, h.M.gBot];
+  let e;
+  if (n) {
+    // quer im oberen Innenabstand des Vorlaufs, ohne Vorlauf in dem des Abschnitts (Vorspann als erster Halt; nie durch einen Nachlauf darüber), sonst in der Lücke zwischen den Gängen
+    // Anteil quer je Abschnitt aus stil.css --quer (Polish R2: Migration quert tiefer, sonst liefen ihre Querung und die Bodenlinie der Neuen Website als zwei Waagerechte dicht übereinander)
+    // Abschnitte mit --kopf (Reparaturrunde 4): Querung in der Bühne dicht über der Überschrift (kopfLinie), die Linie der Bühne beginnt an der Einmündung (n.kopfAb, bauePfad)
+    const top = n.M.gTop, oben = n.vorlauf || n.sec, cs = getComputedStyle(oben), pt = parseFloat(cs.paddingTop) || 0, q = parseFloat(cs.getPropertyValue("--quer")) || LINIE.quer;
+    const kp = Math.abs(a[0] - V.sL) < 1 ? null : kopfLinie(n, a[0], eckSatz(r));
+    const yQ = kp ? top + kp.y : n.vorlauf || pt ? pos(oben).y + (pt || 120) * q : a[1] + (top - a[1]) * q;
+    n.kopfAb = kp ? kp.ab : 0;
+    e = Math.abs(a[0] - V.sL) < 1 ? [[V.sL, top]] : [[a[0], yQ], [V.sL, yQ], [V.sL, kp ? top + kp.j : top]];
+  } else if (ZIEL) {
+    const z = pos(ZIEL), S = ZIEL.closest(".schluss"), zx = z.x + z.w / 2, zy = z.y + z.h / 2;
+    const yQ = pos(S).y + (parseFloat(getComputedStyle(S).paddingTop) || 120) * LINIE.quer;
+    e = [[a[0], yQ], [zx, yQ], [zx, zy]];
+  } else e = [[a[0], Hd - LINIE.anschluss.ende]];
+  el.setAttribute("d", `M${f(a[0])},${f(a[1])}` + ecken(a, e, r));
+  const T = abtaster(el), mk = [[s0, 0]];
+  for (const p of e) dazu(mk, T.laengeBei(p), p[1], LINIE.kWeg);
+  const v = { el, len: T.L, kn: steigend(mk), kugel };
+  // Anfang (Ausgang der Bühne h) und Ende (Schiene der Bühne n) ziehen mit den Bühnen mit (ziehen())
+  v.zug = { a, e, r, n: e.length, len0: T.L, g0: geraden(a, e, r), vorn: h, hinten: n || null, yA: a[1], yE: e[e.length - 1][1] };
+  v.zug.lenD = T.L; v.zug.gD = v.zug.g0;
+  if (!n) {
+    const maxS = Math.max(1, Hd - V.vh); for (const m of mk) m[0] = Math.min(m[0], maxS);   // das Ende ist erreichbar
+    // am Namen: nach der Ankunft blendet die Linie aus, nur der Punkt bleibt (Erik, 10.11.2026); Scrollweg dafür: stil.css .schluss
+    if (ZIEL) { const an = mk[mk.length - 1][0]; v.aus = [an + 4, an + 4 + Math.max(40, (maxS - an) * .75)]; }
+  }
+  return v;
+}
+
+function bauePfad() {
+  const { W, sL } = V, r = LINIE.radius, Hd = Math.max(d.body.scrollHeight, d.documentElement.scrollHeight);
+  svg.setAttribute("width", W); svg.setAttribute("height", Hd); svg.style.height = Hd + "px";
+  // ---------- EROEFFNUNG: Flug im Raum (flug3d.js, lage.js EROEFFNUNG.flieger), danach die flache Linie ab der Landung ----------
+  const D = pos($(EROEFFNUNG.flieger.start.ort)), S = pos(ER.feld), K1 = pos($(".kernsatz span"));
+  // Das Feld .kopf klebt im Haltepunkt der Eröffnung sticky: gemessen wird seine Lage NACH dem Halt (Seite weitergescrollt), nicht die vom jetzigen Scrollstand
+  const kd = V.er > 0 ? V.er - Math.min(scrollY, V.er) : 0;
+  for (const q of [D, S]) q.y += kd;
+  // Flug: vom Punkt des Namens (p0) durch den Raum des Tisches zum Landepunkt (land) links neben der ersten Zeile des Kernsatzes (Anker in Feldpixeln, flug3d.js); ab dort die flache Linie an der
+  // Schiene (sL) zur ersten Bühne. Marken (ER.flug, erFlug): yF Ende des Faltens, yH Ende des stehenden Bildes, yL Landung (der Landepunkt steht auf LINIE.hoehe der Fensterhöhe)
+  const FW = EROEFFNUNG.flieger.weg, p0 = [D.x + D.w / 2, D.y + D.h / 2], land = [sL, K1.y + K1.h * .5];
+  erP0 = p0;
+  ER.anker = { start: [p0[0] - S.x, p0[1] - S.y], land: [land[0] - S.x, land[1] - S.y] }; ER.ankerIst = null;
+  ER.flug = V.er > 0 ? { yF: V.er * FW.falten, yH: V.er, yL: Math.max(V.er + 1, land[1] - LINIE.hoehe * V.vh) }
+    : { yF: Math.max(1, p0[1] - LINIE.hoehe * V.vh) * FW.falten + 1, yH: 1, yL: Math.max(2, land[1] - LINIE.hoehe * V.vh) };
+  ER.flug.yH = Math.max(ER.flug.yH, ER.flug.yF + 1);
+  const kopf = `M${f(land[0])},${f(land[1])}`;
+  const r1 = [[sL, HAEUSER.length ? HAEUSER[0].M.gTop : Hd - LINIE.anschluss.ende]];
+  lp0.setAttribute("d", kopf + ecken(land, r1, r));
+  if (erKnoten) { erKnoten.setAttribute("cx", f(p0[0])); erKnoten.setAttribute("cy", f(p0[1])); }
+
+  const { kWeg } = LINIE;
+  const T1 = abtaster(lp0); tab = T1.pts; len1 = T1.L;
+  const mFlug = [[ER.flug.yL, 0]];
+  for (const p of r1) dazu(mFlug, T1.laengeBei(p), p[1], kWeg);
+
+  // Strecken: Flug, dann je Bühne ihre Strecken und der Verbinder danach
+  STR = [{ el: lp0, len: len1, kn: mFlug, eins: true, kugel }];
+  // die Schiene zur ersten Bühne zieht mit ihr mit (ziehen())
+  if (HAEUSER.length) { const g = geraden(land, r1, r); STR[0].zug = { kopf, land, n: 1, len0: len1, lenD: len1, g0: g, gD: g, hinten: HAEUSER[0], yA: 0, yE: r1[0][1], a: [0, 0], e: r1 }; }
+  let s = mFlug[mFlug.length - 1][0];
+  for (const h of HAEUSER) h.kopfAb = 0;
+  HAEUSER.forEach((h, i) => {
+    // Kopflinie (verbinder, kopfLinie): der Verbinder mündet erst bei der Länge ab in die Schiene der Bühne. Die Art rechnet ihre Marken wie sonst (ab dem Augenblick, in dem der Anfang
+    // der Schiene auf der Höhe des Punktes stünde: s − ab), die erste Strecke beginnt dann bei [s, ab] und ist erst ab der Einmündung gezeichnet (zeichneLinie, ab)
+    const ab = h.kopfAb || 0;
+    h.str = h.art.strecken(h, s - ab); h.str.forEach(q => { q.h = h; }); STR.push(...h.str);
+    if (ab && h.str[0]) { const q0 = h.str[0]; q0.ab = ab; q0.kn = steigend([[s, ab], ...q0.kn.filter(m => m[0] > s).map(([y, l]) => [y, Math.max(l, ab)])]); }
+    // endet die Linie in der letzten Bühne (Kontakt: im Schlusspunkt hinter „geht“, ART.kon.ende), kommt kein Verbinder danach (Erik, 20.11.2026; danach die Schleife, schleife.js)
+    if (!HAEUSER[i + 1] && h.art.ende && h.weg) { VB[i].setAttribute("d", ""); return; }
+    const v = verbinder(VB[i], h, HAEUSER[i + 1], h.M.gBot - LINIE.hoehe * V.vh, Hd); STR.push(v);
+    // die nächste Bühne darf den Verbinder vor sich ausblenden lassen (Kontakt: während sich ihre Linie im Abflug in die Schiene zurückzieht, bleibt oben kein Stummel; Scrollbereich [von, bis])
+    const nx = HAEUSER[i + 1], au = nx && nx.art.vorAus ? nx.art.vorAus(nx) : null; if (au) v.aus = au;
+    s = v.kn[v.kn.length - 1][0];
+  });
+  for (const q of STR) {
+    if (q.eins) continue;
+    if (q.blende) { q.el.style.strokeDasharray = "none"; q.el.style.opacity = 0; q.ist = 0; continue; }
+    q.el.style.strokeDasharray = `${f(q.len + 1)} ${f(q.len + 1)}`; q.el.style.strokeDashoffset = f(q.len + 1); q.ist = q.dyn !== undefined ? -2 : -1;
+    if (q.h && !q.knS) q.el.style.visibility = "";                                 // Kopflinie: Rest eines früheren Baus (ab) zurücksetzen
+  }
+  lp0.style.strokeDasharray = `${f(len1)} ${f(len1)}`;
+  ziehen();
+  svg.classList.remove("roh");
+  if (!gebaut) { gebaut = true; t0 = performance.now(); introBis = t0 + 1800; }
+}
+
+// ---------- Linie am Handy ----------
+// Vereinfacht: EINE Schiene am linken Rand durch die ganze Seite (x = HANDY.linie.x, links neben den Texten (--rand) und den Modellen (HANDY.links): sie liegt nie über einem Modell oder Text), vom Namen oben bis zum Namen am
+// Ende (dort quer über den Schluss und von oben in den Punkt, wie im Breitbild der Kreis). Der Punkt läuft am Scrollstand mit (auf LINIE.hoehe der Fensterhöhe), kein Flieger, nichts in den Bühnen.
+// Handy, Eröffnung (20.11.2026): die Linie beginnt im Schlusspunkt des Namens (der Punkt der Linie IST der Punkt hinter „Andersen“, so groß wie er; .punkt bleibt verborgen), läuft nach Tron
+// waagerecht nach rechts, am rechten Rand neben Unterzeile und Tisch hinunter, unter dem Tisch quer nach links an die Schiene und dort weiter. Im stehenden Bild der Eröffnung (V.er) fährt der
+// Punkt diesen Bogen um den Tisch (wie im Breitbild der Flieger); die Ebene rückt dabei wie im Breitbild um den Rest des Halts hinauf (der Weg ist auf die Lage NACH dem Halt gerechnet).
+let hl = null;
+function bauePfadHandy() {
+  const { W } = V, r = HANDY.linie.radius, x = HANDY.linie.x, Hd = Math.max(d.body.scrollHeight, d.documentElement.scrollHeight);
+  svg.setAttribute("width", W); svg.setAttribute("height", Hd); svg.style.height = Hd + "px"; svg.style.transform = ""; zeichneLinieHandy.tr = "";
+  // Lage im Feld .kopf, gerechnet auf das Ende des stehenden Bildes (das Feld klebt bis V.er oben)
+  const nachHalt = y => y - Math.min(scrollY, V.er) + V.er;
+  const pe = $(".marke .punkt"), pp = pe ? pos(pe) : pos($(".marke")), pk = [pp.x + pp.w / 2, nachHalt(pp.y + pp.h / 2)], pr = Math.max(2, pp.w / 2);
+  const xR = W - HANDY.linie.rechts, ft = ER.feld ? nachHalt(pos(ER.feld).y) : pk[1] + 200;
+  const yB = ER.M && ER.feld ? ft + ER.M.region.y1 + HANDY.linie.unterTisch : ft + 200;
+  const z = ZIEL ? pos(ZIEL) : null, S = ZIEL ? ZIEL.closest(".schluss") : null;
+  // ohne Schluss (Kontakt endet im Schlusspunkt, danach am Handy keine Schleife): die Schiene endet auf der Höhe des Schlusspunkts hinter „geht“, wenn die Bühne unten im Gang steht
+  const kon = HAEUSER.find(h => h.art.ende && h.M), sp = kon ? $(".schlusspunkt", kon.sec) : null;
+  // Lage in der Seite, wenn die Bühne von Kontakt unten im Gang steht (Seitenende)
+  // (über offsetTop/offsetLeft bis zur Tafel: die Texte von Kontakt fahren beim Einblenden ein Stück, translateY, das zählt hier nicht)
+  const unten = el => { let x = 0, y = 0; for (let e = el; e && e !== kon.tafel; e = e.offsetParent) { x += e.offsetLeft; y += e.offsetTop; } const t = pos(kon.tafel); return { x: t.x + x, y: kon.M.gBot - kon.M.bh + y, w: el.offsetWidth, h: el.offsetHeight }; };
+  // Runde 2 (22.11.2026: „Ende im Leeren“): die Schiene endete links auf der Höhe des Schlusspunkts, der Punkt sprang 180 px weiter rechts in ihn hinein. Jetzt biegt sie in der Fuge zwischen der
+  // Überschrift und den Kontaktwegen nach rechts (unter „worum es geht“, nie durch Text) und steigt von unten in den Schlusspunkt: dort endet die Linie, dort sitzt der Punkt.
+  let e, haken = 0;
+  if (z) e = [[x, pos(S).y + HANDY.linie.quer], [z.x + z.w / 2, pos(S).y + HANDY.linie.quer], [z.x + z.w / 2, z.y + z.h / 2]];
+  else if (sp) {
+    const P = unten(sp), xs = P.x + P.w / 2, ys = P.y + P.h / 2, tw = $('.text[data-halt="wege"]', kon.sec);
+    const zeile = sp.parentElement ? unten(sp.parentElement) : P, uK = Math.max(zeile.y + zeile.h, ys + P.h), oW = tw ? unten(tw.querySelector("li") || tw).y : uK + 24;
+    const yH = oW > uK + 8 ? (uK + oW) / 2 : uK + 6;                               // Mitte der Fuge zwischen der Zeile mit dem Schlusspunkt und der ersten Linie der Kontaktwege
+    e = [[x, yH], [xs, yH], [xs, ys]]; haken = (yH - ys) + (xs - x);
+  } else e = [[x, Hd - 20]];
+  const bogen = [[xR, pk[1]], [xR, yB], [x, yB]];
+  const rr = r;                                                                  // ecken() kürzt den Radius am kurzen Anstieg in den Schlusspunkt selbst (höchstens die halbe Strecke)
+  lp0.setAttribute("d", `M${f(pk[0])},${f(pk[1])}` + ecken(pk, [...bogen, ...e], rr));
+  const len = lp0.getTotalLength();
+  // Länge bis zur Schiene links unter dem Tisch (Ende des Bogens um den Tisch)
+  lp0.setAttribute("d", `M${f(pk[0])},${f(pk[1])}` + ecken(pk, bogen, r));
+  const lK = lp0.getTotalLength();
+  lp0.setAttribute("d", `M${f(pk[0])},${f(pk[1])}` + ecken(pk, [...bogen, ...e], rr));
+  lp0.style.strokeDasharray = `${f(len + 1)} ${f(len + 1)}`; lp0.style.strokeDashoffset = f(len + 1);
+  if (erKnoten) { erKnoten.setAttribute("cx", f(pk[0])); erKnoten.setAttribute("cy", f(pk[1])); erKnoten.setAttribute("r", f(pr + .6)); }
+  // Schiene (Handy, 24.11.2026, Befund „Linie ruckelt beim Scrollen“): auf der senkrechten Schiene steht der Punkt im Fenster still (LINIE.hoehe der Fensterhöhe), die Seite läuft unter ihm durch. Das Scrollen
+  // macht der Compositor, Punkt und Spitze setzte bisher das Skript je Bild nach: beim Wischen hing der Punkt ein Bild hinterher und sprang zurück (Sägezahn, gemessen ±10 px bei 850 px/s, schneller beim Schwung).
+  // Darum steht der Punkt auf der Schiene als festes Element im Fenster (svg.faden-fest), die Linie darunter bis zum Ende der Schiene ist fertig gezeichnet und eine feste Decke in Papierfarbe verbirgt, was unter dem
+  // Punkt noch nicht gelaufen ist; nichts davon ändert sich beim Scrollen. lR0 … lEnd: Länge, auf der die Linie senkrecht auf der Schiene läuft (Ecke und Haken am Ende ausgenommen), ys … ye der Scrollstand dazu.
+  const aufSchiene = l => Math.abs(lp0.getPointAtLength(l).x - x) <= .3;
+  let lo = lK, hi = Math.min(len, lK + 4 * r + 8);
+  if (!aufSchiene(hi)) lo = hi = len; else { for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (aufSchiene(m)) hi = m; else lo = m; } }
+  const lR0 = hi;
+  lo = lR0; hi = len;
+  if (aufSchiene(len)) lo = len; else for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (aufSchiene(m)) lo = m; else hi = m; }
+  const lEnd = lo, ys = lR0 - lK + yB - V.vh * HANDY.linie.hoehe, cyF = lp0.getPointAtLength(lR0).y - ys;
+  // Haken am Seitenende (Kontakt): dort fährt der Punkt schneller als die Seite (zeichneLinieHandy), die Schiene endet davor; der Spielraum deckt das Ein- und Ausfahren der Adressleiste
+  const yMax = Math.max(1, Hd - V.vh), yeH = haken > 0 ? yMax - (HANDY.linie.endeWeg + .15) * V.vh : Infinity;
+  hl = { len, lK, yK: yB, pr, ende: !z && !!sp, sp: !z ? sp : null, da: null, r: -1, kn: null, haken, yMax, lR0, lEnd, ys: Math.max(ys, V.er), ye: Math.min(ys + lEnd - lR0, yeH), fest: false, schiene: false };
+  festSetzen(cyF);
+  svg.classList.remove("fest"); svg.style.top = "";
+  svg.classList.remove("roh");
+}
+// Feste Elemente im Fenster für die Schiene (index.html svg.faden-fest): Decke und Punkt auf der Höhe cy
+const festSvg = $(".faden-fest"), festDecke = $(".fest-decke"), festPunkt = $(".fest-punkt");
+function festSetzen(cy) {
+  if (!festSvg) return;
+  const x = HANDY.linie.x;
+  festDecke.setAttribute("x", x - 4.5); festDecke.setAttribute("width", 9); festDecke.setAttribute("y", f(cy)); festDecke.setAttribute("height", Math.ceil(2 * Math.max(innerHeight, V.vh)));
+  festPunkt.setAttribute("cx", x); festPunkt.setAttribute("cy", f(cy)); festPunkt.setAttribute("r", 7);
+}
+function zeichneLinieHandy() {
+  if (!hl) return;
+  const y = scrollY, H = HANDY.linie;
+  // stehendes Bild der Eröffnung: die Ebene steht mit dem klebenden Feld fest im Fenster (position: fixed, top −V.er; vorher translateY je Bild: der Compositor scrollte, das Skript zog ein Bild später nach, die ganze Linie zitterte)
+  const halt = V.er > 0 && y < V.er;
+  if (halt !== hl.fest) { hl.fest = halt; svg.classList.toggle("fest", halt); svg.style.top = halt ? f(-V.er) + "px" : ""; }
+  // Schiene: Punkt und Spitze stehen als feste Elemente im Fenster, hier ist nichts zu tun (siehe bauePfadHandy)
+  if (!halt && y >= hl.ys && y <= hl.ye) {
+    if (!hl.schiene) {
+      hl.schiene = true; setzeLinie(hl.lR0);
+      lp0.style.strokeDashoffset = f(hl.len + 1 - hl.lEnd); hl.l = hl.lEnd; kugel.style.display = "none";
+      if (festSvg) festSvg.classList.add("an");
+    }
+    return;
+  }
+  if (hl.schiene) { hl.schiene = false; if (festSvg) festSvg.classList.remove("an"); }
+  // im Halt fährt der Punkt den Bogen um den Tisch (bis H.bogen des Halts), danach läuft er auf H.hoehe der Fensterhöhe die Schiene hinunter
+  const lB = V.er > 0 ? hl.lK * sanft(y / (V.er * H.bogen)) : 0;
+  let l = y < V.er ? lB : Math.max(lB, hl.lK + y + V.vh * H.hoehe - hl.yK);
+  // Haken in den Schlusspunkt (Kontakt): auf den letzten H.endeWeg Fensterhöhen vor dem Seitenende holt der Punkt den Rest so auf, dass er am Seitenende im Schlusspunkt sitzt
+  if (hl.haken > 0 && y > hl.yMax - (H.endeWeg + .3) * V.vh) {
+    const yM = Math.max(1, Math.min(hl.yMax, d.documentElement.scrollHeight - innerHeight)), y0 = yM - H.endeWeg * V.vh, l0 = hl.lK + y0 + V.vh * H.hoehe - hl.yK;   // Seitenende jetzt (Adressleiste)
+    if (y >= yM - .5) l = hl.len; else if (y > y0 && l0 < hl.len) l = Math.max(l, l0 + (hl.len - l0) * (y - y0) / (yM - y0));
+  }
+  setzeLinie(kl(l, 0, hl.len));
+}
+// Linie und Punkt auf der Länge l (nur bei Änderung in die Seite schreiben)
+function setzeLinie(l) {
+  const H = HANDY.linie;
+  if (l !== hl.l) { hl.l = l; lp0.style.strokeDashoffset = f(hl.len + 1 - l); }
+  const P = lp0.getPointAtLength(l);
+  // am Ende geht der Punkt der Schiene in den Schlusspunkt hinter „geht“ über (höchstens ein roter Punkt)
+  const da = hl.ende && l >= hl.len - .5;
+  kugel.style.display = da ? "none" : ""; kugel.setAttribute("cx", f(P.x)); kugel.setAttribute("cy", f(P.y));
+  // am Anfang so groß wie der Punkt der Schrift, auf den ersten H.wachsen px zur Größe des Punktes der Linie
+  const rr = f(hl.pr + (7 - hl.pr) * sanft(l / H.wachsen));
+  if (rr !== hl.r) { hl.r = rr; kugel.setAttribute("r", rr); }
+  // der Ursprung bleibt als Knoten im Schlusspunkt des Namens, sobald der Punkt fort ist (wie im Breitbild)
+  const kn = l > 6;
+  if (erKnoten && kn !== hl.kn) { hl.kn = kn; erKnoten.style.display = kn ? "inline" : "none"; }
+  if (hl.sp && da !== hl.da) { hl.da = da; hl.sp.classList.toggle("an", da); }
+}
+
+// Spitze immer im Bild: fährt die Linie in einer Bühne der Kamera oder dem Bild voraus (Shops, Schnittstellen, Betreuung, Zusammenarbeit) und läge ihre Spitze bei der Länge l rechts hinter dem Fensterrand,
+// endet sie am Rand (lage.js LINIE.spitze px davor), bis die Kamera folgt; so bleiben Punkt und Strich im Bild, und der Knoten am Gerät schaltet erst, wenn die Linie wirklich angekommen ist.
+// Nur solange die Bühne klebt (bis M.sticky): danach folgt keine Kamera mehr, der Ausgang muss hinunterlaufen (Abnahme 20.11.2026: bei Werdegang und Zusammenarbeit liegt der Ausschnitt links vom
+// Ausgang (region.x1 + spitze < exitX), die Senkrechte des Ausgangs blieb nach dem Lösen zurückgehalten, der Punkt stand oben an der Ecke und scrollte aus dem Bild, bis die Bühne eine Fensterhöhe weiter war)
+function imBild(s, l) {
+  const M = s.h.M; if (yS < M.gTop - V.vh || yS > M.sticky) return l;
+  const T = s.el.getScreenCTM(); if (!T) return l;
+  const rand = spitzeRand(s.h), x = n => { const q = s.el.getPointAtLength(n); return T.a * q.x + T.c * q.y + T.e; };
+  if (x(l) <= rand) return l;
+  let lo = 0, hi = l;
+  for (let i = 0; i < 22; i++) { const m = (lo + hi) / 2; if (x(m) <= rand) lo = m; else hi = m; }
+  return lo;
+}
+
+// Ort und Richtung auf dem Flug bei der Länge l (Tabelle)
+const bei = l => {
+  const n = tab.length - 1, x = Math.min(n, Math.max(0, l / len1 * n)), i = Math.min(n - 1, Math.floor(x)), u = x - i, a = tab[i], b = tab[i + 1];
+  return { x: a[0] + (b[0] - a[0]) * u, y: a[1] + (b[1] - a[1]) * u };
+};
+// Scrollstand yS für Linie, 3D-Szenen, Knoten und Texte, im selben Bild für alle gleich (scrollY nach Lenis).
+let yS = scrollY;
+// zeichnet die Linie für den Scrollstand yS; gibt wahr zurück, solange das Intro läuft
+function zeichneLinie(t) {
+  if (V.k) { zeichneLinieHandy(); return false; }
+  if (!gebaut) return false;
+  const y = yS;                                                                   // = scrollY (rahmen); die Schleife zeichnet so das Startbild bei yS = 0 (schleifeLinie)
+  // Haltepunkt der Eröffnung: das Feld .kopf steht, während die Seite weiterscrollt; der Weg des Fluges ist auf die Lage NACH dem Halt gerechnet (bauePfad), die Ebene rückt darum um den Rest des Halts hinauf
+  const trEr = V.er > 0 && y < V.er ? `translateY(${f(y - V.er)}px)` : "";
+  if (trEr !== zeichneLinie.trEr) { zeichneLinie.trEr = trEr; svg.style.transform = trEr; }
+  const auftakt = Math.min(1, (t - t0) / 1700), intro = auftakt < 1 && y < 4, weich = 1 - Math.pow(1 - auftakt, 3);
+  let punkt = null;
+  // Bühnen mit fahrender Kamera (Shops): Linie für den Scrollstand neu projizieren
+  for (const h of HAEUSER) if (h.art.vorher && h.weg) h.art.vorher(h);
+  ziehen();                                                                      // Verbinder an den Bühnengrenzen mitziehen
+  for (let i = 0; i < STR.length; i++) {
+    const s = STR[i];
+    const yy = yS;
+    if (s.blende) { const o = kl(zeitVon(yy, s.kn)); if (Math.abs(o - s.ist) > .005) { s.ist = o; s.el.style.opacity = f(o * 100) / 100; } s.l = o; continue; }
+    const v = zeitVon(yy, s.kn);
+    let l = kl(v, 0, s.len);
+    if (s.dyn !== undefined) {
+      // fahrende Kamera: Länge des Pfads ändert sich, Strichmuster je Bild neu
+      l = kl(s.h.art.laenge(s.h, s, v), 0, s.len);
+      if (l > .5) l = imBild(s, l);
+      // Kopflinie (bauePfad, ab): gezeichnet erst ab der Einmündung des Verbinders, solange die Schiene in Ruhelage steht
+      const ab = s.ab && !s.h.abAus ? s.ab : 0;
+      if (s.ist === -2 || Math.abs(l - s.ist) > .05 || ab !== (s.abIst || 0)) {
+        s.ist = l; s.abIst = ab;
+        if (ab) { s.el.style.strokeDasharray = `${f(Math.max(0, l - ab))} ${f(s.len + 1)}`; s.el.style.strokeDashoffset = f(-ab); }
+        else { s.el.style.strokeDasharray = `${f(s.len + 1)} ${f(s.len + 1)}`; s.el.style.strokeDashoffset = f(s.len + 1 - l); }
+        if (s.ab) s.el.style.visibility = ab && l - ab < .5 ? "hidden" : "";             // keine Kappe an der Einmündung, solange nichts gezeichnet ist
+      }
+    } else if (s.eins) {
+      if (intro) l = 0;
+      const z = s.zug, lz = z ? ziehL(z, l) : l, lg = z ? z.lenD : len1;
+      if (s.ist === -3) { s.el.style.strokeDasharray = `${f(lg)} ${f(lg)}`; s.ist = -1; }
+      s.el.style.strokeDashoffset = f(lg - lz);
+      // EROEFFNUNG: bis zur Landung fliegt die Linie im Raum (Schlauch, flug3d.js); die flache Linie beginnt erst am Landepunkt, der Knoten im Punkt des Namens steht, sobald der Flieger gefaltet ist
+      const fl = erFlug(y), ohne = fl && !fl.fertig ? "hidden" : ""; if (s.el.style.visibility !== ohne) s.el.style.visibility = ohne;
+      if (erKnoten) erKnoten.style.display = fl && fl.falten >= 1 ? "" : "none";
+    } else if (s.zug) {
+      // Verbinder (Länge auf dem gezogenen Weg); s.ist −3: Weg neu, Strichmuster neu
+      const z = s.zug, lz = ziehL(z, l);
+      if (s.ist === -3 || s.ist < 0 || Math.abs(lz - s.ist) > .05) {
+        if (s.ist === -3 || s.ist === -1) s.el.style.strokeDasharray = `${f(z.lenD + 1)} ${f(z.lenD + 1)}`;
+        s.ist = lz; s.el.style.strokeDashoffset = f(z.lenD + 1 - lz);
+      }
+    } else {
+      if (s.h && l > .5) l = imBild(s, l);
+      // knS (Kontakt, Schritt einzug): der Anfang ist bis zur Länge t eingezogen, gezeichnet wird nur t … l (Strich l − t, um t verschoben); ganz eingezogen ist nichts zu sehen (auch keine Kappe)
+      // Kopflinie (bauePfad, ab): der Anfang bis zur Einmündung des Verbinders bleibt ungezeichnet, solange die Schiene in Ruhelage steht
+      const t = Math.max(s.knS ? kl(zeitVon(yy, s.knS), 0, l) : 0, s.ab && !s.h.abAus ? Math.min(s.ab, l) : 0);
+      if (Math.abs(l - s.ist) > .05 || Math.abs(t - (s.istS || 0)) > .05) {
+        s.ist = l; s.istS = t;
+        if (t > .05) { s.el.style.strokeDasharray = `${f(Math.max(0, l - t))} ${f(s.len + 1)}`; s.el.style.strokeDashoffset = f(-t); }
+        else { s.el.style.strokeDasharray = `${f(s.len + 1)} ${f(s.len + 1)}`; s.el.style.strokeDashoffset = f(s.len + 1 - l); }
+        if (s.knS || s.ab) s.el.style.visibility = l - t < .5 && t > .05 ? "hidden" : "";
+      }
+    }
+    if (s.aus) { const o = f(100 * (1 - kl((yy - s.aus[0]) / (s.aus[1] - s.aus[0])))) / 100; if (o !== s.op) { s.op = o; s.el.style.opacity = o; } }
+    s.l = l;
+    // der Punkt sitzt auf der letzten Strecke, die schon begonnen hat; im Gerät (Ende von A und B, solange die nächste nicht läuft) ist er der Zeiger im Bildschirm
+    if (intro ? i === 0 : yy >= s.kn[0][0] || i === 0) punkt = { s, l };
+  }
+  for (const h of HAEUSER) if (h.weg && h.str.length) { h.art.knoten(h); knotenSicht(h); }
+  // Punkt zeichnen (nur einer)
+  kugel.style.display = "none"; for (const h of HAEUSER) h.kugel.style.display = "none";
+  if (punkt) {
+    const { s, l } = punkt, drin = s.innen && l >= s.len - .5;
+    // die Art darf den Punkt setzen (Ort [x, y] in Bühnenpixeln) oder verbergen (null); undefined = auf der Linie
+    const ue = s.h && s.h.art.punktBei ? s.h.art.punktBei(s.h, s, l) : undefined;
+    if (ue) { s.kugel.style.display = ""; s.kugel.setAttribute("cx", f(ue[0])); s.kugel.setAttribute("cy", f(ue[1])); }
+    else if (ue === undefined && !drin && s.len > 0) {
+      const z = s.zug, lz = z ? ziehL(z, l) : l, fl = s.eins ? erFlug(yS) : null;
+      // EROEFFNUNG: vor dem Falten steht der Punkt im Namen; im Flug trägt ihn der Flieger im Raum (rote Kugel an der Nase, flug3d.js), die flache Kugel ist dann aus
+      if (fl && !fl.fertig && fl.falten > 0 && ER.szene) s.kugel.style.display = "none";
+      else {
+        const P = fl && !fl.fertig ? { x: erP0[0], y: erP0[1] } : s.eins ? (z && lz > z.lenD - z.gD.letzte ? { x: V.sL, y: z.yE - (z.lenD - lz) } : bei(l)) : s.el.getPointAtLength(lz);
+        s.kugel.style.display = ""; s.kugel.setAttribute("cx", f(P.x)); s.kugel.setAttribute("cy", f(P.y));
+      }
+    }
+  }
+  return intro;
+}
+
+// ---------- Texte der Bühnen ----------
+// Scrollbereiche [von, bis], in denen Text j einer Bühne steht, aus ablauf.js tx: ab einem Abschnitt mit tx gilt dieser Text, null = keiner (Kamerafahrt: nichts fährt unter einem Text durch), fehlt tx, bleibt der Text.
+// Der erste Text steht von Anfang an (von = −∞), der letzte bis zum Ende (bis = ∞).
+function textFenster(h) {
+  const st = h.M.st, iv = h.cfg.halte.map(() => []);
+  let cur = -1, von = 0, tx = null;
+  const zu = bis => { if (cur >= 0) iv[cur].push([von === st[0].a ? -Infinity : von, bis]); };
+  // Handy: der Text steht unter dem Modellfeld, nichts fährt unter ihm durch: ein Abschnitt ohne Text (tx: null, Kamerafahrt) bekommt den Text des nächsten Halts schon zu Beginn der Fahrt (statt leer zu bleiben)
+  const eff = st.map((q, i) => { if (q.tx !== null || !klein.matches) return q.tx; const n = st.slice(i + 1).find(p => p.tx !== undefined && p.tx !== null); return n ? n.tx : null; });
+  for (const [i, q] of st.entries()) {
+    if (eff[i] !== undefined) tx = eff[i];
+    let j = tx === null ? -1 : h.cfg.halte.findIndex(c => c.name === tx);
+    // Handy (Runde 25, Befund „Halt haendler ohne Text: halber Bildschirm leer“): ein Halt ohne Wort (Platz für späteren Inhalt, Shops haendler) zeigt den nächsten Text, der Wortlaut hat (Shops: „an Händler geliefert“ steht schon bei den Hallen)
+    if (klein.matches && j >= 0 && !h.texte[j].textContent.trim()) j = h.texte.findIndex((t, i) => i > j && t.textContent.trim());
+    if (j !== cur) { zu(q.a); cur = j; von = q.a; }
+  }
+  zu(Infinity);
+  return iv;
+}
+// Der Text j braucht am Wechsel *.rampe Bildschirmhöhen Scrollweg: auf der ersten Hälfte blendet der alte aus, auf der zweiten der neue ein, sodass der neue ganz steht, wenn sein Abschnitt beginnt
+// (--an 0 … 1: Deckkraft und Versatz, stil.css; kein Übergang mit Zeit). Mehrere Bereiche eines Textes (Text kehrt nach einer Kamerafahrt zurück): der stärkste gilt.
+function textStetig(h, y) {
+  const r = (V.k && h.cfg.handy && h.cfg.handy.rampe ? h.cfg.handy.rampe : h.cfg.rampe) * V.vh, sm = x => { x = kl(x); return x * x * (3 - 2 * x); };
+  h.texte.forEach((t, j) => {
+    let an = 0;
+    for (const [von, bis] of h.M.txIv[j]) {
+      const ein = von === -Infinity ? 1 : sm((y - (von - r / 2)) / (r / 2)), aus = bis === Infinity ? 1 : 1 - sm((y - (bis - r)) / (r / 2));
+      an = Math.max(an, Math.min(ein, aus));
+    }
+    an = f(an * 1000) / 1000;
+    if (t.dataset.an !== String(an)) { t.dataset.an = an; t.style.setProperty("--an", an); t.classList.toggle("an", an > .5); }
+  });
+}
+function texte() { for (const h of HAEUSER) if (h.M) textStetig(h, yS); }
+
+// ---------- Bild ----------
+let wartet = false, bewegtBis = 0, schmutzig = false;
+// Maske links (nur Handy, lage.js *.handy.maske: Betreuung): im Feld der Bühne blendet der Canvas während einer Kamerafahrt links der Modelle weich aus (ab px rechts der Schiene am Rand auf breite px,
+// in der Mitte der Fahrt um fahrt px breiter, fahrtAnteil). Der Canvas ist für alle Szenen derselbe, darum gilt die Maske nur im Feld (Oberkante, Höhe) der Bühne und nur, solange sie im Bild ist.
+// Im Breitbild gibt es sie nicht mehr (Runde 9, 23.11.2026): dort laufen Schiene und Modelle bei der Fahrt gemeinsam links aus dem Fenster.
+let maskeKey = "", maskeH = null;
+function maskeSetzen(vis) {
+  // Runde 4 (22.11.2026, Befund B9 „Kalender am Handy hart an der Schiene geschnitten“): am Handy dieselbe Blende für Szenen mit *.handy.maske (Betreuung), nur während einer Kamerafahrt
+  // (an den Halten passt jedes Modell ins Feld, die Schere genügt; so kostet das CSS-Maskieren des Canvas am Handy nur auf den kurzen Fahrten). Sie liegt rechts der Schere (HANDY.schere.schiene),
+  // die harte Kante der Schere fällt damit ins Durchsichtige.
+  const mk = v => V.k && v.h.cfg && v.h.cfg.handy && v.h.cfg.handy.maske;
+  let q = V ? vis.find(mk) : null;
+  let key = "", a = 0, b = 0;
+  if (q) {
+    const m = mk(q), w = m.fahrt ? fahrtAnteil(q.h) : 0;
+    if (w < .02) q = null;
+    else {
+      // leer (Runde 4, C10 Betreuung): ein Teil der Fahrt-Breite ist ganz durchsichtig (der Anfang der Blende rückt mit), sonst bleibt vom herausgleitenden Fuß ein Splitter an der Schiene
+      const z = Math.round((m.leer || 0) * (m.fahrt || 0) * w / 4) * 4;
+      a = HANDY.linie.x + m.ab + z; b = a + m.breite + Math.round((m.fahrt || 0) * w / 4) * 4;
+      key = [f(q.r.top), q.h.M.bh, f(a), f(b)].join("|");
+    }
+  }
+  if (key === maskeKey) return;
+  maskeKey = key;
+  if (maskeH && maskeH !== (q && q.h) && maskeH.szene && maskeH.szene.maske) maskeH.szene.maske(-1, -1);   // nach der Fahrt Bildschirme wieder ohne Blende
+  maskeH = q && q.h;
+  if (q && q.h.szene && q.h.szene.maske) q.h.szene.maske(a, b);                     // Bildschirme der Szene (HTML) blenden gleich (buehne3d.js bsMaske)
+  if (!q) { canvas.classList.remove("maske"); return; }
+  const [y, h, ma, mb] = key.split("|");
+  canvas.style.setProperty("--mk-y", y + "px"); canvas.style.setProperty("--mk-h", h + "px"); canvas.style.setProperty("--mk-a", ma + "px"); canvas.style.setProperty("--mk-b", mb + "px");
+  canvas.classList.add("maske");
+}
+// Spaltenblende (Runde 2, 22.11.2026; Breitbild über der Höchstbreite, lage.js SEITE.blende): Canvas und Bildschirme blenden an beiden Rändern der Spalte weich aus (stil.css html.spalte),
+// damit Kamerafahrten und Verschübe (erstes Brett der Schnittstellen im pan, Belege der Betreuung) nicht in den Papierrand zeichnen. Bis zur Höchstbreite ist die Spalte das Fenster: nichts zu tun.
+function spalteSetzen() {
+  const R = d.documentElement, an = !V.k && V.x0 > 0, b = SEITE.blende;
+  R.classList.toggle("spalte", an);
+  // SEITE.blende false (Erik, 24.11.2026: „der weisse fade rechts und links kann eigentlich weg“): keine Blende, die Stopps bleiben außerhalb des Fensters
+  if (!an || !b) { for (const n of ["--sp-a0", "--sp-a1", "--sp-b1", "--sp-b0"]) R.style.removeProperty(n); return; }
+  R.style.setProperty("--sp-a0", (V.x0 - b.aussen) + "px"); R.style.setProperty("--sp-a1", (V.x0 + b.innen) + "px");
+  R.style.setProperty("--sp-b1", (V.x1 - b.innen) + "px"); R.style.setProperty("--sp-b0", (V.x1 + b.aussen) + "px");
+}
+// Handy: Canvas und Bildschirme zeigen nur das Feld der Modelle jeder sichtbaren Bühne (von der Oberkante der Bühne bis unter das Feld, zwischen den Rändern des Feldes): der Bildausschnitt fährt am Handy groß an den Motiven
+// entlang, dabei darf nichts über die Linie am Rand oder unter das Feld in den Text ragen; auch liegende Teile, ihre Kanten und Spuren unter dem Feld bleiben vom Text fern. Den Canvas begrenzt die Schere der GPU
+// (buehne3d.js klemme, kein CSS-Maskieren des bewegten Canvas: das kostet am Handy jedes Bild einen Durchgang), die HTML-Bildschirme der Szene ein clip-path (kern-klein.js klammer).
+// Oben schneidet die Schere HANDY.maskeOben px über dem Feld (Abnahme 20.11.2026: vorher ab der Oberkante der Bühne; im Schritt pan der Zusammenarbeit glitt das Bild über das Feld hinauf, die Monitore standen über dem Feld und rechts angeschnitten im Papier)
+// Runde 2 (22.11.2026, Befund „Kalender an der Feldkante hart geschnitten“, „Tisch rechts angeschnitten“): waagerecht reicht die Schere links bis HANDY.schere.schiene px rechts der Schiene, rechts bis an den
+// Rand der Bühne (= Fensterrand): was bei einer Fahrt hinausgleitet, verschwindet an der Linie bzw. am Fensterrand, nicht an einer unsichtbaren Kante mitten im Papier. In Ruhe passt jedes Modell ins Feld.
+const feldRand = (v, pad = v.h.cfg && v.h.cfg.handy && v.h.cfg.handy.maskeRand !== undefined ? v.h.cfg.handy.maskeRand : HANDY.maskeRand) => {
+  // (nur die Bühnen der Szenen: in der Eröffnung läuft die Linie rechts neben dem Tisch hinunter, dort bleibt die Schere am Feld)
+  const R = v.h.M.region, y0 = Math.max(0, R.y0 - HANDY.maskeOben), weit = !!v.h.art, er = v.h === ER && EROEFFNUNG.handy.schatten === false, xa = er ? 0 : weit ? Math.min(R.x0 - 4, HANDY.linie.x + HANDY.schere.schiene) : R.x0 - 4, xb = er ? v.r.width : weit ? Math.max(R.x1 + 6, v.h.M.BW || v.r.width) : R.x1 + 6;   // Eröffnung (Runde 25): der Schatten des Tisches reicht bis an den Fensterrand
+  return { x: v.r.left + xa, y: v.r.top + y0, w: xb - xa, h: R.y1 + pad - y0 };
+};
+let klammerH = "";
+function klammerHandy(vis) {
+  if (!V || !V.k) return;
+  const key = vis.map(v => { const q = feldRand(v); return [f(q.x), f(q.y), f(q.w), f(q.h)].join(","); }).join("|"); if (key === klammerH) return; klammerH = key;
+  for (const v of vis) {
+    const q = feldRand(v);
+    if (v.h.szene && v.h.szene.klammer) v.h.szene.klammer(`path("M${f(q.x)} ${f(q.y)}H${f(q.x + q.w)}V${f(q.y + q.h)}H${f(q.x)}Z")`);   // Lage im Fenster: die Wurzel der Bildschirme liegt auf dem Canvas
+  }
+}
+// Deckung der Linien am Anfang des Anlaufs (Handy): 0 am Beginn des Aufbaus, 1 ab dem Anteil HANDY.einblenden[1] des Anlaufwegs (Beginn des Aufbaus … Anschlag der Bühne)
+const einblenden = h => {
+  const M = h.M, [von, bis] = HANDY.einblenden, w = M.gTop - M.st[0].a;
+  if (w <= 1) return 1;
+  const u = Math.min(1, Math.max(0, ((yS - M.st[0].a) / w - von) / (bis - von)));
+  return u * u * (3 - 2 * u);
+};
+function zeichne3d(jetzt) {
+  if (!B3) return false;
+  const vis = []; let aend = false, visSK = null;
+  // ---------- SCHLEIFE (3D) ----------: der Tisch der Eröffnung in der Kopie unter Kontakt, im Zustand bei Scroll 0 (schleife.js, Punkt 3); nie zugleich mit dem echten im Bild
+  if (SCH && ER.szene && ER.M) {
+    const r = SCH.tischFeld(ch);
+    if (!r) SK.sicht = false;
+    else {
+      // Loop-Flug (24.11.2026): auf dem Weg zur Sprungstelle gleitet der Flieger der Eröffnung in der Kopie auf den Namen zu und faltet sich im Punkt zusammen (flug3d.js fliegerRaum, Ankunft)
+      const ank = schleifeAnkunft(yS), z0 = erZustand(jetzt, 0), z = ank === null ? z0 : { ...z0, f: { ankunft: ank, frei: schleifeFrei() } };
+      const key = z.b.toFixed(4) + "|" + z.u.toFixed(4) + "|" + erFlugKey(z.f) + "|" + f(r.top) + "|" + f(r.left) + "|" + cw + "x" + ch;
+      SK.szene = ER.szene; SK.M = ER.M;
+      if (key !== SK.key || !SK.sicht) aend = true;
+      // Reparaturrunde 5 (S1): die Kopie zeichnet zuletzt (nach Kontakt). Der Flieger der Ankunft kommt jetzt schon, solange die Bühne von Kontakt noch im Bild ist; deren flach liegende,
+      // ins Papier verblasste Tafel deckte ihn sonst in Papierfarbe ab (jede Szene leert nur die Tiefe, nicht die Farbe)
+      visSK = { h: SK, z, r, key };
+    }
+  }
+  // Eröffnung: Bauzustand aus Zeit und Scrollstand, Drehung aus dem Scrollstand
+  if (ER.szene && ER.M) {
+    if (ER.anker && ER.ankerIst !== ER.anker && ER.szene.flugAnker) { ER.szene.flugAnker(ER.anker); ER.ankerIst = ER.anker; schmutzig = true; }
+    // die Spur im Raum reicht bis zum Landepunkt unter dem Feld: so lange bleibt die Szene im Bild
+    const unter = ER.anker ? Math.max(0, ER.anker.land[1] - ER.M.bh) : 0, r = ER.feld.getBoundingClientRect(), sicht = r.bottom > -80 - unter && r.top < ch + 80;
+    if (!sicht) { if (ER.sicht) { ER.szene.verbergen(); ER.sicht = false; schmutzig = true; } }
+    else {
+      const z = erZustand(jetzt, yS), key = z.b.toFixed(4) + "|" + z.u.toFixed(4) + "|" + erFlugKey(z.f) + "|" + f(r.top) + "|" + f(r.left) + "|" + cw + "x" + ch;
+      if (key !== ER.key || !ER.sicht) aend = true;
+      vis.push({ h: ER, z, r, key });
+    }
+  }
+  for (const h of HAEUSER) {
+    if (!h.szene || !h.M) continue;
+    const r = h.buehne.getBoundingClientRect(), sicht = r.bottom > -80 && r.top < ch + 80 && !(V.k && h !== HAEUSER[0] && yS < h.M.st[0].a);   // Handy, Runde 26: vor dem Anlauf zeichnet die Bühne nichts (sonst standen lose Ansätze des Gerüsts unten im Bild, unter dem Text der Bühne davor)
+    if (!sicht) { if (h.sicht) { h.szene.verbergen(); h.sicht = false; schmutzig = true; } continue; }
+    const z = zeitVon(yS, h.M.zeit);
+    // Handy, Runde 27: der Anfang des Aufbaus (verstreute Linien des Gerüsts, noch ohne Zusammenhang) blendet über den Anlauf ein (lage.js HANDY.einblenden; kern-klein.js deck)
+    const wd = V.k && h !== HAEUSER[0] ? einblenden(h) : 1;
+    const key = z.toFixed(4) + "|" + f(r.top) + "|" + f(r.left) + "|" + cw + "x" + ch + "|" + wd.toFixed(3);
+    if (key !== h.key || jetzt < bewegtBis || !h.sicht) aend = true;
+    vis.push({ h, z, r, key, wd });
+  }
+  if (visSK) vis.push(visSK);
+  if (aend || schmutzig) {
+    B3.leeren(); schmutzig = false;
+    for (const v of vis) {
+      const M = v.h.M;
+      // Reparatur R3 M1 (23.11.2026, Befund „nach der Schleife Eröffnung ohne Tisch und Flieger“): ER und SK teilen sich eine Szene und damit eine Kamera; deren Einpassen (buehne3d.js
+      // eroeffnung einpassen, kamera.passen) projiziert im Bildausschnitt des letzten Bildes und bleibt gespeichert, bis sich Drehung oder Bauzustand ändern. Zeichnet die Szene für den anderen
+      // Halter (Kopie unter Kontakt ↔ Eröffnung oben), wird sie ohne Ausschnitt neu eingepasst; sonst stand der Tisch nach der Schleife um die Lage der Kopie verschoben außerhalb des Bildes
+      if ((v.h === ER || v.h === SK) && erHalter !== v.h) { if (erHalter) passenFeld(ER.szene, ER.M); erHalter = v.h; }
+      if (v.h.szene && v.h.szene.deck) v.h.szene.deck(v.wd === undefined ? 1 : v.wd);
+      if (V.k) { const q = feldRand(v); B3.klemme(q.x, q.y, q.w, q.h); }                // Handy: nur das Feld der Modelle (Schere der GPU)
+      else if (v.h.cfg && v.h.cfg.klemme) B3.klemme(v.r.left, v.r.top, v.r.width, v.r.height);   // Breitbild, Szenen mit Verschub (lage.js *.klemme, Zusammenarbeit): nur in der Bühne
+      else B3.klemmeAus();
+      if (v.h.szene.vorschau) v.h.szene.vorschau(v.h.art && v.h.art.vorschau ? v.h.art.vorschau(v.z) : 1 - fahrtAnteil(v.h));   // Kamerafahrt: Vorschau-Linien noch nicht stehender Teile zurücknehmen (falt.js F.vorschau); Migration eigener Verlauf
+      v.h.szene.zeichne(v.z, { W: M.BW, H: M.bh, x: v.r.left, y: v.r.top + (V.k ? (M.region.y0 + M.region.y1 - M.bh) / 2 : 0), cw, ch });    // Handy: der Rahmen der Kamera liegt mit seiner Mitte auf der Mitte des Feldes (passenFeld)
+      v.h.key = v.key; v.h.sicht = true;
+    }
+    if (V.k) { B3.klemmeAus(); klammerHandy(vis); }
+    maskeSetzen(vis);
+  }
+  // solange der Tisch sich in der Zeit aufbaut, läuft die Schleife weiter (danach Ruhe)
+  const bautEr = ER.sicht && ER.t0 > 0 && jetzt < ER.t0 + EA.dauer * 1000 + 50;
+  return (vis.length > 0 && jetzt < bewegtBis) || bautEr;
+}
+function rahmen(t) {
+  wartet = false;
+  if (!V) return;
+  const jetzt = performance.now();
+  // 3D laden, wenn ein Abschnitt naht (zusätzlich zum IntersectionObserver: in einem iframe wirkt dessen rootMargin nicht). Polish B4 (P6, 23.11.2026; Messung 3G: Migration und Shops kamen
+  // 2,5 … 2,8 s zu spät, die Bühne stand leer): die nächste Szene lädt schon, sobald die davor im Bild ist (die erste, sobald der Tisch der Eröffnung fertig aufgebaut ist; sein Aufbau in der
+  // Zeit soll nicht haken), also immer die nächste vor der übernächsten
+  HAEUSER.forEach((h, i) => {
+    if (h.laedt || !h.M) return;
+    const v = HAEUSER[i - 1], davor = v ? !!(v.M && v.laedt && v.M.gTop - scrollY < V.vh) : !!ER.szene && (ER.t0 <= 0 || jetzt >= ER.t0 + EA.dauer * 1000);
+    if (davor || h.M.gTop - scrollY < 2.2 * V.vh) laden(h);
+  });
+  if (B3) { B3.bau.eilig = HAEUSER.some(h => h.laedt && !h.szene && !h.fehler && h.M && h.M.gTop - scrollY < 3 * V.vh); vorbauen(); }
+  let weiter = false;
+  if (lenis) { lenis.raf(t); if (lenis.isScrolling) weiter = true; }                  // weiches Mausrad zwischen den Bühnen: läuft nur, solange es gleitet
+  if (SCH && SCH.sprung()) weiter = true;                                        // Schleife: über die Sprungstelle unter Kontakt → an den Anfang, noch vor dem Zeichnen dieses Bildes
+  yS = scrollY;                                                        // nach Lenis, im selben Bild für Linie, Modelle und Texte derselbe Stand
+  texte();
+  if (zeichneLinie(t)) weiter = true;
+  if (SCH && !V.k) SCH.linie(schleifeLinie);
+  if (zeichne3d(jetzt)) weiter = true;
+  if (weiter) ruf();
+}
+const ruf = () => { if (!wartet) { wartet = true; requestAnimationFrame(rahmen); } };
+// Weiches Mausrad (lage.js WEICH): Lenis glättet das Rad, getaktet von dieser Schleife (kein eigener Dauertakt); in Ruhe steht alles still. Sonst kein Eingriff in Rad, Touch oder Tasten.
+// Am Handy (schmales Fenster oder Touchgerät ohne Maus) gar nicht: dort scrollt der Finger nativ, kein Eingriff
+const lenis = klein.matches || matchMedia("(hover: none) and (pointer: coarse)").matches ? null : new Lenis({ lerp: WEICH.lerp, wheelMultiplier: WEICH.rad, autoRaf: false });
+// ---------- SCHLEIFE ----------: nach Kontakt die Eröffnung bei Scroll 0 und der unsichtbare Sprung an den Anfang (schleife.js, lage.js SCHLEIFE; Kopfkommentar dort = Schnittstelle zur Eröffnung)
+const SK = { szene: null, M: null, key: "", sicht: false };                            // der Tisch der Eröffnung in der Kopie (zeichne3d)
+let erHalter = null;                                                                  // wer die Szene der Eröffnung zuletzt gezeichnet hat (ER oder SK, zeichne3d)
+// Loop-Flug (24.11.2026): rot = Deckkraft der Linie der Kopie (dort nur der Punkt hinter „Andersen“): erst wenn der Flieger in ihm angekommen ist (vorher trägt er ihn als Kugel im Raum)
+const SCH = schleife({ wurzel: $(".schleife"), lenis, weck: () => ruf(), bereit: () => gebaut && !!ER.szene && HAEUSER.every(h => h.szene || h.fehler), lade: () => HAEUSER.forEach(h => laden(h)), letzter: () => $("#kontakt .schlusspunkt"), rot: () => (schleifeAnkunft(yS) ?? 1) >= 1 ? 1 : 0 });
+// Weg der Ankunft in der Kopie (lage.js SCHLEIFE.flug.weg Fensterhöhen vor der Sprungstelle bis zu ihr, 0 … 1) beim Scrollstand y; null ohne Schleife (Handy, ohne Lenis)
+const schleifeAnkunft = y => { if (!SCH || !SCH.aktiv || !V || V.k) return null; const w = SCHLEIFE.flug.weg * V.vh; return kl((y - (SCH.oben() - w)) / w); };
+// Es gibt nur einen Flieger (26.11.2026, Erik: „das ist ein Timing-Fehler, es ist nur ein Flieger, es können ja nicht zwei zur selben Zeit sichtbar sein“): der Flieger der Schleife darf erst da sein, wenn der Kontakt-Flieger
+// ganz aus dem Bild ist, rückwärts ebenso. Beginn der Ankunft = der Stand im Schritt abflug, an dem der Kontakt-Flieger ganz draußen ist (flug3d.js fliegerKonRaum austritt, je Layout gerechnet, plus .01; gemessen bei 1024
+// bis 2560 breit ab x .98 bis 1,05; höchstens FLIEGER.kon.raum.ende, dort ist er ohnehin aus und nur sein Faden bleibt), als Anteil des Weges der Ankunft (schleifeAnkunft; flug3d.js fliegerRaum ankunft: davor gibt es sie nicht).
+// Nur eine Funktion des Scrollstands, ohne Zustand: rückwärts genauso.
+const schleifeFrei = () => {
+  const h = HAEUSER.find(q => q.id === "kon"), q = h && h.M && S(h, "abflug");
+  if (!q || !SCH || !SCH.aktiv || !V || V.k) return 0;
+  const w = SCHLEIFE.flug.weg * V.vh, ende = FLIEGER.kon.raum.ende, xa = h.szene && h.szene.abflugAus ? h.szene.abflugAus(q.e - q.a) : null, x = xa === null || xa === undefined ? ende : Math.min(ende, xa + .01);
+  return kl((q.a + (q.e - q.a) * x - (SCH.oben() - w)) / w, 0, .85);
+};
+// Linie der Seite, wie sie bei Scroll 0 steht (Intro fertig): einmal für yS = 0 zeichnen, die Ebene kopieren, wieder für den echten Stand zeichnen
+function schleifeLinie() {
+  if (!gebaut) return null;
+  const y = yS; yS = 0; zeichneLinie(Infinity);
+  const k = svg.cloneNode(true);
+  yS = y; zeichneLinie(performance.now());
+  return k;
+}
+addEventListener("wheel", ruf, { passive: true });
+addEventListener("scroll", () => { bewegtBis = performance.now() + 600; for (const h of HAEUSER) if (h.szene) h.szene.bewegt(160); ruf(); }, { passive: true });
+// Prüfhilfe (tmp/, Sichtproben): Zustand einer Bühne (Zeit, Abschnitte, Texte, Strecken des Punktes), welche Szenen gebaut sind
+window.__schritte = {
+  szene: id => { const h = HAEUSER.find(q => q.id === id); return { szT: +zeitVon(yS, h.M.zeit).toFixed(3), y: Math.round(yS), gTop: h.M.gTop, gBot: h.M.gBot, bh: h.M.bh, st: h.M.st.map(q => [q.n, q.a, q.e]), an: h.texte.map(t => t.dataset.an), str: h.str.map(q => ({ l: q.l == null ? -1 : +q.l.toFixed(1), len: q.len == null ? -1 : +q.len.toFixed(1) })) }; },
+  er: () => ({ er: V.er, y: Math.round(yS) }),
+  erSicht: () => ({ sicht: ER.sicht, key: ER.key, t0: ER.t0, region: ER.M && ER.M.region, feldTop: ER.feld && Math.round(ER.feld.getBoundingClientRect().top), cw, ch }),
+  erStart: () => erStart(),
+  haus: id => HAEUSER.find(q => q.id === id),
+  schleife: () => SCH ? { aktiv: SCH.aktiv, oben: Math.round(SCH.oben()), y: Math.round(scrollY) } : null,
+  schleifePause: an => { if (SCH) SCH.pause = !!an; },
+  bereit: () => Object.fromEntries([["er", !!ER.szene], ...HAEUSER.map(h => [h.id, !!h.szene || !!h.fehler])])
+};
+
+// ---------- Stationen für die Navigation (nav.js, lage.js NAV) ----------
+// Stationen = Scrollstände, an denen ein Halt ruhig steht, gerechnet aus denselben Daten wie die Seite (messen: h.M.st Abschnitte, h.M.txIv Textfenster; textStetig: der Text steht ganz von von bis bis − Rampe):
+//  - Eröffnung (Seitenanfang), Kernsatz (mitten im Fenster, nach der Landung des Fliegers), je Szene je Text (lage.js *.halte), „Womit ich arbeite“ (.nachlauf).
+//  - Ein Text hat sein Fenster [von, hi]: von = er steht ganz, hi = bevor er dem nächsten Text weicht (das früheste Ende seines Fensters, der Beginn des nächsten Textes und NAV.ende, abzüglich der Rampe).
+//    Die Station liegt am Ende der letzten Animation des Fensters (anim: der Aufbau, die Fahrt der Kamera, das Ereignis ist fertig; Fahrten des Punktes danach gehören zum Weg zum nächsten Halt)
+//    bzw. in einem Halt-Abschnitt (halt: nichts bewegt sich) bei NAV.ruhe seiner Länge; ohne Animation (nur Fahrt) am Ende der Fahrt, die ihn gebracht hat. Nie vor von, nie hinter hi.
+//  - Wörter: Text, der an der Station neu dazukommt (Lesezeit von Play).
+// Rückgabe aufsteigend, enge Stationen (NAV.dicht · Fensterhöhe) zusammengefasst: [{ y, name, haus, w }]. Jeder Aufruf rechnet neu (Maße kommen aus messen); leer, solange nicht gemessen ist.
+function navStationen() {
+  if (!V || HAEUSER.some(h => !h.M)) return [];
+  const wort = el => el ? (el.textContent.match(/\S+/g) || []).length : 0;
+  const max = Math.max(0, Math.max(d.body.scrollHeight, d.documentElement.scrollHeight) - innerHeight);
+  const L = [{ y: 0, name: "eroeffnung", haus: "", w: wort($(".unterzeile")) }];
+  const ks = $(".kernsatz");
+  if (ks) { const p = pos(ks); L.push({ y: Math.max(ER.flug ? ER.flug.yL : 0, p.y + p.h / 2 - V.vh / 2), name: "kernsatz", haus: "", w: wort(ks) }); }
+  for (const h of HAEUSER) {
+    const st = h.M.st, r = (V.k && h.cfg.handy && h.cfg.handy.rampe ? h.cfg.handy.rampe : h.cfg.rampe) * V.vh;
+    const ende = NAV.ende[h.id] && h.M.sN[NAV.ende[h.id]] ? h.M.sN[NAV.ende[h.id]].a : Infinity;
+    const iv = h.M.txIv.flatMap((fenster, j) => fenster.map(([von, bis]) => ({ j, von: von === -Infinity ? st[0].a : von, bis })));
+    for (const q of iv) {
+      const weiter = Math.min(Infinity, ...iv.map(p => p.von).filter(v => v > q.von + 1));
+      const hi = Math.min(Math.min(q.bis, weiter) - r, ende);
+      const name = h.cfg.halte[q.j].name, ruheAn = s => s.art === "halt" ? s.a + NAV.ruhe * s.w : s.e;
+      // Texte mit demselben Fenster (Zusammenarbeit: die drei Plätze stehen ab dem Tisch zugleich) bekommen ihre Station am Abschnitt gleichen Namens
+      const gleich = iv.some(p => p !== q && Math.abs(p.von - q.von) < 2 && (p.bis === q.bis || Math.abs(p.bis - q.bis) < 2)), eigen = gleich ? h.M.sN[name] : null;
+      let y;
+      if (eigen && (eigen.art === "anim" || eigen.art === "halt")) y = ruheAn(eigen);
+      else {
+        const ruhig = st.filter(s => (s.art === "anim" || s.art === "halt") && s.a < hi && s.e > q.von + 1);
+        const fertig = ruhig.filter(s => s.e <= hi + r + 1);                       // in seinem Fenster zu Ende (die Rampe zum nächsten Text darf noch darauf laufen)
+        const s = (fertig.length ? fertig : ruhig).slice(-1)[0];
+        y = s ? (fertig.length ? ruheAn(s) : hi) : q.von;
+      }
+      L.push({ y: Math.max(q.von, Math.min(y, hi)), name, haus: h.id, w: wort(h.texte[q.j]) });
+    }
+    const nl = $(".nachlauf", h.sec);
+    if (nl) { const p = pos(nl); L.push({ y: p.y - Math.max(.08 * V.vh, (V.vh - p.h) / 2), name: "nachlauf", haus: h.id, w: wort(nl) }); }
+  }
+  L.forEach(s => { s.y = Math.round(Math.max(0, Math.min(s.y, max))); });
+  L.sort((a, b) => a.y - b.y);
+  const aus = [], dicht = Math.max(24, NAV.dicht * V.vh);
+  for (const s of L) { const v = aus[aus.length - 1]; if (v && s.y - v.y < dicht) v.w += s.w; else aus.push({ ...s }); }
+  return aus;
+}
+// Schnittstelle zu nav.js: Stationen, Lenis (oder null), Aufwecken der Bildschleife; Ereignis „seite-neu“ am Dokument nach jedem Neumessen (alles)
+// buehne(y): die Bühne, in der Scrollstand y im stehenden Bild liegt ({ id, oben, unten } = Anschlag und Ablösen), sonst null (zwischen den Szenen; nav.js, Magnet)
+export const nav = { stationen: navStationen, lenis, weck: () => ruf(), schleifeOben: () => SCH && SCH.aktiv ? SCH.oben() : Infinity,
+  buehne: y => { const h = HAEUSER.find(q => q.M && y >= q.M.gTop && y <= q.M.gBot - 1); return h ? { id: h.id, oben: h.M.gTop, unten: h.M.gBot } : null; } };
+
+// ---------- Start, Größenänderung ----------
+// Trennpunkte der Stationsnamen (Werdegang, index.html .station): der Punkt gehört ans Ende des Eintrags davor; beginnt der nächste Eintrag eine neue Zeile, bleibt der Punkt am Zeilenende weg
+// (er stünde sonst einsam dort, und am Zeilenanfang darf nie ein Trennpunkt stehen). Nur sichtbar/unsichtbar, die Zeilen ändern sich dadurch nicht.
+function stationen() {
+  for (const h3 of d.querySelectorAll(".station")) {
+    const teile = [...h3.children];
+    teile.forEach((t, i) => { const p = t.querySelector("i"), n = teile[i + 1]; if (p) p.classList.toggle("aus", !!n && n.offsetTop - t.offsetTop > 4); });
+  }
+}
+function alles() {
+  stationen();
+  messen();
+  if (SCH) SCH.neu(V);                                                           // Schleife: Höhen und Kopie des ersten Fensters (vor bauePfad: die Seitenhöhe zählt mit)
+  if (ER.szene && ER.M) passenFeld(ER.szene, ER.M);
+  for (const h of HAEUSER) anpassen(h);
+  if (V.k) bauePfadHandy(); else bauePfad();
+  if (B3) { const w = d.documentElement.clientWidth, hh = fensterHoehe(); if (w !== cw || hh !== ch) { cw = w; ch = hh; canvas.style.height = klein.matches ? ch + "px" : ""; B3.groesse(cw, ch, dprFuer(cw, ch)); } }
+  for (const h of HAEUSER) { h.key = ""; h.aktiv = -2; }
+  ER.key = "";
+  yS = scrollY;
+  bewegtBis = performance.now() + 600;
+  ruf();
+  d.dispatchEvent(new Event("seite-neu"));                                       // Stationsnavigation (nav.js): Maße neu, Stationen neu rechnen
+}
+let warten = 0, zuletzt = "";
+function neu() {
+  clearTimeout(warten);
+  warten = setTimeout(() => {
+    const k = d.documentElement.clientWidth + "x" + (klein.matches ? "" : innerHeight) + "|" + d.body.scrollHeight;     // Handy: die Höhe ändert sich beim Ein- und Ausfahren der Adressleiste, ohne dass sich etwas verschiebt
+    if (k === zuletzt) return; zuletzt = k;
+    // Wechsel zwischen Breitbild und hochkant: die Szenen sind für ein Format gebaut, dann neu laden
+    if (HAEUSER.some(h => h.szene && h.fmt !== (klein.matches ? "n" : "d"))) { location.reload(); return; }
+    alles();
+  }, 140);
+}
+addEventListener("resize", neu);
+addEventListener("load", () => { zuletzt = ""; neu(); });
+if (d.fonts && d.fonts.ready) d.fonts.ready.then(() => { zuletzt = ""; neu(); });
+if (window.ResizeObserver) new ResizeObserver(neu).observe(d.body);
+alles();
+// der Schreibtisch der Eröffnung lädt gleich nach dem Auftakt der Linie (basis wartet darauf)
+ladenEr();
+// 3D der Szenen erst laden, wenn ein Abschnitt naht
+if ("IntersectionObserver" in window) {
+  for (const h of HAEUSER) { const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); laden(h); } }, { rootMargin: "120% 0px" }); io.observe(h.gang); }
+} else HAEUSER.forEach(laden);

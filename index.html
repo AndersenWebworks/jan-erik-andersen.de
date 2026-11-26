@@ -1,734 +1,478 @@
-<!DOCTYPE html>
-<html lang="de" dir="ltr" id="top">
+<!doctype html>
+<html lang="de">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="referrer" content="strict-origin-when-cross-origin">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
-  <meta name="description" content="Webentwicklung ohne Agentur-Overhead. Jan-Erik Andersen baut Websites, Shops und Tools – seit 1999. Festpreise ab 2.400 €, 100 % remote, volle Verantwortung.">
-  <meta name="author" content="Jan-Erik Andersen">
-  <meta name="robots" content="index, follow">
-  <link rel="canonical" href="https://jan-erik-andersen.de/">
-
-  <meta property="og:type" content="website">
-  <meta property="og:url" content="https://jan-erik-andersen.de/">
-  <meta property="og:title" content="Jan-Erik Andersen – Webentwicklung, Shops & Betreuung seit 1999">
-  <meta property="og:description" content="Die Kompetenz einer Agentur, ohne den Ballast. Websites, Shops und Betreuung – direkt mit dem Entwickler. Festpreise, 100 % remote, volle Verantwortung.">
-  <meta property="og:locale" content="de_DE">
-  <meta property="og:image" content="https://jan-erik-andersen.de/portrait.webp">
-
-  <link rel="alternate" hreflang="de" href="https://jan-erik-andersen.de/">
-  <link rel="alternate" hreflang="en" href="https://jan-erik-andersen.de/en/">
-  <link rel="alternate" hreflang="x-default" href="https://jan-erik-andersen.de/">
-  <link rel="icon" type="image/svg+xml" href="favicon.svg">
-  <title>Jan-Erik Andersen – Webentwicklung, Shops & Betreuung seit 1999</title>
-  <style>
-  :root{--color-bg:#fff;--color-bg-alt:#f5f4ee;--color-bg-card:#fff;--color-text:#1a1a18;--color-text-secondary:#4a4a46;--color-text-light:#66645e;--color-accent:#a83a3a;--color-accent-hover:#8f2f2f;--color-accent-light:rgba(168,58,58,.08);--color-border:#e2e1da;--color-border-dark:#cdcbc1;--color-white:#fff;--font-serif:Georgia,"Times New Roman",serif;--font-sans:ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--font-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--font-heading:var(--font-serif);--text-xs:clamp(.75rem,.71rem + .18vw,.8125rem);--text-sm:clamp(.8125rem,.78rem + .18vw,.875rem);--text-base:clamp(.9375rem,.91rem + .18vw,1rem);--text-lg:clamp(1rem,.95rem + .27vw,1.125rem);--text-xl:clamp(1.125rem,1.07rem + .27vw,1.25rem);--space-xs:.5rem;--space-sm:.75rem;--space-md:1rem;--space-lg:1.5rem;--space-xl:2rem;--space-2xl:3rem;--max-width:1100px;--radius-md:8px;--radius-xl:12px;--radius-pill:999px;--shadow-card:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.04);--shadow-focus:0 0 0 1px var(--color-accent)}*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}html{font-size:16px;scroll-padding-top:4.5rem;-webkit-text-size-adjust:100%;overflow-x:clip}html.funnel-skip:not(.funnel-active) #funnel{display:none!important}body{min-height:100vh;background:var(--color-bg);color:var(--color-text);font-family:var(--font-sans);font-size:var(--text-base);line-height:1.6;text-rendering:optimizeSpeed;-webkit-font-smoothing:antialiased}a{color:inherit}img,svg{display:block;max-width:100%;height:auto}.container{width:min(100% - 2.5rem,var(--max-width));margin-inline:auto}.skip-link{position:absolute;left:-999px;top:auto}.skip-link:focus{left:1rem;top:1rem;z-index:1000;background:var(--color-text);color:#fff;padding:.5rem .75rem;border-radius:var(--radius-md)}.site-header{position:sticky;top:0;z-index:100;background:rgba(255,255,255,.94);border-bottom:1px solid var(--color-border);backdrop-filter:blur(14px)}.site-header-inner{height:4.5rem;width:min(100% - 2.5rem,var(--max-width));margin-inline:auto;display:flex;align-items:center;justify-content:space-between;gap:1rem}.header-brand,.header-right,.header-nav{display:flex;align-items:center}.header-brand{gap:.5rem;text-decoration:none;font-weight:650}.header-brand-icon{width:24px;height:24px}.header-brand-name{font-family:var(--font-serif);font-size:1.1rem}.header-brand-surname{font-size:.8rem;color:var(--color-text-light);text-transform:uppercase;letter-spacing:.08em}.header-nav{gap:1.1rem;font-size:.875rem}.header-nav a,.header-meta-cta{text-decoration:none}.header-nav-cta,.header-meta-cta,.btn{border-radius:var(--radius-pill)}.header-nav-cta,.header-meta-cta{background:var(--color-text);color:#fff;padding:.55rem .9rem}.header-right{gap:.75rem}.pill-toggle,.logo-link{display:none}.header-hamburger{display:none;border:1px solid var(--color-border);background:transparent;border-radius:8px;padding:.45rem}.hamburger-close{display:none}.hero{padding:4rem 0 3.5rem}.hero-inner{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(280px,1fr);gap:4rem;align-items:center}.eyebrow{display:flex;align-items:center;gap:.5rem;margin-bottom:3.75rem;color:var(--color-text-light);font-family:var(--font-mono);font-size:.75rem;letter-spacing:.05em;text-transform:uppercase}.dot{width:.45rem;height:.45rem;border-radius:50%;background:var(--color-accent)}.hero-content h1{max-width:760px;margin-bottom:1.75rem;font-family:var(--font-heading);font-size:4.5rem;line-height:1.02;font-weight:600;letter-spacing:0}.hero-typewriter{min-height:auto}.hero-typewriter .accent-word{display:inline;color:var(--color-accent)}.typewriter-cursor{display:none}.hero-lead{max-width:35rem;margin-bottom:1.25rem;color:var(--color-text-secondary);font-size:1.1875rem;line-height:1.55}.quickcheck-card{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:1.25rem;max-width:42rem;margin:0 0 1.125rem;padding:1.125rem;border:1px solid color-mix(in oklab,var(--color-accent) 32%,var(--color-border));border-radius:var(--radius-xl);background:linear-gradient(135deg,color-mix(in oklab,var(--color-accent) 9%,var(--color-bg-card)) 0%,var(--color-bg-card) 56%),var(--color-bg-card);box-shadow:0 18px 48px rgba(26,26,24,.08)}.quickcheck-kicker,.hero-pill{font-family:var(--font-mono);font-size:.6875rem;text-transform:uppercase;letter-spacing:.08em}.quickcheck-copy h2{margin:0 0 .25rem;font-family:var(--font-serif);font-size:1.15rem;line-height:1.2}.quickcheck-copy p{color:var(--color-text-secondary);font-size:.9rem}.funnel-reopen{display:inline-flex;align-items:center;gap:.45rem;border:0;background:var(--color-accent);color:#fff;padding:.75rem 1rem;border-radius:var(--radius-pill);font:600 .875rem/1 var(--font-sans);cursor:pointer}.hero-ctas{display:flex;gap:.75rem;flex-wrap:wrap;margin-bottom:1rem}.btn{display:inline-flex;align-items:center;justify-content:center;gap:.35rem;padding:.8rem 1.1rem;text-decoration:none;font-weight:650;line-height:1.1}.btn-primary{background:var(--color-accent);color:#fff}.btn-secondary{border:1px solid var(--color-border);background:var(--color-bg-card);color:var(--color-text)}.hero-pills{display:flex;flex-wrap:wrap;gap:.5rem;list-style:none}.hero-pill{padding:5px 10px;border:1px solid var(--color-border);border-radius:var(--radius-pill);color:var(--color-text-secondary);background:var(--color-bg-card)}.hero-pill.is-accent{border-color:color-mix(in oklab,var(--color-accent) 40%,var(--color-border));color:var(--color-accent)}.portrait-card{border:1px solid var(--color-border);border-radius:var(--radius-xl);background:var(--color-bg-card);box-shadow:var(--shadow-card);overflow:hidden}.portrait{width:100%;aspect-ratio:1/1;object-fit:cover}.portrait-meta{display:flex;justify-content:space-between;gap:1rem;padding:1rem;border-top:1px solid var(--color-border)}.portrait-meta-identity b{display:block;font-family:var(--font-serif)}.portrait-meta-role,.portrait-meta-location{color:var(--color-text-light);font-size:.8125rem}.hero-stats{display:grid;grid-template-columns:repeat(4,1fr);margin-top:2rem;border:1px solid var(--color-border);border-radius:var(--radius-xl);overflow:hidden}.stat{padding:1rem;border-right:1px solid var(--color-border)}.stat:last-child{border-right:0}.stat-value{font-family:var(--font-serif);font-size:1.8rem;line-height:1}.stat-label{margin-top:.35rem;color:var(--color-text-light);font-size:.8125rem}@media (max-width:860px){.header-nav,.header-meta-cta{display:none}.header-hamburger{display:block}.site-header-inner{height:4rem}.hero{padding:3rem 0 2.75rem}.hero-inner{grid-template-columns:1fr;gap:2rem}.hero-sidebar{max-width:320px}.hero-content h1{font-size:clamp(2.375rem,9.5vw,3rem);line-height:1.1}.hero-lead{font-size:1rem}.quickcheck-card{grid-template-columns:1fr}.hero-ctas{display:grid;grid-template-columns:1fr}.hero-stats{grid-template-columns:repeat(2,1fr)}.stat{border-right:0}.stat:nth-child(odd){border-right:1px solid var(--color-border)}.stat:nth-child(-n+2){border-bottom:1px solid var(--color-border)}}@media (max-width:560px){.container,.site-header-inner{width:min(100% - 2rem,var(--max-width))}.header-brand-surname{display:none}.eyebrow{margin-bottom:2.25rem;font-size:.68rem}.portrait-meta{display:block}.hero-pills{gap:.4rem}.hero-pill{font-size:.68rem}}
-  </style>
-  <link rel="stylesheet" href="style.min.css?v=20260610-5">
-
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "ProfessionalService",
-    "name": "Andersen Webworks",
-    "url": "https://jan-erik-andersen.de",
-    "logo": "https://jan-erik-andersen.de/andersen-wordmark.svg",
-    "description": "Webentwicklung, Online-Shops und digitale Beratung. Freiberufler mit 27+ Jahren Erfahrung.",
-    "founder": {
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#f8fafd">
+<title>Jan-Erik Andersen · Websites, Shops, Betreuung · Plau am See</title>
+<meta name="description" content="Jan-Erik Andersen baut Websites und Onlineshops, verbindet sie mit dem, was bei Ihnen schon läuft, und bleibt dran. Freiberuflich, remote, Raum Plau am See.">
+<meta name="author" content="Jan-Erik Andersen">
+<link rel="canonical" href="https://jan-erik-andersen.de/">
+<link rel="icon" type="image/png" href="favicon-96x96.png" sizes="96x96">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="shortcut icon" href="favicon.ico">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Jan-Erik Andersen">
+<link rel="manifest" href="site.webmanifest">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://jan-erik-andersen.de/">
+<meta property="og:site_name" content="Jan-Erik Andersen">
+<meta property="og:locale" content="de_DE">
+<meta property="og:title" content="Jan-Erik Andersen · Websites, Shops, Betreuung · Plau am See">
+<meta property="og:description" content="Ich baue Websites und Onlineshops, verbinde sie mit dem, was bei Ihnen schon läuft, und bleibe dran. Freiberuflich, remote, Raum Plau am See.">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Jan-Erik Andersen · Websites, Shops, Betreuung · Plau am See">
+<meta name="twitter:description" content="Ich baue Websites und Onlineshops, verbinde sie mit dem, was bei Ihnen schon läuft, und bleibe dran.">
+<meta property="og:image" content="https://jan-erik-andersen.de/bilder/vorschau.jpg">
+<meta property="og:image:width" content="400">
+<meta property="og:image:height" content="400">
+<meta property="og:image:alt" content="Porträt von Jan-Erik Andersen">
+<meta name="twitter:image" content="https://jan-erik-andersen.de/bilder/vorschau.jpg">
+<meta name="twitter:image:alt" content="Porträt von Jan-Erik Andersen">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": "https://jan-erik-andersen.de/#website",
+      "url": "https://jan-erik-andersen.de/",
+      "name": "Jan-Erik Andersen",
+      "inLanguage": "de-DE",
+      "publisher": { "@id": "https://jan-erik-andersen.de/#organisation" }
+    },
+    {
+      "@type": "WebPage",
+      "@id": "https://jan-erik-andersen.de/#webpage",
+      "url": "https://jan-erik-andersen.de/",
+      "name": "Jan-Erik Andersen · Websites, Shops, Betreuung · Plau am See",
+      "description": "Jan-Erik Andersen baut Websites und Onlineshops, verbindet sie mit dem, was bei Ihnen schon läuft, und bleibt dran.",
+      "inLanguage": "de-DE",
+      "isPartOf": { "@id": "https://jan-erik-andersen.de/#website" },
+      "about": { "@id": "https://jan-erik-andersen.de/#person" }
+    },
+    {
       "@type": "Person",
       "@id": "https://jan-erik-andersen.de/#person",
       "name": "Jan-Erik Andersen",
-      "jobTitle": "Webentwickler & Berater",
-      "url": "https://jan-erik-andersen.de",
-      "sameAs": ["https://www.linkedin.com/in/andersen-erik/"]
+      "jobTitle": "Webentwickler",
+      "description": "Freiberuflicher Webentwickler im Raum Plau am See. Websites, Onlineshops, Anbindungen, Gestaltung und Betreuung, remote.",
+      "url": "https://jan-erik-andersen.de/",
+      "email": "mailto:mail@andersen-webworks.de",
+      "telephone": "+49 38733 270015",
+      "worksFor": { "@id": "https://jan-erik-andersen.de/#organisation" },
+      "sameAs": ["https://www.linkedin.com/in/andersen-erik/"],
+      "knowsAbout": ["WordPress", "WooCommerce", "YOOtheme Pro", "Shopify", "HTML", "CSS", "JavaScript", "PHP", "Python", "Node.js", "three.js", "Schema.org", "WCAG", "Salesforce", "Figma"]
     },
-    "address": {
-      "@type": "PostalAddress",
-      "addressLocality": "Plau am See",
-      "addressRegion": "Mecklenburg-Vorpommern",
-      "addressCountry": "DE"
-    },
-    "telephone": "+4938733270015",
-    "email": "mail@andersen-webworks.de",
-    "priceRange": "€€",
-    "areaServed": "DE",
-    "knowsAbout": ["WordPress", "WooCommerce", "Frontend-Entwicklung", "Barrierefreiheit", "BFSG", "Schema.org", "KI-Sichtbarkeit"],
-    "hasOfferCatalog": {
-      "@type": "OfferCatalog",
-      "name": "Leistungen",
-      "itemListElement": [
-        {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "KI-Sichtbarkeit", "description": "Damit Ihre Website in ChatGPT, Perplexity und Claude zitiert wird. Strukturierte Daten, Schema.org, llms.txt, semantische Architektur.", "url": "https://jan-erik-andersen.de/leistungen/ki-sichtbarkeit/"}},
-        {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "BFSG-Check & Barrierefreiheit", "description": "Barrierearme Umsetzung nach WCAG-orientierten Standards. Prüfung, Nachrüstung oder Neubau für vom BFSG betroffene digitale Angebote.", "url": "https://jan-erik-andersen.de/leistungen/bfsg-barrierefreiheit/"}},
-        {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Shops & Custom-Lösungen", "description": "WooCommerce mit B2B-Features, Händlerportalen, eigenen Plugins. Wenn Standard nicht reicht.", "url": "https://jan-erik-andersen.de/leistungen/shops-und-custom/"}},
-        {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Webdesign", "description": "WordPress-Websites und statisches HTML, responsive, barrierearm und datensparsam"}},
-        {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Frontend-Entwicklung", "description": "Custom Frontend-Lösungen, Performance-Optimierung, UI/UX-Umsetzung"}},
-        {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Projektmanagement & Beratung", "description": "Technische Beratung, Projektsteuerung, Konzeptentwicklung"}},
-        {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Website-Analyse", "description": "Performance-Audit, Barrierefreiheits-Check, SEO-Analyse, Handlungsempfehlungen"}}
-      ]
-    }
-  }
-  </script>
-
-  <!-- aggregateRating entfernt: erst wieder einsetzen ab 10+ Reviews -->
-
-  <!-- FAQPage-Schema lebt auf /faq/ – kein Duplikat auf der Homepage -->
-  <script>
-  (function() {
-    var root = document.documentElement;
-    var ttl = 7 * 24 * 60 * 60 * 1000;
-    var done = false;
-    try {
-      var raw = localStorage.getItem('funnel-done');
-      if (raw === '1') {
-        done = true;
-      } else if (raw) {
-        var ts = parseInt(raw, 10);
-        done = isNaN(ts) || (Date.now() - ts) < ttl;
+    {
+      "@type": "ProfessionalService",
+      "@id": "https://jan-erik-andersen.de/#organisation",
+      "name": "Jan-Erik Andersen",
+      "alternateName": "Andersen Webworks",
+      "url": "https://jan-erik-andersen.de/",
+      "description": "Websites, Onlineshops, Anbindungen, Gestaltung und Betreuung von Jan-Erik Andersen, freiberuflich und remote.",
+      "foundingDate": "2018",
+      "founder": { "@id": "https://jan-erik-andersen.de/#person" },
+      "email": "mailto:mail@andersen-webworks.de",
+      "telephone": "+49 38733 270015",
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "Am Ahrendsberg 18",
+        "postalCode": "19395",
+        "addressLocality": "Ganzlin",
+        "addressCountry": "DE"
+      },
+      "hasOfferCatalog": {
+        "@type": "OfferCatalog",
+        "name": "Leistungen",
+        "itemListElement": [
+          { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Neue Website", "description": "Von der ersten Idee bis zum Livegang: Konzept, Gestaltung, Technik und Text aus einer Hand." } },
+          { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Modernisierung und Migration", "description": "Die Website zieht auf ein anderes System, einen anderen Server oder in einen anderen Shop um, mit Inhalten und Adressen." } },
+          { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Shops", "description": "Onlineshops, die so verkaufen, wie Kunden einkaufen, auch wenn ein Standardformular nicht reicht." } },
+          { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Schnittstellen", "description": "Die Website wird mit Kundensystem, Warenwirtschaft und Bewerbersystem verbunden; wo es keinen fertigen Adapter gibt, entsteht einer." } },
+          { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Gestaltung", "description": "Entwurf und Umsetzung aus einer Hand, bis hin zu ganzen Erscheinungsbildern." } },
+          { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Betreuung und Absicherung", "description": "Sicherung vor jedem Update, Kontrolle danach und Hilfe, wenn etwas hakt." } }
+        ]
       }
-    } catch (e) {}
-
-    root.classList.add('funnel-skip');
-  })();
-  </script>
+    }
+  ]
+}
+</script>
+<script>document.documentElement.classList.add("js")</script>
+<link rel="preload" href="fonts/Inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/NewsreaderN4.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="stil.css">
+<link rel="modulepreload" href="buehne3d.js">
+<link rel="modulepreload" href="vendor/three.min.js">
+<script type="importmap">{ "imports": { "three": "./vendor/three.min.js" } }</script>
 </head>
 <body>
-  <a class="skip-link" href="#main">Zum Inhalt springen</a>
+<a class="sprunglink" href="#inhalt">Zum Inhalt springen</a>
 
-  <header class="site-header" id="site-header">
-    <div class="site-header-inner">
-      <a href="./" class="header-brand">
-        <img src="andersen-webworks-logo.png" alt="" class="header-brand-icon" width="24" height="24">
-        <span class="header-brand-name">Jan-Erik</span>
-        <span class="header-brand-surname">Andersen</span>
-      </a>
-      <nav class="header-nav" id="header-nav">
-        <div class="header-nav-dropdown"><a href="leistungen/" aria-haspopup="true" aria-expanded="false" aria-controls="header-services-menu">Leistungen</a><div class="header-nav-dropdown-menu" id="header-services-menu"><a href="leistungen/ki-sichtbarkeit/"><span>KI-Sichtbarkeit</span><small>ChatGPT, Perplexity, Claude</small></a><a href="leistungen/bfsg-barrierefreiheit/"><span>BFSG &amp; Barrierefreiheit</span><small>WCAG 2.2 AA-orientiert</small></a><a href="leistungen/shops-und-custom/"><span>Shops &amp; Custom</span><small>WooCommerce + B2B</small></a></div></div>
-        <a href="projekte/">Projekte</a>
-        <a href="preise/">Preise</a>
-        <a href="faq/">FAQ</a>
-        <a href="ueber/">Über mich</a>
-        <a href="kontakt/" class="header-nav-cta">Kontakt</a>
-      </nav>
-      <div class="header-right">
-        <label class="pill-toggle">
-          <input type="checkbox" id="darkmode-toggle" class="darkmode-checkbox" aria-label="Farbschema umschalten">
-          <span class="pill-track">
-            <span class="pill-option">Hell</span>
-            <span class="pill-option">Dunkel</span>
-            <span class="pill-indicator"></span>
-          </span>
-        </label>
-        <div class="pill-toggle">
-          <div class="pill-track">
-            <a href="./" class="pill-option active" aria-current="page">DE</a>
-            <a href="en/" class="pill-option">EN</a>
-            <span class="pill-indicator"></span>
+<div class="eroeffnung">
+<header class="kopf">
+  <div class="namenszug">
+    <h1 class="marke">Jan-Erik <em>Andersen</em><span class="punkt" aria-hidden="true"></span></h1>
+    <p class="unterzeile">Websites, Shops und Schnittstellen · Raum Plau am See · remote</p>
+  </div>
+  <div class="tisch" aria-hidden="true"></div>
+</header>
+</div>
+
+<main id="inhalt" tabindex="-1">
+  <section class="kern">
+    <span class="lande" aria-hidden="true"></span>
+    <p class="kernsatz"><span>Ich baue Websites und Onlineshops,</span> <span>verbinde sie mit dem, was bei Ihnen schon läuft,</span> <span>und bleibe dran, solange sie laufen.</span></p>
+  </section>
+
+  <section class="haus" id="neue-website" data-haus="nw" aria-labelledby="t-neuewebsite">
+    <div class="gang">
+      <div class="tafel">
+        <div class="text auftakt" data-halt="wand">
+          <h2 id="t-neuewebsite"><span>Neue</span> <b>Website</b></h2>
+          <p class="zeile">Von der ersten Idee bis zum Livegang</p>
+          <div class="saetze">
+            <p>Sie erzählen mir, was Sie vorhaben, und am Ende steht Ihre Website im Netz.</p>
+            <p>Alles dazwischen mache ich selbst: Konzept, Gestaltung, Technik, Text.</p>
+            <p>Danach bin ich weiter für Sie da.</p>
           </div>
         </div>
-        <a href="kontakt/" class="header-meta-cta">Erstgespräch <span aria-hidden="true">→</span></a>
-        <a href="https://www.linkedin.com/in/andersen-erik/" target="_blank" rel="noopener" class="logo-link">
-          <img src="linkedin-logo.png" alt="LinkedIn" width="24" height="24">
-        </a>
-        <button class="header-hamburger" id="header-hamburger" aria-expanded="false" aria-controls="mobile-menu" aria-label="Menü öffnen">
-          <svg class="hamburger-open" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
-          <svg class="hamburger-close" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-        </button>
+        <article class="text projekt" data-halt="onkologie">
+          <p class="kennzeile" data-platz></p>
+          <h3>Onkologie <b>Laatzen</b></h3>
+          <p>Eine Praxis für Hämatologie und Onkologie braucht eine ruhige, klare Seite. So eine habe ich für die Praxis in Laatzen gebaut, und ich betreue sie bis heute.</p>
+          <a href="https://onkolaatzen.de/" target="_blank" rel="noopener" aria-label="Onkologie Laatzen: onkolaatzen.de öffnen (neuer Tab)">onkolaatzen.de</a>
+          <span class="sr">Abbildung: Bildschirmfoto der Website onkolaatzen.de auf einem Monitor.</span>
+        </article>
+        <article class="text projekt" data-halt="soundhealing">
+          <p class="kennzeile" data-platz></p>
+          <h3>Soundhealing <b>Hamburg</b></h3>
+          <p>Wer mit Klang arbeitet, braucht eine Seite mit Ruhe darin und einen Shop, der einfach funktioniert. Beides habe ich für Mindblossom und Soundhealing Hamburg gebaut und betreue es.</p>
+          <a href="https://soundhealing-hamburg.de/" target="_blank" rel="noopener" aria-label="Soundhealing Hamburg: soundhealing-hamburg.de öffnen (neuer Tab)">soundhealing-hamburg.de</a>
+          <span class="sr">Abbildung: Bildschirmfoto der Website soundhealing-hamburg.de auf einem Laptop.</span>
+        </article>
+        <article class="text projekt" data-halt="baeckerei">
+          <p class="kennzeile" data-platz></p>
+          <h3>Bäckerei <b>Behrens</b></h3>
+          <p>Die Bäckerei Behrens ist bei mir um die Ecke, in Plau am See. Die neue Website habe ich gebaut.</p>
+          <a href="https://baeckerei-behrens-plau.de/" target="_blank" rel="noopener" aria-label="Bäckerei Behrens: baeckerei-behrens-plau.de öffnen (neuer Tab)">baeckerei-behrens-plau.de</a>
+          <span class="sr">Abbildung: Bildschirmfoto der Website baeckerei-behrens-plau.de auf einem Handy.</span>
+        </article>
       </div>
-      <div class="header-mobile-menu" id="mobile-menu" aria-hidden="true" hidden inert>
-        <nav>
-          <a href="leistungen/">Leistungen</a>
-          <a href="leistungen/ki-sichtbarkeit/" class="header-mobile-sub">KI-Sichtbarkeit</a>
-          <a href="leistungen/bfsg-barrierefreiheit/" class="header-mobile-sub">BFSG &amp; Barrierefreiheit</a>
-          <a href="leistungen/shops-und-custom/" class="header-mobile-sub">Shops &amp; Custom</a>
-          <a href="projekte/">Projekte</a>
-          <a href="preise/">Preise</a>
-          <a href="faq/">FAQ</a>
-          <a href="ueber/">Über mich</a>
-          <a href="kontakt/" class="header-nav-cta">Kontakt</a>
-        </nav>
-        <div class="mobile-menu-footer">
-          <label class="pill-toggle">
-            <input type="checkbox" class="darkmode-checkbox-mobile" aria-label="Farbschema umschalten">
-            <span class="pill-track">
-              <span class="pill-option">Hell</span>
-              <span class="pill-option">Dunkel</span>
-              <span class="pill-indicator"></span>
-            </span>
-          </label>
-          <div class="pill-toggle">
-            <div class="pill-track">
-              <a href="./" class="pill-option active" aria-current="page">DE</a>
-              <a href="en/" class="pill-option">EN</a>
-              <span class="pill-indicator"></span>
-            </div>
+      <div class="buehne" aria-hidden="true">
+        <svg class="b-faden" focusable="false"><path class="b-linie b-1"/><g class="b-knoten"></g><circle class="b-kugel" r="7"/></svg>
+      </div>
+    </div>
+  </section>
+
+  <section class="haus" id="migration" data-haus="mig" aria-labelledby="t-migration">
+    <div class="gang">
+      <div class="tafel">
+        <div class="text auftakt" data-halt="vorspann">
+          <h2 id="t-migration"><span>Modernisierung</span> <b>und Migration</b></h2>
+          <p class="zeile">Alles zieht mit um</p>
+          <div class="saetze">
+            <p>Ihre Website braucht ein neues Zuhause: anderes System, anderer Server, anderer Shop.</p>
+            <p>Ich nehme mit, was Sie sich aufgebaut haben: Ihre Inhalte, Ihre Adressen, alles, was Google schon kennt.</p>
+            <p>Danach läuft sie mit der Technik von heute.</p>
           </div>
+        </div>
+        <article class="text halt" data-halt="alt">
+          <p class="kennzeile" data-platz></p>
+          <p><strong class="kopf2"><span>Der</span> <b>Katalog</b></strong> von CASARO Textil, Sansibar-Heimtextilien für den Fachhandel, war ein gedruckter: 80 Seiten A5, von Hand gesetzt, zuletzt nur noch als PDF. Wer etwas suchte, blätterte. Über die Jahre waren Kleinigkeiten hineingerutscht, zum Beispiel eine Artikelnummer, die zum Nachbarprodukt gehört.</p>
+          <span class="sr">Abbildung: Seiten des gedruckten Katalogs auf einem Röhrenmonitor, dazu die Leiste eines PDF-Betrachters („Seite 1 von 80“).</span>
+        </article>
+        <article class="text halt" data-halt="mit">
+          <p><strong class="kopf2"><span>Abtippen</span> <b>kam nicht in Frage.</b></strong> Ein kleines Programm hat die Seiten ausgelesen. Beim Durchgehen habe ich verfälschte Größen und falsche Nummern berichtigt und Artikel ergänzt, die zuletzt fehlten. Bei einem Umzug kommt alles mit, sonst wäre es ein Neubau.</p>
+        </article>
+        <article class="text halt" data-halt="neu">
+          <p><strong class="kopf2"><span>Im neuen</span> <b>Onlinekatalog</b></strong> tippen Händler eine Artikelnummer ein und sind da. Oder sie filtern nach Farbe, Größe und Design, bis nur übrig ist, was sie suchen. Rund 400 Artikel in rund 50 Produktfamilien, und wer angemeldet ist, sieht gleich den Händlerpreis. Domain, Logo und der PDF-Download sind geblieben.</p>
+          <span class="sr">Abbildung: Bildschirmfoto des Onlinekatalogs auf einem Flachbildschirm. Im Suchfeld wird die Artikelnummer 122_34 eingetippt.</span>
+        </article>
+      </div>
+      <div class="buehne" aria-hidden="true">
+        <svg class="b-faden" focusable="false"><path class="b-linie b-a"/><path class="b-linie b-b"/><path class="b-linie b-c"/><path class="b-linie b-d"/><g class="b-knoten"></g><circle class="b-kugel" r="7"/></svg>
+      </div>
+    </div>
+  </section>
+
+  <section class="haus" id="shops" data-haus="shop" aria-labelledby="t-shops">
+    <div class="gang">
+      <div class="tafel">
+        <div class="text auftakt" data-halt="vorspann">
+          <h2 id="t-shops"><b>Shops</b></h2>
+          <p class="zeile">Wenn Standard nicht reicht</p>
+          <div class="saetze">
+            <p>Ein Shop soll so verkaufen, wie Ihre Kunden einkaufen.</p>
+            <p>Für Gerwing habe ich 2023 einen gebaut, in dem man Pflastersteine, Terrassenplatten und Mauersteine nach Fläche bestellt, so wie man sie braucht.</p>
+          </div>
+        </div>
+        <article class="text halt" data-halt="laptop">
+          <p class="kennzeile">Gerwing · Onlineshop · seit 2023</p>
+          <p class="paar"><span>24 m²</span> <b>672 Stück</b></p>
+          <p>Die Kunden tippen ein, wie viele Quadratmeter sie brauchen. Der Shop rechnet das in ganze Steine um, auf Wunsch gleich mit Verschnitt. Ein Standardformular kann das nicht.</p>
+          <span class="sr">Abbildung: Bildschirmfoto der Produktseite „Pflastersteine Tosca Antik Impresso“ im Shop von Gerwing auf einem Laptop und auf einem Handy. Die Zahlen stammen aus einem Beispiel-Lieferschein, nicht aus Gerwing-Daten.</span>
+        </article>
+        <article class="text halt" data-halt="palette">
+          <p class="paar"><span>3.494 kg</span> <b>3 Paletten</b></p>
+          <p>Der Shop kennt das Gewicht der Steine und die Postleitzahl und nennt die Fracht, bevor jemand bestellt.</p>
+        </article>
+        <article class="text halt" data-halt="haendler" aria-hidden="true"></article>
+        <article class="text halt" data-halt="hallen">
+          <p class="paar"><span>an Händler</span> <b>geliefert</b></p>
+          <p>Die Bestellung geht an den nächsten Händler, und wer lieber selbst vorbeifährt, findet ihn über die Händlersuche. Sie verkaufen etwas, das in kein Standardformular passt? Dafür baue ich Ihnen den Shop.</p>
+        </article>
+      </div>
+      <div class="buehne" aria-hidden="true">
+        <svg class="b-faden" focusable="false"><path class="b-linie b-a"/><path class="b-linie b-b"/><path class="b-linie b-c"/><g class="b-knoten"></g><circle class="b-kugel" r="7"/></svg>
+      </div>
+    </div>
+  </section>
+
+  <section class="haus" id="schnittstellen" data-haus="sst" aria-labelledby="t-schnittstellen">
+    <div class="gang">
+      <div class="tafel">
+        <div class="text auftakt" data-halt="vorspann">
+          <h2 id="t-schnittstellen"><b>Schnittstellen</b></h2>
+          <p class="zeile">Systeme, die miteinander reden</p>
+        </div>
+        <article class="text halt" data-halt="geraete">
+          <p>Die Kundendaten stehen hier, die Bestellungen dort, und Ihre Website weiß von beidem nichts? Dann tippt jemand alles doppelt ein. Ich verbinde die Systeme, damit das aufhört.</p>
+        </article>
+        <article class="text halt" data-halt="erp">
+          <p>Passt der Stecker nicht, braucht es einen Adapter. Gibt es den nirgends zu kaufen, baue ich ihn. Und wo keine fertige Software passt, auch das Werkzeug dazu.</p>
+        </article>
+        <article class="text halt" data-halt="wbg">
+          <p class="kennzeile">WBG Pooling · 2023 bis 2025</p>
+          <p>Bei WBG Pooling, einem Anbieter von Mehrwegbehältern, drehen Kunden die Produkte am Bildschirm von allen Seiten, als hielten sie sie in der Hand. Dazu kam ein geschützter Bereich für den Vertrieb, in den nur kommt, wer dazugehört.</p>
+          <span class="sr">Abbildung: Modell der Anmeldeseite „Sales Center“ mit den Punkten Übersicht, Produkte, Dokumente und Anfragen und den verbundenen Systemen Salesforce und Concludis.</span>
+        </article>
+        <article class="text halt" data-halt="login">
+          <p>Anfragen von der Website landen direkt im Kundensystem der Firma, und offene Stellen holt sich die Seite selbst aus dem Bewerbersystem.</p>
+          <p class="paar"><span>Niemand pflegt</span> <b>etwas zweimal.</b></p>
+          <p class="kennzeile beleg">WebDeck · Salesforce · Concludis</p>
+        </article>
+      </div>
+      <div class="buehne" aria-hidden="true">
+        <svg class="b-faden" focusable="false"><path class="b-linie b-a"/><path class="b-linie b-b"/><path class="b-linie b-c"/><g class="b-schilder"></g><g class="b-knoten"></g><circle class="b-kugel" r="7"/></svg>
+      </div>
+    </div>
+  </section>
+
+  <section class="haus" id="gestaltung" data-haus="ges" aria-labelledby="t-gestaltung">
+    <div class="gang">
+      <div class="tafel">
+        <div class="text auftakt" data-halt="vorspann">
+          <h2 id="t-gestaltung"><b>Gestaltung</b></h2>
+          <p class="zeile">Entwurf und Bau aus einer Hand</p>
+        </div>
+        <article class="text halt" data-halt="staffelei">
+          <p class="leistung"><span class="gross"><span class="duenn">Entwurf <i>und</i></span> <b>Umsetzung</b></span> <span class="rest">bekommen Sie von mir aus einer Hand.</span></p>
+          <p>Was ich Ihnen vorher zeige, steht hinterher genau so im Netz.</p>
+        </article>
+        <article class="text halt" data-halt="novum">
+          <p class="kennzeile">Cover, 2008</p>
+          <h3 class="werk">NOVUM</h3>
+          <p>Auch Print gehört dazu: Das Designmagazin NOVUM ließ angehende Designer je einen Buchstaben als Titel gestalten. Mein C lag gedruckt am Kiosk.</p>
+          <span class="sr">Abbildung: Skizzen und Schriftproben auf Papier, darauf eine Kaffeetasse, von oben fotografiert.</span>
+        </article>
+        <article class="text halt" data-halt="audi">
+          <p class="kennzeile">Motiv 1940er, 2009</p>
+          <h3 class="werk">100 Jahre Audi</h3>
+          <p>Zum Jubiläum „100 Jahre Audi“ ließ Audi Hamburg uns angehende Designer zehn Epochen der Firmengeschichte gestalten. Unter mehr als 120 Arbeiten wurde mein Motiv für die 1940er-Jahre ausgezeichnet.</p>
+          <span class="sr">Abbildung: das Motiv in Schwarzweiß, ein Audi aus den 1940er Jahren in einer leeren Halle, links in der Tür ein Mann, unten rechts das Zeichen „100 Jahre Vorsprung durch Technik“.</span>
+        </article>
+        <article class="text halt" data-halt="plakat">
+          <p class="kennzeile">Logo und Styleguide, ehrenamtlich</p>
+          <h3 class="werk">Take the Gloves Off</h3>
+          <p>Heute entwerfe ich ganze Erscheinungsbilder. Für das Musiktheaterstück „Take the Gloves Off“ habe ich Logo und Styleguide entworfen, ehrenamtlich.</p>
+          <span class="sr">Abbildung: das Plakat zum Stück, ein weißes und rotes Zeichen neben dem Titel „Take the Gloves Off“ auf einem dunklen Probenfoto, darunter die Zeile „Where justice bends, the body breaks“.</span>
+        </article>
+      </div>
+      <div class="buehne" aria-hidden="true">
+        <svg class="b-faden" focusable="false"><path class="b-linie b-1"/><g class="b-knoten"></g><circle class="b-kugel" r="7"/></svg>
+      </div>
+    </div>
+  </section>
+
+  <section class="haus" id="betreuung" data-haus="bet" aria-labelledby="t-betreuung">
+    <div class="gang">
+      <div class="tafel">
+        <div class="text auftakt" data-halt="vorspann">
+          <h2 id="t-betreuung"><b>Betreuung</b> <span>und Absicherung</span></h2>
+          <p class="zeile">Damit alles weiterläuft</p>
+        </div>
+        <article class="text halt" data-halt="titel">
+          <p class="stufen"><span>Vor jedem Update sichere ich Ihre Seite,</span> <span>danach sehe ich nach, ob alles noch läuft.</span> <span>Hakt etwas, bringe ich es in Ordnung.</span></p>
+          <span class="sr">Abbildung: Bildschirm mit der Liste der Plugins, dem Hinweis „Update verfügbar“, der WordPress-Fehlermeldung „Es gab einen kritischen Fehler auf Ihrer Website.“ und dem Schild „Wiederhergestellt“.</span>
+        </article>
+        <article class="text halt" data-halt="uhr">
+          <p>Wird in einem WordPress-Plugin eine schwere Sicherheitslücke bekannt, beginnen die ersten Angriffe oft</p>
+          <p class="paar"><b>noch am selben Tag.</b></p>
+          <p>Warten ist riskant, blindes Aktualisieren auch.</p>
+        </article>
+        <article class="text halt" data-halt="kalender">
+          <p>Deshalb steht Ihre Seite</p>
+          <p class="paar"><b>bei mir im Kalender.</b></p>
+          <p>Sie müssen nicht daran denken.</p>
+        </article>
+        <article class="text halt" data-halt="beleg">
+          <p class="kennzeile" data-platz></p>
+          <p class="paar"><b>laufend betreut</b></p>
+          <p>Bei diesen Seiten fällt niemandem auf, dass jemand nachsieht. Genau so soll es sein.</p>
+          <ul class="belege">
+            <li><b>Gerwing,</b> <span>seit 2023</span></li>
+            <li><b>Woodshed Studio,</b> <span>seit 2018</span></li>
+            <li><b>Dark Fortress,</b> <span>seit 2018</span></li>
+            <li class="mehr">und viele mehr</li>
+          </ul>
+          <span class="sr">Abbildung: Bildschirmfotos der Websites von Gerwing, Woodshed Studio und Dark Fortress.</span>
+        </article>
+      </div>
+      <div class="buehne" aria-hidden="true">
+        <svg class="b-faden" focusable="false"><path class="b-linie b-a"/><path class="b-linie b-b"/><path class="b-linie b-c"/><path class="b-linie b-d"/><path class="b-linie b-e"/><g class="b-knoten"></g><circle class="b-kugel" r="7"/></svg>
+      </div>
+    </div>
+  </section>
+
+  <section class="haus" id="werdegang" data-haus="wer" aria-labelledby="t-werdegang">
+    <div class="gang">
+      <div class="tafel">
+        <div class="text auftakt" data-halt="vorspann">
+          <h2 id="t-werdegang"><b>Werdegang</b></h2>
+          <p class="zeile">Wer hier baut</p>
+          <p class="schluessel" data-platz></p>
+        </div>
+        <ol class="stationen">
+          <li class="text halt" data-halt="stufe1">
+            <h3 class="station"><b>Pixel Arrays<i> ·</i></b> <b>HTK Hamburg</b></h3>
+            <p>Angefangen habe ich mit Gestaltung. Mit Pixel Arrays war ich zum ersten Mal selbstständig und habe Websites und Fansites für Spiele gebaut. Dazu kam das Zertifikat in Multimedia Design an der HTK Hamburg.</p>
+          </li>
+          <li class="text halt" data-halt="stufe2">
+            <h3 class="station"><b>Gamersunity<i> ·</i></b> <b>PahuPahu<i> ·</i></b> <b>Games</b></h3>
+            <p>Dann kamen die Spiele. Bei Gamersunity habe ich Portale für Fansites gestaltet, Redaktion gemacht und ein Team geführt. Als PahuPahu habe ich eigene Spielprototypen gebaut. Später habe ich bei Goodgame Studios und Deep Silver FISHLABS Spiele getestet, bevor Spieler sie in die Finger bekamen.</p>
+          </li>
+          <li class="text halt" data-halt="stufe3">
+            <h3 class="station"><b>MediaPunk<i> ·</i></b> <b>Commodule<i> ·</i></b> <b>YOOtheme</b></h3>
+            <p>Danach habe ich wieder für Kunden gebaut: Websites für Künstler und Entertainer (MediaPunk) und Onlineshops (Commodule). Kurz war ich im Support bei YOOtheme, deren Baukasten ich bis heute einsetze.</p>
+          </li>
+          <li class="text halt" data-halt="stufe4">
+            <h3 class="station"><b>Tangram<i> ·</i></b> <span>2017 bis 2023<i> ·</i></span> <b>Andersen Webworks<i> ·</i></b> <span>seit 2018</span></h3>
+            <p>Von 2017 bis 2023 habe ich bei der Werbeagentur Tangram gebaut, was Besucher auf den Seiten sehen, unter anderem für Nissen, EMPORE und den Shop von BIG Arbeitsschutz. Nebenher habe ich 2018 Andersen Webworks gegründet.</p>
+          </li>
+          <li class="text halt" data-halt="stufe5">
+            <h3 class="station"><b>Runden Group<i> ·</i></b> <span>2023 bis 2025</span></h3>
+            <p>Zwei Jahre lang war ich freier Partner der Runden Group und habe viele Websites und Anwendungen der Firmengruppe umgesetzt.</p>
+          </li>
+        </ol>
+      </div>
+      <div class="buehne" aria-hidden="true">
+        <svg class="b-faden" focusable="false"><path class="b-linie b-1"/><g class="b-knoten"></g><circle class="b-kugel" r="7"/></svg>
+      </div>
+    </div>
+    <div class="nachlauf womit">
+      <h3>Womit ich arbeite</h3>
+      <div class="spalten">
+        <p>Ob ich Ihr System kann? Die Antwort ist fast immer Ja. Auswendig konnte ich zwar nie alles, aber ich wusste immer, welches Werkzeug die Arbeit macht. Das stärkste davon ist heute KI: Sie schlägt schneller nach, als ich je geblättert habe. Die bessere Frage ist ohnehin, ob am Ende etwas Gutes herauskommt. Das entscheide weiter ich. Dafür übe ich seit 2000.</p>
+        <dl class="felder">
+          <dt>Websites und Shops</dt><dd>Auf dem System, das zur Aufgabe passt, oder auf dem, das schon da ist.</dd>
+          <dt>Anbindungen</dt><dd>Ihre Website spricht mit den Systemen, in denen Ihre Daten liegen.</dd>
+          <dt>Gestaltung</dt><dd>Ich entwerfe Oberflächen und baue sie genau so.</dd>
+          <dt>Spiele und Interaktives</dt><dd>Baue ich seit den Flash-Zeiten.</dd>
+          <dt>KI-native Arbeit</dt><dd>Ich arbeite jeden Tag mit KI. Deshalb gibt es kaum ein System, in das ich mich nicht schnell einarbeite.</dd>
+        </dl>
+        <div class="stack">
+          <p class="leit">Damit habe ich gearbeitet, früher und heute:</p>
+          <p class="liste"><span>WordPress<i aria-hidden="true"> ·</i></span> <span>WooCommerce<i aria-hidden="true"> ·</i></span> <span>YOOtheme Pro<i aria-hidden="true"> ·</i></span> <span>Germanized<i aria-hidden="true"> ·</i></span> <span>Shopify<i aria-hidden="true"> ·</i></span> <span>HTML<i aria-hidden="true"> ·</i></span> <span>CSS<i aria-hidden="true"> ·</i></span> <span>JavaScript<i aria-hidden="true"> ·</i></span> <span>PHP<i aria-hidden="true"> ·</i></span> <span>Python<i aria-hidden="true"> ·</i></span> <span>Node.js<i aria-hidden="true"> ·</i></span> <span>Git<i aria-hidden="true"> ·</i></span> <span>three.js<i aria-hidden="true"> ·</i></span> <span>SVG<i aria-hidden="true"> ·</i></span> <span>Schema.org<i aria-hidden="true"> ·</i></span> <span>JSON-LD<i aria-hidden="true"> ·</i></span> <span>WCAG<i aria-hidden="true"> ·</i></span> <span>statisches HTML<i aria-hidden="true"> ·</i></span> <span>GitHub Pages<i aria-hidden="true"> ·</i></span> <span>Salesforce<i aria-hidden="true"> ·</i></span> <span>Concludis<i aria-hidden="true"> ·</i></span> <span>WebDeck<i aria-hidden="true"> ·</i></span> <span>WebRotate 360<i aria-hidden="true"> ·</i></span> <span>Figma<i aria-hidden="true"> ·</i></span> <span>Adobe Photoshop, Illustrator und InDesign<i aria-hidden="true"> ·</i></span> <span>Blender<i aria-hidden="true"> ·</i></span> <span>Flash<i aria-hidden="true"> ·</i></span> <span>ActionScript 3<i aria-hidden="true"> ·</i></span> <span>Haxe<i aria-hidden="true"> ·</i></span> <span>HaxeFlixel<i aria-hidden="true"> ·</i></span> <span>Box2D<i aria-hidden="true"> ·</i></span> <span>FlashPunk<i aria-hidden="true"> ·</i></span> <span>Flixel<i aria-hidden="true"> ·</i></span> <span>Playtomic<i aria-hidden="true"> ·</i></span> <span>Claude und weitere KI-Werkzeuge<i aria-hidden="true"> ·</i></span> <span>Deutsch<i aria-hidden="true"> ·</i></span> <span>Englisch</span></p>
         </div>
       </div>
     </div>
-  </header>
+  </section>
 
-  <main id="main">
 
-    <!-- ===== HERO ===== -->
-    <section class="hero" id="hero">
-      <div class="container">
-        <div class="hero-inner">
-          <div class="hero-content">
-            <div class="eyebrow"><span class="dot"></span>Webentwicklung · Shops · Betreuung · seit 1999</div>
-            <h1 class="hero-typewriter" data-static-hero="1" aria-label="Die Kompetenz einer Agentur. Ohne den Ballast.">
-              <span class="hero-typewriter-text">Die Kompetenz einer Agentur. <span class="accent-word">Ohne den Ballast.</span></span><span class="typewriter-cursor" aria-hidden="true">|</span>
-            </h1>
-            <p class="hero-lead">Websites, Shops und Betreuung – seit 1999, direkt mit dem Entwickler. Festpreise, 100 % remote, volle Verantwortung.</p>
-            <div class="quickcheck-card quickcheck-card--hero" aria-labelledby="quickcheck-title">
-              <div class="quickcheck-copy">
-                <div class="quickcheck-kicker">Projekt-Kompass</div>
-                <h2 id="quickcheck-title">Nicht sicher, was Sie brauchen?</h2>
-                <p>In 60 Sekunden bekommen Sie eine ehrliche Richtung: passende Lösung, grober Preisrahmen und der nächste sinnvolle Schritt.</p>
-              </div>
-              <button class="funnel-reopen" id="funnel-reopen">
-                <span class="quickcheck-icon" aria-hidden="true">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
-                </span>
-                Kurzcheck starten
-              </button>
-            </div>
-            <div class="hero-ctas">
-              <a href="#kontakt" class="btn btn-primary">Erstgespräch vereinbaren <span class="btn-arr">→</span></a>
-              <a href="#preise" class="btn btn-secondary">Preise ansehen</a>
-            </div>
-          </div>
-          <aside class="hero-sidebar portrait-card">
-            <div class="portrait-frame">
-              <img src="portrait-320.webp" srcset="portrait-320.webp 320w, portrait.webp 400w" sizes="(max-width: 860px) 320px, 400px" alt="Jan-Erik Andersen" class="portrait" width="400" height="400" decoding="async">
-            </div>
-            <div class="portrait-meta">
-              <div class="portrait-meta-identity">
-                <b>Jan-Erik Andersen</b>
-                <span class="portrait-meta-role">Webentwickler &amp; Berater</span>
-              </div>
-              <div class="portrait-meta-location">
-                <span class="portrait-meta-dot" aria-hidden="true"></span>
-                Plau am See · 100 % remote
-              </div>
-            </div>
-          </aside>
+  <section class="haus" id="zusammenarbeit" data-haus="zus" aria-labelledby="t-zusammenarbeit">
+    <div class="gang">
+      <div class="tafel">
+        <div class="text auftakt" data-halt="vorspann">
+          <h2 id="t-zusammenarbeit"><b>Zusammenarbeit</b></h2>
+          <p class="zeile">So arbeiten wir zusammen</p>
         </div>
-        <div class="hero-stats" aria-label="Zahlen zur Tätigkeit">
-          <div class="stat">
-            <div class="stat-value">27<em>+</em></div>
-            <div class="stat-label">Jahre Webprojekte</div>
-          </div>
-          <div class="stat">
-            <div class="stat-value">50<em>+</em></div>
-            <div class="stat-label">Projekte gebaut</div>
-          </div>
-          <div class="stat">
-            <div class="stat-value">14<em>+</em></div>
-            <div class="stat-label">Branchen erlebt</div>
-          </div>
-          <div class="stat">
-            <div class="stat-value">20<em>+</em></div>
-            <div class="stat-label">Live-Websites</div>
-          </div>
-        </div>
+        <article class="text halt pruef" data-halt="band">
+          <p class="satz">Ich arbeite ganz remote und nehme KI-Werkzeuge dazu, wo sie mir Arbeit abnehmen.</p>
+          <p class="pruefsatz"><span class="vor">Die KI schlägt vor, ich entscheide,<br>und raus geht nur, was ich</span> <b>selbst<br>geprüft</b> <span class="habe">habe.</span></p>
+        </article>
+        <article class="text halt spalte" data-halt="agentur">
+          <h3 class="werk">Agentur</h3>
+          <p>Ich lese mich in Ihr bestehendes Projekt ein und arbeite mit Ihren Abläufen und Werkzeugen. Sie müssen nichts umstellen.</p>
+        </article>
+        <article class="text halt spalte" data-halt="unternehmen">
+          <h3 class="werk">Unternehmen</h3>
+          <p>Sie sprechen direkt mit mir. Ist das Vorhaben klar umrissen, bekommen Sie ein Angebot. Wird es größer, erarbeiten wir zuerst ein Konzept und, wo es hilft, einen Prototyp, an dem Sie sehen, wie Ihre Seite wird.</p>
+        </article>
+        <article class="text halt spalte" data-halt="team">
+          <h3 class="werk">Team</h3>
+          <p>Fehlt Ihrem Webteam eine Hand, arbeite ich mit: in Teilzeit, remote, gern auf Zeit, auch angestellt.</p>
+        </article>
       </div>
-    </section>
-
-    <!-- ===== FUNNEL ===== -->
-    <section class="funnel" id="funnel" aria-label="Interaktiver Projekt-Kompass">
-      <div class="funnel-container">
-        <div class="funnel-app" id="funnel-app" role="region" aria-live="polite" aria-label="Beratung">
-          <noscript>
-            <p>Für den interaktiven Projekt-Kompass wird JavaScript benötigt.</p>
-            <p><a href="#hero">Direkt zur Übersicht springen</a></p>
-          </noscript>
-        </div>
-      </div>
-    </section>
-
-    <!-- ===== PROJEKTE (Beweis zuerst) ===== -->
-    <section class="projects-section section--alt" id="projekte">
-      <div class="section-inner container">
-        <div class="section-header">
-          <div class="eyebrow"><span class="dot"></span>Ausgewählte Projekte</div>
-          <h2>Über 50 Projekte in 27 Jahren. Drei stelle ich genauer vor.</h2>
-        </div>
-        <div class="projects-grid">
-          <article class="project-card">
-            <img src="logos/logo-gerwing-black.svg" alt="Gerwing Steinwerke" class="project-card-logo" width="114" height="34" loading="lazy" decoding="async">
-            <div class="project-tags">
-              <span class="tag">B2B / Industrie</span>
-              <span class="tag">WooCommerce</span>
-            </div>
-            <h3>Gerwing Steinwerke</h3>
-            <p>Shop-Neubau 2023. Musterbestellsystem, B2B-Preisgruppen, Produktfilter. Alleinige technische Verantwortung seitdem.</p>
-            <a href="https://gerwing.de" class="project-link" target="_blank" rel="noopener">gerwing.de <span class="project-link-arr">→</span></a>
-          </article>
-          <article class="project-card">
-            <img src="logos/logo-rundengroup-black.svg" alt="Runden Group" class="project-card-logo" width="766" height="291" loading="lazy" decoding="async">
-            <div class="project-tags">
-              <span class="tag">Firmengruppe</span>
-              <span class="tag">11 Websites</span>
-            </div>
-            <h3>Runden Group</h3>
-            <p>Kompletter Web-Auftritt, zweisprachig, Karriereportal, Custom-Plugins. Zwei Jahre allein verantwortlich.</p>
-            <a href="https://runden-group.eu" class="project-link" target="_blank" rel="noopener">runden-group.eu <span class="project-link-arr">→</span></a>
-          </article>
-          <article class="project-card">
-            <img src="logos/logo-wbgpooling-black.svg" alt="WBG Pooling" class="project-card-logo" width="1639" height="510" loading="lazy" decoding="async">
-            <div class="project-tags">
-              <span class="tag">Logistik / Kreislaufwirtschaft</span>
-              <span class="tag">Custom Plugin</span>
-            </div>
-            <h3>WBG Pooling</h3>
-            <p>Industrie-Portal mit 360°-Produktansichten, eigenem Sales Center (Custom-Plugin WebDeck) und Salesforce-Anbindung.</p>
-            <a href="https://wbg-pooling.eu" class="project-link" target="_blank" rel="noopener">wbg-pooling.eu <span class="project-link-arr">→</span></a>
-          </article>
-        </div>
-        <p class="section-cta"><a href="#kontakt" class="btn btn-primary">Projekt besprechen <span class="btn-arr">→</span></a> <a href="projekte/" class="btn btn-secondary">Ausführliche Case Studies lesen</a></p>
-      </div>
-    </section>
-
-    <!-- ===== THEMEN-ANKER ===== -->
-    <section class="services-section" id="leistungen">
-      <div class="section-inner container">
-        <div class="services-intro">
-          <div class="eyebrow"><span class="dot"></span>Schwerpunkte</div>
-          <h2>Drei Themen, in denen ich tiefer stecke als die meisten:</h2>
-          <p>Webentwicklung mache ich seit 1999. Die folgenden drei Bereiche sind die, in denen ich gerade den Unterschied mache – und für die Sie wahrscheinlich hier sind.</p>
-        </div>
-        <div class="focus-grid">
-          <article class="focus-card" id="svc-ki">
-            <div class="focus-num">01</div>
-            <h3>KI-Sichtbarkeit</h3>
-            <p>Damit Ihre Website in ChatGPT, Perplexity und Claude zitiert wird, nicht nur in Google rankt. Strukturierte Daten, llms.txt, Schema-Markup, semantische Architektur. Eingebaut, nicht aufgesetzt.</p>
-            <div class="proof"><b>Beleg:</b> Diese Website selbst, als technischer Live-Test. Generative Engine Optimization (GEO) und Agent Visibility Optimization (AVO) sind kein Buzzword-Bingo, sondern messbare Disziplin.</div>
-            <a href="leistungen/ki-sichtbarkeit/" class="focus-link">Mehr zu KI-Sichtbarkeit <span class="arr">→</span></a>
-          </article>
-          <article class="focus-card" id="svc-bfsg">
-            <div class="focus-num">02</div>
-            <h3>BFSG-Check &amp; Barrierefreiheit</h3>
-            <p>Seit dem 28. Juni 2025 betrifft das BFSG bestimmte digitale Angebote, unter anderem elektronischen Geschäftsverkehr. Ich prüfe, ob Ihre Website betroffen ist, und baue sie WCAG-orientiert barrierearm um.</p>
-            <div class="proof"><b>Beleg:</b> <a href="https://wirkungsbericht.seniorpartnerinschool.de" target="_blank" rel="noopener">Wirkungsbericht des Bundesverbands Senior Partner in School</a>, professionell und barrierefreundlich aufgesetzt. Zitat aus der Google-Bewertung der Vorsitzenden.</div>
-            <a href="leistungen/bfsg-barrierefreiheit/" class="focus-link">Mehr zu BFSG &amp; WCAG <span class="arr">→</span></a>
-          </article>
-          <article class="focus-card" id="svc-shops">
-            <div class="focus-num">03</div>
-            <h3>Shops &amp; Custom-Lösungen</h3>
-            <p>WooCommerce mit B2B-Features, Händlerportalen, eigenen Plugins. Wenn Standard nicht reicht, baue ich, was fehlt – sauber, dokumentiert, pflegbar.</p>
-            <div class="proof"><b>Beleg:</b> <a href="#projekte">Gerwing Steinwerke</a>, einer der größten deutschen Pflastersteinhersteller. Eigenes Steinmuster-Tracking, B2B-Händlerportal, Preisgruppen. Allein gebaut, alleinige technische Verantwortung seit 2023.</div>
-            <a href="leistungen/shops-und-custom/" class="focus-link">Mehr zu Shops &amp; Custom <span class="arr">→</span></a>
-          </article>
-        </div>
-        <div class="services-extras">
-          <nav class="services-quicknav" aria-label="Weitere Leistungen">
-            <h3>Außerdem</h3>
-            <a href="leistungen/#firmenwebsite">Firmenwebsites</a>
-            <a href="leistungen/#portal">Portale &amp; Tools</a>
-            <a href="leistungen/#redesign">Redesign &amp; Analyse</a>
-            <a href="leistungen/#betreuung-basis">Laufende Betreuung</a>
-            <a href="leistungen/" class="services-quicknav-all">Alle Leistungen →</a>
-          </nav>
-          <div class="standards-strip">
-            <h3>Standard bei jedem Projekt</h3>
-            <ul class="standards-list">
-              <li>Datensparsam aufgebaut</li>
-              <li>Responsive Design</li>
-              <li>Offene Standards</li>
-              <li>Performance-optimiert</li>
-              <li>Lektorat (Annemarie Andersen)</li>
-            </ul>
-          </div>
-        </div>
-        <p class="section-cta"><a href="leistungen/" class="btn btn-secondary">Alle Leistungen</a> <span class="section-cta-or">oder <a href="#projekte">Projekte ansehen</a></span></p>
-      </div>
-    </section>
-
-    <!-- ===== STIMMEN / TESTIMONIALS ===== -->
-    <section class="testimonials-section section--alt" id="stimmen">
-      <div class="section-inner container">
-        <div class="section-header">
-          <div class="eyebrow"><span class="dot"></span>Was Kunden sagen</div>
-          <h2>Echte Google-Bewertungen. Ungekürzt und unbearbeitet.</h2>
-        </div>
-        <div class="testimonials-grid">
-          <figure class="testimonial-card" itemscope itemtype="https://schema.org/Review">
-            <div class="testimonial-head">
-              <div class="testimonial-stars" aria-label="5 von 5 Sternen">★★★★★</div>
-              <div class="testimonial-topic">BFSG &amp; Barrierefreiheit</div>
-            </div>
-            <blockquote class="testimonial-body" itemprop="reviewBody">Seniorpartner in School ist eine bundesweit agierende Sozialorganisation. Ein gut aufgestellter digitaler Wirkungsbericht ist für unsere Arbeit wichtig. Jan-Erik und die kompetente Texterin Annemarie haben das für uns neue Format professionell und barrierefreundlich aufgesetzt. Super Teamarbeit, verlässlich und engagiert. SiS sagt DANKE!</blockquote>
-            <figcaption class="testimonial-foot">
-              <div class="testimonial-avatar" aria-hidden="true">K</div>
-              <div class="testimonial-meta">
-                <span itemprop="author" itemscope itemtype="https://schema.org/Person"><strong itemprop="name">Karin Chierchia</strong></span>
-                Vorsitzende · <span itemprop="itemReviewed" itemscope itemtype="https://schema.org/Organization"><a itemprop="url" href="https://wirkungsbericht.seniorpartnerinschool.de" target="_blank" rel="noopener"><span itemprop="name">Senior Partner in School e.V.</span></a></span> · <a href="https://www.google.com/search?q=Andersen+Webworks+Plau+am+See" target="_blank" rel="noopener">Google-Bewertung ↗</a>
-                <meta itemprop="reviewRating" content="5">
-              </div>
-            </figcaption>
-          </figure>
-          <figure class="testimonial-card" itemscope itemtype="https://schema.org/Review">
-            <div class="testimonial-head">
-              <div class="testimonial-stars" aria-label="5 von 5 Sternen">★★★★★</div>
-              <div class="testimonial-topic">Mehrjährige Zusammenarbeit</div>
-            </div>
-            <blockquote class="testimonial-body" itemprop="reviewBody">Berufsbedingt habe ich schon mit verschiedenen Mediendesignern zusammengearbeitet und freue mich, mit Andersen Webworks seit nun mehreren Jahren einen zuverlässigen Partner gefunden zu haben. Professionelles Webdesign, das mich immer wieder überrascht. Meine Vorstellungen werden ernst genommen und bekommen von Herrn Andersen den letzten Schliff. So setzt man sich von der Konkurrenz ab!</blockquote>
-            <figcaption class="testimonial-foot">
-              <div class="testimonial-avatar" aria-hidden="true">C</div>
-              <div class="testimonial-meta">
-                <span itemprop="author" itemscope itemtype="https://schema.org/Person"><strong itemprop="name">Corvin Jaedicke</strong></span>
-                <span itemprop="itemReviewed" itemscope itemtype="https://schema.org/Organization"><a itemprop="url" href="https://ai-coustics.com" target="_blank" rel="noopener"><span itemprop="name">ai-coustics</span></a></span> · <a href="https://www.google.com/search?q=Andersen+Webworks+Plau+am+See" target="_blank" rel="noopener">Google-Bewertung ↗</a>
-                <meta itemprop="reviewRating" content="5">
-              </div>
-            </figcaption>
-          </figure>
-        </div>
-        <p class="section-cta"><a href="#kontakt" class="btn btn-primary">Erstgespräch vereinbaren <span class="btn-arr">→</span></a> <a href="https://www.google.com/search?q=Andersen+Webworks+Plau+am+See" target="_blank" rel="noopener" class="btn-text">Bewertungen auf Google ansehen →</a></p>
-      </div>
-    </section>
-
-    <!-- ===== PROCESS ===== -->
-    <section class="process-section" id="prozess">
-      <div class="section-inner container">
-        <div class="section-header">
-          <div class="eyebrow"><span class="dot"></span>Ablauf</div>
-          <h2>Kein Pitch-Marathon. Ein kurzer Call klärt, ob es passt.</h2>
-        </div>
-        <div class="process-steps">
-          <div class="process-step">
-            <div class="process-number">1</div>
-            <div class="process-content">
-              <h3>Erstgespräch (kostenlos)</h3>
-              <p>Ein Call – gerne per Video. Was brauchen Sie, was haben Sie schon, was ist das Ziel? Danach wissen wir beide, ob es passt. Kein Vertrieb, keine Verpflichtung.</p>
-            </div>
-          </div>
-          <div class="process-step">
-            <div class="process-number">2</div>
-            <div class="process-content">
-              <h3>Konzept &amp; Angebot</h3>
-              <p>Ich entwickle ein Konzept mit Struktur, Seitenaufbau und technischem Ansatz. Danach bekommen Sie ein konkretes Angebot mit Umfang, Preis und Zeitrahmen. Sie wissen vorher, was Sie bekommen.</p>
-            </div>
-          </div>
-          <div class="process-step">
-            <div class="process-number">3</div>
-            <div class="process-content">
-              <h3>Umsetzung</h3>
-              <p>Ich baue. Sie bekommen Zwischenstände. Änderungswünsche werden direkt umgesetzt – kurze Wege, schnelle Reaktion.</p>
-            </div>
-          </div>
-          <div class="process-step">
-            <div class="process-number">4</div>
-            <div class="process-content">
-              <h3>Launch &amp; Betreuung</h3>
-              <p>Seite geht online. Danach bin ich weiterhin da – für Updates, Änderungen, Probleme. Oder saubere Übergabe: Sie sind nie an mich gebunden. <a href="preise/" class="btn-text">Betreuung ansehen →</a></p>
-            </div>
-          </div>
-        </div>
-        <p class="section-cta"><a href="#kontakt" class="btn btn-primary">Erstgespräch vereinbaren <span class="btn-arr">→</span></a> <span class="section-cta-or">oder <a href="faq/" class="btn-text">häufige Fragen lesen →</a></span></p>
-      </div>
-    </section>
-
-    <!-- ===== ABOUT (Executive Summary) ===== -->
-    <section class="about-teaser section--alt" id="ueber">
-      <div class="section-inner container">
-        <div class="about-teaser-card">
-          <figure class="about-teaser-portrait">
-            <img src="portrait-320.webp" srcset="portrait-320.webp 320w, portrait.webp 400w" sizes="200px" alt="Jan-Erik Andersen" width="200" height="267" loading="lazy" decoding="async">
-            <figcaption>portrait · jan-erik andersen</figcaption>
-          </figure>
-          <div class="about-teaser-main">
-            <div class="eyebrow"><span class="dot"></span>Wer dahinter steckt</div>
-            <h2>Sie sprechen mit dem Entwickler. Und der macht auch die Arbeit.</h2>
-            <p>Kein Account Manager, kein Junior. Vom Erstgespräch bis Launch dieselbe Person – und auch danach. Texte lektoriert von <a href="https://annemarie-andersen.de" target="_blank" rel="noopener">Annemarie Andersen</a>, professionelle Korrektorin.</p>
-            <a href="ueber/" class="btn-text">Vollständiger Werdegang →</a>
-          </div>
-          <aside class="about-teaser-aside" aria-label="Was Sie bekommen">
-            <ul class="about-teaser-points">
-              <li>
-                <span class="about-teaser-point-label">Direkt mit dem Entwickler</span>
-                <span class="about-teaser-point-desc">Kein Account Manager dazwischen.</span>
-              </li>
-              <li>
-                <span class="about-teaser-point-label">Lektorat inklusive</span>
-                <span class="about-teaser-point-desc">Jeder Text geprüft von Annemarie Andersen.</span>
-              </li>
-              <li>
-                <span class="about-teaser-point-label">27+ Jahre Praxis</span>
-                <span class="about-teaser-point-desc">Webentwicklung seit 1999, 14+ Branchen.</span>
-              </li>
-              <li>
-                <span class="about-teaser-point-label">100 % remote</span>
-                <span class="about-teaser-point-desc">Plau am See, deutschlandweit verfügbar.</span>
-              </li>
-            </ul>
-          </aside>
-        </div>
-      </div>
-    </section>
-
-    <!-- ===== PRICING (Teaser) ===== -->
-    <section class="pricing-section" id="preise">
-      <div class="section-inner container">
-        <div class="section-header">
-          <div class="eyebrow"><span class="dot"></span>Preise</div>
-          <h2>Festpreis nach dem ersten Gespräch. Keine bösen Überraschungen.</h2>
-        </div>
-        <div class="pricing-grid pricing-grid-teaser">
-          <div class="pricing-card">
-            <div class="pricing-type">Website</div>
-            <div class="pricing-price">2.400 €<small>ab · Festpreis</small></div>
-            <div class="pricing-desc">Firmenwebsite, 5–10 Seiten · typisch 2.400–5.000 €</div>
-          </div>
-          <div class="pricing-card">
-            <div class="pricing-type">Shop</div>
-            <div class="pricing-price">4.800 €<small>ab · Festpreis</small></div>
-            <div class="pricing-desc">WooCommerce, bis 50 Produkte · typisch 4.800–9.000 €</div>
-          </div>
-          <div class="pricing-card">
-            <div class="pricing-type">Analyse</div>
-            <div class="pricing-price">400 €<small>einmalig</small></div>
-            <div class="pricing-desc">Performance · SEO · BFSG · konkrete Empfehlungen</div>
-          </div>
-          <div class="pricing-card">
-            <div class="pricing-type">Website-Basis</div>
-            <div class="pricing-price">40 €<small>/ Monat</small></div>
-            <div class="pricing-desc">Technische Grundpflege · Sicherungen und Basiswartung</div>
-          </div>
-        </div>
-        <div class="pricing-foot">
-          <p class="pricing-note">Alle Preise netto. Zusätzliche Betreuung: <strong>80 EUR/h</strong>. <a href="preise/" class="btn-text">Alle Details →</a></p>
-          <a href="#kontakt" class="btn btn-primary">Kostenloses Erstgespräch <span class="btn-arr">→</span></a>
-        </div>
-      </div>
-    </section>
-
-    <!-- ===== FAQ (Executive Summary – 4 Kernfragen, vollständig beantwortet) ===== -->
-    <section class="faq-section section--alt" id="faq">
-      <div class="section-inner container">
-        <div class="section-header">
-          <div class="eyebrow"><span class="dot"></span>FAQ</div>
-          <h2>Vier Fragen, die in jedem Erstgespräch kommen. Hier vorab beantwortet.</h2>
-        </div>
-        <div class="faq-list">
-          <details class="faq-item">
-            <summary class="faq-question">Wie lange dauert ein typisches Projekt?<span class="faq-icon" aria-hidden="true">+</span></summary>
-            <div class="faq-answer">
-              <p>Das hängt vom Umfang ab – aber deutlich schneller als bei einer Agentur, weil keine Abstimmungsschleifen dazwischen liegen. Eine konkrete Zeitschätzung bekommen Sie nach dem Erstgespräch. Ich bin in der Regel innerhalb von zwei Wochen verfügbar.</p>
-            </div>
-          </details>
-          <details class="faq-item">
-            <summary class="faq-question">Was passiert, wenn Sie mal krank werden oder im Urlaub sind?<span class="faq-icon" aria-hidden="true">+</span></summary>
-            <div class="faq-answer">
-              <p>Alle meine Projekte laufen auf Standard-Technologie (WordPress, WooCommerce, HTML/CSS/JS). Alles ist dokumentiert. Jeder andere Entwickler kann meine Arbeit übernehmen – kein proprietäres System, kein Vendor Lock-in.</p>
-            </div>
-          </details>
-          <details class="faq-item">
-            <summary class="faq-question">Kann ChatGPT nicht einfach meine Website bauen?<span class="faq-icon" aria-hidden="true">+</span></summary>
-            <div class="faq-answer">
-              <p>KI kann Code generieren. Was sie nicht kann: verstehen, was Ihr Unternehmen braucht. Eine Website ist nicht nur HTML – sie ist Strategie, Struktur, Nutzerführung, rechtliche Absicherung (DSGVO, Impressum, BFSG), laufende Wartung und jemand, der verantwortlich ist, wenn etwas nicht funktioniert.</p>
-            </div>
-          </details>
-          <details class="faq-item">
-            <summary class="faq-question">Was unterscheidet Sie von anderen Freelancern?<span class="faq-icon" aria-hidden="true">+</span></summary>
-            <div class="faq-answer">
-              <p>Drei Dinge. Erstens: 27 Jahre Erfahrung, davon drei Jahre professionelle QA in der Games-Branche – ich finde Fehler, bevor sie Ihre Kunden finden. Zweitens: Ich habe zwei Jahre lang den kompletten Web-Auftritt einer Firmengruppe mit elf Websites allein betreut. Drittens: Meine Frau ist Lektorin. Jeder Text ist professionell geprüft. Die meisten Freelancer liefern Code. Ich liefere ein fertiges Produkt.</p>
-            </div>
-          </details>
-        </div>
-        <p class="section-cta"><a href="faq/" class="btn btn-secondary">Alle 20 Fragen und Antworten</a></p>
-      </div>
-    </section>
-
-    <!-- ===== CONTACT ===== -->
-    <section class="contact-section" id="kontakt">
-      <div class="section-inner container">
-        <div class="contact-card">
-          <div class="eyebrow"><span class="dot"></span>Kontakt</div>
-          <h2>Reden wir.</h2>
-          <p class="contact-card-lede">Kostenloses Erstgespräch: Ein kurzer Call, danach wissen Sie, ob es passt und was es kostet. Kein Verkaufsgespräch, keine Follow-up-Mails. Oder schreiben Sie eine Mail – Antwort am selben Werktag.</p>
-          <div class="contact-grid">
-            <div class="contact-method">
-              <div class="contact-method-label">E-Mail</div>
-              <a href="mailto:mail@andersen-webworks.de">mail@andersen-webworks.de</a>
-            </div>
-            <div class="contact-method">
-              <div class="contact-method-label">Anruf</div>
-              <a href="tel:+4938733270015">038733 270015</a>
-            </div>
-            <div class="contact-method">
-              <div class="contact-method-label">LinkedIn</div>
-              <a href="https://www.linkedin.com/in/andersen-erik/" target="_blank" rel="noopener">/in/andersen-erik</a>
-            </div>
-            <div class="contact-method">
-              <div class="contact-method-label">Standort</div>
-              <span>Plau am See · MV</span>
-            </div>
-          </div>
-          <div class="contact-promises">
-            <span class="contact-promise">Antwort auf Mails innerhalb eines Werktags</span>
-            <span class="contact-promise">Kostenloses Erstgespräch, bis zu 1 Stunde</span>
-            <span class="contact-promise">Verfügbarkeit innerhalb von zwei Wochen</span>
-            <span class="contact-promise">Keine Follow-up-Mails, kein Druck</span>
-            <span class="contact-promise">Alles dokumentiert, jederzeit übertragbar</span>
-            <span class="contact-promise">Offene Standards – kein Vendor Lock-in</span>
-          </div>
-          <a href="mailto:mail@andersen-webworks.de" class="btn btn-primary contact-card-cta">Erstgespräch per Mail anfragen <span class="btn-arr">→</span></a>
-        </div>
-      </div>
-    </section>
-
-  </main>
-
-  <footer class="site-footer">
-    <div class="container">
-      <div class="footer-content">
-        <span>© 2026 Andersen Webworks · <a href="./">Jan-Erik Andersen</a></span>
-        <ul class="footer-links">
-          <li><a href="leistungen/">Leistungen</a></li>
-          <li><a href="projekte/">Projekte</a></li>
-          <li><a href="preise/">Preise</a></li>
-          <li><a href="faq/">FAQ</a></li>
-          <li><a href="de/impressum.html">Impressum</a></li>
-          <li><a href="de/datenschutz.html">Datenschutz</a></li>
-          <li><a href="de/barrierefreiheit.html">Barrierefreiheit</a></li>
-        </ul>
+      <div class="buehne" aria-hidden="true">
+        <svg class="b-faden" focusable="false"><path class="b-linie b-1"/><g class="b-knoten"></g><circle class="b-kugel" r="7"/></svg>
       </div>
     </div>
-  </footer>
+  </section>
 
-  <script>
-  (function() {
-    var cb = document.getElementById('darkmode-toggle');
-    var mobileDm;
-    var stored = null;
-    try { stored = localStorage.getItem('darkmode'); } catch (e) {}
-    var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-    function syncDarkmode(isDark, persist) {
-      if (cb) {
-        cb.checked = isDark;
-        cb.setAttribute('aria-label', isDark ? 'Farbschema auf hell umschalten' : 'Farbschema auf dunkel umschalten');
-      }
-      if (mobileDm) {
-        mobileDm.checked = isDark;
-        mobileDm.setAttribute('aria-label', isDark ? 'Farbschema auf hell umschalten' : 'Farbschema auf dunkel umschalten');
-      }
-      if (persist) {
-        try { localStorage.setItem('darkmode', isDark ? '1' : '0'); } catch (e) {}
-      }
-    }
-    syncDarkmode(stored === '1' || (stored !== '0' && prefersDark), false);
-    if (cb) {
-      cb.addEventListener('change', function() {
-        syncDarkmode(cb.checked, true);
-      });
-    }
 
-    var siteHeader = document.getElementById('site-header');
-    if (siteHeader) {
-      function updateHeader() {
-        var funnelGone = !document.documentElement.classList.contains('funnel-active');
-        siteHeader.classList.toggle('has-nav', funnelGone);
-      }
-      new MutationObserver(updateHeader).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
-      updateHeader();
-    }
+  <section class="haus" id="kontakt" data-haus="kon" aria-labelledby="t-kontakt">
+    <div class="gang">
+      <div class="tafel">
+        <div class="text auftakt" data-halt="vorspann">
+          <h2 id="t-kontakt"><b>Kontakt</b></h2>
+          <p class="zeile">Hier erreichen Sie mich</p>
+          <p class="schluessel" data-platz></p>
+        </div>
+        <div class="text karte-kopf" data-halt="karte">
+          <h3 class="kkopf"><span>Schreiben Sie mir,</span> <em>worum es geht<span class="schlusspunkt" aria-hidden="true"></span></em></h3>
+        </div>
+        <div class="text karte-wege" data-halt="wege">
+          <ul class="wege">
+            <li><a href="mailto:mail@andersen-webworks.de"><span class="art">Mail</span> <span class="wert">mail@andersen-webworks.de</span></a></li>
+            <li><a href="tel:+4938733270015"><span class="art">Telefon</span> <span class="wert">+49 38733 270015</span></a></li>
+            <li><a href="https://www.linkedin.com/in/andersen-erik/" target="_blank" rel="noopener" aria-label="LinkedIn andersen-erik (neuer Tab)"><span class="art">LinkedIn</span> <span class="wert">andersen-erik</span></a></li>
+            <li class="ort">Ich sitze im Raum Plau am See.</li>
+          </ul>
+        </div>
+        <p class="text recht" data-halt="recht" role="contentinfo" aria-label="Rechtliches"><a href="/de/impressum.html">Impressum</a><span aria-hidden="true"> · </span><a href="/de/datenschutz.html">Datenschutz</a><span aria-hidden="true"> · </span><a href="/de/barrierefreiheit.html">Barrierefreiheit</a></p>
+      </div>
+      <div class="buehne" aria-hidden="true">
+        <svg class="b-faden" focusable="false"><path class="b-linie b-a"/><g class="b-knoten"></g><circle class="b-kugel" r="7"/></svg>
+      </div>
+    </div>
+  </section>
 
-    // Header accessibility
-    var serviceDropdown = document.querySelector('.header-nav-dropdown');
-    var serviceTrigger = serviceDropdown ? serviceDropdown.querySelector('a[aria-haspopup="true"]') : null;
-    function setServicesExpanded(expanded) {
-      if (serviceTrigger) serviceTrigger.setAttribute('aria-expanded', expanded ? 'true' : 'false');
-    }
-    if (serviceDropdown && serviceTrigger) {
-      serviceDropdown.addEventListener('mouseenter', function() { setServicesExpanded(true); });
-      serviceDropdown.addEventListener('mouseleave', function() { setServicesExpanded(false); });
-      serviceDropdown.addEventListener('focusin', function() { setServicesExpanded(true); });
-      serviceDropdown.addEventListener('focusout', function(e) {
-        if (!serviceDropdown.contains(e.relatedTarget)) setServicesExpanded(false);
-      });
-      serviceDropdown.addEventListener('keydown', function(e) {
-        if (e.key === 'Escape') {
-          setServicesExpanded(false);
-          serviceTrigger.focus();
-        }
-      });
-    }
+  <section class="schleife" aria-hidden="true" inert>
+    <div class="schleife-vor"></div>
+    <div class="schleife-bild"></div>
+    <div class="schleife-nach"></div>
+  </section>
+</main>
 
-    var hamburger = document.getElementById('header-hamburger');
-    var mobileMenu = document.getElementById('mobile-menu');
-    if (hamburger && mobileMenu) {
-      mobileDm = mobileMenu.querySelector('.darkmode-checkbox-mobile');
-      syncDarkmode(cb ? cb.checked : false, false);
+<canvas class="raum" aria-hidden="true"></canvas>
 
-      function setMobileMenu(open, returnFocus) {
-        hamburger.setAttribute('aria-expanded', open ? 'true' : 'false');
-        hamburger.setAttribute('aria-label', open ? 'Menü schließen' : 'Menü öffnen');
-        mobileMenu.setAttribute('aria-hidden', open ? 'false' : 'true');
-        mobileMenu.hidden = !open;
-        if (open) {
-          mobileMenu.removeAttribute('inert');
-          var firstTarget = mobileMenu.querySelector('a[href], button:not([disabled]), input:not([disabled])');
-          if (firstTarget) window.requestAnimationFrame(function() { firstTarget.focus(); });
-        } else {
-          mobileMenu.setAttribute('inert', '');
-          if (returnFocus) hamburger.focus();
-        }
-      }
+<svg class="faden roh" aria-hidden="true" focusable="false">
+  <path class="linie l-1" fill="none"/>  <circle class="er-knoten" r="6"/>  <circle class="kugel" r="7"/>
+</svg>
+<svg class="faden-fest" aria-hidden="true" focusable="false"><rect class="fest-decke"/><circle class="fest-punkt" r="7"/></svg>
 
-      setMobileMenu(false, false);
-      hamburger.addEventListener('click', function() {
-        setMobileMenu(this.getAttribute('aria-expanded') !== 'true', false);
-      });
-      mobileMenu.addEventListener('click', function(e) {
-        if (e.target.closest('a[href]')) setMobileMenu(false, true);
-      });
-      document.addEventListener('click', function(e) {
-        if (hamburger.getAttribute('aria-expanded') === 'true' && !mobileMenu.contains(e.target) && !hamburger.contains(e.target)) {
-          setMobileMenu(false, true);
-        }
-      });
-      document.addEventListener('keydown', function(e) {
-        if (e.key === 'Escape') {
-          if (hamburger.getAttribute('aria-expanded') === 'true') setMobileMenu(false, true);
-          if (serviceTrigger) setServicesExpanded(false);
-        }
-      });
-      if (mobileDm) {
-        mobileDm.addEventListener('change', function() {
-          syncDarkmode(this.checked, true);
-        });
-      }
-    }
-  })();
-  </script>
-  <script>
-  (function() {
-    var funnelScript;
-    var pendingButton;
-    function loadFunnel(button) {
-      pendingButton = button || pendingButton;
-      if (funnelScript) return;
-      funnelScript = document.createElement('script');
-      funnelScript.src = 'funnel.js?v=20260610-3';
-      funnelScript.defer = true;
-      funnelScript.onload = function() {
-        if (pendingButton) {
-          var btn = pendingButton;
-          pendingButton = null;
-          setTimeout(function() { btn.click(); }, 0);
-        }
-      };
-      document.body.appendChild(funnelScript);
-    }
-    document.addEventListener('click', function(e) {
-      var button = e.target.closest('.funnel-reopen, a[href="#funnel"]');
-      if (!button || funnelScript) return;
-      e.preventDefault();
-      loadFunnel(button);
-    }, true);
-    if (window.location.hash === '#funnel') loadFunnel();
-  })();
-  </script>
+<a class="kleinmarke" href="#" aria-label="Jan-Erik Andersen, zum Anfang" hidden>Jan-Erik <em>Andersen</em></a>
+<nav class="nav" aria-label="Kapitel und Stationen" hidden>
+  <button type="button" class="nav-menue-knopf" id="nav-menue-knopf" aria-expanded="false" aria-controls="nav-menue" aria-label="Menü" title="Menü"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.5 8.5h11M6.5 12h11M6.5 15.5h11"/></svg></button>
+  <div class="nav-menue" id="nav-menue" hidden></div>
+  <button type="button" class="nav-zurueck" aria-label="Vorige Station" title="Vorige Station (Pfeil links)"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.5 14 12 8.5l5.5 5.5"/></svg></button>
+  <span class="nav-mitte"><span class="nav-skala"><span class="nav-linie" aria-hidden="true"></span><span class="nav-marken" aria-hidden="true"></span><span class="nav-punkt" aria-hidden="true"></span><ol class="nav-namen" aria-label="Kapitel"></ol></span></span>
+  <button type="button" class="nav-vor" aria-label="Nächste Station" title="Nächste Station (Pfeil rechts)"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.5 10 12 15.5 17.5 10"/></svg></button>
+</nav>
+
+<script type="module" src="seite.js"></script>
+<script type="module" src="nav.js"></script>
 </body>
 </html>

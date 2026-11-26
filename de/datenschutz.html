@@ -2,308 +2,146 @@
 <html lang="de" dir="ltr">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="referrer" content="strict-origin-when-cross-origin">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
-  <title>Datenschutzerklärung — Jan-Erik Andersen</title>
-  <meta name="description" content="Datenschutzerklärung von Andersen Webworks. Informationen zur Datenverarbeitung nach DSGVO.">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; base-uri 'self'; form-action 'none'; object-src 'none'">
+  <meta name="theme-color" content="#f8fafd">
+  <title>Datenschutzerklärung · Jan-Erik Andersen</title>
+  <meta name="description" content="Datenschutzerklärung von jan-erik-andersen.de: Hosting bei GitHub Pages, keine Cookies, keine Analyse, lokale Schriften, Kontakt per E-Mail, Telefon oder LinkedIn, Ihre Rechte nach der DSGVO.">
   <link rel="canonical" href="https://jan-erik-andersen.de/de/datenschutz.html">
-  <link rel="alternate" hreflang="de" href="https://jan-erik-andersen.de/de/datenschutz.html">
-  <link rel="alternate" hreflang="en" href="https://jan-erik-andersen.de/en/privacy.html">
-  <link rel="alternate" hreflang="x-default" href="https://jan-erik-andersen.de/de/datenschutz.html">
-  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
-  <link rel="stylesheet" href="../style.css">
+  <link rel="icon" type="image/png" href="/favicon-96x96.png" sizes="96x96">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="shortcut icon" href="/favicon.ico">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-title" content="Jan-Erik Andersen">
+  <link rel="manifest" href="/site.webmanifest">
+  <style>
+    :root { --licht: #f8fafd; --himmel: #dae7f8; --schatten: #a9c6ea; --tinte: #303033; --grau: #66666a; --rot: #d6002f; }
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body { margin: 0; background: var(--licht); color: var(--tinte); font: 400 1.0625rem/1.65 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+    .sprunglink { position: absolute; left: -9999px; top: 0; background: var(--tinte); color: var(--licht); padding: .6rem 1rem; z-index: 10; }
+    .sprunglink:focus { left: 1rem; top: 1rem; }
+    .kopf { background: linear-gradient(180deg, var(--himmel) 0, var(--licht) 100%); padding: 1.5rem clamp(1.25rem, 6vw, 4rem) 2.25rem; }
+    .innen { max-width: 44rem; margin: 0 auto; }
+    main { max-width: 44rem; margin: 0 auto; padding: 1rem clamp(1.25rem, 6vw, 4rem) 4rem; }
+    a { color: var(--tinte); text-decoration: underline; text-decoration-color: var(--schatten); text-decoration-thickness: 2px; text-underline-offset: .2em; overflow-wrap: anywhere; }
+    a:hover { color: var(--rot); text-decoration-color: currentColor; }
+    a:focus-visible { outline: 2px solid var(--tinte); outline-offset: 3px; border-radius: 2px; }
+    .start { display: inline-block; font-weight: 500; }
+    h1, h2, h3 { overflow-wrap: break-word; -webkit-hyphens: manual; hyphens: manual; }
+    h1, h2 { font-family: Georgia, "Times New Roman", serif; font-weight: 600; line-height: 1.2; }
+    h1 { font-size: clamp(2.1rem, 6vw, 3rem); margin: 2rem 0 0; letter-spacing: -.01em; }
+    h1 .punkt { display: inline-block; width: .115em; height: .115em; margin-left: .05em; border-radius: 50%; background: var(--rot); }
+    h2 { font-size: 1.5rem; margin: 2.5rem 0 .6rem; }
+    h3 { font-size: 1.05rem; font-weight: 600; margin: 1.6rem 0 .4rem; }
+    p { margin: 0 0 1rem; }
+    ul { margin: 0 0 1rem; padding-left: 1.3rem; }
+    li { margin-bottom: .35rem; }
+    .stand { color: var(--grau); }
+    .fuss { border-top: 1px solid var(--schatten); padding: 1.5rem clamp(1.25rem, 6vw, 4rem) 2.5rem; color: var(--grau); font-size: .95rem; }
+    .fuss ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; }
+    .fuss li { margin: 0; }
+    .fuss a { color: var(--tinte); }
+    .fuss a[aria-current="page"] { font-weight: 600; text-decoration: none; }
+  </style>
 </head>
 <body>
-  <a class="skip-link" href="#main">Zum Inhalt springen</a>
+  <a class="sprunglink" href="#inhalt">Zum Inhalt springen</a>
 
-  <header class="site-header has-nav" id="site-header">
-    <div class="site-header-inner">
-      <a href="../" class="header-brand">
-        <img src="../andersen-webworks-logo.png" alt="" class="header-brand-icon" width="24" height="24">
-        <span class="header-brand-name">Jan-Erik</span>
-        <span class="header-brand-surname">Andersen</span>
-      </a>
-      <nav class="header-nav" id="header-nav">
-        <div class="header-nav-dropdown"><a href="../leistungen/" aria-haspopup="true" aria-expanded="false" aria-controls="header-services-menu">Leistungen</a><div class="header-nav-dropdown-menu" id="header-services-menu"><a href="../leistungen/ki-sichtbarkeit/"><span>KI-Sichtbarkeit</span><small>ChatGPT, Perplexity, Claude</small></a><a href="../leistungen/bfsg-barrierefreiheit/"><span>BFSG &amp; Barrierefreiheit</span><small>WCAG 2.2 AA-orientiert</small></a><a href="../leistungen/shops-und-custom/"><span>Shops &amp; Custom</span><small>WooCommerce + B2B</small></a></div></div>
-        <a href="../projekte/">Projekte</a>
-        <a href="../preise/">Preise</a>
-        <a href="../faq/">FAQ</a>
-        <a href="../ueber/">Über mich</a>
-        <a href="../kontakt/" class="header-nav-cta">Kontakt</a>
-      </nav>
-      <div class="header-right">
-        <label class="pill-toggle">
-          <input type="checkbox" id="darkmode-toggle" class="darkmode-checkbox" aria-label="Farbschema umschalten">
-          <span class="pill-track">
-            <span class="pill-option">Hell</span>
-            <span class="pill-option">Dunkel</span>
-            <span class="pill-indicator"></span>
-          </span>
-        </label>
-        <div class="pill-toggle">
-          <div class="pill-track">
-            <a href="../de/datenschutz.html" class="pill-option active" aria-current="page">DE</a>
-            <a href="../en/privacy.html" class="pill-option">EN</a>
-            <span class="pill-indicator"></span>
-          </div>
-        </div>
-        <a href="../kontakt/" class="header-meta-cta">Erstgespräch <span aria-hidden="true">→</span></a>
-        <a href="https://www.linkedin.com/in/andersen-erik/" target="_blank" rel="noopener" class="logo-link">
-          <img src="../linkedin-logo.png" alt="LinkedIn" width="24" height="24">
-        </a>
-        <button class="header-hamburger" id="header-hamburger" aria-expanded="false" aria-controls="mobile-menu" aria-label="Menü öffnen">
-          <svg class="hamburger-open" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
-          <svg class="hamburger-close" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-        </button>
-      </div>
-      <div class="header-mobile-menu" id="mobile-menu" aria-hidden="true" hidden inert>
-        <nav>
-          <a href="../leistungen/">Leistungen</a>
-          <a href="../leistungen/ki-sichtbarkeit/" class="header-mobile-sub">KI-Sichtbarkeit</a>
-          <a href="../leistungen/bfsg-barrierefreiheit/" class="header-mobile-sub">BFSG &amp; Barrierefreiheit</a>
-          <a href="../leistungen/shops-und-custom/" class="header-mobile-sub">Shops &amp; Custom</a>
-          <a href="../projekte/">Projekte</a>
-          <a href="../preise/">Preise</a>
-          <a href="../faq/">FAQ</a>
-          <a href="../ueber/">Über mich</a>
-          <a href="../kontakt/" class="header-nav-cta">Kontakt</a>
-        </nav>
-        <div class="mobile-menu-footer">
-          <label class="pill-toggle">
-            <input type="checkbox" class="darkmode-checkbox-mobile" aria-label="Farbschema umschalten">
-            <span class="pill-track">
-              <span class="pill-option">Hell</span>
-              <span class="pill-option">Dunkel</span>
-              <span class="pill-indicator"></span>
-            </span>
-          </label>
-          <div class="pill-toggle">
-            <div class="pill-track">
-              <a href="../de/datenschutz.html" class="pill-option active" aria-current="page">DE</a>
-              <a href="../en/privacy.html" class="pill-option">EN</a>
-              <span class="pill-indicator"></span>
-            </div>
-          </div>
-        </div>
-      </div>
+  <header class="kopf">
+    <div class="innen">
+      <a class="start" href="/">← Zur Startseite</a>
+      <h1>Daten&shy;schutz&shy;erklärung<span class="punkt" aria-hidden="true"></span></h1>
     </div>
   </header>
 
-  <main id="main">
+  <main id="inhalt">
 
-    <section class="hero">
-      <div class="container">
-        <h1>Datenschutzerklärung</h1>
-      </div>
-    </section>
+    <p class="stand">Stand: 25.11.2026</p>
 
-    <section>
-      <div class="container">
+    <h2>Kurz gesagt</h2>
+    <p>Diese Website setzt keine Cookies, speichert nichts im Browser, misst keine Besucher und bindet keine fremden Dienste ein. Schriften, Bilder und Programmcode kommen von der eigenen Adresse. Eine Verarbeitung personenbezogener Daten findet beim Aufruf der Seite nur beim Hoster statt (siehe „Hosting“) und sonst nur, wenn Sie mir selbst schreiben oder anrufen.</p>
 
-        <h2>1. Datenschutz auf einen Blick</h2>
+    <h2>Verantwortlicher</h2>
+    <p>
+      Andersen Webworks<br>
+      Inhaber: Jan-Erik Andersen<br>
+      Am Ahrendsberg 18<br>
+      19395 Ganzlin<br>
+      Telefon: <a href="tel:+4938733270015">038733 270015</a><br>
+      E-Mail: <a href="mailto:mail@andersen-webworks.de">mail@andersen-webworks.de</a>
+    </p>
 
-        <h3>Allgemeine Hinweise</h3>
-        <p>Die folgenden Hinweise geben einen einfachen Überblick darüber, was mit Ihren personenbezogenen Daten passiert, wenn Sie diese Website besuchen. Personenbezogene Daten sind alle Daten, mit denen Sie persönlich identifiziert werden können.</p>
+    <h2>Hosting und Server-Logs</h2>
+    <p>Die Website liegt bei <strong>GitHub Pages</strong>. Anbieter sind GitHub B.V., Prins Bernhardplein 200, 1097 JB Amsterdam, Niederlande, und GitHub, Inc., 88 Colin P Kelly Jr Street, San Francisco, CA 94107, USA (zusammen „GitHub“).</p>
+    <p>Beim Aufruf der Seite übermittelt Ihr Browser technisch notwendige Daten an den Server von GitHub, vor allem Ihre IP-Adresse, Datum und Uhrzeit des Aufrufs, die angeforderte Adresse sowie Angaben zu Browser und Betriebssystem. GitHub kann diese Daten in Server-Logs verarbeiten. Ohne diese Übermittlung lässt sich die Seite nicht ausliefern. Ich selbst werte die Zugriffe nicht aus und führe keine eigene Statistik. Wie GitHub Daten verarbeitet und wie lange, steht in der <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">Datenschutzerklärung von GitHub</a> (öffnet in einem neuen Tab).</p>
+    <p>Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO. Mein berechtigtes Interesse ist eine zuverlässige und sichere Auslieferung der Website, für die ich einen Hoster einsetze.</p>
+    <p>Da GitHub auch in den USA sitzt, können Daten dorthin gelangen. GitHub gibt in seiner Datenschutzerklärung an, sich dafür auf Standardvertragsklauseln der Europäischen Kommission zu stützen und am EU-U.S. Data Privacy Framework teilzunehmen.</p>
 
-        <h3>Datenerfassung auf dieser Website</h3>
-        <p><strong>Wer ist verantwortlich für die Datenerfassung auf dieser Website?</strong><br>Die Datenverarbeitung auf dieser Website erfolgt durch den Websitebetreiber. Dessen Kontaktdaten können Sie dem Abschnitt „Hinweis zur verantwortlichen Stelle" in dieser Datenschutzerklärung entnehmen.</p>
-        <p><strong>Wie erfassen wir Ihre Daten?</strong><br>Ihre Daten werden zum einen dadurch erhoben, dass Sie uns diese mitteilen, zum Beispiel wenn Sie uns per E-Mail kontaktieren. Ein serverseitiges Kontaktformular wird auf dieser Website nicht betrieben.</p>
-        <p>Andere Daten werden automatisch oder nach Ihrer Einwilligung beim Besuch der Website durch unsere IT-Systeme erfasst. Das sind vor allem technische Daten (z. B. Internetbrowser, Betriebssystem oder Uhrzeit des Seitenaufrufs). Die Erfassung dieser Daten erfolgt automatisch, sobald Sie diese Website betreten.</p>
+    <h2>Schriften, Skripte und Bilder</h2>
+    <p>Alles, was die Seite zum Anzeigen braucht, wird von jan-erik-andersen.de selbst geladen: die Schriften (Inter und Newsreader), die Bilder, der Programmcode und die Bibliotheken für die 3D-Darstellung und das weiche Scrollen. Es gibt keine Anfragen an Google Fonts, an Content-Delivery-Netzwerke oder an andere fremde Server.</p>
 
-        <h2>2. Hosting</h2>
-        <p>Diese Website wird bei <strong>GitHub Pages</strong> gehostet. GitHub-Dienste werden unter anderem durch GitHub, Inc., 88 Colin P Kelly Jr St, San Francisco, CA 94107, USA, und GitHub B.V., Prins Bernhardplein 200, 1097 JB Amsterdam, Niederlande, bereitgestellt (nachfolgend „GitHub").</p>
-        <p>Wenn Sie diese Website besuchen, erfasst GitHub verschiedene Logfiles inklusive Ihrer IP-Adressen. Details entnehmen Sie der Datenschutzerklärung von GitHub: <a href="https://docs.github.com/en/site-policy/privacy-policies/github-privacy-statement" target="_blank" rel="noopener">GitHub Privacy Statement</a></p>
-        <p>Die Verwendung von GitHub Pages erfolgt auf Grundlage von Art. 6 Abs. 1 lit. f DSGVO. Wir haben ein berechtigtes Interesse an einer möglichst zuverlässigen Darstellung unserer Website. Sofern eine entsprechende Einwilligung abgefragt wurde, erfolgt die Verarbeitung ausschließlich auf Grundlage von Art. 6 Abs. 1 lit. a DSGVO; die Einwilligung ist jederzeit widerrufbar.</p>
-        <p>Soweit Daten in die USA oder andere Drittländer übertragen werden, stützt GitHub diese Übermittlungen unter anderem auf geeignete Garantien wie Standardvertragsklauseln. Für GitHub Pages und die zugehörige Infrastruktur gelten die Datenschutz- und Auftragsverarbeitungsbedingungen von GitHub. Details finden Sie hier: <a href="https://docs.github.com/en/site-policy/privacy-policies/github-data-protection-agreement" target="_blank" rel="noopener">GitHub Data Protection Agreement</a> und <a href="https://docs.github.com/en/site-policy/privacy-policies/github-subprocessors" target="_blank" rel="noopener">GitHub Subprocessors</a>.</p>
+    <h2>3D-Darstellung im Browser</h2>
+    <p>Die Modelle der Startseite werden in Ihrem Browser berechnet und gezeichnet (WebGL). Dabei werden keine Daten an mich oder an Dritte gesendet. Übertragen werden nur die Dateien der Seite selbst, die Ihr Browser beim Hoster abruft.</p>
 
-        <h2>3. Allgemeine Hinweise und Pflichtinformationen</h2>
+    <h2>Cookies und Speicher im Browser</h2>
+    <p>Die Seite setzt keine Cookies und legt über Skripte nichts im Speicher Ihres Browsers ab (kein localStorage, kein sessionStorage, keine IndexedDB). Eine Einwilligungsabfrage ist deshalb nicht nötig. Ihr Browser kann die geladenen Dateien nach seinen eigenen Einstellungen zwischenspeichern; das steuern Sie in Ihrem Browser.</p>
 
-        <h3>Datenschutz</h3>
-        <p>Die Betreiber dieser Seiten nehmen den Schutz Ihrer persönlichen Daten sehr ernst. Wir behandeln Ihre personenbezogenen Daten vertraulich und entsprechend den gesetzlichen Datenschutzvorschriften sowie dieser Datenschutzerklärung.</p>
+    <h2>Keine Analyse, keine Formulare</h2>
+    <p>Die Seite nutzt keine Analyse-, Statistik- oder Werbedienste, keine Tracking-Pixel und keine Social-Media-Einbindungen. Es gibt kein Kontaktformular und keine Anmeldung. Es wird kein Profiling betrieben und es gibt keine automatisierte Entscheidungsfindung.</p>
 
-        <h3>Hinweis zur verantwortlichen Stelle</h3>
-        <p>Die verantwortliche Stelle für die Datenverarbeitung auf dieser Website ist:</p>
-        <p>Andersen Webworks<br>Inhaber: Jan-Erik Andersen<br>Am Ahrendsberg 18<br>19395 Ganzlin<br>Telefon: 038733 270015<br>E-Mail: <a href="mailto:mail@andersen-webworks.de">mail@andersen-webworks.de</a></p>
-        <p>Verantwortliche Stelle ist die natürliche oder juristische Person, die allein oder gemeinsam mit anderen über die Zwecke und Mittel der Verarbeitung von personenbezogenen Daten (z. B. Namen, E-Mail-Adressen o. Ä.) entscheidet.</p>
+    <h2>Kontakt per E-Mail, Telefon oder LinkedIn</h2>
+    <p><strong>E-Mail und Telefon.</strong> Wenn Sie mir schreiben oder mich anrufen, verarbeite ich die Daten, die Sie mir dabei mitteilen (zum Beispiel Name, Kontaktdaten, Ihr Anliegen), um Ihre Anfrage zu beantworten. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO, wenn die Anfrage mit einem Vertrag oder vorvertraglichen Maßnahmen zusammenhängt, sonst Art. 6 Abs. 1 lit. f DSGVO (mein berechtigtes Interesse, Anfragen zu beantworten). Ein Klick auf einen E-Mail- oder Telefonlink öffnet nur das Mail- oder Telefonprogramm Ihres Geräts. Dabei geht von der Seite keine Information an mich.</p>
+    <p><strong>LinkedIn.</strong> Auf der Seite steht ein Link zu meinem Profil bei LinkedIn. Er öffnet LinkedIn in einem neuen Tab. Erst dann verarbeitet LinkedIn Daten von Ihnen, nach der eigenen Datenschutzerklärung von LinkedIn und in dessen Verantwortung. Von LinkedIn wird nichts in diese Seite eingebunden.</p>
+    <p>Ich gebe Ihre Angaben nicht zu Werbezwecken weiter. Soweit es zur Bearbeitung nötig ist, können technische Dienstleister oder, im Vertragsfall, Steuerberatung Empfänger sein.</p>
 
-        <h3>Speicherdauer</h3>
-        <p>Soweit innerhalb dieser Datenschutzerklärung keine speziellere Speicherdauer genannt wurde, verbleiben Ihre personenbezogenen Daten bei uns, bis der Zweck für die Datenverarbeitung entfällt. Kontaktanfragen per E-Mail werden gelöscht, sobald die Anfrage abschließend bearbeitet ist und keine gesetzlichen Aufbewahrungsfristen, Vertragsbezüge oder berechtigten Dokumentationsinteressen entgegenstehen. Geschäftliche Korrespondenz kann nach handels- und steuerrechtlichen Vorgaben bis zu 6 bzw. 10 Jahre aufbewahrt werden. Wenn Sie ein berechtigtes Löschersuchen geltend machen oder eine Einwilligung zur Datenverarbeitung widerrufen, werden Ihre Daten gelöscht, sofern wir keine anderen rechtlich zulässigen Gründe für die Speicherung haben.</p>
+    <h2>Externe Links</h2>
+    <p>Die Startseite verlinkt auf Websites, die ich gebaut habe: onkolaatzen.de, soundhealing-hamburg.de und baeckerei-behrens-plau.de. Diese Links öffnen in einem neuen Tab. Mit dem Klick verlassen Sie meine Website. Für die Datenverarbeitung dort sind die jeweiligen Betreiber verantwortlich, auf die ich keinen Einfluss habe.</p>
 
-        <h3>Rechtsgrundlagen der Verarbeitung</h3>
-        <p>Wir verarbeiten personenbezogene Daten nur, wenn eine gesetzliche Erlaubnis besteht. Die Rechtsgrundlagen finden Sie in Art. 6 Abs. 1 DSGVO oder Art. 9 Abs. 2 DSGVO, sofern besondere Datenkategorien verarbeitet werden.</p>
+    <h2>Speicherdauer</h2>
+    <p>Server-Logs liegen bei GitHub, nicht bei mir. Anfragen per E-Mail oder Telefon lösche ich, sobald sie abschließend bearbeitet sind und keine gesetzlichen Aufbewahrungsfristen, Vertragsbezüge oder berechtigten Dokumentationsinteressen entgegenstehen. Geschäftliche Korrespondenz und Unterlagen, die handels- oder steuerrechtlich aufbewahrt werden müssen, bewahre ich so lange auf, wie das Gesetz es verlangt (bis zu 6 beziehungsweise 10 Jahre).</p>
 
-        <h3>Empfänger von personenbezogenen Daten</h3>
-        <p>Im Rahmen unserer Geschäftstätigkeit können personenbezogene Daten an technische Dienstleister, Hosting-Anbieter, E-Mail-Provider, Steuerberatung, Zahlungsdienstleister oder andere Empfänger übermittelt werden, wenn dies zur Bearbeitung Ihrer Anfrage, zur Vertragsdurchführung, zur Erfüllung gesetzlicher Pflichten oder zur Wahrung berechtigter Interessen erforderlich ist. Eine Weitergabe zu Werbezwecken findet nicht statt.</p>
+    <h2>Pflicht zur Bereitstellung von Daten</h2>
+    <p>Sie müssen mir keine Daten geben, um die Website zu nutzen. Dass beim Aufruf technisch notwendige Daten (zum Beispiel Ihre IP-Adresse) an den Hoster gehen, ist für die Auslieferung der Seite unvermeidbar. Wenn Sie mir nichts mitteilen, kann ich Ihre Anfrage allerdings nicht bearbeiten.</p>
 
-        <h3>Widerruf Ihrer Einwilligung zur Datenverarbeitung</h3>
-        <p>Viele Datenverarbeitungsvorgänge sind nur mit Ihrer ausdrücklichen Einwilligung möglich. Sie können eine bereits erteilte Einwilligung jederzeit widerrufen. Die Rechtmäßigkeit der bis zum Widerruf erfolgten Datenverarbeitung bleibt vom Widerruf unberührt.</p>
+    <h2>Ihre Rechte</h2>
+    <p>Nach der Datenschutz-Grundverordnung (DSGVO) haben Sie gegenüber mir als Verantwortlichem folgende Rechte:</p>
+    <ul>
+      <li>Auskunft über Ihre bei mir gespeicherten Daten (Art. 15 DSGVO)</li>
+      <li>Berichtigung unrichtiger Daten (Art. 16 DSGVO)</li>
+      <li>Löschung (Art. 17 DSGVO)</li>
+      <li>Einschränkung der Verarbeitung (Art. 18 DSGVO)</li>
+      <li>Herausgabe Ihrer Daten in einem gängigen, maschinenlesbaren Format, soweit die Verarbeitung auf Einwilligung oder Vertrag beruht (Art. 20 DSGVO)</li>
+      <li>Widerspruch gegen Verarbeitungen, die auf Art. 6 Abs. 1 lit. e oder f DSGVO beruhen, aus Gründen, die sich aus Ihrer besonderen Situation ergeben; gegen Direktwerbung können Sie jederzeit ohne Begründung widersprechen (Art. 21 DSGVO)</li>
+      <li>Widerruf einer erteilten Einwilligung mit Wirkung für die Zukunft (Art. 7 Abs. 3 DSGVO); auf dieser Website verarbeite ich keine Daten auf Grundlage einer Einwilligung</li>
+    </ul>
+    <p>Schreiben Sie dazu an <a href="mailto:mail@andersen-webworks.de">mail@andersen-webworks.de</a>. Ich beantworte Anträge unverzüglich, in jedem Fall innerhalb eines Monats; in begründeten Fällen kann sich die Frist nach Art. 12 Abs. 3 DSGVO um zwei Monate verlängern.</p>
 
-        <h3>Widerspruchsrecht gegen die Datenerhebung in besonderen Fällen sowie gegen Direktwerbung (Art. 21 DSGVO)</h3>
-        <p>Wenn die Datenverarbeitung auf Grundlage von Art. 6 Abs. 1 lit. e oder f DSGVO erfolgt, haben Sie jederzeit das Recht, aus Gründen, die sich aus Ihrer besonderen Situation ergeben, gegen die Verarbeitung Ihrer personenbezogenen Daten Widerspruch einzulegen.</p>
+    <h2>Beschwerde bei einer Aufsichtsbehörde</h2>
+    <p>Sie haben das Recht, sich bei einer Aufsichtsbehörde zu beschweren (Art. 77 DSGVO), insbesondere in dem Mitgliedstaat, in dem Sie sich gewöhnlich aufhalten oder arbeiten oder in dem der mutmaßliche Verstoß stattgefunden hat. Für meinen Sitz in Mecklenburg-Vorpommern zuständig ist:</p>
+    <p>
+      Der Landesbeauftragte für Datenschutz und Informationsfreiheit Mecklenburg-Vorpommern<br>
+      Schloss Schwerin, Lennéstraße 1<br>
+      19053 Schwerin<br>
+      Telefon: +49 385 59494 0<br>
+      E-Mail: <a href="mailto:info@datenschutz-mv.de">info@datenschutz-mv.de</a><br>
+      <a href="https://www.datenschutz-mv.de/" target="_blank" rel="noopener">www.datenschutz-mv.de</a> (öffnet in einem neuen Tab)
+    </p>
 
-        <h3>Beschwerderecht bei der zuständigen Aufsichtsbehörde</h3>
-        <p>Im Falle von Verstößen gegen die DSGVO steht den Betroffenen ein Beschwerderecht bei einer Aufsichtsbehörde zu. Zuständig für Anbieter mit Sitz in Mecklenburg-Vorpommern ist der Landesbeauftragte für Datenschutz und Informationsfreiheit Mecklenburg-Vorpommern, Lennéstraße 1, 19053 Schwerin, <a href="https://www.datenschutz-mv.de/" target="_blank" rel="noopener">www.datenschutz-mv.de</a>. Das Beschwerderecht besteht unbeschadet anderweitiger verwaltungsrechtlicher oder gerichtlicher Rechtsbehelfe.</p>
-
-        <h3>Recht auf Datenübertragbarkeit</h3>
-        <p>Sie haben das Recht, Daten, die wir auf Grundlage Ihrer Einwilligung oder in Erfüllung eines Vertrags automatisiert verarbeiten, an sich oder an einen Dritten in einem gängigen, maschinenlesbaren Format aushändigen zu lassen.</p>
-
-        <h3>Auskunft, Löschung und Berichtigung</h3>
-        <p>Sie haben im Rahmen der geltenden gesetzlichen Bestimmungen jederzeit das Recht auf unentgeltliche Auskunft über Ihre gespeicherten personenbezogenen Daten, deren Herkunft und Empfänger und den Zweck der Datenverarbeitung und ggf. ein Recht auf Berichtigung oder Löschung dieser Daten. Hierzu sowie zu weiteren Fragen zum Thema personenbezogene Daten können Sie sich jederzeit an uns wenden.</p>
-
-        <h3>SSL- bzw. TLS-Verschlüsselung</h3>
-        <p>Diese Seite nutzt aus Sicherheitsgründen und zum Schutz der Übertragung vertraulicher Inhalte eine SSL- bzw. TLS-Verschlüsselung. Eine verschlüsselte Verbindung erkennen Sie daran, dass die Adresszeile des Browsers von „http://" auf „https://" wechselt und an dem Schloss-Symbol in Ihrer Browserzeile.</p>
-
-        <h2>4. Datenerfassung auf dieser Website</h2>
-
-        <h3>Server-Log-Dateien</h3>
-        <p>Der Provider der Seiten erhebt und speichert automatisch Informationen in so genannten Server-Log-Dateien, die Ihr Browser automatisch an uns übermittelt. Dies sind:</p>
-        <ul>
-          <li>Browsertyp und Browserversion</li>
-          <li>verwendetes Betriebssystem</li>
-          <li>Referrer URL</li>
-          <li>Hostname des zugreifenden Rechners</li>
-          <li>Uhrzeit der Serveranfrage</li>
-          <li>IP-Adresse</li>
-        </ul>
-        <p>Eine Zusammenführung dieser Daten mit anderen Datenquellen wird nicht vorgenommen. Die Erfassung dieser Daten erfolgt auf Grundlage von Art. 6 Abs. 1 lit. f DSGVO.</p>
-
-        <h3>E-Mail-Kontakt</h3>
-        <p>Wenn Sie uns per E-Mail kontaktieren, wird Ihre Anfrage inklusive aller daraus hervorgehenden personenbezogenen Daten (Name, Anfrage) zum Zwecke der Bearbeitung Ihres Anliegens bei uns gespeichert und verarbeitet. Diese Daten geben wir nicht ohne Ihre Einwilligung weiter.</p>
-        <p>Die Verarbeitung dieser Daten erfolgt auf Grundlage von Art. 6 Abs. 1 lit. b DSGVO, sofern Ihre Anfrage mit der Erfüllung eines Vertrags zusammenhängt oder zur Durchführung vorvertraglicher Maßnahmen erforderlich ist. In allen übrigen Fällen beruht die Verarbeitung auf unserem berechtigten Interesse an der effektiven Bearbeitung der an uns gerichteten Anfragen (Art. 6 Abs. 1 lit. f DSGVO).</p>
-
-        <h2>5. Besondere Hinweise zu dieser Website</h2>
-
-        <h3>Keine Cookies</h3>
-        <p>Diese Website verwendet keine Cookies.</p>
-
-        <h3>LocalStorage und JavaScript</h3>
-        <p>Diese Website verwendet JavaScript für Bedienfunktionen wie den Dark Mode, das mobile Menü und den Projekt-Kompass. Dabei können im Speicher Ihres Browsers (localStorage) einzelne Einstellungen gespeichert werden, insbesondere <code>darkmode</code> für das gewählte Farbschema und <code>funnel-done</code> für den Projekt-Kompass. Diese Informationen werden nicht an uns übermittelt und können durch Löschen der Website-Daten im Browser entfernt werden. Rechtsgrundlage ist § 25 Abs. 2 TDDDG, soweit die Speicherung für eine von Ihnen genutzte Funktion erforderlich ist, sowie Art. 6 Abs. 1 lit. f DSGVO für unser Interesse an einer nutzbaren, stabilen Website.</p>
-
-        <h3>Kein JavaScript-Tracking</h3>
-        <p>Diese Website verwendet kein JavaScript für Tracking oder Analytics.</p>
-
-        <h3>Keine Besucherstatistiken</h3>
-        <p>Diese Website verwendet keine Analytics- oder Statistikdienste. Es werden keine Tracking-Pixel, keine Analytics-Skripte und keine externen Zähl- oder Auswertungsdienste eingebunden.</p>
-
-        <h3>Keine weiteren externen Dienste</h3>
-        <p>Diese Website bindet keine externen Dienste wie Google Analytics, Google Fonts, Social-Media-Plugins oder ähnliche Tracking-Dienste ein. Alle Website-Ressourcen werden lokal über die eigene Domain ausgeliefert. Externe Seiten werden nur geöffnet, wenn Sie einem entsprechenden Link folgen, zum Beispiel zu LinkedIn, Google-Bewertungen oder weiterführenden rechtlichen Informationen.</p>
-
-      </div>
-    </section>
+    <h2>Änderungen</h2>
+    <p>Ändert sich die Website oder die Rechtslage, passe ich diese Erklärung an. Es gilt die Fassung mit dem oben genannten Stand.</p>
 
   </main>
 
-  <footer class="site-footer">
-    <div class="container">
-      <div class="footer-content">
-        <span>© 2026 Andersen Webworks · <a href="../">Jan-Erik Andersen</a></span>
-        <ul class="footer-links">
-          <li><a href="../leistungen/">Leistungen</a></li>
-          <li><a href="../projekte/">Projekte</a></li>
-          <li><a href="../preise/">Preise</a></li>
-          <li><a href="../faq/">FAQ</a></li>
-          <li><a href="../de/impressum.html">Impressum</a></li>
-          <li><a href="../de/datenschutz.html">Datenschutz</a></li>
-          <li><a href="../de/barrierefreiheit.html">Barrierefreiheit</a></li>
-        </ul>
-      </div>
+  <footer class="fuss">
+    <div class="innen">
+      <ul>
+        <li><a href="/">Zur Startseite</a></li>
+        <li><a href="/de/impressum.html">Impressum</a></li>
+        <li><a href="/de/datenschutz.html" aria-current="page">Datenschutz</a></li>
+        <li><a href="/de/barrierefreiheit.html">Barrierefreiheit</a></li>
+      </ul>
     </div>
   </footer>
-  <script>
-  (function() {
-    var cb = document.getElementById('darkmode-toggle');
-    var mobileDm;
-    var stored = null;
-    try { stored = localStorage.getItem('darkmode'); } catch (e) {}
-    var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-    function syncDarkmode(isDark, persist) {
-      if (cb) {
-        cb.checked = isDark;
-        cb.setAttribute('aria-label', isDark ? 'Farbschema auf hell umschalten' : 'Farbschema auf dunkel umschalten');
-      }
-      if (mobileDm) {
-        mobileDm.checked = isDark;
-        mobileDm.setAttribute('aria-label', isDark ? 'Farbschema auf hell umschalten' : 'Farbschema auf dunkel umschalten');
-      }
-      if (persist) {
-        try { localStorage.setItem('darkmode', isDark ? '1' : '0'); } catch (e) {}
-      }
-    }
-    syncDarkmode(stored === '1' || (stored !== '0' && prefersDark), false);
-    if (cb) {
-      cb.addEventListener('change', function() {
-        syncDarkmode(cb.checked, true);
-      });
-    }
-
-    // Header accessibility
-    var serviceDropdown = document.querySelector('.header-nav-dropdown');
-    var serviceTrigger = serviceDropdown ? serviceDropdown.querySelector('a[aria-haspopup="true"]') : null;
-    function setServicesExpanded(expanded) {
-      if (serviceTrigger) serviceTrigger.setAttribute('aria-expanded', expanded ? 'true' : 'false');
-    }
-    if (serviceDropdown && serviceTrigger) {
-      serviceDropdown.addEventListener('mouseenter', function() { setServicesExpanded(true); });
-      serviceDropdown.addEventListener('mouseleave', function() { setServicesExpanded(false); });
-      serviceDropdown.addEventListener('focusin', function() { setServicesExpanded(true); });
-      serviceDropdown.addEventListener('focusout', function(e) {
-        if (!serviceDropdown.contains(e.relatedTarget)) setServicesExpanded(false);
-      });
-      serviceDropdown.addEventListener('keydown', function(e) {
-        if (e.key === 'Escape') {
-          setServicesExpanded(false);
-          serviceTrigger.focus();
-        }
-      });
-    }
-
-    var hamburger = document.getElementById('header-hamburger');
-    var mobileMenu = document.getElementById('mobile-menu');
-    if (hamburger && mobileMenu) {
-      mobileDm = mobileMenu.querySelector('.darkmode-checkbox-mobile');
-      syncDarkmode(cb ? cb.checked : false, false);
-
-      function setMobileMenu(open, returnFocus) {
-        hamburger.setAttribute('aria-expanded', open ? 'true' : 'false');
-        hamburger.setAttribute('aria-label', open ? 'Menü schließen' : 'Menü öffnen');
-        mobileMenu.setAttribute('aria-hidden', open ? 'false' : 'true');
-        mobileMenu.hidden = !open;
-        if (open) {
-          mobileMenu.removeAttribute('inert');
-          var firstTarget = mobileMenu.querySelector('a[href], button:not([disabled]), input:not([disabled])');
-          if (firstTarget) window.requestAnimationFrame(function() { firstTarget.focus(); });
-        } else {
-          mobileMenu.setAttribute('inert', '');
-          if (returnFocus) hamburger.focus();
-        }
-      }
-
-      setMobileMenu(false, false);
-      hamburger.addEventListener('click', function() {
-        setMobileMenu(this.getAttribute('aria-expanded') !== 'true', false);
-      });
-      mobileMenu.addEventListener('click', function(e) {
-        if (e.target.closest('a[href]')) setMobileMenu(false, true);
-      });
-      document.addEventListener('click', function(e) {
-        if (hamburger.getAttribute('aria-expanded') === 'true' && !mobileMenu.contains(e.target) && !hamburger.contains(e.target)) {
-          setMobileMenu(false, true);
-        }
-      });
-      document.addEventListener('keydown', function(e) {
-        if (e.key === 'Escape') {
-          if (hamburger.getAttribute('aria-expanded') === 'true') setMobileMenu(false, true);
-          if (serviceTrigger) setServicesExpanded(false);
-        }
-      });
-      if (mobileDm) {
-        mobileDm.addEventListener('change', function() {
-          syncDarkmode(this.checked, true);
-        });
-      }
-    }
-  })();
-  </script>
 </body>
 </html>
