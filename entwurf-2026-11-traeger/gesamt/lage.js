@@ -1451,23 +1451,31 @@ export const FLIEGER = {
     start: [.8, .35, .5], schatten: { a: .3, ein: .1, aus: [.16, .26], weg: 3.5, versatz: [.28, -.36], weich: .18, gross: .85 },
     bahn: [[1.3, .6, 2.2], [2.6, 1.2, 3.0], [4.0, 2.8, 2.8], [4.6, 5.4, 1.8]], ende: [5.0, 9.0, .8],
     // raum (Loop-Flug, flug3d.js fliegerKonRaum): Flug wie in der Eröffnung (EROEFFNUNG.flieger.raum: Querneigung, Neigung, Kugel, Dicke des Schlauchs; lage überstimmt einzelne Werte).
-    //   punkte = Stützpunkte nach dem Schlusspunkt (0), dem Bogen über ihm (1, 2; Radius höchstens bogen px), der Nase der Karte (3) und einem Hilfspunkt geradeaus (4): [fx, fy] Anteile des Ausschnitts der Tafel (fx) und der Bühne (fy) im Bild, dz Abstand vor der Karte (Welt, + zum Betrachter); er holt nach rechts vorn
-    //   aus, legt sich in einen weiten Linksbogen nach oben und steigt oben aus dem Bild. verlauf = [x im Schritt abflug, Stützpunkt] (x über 1: die Bühne löst sich schon, er fliegt weiter), ende = bis
-    //   dahin gibt es ihn (danach bleibt der Schlauch bis zum Ende der Bahn). Die flache Linie bleibt stehen (kein Einzug mehr), der Schlauch beginnt im Schlusspunkt; früher: einzug = [von, bis] in x, danach folgte das Ende des Schlauchs
-    //   dem Flieger im Abstand spur (in x; spur ≥ einzug[1] − falten[0], sonst risse die Linie im Schlusspunkt ab), sichtbar mindestens kurz, höchstens lang Fensterhöhen lang. schwenk = Fenster in x, in dem er sich aus der Lage des Faltens in die des Fluges dreht; druckAus = Fenster, in dem der Druck der Karte geht (dasselbe blanke Papier wie in der
-    //   Eröffnung); px = Länge im Bild (Fensterhöhen), solange die Eröffnung ihre noch nicht gerechnet hat; vor = der Schlauch liegt so weit vor der Karte; stuecke = Teilung des Schlauchs
-// Reparatur 26.11.2026 (Erik, Kontakt, 1280 breit: „doofer Linienlauf wieder“, die Spur lief von der Nase waagerecht durch die rechte Kartenhälfte, durch die Zeile LinkedIn, und verließ die Tafel rechts):
-    // die ersten Punkte nach der Nase lagen bei fy .57 / .58 rechts von ihr, genau in der Höhe der Kontaktwege. Jetzt steigt die Spur von der Nase (Falz, zwischen Überschrift und Kontaktwegen: dort steht nie Text) senkrecht über die Oberkante der
-    // Karte hinaus und biegt oberhalb der Tafel nach rechts; ab dem vierten Punkt wie vorher. geradeaus: Länge des Hilfspunkts hinter der Nase als Anteil der Strecke Schlusspunkt – Nase (vorher .5: er lag 50 px in der rechten Hälfte).
-    // 26.11.2026 (Erik: Flugbahnen organisch): Punkte 4 bis 7 (fx, fy .89/.285, .945/.14, .87/-.06, .745/-.36) machen den oberen Wendebogen weit (engster Radius dort 76 statt 31 px bei 1280); die Punkte 1 bis 3 bleiben im Falz zwischen Überschrift und Kontaktwegen
-    raum: { geradeaus: .12, punkte: [[.5, .47, .35], [.54, .33, .8], [.72, .27, 1.2], [.89, .285, 1.3], [.945, .14, 1.0], [.87, -.06, .6], [.745, -.36, .3]],
-      verlauf: [[.04, 0], [.06, 1], [.075, 2], [.106, 3], [.34, 3.7], [.42, 4.6], [.5, 5.5], [.58, 6.4], [.66, 7.3], [.74, 8.2], [.82, 9.1], [.9, 10], [.98, 11]], ende: 1.3,
+    //   Bahn: Schlusspunkt (0), Bogen über ihm (1, 2; Radius höchstens bogen px), Nase der Karte (3) und ein Hilfspunkt geradeaus (4, geradeaus = Länge hinter der Nase als Anteil der Strecke Schlusspunkt – Nase)
+    //   bleiben (fest: Naht zur flachen Linie und zur Karte); danach welt = Stützpunkte IM RAUM der Szene [x, y, z] in Welteinheiten (Tafel: Vorderseite bei z 0, Falz bei x 0, Boden bei y 0, + z zum Betrachter;
+    //   die Nase liegt bei [0, 2.48, .12], eine Einheit sind rund 91 px bei 1280 × 720). verlauf = [x im Schritt abflug, Stützpunkt] (x über 1: die Bühne löst sich, er fliegt weiter), ende = bis dahin gibt es
+    //   den Flieger (danach bleibt der Schlauch bis zum Ende der Bahn). Die flache Linie bleibt stehen (kein Einzug), der Schlauch beginnt im Schlusspunkt und endet am Heck (flug3d.js anhaengen).
+    //   schwenk = Fenster in x, in dem er sich aus der Lage des Faltens in die des Fluges dreht; druckAus = Fenster, in dem der Druck der Karte geht (dasselbe blanke Papier wie in der Eröffnung);
+    //   px = Länge im Bild (Fensterhöhen), solange die Eröffnung ihre noch nicht gerechnet hat; vor = der Schlauch liegt so weit vor der Karte; stuecke = Teilung des Schlauchs
+    // 26.11.2026 (Erik zum Screenshot des Abflugs bei 1280 breit: „wieso diese schlenker das ist kein organischer flug durch einen 3d raum“, auf die Frage, wie der Flug aussehen soll: „wie in der eröffnung“):
+    //   vorher lagen die Stützpunkte als Anteile des Bildes [fx, fy] plus Abstand vor der Karte in der Bildebene, um Überschrift und Kontaktwege herumgeführt (im Falz senkrecht hoch, Buckel und Wendebogen
+    //   über der Tafel, engster Radius oben 76 px, im Bild eine Spur wie eine Treppe). Jetzt eine einzige Bahn im Raum: von der Nase eine kleine Ecke nach oben (Radius im Bild rund 45 px; mehr gibt der Streifen
+    //   zwischen Überschrift und Kontaktwegen nicht her, in ihm steht nie Text, und die Naht an der Nase bleibt), senkrecht im Falz bis über die Oberkante der Karte, dort ein einziger weiter Bogen nach rechts
+    //   oben (Radius im Bild 230 … 600 px, kein Gegenbogen) und dabei gleichmäßig in die Tiefe (z von .15 bis −9, Perspektive: er wird kleiner), oben aus dem Bild. Vor der Tafel läuft nur das Stück im Falz; der
+    //   Schlauch bleibt vor ihrer Ebene (z > 0), bis er über ihrer Oberkante (y 4,07) ist (davor verdeckte sie ihn: ein Stück Spur fehlte), erst darüber geht er hinter ihre Ebene, ohne dass sie ihn noch im Bild
+    //   berührt. Der Flieger darf hinter ihre Ebene, sobald seine Box ganz über oder neben ihrem Umriss liegt (flug3d.js anheben: der Zwang, davor zu bleiben, nimmt mit dem Abstand zum Umriss ab).
+    //   verlauf: erst langsam (er löst sich), bis x .5 gleichmäßig schneller, danach gleiches Tempo nach Bogenlänge; die Nase verlässt das Bild bei x .9 (gerechnet nach tmp/kon-raum/sweep.mjs, 1280 × 720).
+    raum: { geradeaus: .12, welt: [[.01, 2.62, .15], [.06, 3.04, .15], [.08, 3.6, .15], [.25, 4.67, .07], [.79, 5.51, -.78], [1.7, 6.17, -2.12], [2.55, 6.58, -3.36], [3.94, 7.26, -5.4], [6.46, 8.5, -9]],
+      verlauf: [[.04, 0], [.06, 1], [.075, 2], [.106, 3], [.34, 3.7], [.361, 4], [.393, 5], [.435, 6], [.479, 7], [.545, 8], [.622, 9], [.727, 10], [.819, 11], [.96, 12], [1, 13]], ende: 1.3,
       bogen: 28, schwenk: [.16, .36], druckAus: [.18, .38], px: .14, vor: .08, abstand: .05, stuecke: 360, lage: { zeigen: 1.6, rollen: .08, kippen: .7, direkt: true },
       // Flieger beim Steigen (24.11.2026, Erik: „recht steil und eher von der Kante zu sehen – flacher, mit etwas Schräglage, die Flügel von oben“): lage.zeigen 1,6 statt 1,1 (Flügeloberseite stärker zum Betrachter), rollen .08 statt .15 (weniger Querlage in der Bildebene,
       // die zeigte die Flügel von der Kante), kippen .7 (flug3d.js lage: die Nase neigt sich mit dem Quadrat der Steigung um bis zu atan(.7) zum Betrachter, er steht flacher im Bild)
       // Reparaturrunde 5 (S7): gross = [beim Falten, beim Austritt] mal die Größe des Fliegers der Eröffnung (vorher 1: vor der großen Tafel winzig); schrumpf = Fenster in x, in dem er auf dem
       // Weg nach oben vom einen zum anderen schrumpft (er fliegt weg); beim Austritt etwa so groß, wie er gleich darauf oben rechts wieder hereinkommt (SCHLEIFE.flug.punkte[0], Tiefe .12)
-      gross: [1.8, 1.1], schrumpf: [.62, .96] } }
+      // 26.11.2026 (Bahn im Raum): beim Austritt liegt er rund 5 Einheiten hinter der Tafel und fliegt vom Betrachter weg; die Perspektive verkürzt ihn dort im Bild auf rund drei Fünftel dessen, was er vorher oben hatte
+      // (gemessen 1280 × 720: Länge im Bild rund 105 statt 150 px; so wirkt der Flug räumlich). gross[1] 1,6 statt 1,1 hält ihn dabei lesbar (nicht kleiner als rund 100 px), schrumpf [.5, .9] statt [.62, .96]: er
+      // verlässt das Bild jetzt bei x .9, das Schrumpfen beginnt mit dem weiten Bogen
+      gross: [1.8, 1.6], schrumpf: [.5, .9] } }
 };
 // Kontakt: Fenster [von, bis] des Zuklappens der Karte in Anteilen des Schritts abflug (erstes Faltfenster halb innerhalb von kon.falten). Darin schließt das echte Blatt (modelle-kontakt.js),
 // gleitet der Punkt vom Schlusspunkt an die Nase (seite.js ART.kon.punktBei) und gehen Schein und Keil der Karte (flieger3d.js fliegerKontakt).
