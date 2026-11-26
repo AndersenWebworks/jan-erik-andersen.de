@@ -227,7 +227,7 @@ export function papierflieger(K, o) {
     druckNeu() { if (map) map.needsUpdate = true; },
     druckAn(o) { mat.uniforms.uDruck.value = kl(o); },                              // Deckkraft des Drucks (Kontakt: er blendet ein, während das HTML der Karte ausblendet)
     aus() { gruppe.visible = false; },
-    // Nase des Fliegers in Welt (durch sie laufen alle Falze: sie bleibt beim Falten an ihrem Ort im Blatt), null, wenn er nicht sichtbar ist; dort trägt die Seite den roten Punkt (Kontakt, seite.js ART.kon.punktBei)
+    // Nase des Fliegers in Welt (durch sie laufen alle Falze: sie bleibt beim Falten an ihrem Ort im Blatt), null, wenn er nicht sichtbar ist; dort sitzt der rote Punkt (Eröffnung, Ankunft: flug3d.js punktAn; Kontakt beim Heben: fliegerKonRaum)
     nase() { if (!gruppe.visible) return null; gruppe.updateWorldMatrix(true, false); return gruppe.localToWorld(V3(plan.N[0], plan.N[1], 0)); },
     // Heck des Fliegers in Welt (Mitte der Hinterkante, liegt wie die Nase auf der Achse aller Falze: sie bleibt beim Falten an ihrem Ort im Blatt); Nase bis Heck ist der Kiel, an dem die Spur hängt (flug3d.js flugTeile anhaengen)
     heck() { if (!gruppe.visible) return null; gruppe.updateWorldMatrix(true, false); return gruppe.localToWorld(V3(plan.H[0], plan.H[1], 0)); },
@@ -444,7 +444,7 @@ export function fliegerShops(K, o) {
 // Kontakt: nach dem Halt wege (die Linie endet im Schlusspunkt hinter „geht“) klappt die Karte im Schritt abflug zu, faltet sich zum Flieger (die Nachricht ist abgeschickt), hebt von der Tafel ab und fliegt
 // oben rechts aus dem Bild (Richtung Seitenanfang, Schleife zur Eröffnung). Der Bauzustand b läuft dafür von KON_BZ.abflug[0] bis [1] (ablauf.js KON_PLAN). Ein Deckblatt in Tafelfarbe deckt die Karte des
 // Faltmodells ab, Schein und Keil auf der Tafel gehen mit. o: { G (lage.js lageKon), schein, keil (Drucke, modelle-kontakt.js), halbVon (Grad: das Blatt beginnt angelehnt wie das echte, KON.blatt.offen) }.
-// Druck der Karte: Überschrift links, Kontaktwege rechts (wie das HTML auf der Karte; der rote Schlusspunkt ist nicht gedruckt: den Punkt trägt die Seite an der Nase, seite.js ART.kon.punktBei über nase()).
+// Druck der Karte: Überschrift links, Kontaktwege rechts (wie das HTML auf der Karte; der rote Schlusspunkt ist nicht gedruckt: den Punkt trägt die rote Kugel im Raum, flug3d.js fliegerKonRaum).
 export function fliegerKontakt(K, o) {
   if (K.narrow) return null;
   const G = o.G, M = FLIEGER.kon, [b0, b1] = KON_BZ.abflug;
@@ -499,7 +499,7 @@ export function fliegerKontakt(K, o) {
     schatten.position.set(bc.x + SH.versatz[0] * h, bc.y + SH.versatz[1] * h, G.ZB + M.zDeck + .004);
     schatten.scale.set(bs.x * SH.gross + r, (.5 * bs.y + .25 * bs.z) * SH.gross + r, 1);
   };
-  // Stand bei b (auch von außen: buehne3d.js nase(b) ruft ihn vor dem Zeichnen, damit der Punkt der Seite im selben Bild an der Nase sitzt)
+  // Stand bei b (auch von außen: buehne3d.js nase(b) ruft ihn vor dem Zeichnen; seit 26.11.2026 braucht ihn die Seite nicht mehr, der Punkt steht im Schlusspunkt)
   // Loop-Flug (24.11.2026): mit fl.raum (flug3d.js fliegerKonRaum, buehne3d.js kontakt) fliegt er ab dem Zuklappen wie der Flieger der Eröffnung (Bahn, Schlauch, Kugel, Querneigung); x kommt dann
   // aus dem Scrollstand (fl.xAussen, seite.js ART.kon.vorher) und läuft über 1 hinaus, solange die Bühne sich löst (bis raum.ende). Der Druck geht im Flug (FLIEGER.kon.raum.druckAus).
   const bei = b => {

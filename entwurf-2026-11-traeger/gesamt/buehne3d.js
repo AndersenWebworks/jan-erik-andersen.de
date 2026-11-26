@@ -1034,7 +1034,7 @@ export async function kontakt({ narrow }) {
   // Loop-Flug (24.11.2026, flug3d.js fliegerKonRaum): ab dem Zuklappen fliegt der Flieger der Karte wie der der Eröffnung, mit Schlauch und Kugel; Bahn im Bild dieser Bühne (Kamera ohne Ausschnitt)
   let regIst = null;                                                                // Ausschnitt der Tafel (passen): die Bahn des Abflugs bleibt in seiner Breite (breite Fenster: in der Spalte)
   const fl = m.flieger, raum = fl ? (await modul("./flug3d.js")).fliegerKonRaum(fl, fl.gruppe.parent || k.group, { kamera: () => ({ cam: k.camera, W: cam.W, H: cam.H, x0: regIst ? regIst.x0 : 0, x1: regIst ? regIst.x1 : cam.W }), z: G.ZB + FLIEGER.kon.z,
-    mitte: new THREE.Vector3((G.kx0 + G.kx1) / 2, (G.ky0 + G.ky1) / 2, G.ZB + FLIEGER.kon.z), tafel: [G.bx0, G.bx1, G.by1] }) : null;
+    mitte: new THREE.Vector3((G.kx0 + G.kx1) / 2, (G.ky0 + G.ky1) / 2, G.ZB + FLIEGER.kon.z) }) : null;
   if (fl) fl.raum = raum;
   const lage = b => {
     const x = Math.min(1, Math.max(0, b / KON_BZ.eingang)), u = uExt !== null ? uExt : 1 - x * x * (3 - 2 * x);
@@ -1068,7 +1068,7 @@ export async function kontakt({ narrow }) {
     },
     karte: () => ({ ...m.karte, K: k.K, gruppe: k.group, kamera: k.camera, px: cam.px, abflug: konAbflug }),
     // Papierflieger (flieger3d.js fliegerKontakt, Schritt abflug): Nase in Bühnenpixeln beim Bauzustand b (der Stand wird dafür gesetzt, das Zeichnen danach setzt denselben), null ohne Flieger
-    // (Handy) oder wenn er nicht im Bild ist; dort trägt seite.js (ART.kon.punktBei) den roten Punkt der Seite
+    // (Handy) oder wenn er nicht im Bild ist (seit 26.11.2026 nicht mehr gebraucht: der rote Punkt steht im Schlusspunkt, flug3d.js fliegerKonRaum)
     flieger: !!m.flieger,
     druck(L) { if (m.flieger && m.flieger.drucken) m.flieger.drucken(L); },     // Druck der Karte aus der Lage der HTML-Texte (seite.js ART.kon.druckLage)
     nase(b) { const fl = m.flieger; if (!fl) return null; fl.bei(b); const n = fl.nase(); return n ? cam.px(n.x, n.y, n.z) : null; },

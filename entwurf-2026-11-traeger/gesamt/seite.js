@@ -22,8 +22,9 @@
 //     ersten Zeile des Kernsatzes hat er sich in den Punkt gefaltet, die Schiene läuft links neben dem Kernsatz weiter zur ersten Bühne),
 //     dann je Bühne ihre Strecken (in der Bühne, SVG .b-faden) und danach ein Verbinder in der Seite (SVG .faden): aus dem Ausgang der Bühne hinunter, quer über den Vorlauf
 //     der nächsten Bühne, an deren Schiene hinunter. Die Linie endet in der letzten Bühne (Kontakt, ART.kon.ende: im Schlusspunkt hinter „geht“; Erik 20.11.2026), danach kein Verbinder.
-//     Loop-Flug (24.11.2026): im Schritt abflug der Kontaktbühne gleitet der Punkt als rote Kugel im Raum an die Nase der Karte, die sich zum selben Papierflieger faltet wie in der Eröffnung; er nimmt
-//     die Linie aus dem Schlusspunkt als roten Schlauch mit (die flache Linie zieht sich dabei von der Schiene her in den Schlusspunkt ein), holt aus und steigt in einem weiten Bogen oben hinaus
+//     Loop-Flug (24.11.2026, Übergang 26.11.2026): im Schritt abflug der Kontaktbühne faltet sich die Karte zum selben Papierflieger wie in der Eröffnung und hebt sich zum Betrachter: er steht über dem Linienende,
+//     die Nase mit der roten Kugel im Bildpunkt des Schlusspunkts (die flache Linie bleibt stehen und endet im Punkt), und fliegt von dort auf den Betrachter zu; er zieht die Linie als roten Schlauch im Raum
+//     mit (er beginnt im Schlusspunkt) in einem weiten Bogen nach rechts und oben hinaus
 //     (ART.kon vorher/punktBei, flug3d.js fliegerKonRaum); die leere Tafel legt sich zurück ins Papier (lage.js KON.abbau). In der Kopie des Seitenkopfs unter Kontakt gleitet er von rechts auf den
 //     Namen zu und faltet sich hinter „Andersen“ in den Punkt (flug3d.js fliegerRaum, Ankunft; zeichne3d), dann springt die Schleife an den Anfang (ein Kreis: Punkt → Flieger → Kontakt → Flieger → Punkt).
 //     Handy: die Schiene biegt am Ende unter „worum es geht“ in den Schlusspunkt (bauePfadHandy), keine Schleife.
@@ -971,10 +972,10 @@ const ART = {
   // darin nach rechts bis unter den Schlusspunkt, an der Unterkante der Karte wartet der Punkt, während die Karte aufklappt; dann steigt die Linie durch das leere Papier unter „geht“ hinauf und endet
   // im Schlusspunkt (.schlusspunkt, der letzte Punkt der Seite). Kein Ausgang, kein Verbinder danach (ende: true): unter Kontakt kommt die Schleife zur Eröffnung (schleife.js).
   // Erster Halt vorspann (Überschrift und Zeile links oben, die Tafel darunter; kein Vorlauf): die Tafel baut sich beim Hereinscrollen auf und dreht sich in die Frontale (Anlauf).
-  // Schritt abflug (nach wege; FLIEGER, flieger3d.js fliegerKontakt, lage.js FLIEGER.kon): die Texte gehen von der Karte (ihr Druck auf dem Faltblatt blendet ein, txIv), der Punkt gleitet vom Schlusspunkt
-  // an die Nase der Karte (die Mitte des Falzes), die Karte klappt zu und faltet sich zum Flieger, die Linie zieht sich dabei bis in die Schiene zurück (strecken); der Flieger fliegt mit dem Punkt an
-  // der Nase oben rechts hinaus (punktBei setzt den Punkt der Seite auf die Nase, vorher holt sie je Bild aus buehne3d.js kontakt().nase(b)). Ist er fort, gibt es keinen Punkt mehr, bis in der Schleife
-  // der Punkt hinter „Andersen“ kommt. Alles am Scrollstand, rückwärts kehrt alles zurück.
+  // Schritt abflug (nach wege; FLIEGER, flieger3d.js fliegerKontakt, lage.js FLIEGER.kon): die Texte gehen von der Karte (ihr Druck auf dem Faltblatt blendet ein, txIv), die Karte klappt zu und faltet sich zum
+  // Flieger, der sich zum Betrachter hebt und über dem Linienende steht (Nase mit der roten Kugel im Bildpunkt des Schlusspunkts); die flache Linie bleibt stehen (sie endet im Punkt), der Flieger fliegt auf den
+  // Betrachter zu und zieht den Schlauch aus dem Schlusspunkt in einem weiten Bogen nach rechts oben hinaus (flug3d.js fliegerKonRaum). Der Punkt bleibt im Schlusspunkt, als Kugel im Raum (die Seite zeigt
+  // ab dem Zuklappen keinen, punktBei); in der Schleife kommt der Punkt hinter „Andersen“. Alles am Scrollstand, rückwärts kehrt alles zurück.
   kon: {
     cfg: KON, bau: "kontakt", ende: true,
     region(h) {
@@ -1060,7 +1061,7 @@ const ART = {
       return v;
     },
     // A (Schritt lauf) bis an die Unterkante der Karte, (Schritt setzen) hinauf in den Schlusspunkt; dort steht der Punkt (die Kugel der Linie selbst, in der Größe des Schlusspunkts; der HTML-Punkt
-    // .schlusspunkt bleibt unsichtbarer Platzhalter, so bleibt der Punkt auch stehen, wenn die Überschrift vor dem Abflug ausblendet), bis ihn der Abflug an die Nase holt
+    // .schlusspunkt bleibt unsichtbarer Platzhalter, so bleibt der Punkt auch stehen, wenn die Überschrift vor dem Abflug ausblendet), bis ihn im Abflug die Kugel im Raum ablöst (punktBei)
     strecken(h, s0) {
       const M = h.M, Pp = h.pfade, k = h.kugel, L = h.weg.len;
       if (!h.szene) return [{ el: Pp[0], len: L[0], kn: steigend([[s0, 0], [M.gBot - LINIE.hoehe * V.vh, L[0]]]), kugel: k }];
@@ -1095,8 +1096,9 @@ const ART = {
     },
     // Einzug: der Verbinder vor Kontakt geht, sobald der Anfang der Linie der Bühne sich von der Schiene löst (bauePfad; die Bühne klebt dann oben, sein Ende liegt über dem Fenster); sonst bliebe dort ein Stummel
     vorAus() { return null; },
-    // FLIEGER: Punkt der Seite im Schritt abflug (zeichneLinie): bis zum Zuklappen der Karte sitzt er im Schlusspunkt (undefined: wie sonst am Ende der Linie); ab dann trägt ihn der Flieger als rote
-    // Kugel im Raum (flug3d.js fliegerKonRaum: sie gleitet vom Schlusspunkt an die Nase der Karte und fliegt mit), die Seite zeigt keinen (null). Der nächste ist der hinter „Andersen“ in der Schleife
+    // FLIEGER: Punkt der Seite im Schritt abflug (zeichneLinie): bis zum Zuklappen der Karte sitzt er im Schlusspunkt (undefined: wie sonst am Ende der Linie); ab dann trägt ihn eine rote Kugel im Raum
+    // (flug3d.js fliegerKonRaum: sie steht im Schlusspunkt, beim Heben läuft sie auf dem Kamerastrahl mit der Nase des Fliegers, im Bild bleibt sie im Bildpunkt des Schlusspunkts), die Seite zeigt keinen
+    // (null). Der nächste ist der hinter „Andersen“ in der Schleife
     punktBei(h) {
       if (!h.schluss || !h.szene || !h.szene.abflug) return undefined;
       return h.abflugX > fliegerKonHalb()[0] ? null : undefined;
@@ -1832,7 +1834,7 @@ function zeichneLinie(t) {
   kugel.style.display = "none"; for (const h of HAEUSER) h.kugel.style.display = "none";
   if (punkt) {
     const { s, l } = punkt, drin = s.innen && l >= s.len - .5;
-    // die Art darf den Punkt setzen (Kontakt: an der Nase des Papierfliegers, ART.kon.punktBei → [x, y]) oder verbergen (null); undefined = auf der Linie
+    // die Art darf den Punkt setzen (Ort [x, y] in Bühnenpixeln) oder verbergen (null); undefined = auf der Linie
     const ue = s.h && s.h.art.punktBei ? s.h.art.punktBei(s.h, s, l) : undefined;
     if (ue) { s.kugel.style.display = ""; s.kugel.setAttribute("cx", f(ue[0])); s.kugel.setAttribute("cy", f(ue[1])); }
     else if (ue === undefined && !drin && s.len > 0) {

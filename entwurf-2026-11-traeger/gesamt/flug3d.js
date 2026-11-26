@@ -16,7 +16,7 @@
 import * as THREE from "three";
 import { papierflieger, sanft, weichSteil, mittel, weicheLinie } from "./flieger3d.js";
 import { EROEFFNUNG, SCHLEIFE, FLIEGER, fliegerKonHalb } from "./lage.js";
-import { ECKE, eckePunkt, anflugKurve } from "./kurve.js";
+import { anflugKurve } from "./kurve.js";
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const kl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const weich = x => { x = kl(x); return x * x * (3 - 2 * x); };
@@ -182,7 +182,9 @@ export function flugTeile(eltern, fl, o) {
     return fl.lageFlieger(V3(), weichSteil(richtung(tm, Lf), R.steil, null), rollwinkel(tm, Lf), Math.max(1e-3, gross));
   }
   // Flieger in die Lage L setzen und mit der Nase genau auf NASE schieben
-  function setze(L, sichtbar) {
+  // ziel (optional, Kontakt, 26.11.2026): die Nase sitzt auf diesem Punkt statt auf der Bahn (beim Abheben liegt sie noch nicht auf ihr: sie kommt von der Karte)
+  function setze(L, sichtbar, ziel) {
+    if (ziel) NASE.copy(ziel);
     fl.setze(L);
     if (heckT !== null) { const hk = fl.heck(); if (hk) fl.gruppe.position.add(punkt(heckT).sub(hk)); const nz = fl.nase(); if (nz) NASE.copy(nz); }
     else { const nz = fl.nase(); if (nz) fl.gruppe.position.add(NASE.clone().sub(nz)); }
@@ -191,16 +193,11 @@ export function flugTeile(eltern, fl, o) {
   // Über einer Fläche halten (Kontakt: die Tafel, 24.11.2026: der Flieger lag mit dem Heck hinter der Tafel, weil er sich um die Nase dreht und die Tafel vor ihm steht; Schnitt durch die Tafel = „zerfaserte
   // Kanten“, die Spur dort verdeckt): liegt der tiefste Punkt des Fliegers (Box der Teile, in z) unter zMin, rücken Flieger und Nase (und damit Punkt und Ende des Strangs) um den Fehlbetrag nach vorn;
   // der Betrag ist stetig (weiche Maximumsfunktion) und hängt nur von der Lage ab. Nach setze() aufrufen, vor anhaengen().
-  // tafel (optional, 26.11.2026: die Bahn des Kontakt-Abflugs führt über der Tafel in die Tiefe, hinter ihre Ebene): [x0, x1, y1] = Umriss der Tafel in Welt (Breite, Oberkante); frei = wie weit die Box des
-  // Fliegers aus diesem Umriss heraus ist (0 berührt ihn … 1 ist rand Welteinheiten darüber oder daneben, weich, hängt nur von der Lage ab). Der Zwang, vor der Tafel zu bleiben, nimmt mit frei ab (Betrag
-  // und die Untergrenze der Brücke in anhaengen() mal 1 − frei): über oder neben der Tafel ist sie nicht mehr im Weg, er darf hinter ihre Ebene; bis dahin bleibt er davor (kein Schnitt durch die Tafel).
-  const BOX = new THREE.Box3(); let frei = 0;
-  function anheben(zMin, tafel = null, rand = 1) {
-    frei = 0;
+  const BOX = new THREE.Box3();
+  function anheben(zMin) {
     if (!fl.gruppe.visible) return 0;
     BOX.setFromObject(fl.gruppe, true);
-    if (tafel) frei = weich(Math.max(BOX.min.y - tafel[2], BOX.min.x - tafel[1], tafel[0] - BOX.max.x) / rand);
-    const a = zMin - BOX.min.z, dz = .5 * (a + Math.sqrt(a * a + 1e-4)) * (1 - frei);
+    const a = zMin - BOX.min.z, dz = .5 * (a + Math.sqrt(a * a + 1e-4));
     if (dz > 1e-5) { fl.gruppe.position.z += dz; NASE.z += dz; }
     return dz;
   }
@@ -224,7 +221,7 @@ export function flugTeile(eltern, fl, o) {
     for (let i = 0; i < B.length; i++) {
       const s = i / n;
       if (s <= rs) Q[i].copy(B[i]);
-      else if (s <= th) { const u = (s - rs) / Math.max(1e-6, th - rs); Q[i].copy(B[i]).addScaledVector(D, hQ(u)).addScaledVector(g, Lb * kQ(u)); if (zMin !== null) Q[i].z += (smax(Q[i].z, zMin, .04) - Q[i].z) * (1 - frei); }
+      else if (s <= th) { const u = (s - rs) / Math.max(1e-6, th - rs); Q[i].copy(B[i]).addScaledVector(D, hQ(u)).addScaledVector(g, Lb * kQ(u)); if (zMin !== null) Q[i].z += smax(Q[i].z, zMin, .04) - Q[i].z; }
       else Q[i].copy(hk);
     }
     rohr.setze(Q, rIst); verformt = true;
@@ -264,8 +261,6 @@ const ANFLUG_STUETZ = [.22, .378, .516, .738, .865], ANFLUG_TEILE = 36;
 // Verjüngung des Schlauchs vor der Landung [Länge in Bildpixeln, Faktor des Radius]: er ist mit dem Durchmesser R.dicke gut einen Bildpunkt dicker als die flache Linie (stil.css .linie, 2,5 px) und wird auf dem
 // letzten Stück auf deren Stärke zurückgenommen, so ist an der Naht kein Sprung in der Strichstärke zu sehen (gemessen: 3,4 px Schlauch, 2,5 px Linie)
 const SPUR_ENDE = [60, .72];
-// Winkel (Grad der Tangente, gezählt vom Beginn des weichen Bogens über dem Schlusspunkt des Kontakt-Abflugs; 45 und 90 sind die Stützpunkte S1 und S2, nicht aufgeführt), fliegerKonRaum bahn
-const KON_BOGEN = [4, 10, 18, 28, 37, 53, 62, 71, 80, 85, 88];                      // 85 und 88 (26.11.2026): der weiche Bogen läuft am Ende flach aus, die Sehne vor S2 soll dort die Richtung der Geraden haben
 // Stückweise gleichmäßiger Verlauf [[x, k], …] → k bei x (davor der erste, danach der letzte Wert)
 const verlaufBei = (VL, x) => { if (x <= VL[0][0]) return VL[0][1]; for (let i = 1; i < VL.length; i++) if (x <= VL[i][0]) return VL[i - 1][1] + (VL[i][1] - VL[i - 1][1]) * (x - VL[i - 1][0]) / (VL[i][0] - VL[i - 1][0]); return VL[VL.length - 1][1]; };
 
@@ -418,51 +413,48 @@ export function fliegerRaum(k, o) {
 
 // ---------- Kontakt: Abflug ----------
 // Loop-Flug (24.11.2026, Erik: „ein toller Loop zur Eröffnung mit demselben flüssigen Flugverhalten und Stil“): die Karte faltet sich zum selben Flieger wie in der Eröffnung (beim Falten schrumpft sie
-// auf dessen Größe im Bild, ihr Druck geht, dasselbe Papier); die flache Linie läuft im Schlusspunkt in den roten Schlauch, der am Heck des Fliegers endet (kein loses Ende, bleibt nach dem Austritt bis zum
-// Ende der Bahn stehen, nach()), der Punkt ist im Flug fort; er steigt im Falz und in einem weiten Bogen in die Tiefe (Querneigung wie in der
-// Eröffnung) oben aus der Szene; die Ankunft am Namen fliegt fliegerRaum (oben) in der Kopie des Seitenkopfs.
+// auf dessen Größe im Bild, ihr Druck geht, dasselbe Papier); die flache Linie endet im Schlusspunkt und bleibt stehen, von dort zieht der Flieger den roten Schlauch (er endet am Heck, bleibt nach dem
+// Austritt bis zum Ende der Bahn stehen, nach()); die Ankunft am Namen fliegt fliegerRaum (oben) in der Kopie des Seitenkopfs.
+// Übergang Linie → Flieger (26.11.2026, Erik: „Ich möchte, dass der Flieger nicht über die Tafel läuft … die Linie zeigt dann keinen Punkt, der Flieger müsste über der Linie liegen an der Stelle und
+// einen Punkt zeigen … wenn er losfliegt, bewegt sich die Linie ja immer noch irgendwie auf der Tafel, das ist Quatsch. Der Flieger fliegt nach vorne los in den Raum rein und zieht in Richtung des Users
+// nach rechts einen weiten Bogen“): der Flieger faltet sich auf der Karte, hebt sich dann zum Betrachter und steht in der Luft über dem Linienende, die Nase auf dem Kamerastrahl durch den Schlusspunkt (im Bild
+// liegen Linienende, Punkt und Nase in einem Bildpunkt), das Heck im Schlusspunkt. Von dort fliegt er auf den Betrachter zu und zieht den Bogen; der Schlauch beginnt im Schlusspunkt, seine erste Strecke
+// läuft auf demselben Kamerastrahl (im Bild ein Punkt, nie flach über der Tafel). Der Punkt bleibt im Schlusspunkt als Ende der Linie.
 // fl: Flieger aus der Karte (flieger3d.js fliegerKontakt, er ruft stand(x, lageBei) ab dem Falten), eltern: Gruppe der Szene (steht im Schritt abflug frontal: Gruppe = Welt),
-// o: { kamera: () => ({ cam, W, H, x0, x1 }) (Bühne, Ausschnitt der Tafel), z: Ebene der Karte, mitte: Vector3 (Mitte des Falzes = Nase der zugeklappten Karte), tafel: [x0, x1, y1] (Umriss der Tafel in Welt) }
-// Bahn (lage.js FLIEGER.kon.raum): Stützpunkt 0 = Schlusspunkt hinter „geht“ (Anker aus seite.js, dort endet die flache Linie), 1 und 2 = Bogen über ihm, 3 = Nase der Karte, 4 = Hilfspunkt geradeaus, danach die Punkte
-// im Raum der Szene (26.11.2026, Erik: „kein organischer flug durch einen 3d raum“; vorher Anteile des Bildes in der Bildebene): [x, y, z] in Welt, vom Falz senkrecht hoch, über die Oberkante der Tafel in einem weiten Bogen in die
-// Tiefe. Die Tafel liegt mit Schlauch und Flieger in derselben Szene mit Tiefenpuffer: wo er hinter ihrer Ebene und innerhalb ihres Umrisses liegt, verdeckt sie ihn (der Schlauch bleibt deshalb vor ihr, bis er über der Oberkante ist).
-// Im Fenster des Zuklappens (lage.js fliegerKonHalb) gleitet der Punkt vom Schlusspunkt an die Nase; danach sitzt die Nase auf der Bahn.
+// o: { kamera: () => ({ cam, W, H, x0, x1 }) (Bühne, Ausschnitt der Tafel), z: Ebene der Karte, mitte: Vector3 (Mitte des Falzes = Nase der zugeklappten Karte) }
+// Bahn (lage.js FLIEGER.kon.raum): Stützpunkt 0 = Schlusspunkt hinter „geht“ (Anker aus seite.js, dort endet die flache Linie, Ebene knapp vor der Karte), 1 = Nase beim Stehen in der Luft (auf dem Strahl der Kamera
+// durch den Schlusspunkt, so weit davor, wie der Flieger lang ist: das Heck liegt dann im Schlusspunkt), danach die Punkte im Raum der Szene (lage.js raum.welt: Abstände vom Schlusspunkt in Welteinheiten).
+// Im Fenster des Zuklappens (lage.js fliegerKonHalb) liegt die Karte noch an ihrem Ort, danach hebt sich der Flieger (raum.heben) mit der Nase zum Stützpunkt 1.
 export function fliegerKonRaum(fl, eltern, o) {
   const KR = FLIEGER.kon.raum, R = { ...EROEFFNUNG.flieger.raum, ...KR.lage }, M = FLIEGER.kon;
   const T = flugTeile(eltern, fl, { n: KR.stuecke, R, cam: () => o.kamera().cam }), B = bildRaum(o.kamera);
-  let anker = null, schl = "", wPx = 1, s1 = 1;
+  let anker = null, schl = "", wPx = 1, s1 = 1, S0 = null, R1 = null, tR = 0, dS = 1, hoch = 1;
   function bahn() {
     if (!anker) return false;
     const K = o.kamera(), c = K.cam, key = anker.key + "|" + K.W + "x" + K.H + "|" + K.x0 + "-" + K.x1 + "|" + c.position.toArray().map(v => v.toFixed(3)).join();
     if (key === schl) return true; schl = key;
     const d = c.position.distanceTo(o.mitte); wPx = 2 * d * Math.tan(c.fov * Math.PI / 360) / K.H;
-    const vor = KR.vor;
-    // Schlusspunkt und Nase der Karte liegen knapp vor ihr (vor), dahinter auf derselben Geraden ein Hilfspunkt (Stützpunkt 4, halbe Strecke weiter): so bleibt die Spur vom Schlusspunkt zur Nase
-    // gerade und vor der Karte (sonst biegt die Kurve schon dort zum ersten Punkt in den Raum und taucht hinter das Papier), er fliegt in dieser Richtung weiter
-    // Die flache Linie kommt von unten in den Schlusspunkt: der Schlauch steigt weiter bis auf die Höhe der Nase und biegt dort weich nach rechts (weicher Bogen wie die Ecken der flachen Linie, kurve.js,
-    // Stützpunkte 1 und 2: Mitte und Ende des Bogens), statt im Schlusspunkt eckig abzuknicken
-    // Setzstrecke T des weichen Bogens (kurve.js, wie die Ecken der flachen Linie: ECKE.faktor · Radius), höchstens so groß, wie senkrecht und waagerecht Platz ist
-    const [sx, sy] = anker.s, G0 = o.mitte.clone().setZ(o.z + vor), [gx, gy] = B.bild(G0), r = kl(sy - gy, 6, Math.min(ECKE.faktor * KR.bogen, Math.max(6, (gx - sx) / 2))), yb = Math.min(sy - 6, gy);
-    // Knick am Schlusspunkt (24.11.2026, Erik: „oben am senkrechten Stück der flachen Linie, wo sie in den Bogen übergeht, sitzt ein winziger Knick“): mit nur S1 auf dem Viertelbogen lief die Bahn im Schlusspunkt
-    // in Richtung der Sehne S0 → S1, bei kurzem geraden Stück rund 20° schräg zur senkrechten flachen Linie (und der Bogen war kein Kreis). Darum liegt der Bogen als Kreis auf Hilfspunkten (KON_BOGEN, Winkel
-    // vom Beginn des Bogens), davor genau senkrecht über dem Schlusspunkt der Beginn des Bogens (ohne gerades Stück ein Punkt knapp darüber): die erste Sehne steht senkrecht, die Spur läuft tangential aus
-    // der flachen Linie. S1 und S2 bleiben die Stützpunkte 1 und 2 (lage.js raum.verlauf), die Hilfspunkte zählen dort nicht mit.
-    // Bogen: Ort bei Tangentenwinkel w (Grad vom Beginn des Bogens; Einheitsecke aus kurve.js: Krümmung 0 am Schlusspunkt, steigt weich an und fällt zum Ende wieder auf 0, wie die Ecken der flachen Linie)
-    const Z = o.z + vor, bogenPkt = w => { const [ex, ey] = eckePunkt(w * Math.PI / 180); return B.ebene(sx + r * ey, yb + r * (1 - ex), Z); };
-    const gerade = sy - yb - r, vor0 = gerade > 1 ? B.ebene(sx, yb + r, Z) : B.ebene(sx, sy - Math.min(1.5, r * .25), Z);
-    const S0 = B.ebene(sx, sy, Z), arc = [...KON_BOGEN.filter(w => w < 45).map(bogenPkt), bogenPkt(45), ...KON_BOGEN.filter(w => w > 45 && w < 90).map(bogenPkt), bogenPkt(90)];
-    const iS1 = 1 + 1 + KON_BOGEN.filter(w => w < 45).length, iS2 = iS1 + 1 + KON_BOGEN.filter(w => w > 45 && w < 90).length, S2 = arc[arc.length - 1];
-    const H0 = G0.clone().add(G0.clone().sub(S2).multiplyScalar(KR.geradeaus ?? .5));
-    // Weiche Linie (25.11.2026): der Bogen am Schlusspunkt (Stützpunkte 0 bis S2) bleibt, wie er ist: er ist die Ecke der flachen Linie (26.11.2026: dieselbe weiche Form mit Krümmung 0 an der Naht, kurve.js) und liegt an ihrer Naht;
-    // dahinter wird die Bahn ab S2 (Ort und Richtung fest) weich geglättet
-    // Danach (26.11.2026) die Bahn im Raum: KR.welt in Weltkoordinaten der Szene, nicht mehr als Anteile des Bildes (siehe lage.js FLIEGER.kon.raum)
-    const pts = [S0, vor0, ...arc, G0, H0, ...KR.welt.map(([x, y, z]) => V3(x, y, z))];
-    T.bahn(pts, R.dicke / 2 * wPx, [0, iS1, iS2, iS2 + 1, iS2 + 2, ...KR.welt.map((_, i) => iS2 + 3 + i)], { fest: [0, iS2, pts.length - 1], roh: [0] });
     // Größe des Fliegers (Welt je Einheit der Karte): so lang im Bild wie der Flieger der Eröffnung (anker.px; ohne ihn KR.px Fensterhöhen), im Abstand der Karte
     s1 = Math.min(1, (anker.px > 0 ? anker.px : KR.px * K.H) * wPx / fl.laenge);
+    // Schlusspunkt (Ebene knapp vor der Karte) und Nase in der Luft: auf dem Strahl der Kamera durch den Schlusspunkt, hoch Längen des Fliegers (in seiner Größe beim Stehen) davor
+    const Z = o.z + KR.vor, [sx, sy] = anker.s;
+    S0 = B.ebene(sx, sy, Z);
+    const strahl = c.position.clone().sub(S0); dS = strahl.length(); strahl.divideScalar(dS);
+    hoch = fl.laenge * Math.min(1, s1 * KR.gross[0]) * KR.hoch;
+    R1 = S0.clone().addScaledVector(strahl, hoch);
+    // Bahn: Schlusspunkt, Nase in der Luft, ein weiterer Punkt auf demselben Strahl (KR.weiter mal hoch vom Schlusspunkt: er fliegt erst geradeaus auf den Betrachter zu, im Bild steht die Spur bis dahin im Punkt,
+    // und die Kurve zur Seite beginnt erst danach), dann die Punkte im Raum (relativ zum Schlusspunkt); die Enden bleiben mit Ort und Richtung fest (weicheLinie)
+    T.bahn([S0, R1, S0.clone().addScaledVector(strahl, hoch * KR.weiter), ...KR.welt.map(([x, y, z]) => S0.clone().add(V3(x, y, z)))], R.dicke / 2 * wPx, undefined, {});
+    tR = T.tVonK(1);
     return true;
   }
   const tBei = x => T.tVonK(verlaufBei(KR.verlauf, x));
+  // Punkt: im Schlusspunkt (Ende der flachen Linie); beim Heben läuft er auf dem Kamerastrahl mit der Nase zum Stützpunkt 1 (im Bild bleibt er im Bildpunkt des Schlusspunkts) und kehrt auf ihm in den
+  // Schlusspunkt zurück, sobald der Flieger losfliegt (er ist dann eine Länge des Fliegers weit weg); sein Radius wächst mit der Nähe zur Kamera, im Bild bleibt er so groß wie der Punkt der Linie
+  function punkt(q) {
+    const c = o.kamera().cam, p = S0.clone().lerp(R1, q);
+    T.punktAn(p, R.punkt * wPx * c.position.distanceTo(p) / dS, 0);
+  }
   // x: Fortschritt im Schritt abflug (über 1 hinaus: die Bühne löst sich, er fliegt weiter), lageBei(x) → { p, q } Lage der Karte beim Falten (flieger3d.js). Ergebnis: sichtbar
   function stand(x, lageBei) {
     const [xh0, xh1] = fliegerKonHalb(), f0 = M.falten[0], f1 = M.falten[1];
@@ -471,29 +463,29 @@ export function fliegerKonRaum(fl, eltern, o) {
     fl.form(u);
     // Größe: nach dem Zuklappen schrumpft die Karte beim Falten auf die Größe des Fliegers
     // Reparaturrunde 5 (S7, Befund Schlussdurchsicht 2: vor der 900 px breiten Tafel wirkte er mit rund 80 … 150 px winzig): er faltet sich auf KR.gross[0] mal die Größe der Eröffnung (näher am
-    // Betrachter, wie der Flieger der Eröffnung vor dem Tisch) und schrumpft auf dem Weg nach oben (KR.schrumpf, Fenster in x) auf KR.gross[1] – so groß, wie er in der Kopie oben wieder hereinkommt
+    // Betrachter, wie der Flieger der Eröffnung vor dem Tisch) und schrumpft auf dem Weg nach oben (KR.schrumpf, Fenster in x) auf KR.gross[1]
     const G = KR.gross || [1, 1], sw = KR.schrumpf || [1, 1], gF = G[0] + (G[1] - G[0]) * weich((x - sw[0]) / Math.max(1e-6, sw[1] - sw[0])), sZ = Math.min(1, s1 * gF);
-    const sk = 1 + (sZ - 1) * weich((u - h1) / (1 - h1)), Lb = lageBei(x);
+    const sk = 1 + (sZ - 1) * weich((u - h1) / (1 - h1)), Lb = lageBei(x), hb = weich((x - KR.heben[0]) / Math.max(1e-6, KR.heben[1] - KR.heben[0]));
     if (x < xh1) {
-      // die Karte klappt an ihrem Ort zu (ihre Nase ist die Mitte des Falzes), die Kugel gleitet vom Schlusspunkt dorthin
+      // die Karte klappt an ihrem Ort zu (ihre Nase ist die Mitte des Falzes), der Punkt steht im Schlusspunkt
       fl.setze(fl.lageBlatt(Lb.p, Lb.q, sk));
-    } else {
-      // die Nase sitzt auf der Bahn; die Lage geht aus der des Faltens in die des Fluges über (KR.schwenk: Fenster in x)
-      const LF = T.lage(t, sk), LB = fl.lageBlatt(Lb.p, Lb.q, sk);
-      T.setze(fl.mische(weich((x - KR.schwenk[0]) / (KR.schwenk[1] - KR.schwenk[0])), LB, LF), true);
-      T.anheben(o.z - M.z + KR.abstand, o.tafel);                                  // der Flieger bleibt ganz vor der Tafel (Heck und Flügelspitzen dürfen nicht hindurch), solange er vor ihrem Umriss ist; über oder neben ihr darf er in die Tiefe
+      punkt(0); T.rohr.zeige(0, 0);
+      return true;
     }
-    // Punkt: bis das Zuklappen fertig ist, gleitet er vom Schlusspunkt an die Nase; beim Falten zum Flieger schrumpft er (glatt.punkt, Faltstand nach dem Zuklappen) und ist im Flug fort
-    T.punktAn(x < xh1 ? T.punkt(t) : T.NASE, R.punkt * wPx, x < xh1 ? 0 : Math.max(0, (u - h1) / (1 - h1)));
-    // Spur: ein Strang vom Schlusspunkt (Stützpunkt 0, dort läuft die flache Linie hinein, sie bleibt stehen) bis zum Heck (24.11.2026: T.anhaengen ab der Ecke am Schlusspunkt, Stützpunkt 2, damit der
-    // Anfang auf der flachen Linie liegt); kein loses Ende, nichts auf dem Flieger (Erik: „die Spur beginnt lose mitten auf der leeren Tafel“, „die rote Linie läuft längs durch ihn“)
-    T.rohr.zeige(0, T.anhaengen(t, x >= xh1, T.tVonK(2), o.z - M.z + KR.abstand));
+    // Heben: die Nase geht von der Karte (Mitte des Falzes) auf die Bahn (Stützpunkt 1, dann der Bahn nach), die Lage aus der des Faltens in die des Fluges (KR.schwenk: Fenster in x)
+    const LF = T.lage(t, sk), LB = fl.lageBlatt(Lb.p, Lb.q, sk);
+    T.setze(fl.mische(weich((x - KR.schwenk[0]) / (KR.schwenk[1] - KR.schwenk[0])), LB, LF), true, Lb.p.clone().lerp(T.punkt(t), hb));
+    T.anheben(o.z - M.z + KR.abstand);                                           // nie hinter die Tafel (Heck und Flügelspitzen dürfen nicht hindurch)
+    punkt(hb * (1 - weich((t - tR) / Math.max(1e-6, hoch / Math.max(1e-6, T.laenge)))));
+    // Spur: ein Strang vom Schlusspunkt (Stützpunkt 0, dort läuft die flache Linie hinein, sie bleibt stehen) bis zum Heck; es gibt ihn erst, wenn der Flieger losfliegt (vorher stünde er als Strich
+    // vom Schlusspunkt zum Heck quer durch den Flieger)
+    T.rohr.zeige(0, t > tR + 1e-4 ? T.anhaengen(t, true, 0, o.z - M.z + KR.abstand) : 0);
     return true;
   }
-  // Der Flieger ist oben aus dem Bild (x ≥ ende): die Spur bleibt bis zum Ende der Bahn stehen, hinter dem Bildrand (nichts reißt ab, solange die Bühne im Bild ist); kein Punkt
+  // Der Flieger ist oben aus dem Bild (x ≥ ende): die Spur bleibt bis zum Ende der Bahn stehen, hinter dem Bildrand (nichts reißt ab, solange die Bühne im Bild ist), der Punkt im Schlusspunkt
   function nach() {
     if (!bahn()) { T.aus(); return false; }
-    T.anhaengen(1, false); T.kugel.visible = false; T.rohr.zeige(0, 1);
+    T.anhaengen(1, false); T.rohr.zeige(0, 1); punkt(0);
     return true;
   }
   return {

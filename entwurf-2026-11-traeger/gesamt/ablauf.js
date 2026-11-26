@@ -400,7 +400,7 @@ export const konAbflug = b => Math.min(1, Math.max(0, (b - KON_BZ.abflug[0]) / (
 // lauf (Fahrt: Schiene, Boden, linker Pfosten, unterer Rand der Tafel bis unter den Schlusspunkt an die Unterkante der Karte), auf (die Karte klappt auf; die Überschrift erscheint, lage.js KON.text),
 // setzen (Fahrt: die Linie steigt in den Schlusspunkt hinter „geht“, dort endet sie), wege (Halt: die Kontaktwege und Impressum · Datenschutz erscheinen),
 // einzug (Fahrt, Runde 2, 22.11.2026: „die Schiene endet ohne Punkt, Ende im Leeren“): die Linie wird von ihrem Anfang an der Schiene her in den Schlusspunkt eingezogen, der Punkt bleibt an ihrem Ende,
-// abflug (Animation: der Punkt löst sich aus dem Schlusspunkt an die Nase der Karte, die Karte klappt zu und faltet sich zum Flieger, der Flieger fliegt mit dem Punkt hinaus; die leere Tafel legt sich
+// abflug (Animation: die Karte klappt zu und faltet sich zum Flieger, der sich zum Betrachter hebt und über dem Linienende steht, die Nase im Punkt; er fliegt auf den Betrachter zu und zieht die Linie als Schlauch hinaus; die leere Tafel legt sich
 // zum Schluss flach ins Papier zurück, lage.js KON.abbau).
 export const KON_PLAN = zeitplan([
   an("aufbau", { b: [0, KON_BZ.eingang] }),
