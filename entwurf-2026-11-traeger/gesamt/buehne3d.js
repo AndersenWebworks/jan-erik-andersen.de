@@ -1075,6 +1075,8 @@ export async function kontakt({ narrow }) {
     // Loop-Flug, je Bild vor dem Zeichnen (seite.js ART.kon.vorher): x = Fortschritt im Schritt abflug aus dem Scrollstand (über 1 hinaus, solange die Bühne sich löst), a = { s: Schlusspunkt
     // (Bühnenpixel, dort beginnt der Schlauch), px: Länge des Fliegers der Eröffnung im Bild }
     abflug(x, a) { if (!fl || !raum) return; fl.xAussen = x; if (a && a.s) raum.anker(a); },
+    // Stand x im Schritt abflug, ab dem der Kontakt-Flieger ganz aus dem Fenster ist (flug3d.js fliegerKonRaum austritt; hub = Scrollweg je x), null ohne Flieger: seite.js schleifeFrei (nur ein Flieger)
+    abflugAus(hub) { return fl && raum ? raum.austritt(hub) : null; },
     zeichne(b, L) { lage(b); k.zeichne(b, 0, L); },
     verbergen: k.verbergen, vorwaermen: k.vorwaermen, vorwaermenAsync: k.vorwaermenAsync, bewegt: k.bewegt, klammer: k.klammer, deck: k.deck
   };

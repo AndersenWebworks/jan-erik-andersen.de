@@ -1187,7 +1187,7 @@ const erZustand = (jetzt, y) => {
   const rest = sanft(y / (EA.scroll * V.vh));
   return { b: EA.b[0] + (EA.b[1] - EA.b[0]) * (EA.skizze * zt + (1 - EA.skizze) * rest), u: erDreh(y), f };
 };
-const erFlugKey = f => f && f.ankunft !== undefined ? "A" + f.ankunft.toFixed(4) : f ? f.falten.toFixed(4) + "/" + f.k.toFixed(4) + "/" + f.nach.toFixed(4) + (f.fertig ? "!" : "") : "-";
+const erFlugKey = f => f && f.ankunft !== undefined ? "A" + f.ankunft.toFixed(4) + "/" + (f.frei || 0).toFixed(4) : f ? f.falten.toFixed(4) + "/" + f.k.toFixed(4) + "/" + f.nach.toFixed(4) + (f.fertig ? "!" : "") : "-";
 // Oberkante der Bühne in der Seite beim Scrollstand y (sticky im Gang)
 const bTop = (h, y) => { const M = h.M; return M.gTop + kl(y - M.gTop, 0, M.gBot - M.gTop - M.bh); };
 
@@ -1964,7 +1964,7 @@ function zeichne3d(jetzt) {
     if (!r) SK.sicht = false;
     else {
       // Loop-Flug (24.11.2026): auf dem Weg zur Sprungstelle gleitet der Flieger der Eröffnung in der Kopie auf den Namen zu und faltet sich im Punkt zusammen (flug3d.js fliegerRaum, Ankunft)
-      const ank = schleifeAnkunft(yS), z0 = erZustand(jetzt, 0), z = ank === null ? z0 : { ...z0, f: { ankunft: ank } };
+      const ank = schleifeAnkunft(yS), z0 = erZustand(jetzt, 0), z = ank === null ? z0 : { ...z0, f: { ankunft: ank, frei: schleifeFrei() } };
       const key = z.b.toFixed(4) + "|" + z.u.toFixed(4) + "|" + erFlugKey(z.f) + "|" + f(r.top) + "|" + f(r.left) + "|" + cw + "x" + ch;
       SK.szene = ER.szene; SK.M = ER.M;
       if (key !== SK.key || !SK.sicht) aend = true;
@@ -2054,6 +2054,16 @@ let erHalter = null;                                                            
 const SCH = schleife({ wurzel: $(".schleife"), lenis, weck: () => ruf(), bereit: () => gebaut && !!ER.szene && HAEUSER.every(h => h.szene || h.fehler), lade: () => HAEUSER.forEach(h => laden(h)), letzter: () => $("#kontakt .schlusspunkt"), rot: () => (schleifeAnkunft(yS) ?? 1) >= 1 ? 1 : 0 });
 // Weg der Ankunft in der Kopie (lage.js SCHLEIFE.flug.weg Fensterhöhen vor der Sprungstelle bis zu ihr, 0 … 1) beim Scrollstand y; null ohne Schleife (Handy, ohne Lenis)
 const schleifeAnkunft = y => { if (!SCH || !SCH.aktiv || !V || V.k) return null; const w = SCHLEIFE.flug.weg * V.vh; return kl((y - (SCH.oben() - w)) / w); };
+// Es gibt nur einen Flieger (26.11.2026, Erik: „das ist ein Timing-Fehler, es ist nur ein Flieger, es können ja nicht zwei zur selben Zeit sichtbar sein“): der Flieger der Schleife darf erst da sein, wenn der Kontakt-Flieger
+// ganz aus dem Bild ist, rückwärts ebenso. Beginn der Ankunft = der Stand im Schritt abflug, an dem der Kontakt-Flieger ganz draußen ist (flug3d.js fliegerKonRaum austritt, je Layout gerechnet, plus .01; gemessen bei 1024
+// bis 2560 breit ab x .98 bis 1,05; höchstens FLIEGER.kon.raum.ende, dort ist er ohnehin aus und nur sein Faden bleibt), als Anteil des Weges der Ankunft (schleifeAnkunft; flug3d.js fliegerRaum ankunft: davor gibt es sie nicht).
+// Nur eine Funktion des Scrollstands, ohne Zustand: rückwärts genauso.
+const schleifeFrei = () => {
+  const h = HAEUSER.find(q => q.id === "kon"), q = h && h.M && S(h, "abflug");
+  if (!q || !SCH || !SCH.aktiv || !V || V.k) return 0;
+  const w = SCHLEIFE.flug.weg * V.vh, ende = FLIEGER.kon.raum.ende, xa = h.szene && h.szene.abflugAus ? h.szene.abflugAus(q.e - q.a) : null, x = xa === null || xa === undefined ? ende : Math.min(ende, xa + .01);
+  return kl((q.a + (q.e - q.a) * x - (SCH.oben() - w)) / w, 0, .85);
+};
 // Linie der Seite, wie sie bei Scroll 0 steht (Intro fertig): einmal für yS = 0 zeichnen, die Ebene kopieren, wieder für den echten Stand zeichnen
 function schleifeLinie() {
   if (!gebaut) return null;

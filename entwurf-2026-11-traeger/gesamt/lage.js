@@ -1359,7 +1359,12 @@ export function fassungKon(G) {
 //   sperre: ms, in denen direkt nach dem Sprung der Vorwärtssprung nicht auslöst (er greift an der Sprungstelle selbst; sonst Ping-Pong), endet früher, sobald die Seite darüber steht
 export const SCHLEIFE = { an: true, vor: .12, nach: .6,
   rueck: { an: true, ruck: 80, fenster: 400, pause: 200, rand: 250, touch: 80, pfeil: 40, seite: .875, mit: 1, sperre: 700 },
-  flug: { weg: 1.35, punkte: [[.6, .08, .12], [.32, .04, .08], [.12, .012, .04]], aussen: [.3, .02, .12], verlauf: [[0, 0], [.1, 1], [.25, 2], [.7, 3], [1, 4]], landen: .2, ein: [.84, .99], stuecke: 360, mit: [.6, 1] } };
+  flug: { weg: 1.35, punkte: [[.6, .08, .12], [.32, .04, .08], [.12, .012, .04]], aussen: [.3, .02, .12], verlauf: [[0, 0], [.1, 1], [.25, 2], [.7, 3], [1, 4]], landen: .2, ein: [.84, .99], stuecke: 360, mit: [.6, 1], start: .06 } };
+// Ein Flieger (Erik, 26.11.2026: „das ist ein Timing-Fehler, es ist nur ein Flieger, es können ja nicht zwei zur selben Zeit sichtbar sein“; Befund: bei 1280 × 720 war der Flieger der Ankunft ab x .95 im Bild, der Kontakt-Flieger bis x 1,0:
+// Überlappung rund .06 Fensterhöhen Scrollweg, bei 1920 × 1080 .09, bei 2560 × 1440 .24; bei 1024 × 768 und 1440 × 900 keine oder knapp keine): die Ankunft beginnt erst, wenn der Kontakt-Flieger ganz aus dem Fenster ist (seite.js
+// schleifeFrei: Stand des Kontakt-Fliegers, flug3d.js fliegerKonRaum austritt, je Layout gerechnet), rückwärts ebenso (nur vom Scrollstand abhängig). Bis dahin gibt es weder Flieger noch Spur der Ankunft (sie stünde sonst schon
+// rechts außerhalb). Der Scrollweg der Seite bleibt gleich (weg 1,35, Sprungstelle, Kopie); der Flug läuft in dem kürzeren Rest (je nach Fenster rund 1,1 bis 1,4 mal so schnell wie vorher: 1024 × 768 1,16, 1280 × 720 1,18, 1440 × 900 1,12, 1920 × 1080 1,17, 2560 × 1440 1,40). start = Anteil des Verlaufs (q), bei dem der
+// Flug dann beginnt: bis dahin war der Flieger noch nicht im Fenster (er kam vorher von außerhalb des rechten Randes, bei 2560 × 1440 ab q .075), das Stück entfällt.
 // Spur der Ankunft (Erik, 24.11.2026: „die Spur hängt als loses Stück in der Luft, kein Anschluss an die Spur aus Kontakt“): aussen = ein Punkt rechts außerhalb des Fensters ([dx hinter dem rechten Rand in
 // Fensterhöhen, dy, Tiefe]) vor den punkten: die Spur kommt aus dem Bild herein und beginnt nie sichtbar mitten in der Luft (Stützpunkt 0, die übrigen rücken um eins: verlauf); ein = Fenster des Weges, in dem
 // sich ihr Anfang zur Landung hin einzieht (er läuft dann an der Bahn auf den Flieger zu und endet in einer feinen Spitze, FLIEGER.glatt.spitze), vorher steht sie ganz von außerhalb des Bildes bis zum Heck

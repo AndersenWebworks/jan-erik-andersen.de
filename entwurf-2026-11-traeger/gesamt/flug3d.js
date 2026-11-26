@@ -361,11 +361,14 @@ export function fliegerRaum(k, o) {
     const w = k * D * wA / dA, cp = c.position.clone();
     return p => OBEN.clone().multiplyScalar(w * Math.max(1e-3, -p.clone().sub(cp).dot(VOR)));
   }
-  function ankunft(u, q) {
+  // frei (seite.js schleifeFrei, 26.11.2026): Anteil des Weges q, ab dem die Ankunft beginnt (der Kontakt-Flieger ist dann aus dem Bild, es gibt nur einen Flieger): davor gibt es weder Flieger noch Spur (er stünde
+  // sonst schon rechts außerhalb des Fensters und käme neben dem abfliegenden herein); der Verlauf (SF.verlauf) läuft ab frei bis 1, Ort und Versatz in der Kopie hängen weiter an q (die Bahn gleitet mit der Seite)
+  function ankunft(u, q, frei = 0) {
     E.aus();
-    if (!(q > 0 && q < 1) || !bahnA(u)) { fl.aus(); A.aus(); return null; }
+    if (!(q > frei && q < 1) || !bahnA(u)) { fl.aus(); A.aus(); return null; }
     A.verschiebe(versatz(q));
-    const t = A.tVonK(verlaufBei(SF.verlauf, q)), landen = kl((t - (1 - SF.landen)) / SF.landen), K = o.kamera();
+    // mit frei beginnt der Verlauf erst bei SF.start (der unsichtbare Anlauf von außerhalb des Fensters bis an den Rand entfällt: sonst liefe er dort ins Leere und der Rest müsste umso schneller fliegen)
+    const qf = (q - frei) / Math.max(1e-6, 1 - frei), t = A.tVonK(verlaufBei(SF.verlauf, frei > 0 ? SF.start + (1 - SF.start) * qf : qf)), landen = kl((t - (1 - SF.landen)) / SF.landen), K = o.kamera();
     const gr = Math.min(1 - weich(landen), (1 - t) * A.laenge / (R.gross * R.frei) + .01);
     fl.form(1 - weich(landen * 1.4));
     A.setze(A.lage(t, gr * R.gross, true), gr > .01);
@@ -379,7 +382,7 @@ export function fliegerRaum(k, o) {
   // Stand s: falten 0 … 1 (der Punkt faltet sich zum Flieger), k (Stützpunkt, Bruch; lage.js weg.verlauf), nach 0 … 1 (nach dem stehenden Bild: Rest der Bahn bis zur Landung), fertig (gelandet:
   // nur noch die ganze Spur, Punkt und Linie führt die Seite weiter). Auf dem letzten Anteil weg.landen der Bahn faltet er sich wieder in den Punkt. s.ankunft (0 … 1): Ankunft in der Schleife.
   function stand(u, s) {
-    if (s && s.ankunft !== undefined) return ankunft(u, s.ankunft);
+    if (s && s.ankunft !== undefined) return ankunft(u, s.ankunft, s.frei || 0);
     A.aus();
     if (!s || !bahn(u) || s.falten <= 0) { fl.aus(); E.aus(); return null; }
     if (s.fertig) { fl.aus(); E.kugel.visible = false; E.anhaengen(1, false); E.rohr.zeige(0, 1); return null; }
@@ -479,6 +482,25 @@ export function fliegerKonRaum(fl, eltern, o) {
     T.rohr.zeige(0, faden ? T.anhaengen(t, true, 0) : 0);
     return true;
   }
+  // Austritt (26.11.2026, Erik: „es ist nur ein Flieger“): der Stand x im Schritt abflug, ab dem der Flieger ganz aus dem Fenster ist und draußen bleibt (seite.js schleifeFrei: erst danach beginnt der Flieger der
+  // Schleife). Gerechnet aus der Bahn und der Größe je Layout, nicht aus dem Zeichnen: der Flieger gilt als Kreis um die Mitte zwischen Heck und Nase (Radius .75 seiner Länge im Bild, etwas mehr als die halbe
+  // Spannweite und die halbe Länge), im Fenster um das Anheben der Bühne nach dem Schritt verschoben (hub = Scrollweg je x: ab x 1 löst sich die Bühne und steigt mit der Seite). Zählt den letzten Stand, in dem der Kreis das Fenster
+  // berührt, plus einen Schritt; höchstens ende (dort ist der Flieger ohnehin aus). Ohne Bahn null.
+  let ausX = null, ausKey = "";
+  function austritt(hub) {
+    if (!bahn()) return null;
+    const key = schl + "|" + hub; if (key === ausKey) return ausX; ausKey = key;
+    const K = o.kamera(), c = K.cam, G = KR.gross || [1, 1], sw = KR.schrumpf || [1, 1];
+    let letzt = null;
+    for (let x = .8; x <= KR.ende + 1e-9; x += .004) {
+      const gF = G[0] + (G[1] - G[0]) * weich((x - sw[0]) / Math.max(1e-6, sw[1] - sw[0])), Lf = Math.min(1, s1 * gF) * fl.laenge;
+      const p = T.punkt(Math.max(0, tBei(x) - .5 * Lf / Math.max(1e-6, T.laenge))), [cx, cy0] = B.bild(p), cy = cy0 - Math.max(0, x - 1) * hub;
+      const r = .75 * Lf * K.H / (2 * c.position.distanceTo(p) * Math.tan(c.fov * Math.PI / 360));
+      if (cx + r > 0 && cx - r < K.W && cy + r > 0 && cy - r < K.H) letzt = x;
+    }
+    ausX = letzt === null ? .8 : Math.min(KR.ende, letzt + .004);
+    return ausX;
+  }
   // Der Flieger ist oben aus dem Bild (x ≥ ende): die Spur bleibt bis zum Ende der Bahn stehen, hinter dem Bildrand (nichts reißt ab, solange die Bühne im Bild ist), der Punkt im Schlusspunkt
   function nach() {
     if (!bahn()) { T.aus(); return false; }
@@ -488,6 +510,6 @@ export function fliegerKonRaum(fl, eltern, o) {
   return {
     // Anker: s = Schlusspunkt (Bühnenpixel), px = Länge des Fliegers der Eröffnung im Bild
     anker(a) { const px = Math.round(a.px || 0); if (anker && anker.s[0] === a.s[0] && anker.s[1] === a.s[1] && anker.px === px) return; anker = { s: a.s.slice(), px, key: [...a.s, px].map(v => (+v).toFixed(1)).join() }; schl = ""; },
-    stand, nach, aus() { T.aus(); }, ende: KR.ende
+    stand, nach, austritt, aus() { T.aus(); }, ende: KR.ende
   };
 }
