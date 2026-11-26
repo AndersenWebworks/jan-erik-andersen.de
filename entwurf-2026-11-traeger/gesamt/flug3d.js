@@ -420,6 +420,9 @@ export function fliegerRaum(k, o) {
 // nach rechts einen weiten Bogen“): der Flieger faltet sich auf der Karte, hebt sich dann zum Betrachter und steht in der Luft über dem Linienende, die Nase auf dem Kamerastrahl durch den Schlusspunkt (im Bild
 // liegen Linienende, Punkt und Nase in einem Bildpunkt), das Heck im Schlusspunkt. Von dort fliegt er auf den Betrachter zu und zieht den Bogen; der Schlauch beginnt im Schlusspunkt, seine erste Strecke
 // läuft auf demselben Kamerastrahl (im Bild ein Punkt, nie flach über der Tafel). Der Punkt bleibt im Schlusspunkt als Ende der Linie.
+// Bahn nach Eriks Skizze (26.11.2026, Erik: „immernoch falsch, mehr wie meine eingezeichnete lini, schwung nach vorn auf den leser zu während nach rechts fliegen“): vom Schlusspunkt aus nach vorn auf den
+// Betrachter zu (+ z bis rund 6,4) und dabei in einem langen flachen Bogen nach rechts, im Bild leicht sinkend quer unter den Kontaktwegen hindurch (Lücke zwischen LinkedIn und der Ortszeile) bis an die rechte
+// Tafelkante, dort hinauf, außen steil und dann nach rechts oben aus dem Bild; der Flieger wird auf dem Weg nach vorn größer, danach beim Steigen wieder kleiner (lage.js raum.gross, schrumpf).
 // fl: Flieger aus der Karte (flieger3d.js fliegerKontakt, er ruft stand(x, lageBei) ab dem Falten), eltern: Gruppe der Szene (steht im Schritt abflug frontal: Gruppe = Welt),
 // o: { kamera: () => ({ cam, W, H, x0, x1 }) (Bühne, Ausschnitt der Tafel), z: Ebene der Karte, mitte: Vector3 (Mitte des Falzes = Nase der zugeklappten Karte) }
 // Bahn (lage.js FLIEGER.kon.raum): Stützpunkt 0 = Schlusspunkt hinter „geht“ (Anker aus seite.js, dort endet die flache Linie, Ebene knapp vor der Karte), 1 = Nase beim Stehen in der Luft (auf dem Strahl der Kamera

@@ -1309,8 +1309,10 @@ export const KON = {
   // bis sich die Bühne löst) quert die Tafel von der Schrift „geht“ schräg nach rechts oben und liegt je nach Fenstergröße verschieden tief (1440 × 900: bis .67, 2560 × 1440: bis .81 der Kartenhöhe);
   // die drei Wege stehen darüber, die Ortszeile darunter, die Spur läuft in der Lücke durch, nicht durch Schrift.
   // grund = Farbe der Tafel im Bild (Hof um die Schrift, wo die Spur des Fliegers hinter ihr quert).
+  // 26.11.2026 (Eriks Linie): von .8 statt .72, bis .95 statt .9: der Flieger fliegt jetzt quer unter den Kontaktwegen hindurch bis an die rechte Tafelkante (rechts vorbei bei x .78 … .8), vorher
+  // stiegen sie schon, als er noch vor ihnen stand; die Spur läuft in der Lücke zwischen LinkedIn und der Ortszeile, nicht durch Schrift.
   // bis 1 statt .97: Impressum · Datenschutz steht, solange die Tafel steht (seite.js ART.kon.txIv rb)
-  aushang: { an: true, von: .72, bis: .9, grund: "#e5e8ec", dy: -.2, ortBei: 1 },
+  aushang: { an: true, von: .8, bis: .95, grund: "#e5e8ec", dy: -.2, ortBei: 1 },
   abbau: { an: false, von: .7, bis: 1.12, beine: .4 }
 };
 // Lage der Tafel und der Karte (Welt). Die Tafel steht mit der Vorderseite bei z = 0, die Karte liegt mittig darauf; Linie C0 vor der Fläche.
@@ -1458,7 +1460,11 @@ export const FLIEGER = {
     //   dann in die Tiefe, nach hinten (z bis −9), der Punkt glitt vom Schlusspunkt an die Nase der Karte (den Falz): die Linie endete im Stummel ohne Punkt, der Flieger lag daneben, der Schlauch lief
     //   im Bild in Stufen über die Tafel. Jetzt: die flache Linie bleibt stehen und endet im Punkt (dem Schlusspunkt, er bleibt). Der Flieger faltet sich auf der Karte, hebt sich dann zum Betrachter und
     //   steht in der Luft über dem Linienende: Nase auf dem Kamerastrahl durch den Schlusspunkt (im Bild Linienende, Punkt und Nase in einem Bildpunkt), Heck im Schlusspunkt, er blickt zum Betrachter.
-    //   Von dort fliegt er nach vorn auf den Betrachter zu, zieht den weiten Bogen (erst durch den Streifen zwischen Überschrift und Kontaktwegen hinauf, dann nach rechts) und steigt oben aus dem Bild.
+    //   Von dort fliegt er nach vorn auf den Betrachter zu und zieht Eriks Linie (26.11.2026, Erik: „immernoch falsch, mehr wie meine eingezeichnete lini, schwung nach vorn auf den leser zu während nach rechts fliegen“;
+    //   seine Skizze: vom Punkt aus ein langer flacher Bogen nach rechts unten, quer über den unteren Teil der Tafel, in der Lücke zwischen der Zeile LinkedIn und der Ortszeile, bis an die rechte Tafelkante, dort
+    //   hinauf, außerhalb der Tafel steil und dann nach rechts oben aus dem Bild; die Wackler seiner Linie sind geglättet). Im Raum: + z zum Betrachter bis rund 6,4 (Schlusspunkt .1), im Bild sinkt er dabei leicht
+    //   (bei 1280 × 720 bis y 464, die Kontaktwege enden bei 418, die Hilfslinie der Ortszeile liegt bei 485), engster Radius der Linie im Bild 142 px bei 1280 × 720 (186 bei 1440, 216 bei 1920). Vorher (f6eca76) stieg er
+    //   durch den Streifen zwischen Überschrift und Kontaktwegen hinauf. Die Kontaktwege kehren erst zurück, wenn der Flieger rechts an ihnen vorbei ist (KON.aushang von .8).
     //   Der Schlauch beginnt im Schlusspunkt; seine erste Strecke läuft auf dem Kamerastrahl (im Bild ein Punkt), er liegt nie flach über der Tafel.
     //   hoch = Länge der ersten Strecke (Schlusspunkt → Nase in der Luft) in Längen des Fliegers beim Stehen (1: das Heck liegt im Schlusspunkt), heben = Fenster in x, in dem sich die Nase von der Karte
     //   (Mitte des Falzes) zum Stützpunkt 1 hebt (der Punkt läuft dabei auf dem Kamerastrahl mit), schwenk = Fenster in x, in dem er sich aus der Lage des Faltens in die des Fluges dreht;
@@ -1468,15 +1474,16 @@ export const FLIEGER = {
     //   druckAus = Fenster, in dem der Druck der Karte geht (dasselbe blanke Papier wie in der Eröffnung); px = Länge im Bild (Fensterhöhen), solange die Eröffnung ihre noch nicht gerechnet hat;
     //   vor = Schlusspunkt und Schlauch liegen so weit vor der Karte; abstand = tiefster Punkt des Fliegers mindestens so weit vor der Tafel; stuecke = Teilung des Schlauchs
     raum: { hoch: 1, weiter: 1.33, heben: [.2, .4], schwenk: [.24, .42],
-      welt: [[.34, .49, 2.92], [.54, .46, 2.95], [.74, .51, 2.99], [.91, .64, 3.03], [1.02, .82, 3.07], [1.06, 1.03, 3.12], [1.06, 1.29, 3.17], [1.06, 1.56, 3.23], [1.06, 1.81, 3.28], [1.1, 2.2, 3.35], [1.22, 2.57, 3.4], [1.42, 2.9, 3.49], [1.67, 3.17, 3.6], [1.87, 3.35, 3.7], [2.07, 3.52, 3.8], [2.26, 3.69, 3.88], [2.45, 3.86, 3.96], [2.65, 4.03, 4], [2.84, 4.19, 4.05], [3.03, 4.35, 4.1], [3.58, 4.83, 4.28], [4.15, 5.31, 4.22], [4.74, 5.79, 4.08], [6.85, 7.49, 3.3]],
-      verlauf: [[.42, 1], [.444, 2], [.454, 3], [.464, 4], [.476, 5], [.489, 6], [.504, 7], [.522, 8], [.546, 9], [.574, 10], [.603, 11], [.648, 12], [.691, 13], [.733, 14], [.774, 15], [.801, 16], [.827, 17], [.849, 18], [.867, 19], [.882, 20], [.893, 21], [.9, 22], [.961, 23], [1.022, 24], [1.086, 25]], ende: 1.1,
+      welt: [[0.31, 0.6, 3.07], [0.46, 0.61, 3.3], [0.67, 0.63, 3.66], [0.88, 0.65, 4], [1.09, 0.67, 4.32], [1.29, 0.7, 4.62], [1.49, 0.73, 4.9], [1.7, 0.76, 5.19], [1.91, 0.8, 5.46], [2.11, 0.83, 5.7], [2.31, 0.86, 5.9], [2.51, 0.89, 6.06], [2.7, 0.92, 6.2], [2.88, 0.95, 6.3], [3.07, 0.98, 6.37], [3.25, 1.01, 6.4], [3.49, 1.07, 6.4], [3.71, 1.15, 6.4], [3.95, 1.26, 6.3], [4.18, 1.39, 6.1], [4.37, 1.55, 5.91], [4.53, 1.73, 5.7], [4.63, 1.94, 5.49], [4.71, 2.16, 5.3], [4.75, 2.38, 5.14], [4.79, 2.62, 5], [4.84, 2.86, 4.89], [4.9, 3.09, 4.8], [5.01, 3.32, 4.69], [5.15, 3.54, 4.6], [5.32, 3.75, 4.54], [5.51, 3.95, 4.5], [5.66, 4.08, 4.47], [5.82, 4.2, 4.43], [5.98, 4.32, 4.4], [6.15, 4.45, 4.37], [6.32, 4.57, 4.33], [6.5, 4.7, 4.3], [6.73, 4.84, 4.25], [6.98, 4.99, 4.2], [7.22, 5.14, 4.15], [7.46, 5.28, 4.1]],
+      verlauf: [[0.42, 1], [0.444, 2], [0.479, 3], [0.494, 4], [0.513, 5], [0.532, 6], [0.55, 7], [0.567, 8], [0.584, 9], [0.601, 10], [0.617, 11], [0.632, 12], [0.646, 13], [0.658, 14], [0.669, 15], [0.679, 16], [0.688, 17], [0.696, 18], [0.707, 19], [0.718, 20], [0.73, 21], [0.745, 22], [0.759, 23], [0.774, 24], [0.789, 25], [0.803, 26], [0.816, 27], [0.83, 28], [0.842, 29], [0.854, 30], [0.867, 31], [0.88, 32], [0.892, 33], [0.905, 34], [0.915, 35], [0.924, 36], [0.934, 37], [0.944, 38], [0.954, 39], [0.965, 40], [0.978, 41], [0.992, 42], [1.005, 43], [1.019, 44]], ende: 1.1,
       druckAus: [.18, .38], px: .14, vor: .08, abstand: .05, stuecke: 360, lage: { zeigen: 1.6, rollen: .08, kippen: .7, direkt: true },
       // Flieger beim Steigen (24.11.2026, Erik: „recht steil und eher von der Kante zu sehen – flacher, mit etwas Schräglage, die Flügel von oben“): lage.zeigen 1,6 statt 1,1 (Flügeloberseite stärker zum Betrachter), rollen .08 statt .15 (weniger Querlage in der Bildebene,
       // die zeigte die Flügel von der Kante), kippen .7 (flug3d.js lage: die Nase neigt sich mit dem Quadrat der Steigung um bis zu atan(.7) zum Betrachter, er steht flacher im Bild)
       // Reparaturrunde 5 (S7): gross = [beim Falten, beim Austritt] mal die Größe des Fliegers der Eröffnung (vorher 1: vor der großen Tafel winzig); schrumpf = Fenster in x, in dem er auf dem
-      // Weg nach oben vom einen zum anderen schrumpft (er fliegt weg); 26.11.2026: [1.8, 1.2] statt [1.8, 1.6] und [.42, .9] statt [.5, .9]: er fliegt jetzt auf den Betrachter zu und wird dadurch im Bild größer
-      // (bei 1280 × 720 bis rund 180 px lang), in der Szene darum kleiner; das Schrumpfen beginnt mit dem Abheben (x .42)
-      gross: [1.8, 1.2], schrumpf: [.42, .9] } }
+      // Weg nach oben vom einen zum anderen schrumpft (er fliegt weg); 26.11.2026 (Eriks Linie): [1.8, .92] und [.5, .95]: er kommt auf den Betrachter zu und wird im Bild größer (bei 1280 × 720 bis rund 225 px
+      // lang an der rechten Tafelkante, Nase-bis-Heck), in der Szene schrumpft er dabei schon; beim Austritt oben rechts ist er im Bild so groß wie der Flieger der Wiederkehr beim Eintritt in die Schleife
+      // (SCHLEIFE.flug.punkte[0], Tiefe .12 vor dem Tisch: 1,14 mal die Länge der Eröffnung; gemessen 1,3 mal bei 1280, 1440 und 1920, gleiches Maß für Länge von Nase bis zur fernsten Ecke)
+      gross: [1.8, .92], schrumpf: [.5, .95] } }
 };
 // Kontakt: Fenster [von, bis] des Zuklappens der Karte in Anteilen des Schritts abflug (erstes Faltfenster halb innerhalb von kon.falten). Darin schließt das echte Blatt (modelle-kontakt.js),
 // geht der rote Punkt der Seite (seite.js ART.kon.punktBei: ab hier trägt ihn die Kugel im Raum, flug3d.js fliegerKonRaum) und gehen Schein und Keil der Karte (flieger3d.js fliegerKontakt).
