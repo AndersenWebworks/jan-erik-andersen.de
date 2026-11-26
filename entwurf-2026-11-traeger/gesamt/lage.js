@@ -1399,17 +1399,20 @@ export const FLIEGER = {
   // Bahn, nie an der Zeit (kein Nachziehen: vorwärts, rückwärts und bei Scrollsprüngen steht er an derselben Stelle gleich). richtung = halbes Fenster, über das die Flugrichtung als Sehne gemittelt
   // wird, in Längen des Fliegers; krumm = halbes Fenster der Krümmung (Querlage), roll = Schritt der Mittelung der Querlage (je 3 Schritte nach beiden Seiten, Dreiecksgewichte), beides ebenso
   // in Längen des Fliegers (die Querlage ändert sich also höchstens so schnell, wie die Bahn lang ist); steilWeich = Faktor auf die größte Neigung der Nase (steil, tanh statt hartem Anschlag);
-  // bruecke = Länge (in Längen des Fliegers vor dem Heck), auf der die Spur aus der Bahn in den Kiel übergeht (er hängt immer am Heck des Fliegers: Heck, Kiel bis zur Nase, Punkt);
+  // (bruecke, die Länge, auf der die Spur aus der Bahn in den Kiel überging, ist seit 26.11.2026 entfallen: fester Faden, siehe unten);
   // spitze = so lang (in Fensterhöhen) läuft das freie Ende der Spur (Kontakt, nach dem Einzug der flachen Linie) in eine feine Spitze aus, statt als abgeschnittener Stumpf zu enden;
   // gerade = so lang (Fensterhöhen) ist dieses Ende zur Sehne gestreckt, damit es nicht mitten in der Ecke am Schlusspunkt endet (kleiner Haken in der Luft)
   // Drehungen am Rand der Flüge (24.11.2026): einschwenken .4 statt .16 (Migration, Shops: der Flieger dreht sich aus der Faltlage in die Bahn über 40 % des Flugs statt über 16 %: vorher rund 100° in
   // 80 px Scrollweg) und shop.flug/landen bis .6 statt .78 (die Landung dreht ihn aus der Bahn in das stehende Blatt, vorher in rund 150 px; jetzt gut ein Drittel länger, die Bahn davor etwas kürzer)
-  glatt: { richtung: .55, krumm: .4, roll: .3, steilWeich: 1.3, bruecke: 1.5, spitze: .09, mitte: [.5, 1], punkt: [0, .3] },
-  // Spur endet am Heck (24.11.2026, Erik: „kein Haken, kein Knick, auf dem Flieger keine rote Linie, der Punkt nur bei der Landung“; flug3d.js anhaengen): bruecke = Länge (in Längen des Fliegers vor dem Heck), auf der
-  // die Spur weich auf das Heck und in die Richtung der Rumpfachse gebogen wird (Ort und Richtung stetig, die Krümmung ändert sich nicht sprunghaft); die Spur endet im Heck, der Flieger deckt nichts ab;
+  glatt: { richtung: .55, krumm: .4, roll: .3, steilWeich: 1.3, spitze: .09, mitte: [.5, 1], punkt: [0, .3] },
+  // Spur endet am Heck (24.11.2026, Erik: „kein Haken, kein Knick, auf dem Flieger keine rote Linie, der Punkt nur bei der Landung“; flug3d.js anhaengen); die Spur endet im Heck, der Flieger deckt nichts ab.
+  // Fester Faden (26.11.2026, Erik: „wenn die Linie zum Faden wird, verformt sich der Faden, nachdem der Flieger da lang gefahren ist, also der wird quasi mitgezogen. Das soll auf keinen Fall der Fall sein, also der Faden ist
+  // ebenso fest wie die Linie und verformt sich nicht hinter dem Flieger noch“): vorher bog anhaengen das Ende des Fadens über die letzten 1,5 Längen des Fliegers (glatt.bruecke) auf Heck und Rumpfachse, die Biegung
+  // wanderte mit dem Flieger und löste sich hinter ihm wieder auf (im Kontakt-Abflug bis rund 30 px, in der Eröffnung rund 1 px, bei der Ankunft zusätzlich eine Verschiebung je Abstand zur Kamera statt je Tiefe, bis rund 26 px).
+  // Jetzt ist der Faden das Anfangsstück der festen Bahn bis zum Heck, der Flieger sitzt mit dem Heck auf ihr (Kontakt seit 26.11.2026 ebenso, ab dem Abheben); nichts hinter ihm bewegt sich.
   // mitte = [Kontakt, Eröffnung und Ankunft]: auf diesen Anteil seiner Länge hinter der Nase richtet er sich nach der Bahn (nicht nach der Nase, das war die Richtung der Bahn voraus: er zeigte
-  // in der Kurve schräg nach außen bzw. unten, während die Spur flach von hinten kam). Kontakt: Mitte des Rumpfes, die Nase der Karte sitzt auf der Bahn und anhaengen biegt die Spur auf das Heck; Eröffnung und
-  // Ankunft: das Heck selbst liegt auf der Bahn (flug3d.js lage heck), die Spur kommt ohne Verformung in derselben Richtung an wie der Rumpf liegt; punkt = Faltstand [von, bis], in dem die rote Kugel schrumpft (beim Falten zum Flieger fort, beim Zurückfalten zum Punkt wieder da); spitze = Länge (Fensterhöhen) der feinen Spitze am
+  // in der Kurve schräg nach außen bzw. unten, während die Spur flach von hinten kam). Kontakt: Mitte des Rumpfes (vor dem Abheben sitzt die Nase der Karte auf der Bahn, ab dem Abheben das Heck, wie in Eröffnung und
+  // Ankunft: das Heck selbst liegt auf der Bahn, flug3d.js lage heck; die Ausrichtung bleibt beim Kontakt an der Mitte des Rumpfes); punkt = Faltstand [von, bis], in dem die rote Kugel schrumpft (beim Falten zum Flieger fort, beim Zurückfalten zum Punkt wieder da); spitze = Länge (Fensterhöhen) der feinen Spitze am
   // freien Ende der Ankunft (nur beim Einziehen vor der Landung)
   // Runde 9 (23.11.2026, Erik: „solang die linie fliegt darf sie modelle schneiden als flieger … überall wo der flieger vorkommt damit der richtig sinn macht und cool aussieht“): stärkere Querneigung
   // (neigung 9 statt 7, max .75 statt .5); mig: er steigt rechts zwischen den Geräten auf, legt sich in die Kurve und taucht von oben in den Flachbildschirm (vorher fast waagerecht auf Augenhöhe, im
