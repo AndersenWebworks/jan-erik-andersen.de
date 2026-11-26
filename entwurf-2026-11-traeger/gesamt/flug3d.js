@@ -417,7 +417,7 @@ export function fliegerKonRaum(fl, eltern, o) {
     const gerade = sy - yb - r, vor0 = gerade > 1 ? B.ebene(sx, yb + r, Z) : B.ebene(sx, sy - Math.min(1.5, r * .25), Z);
     const S0 = B.ebene(sx, sy, Z), arc = [...KON_BOGEN.filter(w => w < 45).map(bogenPkt), bogenPkt(45), ...KON_BOGEN.filter(w => w > 45 && w < 90).map(bogenPkt), bogenPkt(90)];
     const iS1 = 1 + 1 + KON_BOGEN.filter(w => w < 45).length, iS2 = iS1 + 1 + KON_BOGEN.filter(w => w > 45 && w < 90).length, S2 = arc[arc.length - 1];
-    const H0 = G0.clone().add(G0.clone().sub(S2).multiplyScalar(.5));
+    const H0 = G0.clone().add(G0.clone().sub(S2).multiplyScalar(KR.geradeaus ?? .5));
     const x0 = K.x0 ?? 0, x1 = K.x1 ?? K.W;                                         // fx: Anteile des Ausschnitts der Tafel (breite Fenster: in der Spalte)
     // Weiche Linie (25.11.2026): der Bogen am Schlusspunkt (Stützpunkte 0 bis S2) bleibt, wie er ist: er ist die Ecke der flachen Linie (26.11.2026: dieselbe weiche Form mit Krümmung 0 an der Naht, kurve.js) und liegt an ihrer Naht;
     // dahinter wird die Bahn ab S2 (Ort und Richtung fest) weich geglättet
