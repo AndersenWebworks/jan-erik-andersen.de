@@ -136,3 +136,25 @@ export function geraden(a, e, r, o = {}) {
   const n = e.length, T = eckSaetze(a, e, r, o), v = n > 1 ? e[n - 2] : a;
   return { erste: Math.hypot(e[0][0] - a[0], e[0][1] - a[1]) - T[0], letzte: Math.hypot(e[n - 1][0] - v[0], e[n - 1][1] - v[1]) - (n > 1 ? T[n - 2] : 0) };
 }
+
+// ---------- Anflug der Eröffnung: ein langer, ruhiger Bogen (26.11.2026, Erik: „organisch“, die Spur kam als fast gerade Diagonale und bog erst kurz vor dem Text in die Senkrechte) ----------
+// Bahn im Bild vom Punkt A (Richtung hA, Bogenmaß: Winkel der Tangente unter der Waagerechten nach links, Bild mit y nach unten, Richtung (−cos, sin)) zur Landung L = A + (dx, dy), dort senkrecht nach unten
+// mit Krümmung 0 (Naht zur flachen Schiene). Die Richtung der Tangente über der Bogenlänge u (0 … 1): phi(u) = hA + (90° − hA) · B(u) − D · W(u); B(u) = glatter Schritt (Potenz AN.p), W(u) = ein weicher Hügel
+// (sin² über 1 − (1 − u)^AN.q), der die Spur zuerst ein Stück flacher macht, dann zurück. An beiden Enden ist die Krümmung 0 (Beginn: sie läuft aus der Krümmung 0 der Diagonale heraus, Ende: Naht), dazwischen
+// wechselt sie einmal das Vorzeichen (leichte Welle) und wächst gleichmäßig zu einem breiten Höchstwert bei rund 75 % der Länge. Gelöst wird nur D (Bisektion: die Sehne der Kurve zeigt zu L), die Länge folgt
+// aus dem Abstand. Gerade Stücke gibt es keine (die Krümmung ist nur an den Enden und beim Vorzeichenwechsel nahe 0). Engster Radius gemessen bei 1440 × 900: rund 265 px (vorher kubische Bézierkurve
+// mit Griffen auf der Ecke, rund 84 px), bei 1280 × 720 rund 220 (vorher 48), bei 1920 × 1080 rund 305 (vorher 135).
+// Rückgabe: { S (Länge), rmin, bei(u) → [x, y] relativ zu A } oder null, wenn es keine Lösung gibt (dann gilt der Rückfall des Aufrufers).
+export const AN = { p: 3.5, q: 1.6, n: 2000 };
+export function anflugKurve(hA, dx, dy) {
+  const { p, q, n } = AN, sm = u => u * u * u * (10 - 15 * u + 6 * u * u);
+  const phi = (u, D) => hA + (Math.PI / 2 - hA) * sm(Math.pow(u, p)) - D * Math.pow(Math.sin(Math.PI * (1 - Math.pow(1 - u, q))), 2);
+  const lauf = (D, m, X, Y) => { let x = 0, y = 0; for (let i = 0; i < m; i++) { const a = phi((i + .5) / m, D); x -= Math.cos(a) / m; y += Math.sin(a) / m; if (X) { X[i + 1] = x; Y[i + 1] = y; } } return [x, y]; };
+  const ziel = Math.atan2(dy, -dx), fehl = D => { const [x, y] = lauf(D, 600); return Math.atan2(y, -x) - ziel; };
+  let lo = -.2, hi = 2.4;
+  if (!(dx < 0 && dy > 0) || fehl(lo) * fehl(hi) > 0) return null;
+  for (let i = 0; i < 48; i++) { const m = (lo + hi) / 2; if (fehl(m) * fehl(lo) > 0) lo = m; else hi = m; }
+  const D = (lo + hi) / 2, X = new Float64Array(n + 1), Y = new Float64Array(n + 1), [ex, ey] = lauf(D, n, X, Y), S = Math.hypot(dx, dy) / Math.hypot(ex, ey);
+  let km = 0; for (let i = 1; i < n; i++) km = Math.max(km, Math.abs(phi((i + .5) / n, D) - phi((i - .5) / n, D)) * n / S);
+  return { S, D, rmin: 1 / Math.max(1e-9, km), bei(u) { const x = Math.min(1, Math.max(0, u)) * n, i = Math.min(n - 1, Math.floor(x)), f = x - i; return [(X[i] + (X[i + 1] - X[i]) * f) * S, (Y[i] + (Y[i + 1] - Y[i]) * f) * S]; } };
+}

@@ -1412,8 +1412,9 @@ export const FLIEGER = {
   // (neigung 9 statt 7, max .75 statt .5); mig: er steigt rechts zwischen den Geräten auf, legt sich in die Kurve und taucht von oben in den Flachbildschirm (vorher fast waagerecht auf Augenhöhe, im
   // Bild nur als Kante zu sehen); shop: gleitet zuletzt von oben auf den Lieferschein zu statt waagerecht; kon: Steigkurve zum Betrachter und hinaus statt gerader Schräge
   // flug bis .64 statt 1 (Feinschliff 20.11.2026: die zuletzt fliegenden Stücke, Leiste und Zeile Blau, verdeckten den Flieger beim Eintauchen; jetzt taucht er ein, während sie noch vor dem Röhrenmonitor sind)
+  // 26.11.2026 (Erik: Flugbahnen organisch, nicht gerade und dann eine enge Kehre): bahn mit fünf Zwischenpunkten, der Scheitel liegt früher und flacher (engster Radius im Bild 91 statt 43 px bei 1440 × 900; docs/wiki/gesamtfassung.md „Flugbahnen organisch“)
   mig: { seite: 46, falten: [0, .22], flug: [.24, .66], ein: .14, heben: .9, lift: .035, gross: 1.3,
-    bahn: [[.34, .7, 2.2], [.62, 1.8, 2.4], [.8, 2.3, 1.2], [.93, 1.3, .6]] },
+    bahn: [[.3, .55, 2.0], [.48, 1.4, 2.4], [.66, 1.95, 2.0], [.82, 1.9, 1.3], [.94, 1.2, .7]] },
   // Runde 6 (22.11.2026, Befund „der Flieger kommt im anflug vom linken Fensterrand, die Schiene läuft quer über ihn“): seit Runde 4 (Terrassen-Ausschnitt 1,0 weiter links, Haus 3 weiter
   // rechts) lag bahn[0] (vorher [−6, 7, .2]) im Bild links der Schiene. Jetzt steigt er hoch und nach hinten ([−1,5, 15, −3,5]: rechts der Schiene weit über dem oberen Bildrand, er kreuzt
   // die Schiene nur außerhalb des Bildes, auch bei 2560) und kommt fast senkrecht von oben herein ([2,2, 6,4, −.2]). flug [−.9, .78] statt [0, .78]: der unsichtbare Steigflug beginnt schon
@@ -1424,8 +1425,9 @@ export const FLIEGER = {
   // Stützpunkte relativ zum Ziel: vor den Hallen, auf halber Fahrt, über der Terrasse links hinten, rechts hinten, rechts vorn, Mitte vorn, ein letzter Steigbogen vor dem Gleitflug.
   // Weiche Bahn (25.11.2026, Erik: „durchgehend organische, weiche Fluglinie ohne feine Knicke“): letzter Stützpunkt [2,2, 1,6, 1,6] statt [2,23, 1,71, −1,08]; die Bahn lief von hinten (z −1,08) vor
   // den Anflugpunkt (z +1) und kehrte zum Ziel zurück, eine enge Kehre kurz vor der Landung. Jetzt kommt der Steigbogen vorn heraus und gleitet aus derselben Richtung an, in die er landet.
+  // 26.11.2026: acht Zwischenpunkte, die Kehre über der Terrasse ist runder und weiter ausgeholt (engster Radius im Bild 138 statt 90 px bei 1440 × 900)
   shop: { falten: [.04, .45], rast: [0, .02, -.75], flug: [-3.25, .6], landen: [.6, 1], heben: [0, 1.2, -1.2],
-    bahn: [[-11.57, .51, .72], [-5.57, 1.11, .42], [.43, .91, -1.08], [4.53, 1.31, -2.08], [5.53, .91, .32], [3.43, .61, 1.32], [2.2, 1.6, 1.6]], anflug: [1.0, 1.1, 1.0] },
+    bahn: [[-11.57, .51, .72], [-5.57, 1.11, .42], [-.6, 1.0, -.9], [3.2, 1.3, -2.3], [5.7, 1.25, -2.4], [7.3, 1.0, -.9], [7.2, .85, 1.2], [5.7, .7, 2.5], [3.3, 1.0, 2.4]], anflug: [1.0, 1.1, 1.0] },
   // flug bis 1.6 (Feinschliff 20.11.2026): der Flieger war bei rund 80 % des Schritts oben aus dem Bild, danach lief der Scrollweg leer. Der Flug ist auf den Schritt gerechnet, als ginge er
   // darüber hinaus: am Ende des Schritts ist er bei knapp der Hälfte der Bahn, also gerade hinter dem oberen Rand (1440 × 900, Sichtprüfung: die Nase verlässt das Bild bei rund 95 %),
   // der Rest der Bahn liegt außerhalb und wird nie gezeigt
@@ -1457,7 +1459,8 @@ export const FLIEGER = {
 // Reparatur 26.11.2026 (Erik, Kontakt, 1280 breit: „doofer Linienlauf wieder“, die Spur lief von der Nase waagerecht durch die rechte Kartenhälfte, durch die Zeile LinkedIn, und verließ die Tafel rechts):
     // die ersten Punkte nach der Nase lagen bei fy .57 / .58 rechts von ihr, genau in der Höhe der Kontaktwege. Jetzt steigt die Spur von der Nase (Falz, zwischen Überschrift und Kontaktwegen: dort steht nie Text) senkrecht über die Oberkante der
     // Karte hinaus und biegt oberhalb der Tafel nach rechts; ab dem vierten Punkt wie vorher. geradeaus: Länge des Hilfspunkts hinter der Nase als Anteil der Strecke Schlusspunkt – Nase (vorher .5: er lag 50 px in der rechten Hälfte).
-    raum: { geradeaus: .12, punkte: [[.5, .47, .35], [.54, .33, .8], [.72, .27, 1.2], [.92, .32, 1.3], [.88, .11, 1.0], [.79, -.09, .6], [.69, -.36, .3]],
+    // 26.11.2026 (Erik: Flugbahnen organisch): Punkte 4 bis 7 (fx, fy .89/.285, .945/.14, .87/-.06, .745/-.36) machen den oberen Wendebogen weit (engster Radius dort 76 statt 31 px bei 1280); die Punkte 1 bis 3 bleiben im Falz zwischen Überschrift und Kontaktwegen
+    raum: { geradeaus: .12, punkte: [[.5, .47, .35], [.54, .33, .8], [.72, .27, 1.2], [.89, .285, 1.3], [.945, .14, 1.0], [.87, -.06, .6], [.745, -.36, .3]],
       verlauf: [[.04, 0], [.06, 1], [.075, 2], [.106, 3], [.34, 3.7], [.42, 4.6], [.5, 5.5], [.58, 6.4], [.66, 7.3], [.74, 8.2], [.82, 9.1], [.9, 10], [.98, 11]], ende: 1.3,
       bogen: 28, schwenk: [.16, .36], druckAus: [.18, .38], px: .14, vor: .08, abstand: .05, stuecke: 360, lage: { zeigen: 1.6, rollen: .08, kippen: .7, direkt: true },
       // Flieger beim Steigen (24.11.2026, Erik: „recht steil und eher von der Kante zu sehen – flacher, mit etwas Schräglage, die Flügel von oben“): lage.zeigen 1,6 statt 1,1 (Flügeloberseite stärker zum Betrachter), rollen .08 statt .15 (weniger Querlage in der Bildebene,

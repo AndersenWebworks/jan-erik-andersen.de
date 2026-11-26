@@ -16,7 +16,7 @@
 import * as THREE from "three";
 import { papierflieger, sanft, weichSteil, mittel, weicheLinie } from "./flieger3d.js";
 import { EROEFFNUNG, SCHLEIFE, FLIEGER, fliegerKonHalb } from "./lage.js";
-import { ECKE, eckePunkt } from "./kurve.js";
+import { ECKE, eckePunkt, anflugKurve } from "./kurve.js";
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const kl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const weich = x => { x = kl(x); return x * x * (3 - 2 * x); };
@@ -253,6 +253,9 @@ const ANFLUG_EXTRA = [84, 78, 72, 66, 54, 48, 42, 36, 24, 18, 12, 8, 5, 3, 1.5];
 // und die Krümmung der Kurve an der Landung ist genau 0, sie wächst von dort kubisch an (wie die weichen Ecken der flachen Linie, kurve.js) –, der zweite Griff sitzt auf halber Höhe zwischen Ecke und Landung
 // (Anteil .5; die Suche über die Griffe für diese Bedingung ergab den kleinsten engsten Radius bei .4 … .6, rund 105 statt 125 Bildpixel bei 1440 Breite, gerechnet am Muster). Vorher [.8, 1]: Radius an der Naht 215 Pixel.
 const ANFLUG_BOGEN = [1, .5];
+// Stützpunkte 7 bis 11 des neuen Anflugs (kurve.js anflugKurve) als Anteil seiner Länge (Mittel der Anteile, die dieselben Stützpunkte vorher auf der alten Route vom Stützpunkt 6 zur Landung hatten, gemessen
+// bei 1024 bis 2560 breit: 7 .22, 8 .38, 9 .52, 10 .74, 11 .87, nachgemessen an der Scrollstrecke (kt)); dazwischen gleichmäßig verteilte Hilfspunkte (ANFLUG_TEILE Stücke)
+const ANFLUG_STUETZ = [.22, .378, .516, .738, .865], ANFLUG_TEILE = 36;
 // Verjüngung des Schlauchs vor der Landung [Länge in Bildpixeln, Faktor des Radius]: er ist mit dem Durchmesser R.dicke gut einen Bildpunkt dicker als die flache Linie (stil.css .linie, 2,5 px) und wird auf dem
 // letzten Stück auf deren Stärke zurückgenommen, so ist an der Naht kein Sprung in der Strichstärke zu sehen (gemessen: 3,4 px Schlauch, 2,5 px Linie)
 const SPUR_ENDE = [60, .72];
@@ -298,17 +301,42 @@ export function fliegerRaum(k, o) {
     // Anteil des Schenkels am Tisch, Anteil des Schenkels zur Landung): so ist die Krümmung überall einseitig und am Ende gering (ab 1440 px Breite über 300 px, nie die enge Kurve, in der die Spur kurz vor der
     // Naht von 40° auf 0° einschwenkte). Auf der Kurve liegen die Stützpunkte (R.anflug, Index für lage.js weg.verlauf) und dazwischen Hilfspunkte (ANFLUG_EXTRA, zur Landung hin dichter), der letzte
     // genau senkrecht über der Landung: die letzte Sehne steht senkrecht, die Spur läuft tangential in die flache Schiene. Parameter der Kurve ist der Winkel w der alten Ellipse (90° am Tisch, 0 an der Landung).
-    const grad = Math.PI / 180, winkel = ([fx, fy]) => Math.atan2(fy, 1 - fx) / grad;
-    const anf = R.anflug.map(f => ({ w: winkel(f), s: true }));
-    ANFLUG_EXTRA.forEach(w => anf.push({ w, s: false }));
-    anf.sort((p, q) => q.w - p.w);
-    const [vx, vy] = bild(tisch[tisch.length - 2]), dl = Math.hypot(ex - vx, ey - vy) || 1, di = [(ex - vx) / dl, (ey - vy) / dl], sT = Math.abs(di[0]) > .05 ? (lx - ex) / di[0] : -1;
-    const Tx = sT > 0 && ey + sT * di[1] < ly - 20 ? [lx, ey + sT * di[1]] : [lx, (ey + ly) / 2];           // Ecke T (sonst die Mitte der Senkrechten)
-    const [c1x, c1y] = [ex + ANFLUG_BOGEN[0] * (Tx[0] - ex), ey + ANFLUG_BOGEN[0] * (Tx[1] - ey)], [c2x, c2y] = [lx, ly + ANFLUG_BOGEN[1] * (Tx[1] - ly)];
-    const bez = t => { const u = 1 - t, a = u * u * u, b = 3 * u * u * t, c = 3 * u * t * t, d = t * t * t; return [a * ex + b * c1x + c * c2x + d * lx, a * ey + b * c1y + c * c2y + d * ly]; };
-    const pts = [strahl(sx, sy, dist), ...R.ausholen.map(([fx, fy]) => strahl(sx + fx * (tx - sx), sy + fy * (ty - sy), dist + (dT - dist) * fy)), ...tisch,
-      ...anf.map(({ w }, i) => { const [x, y] = bez(1 - w / 90); return strahl(i === anf.length - 1 ? lx : x, y, dist + (dL - dist) * Math.sin(w * grad)); }), strahl(lx, ly, dist)];
-    const stuetz = pts.map((_, i) => i).filter(i => { const j = i - (1 + R.ausholen.length + tisch.length); return j < 0 || j >= anf.length || anf[j].s; });
+    // Langer Bogen (26.11.2026, Erik: „organisch“, die Spur kam als fast gerade Diagonale und bog erst kurz vor dem Text in die Senkrechte, engster Radius rund 84 px bei 1440): ab dem drittletzten Punkt
+    // des Tisches (Stützpunkt 6, noch in der ersten Biegung der Spur) ersetzt kurve.js anflugKurve die Diagonale, die Ecke und das Stück darauf: eine Kurve im Bild, die auf dem ganzen Weg zur Landung
+    // gleichmäßig biegt (ein flacher Hügel, dann ein Bogen mit Krümmung gegen 0 an der Naht, senkrecht in die Schiene). Engster Radius rund 265 px (1440 × 900), 3 bis 4 mal so weit wie vorher. Die
+    // Stützpunkte 7 bis 11 liegen auf der Kurve bei denselben Anteilen der Länge wie vorher auf der Bézierkurve (ANFLUG_STUETZ; Scrollweg und Takt bleiben), die Tiefe geht vom Punkt A über den
+    // Abstand der alten Ecke (näher an der Kamera als der Tisch) zurück auf die Ebene der flachen Linie. Ohne Lösung (anderes Seitenverhältnis, Handy) gilt wie bisher die Bézierkurve (ANFLUG_BOGEN).
+    const nT = tisch.length, iA = nT - 4, grad = Math.PI / 180;
+    let pts, stuetz;
+    const kopf = [strahl(sx, sy, dist), ...R.ausholen.map(([fx, fy]) => strahl(sx + fx * (tx - sx), sy + fy * (ty - sy), dist + (dT - dist) * fy))];
+    const neu = (() => {
+      if (iA < 1) return null;
+      const [ax, ay] = bild(tisch[iA]), [px, py] = bild(tisch[iA - 1]), [qx, qy] = bild(tisch[iA + 1]);
+      const K = anflugKurve(Math.atan2(qy - py, -(qx - px)), lx - ax, ly - ay);
+      return K && { ax, ay, K, dA: c.position.distanceTo(tisch[iA]) };
+    })();
+    if (neu) {
+      const { ax, ay, K, dA } = neu, fE = ANFLUG_STUETZ[2], glatt = u => u * u * (3 - 2 * u);
+      const tiefe = u => u <= fE ? dA + (dL - dA) * glatt(u / fE) : dist + (dL - dist) * Math.cos(Math.PI / 2 * (u - fE) / (1 - fE));
+      const us = [...ANFLUG_STUETZ.map(u => ({ u, s: true }))];
+      for (let i = 1; i < ANFLUG_TEILE; i++) if (!ANFLUG_STUETZ.some(f => Math.abs(f - i / ANFLUG_TEILE) < .5 / ANFLUG_TEILE)) us.push({ u: i / ANFLUG_TEILE, s: false });
+      us.sort((a, b) => a.u - b.u);
+      pts = [...kopf, ...tisch.slice(0, iA + 1), ...us.map(({ u }) => { const [x, y] = K.bei(u); return strahl(ax + x, ay + y, tiefe(u)); }), strahl(lx, ly, dist)];
+      const nK = kopf.length + iA + 1;
+      stuetz = pts.map((_, i) => i).filter(i => i < nK || i === pts.length - 1 || us[i - nK].s);
+    } else {
+      const winkel = ([fx, fy]) => Math.atan2(fy, 1 - fx) / grad;
+      const anf = R.anflug.map(f => ({ w: winkel(f), s: true }));
+      ANFLUG_EXTRA.forEach(w => anf.push({ w, s: false }));
+      anf.sort((p, q) => q.w - p.w);
+      const [vx, vy] = bild(tisch[tisch.length - 2]), dl = Math.hypot(ex - vx, ey - vy) || 1, di = [(ex - vx) / dl, (ey - vy) / dl], sT = Math.abs(di[0]) > .05 ? (lx - ex) / di[0] : -1;
+      const Tx = sT > 0 && ey + sT * di[1] < ly - 20 ? [lx, ey + sT * di[1]] : [lx, (ey + ly) / 2];           // Ecke T (sonst die Mitte der Senkrechten)
+      const [c1x, c1y] = [ex + ANFLUG_BOGEN[0] * (Tx[0] - ex), ey + ANFLUG_BOGEN[0] * (Tx[1] - ey)], [c2x, c2y] = [lx, ly + ANFLUG_BOGEN[1] * (Tx[1] - ly)];
+      const bez = t => { const u = 1 - t, a = u * u * u, b = 3 * u * u * t, c = 3 * u * t * t, d = t * t * t; return [a * ex + b * c1x + c * c2x + d * lx, a * ey + b * c1y + c * c2y + d * ly]; };
+      pts = [...kopf, ...tisch,
+        ...anf.map(({ w }, i) => { const [x, y] = bez(1 - w / 90); return strahl(i === anf.length - 1 ? lx : x, y, dist + (dL - dist) * Math.sin(w * grad)); }), strahl(lx, ly, dist)];
+      stuetz = pts.map((_, i) => i).filter(i => { const j = i - (1 + R.ausholen.length + tisch.length); return j < 0 || j >= anf.length || anf[j].s; });
+    }
     E.bahn(pts, R.dicke / 2 * wPx, stuetz);
     E.rohr.ende(SPUR_ENDE[0] * wPx / Math.max(1e-6, E.laenge), SPUR_ENDE[1]);
     return true;
