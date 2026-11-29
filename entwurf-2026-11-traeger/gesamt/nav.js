@@ -20,8 +20,10 @@
 // zwischen den Szenen (seite.js nav.buehne), nicht hinter der letzten Station einer Bühne (Ausgang), nicht beim Ziehen der Scrollleiste, nicht während einer Knopffahrt, nicht an der Sprungstelle der Schleife.
 // Desktop: lenis.scrollTo (eigene Easing-Kurve, wird von Rad und Tasten wie jede Lenis-Bewegung abgelöst); ohne Lenis (Handy, schmale Fenster): eigene Fahrt (window.scrollTo je Bild) nach dem Ende des Wischs.
 // Jede Eingabe (Rad, Touch, Taste, Scrollleiste) bricht die Fahrt sofort ab.
-// Handy (bis lage.js SCHMAL): keine Leiste (Erik 24.11.2026: „Am Handy weglassen“), nur der Menüknopf, fest oben rechts, mit derselben Liste (stil.css); die Touch-Logik unten bleibt harmlos. Druck: ausgeblendet.
-import { NAV, MAGNET, SCHMAL } from "./lage.js";
+// Handy (bis lage.js SCHMAL): keine Leiste (Erik 24.11.2026: „Am Handy weglassen“), nur der Menüknopf, fest oben rechts, mit derselben Liste (stil.css). Druck: ausgeblendet.
+// Handy-Schritte (29.11.2026, lage.js SCHRITT): ein Wisch fährt zur nächsten bzw. vorigen Station; dort ersetzt das den Magneten und den Nachschwung. Die Richtung entscheidet die erste Fingerbewegung,
+// weil der Browser ein schon begonnenes natives Scrollen nicht mehr abgibt. Ein erneuter Wisch während der Fahrt in dieselbe Richtung geht zur übernächsten Station, ein Tippen lässt die Fahrt weiterlaufen.
+import { NAV, MAGNET, SCHMAL, SCHRITT } from "./lage.js";
 import { nav as seite } from "./seite.js";
 
 const d = document, $ = (s, r = d) => r.querySelector(s), $$ = (s, r = d) => [...r.querySelectorAll(s)];
@@ -217,6 +219,56 @@ function start() {
     fahre(S[i].y, NAV.fahrt, !!fahrt && fahrt.dir === dir);
   }
 
+  // ---------- Handy: ein Wisch, ein Schritt ----------
+  // Registriert vor den übrigen Touch-Hörern: touchstart sieht die laufende Fahrt noch, bevor stop() sie beendet
+  const schrittAn = () => SCHRITT.an && !lenis && klein.matches;
+  let w = null;                                                    // laufender Wisch: { y0, t0, sy0, vor (Fahrt vor dem Finger), modus: null | "frei" | "schritt", ziel, unten, oben, letztY, letztT, v }
+  // Station in Richtung dir: mit laufender Fahrt in dieselbe Richtung die nach deren Ziel, sonst die nächste vom Stand y aus
+  function nachbar(S, y, dir, vor) {
+    if (vor && vor.dir === dir) { const i = nahe(S, vor.nach) + dir; return S[i] ? S[i].y : null; }
+    if (dir > 0) { const s = S.find(s => s.y > y + TOL); return s ? s.y : null; }
+    let r = null; S.forEach(s => { if (s.y < y - TOL) r = s.y; }); return r;
+  }
+  addEventListener("touchstart", e => {
+    w = null;
+    if (!schrittAn() || offen || e.touches.length > 1 || !(e.target instanceof Element) || e.target.closest(".nav, " + TEXT)) return;
+    if (scrollY >= seite.schleifeOben() - 1) return;                // Sprungstelle der Schleife: schleife.js
+    const t = e.touches[0];
+    w = { y0: t.clientY, t0: e.timeStamp, sy0: scrollY, vor: fahrt ? { dir: fahrt.dir, nach: fahrt.nach } : null, modus: null, letztY: t.clientY, letztT: e.timeStamp, v: 0 };
+  }, { passive: true, capture: true });
+  addEventListener("touchmove", e => {
+    if (!w || w.modus === "frei") return;
+    if (e.touches.length > 1) { w.modus = "frei"; return; }          // Zoom
+    const t = e.touches[0], dy = w.y0 - t.clientY;                   // > 0: Finger nach oben = Seite weiter
+    if (!w.modus) {
+      if (Math.abs(dy) < 1) return;
+      const S = stationen(), dir = Math.sign(dy), ziel = nachbar(S, w.sy0, dir, w.vor);
+      if (ziel == null || !S.length) { w.modus = "frei"; return; }  // keine Station in dieser Richtung: natives Scrollen
+      const gegen = nachbar(S, w.sy0, -dir, null);
+      w.modus = "schritt"; w.ziel = ziel;
+      w.unten = Math.min(w.sy0, ziel, gegen ?? w.sy0); w.oben = Math.max(w.sy0, ziel, gegen ?? w.sy0);
+      magnetStop(); clearTimeout(timer);
+    }
+    e.preventDefault();
+    if (e.timeStamp > w.letztT) w.v = (w.letztY - t.clientY) / (e.timeStamp - w.letztT);
+    w.letztY = t.clientY; w.letztT = e.timeStamp;
+    scrollTo({ top: Math.max(w.unten, Math.min(w.oben, w.sy0 + dy)), left: 0, behavior: "instant" });
+    seite.weck();
+  }, { passive: false, capture: true });
+  const wischEnde = e => {
+    const q = w; w = null;
+    if (!q || q.modus === "frei") return;
+    if (!q.modus) { if (q.vor) fahre(q.vor.nach, SCHRITT.fahrt); return; }   // Tippen während einer Fahrt: sie läuft weiter
+    const dy = q.y0 - q.letztY, dir = Math.sign(dy);
+    const reicht = Math.abs(dy) >= SCHRITT.wisch || (Math.abs(dy) >= 10 && Math.abs(q.v) >= SCHRITT.schnell && e.timeStamp - q.letztT < 80);
+    let ziel = null;
+    if (reicht && dir) ziel = dir === Math.sign(q.ziel - q.sy0) ? q.ziel : nachbar(stationen(), q.sy0, dir, null);
+    if (ziel == null) ziel = q.vor ? q.vor.nach : q.sy0;          // zu kurz: zurück (bzw. die unterbrochene Fahrt zu Ende)
+    fahre(ziel, SCHRITT.fahrt);
+  };
+  addEventListener("touchend", wischEnde, { passive: true, capture: true });
+  addEventListener("touchcancel", wischEnde, { passive: true, capture: true });
+
   // ---------- Magnet ----------
   const M = () => lenis ? MAGNET : { ...MAGNET, ...MAGNET.handy };
   let timer = 0, anlauf = null, fingerAuf = false, zieht = false;       // anlauf: laufende Magnetfahrt { nach, id }
@@ -245,7 +297,7 @@ function start() {
     return best;
   }
   function ruhig() {
-    if (fingerAuf || zieht || fahrt || anlauf || d.hidden || !MAGNET.an) return;
+    if (fingerAuf || zieht || fahrt || anlauf || d.hidden || !MAGNET.an || schrittAn()) return;   // am Handy führen die Schritte, nicht der Magnet
     if (lenis && lenis.isScrolling) { arm(); return; }                          // das Rad gleitet noch
     const q = M(), y = scrollY;
     if (y >= seite.schleifeOben() - 1) return;                                  // Sprungstelle der Schleife

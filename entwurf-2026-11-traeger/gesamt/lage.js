@@ -115,6 +115,21 @@ export const MAGNET = {
   handy: { ruhe: 220, fang: .35, max: .3, dauer: { min: .4, max: .6 } }
 };
 
+// ---------- Handy: ein Wisch, ein Schritt (Erik, 29.11.2026: „die mobile version sollte einen mehr an die hand nehmen“, Wahl „Ein Wisch, ein Schritt“; nav.js) ----------
+// Am Handy (ohne Lenis, Fensterbreite bis SCHMAL) fährt jeder Wisch genau zur nächsten bzw. vorigen Station (dieselben wie Knöpfe und Magnet). Während der Finger liegt, folgt die Seite ihm
+// (höchstens bis zur Nachbarstation), nach dem Loslassen spielt die Szene als gleichmäßige Fahrt bis zur Station. Kein Nachschwung. Liegt in der Wischrichtung keine Station mehr (vor der Eröffnung,
+// hinter dem Kontakt), bleibt das Scrollen nativ. Zwei Finger (Zoom), Menü, Eingabefelder: nativ. Der Magnet ist am Handy dann aus. Desktop und Tablet quer: unverändert.
+//  an: ein oder aus (aus = alter Stand mit Magnet)
+//  wisch: so viele px muss der Finger mindestens ziehen, damit es ein Schritt wird; darunter fährt die Seite zurück
+//  schnell: oder ein kurzer schneller Wisch ab so viel px/ms (ab 10 px Weg)
+//  fahrt: Dauer in Sekunden = min + je · Abstand in Bildschirmhöhen, höchstens max (wie NAV.fahrt, am Handy kürzer)
+export const SCHRITT = {
+  an: true,
+  wisch: 30,
+  schnell: .35,
+  fahrt: { min: 1.1, max: 2.8, je: .8 }
+};
+
 export const LINIE = { hoehe: .56, kFlug: .2, kWeg: .28, rand: 40, radius: 28,
   // landen: auf den letzten so vielen px des Flugs faltet sich der Flieger in den Punkt zusammen (danach führt nur der Punkt)
   landen: 170,
