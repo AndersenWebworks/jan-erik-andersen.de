@@ -414,19 +414,26 @@ html:not(.js) .buehne { display: none; }
   .faden-fest.an { visibility: visible; }
   .fest-decke { fill: var(--licht); }
   .fest-punkt { fill: var(--rot); }
+  .luecke { fill: var(--licht); }         /* Lücke der Schiene zwischen Einmündung und Wiedereinmündung W des Verbinders (seite.js lueckeSetzen): dort läuft die Linie in der Bühne (rechts hinaus, quer zurück), die Schiene der Seite fehlt */
   .b-faden { display: none !important; }
   /* Schnittstellen am Handy (30.11.2026, Rundgang: „KUNDENDATEN / BEWERBUNGEN / WARENWIRTSCHAFT fehlen“): die Linienebene der Bühne bleibt aus, nur die Namen der Geräte (.b-schilder) stehen über den Geräten; die Bühne schneidet sie an der Linie am Rand ab */
   #schnittstellen .b-faden { display: block !important; }
-  #schnittstellen .b-faden > :not(.b-schilder) { display: none; }
+  /* Die Linie erzählt auch am Handy in Migration, Schnittstellen und Werdegang (seite.js ERZ): dort bleibt die Ebene der Bühne an; Strich, Ringe und Schrift rechnen gegen den Maßstab (--sk, nur Schnittstellen) */
+  #migration .b-faden, #werdegang .b-faden, #gestaltung .b-faden { display: block !important; }
+  /* Dort liegt die Ebene der Bühne über Decke und Punkt der Schiene (.faden-fest): ihr Weg läuft selbst auf der Schiene, auch unter dem festen Punkt (seite.js schieneBis); vorher verdeckte die Decke
+     ihn dort, zwischen Schiene und Szenenlinie fehlte ein Stück (Gestaltung 557 × 1130: rund 150 px) */
+  #migration .buehne, #schnittstellen .buehne, #werdegang .buehne, #gestaltung .buehne { z-index: 8; }
+  #schnittstellen .b-linie { stroke-width: calc(2.5px / var(--sk, 1)); }
   #schnittstellen .buehne { overflow: hidden; }
   #schnittstellen .b-schilder text { font-size: calc(9.5px / var(--sk, 1)); letter-spacing: .06em; }
   .er-knoten { display: none; stroke-width: 1.6; }   /* Ursprung im Schlusspunkt des Namens, sobald der Punkt fort ist (seite.js zeichneLinieHandy); der Punkt selbst ist der Punkt der Linie */
 
   /* Eröffnung: Name und Unterzeile oben, das Feld des Tisches füllt den Rest der Bühne */
   .kopf { padding-top: 0; display: flex; flex-direction: column; min-height: var(--bh); }
-  .namenszug { position: relative; left: auto; top: auto; padding: clamp(44px, 7vh, 72px) var(--rand) 0; }
-  .marke { font-size: clamp(2.1rem, 9.6vw, 3.4rem); }
-  .unterzeile { margin-top: 14px; text-align: left; font-size: 1rem; line-height: 1.4; letter-spacing: .02em; max-width: 22em; }
+  .namenszug { position: relative; left: auto; top: auto; padding: clamp(56px, 9vh, 90px) var(--rand) 0; }
+  .marke { font-size: clamp(2.8rem, 17vw, 4.6rem); line-height: .98; letter-spacing: -.03em; white-space: normal; }   /* Name groß in zwei Zeilen (30.11.2026, „c, Name als Bühne“) */
+  .marke em::before { content: "\A"; white-space: pre; }   /* zweite Zeile, der Punkt bleibt hinter „Andersen“ */
+  .unterzeile { margin-top: 18px; text-align: left; font-size: 1rem; line-height: 1.4; letter-spacing: .02em; max-width: 22em; }
   .tisch { flex: 1 1 auto; aspect-ratio: auto; max-height: none; min-height: 260px; width: 100%; margin: 0; }   /* volle Breite (margin auto ließ das Feld in der Flex-Spalte auf Breite 0 schrumpfen, der Tisch stand rechts angeschnitten) */
   .kern { padding: clamp(36px, 7vh, 70px) var(--rand) clamp(90px, 18vh, 170px); }
   .lande { height: 28px; }
