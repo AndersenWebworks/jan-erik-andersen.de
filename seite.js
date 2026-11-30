@@ -1310,8 +1310,10 @@ function messen() {
 
 // ---------- 3D laden, einrichten ----------
 let B3 = null, B3laedt = null, introBis = 0;
-const modulB3 = import("./buehne3d.js");                                          // gleich beim Start holen, parallel zum Rest der Seite
-if (!klein.matches) import("./flug3d.js").catch(() => {});                           // Flug der Eröffnung (nur Breitbild): kommt mit, wird aber von buehne3d.js erst beim Bau der Eröffnung per import() angefordert
+// Ladezeit (30.11.2026): buehne3d.js und three.js lädt der Kopf schon als modulepreload (Netz), ausgeführt werden sie erst, wenn die Seite steht (Textblöcke, Linie, Navigation); vorher gibt es kein 3D
+let modulB3p = null;
+const modulB3 = () => modulB3p || (modulB3p = import("./buehne3d.js"));
+const flugB3 = () => { if (!klein.matches) import("./flug3d.js").catch(() => {}); };             // Flug der Eröffnung (nur Breitbild): kommt mit, wird aber von buehne3d.js erst beim Bau der Eröffnung per import() angefordert
 // Szenenmodule (Leistung, 25.11.2026): stehen nicht mehr im ersten Ladeweg (buehne3d.js lädt sie beim Bau der jeweiligen Szene per import()); nach dem ersten 3D-Bild holt der Browser sie mit niedriger Priorität vor
 const SZENEN_MODULE = ["modelle-neuewebsite.js", "modelle-migration.js", "modelle-shops.js", "modelle-schnittstellen.js", "modelle-gestaltung.js", "modelle-betreuung.js", "modelle-werdegang.js", "modelle-zusammenarbeit.js", "modelle-kontakt.js", "flug3d.js"];
 function szenenVorladen() {
@@ -1334,7 +1336,8 @@ async function basis() {
   if (B3laedt) return B3laedt;
   B3laedt = (async () => {
     // sofort: der Schreibtisch soll stehen, bevor man losscrollt (buehne3d.js und three.js lädt der Kopf schon als modulepreload)
-    const mod = await modulB3;
+    flugB3();
+    const mod = await modulB3();
     cw = d.documentElement.clientWidth; ch = fensterHoehe();
     canvas.style.height = klein.matches ? ch + "px" : "";
     mod.start(canvas, dprFuer(cw, ch)); mod.groesse(cw, ch);
@@ -1346,6 +1349,7 @@ async function laden(h) {
   if (h.laedt) return; h.laedt = true;
   try {
     const mod = await basis();
+    ladenEr();                                                                  // kommt eine Szene vor dem Seitenstand an die Reihe, startet die Eröffnung jetzt
     if (ER.laedt) await ER.laedt;                                               // zuerst der Schreibtisch der Eröffnung
     // nacheinander bauen: erst die Häuser darüber, die schon laden
     for (const v of HAEUSER) { if (v === h) break; if (v.laedt) await new Promise(r => { const t = setInterval(() => { if (v.szene || v.fehler) { clearInterval(t); r(); } }, 60); }); }
@@ -2216,8 +2220,9 @@ addEventListener("load", () => { zuletzt = ""; neu(); });
 if (d.fonts && d.fonts.ready) d.fonts.ready.then(() => { zuletzt = ""; neu(); });
 if (window.ResizeObserver) new ResizeObserver(neu).observe(d.body);
 alles();
-// der Schreibtisch der Eröffnung lädt gleich nach dem Auftakt der Linie (basis wartet darauf)
-ladenEr();
+// der Schreibtisch der Eröffnung lädt, sobald die Seite steht: nach dem load-Ereignis und dem ersten Leerlauf (basis wartet darauf)
+const seiteSteht = f => { const los = () => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 600 }) : setTimeout(f, 60)); if (d.readyState === "complete") los(); else addEventListener("load", los, { once: true }); };
+seiteSteht(ladenEr);
 // 3D der Szenen erst laden, wenn ein Abschnitt naht
 if ("IntersectionObserver" in window) {
   for (const h of HAEUSER) { const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); laden(h); } }, { rootMargin: "120% 0px" }); io.observe(h.gang); }
