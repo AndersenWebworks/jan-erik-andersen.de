@@ -1388,8 +1388,8 @@ function messen() {
   if (ER.feld) {
     const BW = ER.feld.clientWidth || W, bh = ER.feld.offsetHeight || vh, B = EROEFFNUNG.buehne, hb = EROEFFNUNG.handy;
     // Handy: der Tisch steht mit hb.rand px Abstand mittig im Feld unter dem Namen (Höhe aus der Breite und hb.asp)
-    const hm = Math.min(bh * .92, (BW - 2 * hb.rand) / hb.asp), hy = Math.max(0, (bh - hm) * (hb.hoch ?? .4));
-    ER.M = { BW, bh, region: { x0: hb.rand, x1: BW - hb.rand, y0: hy, y1: hy + hm, anker: hb.anker } };   // anker "unten" (Runde 2): der Tisch steht unten im Ausschnitt, dicht über der Querung der Linie
+    const hm = Math.min(bh * .92, (BW - hb.rand - (hb.rechts ?? hb.rand)) / hb.asp), hy = Math.max(0, hb.unten !== undefined ? bh - hm - hb.unten : (bh - hm) * (hb.hoch ?? .4));
+    ER.M = { BW, bh, region: { x0: hb.rand, x1: BW - (hb.rechts ?? hb.rand), y0: hy, y1: hy + hm, anker: hb.anker } };   // anker "unten" (Runde 2): der Tisch steht unten im Ausschnitt, dicht über der Querung der Linie
     // EROEFFNUNG Breitbild: das Feld .tisch ist das ganze Feld .kopf (eine Fensterhöhe). Bahn des Fliegers (bahn, Feldpixel): xR = Senkrechte rechts neben dem Tisch, yF = Waagerechte vorn
     // unter seinen Füßen; der Tisch steht im Ausschnitt dazwischen: unter der Unterzeile, ab EROEFFNUNG.buehne.links der Spalte, mit buehne.luft Abstand zur Bahn, unten bündig.
     if (!k) {

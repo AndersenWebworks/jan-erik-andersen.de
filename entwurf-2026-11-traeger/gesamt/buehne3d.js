@@ -204,6 +204,7 @@ export async function eroeffnung({ narrow }) {
     const x = Math.min(1, Math.max(0, (b - LG[0]) / (LG[1] - LG[0]))), s = AN ? Math.round((1 - x * x * (3 - 2 * x)) * 1000) / 1000 : 0;
     if (!reg || (AN ? u === uFit && s === sFit : uFit >= 0)) return; uFit = u; sFit = s;
     if (AN) cam = kamera(k.camera, EROEFFNUNG.kamera, fmt, [...P0, ...(s > 0 ? flach(s) : [])].map(p => dreh(p, u)), ziel);
+    if (narrow && k.camera.view && k.camera.view.enabled) k.camera.clearViewOffset();   // Handy: Einpassen ohne den Bildausschnitt des letzten Zeichnens (sonst sitzt der Tisch bei hohem Fenster um bis zu 110 px zu hoch und die Schere kappt Lampe und Pflanze; wie bei den übrigen Szenen)
     cam.passen(reg.W, reg.H, reg.r);
   };
   let uIst = -1;

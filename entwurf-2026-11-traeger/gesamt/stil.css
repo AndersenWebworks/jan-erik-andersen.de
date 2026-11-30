@@ -430,9 +430,10 @@ html:not(.js) .buehne { display: none; }
 
   /* Eröffnung: Name und Unterzeile oben, das Feld des Tisches füllt den Rest der Bühne */
   .kopf { padding-top: 0; display: flex; flex-direction: column; min-height: var(--bh); }
-  .namenszug { position: relative; left: auto; top: auto; padding: clamp(44px, 7vh, 72px) var(--rand) 0; }
-  .marke { font-size: clamp(2.1rem, 9.6vw, 3.4rem); }
-  .unterzeile { margin-top: 14px; text-align: left; font-size: 1rem; line-height: 1.4; letter-spacing: .02em; max-width: 22em; }
+  .namenszug { position: relative; left: auto; top: auto; padding: clamp(56px, 9vh, 90px) var(--rand) 0; }
+  .marke { font-size: clamp(2.8rem, 17vw, 4.6rem); line-height: .98; letter-spacing: -.03em; white-space: normal; }   /* Name groß in zwei Zeilen (30.11.2026, „c, Name als Bühne“) */
+  .marke em::before { content: "\A"; white-space: pre; }   /* zweite Zeile, der Punkt bleibt hinter „Andersen“ */
+  .unterzeile { margin-top: 18px; text-align: left; font-size: 1rem; line-height: 1.4; letter-spacing: .02em; max-width: 22em; }
   .tisch { flex: 1 1 auto; aspect-ratio: auto; max-height: none; min-height: 260px; width: 100%; margin: 0; }   /* volle Breite (margin auto ließ das Feld in der Flex-Spalte auf Breite 0 schrumpfen, der Tisch stand rechts angeschnitten) */
   .kern { padding: clamp(36px, 7vh, 70px) var(--rand) clamp(90px, 18vh, 170px); }
   .lande { height: 28px; }
