@@ -419,6 +419,9 @@ html:not(.js) .buehne { display: none; }
   #schnittstellen .b-faden { display: block !important; }
   /* Die Linie erzählt auch am Handy in Migration, Schnittstellen und Werdegang (seite.js ERZ): dort bleibt die Ebene der Bühne an; Strich, Ringe und Schrift rechnen gegen den Maßstab (--sk, nur Schnittstellen) */
   #migration .b-faden, #werdegang .b-faden, #gestaltung .b-faden { display: block !important; }
+  /* Dort liegt die Ebene der Bühne über Decke und Punkt der Schiene (.faden-fest): ihr Weg läuft selbst auf der Schiene, auch unter dem festen Punkt (seite.js schieneBis); vorher verdeckte die Decke
+     ihn dort, zwischen Schiene und Szenenlinie fehlte ein Stück (Gestaltung 557 × 1130: rund 150 px) */
+  #migration .buehne, #schnittstellen .buehne, #werdegang .buehne, #gestaltung .buehne { z-index: 8; }
   #schnittstellen .b-linie { stroke-width: calc(2.5px / var(--sk, 1)); }
   #schnittstellen .buehne { overflow: hidden; }
   #schnittstellen .b-schilder text { font-size: calc(9.5px / var(--sk, 1)); letter-spacing: .06em; }

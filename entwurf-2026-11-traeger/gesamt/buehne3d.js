@@ -684,7 +684,9 @@ export async function schnittstellen({ narrow }) {
     // geraete (Abnahme 20.11.2026): die drei Geräte rechts vom Website-Bildschirm füllen die Breite; in der Gesamtansicht alle (ganzes erstes Brett) waren die Geräte am Handy nur rund 50 px hoch,
     // der Halt geraete fährt darum von web an den Geräten entlang statt auf das ganze Brett hinauszuzoomen (ablauf.js SST_PLAN fok)
     return { web: st(G.M1X - G.M1W / 2 - .3, G.DEVX[0] + G.DW + .2, web), alle: st(G.M1X - G.M1W / 2 - .3, G.BX1 + .2, FIT.g1), erp: st(G.DEVX[1] + G.DW + .3, G.BX1 + .1, dev(2), 3.8, 8),
-      geraete: st(G.DEVX[0] - .08, G.BX1 + .2, dev(1), 3.2, 8), b2: st(G.B2X0 - .2, G.B2X1 + .2, FIT.g2.filter(p => p[1] >= 0)) };
+      // b2 (30.11.2026, Befund bei 768 und 820 breit: die Linie kam unten aus dem Rand des Feldes, ohne Anschluss an die Schiene): auch hier mit der Ecke der Bodenlinie vorn vor dem ersten
+      // Brett, an der die Linie zum zweiten Brett hinaufsteigt (lage.js wegSst, XP), samt Rand; so mündet sie im Feld in die Schiene der Seite (seite.js schieneBis)
+      geraete: st(G.DEVX[0] - .08, G.BX1 + .2, dev(1), 3.2, 8), b2: st(G.B2X0 - .2, G.B2X1 + .2, [...FIT.g2.filter(p => p[1] >= 0), [G.XP, G.c0, G.FL], [G.XP, G.c0, G.BZF + G.c0]], 3.2, 8) };
   };
   const cam = k.camera;
   return {
@@ -721,9 +723,10 @@ export async function schnittstellen({ narrow }) {
     get lagen() { return LG; },
     // Linie im gedachten Bild: railX, exitX in Seitenpixeln der Bühne (exitX gilt nach der Verschiebung, im gedachten Bild also exitX + D). Ergebnis: Pfade A, B, C, Längen bis zu den Halten
     // erp (auf B) und login (auf C), Knoten (Fuß Website, erp, Fuß Portal, login), Schilder der Geräte (Bildpunkte, Zeit in b)
-    weg(railX, exitX, r = 22) {
+    // an (nur Handy, seite.js ART.sst weg): Anfang der Schiene { x, y } im gedachten Bild und Radius r ihrer Ecke, so dass sie im Bildausschnitt des Anlaufs auf der Schiene der Seite steht
+    weg(railX, exitX, r = 22, an = null) {
       // railX, exitX und Ober- und Unterkante der Bühne im gedachten Bild: die Schiene gilt in Lage 1, der Ausgang in Lage 2
-      const [L1, L2] = LG, rail = (railX - L1.x) / L1.k, oben = (-6 - L1.y) / L1.k, unten = (H + 30 - L2.y) / L2.k, ausX = (exitX - L2.x) / L2.k;
+      const [L1, L2] = LG, rail = an ? an.x : (railX - L1.x) / L1.k, oben = an ? an.y : (-6 - L1.y) / L1.k, unten = (H + 30 - L2.y) / L2.k, ausX = (exitX - L2.x) / L2.k;
       railX = rail;
       const dy = G.c0 - c.T[1] - c.L * se, dz = G.FD / 2 - c.T[2] - c.L * ce, zc = -dy * se - dz * ce;
       const xs = c.T[0] + (railX - VW / 2) * zc * tv / (H / 2);
@@ -735,7 +738,7 @@ export async function schnittstellen({ narrow }) {
       // Andocken (Runde 9, 23.11.2026, lage.js SST Verschiebung): A läuft auf der Zeile einen Radius über der linken vorderen Ecke des Fußes heran und biegt im Viertelkreis hinunter in den Knoten
       // an dieser Ecke; B geht aus ihm geradeaus weiter hinunter auf die Bodenlinie (vorher kam A waagerecht in den Knoten und B knickte darin rechtwinklig ab)
       const TA = tron2d(WEG, pr, 0, mk.m1_in, r, { x0: railX + eckSatz(r) }), kx = TA ? TA.ende[0] : railX + 2 * eckSatz(r), yK = pr([G.M1X - G.FW / 2, G.c0, G.FD])[1], yR = Math.min(yK - eckSatz(r), yA), kA = [kx, yK];
-      const A = `M${f1(railX)},${f1(oben)}` + ecken([railX, oben], [[railX, yR], [kx, yR], [kx, yK]], r);
+      const A = `M${f1(railX)},${f1(oben)}` + ecken([railX, oben], [[railX, yR], [kx, yR], [kx, yK]], an && an.r ? [an.r, r, r] : r);
       const TB = tron2d(WEG, pr, mk.m1_aus, mk.m2_in, r, { start: kA }), kB = TB ? TB.ende : kA;
       const TC = tron2d(WEG, pr, mk.m2_aus, mk.ende, r / L2.k), pe = TC ? TC.ende : kB, X = Math.max(ausX, pe[0] + 2 * r / L2.k);
       const C = (TC ? TC.d : `M${f1(pe[0])},${f1(pe[1])}`) + ecken(pe, [[X, pe[1]], [X, unten]], r / L2.k);
