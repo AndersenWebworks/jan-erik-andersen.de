@@ -1655,7 +1655,7 @@ function bauePfadHandy() {
   const kon = HAEUSER.find(h => h.art.ende && h.M), sp = kon ? $(".schlusspunkt", kon.sec) : null;
   // Lage in der Seite, wenn die Bühne von Kontakt unten im Gang steht (Seitenende)
   // (über offsetTop/offsetLeft bis zur Tafel: die Texte von Kontakt fahren beim Einblenden ein Stück, translateY, das zählt hier nicht)
-  const unten = el => { let x = 0, y = 0; for (let e = el; e && e !== kon.tafel; e = e.offsetParent) { x += e.offsetLeft; y += e.offsetTop; } const t = pos(kon.tafel); return { x: t.x + x, y: kon.M.gBot - kon.M.bh + y, w: el.offsetWidth, h: el.offsetHeight }; };
+  const unten = el => { let x = 0, y = 0; for (let e = el; e && e !== kon.tafel; e = e.offsetParent) { x += e.offsetLeft; y += e.offsetTop; } const t = pos(kon.tafel); return { x: t.x + x, y: Math.min(kon.M.gBot - kon.M.bh, Hd - innerHeight) + y, w: el.offsetWidth, h: el.offsetHeight }; };
   // Runde 2 (22.11.2026: „Ende im Leeren“): die Schiene endete links auf der Höhe des Schlusspunkts, der Punkt sprang 180 px weiter rechts in ihn hinein. Jetzt biegt sie in der Fuge zwischen der
   // Überschrift und den Kontaktwegen nach rechts (unter „worum es geht“, nie durch Text) und steigt von unten in den Schlusspunkt: dort endet die Linie, dort sitzt der Punkt.
   let e, haken = 0;
@@ -2164,7 +2164,11 @@ function neu() {
   clearTimeout(warten);
   warten = setTimeout(() => {
     const k = d.documentElement.clientWidth + "x" + (klein.matches ? "" : innerHeight) + "|" + d.body.scrollHeight;     // Handy: die Höhe ändert sich beim Ein- und Ausfahren der Adressleiste, ohne dass sich etwas verschiebt
-    if (k === zuletzt) return; zuletzt = k;
+    if (k === zuletzt) {                                                       // Handy, nur die Höhe hat sich geändert (Adressleiste): die Bühne von Kontakt ist 100svh hoch und steht am Seitenende
+      if (V.k && hl && innerHeight !== neu.ih) { neu.ih = innerHeight; bauePfadHandy(); zeichneLinieHandy(); }   // bei eingefahrener Leiste höher; das Ende der Linie in den Schlusspunkt neu legen
+      return;
+    }
+    zuletzt = k; neu.ih = innerHeight;
     // Wechsel zwischen Breitbild und hochkant: die Szenen sind für ein Format gebaut, dann neu laden
     if (HAEUSER.some(h => h.szene && h.fmt !== (klein.matches ? "n" : "d"))) { location.reload(); return; }
     alles();
