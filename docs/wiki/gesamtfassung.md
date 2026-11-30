@@ -144,9 +144,22 @@ Auftrag von Erik: flüssiger, ohne dass sich das Bild ändert (Nachladeruckler a
 
 **Ungeprüft:** Echtgeräte (Android, iPhone), Safari und Firefox (dort fehlt `requestIdleCallback` teilweise: der Zweig ohne ihn läuft in Chromium ohne Fehler, die Wirkung nicht gemessen), HTTP/2 auf dem echten Server, Feldwerte.
 
+## Handy: die Linie erzählt in vier Bühnen (30.11.2026, Eriks Wahl „An den wichtigsten Stellen“)
+
+Am Handy läuft die Linie als Schiene am Rand durch die Seite (`bauePfadHandy`). In vier Bühnen zeichnet sie zusätzlich ihren Weg im Modellfeld: **Migration** (hinein in den Röhrenmonitor, hinter dem Flachbildschirm vorbei in dessen Fuß), **Schnittstellen** (Bodenlinie von Gerät zu Gerät), **Werdegang** (die Treppe) und **Gestaltung** (die Marken unter den Tafeln der Staffelei). Betreuung, Shops, Neue Website, Zusammenarbeit und Kontakt bleiben bei der Randlinie.
+
+- **Warum diese vier:** Dort verliert die Szene ohne die Linie ihre Aussage (Weg durch die Geräte, Stufen, Marken). Zusammenarbeit bleibt aus, weil ihr Linienweg an den Spalten über den Monitoren hängt (Textlage des Breitbilds), die es am Handy nicht gibt; das Bild trägt die Aussage allein. Betreuung und Shops fahren mit der Kamera von Gerät zu Gerät und erzählen auch ohne Linie.
+- **Wie:** dieselben Wege und Marken wie im Breitbild (`ART.*.weg`, `strecken`, `vorher`), gerechnet auf die Schiene (`V.sL = HANDY.linie.x`); `seite.js ERZ`, `erzaehlBauen`, `erzaehlZeichnen`. Die Ebene der Bühne liegt wie das Bild um `dy` verschoben (`passenFeld`), zugeschnitten auf das Feld (clipPath, die Schiene am linken Rand bleibt auch über dem Feld), die Namen der Geräte bleiben unbeschnitten.
+- **Genau ein roter Punkt:** Der Punkt der Bühne übernimmt den der Schiene ab dem Anfang seines Weges (`von`) und gibt ihn im Schritt `ausgang` zurück (Überblendung). Im Gerät (Migration, „innen“) ist der Punkt wie im Breitbild unsichtbar.
+- **Migration:** Der Flachbildschirm steht am Handy vor der Bodenzeile des Röhrenmonitors; die Linie läuft darum hinter seinem Kopf durch (Maske, `buehne3d.js migration flachKopf`). Ecken dort mit Radius 7 statt 22 (die Schiene steht nur 16 px links des Steckers). Ringe erscheinen erst, wenn der Punkt zu ihnen aufbricht.
+- **Schnittstellen:** Der Bildausschnitt der Stationen `geraete` und `erp` umfasst jetzt auch die Bodenlinie (`buehne3d.js fokusSst`, Höhe des Motivs samt Boden passt ins Feld, Maßstab dadurch bei erp kleiner als vorher).
+- **Unverändert:** Breitbild, Eröffnung, Stationen und „Ein Wisch, ein Schritt“, die Linie am Seitenende im Schlusspunkt.
+- **Ungeprüft:** Echtgeräte, Fenster außer 390 × 844 (die Höhenanpassung bei 320 und 360 Breite, Adressleiste ein/aus), Schnellscrollen und Rückwärtsscrollen durch alle vier Bühnen (nur Stichproben je Station und entlang des Wegs vorwärts).
+
 ## Bekannte Stolperfallen
 
 - Vorschau-Links im Webchat gelten 12 Stunden; fehlen Bilder (Ersatztafel „C“), Vorschau neu laden.
 - Helfer arbeiten parallel nur in getrennten Dateien; `lage.js` teilen sich fast alle Szenen, also dort nacheinander arbeiten oder eigene Arbeitskopie.
 - Andockstellen der Linie hängen an Modelllage und Spaltenbreite; nach jeder Größen- oder Lageänderung die betroffene Szene bei 1440 × 900 und 2560 × 1440 ansehen.
 - Textmessung in `seite.js` nie mit `Range.getClientRects()` direkt über einen ganzen Text, sondern mit `textRechtecke(el)`: die versteckten Bildbeschreibungen (`<span class="sr">`, 1 × 1 px, `nowrap`) melden ihren überlaufenden Text trotz `overflow:hidden` und `clip-path` in voller Länge (550 bis 1000 px). Seit f9945d7 (Bildbeschreibungen für Vorlesegeräte) schob das den Ausschnitt der Neuen Website hinter die Beschreibung (x0 1014 statt 533; Modelle winzig unten rechts, Linie endet bei x ≈ 580) und legte bei Migration eine Hindernisbox quer über den Katalog (Röhrenmonitor klein). Mit der Leistungsrunde hatte das nichts zu tun. Beim Prüfen von Layoutfehlern zuerst `window.__schritte.haus("nw").M.region` ansehen und mit dem Stand davor vergleichen.
+- Handy, Linie in den Bühnen (`ERZ`): Weg, Marken und Knoten kommen aus den Arten des Breitbilds (`ART.*.weg/strecken/vorher`). Wer dort etwas ändert, sieht die vier Bühnen am Handy mit an; Textlage und `style.top` der Texte rührt der Handy-Zweig nicht an (`luft`, `ART.sst.weg` sind für `klein` ausgenommen).

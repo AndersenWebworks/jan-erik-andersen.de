@@ -450,6 +450,13 @@ export async function migration({ narrow }) {
     fokusBei: t => bildBei(t),
     // Hebung der Geräte (0 … 1) zur Zeit szT; Handy 0 (seite.js ART.mig.vorher)
     hebungBei: t => narrow ? 0 : migHebung(t),
+    // Kopf des Flachbildschirms (Bildschirm samt Rahmen) als Vieleck im ungezoomten Bild (Bühnenpixel): die Linie am Handy läuft hinter ihm durch (seite.js ERZ, Maske), weil der Flachbildschirm
+    // dort vor der Bodenzeile des Röhrenmonitors steht
+    flachKopf() {
+      if (k.camera.view && k.camera.view.enabled) k.camera.clearViewOffset();
+      const x0 = G.XN - G.SW / 2, x1 = G.XN + G.SW / 2, yu = G.NH + G.SL * Math.cos(G.LEAN), zu = G.ZFB - G.SL * Math.sin(G.LEAN);
+      return [[x0, G.NH, G.ZFB], [x1, G.NH, G.ZFB], [x1, yu, zu], [x0, yu, zu]].map(p => cam.px(...p));
+    },
     // Linie in Bühnenpixeln (im Bild nach dem Tron-Prinzip, tron2d): A (Schiene bei railX von oben, am Boden zum Stecker, senkrecht hinauf in den Stecker), B (rechts aus dem Röhrenmonitor
     // senkrecht hinunter, am Boden zum Flachbildschirm, senkrecht vor auf die Höhe des Fußes, in den Fuß), C (aus dem Fuß nach rechts bis exitX, hinunter). Ein- und Ausstieg am
     // Röhrenmonitor liegen weit auseinander (links hinein, rechts heraus), darum bleibt der Ausstieg ein eigenes Stück (D überbrückt sie, wenn der Monitor zerfällt).
@@ -665,17 +672,19 @@ export async function schnittstellen({ narrow }) {
   // Handy: Station = Ausschnitt der Weltbreite xa … xb (Einheiten) füllt die Breite des Feldes (höchstens kmax mal), die Höhe des Motivs ref (Weltpunkte) steht mittig im Feld. Bildpunkte aus proj() im gedachten Bild (Bühnenpixel bei Maßstab 1).
   const fokusSst = reg => {
     const rw = reg.x1 - reg.x0, cx = (reg.x0 + reg.x1) / 2, cy = (reg.y0 + reg.y1) / 2;
-    const quad = (x0, x1, y1, z0, z1) => { const P = []; for (const x of [x0, x1]) for (const z of [z0, z1]) P.push([x, 0, z], [x, y1, z]); return P; };
-    const st = (xa, xb, ref, kmax = 3.2) => {
-      const a = proj([xa, 0, G.FL]), b = proj([xb, 0, G.FL]), kk = Math.min(kmax, rw / (b[0] - a[0])), px = (a[0] + b[0]) / 2, R = box(ref);
+    const quad = (x0, x1, y1, z0, z1, ya = 0) => { const P = []; for (const x of [x0, x1]) for (const z of [z0, z1]) P.push([x, ya, z], [x, y1, z]); return P; };
+    const st = (xa, xb, ref, kmax = 3.2, hoch = 0) => {
+      const a = proj([xa, 0, G.FL]), b = proj([xb, 0, G.FL]), R = box(ref), px = (a[0] + b[0]) / 2;
+      // hoch > 0: auch die Höhe des Motivs samt Bodenlinie passt ins Feld (die rote Linie läuft auf ihr von Gerät zu Gerät, seite.js ERZ), mit hoch px Rand oben und unten
+      const kk = Math.min(kmax, rw / (b[0] - a[0]), hoch ? (reg.y1 - reg.y0 - 2 * hoch) / Math.max(1, R.y1 - R.y0) : Infinity);
       return { k: kk, x: cx - kk * px, y: cy - kk * (R.y0 + R.y1) / 2 };
     };
-    const web = quad(G.M1X - G.M1W / 2, G.M1X + G.M1W / 2, G.M1TOP, -.15, G.FD), dev = i => quad(G.DEVX[i], G.DEVX[i] + G.DW, G.BH + G.DH + .45, -G.DD, 0);
+    const web = quad(G.M1X - G.M1W / 2, G.M1X + G.M1W / 2, G.M1TOP, -.15, G.FD), dev = i => quad(G.DEVX[i], G.DEVX[i] + G.DW, G.BH + G.DH + .45, -G.DD, G.FL, Math.min(0, G.c0));   // bis zur Bodenlinie vorn: die Linie (seite.js ERZ) läuft auf ihr von Gerät zu Gerät und soll im Bild stehen
     // Die Grenzen der Ausschnitte liegen in den Lücken zwischen den Modellen: nur Brett und Kabel werden angeschnitten, nie ein Gerät oder Bildschirm
     // geraete (Abnahme 20.11.2026): die drei Geräte rechts vom Website-Bildschirm füllen die Breite; in der Gesamtansicht alle (ganzes erstes Brett) waren die Geräte am Handy nur rund 50 px hoch,
     // der Halt geraete fährt darum von web an den Geräten entlang statt auf das ganze Brett hinauszuzoomen (ablauf.js SST_PLAN fok)
-    return { web: st(G.M1X - G.M1W / 2 - .3, G.DEVX[0] + G.DW + .2, web), alle: st(G.M1X - G.M1W / 2 - .3, G.BX1 + .2, FIT.g1), erp: st(G.DEVX[1] + G.DW + .3, G.BX1 + .1, dev(2), 3.8),
-      geraete: st(G.DEVX[0] - .08, G.BX1 + .2, dev(1), 3.2), b2: st(G.B2X0 - .2, G.B2X1 + .2, FIT.g2.filter(p => p[1] >= 0)) };
+    return { web: st(G.M1X - G.M1W / 2 - .3, G.DEVX[0] + G.DW + .2, web), alle: st(G.M1X - G.M1W / 2 - .3, G.BX1 + .2, FIT.g1), erp: st(G.DEVX[1] + G.DW + .3, G.BX1 + .1, dev(2), 3.8, 8),
+      geraete: st(G.DEVX[0] - .08, G.BX1 + .2, dev(1), 3.2, 8), b2: st(G.B2X0 - .2, G.B2X1 + .2, FIT.g2.filter(p => p[1] >= 0)) };
   };
   const cam = k.camera;
   return {
