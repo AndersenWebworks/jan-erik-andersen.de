@@ -88,12 +88,13 @@
 //    beim Anrücken; Texte aus der Projektion an die Modelle gelegt, mehrere zugleich (Zusammenarbeit, nach der Raumfassung der Stadthaus-Fassung): die Linie ist EINE feste Strecke aus punkte(),
 //    der Punkt fährt mit dem Bild gleich weich mit. Muster: zus.
 import { zeitVon, steigend, PLAN, SHOP_PUNKT, BET_PUNKT, WER_BZ, WER_B, shopKamBei, betKamBei, SHOP_B } from "./ablauf.js";
-import { NW, MIG, SHOP, SST, GES, BET, WER, KON, ZUS, LINIE, EROEFFNUNG, SCHMAL, WEICH, HANDY, SEITE, ANLAUF, FLIEGER, fliegerKonHalb, SCHLEIFE, NAV } from "./lage.js";
+import { NW, MIG, SHOP, SST, GES, BET, WER, KON, ZUS, LINIE, EROEFFNUNG, ER_VARIANTE, SCHMAL, WEICH, HANDY, SEITE, ANLAUF, FLIEGER, fliegerKonHalb, SCHLEIFE, NAV } from "./lage.js";
 import Lenis from "./vendor/lenis.mjs";
 import { schleife } from "./schleife.js";
 import { ecken, eckSaetze, eckSatz, geraden, ECKE } from "./kurve.js";
 
 const d = document, $ = (s, r = d) => r.querySelector(s);
+if (ER_VARIANTE) d.documentElement.classList.add("er-" + ER_VARIANTE);   // Handy-Varianten der Eröffnung (lage.js ER_VAR, stil.css)
 const klein = matchMedia(`(max-width: ${SCHMAL}px)`);
 const f = n => Math.round(n * 10) / 10, kl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const pos = el => { const r = el.getBoundingClientRect(); return { x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height, r: r.right + scrollX }; };
@@ -1291,7 +1292,7 @@ function messen() {
   if (ER.feld) {
     const BW = ER.feld.clientWidth || W, bh = ER.feld.offsetHeight || vh, B = EROEFFNUNG.buehne, hb = EROEFFNUNG.handy;
     // Handy: der Tisch steht mit hb.rand px Abstand mittig im Feld unter dem Namen (Höhe aus der Breite und hb.asp)
-    const hm = Math.min(bh * .92, (BW - 2 * hb.rand) / hb.asp), hy = Math.max(0, (bh - hm) * (hb.hoch ?? .4));
+    const hm = hb.hoehe ? bh * hb.hoehe : Math.min(bh * .92, (BW - 2 * hb.rand) / hb.asp), hy = Math.max(0, (bh - hm) * (hb.hoch ?? .4));
     ER.M = { BW, bh, region: { x0: hb.rand, x1: BW - hb.rand, y0: hy, y1: hy + hm, anker: hb.anker } };   // anker "unten" (Runde 2): der Tisch steht unten im Ausschnitt, dicht über der Querung der Linie
     // EROEFFNUNG Breitbild: das Feld .tisch ist das ganze Feld .kopf (eine Fensterhöhe). Bahn des Fliegers (bahn, Feldpixel): xR = Senkrechte rechts neben dem Tisch, yF = Waagerechte vorn
     // unter seinen Füßen; der Tisch steht im Ausschnitt dazwischen: unter der Unterzeile, ab EROEFFNUNG.buehne.links der Spalte, mit buehne.luft Abstand zur Bahn, unten bündig.

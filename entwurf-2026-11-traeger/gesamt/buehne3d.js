@@ -183,7 +183,7 @@ export async function eroeffnung({ narrow }) {
   const fmt = narrow ? "n" : "d", k = kern(renderer, { narrow, name: "eroeffnung", schlicht: false });
   const m = await modelleEr(k.K, fmt);
   await k.zeichnen(); k.fertig();
-  const G = m.G, D = narrow && EROEFFNUNG.handy.neigung ? { ...EROEFFNUNG.drehung, neigung: EROEFFNUNG.handy.neigung } : EROEFFNUNG.drehung, FL = EROEFFNUNG.flieger.fuesse, mitte = new THREE.Vector3(0, 0, (G.ZF + G.ZB) / 2);
+  const G = m.G, hb = EROEFFNUNG.handy, D = narrow ? { ...EROEFFNUNG.drehung, ...(hb.neigung ? { neigung: hb.neigung } : {}), ...(hb.gier ? { gier: hb.gier } : {}) } : EROEFFNUNG.drehung, KAM = narrow && hb.kamera ? { ...EROEFFNUNG.kamera, ...hb.kamera, fov: { ...EROEFFNUNG.kamera.fov, ...hb.kamera.fov } } : EROEFFNUNG.kamera, FL = EROEFFNUNG.flieger.fuesse, mitte = new THREE.Vector3(0, 0, (G.ZF + G.ZB) / 2);
   // Lage u: erst die Gier um die Senkrechte, dann die Neigung um die Waagerechte des Bildes
   const qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), AX = new THREE.Vector3(1, 0, 0), AY = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3();
   const winkel = u => qa.setFromAxisAngle(AX, (D.neigung[0] + (D.neigung[1] - D.neigung[0]) * u) * RAD).multiply(qb.setFromAxisAngle(AY, (D.gier[0] + (D.gier[1] - D.gier[0]) * u) * RAD));
@@ -199,11 +199,11 @@ export async function eroeffnung({ narrow }) {
   const LG = EROEFFNUNG.kamera.liegend, HT = G.HT;
   const flach = s => [[G.X0 - HT * s, 0, G.ZF], [G.X1 + HT * s, 0, G.ZF], [G.X0 - HT * s, 0, G.ZB], [G.X1 + HT * s, 0, G.ZB],
     [G.X0, 0, G.ZF + HT * s], [G.X1, 0, G.ZF + HT * s], [G.X0, 0, G.ZB - HT * s], [G.X1, 0, G.ZB - HT * s]];
-  let cam = kamera(k.camera, EROEFFNUNG.kamera, fmt, FIT, ziel), reg = null, uFit = -1, sFit = -1;
+  let cam = kamera(k.camera, KAM, fmt, FIT, ziel), reg = null, uFit = -1, sFit = -1;
   const einpassen = (u, b = 1) => {
     const x = Math.min(1, Math.max(0, (b - LG[0]) / (LG[1] - LG[0]))), s = AN ? Math.round((1 - x * x * (3 - 2 * x)) * 1000) / 1000 : 0;
     if (!reg || (AN ? u === uFit && s === sFit : uFit >= 0)) return; uFit = u; sFit = s;
-    if (AN) cam = kamera(k.camera, EROEFFNUNG.kamera, fmt, [...P0, ...(s > 0 ? flach(s) : [])].map(p => dreh(p, u)), ziel);
+    if (AN) cam = kamera(k.camera, KAM, fmt, [...P0, ...(s > 0 ? flach(s) : [])].map(p => dreh(p, u)), ziel);
     cam.passen(reg.W, reg.H, reg.r);
   };
   let uIst = -1;

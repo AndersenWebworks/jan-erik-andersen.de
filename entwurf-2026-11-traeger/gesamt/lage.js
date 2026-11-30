@@ -283,6 +283,20 @@ export const EROEFFNUNG = {
     weg: { falten: .05, verlauf: [[0, 0], [.12, .91], [.24, 2.02], [.35, 3.38], [.45, 5.14], [.55, 6.25], [.65, 6.8], [.75, 7.4], [.85, 8.02], [.93, 8.86], [1, 9.72]], landen: .07 },
     fuesse: { tiefe: 0, vorn: .35 } }
 };
+// Handy-Varianten der Eröffnung (30.11.2026, Eriks Wahl „Varianten als Bilder“; nur Handy, Breitbild unverändert): Aufruf mit ?eroeffnung=a|b|c, ohne Parameter gilt der heutige Stand.
+// Überstimmt werden nur Werte von EROEFFNUNG.handy: rand (negativ = der Tisch ragt über die Fensterränder), hoehe (Anteil der Feldhöhe; sonst aus asp), hoch (Lage im Feld), neigung und gier
+// (Grad, [am Anfang, am Ende] des stehenden Bildes), kamera (Blickhöhe el und Sichtfeld fov.n der Handy-Kamera); der Satz des Namens je Variante steht in stil.css (.er-a, .er-b, .er-c).
+//  a: Kamera näher, der Tisch füllt die Breite, mittig im Feld, steiler Blick (die Platte liest sich als Fläche)
+//  b: der Tisch ist um eine Viertelumdrehung gedreht (lange Seite senkrecht), von schräg oben, füllt das Hochformat; der Name steht kleiner darüber
+//  c: Name groß in zwei Zeilen, darunter nur ein Ausschnitt des Tisches, der links und rechts über das Fenster hinausragt
+const ER_VAR = {
+  a: { rand: 14, hoch: .5, asp: 1.15, neigung: [52, 16], kamera: { el: 8, fov: { n: 28 } } },
+  b: { rand: 22, hoehe: .9, hoch: .2, neigung: [62, 40], gier: [-84, -90], kamera: { el: 8, fov: { n: 30 } } },
+  c: { rand: -80, asp: 1.2, hoch: 1, neigung: [46, 14], kamera: { el: 8, fov: { n: 30 } } }
+};
+const erVar = typeof location !== "undefined" ? new URLSearchParams(location.search).get("eroeffnung") : null;
+export const ER_VARIANTE = erVar && ER_VAR[erVar] ? erVar : "";
+if (ER_VARIANTE) Object.assign(EROEFFNUNG.handy, ER_VAR[ER_VARIANTE]);
 export function fassungEroeffnung(G, schatten = false) {
   // Punkte, die in den Ausschnitt passen müssen: Ecken des Tisches (Boden und Platte), hohe Teile (Lampe, Pflanze, Monitor); am Handy auch der weiche Schatten unter dem Tisch (modelle-eroeffnung.js K.schatten),
   // sonst ragt er seitlich über den Rand des Feldes
