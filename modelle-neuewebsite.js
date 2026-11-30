@@ -93,7 +93,8 @@ async function getoent(src, a) {
     const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(im, 0, 0);
     const d = x.getImageData(0, 0, c.width, c.height), p = d.data, lut = new Uint8ClampedArray(256);
     for (let i = 0; i < 256; i++) { const v = i / 255; lut[i] = Math.round(255 * (v + a * v * (1 - v))); }
-    for (let i = 0; i < p.length; i += 4) { p[i] = lut[p[i]]; p[i + 1] = lut[p[i + 1]]; p[i + 2] = lut[p[i + 2]]; }
+    // in Stücken (Ladezeit, 30.11.2026): das Foto am Stück umzurechnen war eine einzelne Aufgabe von rund 100 ms, jetzt gibt der Browser nach jedem Stück den Hauptthread frei
+    for (let i = 0, ende = 0; i < p.length; i = ende) { ende = Math.min(p.length, i + 4 * 120000); for (; i < ende; i += 4) { p[i] = lut[p[i]]; p[i + 1] = lut[p[i + 1]]; p[i + 2] = lut[p[i + 2]]; } if (ende < p.length) await new Promise(r => setTimeout(r)); }
     x.putImageData(d, 0, 0);
     const blob = await new Promise(r => c.toBlob(r, "image/webp", .92));
     return blob ? URL.createObjectURL(blob) : src;
