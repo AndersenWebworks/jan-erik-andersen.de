@@ -1,0 +1,64 @@
+/* Themenseiten (BFSG, KI-Sichtbarkeit, Shops): schlicht, ohne 3D, gleiche Schriften und Farben wie die Startseite. */
+@font-face { font-family: "Inter"; src: url("/fonts/Inter.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
+@font-face { font-family: "Newsreader N4"; src: url("/fonts/NewsreaderN4.woff2") format("woff2"); font-weight: 200 800; font-style: normal; font-display: swap; }
+
+:root {
+  --licht: #f8fafd;
+  --himmel: #dae7f8;
+  --schatten: #a9c6ea;
+  --tinte: #303033;
+  --grau: #66666a;
+  --rot: #d6002f;
+  --serif: "Newsreader N4", Georgia, "Times New Roman", serif;
+  --sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--licht); color: var(--tinte); font: 400 1.0625rem/1.65 var(--sans); }
+
+.sprunglink { position: absolute; left: -9999px; top: 0; background: var(--tinte); color: var(--licht); padding: .6rem 1rem; z-index: 10; }
+.sprunglink:focus { left: 1rem; top: 1rem; }
+
+a { color: var(--tinte); text-decoration: underline; text-decoration-color: var(--schatten); text-decoration-thickness: 2px; text-underline-offset: .2em; overflow-wrap: anywhere; }
+a:hover { color: var(--rot); text-decoration-color: currentColor; }
+a:focus-visible { outline: 2px solid var(--tinte); outline-offset: 3px; border-radius: 2px; }
+
+.kopf { background: linear-gradient(180deg, var(--himmel) 0, var(--licht) 100%); padding: 1.25rem clamp(1.25rem, 6vw, 4rem) 2.5rem; }
+.innen { max-width: 44rem; margin: 0 auto; }
+.leiste { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 1.5rem; align-items: baseline; font-size: .95rem; }
+.leiste a { text-decoration: none; }
+.leiste a:hover { text-decoration: underline; }
+.marke { font-family: var(--serif); font-size: 1.3rem; font-weight: 600; letter-spacing: -.005em; }
+.zurueck { font-weight: 500; }
+
+h1, h2 { font-family: var(--serif); font-weight: 600; line-height: 1.2; overflow-wrap: break-word; -webkit-hyphens: manual; hyphens: manual; }
+h1 { font-size: clamp(2.1rem, 6vw, 3rem); margin: 2.25rem 0 0; letter-spacing: -.01em; }
+h1 .punkt { display: inline-block; width: .115em; height: .115em; margin-left: .05em; border-radius: 50%; background: var(--rot); }
+.unter { margin: 1rem 0 0; font-size: 1.2rem; line-height: 1.55; color: var(--tinte); }
+h2 { font-size: 1.55rem; margin: 2.75rem 0 .7rem; }
+h3 { font-family: var(--sans); font-size: 1.05rem; font-weight: 600; line-height: 1.4; margin: 2rem 0 .35rem; }
+
+main { box-sizing: content-box; max-width: 44rem; margin: 0 auto; padding: 0 clamp(1.25rem, 6vw, 4rem) 4rem; }
+p { margin: 0 0 1rem; }
+ul, ol { margin: 0 0 1rem; padding-left: 1.3rem; }
+li { margin-bottom: .45rem; }
+.stand { color: var(--grau); font-size: .95rem; margin-top: 1.5rem; }
+.paragraf { color: var(--grau); font-size: .92em; white-space: nowrap; }
+
+.hinweis { margin: 1.5rem 0; padding: .9rem 1.1rem; border-left: 3px solid var(--schatten); background: var(--papier, #fbfcfe); }
+.hinweis p:last-child { margin-bottom: 0; }
+
+.schluss { margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--schatten); }
+.schluss h2 { margin-top: 0; }
+.post { font-weight: 600; font-size: 1.12rem; }
+
+.fuss { border-top: 1px solid var(--schatten); padding: 1.5rem clamp(1.25rem, 6vw, 4rem) 2.5rem; color: var(--grau); font-size: .95rem; }
+.fuss ul { list-style: none; margin: 0 0 .75rem; padding: 0; display: flex; flex-wrap: wrap; gap: .4rem 1.4rem; }
+.fuss li { margin: 0; }
+.fuss p { margin: 0; }
+.fuss a { color: var(--tinte); }
+
+@media (max-width: 30rem) {
+  body { font-size: 1rem; }
+  .unter { font-size: 1.1rem; }
+}
