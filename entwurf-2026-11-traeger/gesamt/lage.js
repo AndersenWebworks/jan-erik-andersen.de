@@ -209,7 +209,7 @@ export const EROEFFNUNG = {
   // feste Kamera (el = Blickhöhe in Grad, fov = Sichtfeld); die Bewegung macht das Modell. annaeherung: der Ausschnitt wird je Lage der Drehung eingepasst (buehne3d.js eroeffnung):
   // von schräg oben steht der Tisch etwas kleiner, fast frontal füllt er den Ausschnitt (der Blick rückt heran wie in der alten Fahrt); false = in jeder Lage gleich groß
   // liegend: [b von, b bis] – bis b von liegen Beine und Zarge flach und ihre Spur wird mit eingepasst, bis b bis stehen sie (weich dazwischen)
-  kamera: { el: 8, fov: { d: 26, n: 34 }, annaeherung: true, liegend: [.22, .36] },
+  kamera: { el: 8, fov: { d: 26, n: 30 }, annaeherung: true, liegend: [.22, .36] },
   // ---------- EROEFFNUNG, Fassung 20.11.2026 nachmittags (Erik: „nicht besonders elegant … wie das mit der Kamerafahrt beim Tisch war“) ----------
   // Pseudokamera, sparsam wie die alte Fahrt (Überblick el 36°, dann sinkt der Blick): das Modell dreht sich um die Mitte seiner Standfläche. neigung: die Platte kippt zum Betrachter
   // (Grad, wirkt wie zusätzliche Blickhöhe zu kamera.el), gier: Drehung um die Senkrechte (Grad, negativ = von links vorn). Je [beim Aufbau, am Ende]: im Aufbau sieht man den Tisch von schräg
@@ -236,7 +236,10 @@ export const EROEFFNUNG = {
   // hoch .42 statt .52: mit anker "unten" steht der Tisch tiefer im Ausschnitt; so bleibt über ihm und unter der Linie etwa gleich viel Papier
   // Runde 25 (Erik: „Tisch am Handy größer, Anfang weniger dünn“): der weiche Schatten zählt nicht mehr zum Ausschnitt (schatten false; die Schere der GPU lässt ihn über das Feld hinaus bis an den Fensterrand,
   // seite.js feldRand), der Tisch wird so rund ein Siebtel breiter; neigung: der Blick am Anfang steiler (38° statt 28° zusätzlich zur Blickhöhe, die Platte steht weniger flach und dünn im Bild), am Ende wie bisher
-  handy: { asp: 1.25, rand: 28, hoch: .42, strecke: 2.2, tempo: .8, annaeherung: true, anker: "unten", schatten: false, neigung: [38, 3] },
+  // Runde 27 (30.11.2026, Erik wählt „c, Name als Bühne“): der Name steht groß in zwei Zeilen (stil.css), darunter nur ein Ausschnitt des Tisches. rand < 0: der Tisch ragt links über das Fenster hinaus; rechts (px Abstand
+  // zum Feldrand) endet er vor der Linie, die rechts neben ihm hinunterläuft (HANDY.linie.rechts), sie kreuzt keine Platte; unten: Abstand der Füße zur Unterkante des Feldes (die Linie quert 26 px darunter).
+  // Blick am Anfang steiler (46°), Sichtfeld enger (EROEFFNUNG.kamera.fov.n 30): der Tisch steht größer im Bild
+  handy: { asp: 1.2, rand: -12, rechts: 36, unten: 90, strecke: 2.2, tempo: .8, annaeherung: true, anker: "unten", schatten: false, neigung: [46, 14] },
   // Ausschnitt des Tisches im Feld .kopf (Breitbild; seite.js messen, ER.M.region): links = linke Kante in Anteilen der Spalte (--vb) ab ihrem Rand, oben = Abstand unter der Unterzeile (px),
   // luft = Abstand zur Bahn des Fliegers rechts und unten (px; Bahn: flieger.rechts, flieger.unten), hoch = höchstens so hoch wie breit · hoch (breite Fenster: der Tisch steht dann mittig in
   // der Höhe). Der Tisch wird so eingepasst, dass er in JEDER Lage der Drehung hineinpasst, unten bündig (seine Füße stehen knapp über der Bahn, auf der der Flieger vorn vorbeizieht).
@@ -283,20 +286,6 @@ export const EROEFFNUNG = {
     weg: { falten: .05, verlauf: [[0, 0], [.12, .91], [.24, 2.02], [.35, 3.38], [.45, 5.14], [.55, 6.25], [.65, 6.8], [.75, 7.4], [.85, 8.02], [.93, 8.86], [1, 9.72]], landen: .07 },
     fuesse: { tiefe: 0, vorn: .35 } }
 };
-// Handy-Varianten der Eröffnung (30.11.2026, Eriks Wahl „Varianten als Bilder“; nur Handy, Breitbild unverändert): Aufruf mit ?eroeffnung=a|b|c, ohne Parameter gilt der heutige Stand.
-// Überstimmt werden nur Werte von EROEFFNUNG.handy: rand (negativ = der Tisch ragt über die Fensterränder), hoehe (Anteil der Feldhöhe; sonst aus asp), hoch (Lage im Feld), neigung und gier
-// (Grad, [am Anfang, am Ende] des stehenden Bildes), kamera (Blickhöhe el und Sichtfeld fov.n der Handy-Kamera); der Satz des Namens je Variante steht in stil.css (.er-a, .er-b, .er-c).
-//  a: Kamera näher, der Tisch füllt die Breite, mittig im Feld, steiler Blick (die Platte liest sich als Fläche)
-//  b: der Tisch ist um eine Viertelumdrehung gedreht (lange Seite senkrecht), von schräg oben, füllt das Hochformat; der Name steht kleiner darüber
-//  c: Name groß in zwei Zeilen, darunter nur ein Ausschnitt des Tisches, der links und rechts über das Fenster hinausragt
-const ER_VAR = {
-  a: { rand: 14, hoch: .5, asp: 1.15, neigung: [52, 16], kamera: { el: 8, fov: { n: 28 } } },
-  b: { rand: 22, hoehe: .9, hoch: .2, neigung: [62, 40], gier: [-84, -90], kamera: { el: 8, fov: { n: 30 } } },
-  c: { rand: -80, asp: 1.2, hoch: 1, neigung: [46, 14], kamera: { el: 8, fov: { n: 30 } } }
-};
-const erVar = typeof location !== "undefined" ? new URLSearchParams(location.search).get("eroeffnung") : null;
-export const ER_VARIANTE = erVar && ER_VAR[erVar] ? erVar : "";
-if (ER_VARIANTE) Object.assign(EROEFFNUNG.handy, ER_VAR[ER_VARIANTE]);
 export function fassungEroeffnung(G, schatten = false) {
   // Punkte, die in den Ausschnitt passen müssen: Ecken des Tisches (Boden und Platte), hohe Teile (Lampe, Pflanze, Monitor); am Handy auch der weiche Schatten unter dem Tisch (modelle-eroeffnung.js K.schatten),
   // sonst ragt er seitlich über den Rand des Feldes

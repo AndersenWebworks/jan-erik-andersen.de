@@ -424,22 +424,11 @@ html:not(.js) .buehne { display: none; }
 
   /* Eröffnung: Name und Unterzeile oben, das Feld des Tisches füllt den Rest der Bühne */
   .kopf { padding-top: 0; display: flex; flex-direction: column; min-height: var(--bh); }
-  .namenszug { position: relative; left: auto; top: auto; padding: clamp(44px, 7vh, 72px) var(--rand) 0; }
-  .marke { font-size: clamp(2.1rem, 9.6vw, 3.4rem); }
-  .unterzeile { margin-top: 14px; text-align: left; font-size: 1rem; line-height: 1.4; letter-spacing: .02em; max-width: 22em; }
+  .namenszug { position: relative; left: auto; top: auto; padding: clamp(56px, 9vh, 90px) var(--rand) 0; }
+  .marke { font-size: clamp(2.8rem, 17vw, 4.6rem); line-height: .98; letter-spacing: -.03em; white-space: normal; }   /* Name groß in zwei Zeilen (30.11.2026, „c, Name als Bühne“) */
+  .marke em::before { content: "\A"; white-space: pre; }   /* zweite Zeile, der Punkt bleibt hinter „Andersen“ */
+  .unterzeile { margin-top: 18px; text-align: left; font-size: 1rem; line-height: 1.4; letter-spacing: .02em; max-width: 22em; }
   .tisch { flex: 1 1 auto; aspect-ratio: auto; max-height: none; min-height: 260px; width: 100%; margin: 0; }   /* volle Breite (margin auto ließ das Feld in der Flex-Spalte auf Breite 0 schrumpfen, der Tisch stand rechts angeschnitten) */
-  /* Handy-Varianten der Eröffnung (30.11.2026, lage.js ER_VAR; nur mit ?eroeffnung=): Satz des Namens */
-  .er-a .kopf { justify-content: center; }   /* Titelkarte: Name und Tisch als ein Block mittig im Fenster */
-  .er-a .namenszug { padding-top: 0; }
-  .er-a .tisch { flex: 0 0 auto; height: calc(var(--bh) * .42); min-height: 0; }
-  .er-b .namenszug { padding-top: clamp(34px, 5vh, 52px); }
-  .er-b .marke { font-size: clamp(1.7rem, 7.6vw, 2.6rem); }
-  .er-b .unterzeile { margin-top: 8px; font-size: .88rem; }
-  .er-c .namenszug { padding-top: clamp(56px, 9vh, 90px); }
-  .er-c .marke { font-size: clamp(2.8rem, 17vw, 4.6rem); line-height: .98; letter-spacing: -.03em; }
-  .er-c .marke { white-space: normal; }
-  .er-c .marke em::before { content: "\A"; white-space: pre; }   /* zweite Zeile, der Punkt bleibt hinter „Andersen“ */
-  .er-c .unterzeile { margin-top: 18px; }
   .kern { padding: clamp(36px, 7vh, 70px) var(--rand) clamp(90px, 18vh, 170px); }
   .lande { height: 28px; }
   .kernsatz { font-size: clamp(1.6rem, 7vw, 2.2rem); line-height: 1.2; }
