@@ -203,6 +203,15 @@ Der „Rücklauf zur Schiene“ der beiden ersten Runden ist verworfen (Erik: �
 - **Umbau (nur Handy):** `lage.js MIG.handy.geraete.flach.x` 2,75 statt 2,15 (Kopf rechts neben der Linie, rund 16 px Luft zum Ring; Geräte rund 6 % kleiner, die Linie läuft vom Ring frei in der Lücke hinunter und unter dem Kopf in den Fuß, die Maske greift nicht mehr). `MIG.handy.transfer` (hover 2,3, rise 1,7, gross 1,2, breitMax 1,9): `modelle-migration.js` tauscht `MIG.transfer.d` für den Bau der Stücke ein und danach wieder aus (`schirme.js` unverändert). `FLIEGER.mig.handy` (gross 1,05, eigene Bahn: Scheitel links über der Lücke, flacher Anflug von links oben auf die Mitte der Anzeige); `flieger3d.js fliegerMigration` liest sie bei `o.handy`. Station-y, `SCHRITT`, Ablauf und Breitbild unverändert.
 - **Gesehen** (390 × 844, `_pruefung/handy-desktop-logik-2026-11-30/mig3a-*` und `mig3b-*`): Falten, Flug mit den Stücken, Eintauchen, Katalog groß, Onlinekatalog, Zerfall, Ausgang. **Ungesehen:** andere Breiten (die Maße sind Weltmaße und wachsen mit dem Feld; die Luft zwischen Ring und Kopf schrumpft bei 320 px Breite rechnerisch auf rund 13 px), Echtgerät, Rückwärtsscrollen im Flug.
 
+## Handy: Kamerafahrt je Gerät (01.12.2026, Eriks Wahl, Zweig `handy-bildschirme-2026-12`)
+
+Hochkant standen die Geräte rund ein Drittel so groß wie am Rechner, die Bildschirme waren nicht zu lesen. Am Handy gleitet das Bild darum am Halt groß auf den Bildschirm des Geräts (2D-Bildausschnitt wie bei Migration und Schnittstellen: Bühnenpixel = x + k · Bildpunkt; das HTML der Bildschirme folgt über `setViewOffset`). Folgen als Kanal `fok` in `ablauf.js`, nur am Handy gelesen; Breitbild unverändert.
+
+- **Neue Website:** Stationen `monitor`, `laptop`, `handy` (Bildschirm füllt das Feld, `lage.js NW.handy.fokus`), Fahrt mit dem Punkt zum Gerät, am Ausgang zurück auf `alle`. Textur hochkant 3,5fach (`modelle-neuewebsite.js`). Die Bildschirme sind Fotos der echten Seiten: Überschriften lesbar, Fließtext der Seiten bleibt unter 15 px.
+- **Migration:** `katalog` (Bildschirm des Röhrenmonitors), `blau` (Tabelle und Kringel auf Seite 47), `online` (Kopf des Flachbildschirms, am Ende des Transfers), `suche` (Suchfeld beim Tippen), `zeile` (markierte Zeile); Zerfall des Röhrenmonitors zieht zurück auf `beide` (bis .3 von `neu-flach`, vor der Brücke). Station des Halts neu am Handy am Ende von `neu-bedienen` (`lage.js NAV.endeHandy`). `MIG.handy.anteil.nah` .04 → .10.
+- **Schnittstellen (WBG):** `wbg` (Portal samt Drehteller) und `login` (Login-Tafel), jeweils mit Bodenlinie; am Ausgang zurück auf `b2`. Die Bildschirme sind Skizzen ohne Schrift; der Website-Bildschirm am Vorspann ist unverändert (Anlauf der Linie hängt an `web`).
+- **Offen:** Nachbargeräte werden am oberen Rand des Feldes hart angeschnitten (Laptop, Handy der Neuen Website). Ungeprüft: Echtgeräte, Fenster außer 390 × 844, die Linie der Bühnen (Migration, Schnittstellen) in den neuen Ausschnitten über den ganzen Weg.
+
 ## Bekannte Stolperfallen
 
 - Vorschau-Links im Webchat gelten 12 Stunden; fehlen Bilder (Ersatztafel „C“), Vorschau neu laden.

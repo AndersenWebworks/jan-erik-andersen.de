@@ -156,7 +156,7 @@ export async function modelle(K, fmt) {
     const SS = SCHIRM[art][fmt];
     const B = bildschirm(K, {
       name: "neuewebsite-" + p.id, W: SS.W, H: SS.H, w: s.dw, h: s.dh, layout: z => schirmLayout(z, p, fmt, LINK_LABEL(p), BILD[p.id]), zustand: () => FOTO,
-      sicht: () => 0, aktiv: () => false, klippen: false, textur: 2,
+      sicht: () => 0, aktiv: () => false, klippen: false, textur: fmt === "n" ? 3.5 : 2,          // Handy: am Halt groß im Feld (buehne3d.js neueWebsite fokusNW), Textur darum feiner
       aufsetzen: pr => K.onPanel(nd, pr, W / 2, vDisp, 1, null, .008)
     });
     B.pr.on = f0; B.pr.fade = f1 - f0;
