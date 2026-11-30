@@ -1,6 +1,6 @@
 # Jan-Erik Andersen (vollständig)
 
-> Jan-Erik Andersen baut Websites und Onlineshops, verbindet sie mit dem, was bei seinen Kunden schon läuft, und bleibt dran, solange sie laufen. Freiberuflich, remote, im Raum Plau am See. Firma: Andersen Webworks (gegründet 2018).
+> Jan-Erik Andersen baut Websites und Onlineshops, verbindet sie mit dem, was bei seinen Kunden schon läuft, und bleibt dran, solange sie laufen. Freiberuflich, remote, im Raum Plau am See.
 
 Diese Datei fasst die Inhalte der Startseite https://jan-erik-andersen.de/ zusammen. Die Website ist eine einzige Scrollseite mit 3D-Darstellung; ihr Text steht vollständig als HTML auf der Seite. Es gibt keine Preisangaben. Die Kurzfassung steht in https://jan-erik-andersen.de/llms.txt.
 
@@ -48,7 +48,7 @@ Er arbeitet ganz remote und nimmt KI-Werkzeuge dazu, wo sie ihm Arbeit abnehmen.
 - Pixel Arrays, HTK Hamburg: Anfang mit Gestaltung; erste Selbstständigkeit, Websites und Fansites für Spiele; Zertifikat in Multimedia Design an der HTK Hamburg.
 - Gamersunity, PahuPahu, Games: Portale für Fansites gestaltet, Redaktion, Teamführung; als PahuPahu eigene Spielprototypen; später Spieletests bei Goodgame Studios und Deep Silver FISHLABS.
 - MediaPunk, Commodule, YOOtheme: wieder für Kunden gebaut, Websites für Künstler und Entertainer (MediaPunk), Onlineshops (Commodule); kurz im Support bei YOOtheme, deren Baukasten er bis heute einsetzt.
-- Tangram, 2017 bis 2023, und Andersen Webworks, seit 2018: bei der Werbeagentur Tangram gebaut, was Besucher auf den Seiten sehen, unter anderem für Nissen, EMPORE und den Shop von BIG Arbeitsschutz; nebenher 2018 Andersen Webworks gegründet.
+- Tangram, 2017 bis 2023, und Andersen Webworks, 2018 bis 2026: bei der Werbeagentur Tangram gebaut, was Besucher auf den Seiten sehen, unter anderem für Nissen, EMPORE und den Shop von BIG Arbeitsschutz; nebenher ab 2018 unter dem Namen Andersen Webworks selbstständig, seit 2026 unter eigenem Namen.
 - Runden Group, 2023 bis 2025: freier Partner, viele Websites und Anwendungen der Firmengruppe umgesetzt.
 
 ## Womit er arbeitet
@@ -63,10 +63,10 @@ Gearbeitet hat er früher und heute mit: WordPress, WooCommerce, YOOtheme Pro, G
 
 ## Kontakt
 
-- E-Mail: mail@andersen-webworks.de
+- E-Mail: moin@jan-erik-andersen.de
 - Telefon: +49 38733 270015
 - LinkedIn: https://www.linkedin.com/in/andersen-erik/
-- Anschrift: Andersen Webworks, Inhaber Jan-Erik Andersen, Am Ahrendsberg 18, 19395 Ganzlin
+- Anschrift: Jan-Erik Andersen, Am Ahrendsberg 18, 19395 Ganzlin
 - Sitz der Arbeit: Raum Plau am See, remote
 
 ## Rechtliches

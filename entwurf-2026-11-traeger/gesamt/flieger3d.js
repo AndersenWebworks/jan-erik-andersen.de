@@ -545,7 +545,7 @@ function karteDruck(G, cv = document.createElement("canvas"), L = null) {
   x.fillStyle = tinte; x.textBaseline = "alphabetic";
   x.font = '400 54px "Newsreader N4", Georgia, serif'; x.fillText("Schreiben Sie mir,", ix, 154);
   x.font = 'italic 300 54px "Newsreader N4", Georgia, serif'; x.fillText("worum es geht", ix, 217);
-  const X0 = M.falz + ix, Wd = M.falz - 2 * ix, wege = [["Mail", "mail@andersen-webworks.de"], ["Telefon", "+49 38733 270015"], ["LinkedIn", "andersen-erik"]];
+  const X0 = M.falz + ix, Wd = M.falz - 2 * ix, wege = [["Mail", "moin@jan-erik-andersen.de"], ["Telefon", "+49 38733 270015"], ["LinkedIn", "andersen-erik"]];
   let y = 46;
   for (const [a, v] of wege) {
     x.fillStyle = "rgba(48,48,51,.16)"; x.fillRect(X0, y, Wd, 1);
