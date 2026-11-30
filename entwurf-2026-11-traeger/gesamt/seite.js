@@ -124,6 +124,35 @@ function eckLaenge(el, len, ab = 0) {
   for (let i = 0; i < 26; i++) { const m = (lo + hi) / 2; if (el.getPointAtLength(m).x >= X - .5) hi = m; else lo = m; }
   return hi;
 }
+// tiefster y-Wert eines Pfades (Abtastung alle 1,5 px)
+function tiefsterY(p) { let m = -1e9; for (let l = 0, L = p.getTotalLength(); l <= L; l += 1.5) m = Math.max(m, p.getPointAtLength(l).y); return m; }
+// Handy (ERZ, 30.11.2026, Eriks Wahl „Überall wie am Desktop“): im Schritt ausgang läuft der Weg der Bühne aus der Szene heraus und kehrt als Rücklauf zur Schiene der Seite zurück; der Punkt bleibt bis dorthin
+// in der Szene, tauscht dort hart mit dem der Schiene (kein Rücklauf des Punktes an den Rand, keine zweite Linie neben der Figur). Länge auf dem Pfad el (Länge len), an der er wieder auf der Schiene xr läuft
+// (Wiedereinmündung W, Ende der letzten Ecke); ab: Länge des letzten Halts
+function rueckLaenge(el, len, ab, xr = V.sL) {
+  let lo = Math.max(0, Math.min(ab, len)), hi = len;
+  for (let i = 0; i < 26; i++) { const m = (lo + hi) / 2; if (el.getPointAtLength(m).x <= xr + .3) hi = m; else lo = m; }
+  return hi;
+}
+// Marken des Rücklaufs, an kn angehängt: der Punkt läuft vom letzten Halt (lHalt, Beginn des Schritts ausgang) bis W. Dort tauscht er hart mit dem Punkt der Schiene (erzaehlZeichnen, h.rueck.sw): der der
+// Schiene erscheint genau auf der Stelle von W. Wb: y von W im Fenster der Bühne (tf bildet y des Pfades dorthin ab), solange sie klebt. Steht W am Ende des Klebens (Ende des Schritts ausgang) unter der festen
+// Höhe cy des Punktes der Schiene, rückt die Bühne mit der Seite hinauf, und der Tausch liegt dort, wo W auf cy steht (gl false: der feste Punkt erscheint auf seiner Höhe). Steht W über cy (das Feld endet
+// über ihr), tauscht er schon bei der Ankunft an W (65 % des Schritts) und gleitet auf der Schiene bis zum Ende des Schritts auf cy (gl true, Wb): die Schiene unter W gehört der Seite, nichts muss unter dem Feld
+// gezeichnet werden. Merkt h.rueck. xr: die Schiene im Pfad (Schnittstellen: der Pfad liegt in der Ebene des Bildes). Ohne den Schritt ausgang oder ohne Pfad: kn bleibt, h.rueck null
+function rueckMarken(h, kn, el, len, lHalt, tf, xr = V.sL, lHf = null) {
+  h.rueck = null;
+  const au = h.M.sN.ausgang; if (!au || !(len > lHalt)) return kn;
+  const lW = rueckLaenge(el, len, lHalt, xr), Wb = tf(el.getPointAtLength(lW).y), m = Wb - hl.cy, gl = m < 0;
+  const sw = Math.round(gl ? au.a + .65 * (au.e - au.a) : au.e + m);
+  kn.push([au.a, lHalt], [sw, lW]);
+  h.rueck = { el, lW, sw, Wb, gl, xr, lHf };
+  return steigend(kn);
+}
+// W im Fenster (y) auf dem Pfad, wie er gerade steht (Werdegang: der Pfad wird im Zoom je Bild neu gebaut, seine Längen ändern sich; lHf liefert dann die Länge des letzten Halts)
+function rueckPunkt(rk) {
+  const T = rk.el.getScreenCTM(), L = rk.lHf ? rueckLaenge(rk.el, rk.el.getTotalLength(), rk.lHf(), rk.xr) : rk.lW, q = rk.el.getPointAtLength(L);
+  return T ? T.b * q.x + T.d * q.y + T.f : rk.Wb;
+}
 // Rechte Grenze für die Spitze der Linie einer Bühne (Seitenpixel): LINIE.spitze px rechts vom Ausschnitt der Modelle, nie über den Spaltenrand hinaus (lage.js SEITE); so läuft sie einer
 // Kamera oder dem Bild voraus nur bis dorthin, nicht bis an den Fensterrand ins Leere
 const spitzeRand = h => Math.min(V.x1, (h.M && h.M.region ? h.M.region.x1 : V.x1) + LINIE.spitze);
@@ -292,13 +321,13 @@ const ART = {
     strecken(h, s0) {
       const M = h.M, L = h.weg.len, P = h.pfade, Br = MIG.bruecke, n = S(h, "neu-flach"), fm = S(h, "fahrt-mit"), au = S(h, "ausgang"), k = h.kugel;
       h.migKey = null;                                                               // vorher setzt die Pfade für den Scrollstand neu (Längen L sind die vor dem Zerfall und ohne Fokus)
-      // Handy (ERZ): A fährt im Anlauf ungekappt mit dem Punkt der Schiene (marken); C (hinaus) gibt es dort nicht, die Linie kehrt über den Punkt der Schiene zurück (erzaehlZeichnen),
-      // C stünde sonst als Stummel unter dem Fuß des Flachbildschirms, am Rand des Feldes abgeschnitten
+      // Handy (ERZ): A fährt im Anlauf ungekappt mit dem Punkt der Schiene (marken); C ist dort der Rücklauf zur Schiene (aus dem Fuß nach rechts, unter ihn, auf einer Linie im Feld nach links und an der
+      // Schiene hinunter, buehne3d.js migration weg, rueckMarken): der Punkt bleibt in der Szene und tauscht an der Wiedereinmündung mit dem der Schiene (erzaehlZeichnen)
       return [
         { el: P[0], len: L[0], len0: L[0], dyn: 0, kn: steigend([[s0, 0], [M.gTop, Math.min(Math.max(0, M.gTop - s0), V.k ? L[0] : .5 * L[0])], [S(h, "stecker").e, L[0]]]), kugel: k, innen: true },       // A: mit der Seite bis zum Anschlag (Anlauf), dann gleichmäßig am Scrollweg bis in den Stecker (Ende des Abschnitts stecker), nicht erst im letzten Stück
         { el: P[1], len: L[1], len0: L[1], dyn: 1, kn: steigend([[fm.a, 0], [fm.e, L[1]]]), kugel: k, innen: true },
         { el: P[3], len: L[3], kn: steigend([[n.a + n.w * Br[0], 0], [n.a + n.w * Br[1], 1]]), blende: true },
-        { el: P[2], len: L[2], kn: V.k ? [[Infinity, 0]] : steigend([[au.a, 0], [au.e, eckLaenge(P[2], L[2])], [M.gBot - LINIE.hoehe * V.vh, L[2]]]), kugel: k }
+        { el: P[2], len: L[2], kn: V.k ? (kn => kn.length ? kn : [[Infinity, 0]])(rueckMarken(h, [], P[2], L[2], 0, y => (M.region.y0 + M.region.y1 - M.bh) / 2 + y)) : steigend([[au.a, 0], [au.e, eckLaenge(P[2], L[2])], [M.gBot - LINIE.hoehe * V.vh, L[2]]]), kugel: k }
       ];
     },
     // Röhrenmonitor zerfallen (Runde 1, 22.11.2026: „Knotenring bleibt im Leeren stehen“): sobald seine Frontwand liegt (Beginn der Brücke, MIG.bruecke[0]), laufen A, Brücke und B auf der
@@ -490,8 +519,10 @@ const ART = {
         { el: P[1], len: L[1], kn: (() => { const l1 = w.lErp + (lR - w.lErp) * SST.punkt.vorPan, p = S(h, "pan"), kn = [[a.a, 0], [a.e, w.lErp], [b.a, w.lErp], [b.e, l1]];
           for (let j = 1; j <= 24; j++) { const y = p.a + (p.e - p.a) * j / 24; kn.push([y, l1 + (L[1] - l1) * h.szene.panU(zeitVon(y, M.zeit))]); }
           return steigend(kn); })(), kugel: k },
-        // Handy (ERZ): C endet am Halt login (kein Ausgang über die Brettkante, er hinge am Rand des Feldes abgeschnitten über dem Text; die Linie kehrt über den Punkt der Schiene zurück)
-        { el: P[2], len: L[2], kn: steigend([[c.a + Math.round(c.w * SST.punkt.durchFuss), 0], [c.e, w.lLogin], ...(V.k ? [] : [[S(h, "ausgang").a, w.lLogin], [S(h, "ausgang").e, eckLaenge(P[2], L[2], w.lLogin)], [ende, L[2]]])]), kugel: k }
+        // Handy (ERZ): C endet am Halt login und ist dort der Rücklauf zur Schiene (buehne3d.js schnittstellen weg, rueckMarken); die Brettkante liegt im Bildausschnitt b2 außerhalb des Fensters, ein Ausgang
+        // über sie hinunter hinge am Rand des Feldes abgeschnitten über dem Text. Lage des Bildes am Ende: b2 (Fenster der Bühne = g.y + dy + Maßstab · y)
+        { el: P[2], len: L[2], kn: V.k ? rueckMarken(h, steigend([[c.a + Math.round(c.w * SST.punkt.durchFuss), 0], [c.e, w.lLogin]]), P[2], L[2], w.lLogin, yy => { const R = M.region, g = h.szene.lage(zeitVon(S(h, "ausgang").e, M.zeit)); return g.y + (R.y0 + R.y1 - M.bh) / 2 + g.k * yy; }, w.xr === null ? V.sL : w.xr)
+          : steigend([[c.a + Math.round(c.w * SST.punkt.durchFuss), 0], [c.e, w.lLogin], [S(h, "ausgang").a, w.lLogin], [S(h, "ausgang").e, eckLaenge(P[2], L[2], w.lLogin)], [ende, L[2]]]), kugel: k }
       ];
     },
     // Punkt im Fuß des Portals (Ende von B): mit Beginn des Schritts an-login gleitet er auf dem Anteil SST.punkt.durchFuss des Schritts durch den Fuß an die Stelle, an der C herauskommt
@@ -551,7 +582,10 @@ const ART = {
       if (!h.szene) return { d: [`M${f(V.sL)},-6L${f(V.sL)},${f(M.bh + 30)}`], knoten: [], exitX: V.sL };
       const P = h.szene.punkte(), yB = P.boden, yA = P.yAb, a = [V.sL, -6], X = P.xR;
       const vorn = [[V.sL, yB], [P.xL, yB], [P.xL, yA]];
-      const eF = [...vorn, [X, yA], [X, M.bh + 30]], dd = `M${f(a[0])},${f(a[1])}` + ecken(a, eF, r), TF = eckSaetze(a, eF, r);
+      // Handy (30.11.2026, „Überall wie am Desktop“): hinter der Ablage hinunter auf die Bodenlinie und auf ihr zurück an die Schiene (Rücklauf, rueckMarken): dieselbe Bodenlinie wie beim Hinweg, im Feld, nichts über dem Text
+      // (die Bodenlinie des Rücklaufs liegt auf dem tiefsten Punkt des Hinwegs, den die Ecken unten abrunden, damit beide Linien dort ineinander übergehen)
+      const yR = V.k ? (q => { q.setAttribute("d", `M${f(a[0])},${f(a[1])}` + ecken(a, [...vorn, [X, yA]], [r, r, r, 0])); return tiefsterY(q); })(h.pfade[0]) : yB;
+      const eF = V.k ? [...vorn, [X, yA], [X, yR], [V.sL, yR], [V.sL, M.bh + 30]] : [...vorn, [X, yA], [X, M.bh + 30]], dd = `M${f(a[0])},${f(a[1])}` + ecken(a, eF, r), TF = eckSaetze(a, eF, r);
       // Länge bis zu jedem Halt: Teilweg bis dorthin messen (der Halt liegt auf dem geraden Stück der Ablage); die Ecken des Teilwegs haben die Setzstrecken des ganzen Weges (TF)
       const p = h.pfade[0];
       h.halte = P.docks.map(x => { p.setAttribute("d", `M${f(a[0])},${f(a[1])}` + ecken(a, [...vorn, [x, yA]], [...TF.slice(0, vorn.length), 0], { satz: true })); return { x, y: yA, l: p.getTotalLength() }; });
@@ -563,8 +597,9 @@ const ART = {
       if (!h.szene) return [{ el: h.pfade[0], len: l0, kn: steigend([[s0, 0], [M.gBot - LINIE.hoehe * V.vh, l0]]), kugel: h.kugel }];
       const Lg = h.halte.map(q => q.l);                                                   // Länge bis zu den vier Halten auf der Ablage
       const fo = [["lauf", Lg[0]], ["an-novum", Lg[1]], ["an-audi", Lg[2]], ["an-plakat", Lg[3]]];
-      // Handy (ERZ): ohne Ausgang, die Linie endet am Halt plakat (rechts hinunter hinge sie am Rand des Feldes abgeschnitten über dem Text)
-      return [{ el: h.pfade[0], len: l0, kn: marken(h, s0, Lg[0], fo, V.k ? null : ["ausgang", M.gBot - LINIE.hoehe * V.vh, l0, eckLaenge(h.pfade[0], l0, Lg[3])]), kugel: h.kugel }];
+      // Handy (ERZ): Rücklauf zur Schiene statt Ausgang nach unten (weg, rueckMarken)
+      const kn = marken(h, s0, Lg[0], fo, V.k ? null : ["ausgang", M.gBot - LINIE.hoehe * V.vh, l0, eckLaenge(h.pfade[0], l0, Lg[3])]);
+      return [{ el: h.pfade[0], len: l0, kn: V.k ? rueckMarken(h, kn, h.pfade[0], l0, Lg[3], y => (M.region.y0 + M.region.y1 - M.bh) / 2 + y) : kn, kugel: h.kugel }];
     },
     knoten(h) { if (!h.szene) return; const s = h.str[0]; h.halte.forEach((q, i) => h.weg.knoten[i] && h.weg.knoten[i].classList.toggle("an", s.l >= q.l - 1)); },
     knotenVon: ["lauf", "an-novum", "an-audi", "an-plakat"]
@@ -703,22 +738,25 @@ const ART = {
     },
     // Weg aus den Bildpunkten P der Treppe (in einer Lage der Drehung): Pfad d, Länge lFuss bis vor die Ecke am Fuß der Setzstufe 1, Halte { x, y, l } (Länge bis vor das Zeichen der Stufe).
     // Misst auf dem Pfadelement der Bühne (Teilwege); der Aufrufer setzt danach den endgültigen Pfad.
-    bauen(h, P, r) {
-      const M = h.M, X = V.exitX, a = [V.sL, -6], k = WER.linie.klein ?? r;
+    bauen(h, P, r, yF) {
+      const M = h.M, X = V.exitX, a = [V.sL, -6], k = WER.linie.klein ?? r, p = h.pfade[0];
       // Ecken der Treppenfigur: an der Schiene, am Fuß der Setzstufe 1, dann je Stufe oben an der Setzstufe und am Fuß der nächsten
       const E = [[V.sL, P.boden]], R = [r];
       P.xs.forEach((x, i) => { E.push([x, i ? P.ys[i - 1] : P.boden], [x, P.ys[i]]); R.push(k, k); });
-      const eF = [...E, [X, P.ys[P.ys.length - 1]], [X, M.bh + 30]], RF = [...R, r, 0], d = `M${f(a[0])},${f(a[1])}` + ecken(a, eF, RF), TF = eckSaetze(a, eF, RF);
+      // Handy: Bodenlinie des Rücklaufs auf dem tiefsten Punkt des Hinwegs (die Ecken unten runden ihn ab), damit beide Linien dort ineinander übergehen; bei zoomendem Bild gibt der Aufrufer sie vor
+      if (V.k && yF === undefined) { p.setAttribute("d", `M${f(a[0])},${f(a[1])}` + ecken(a, [...E, [X, P.ys[P.ys.length - 1]]], [...R, 0])); yF = tiefsterY(p); }
+      // Handy (30.11.2026, „Überall wie am Desktop“): rechts neben der Treppe hinunter auf den Boden (yF: die Bodenlinie der Frontalansicht, unten im Feld; bei zoomendem Bild nicht mit dem Bild verschoben, sonst läge
+      // sie unter dem Feld) und auf ihm zurück an die Schiene (Rücklauf, rueckMarken); am Ende des Wegs, im ganzen Bild, dieselbe Bodenlinie wie beim Hinweg
+      const eF = V.k ? [...E, [X, P.ys[P.ys.length - 1]], [X, yF], [V.sL, yF], [V.sL, M.bh + 30]] : [...E, [X, P.ys[P.ys.length - 1]], [X, M.bh + 30]], RF = V.k ? [...R, r, r, r, 0] : [...R, r, 0], d = `M${f(a[0])},${f(a[1])}` + ecken(a, eF, RF), TF = eckSaetze(a, eF, RF);
       // Länge bis zu jedem Halt: Teilweg bis vor das Zeichen der Stufe i (auf dem geraden Stück der Trittstufe); Halt vorspann: bis vor die Ecke am Fuß der Setzstufe 1. Die Ecken der Teilwege haben die
       // Setzstrecken des ganzen Weges (TF), sonst fielen sie bei kurzem Rest bis zum Halt kleiner aus als am wirklichen Weg
-      const p = h.pfade[0];
       p.setAttribute("d", `M${f(a[0])},${f(a[1])}` + ecken(a, E.slice(0, 2), [TF[0], 0], { satz: true })); const lFuss = p.getTotalLength() - TF[1] - 1;
       const halte = P.docks.map((x, i) => {
         const e = [...E.slice(0, 3 + 2 * i), [x, P.ys[i]]];
         p.setAttribute("d", `M${f(a[0])},${f(a[1])}` + ecken(a, e, [...TF.slice(0, 3 + 2 * i), 0], { satz: true }));
         return { x, y: P.ys[i], l: p.getTotalLength() };
       });
-      return { d, lFuss, halte };
+      return { d, lFuss, halte, yU: yF };
     },
     weg(h, r) {
       const M = h.M;
@@ -726,21 +764,26 @@ const ART = {
       // Texte frei von der Treppe in jeder Lage der Drehung (punkteAlle), der Weg aus der Lage am Anfang (frontal; ART.wer.vorher setzt ihn je Bild auf die Lage des Augenblicks)
       this.luft(h, h.szene.punkteAlle ? () => h.szene.punkteAlle() : () => h.szene.punkte());
       const w = this.bauen(h, h.szene.punkte(), r);
-      h.lFuss = w.lFuss; h.halte = w.halte; h.werKey = null; h.werA = h.werB = null;
+      h.lFuss = w.lFuss; h.halte = w.halte; h.werKey = null; h.werA = h.werB = null; h.werYF = w.yU; h.werX0 = h.szene.punkte().xs[0];
       return { d: [w.d], knoten: h.halte.map(q => [q.x, q.y]), exitX: V.exitX };
     },
     // Anker auf dem Pfad (Längen): Anfang, Fuß der Setzstufe 1, die fünf Halte, Ecke des Ausgangs, Ende der Bühne (l0 − 30), Ende des Pfades; wie die Marken in strecken()
     anker(h) {
-      const l0 = h.pfade[0].getTotalLength(), lU = l0 - 30;
-      return [0, h.lFuss, ...h.halte.map(q => q.l), eckLaenge(h.pfade[0], lU, h.halte[h.halte.length - 1].l), lU, l0];
+      const l0 = h.pfade[0].getTotalLength(), lU = l0 - 30, lH = h.halte[h.halte.length - 1].l;
+      if (V.k) return [0, h.lFuss, ...h.halte.map(q => q.l), Math.max(lH + 1, rueckLaenge(h.pfade[0], l0, lH)), l0];      // Handy: Wiedereinmündung der Rücklaufs statt Ecke des Ausgangs
+      return [0, h.lFuss, ...h.halte.map(q => q.l), eckLaenge(h.pfade[0], lU, lH), lU, l0];
     },
     // Durchlaufende Drehung (lage.js WER.dreh.durch): Pfad, Halte und Knoten in der Lage der Zeit; die Marken (Längen beim Bau) bildet laenge() auf die neuen Anker ab
     vorher(h) {
       if (!h.szene || !h.szene.drehBei || !WER.dreh.durch || !h.M || !h.werA || !h.str || !h.str.length || !h.weg) return;
       const y = yS; if (h.M.gTop - y > 2 * V.vh || y - h.M.gBot > V.vh) return;
-      const t = zeitVon(y, h.M.zeit), key = h.szene.drehBei(t);
+      // Handy (30.11.2026, Befund „Linie folgt dem Zoom des Bildes nicht“: das Bild fährt groß auf die Zeichen der Stufen (ablauf.js WER_PLAN fok, buehne3d.js fokusWer), die Linie stand in der ganzen Treppe und lief
+      // über die Zeichnungen): die Bildpunkte der Treppe werden mit dem Bildausschnitt abgebildet (wie Migration); die Schiene (x) und die Bodenlinie des Rücklaufs (yF) bleiben, wo sie sind
+      const t = zeitVon(y, h.M.zeit), g = V.k && h.szene.fokusBei ? h.szene.fokusBei(t) : null, key = h.szene.drehBei(t) + (g ? "|" + f(g.k * 1000) + "," + f(g.x) + "," + f(g.y) : "");
       if (key === h.werKey) return; h.werKey = key;
-      const w = this.bauen(h, h.szene.punkte(t), LINIE.radius), p = h.pfade[0], s = h.str[0];
+      let P = h.szene.punkte(t);
+      if (g) P = { ...P, boden: g.y + g.k * P.boden, xs: P.xs.map(x => g.x + g.k * x), ys: P.ys.map(v => g.y + g.k * v), docks: P.docks.map(x => g.x + g.k * x) };
+      const w = this.bauen(h, P, LINIE.radius, g ? h.werYF : undefined), p = h.pfade[0], s = h.str[0];
       h.lFuss = w.lFuss; h.halte.forEach((q, i) => { q.x = w.halte[i].x; q.y = w.halte[i].y; q.l = w.halte[i].l; });
       p.setAttribute("d", w.d); s.len = h.weg.len[0] = p.getTotalLength(); s.ist = -2;
       h.werB = this.anker(h);
@@ -761,9 +804,10 @@ const ART = {
       // der Punkt bis ans Ende dieser Zugabe und sprang dann auf den Anfang des Verbinders (30 px höher), die Zugabe blieb unter ihm stehen. Jetzt endet die Fahrt an der Unterkante der Bühne
       // (dort beginnt der Verbinder, der Punkt geht ohne Sprung über), die Zugabe wächst danach unter dem Punkt auf dem Verbinder nach (gleiches Tempo: der Punkt läuft dort mit der Seite).
       const fo = [["lauf", h.lFuss], ...h.halte.map((q, i) => ["hoch" + (i + 1), q.l])], ende = M.gBot - LINIE.hoehe * V.vh, lU = l0 - 30;
-      // Handy (ERZ): ohne Ausgang, die Linie endet am Halt der Stufe 5 (wie Gestaltung)
-      const kn = marken(h, s0, h.lFuss, fo, V.k ? null : ["ausgang", ende, lU, eckLaenge(h.pfade[0], lU, h.halte[h.halte.length - 1].l)]);
-      if (!V.k) kn.push([kn[kn.length - 1][0] + 30, l0]);
+      // Handy (ERZ): Rücklauf zur Schiene statt Ausgang nach unten (bauen, rueckMarken; wie Gestaltung)
+      let kn = marken(h, s0, h.lFuss, fo, V.k ? null : ["ausgang", ende, lU, eckLaenge(h.pfade[0], lU, h.halte[h.halte.length - 1].l)]);
+      if (V.k) kn = rueckMarken(h, kn, h.pfade[0], l0, h.halte[h.halte.length - 1].l, y => (M.region.y0 + M.region.y1 - M.bh) / 2 + y, V.sL, () => h.halte[h.halte.length - 1].l);
+      else kn.push([kn[kn.length - 1][0] + 30, l0]);
       h.werA = h.werB = this.anker(h);                                                    // Längen der Marken (Lage beim Bau bzw. des Augenblicks), laenge()
       return [{ el: h.pfade[0], len: l0, kn, kugel: h.kugel, dyn: 0 }];
     },
@@ -1693,19 +1737,14 @@ function bauePfadHandy() {
   const z = ZIEL ? pos(ZIEL) : null, S = ZIEL ? ZIEL.closest(".schluss") : null;
   // ohne Schluss (Kontakt endet im Schlusspunkt, danach am Handy keine Schleife): die Schiene endet auf der Höhe des Schlusspunkts hinter „geht“, wenn die Bühne unten im Gang steht
   const kon = HAEUSER.find(h => h.art.ende && h.M), sp = kon ? $(".schlusspunkt", kon.sec) : null;
-  // Lage in der Seite, wenn die Bühne von Kontakt unten im Gang steht (Seitenende)
-  // (über offsetTop/offsetLeft bis zur Tafel: die Texte von Kontakt fahren beim Einblenden ein Stück, translateY, das zählt hier nicht)
-  const unten = el => { let x = 0, y = 0; for (let e = el; e && e !== kon.tafel; e = e.offsetParent) { x += e.offsetLeft; y += e.offsetTop; } const t = pos(kon.tafel); return { x: t.x + x, y: Math.min(kon.M.gBot - kon.M.bh, Hd - innerHeight) + y, w: el.offsetWidth, h: el.offsetHeight }; };
-  // Runde 2 (22.11.2026: „Ende im Leeren“): die Schiene endete links auf der Höhe des Schlusspunkts, der Punkt sprang 180 px weiter rechts in ihn hinein. Jetzt biegt sie in der Fuge zwischen der
-  // Überschrift und den Kontaktwegen nach rechts (unter „worum es geht“, nie durch Text) und steigt von unten in den Schlusspunkt: dort endet die Linie, dort sitzt der Punkt.
-  let e, haken = 0;
+  // Ende in Kontakt (30.11.2026, Befund „Linienende läuft durch das Wort Telefon“, 540 × 1180): die Schiene läuft gerade bis ans Seitenende, den Haken in den Schlusspunkt zeichnet konEnde in der Bühne,
+  // die klebt wie die Texte. Vorher lag der Haken in Seitenkoordinaten, gerechnet auf den Stand am Seitenende (unten(), min(gBot − bh, Hd − innerHeight)), und der Punkt holte ihn auf den letzten
+  // endeWeg Fensterhöhen auf: dabei schoben sich Seite und Texte gegeneinander, die Waagerechte lief bis rund 150 px vor dem Seitenende quer durch die Kontaktwege (der Punkt stand rechts von „Telefon“),
+  // und jede Lage des Seitenendes (Fensterhöhe, Adressleiste) verschob sie weiter. Der Weg in Bühnenkoordinaten hängt an keiner Seitenlänge.
+  // Mit Schluss (ZIEL, wie im Breitbild die Schleife) bleibt es beim Weg zum Namen
+  let e;
   if (z) e = [[x, pos(S).y + HANDY.linie.quer], [z.x + z.w / 2, pos(S).y + HANDY.linie.quer], [z.x + z.w / 2, z.y + z.h / 2]];
-  else if (sp) {
-    const P = unten(sp), xs = P.x + P.w / 2, ys = P.y + P.h / 2, tw = $('.text[data-halt="wege"]', kon.sec);
-    const zeile = sp.parentElement ? unten(sp.parentElement) : P, uK = Math.max(zeile.y + zeile.h, ys + P.h), oW = tw ? unten(tw.querySelector("li") || tw).y : uK + 24;
-    const yH = oW > uK + 8 ? (uK + oW) / 2 : uK + 6;                               // Mitte der Fuge zwischen der Zeile mit dem Schlusspunkt und der ersten Linie der Kontaktwege
-    e = [[x, yH], [xs, yH], [xs, ys]]; haken = (yH - ys) + (xs - x);
-  } else e = [[x, Hd - 20]];
+  else e = [[x, Hd - 20]];
   const bogen = [[xR, pk[1]], [xR, yB], [x, yB]];
   const rr = r;                                                                  // ecken() kürzt den Radius am kurzen Anstieg in den Schlusspunkt selbst (höchstens die halbe Strecke)
   lp0.setAttribute("d", `M${f(pk[0])},${f(pk[1])}` + ecken(pk, [...bogen, ...e], rr));
@@ -1727,10 +1766,9 @@ function bauePfadHandy() {
   lo = lR0; hi = len;
   if (aufSchiene(len)) lo = len; else for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (aufSchiene(m)) lo = m; else hi = m; }
   const lEnd = lo, ys = lR0 - lK + yB - V.vh * HANDY.linie.hoehe, cyF = lp0.getPointAtLength(lR0).y - ys;
-  // Haken am Seitenende (Kontakt): dort fährt der Punkt schneller als die Seite (zeichneLinieHandy), die Schiene endet davor; der Spielraum deckt das Ein- und Ausfahren der Adressleiste
-  const yMax = Math.max(1, Hd - V.vh), yeH = haken > 0 ? yMax - (HANDY.linie.endeWeg + .15) * V.vh : Infinity;
-  hl = { len, lK, yK: yB, pr, ende: !z && !!sp, sp: !z ? sp : null, da: null, r: -1, kn: null, haken, yMax, lR0, lEnd, ys: Math.max(ys, V.er), ye: Math.min(ys + lEnd - lR0, yeH), fest: false, schiene: false, cy: cyF, dk: null };
+  hl = { len, lK, yK: yB, pr, ende: false, sp: null, da: null, r: -1, kn: null, lR0, lEnd, ys: Math.max(ys, V.er), ye: ys + lEnd - lR0, fest: false, schiene: false, cy: cyF, dk: null, kon: null };
   festSetzen(cyF);
+  if (!z) konEndeBauen(kon, sp);
   // Neubau (30.11.2026, Befund „Schiene fehlt, nur der Punkt steht“): der Pfad ist eben ungezeichnet (Strichlänge voll versetzt), die festen Elemente stammen noch vom vorigen Stand. Sie gehen
   // darum aus, und der Stand des Augenblicks wird gleich hier gezeichnet, nicht erst im nächsten Bild (bliebe es aus, stünde der Punkt ohne Schiene)
   if (festSvg) festSvg.classList.remove("an");
@@ -1739,14 +1777,59 @@ function bauePfadHandy() {
   erzaehlBauen();
   zeichneLinieHandy();
 }
+// ---------- Handy: Ende der Linie in Kontakt (30.11.2026) ----------
+// Der Haken von der Schiene in den Schlusspunkt hinter „geht“ liegt in der Bühne (svg .b-faden von Kontakt), die klebt wie die Texte: Er steht dort, wo die Texte stehen, bei jeder Fensterhöhe und jedem Stand
+// der Adressleiste (Koordinaten aus den Offsets der Texte, nicht aus der Seitenlänge). Er beginnt auf der Schiene bei der Höhe des festen Punktes (hl.cy, dort steht der Punkt und die Decke), läuft in der Fuge
+// zwischen Überschrift und Kontaktwegen nach rechts und steigt von unten in den Schlusspunkt. Der Punkt fährt ihn auf den letzten endeWeg Fensterhöhen vor dem Beginn des Abflugs (Schritt abflug, Flieger im Feld) ab und
+// bleibt im Schlusspunkt (HTML, .schlusspunkt.an); davor und danach genau ein roter Punkt: der feste der Schiene, der der Bühne, der Schlusspunkt.
+function konEndeBauen(h, sp) {
+  for (const q of d.querySelectorAll(".kon-ende")) q.remove();                    // frühere Stände dieses Neubaus (Größen- oder Adressleistenwechsel)
+  if (!h || !sp || !h.M || !h.svg) return;
+  const ab = S(h, "abflug"); if (!ab) return;
+  const x = HANDY.linie.x, r = HANDY.linie.radius;
+  const bei = el => { let a = 0, b = 0; for (let q = el; q && q !== h.tafel; q = q.offsetParent) { a += q.offsetLeft; b += q.offsetTop; } return { x: a, y: b, w: el.offsetWidth, h: el.offsetHeight }; };
+  const P = bei(sp), xs = P.x + P.w / 2, ys = P.y + P.h / 2, tw = $('.text[data-halt="wege"]', h.sec);
+  const zeile = sp.parentElement ? bei(sp.parentElement) : P, uK = Math.max(zeile.y + zeile.h, ys + P.h), oW = tw ? bei(tw.querySelector("li") || tw).y : uK + 24;
+  // Mitte der Fuge zwischen der Zeile mit dem Schlusspunkt und der ersten Linie der Kontaktwege. Liegt sie über dem festen Punkt (kurze Fenster: die Fuge liegt bei .42 … .65 der Fensterhöhe, der Punkt bei .56), fährt der Punkt
+  // zuerst auf der Schiene hinauf in die Fuge (die Decke fährt mit ihm: was unter ihm liegt, bleibt verdeckt), sonst ein Stück hinab; erst dann beginnt der Haken
+  const yH = oW > uK + 8 ? (uK + oW) / 2 : uK + 6, hoch = yH < hl.cy, yA = hoch ? yH : hl.cy;
+  const a = [x, yA], d0 = `M${f(a[0])},${f(a[1])}` + ecken(a, [[x, yH], [xs, yH], [xs, ys]], r);
+  const pf = d.createElementNS(NS, "path"), ku = d.createElementNS(NS, "circle");
+  pf.setAttribute("class", "b-linie kon-ende"); pf.setAttribute("d", d0); ku.setAttribute("class", "b-kugel kon-ende");
+  h.svg.appendChild(pf); h.svg.appendChild(ku);
+  // die Ebene der Bühne liegt über Decke und Punkt der Schiene (.faden-fest, z-index 7), sonst deckte die Decke den Anfang des Hakens
+  h.svg.style.setProperty("display", "block", "important"); h.svg.classList.add("bereit"); h.buehne.style.zIndex = "8";
+  const len = pf.getTotalLength(), sA = hoch ? hl.cy - yH : 0, T = len + sA; pf.style.strokeDasharray = `${f(len + 1)} ${f(len + 1)}`; pf.style.strokeDashoffset = f(len + 1); pf.style.display = "none"; ku.style.display = "none";
+  // Fahrt auf den letzten endeWeg Fensterhöhen vor dem Abflug (mindestens so lang wie der Weg: der Punkt fährt nie schneller, als die Seite scrollt)
+  const R = Math.max(HANDY.linie.endeWeg * V.vh, T);
+  hl.kon = { h, sp, pfad: pf, kugel: ku, len, T, sA, hoch, yH, rS: Math.max(2, P.w / 2), y1: ab.a - R, yL: ab.a, p: -1 };
+}
+// Stand des Hakens beim Scrollstand y: Anteil p der Fahrt (0 vor ihr, 1 im Schlusspunkt)
+function konEnde(y) {
+  const k = hl.kon; if (!k) return;
+  const p = kl((y - k.y1) / Math.max(1, k.yL - k.y1), 0, 1);
+  if (p === k.p) return;
+  k.p = p;
+  const q = p * k.T, auf = k.hoch && q < k.sA, lp = Math.max(0, q - k.sA);                // auf: der Punkt fährt noch auf der Schiene zur Fuge hinauf
+  k.pfad.style.display = lp > 0 ? "" : "none"; k.pfad.style.strokeDashoffset = f(k.len + 1 - lp);
+  const Q = auf ? { x: HANDY.linie.x, y: hl.cy - q } : k.pfad.getPointAtLength(Math.min(k.len, lp)), on = p > 0 && p < 1;
+  k.kugel.style.display = on ? "" : "none";
+  if (on) { k.kugel.setAttribute("cx", f(Q.x)); k.kugel.setAttribute("cy", f(Q.y)); k.kugel.setAttribute("r", f(7 + (k.rS - 7) * sanft((p - .65) / .35))); }       // erst auf dem Anstieg in den Schlusspunkt schrumpft er auf dessen Größe
+  if (festDecke) festDecke.setAttribute("y", f(p > 0 && k.hoch ? Math.min(hl.cy, Q.y) : hl.cy));
+  if (festPunkt) festPunkt.style.display = p > 0 ? "none" : "";
+  k.sp.classList.toggle("an", p >= 1);
+}
 // ---------- Handy: die Linie erzählt in den Bühnen (30.11.2026, Erik: „An den wichtigsten Stellen“) ----------
 // Wo die Szene ohne die Linie ihre Aussage verliert, läuft sie auch am Handy ihren Weg in der Bühne: Migration (Röhre in den Monitor), Schnittstellen (Kabel von Gerät zu Gerät), Werdegang (Treppe). Es sind
 // dieselben Wege und Marken wie im Breitbild (ART.*.weg, strecken, vorher), gerechnet auf die Schiene der Seite (V.sL = HANDY.linie.x); die Ebene der Bühne liegt wie das Bild um dy verschoben (passenFeld).
-// Der Punkt der Bühne übernimmt den Punkt der Schiene (festPunkt) ab dem Anfang seines Weges und gibt ihn am Ende zurück; dazwischen steht immer genau ein roter Punkt. Alle anderen Szenen: nur die Schiene.
+// Der Punkt der Bühne übernimmt den Punkt der Schiene (festPunkt) ab dem Anfang seines Weges (hart, auf derselben Stelle) und bleibt in der Szene; im Schritt ausgang läuft der Weg aus der Szene heraus und kehrt als
+// Rücklauf zur Schiene zurück (Eriks Wahl „Überall wie am Desktop“, 30.11.2026: eine Linie, kein Abzweig, keine zweite Linie neben der Figur), an der Wiedereinmündung tauschen die Punkte wieder hart (rueckMarken,
+// h.rueck). Dazwischen steht immer genau ein roter Punkt; zwischen Einmündung und Wiedereinmündung liegt nur die Bühnenlinie (lueckeSetzen). Alle anderen Szenen: nur die Schiene.
 const ERZ = new Set(["mig", "sst", "wer", "ges"]);
 function erzaehlBauen() {
   for (const h of HAEUSER) {
-    h.erz = null;
+    if (h.erz && h.erz.lueckeP) { h.erz.lueckeP.remove(); h.erz.lueckeF.remove(); }
+    h.erz = null; h.rueck = null;
     if (!V.k || !ERZ.has(h.id) || !h.weg || !h.szene || !h.M || !h.M.sN) continue;
     // Beginn (30.11.2026): der Anfang des Weges steht in diesem Scrollstand genau auf dem festen Punkt der Schiene (hl.cy). Vorher galt gTop − V.vh · hoehe − 6: das ließ die Lage der Ebene außer
     // Acht (sie liegt um dy verschoben im Feld, erzaehlZeichnen; Schnittstellen per transform, dort steht der Anfang auf y −6 der Bühne, ART.sst weg), der Punkt der Bühne stand im Anlauf
@@ -1781,8 +1864,32 @@ function erzaehlBauen() {
       for (const e of [...h.pfade, h.kugel]) e.setAttribute("mask", `url(#${mk.id})`);
       kopf = mk.lastChild;
     }
-    const au = S(h, "ausgang") || h.M.st[h.M.st.length - 1];                                                      // die Punkte tauschen im Schritt ausgang: der Punkt der Bühne blendet aus, der der Schiene ein (in den Haltepunkten davor steht immer genau einer)
-    h.erz = { von: h.str[0].kn[0][0], fa: au.a, fe: au.e, w: 0, sicht: false, tr: "", sk: 0, clip: "", poly: cp.firstChild, polyS: cs ? cs.firstChild : null, clipS: "", kopf, kopfKey: "", abD: null, ab: 0 };
+    // Ausgang (30.11.2026, „Überall wie am Desktop“): im Schritt ausgang kehrt der Weg als Rücklauf zur Schiene zurück (h.rueck, rueckMarken), die Punkte tauschen erst dort, hart (rk.sw); fehlt der Rücklauf,
+    // blendet der Punkt der Bühne wie früher im Schritt aus und der der Schiene ein (fa … fe)
+    const au = S(h, "ausgang") || h.M.st[h.M.st.length - 1];
+    h.erz = { von: h.str[0].kn[0][0], fa: au.a, fe: au.e, rk: h.rueck || null, zoom: false, w: 0, sicht: false, tr: "", sk: 0, clip: "", poly: cp.firstChild, polyS: cs ? cs.firstChild : null, clipS: "", kopf, kopfKey: "", abD: null, ab: 0, lueckeP: null, lueckeF: null, lk: "" };
+    // Lücke zwischen Einmündung und Wiedereinmündung (lueckeSetzen): zwei Rechtecke in Papierfarbe über der Schiene der Seite, eines in der Seite (nach dem Kleben der Bühne), eines fest im Fenster (solange sie klebt)
+    if (h.rueck && festSvg) {
+      const mk2 = (par, vor) => { const r = d.createElementNS(NS, "rect"); r.setAttribute("class", "luecke"); r.setAttribute("x", f(HANDY.linie.x - 4.5)); r.setAttribute("width", 9); r.style.display = "none"; par.insertBefore(r, vor); return r; };
+      h.erz.lueckeP = mk2(svg, erKnoten); h.erz.lueckeF = mk2(festSvg, festPunkt);
+    }
+  }
+}
+// Rechtecke der Lücke setzen: zwischen der Einmündung des Weges in die Schiene (y0) und der Wiedereinmündung des Rücklaufs (y1) soll nur die Linie der Bühne stehen, nicht die Schiene der Seite daneben. Lage im
+// Fenster (yE, yW); fest im Fenster (bf: die Bühne klebt noch, ihre Lage steht still) oder in der Seite (bp: sie rückt mit der Seite), das andere ist aus
+function lueckeSetzen(h, ausg, qf, bf, bp) {
+  const E = h.erz, rk = E.rk; if (!E.lueckeP) return;
+  let y0 = null, y1 = null, vP0 = null;
+  if (bp && !bf && E.lpage) vP0 = E.lpage;                                        // in der Seite steht die Lücke still: einmal gerechnet (die Bühne klebt nicht mehr, bis zum Neubau)
+  else if (bf || bp) {
+    const yE = schieneBis(h, ausg, qf, true);
+    if (yE !== null && rk.el.getScreenCTM()) { y0 = yE; y1 = rueckPunkt(rk); if (bp && !bf && y1 > y0 + 2) vP0 = E.lpage = [scrollY + y0, scrollY + y1]; }
+  }
+  const ok = vP0 !== null || (y0 !== null && y1 > y0 + 2), vF = y0 !== null && ok && bf ? [y0, y1] : null, vP = ok && bp ? (vP0 || [scrollY + y0, scrollY + y1]) : null, key = (vF ? f(vF[0]) + "," + f(vF[1]) : "-") + "|" + (vP ? f(vP[0]) + "," + f(vP[1]) : "-");
+  if (key === E.lk) return; E.lk = key;
+  for (const [r, v] of [[E.lueckeF, vF], [E.lueckeP, vP]]) {
+    if (!v) { r.style.display = "none"; continue; }
+    r.setAttribute("y", f(v[0] + 1)); r.setAttribute("height", f(v[1] - v[0] - 2)); r.style.display = "";
   }
 }
 // je Bild: Ebene, Pfade, Knoten und Punkt der Bühnen mit erzählender Linie; Deckung des Punktes der Schiene
@@ -1801,6 +1908,10 @@ function erzaehlZeichnen() {
     } else {
       const top = f(dy) + "px"; if (top !== E.top) { E.top = top; h.svg.style.top = top; }     // das Bild liegt um dy verschoben im Feld; die Ebene folgt (Schnittstellen: schilderZeigen setzt es im transform)
       if (h.art.vorher) h.art.vorher(h);
+      // Werdegang: fährt das Bild groß auf eine Stufe (ablauf.js WER_PLAN fok), liegt die Linie mit dem Bild verschoben und läuft links an der Schiene der Seite aus dem Bild: dann wie Schnittstellen
+      // (ausg falsch: die Schiene des Weges ist nicht die der Seite, die Schiene der Seite endet dort, wo der Weg sie kreuzt, und links davon schneidet der Zuschnitt ihn ab)
+      // (nur, wenn die erste Setzstufe im Zoom an oder links der Schiene steht: sonst bleibt der Weg wie im ganzen Bild, auch am Anfang, wo der Punkt noch auf der Schiene läuft)
+      if (h.id === "wer") { const g = h.szene.fokusBei ? h.szene.fokusBei(zeitVon(y, h.M.zeit)) : null; E.zoom = !!g && Math.abs(g.k - 1) + Math.abs(g.x) + Math.abs(g.y) > 1e-3 && g.x + g.k * h.werX0 < HANDY.linie.x + 24; }
       if (E.kopf) {
         const g = h.szene.fokusBei ? h.szene.fokusBei(zeitVon(y, h.M.zeit)) : null, T = g && Math.abs(g.k - 1) + Math.abs(g.x) + Math.abs(g.y) > 1e-4 ? g : null;
         const pts = h.szene.flachKopf().map(([x, yy]) => T ? [T.x + T.k * x, T.y + T.k * yy] : [x, yy]).map(([x, yy]) => `${f(x)},${f(yy)}`).join(" ");
@@ -1812,10 +1923,15 @@ function erzaehlZeichnen() {
     // Steht die Schiene des Weges nicht auf der Schiene der Seite (Schnittstellen, groß an den Geräten: sie läuft mit dem Bild links hinaus; ausg: Anfang des Weges auf x = HANDY.linie.x),
     // endet der Weg links an der Schiene der Seite, nicht davor (dort mündet er in sie, schieneBis); sonst bliebe links neben ihr ein Stummel
     const trS = h.svg.style.transform; if (trS !== E.trS) { E.trS = trS; E.mi = trS && trS !== "none" ? new DOMMatrixReadOnly(trS).inverse() : new DOMMatrixReadOnly(); }
-    const T0 = h.str[0].el.getScreenCTM(), p0 = h.str[0].el.getPointAtLength(0), ausg = !T0 || Math.abs(T0.a * p0.x + T0.c * p0.y + T0.e - HANDY.linie.x) <= 1.5;
+    const T0 = h.str[0].el.getScreenCTM(), p0 = h.str[0].el.getPointAtLength(0), ausg = !E.zoom && (!T0 || Math.abs(T0.a * p0.x + T0.c * p0.y + T0.e - HANDY.linie.x) <= 1.5);
     const qf = feldRand({ h, r: { left: 0, top: 0, width: h.M.BW } }), top0 = sst ? 0 : dy, xs = HANDY.linie.x;
     // (rechts neben dem Strich der Schiene, 1,2 px: auch ein Ring, der mit dem Bild an ihr vorbeigleitet, deckt sie mit seiner Füllung nicht ab)
-    const xz = xs + 1.2, ecke = ausg ? [[0, -400], [xs + 9, -400], [xs + 9, qf.y], [h.M.BW, qf.y], [h.M.BW, qf.y + qf.h], [0, qf.y + qf.h]] : [[xz, qf.y], [h.M.BW, qf.y], [h.M.BW, qf.y + qf.h], [xz, qf.y + qf.h]];
+    // Rücklauf: die letzte Ecke vor der Schiene (Wiedereinmündung W) reicht unter den Rand des Feldes; in der Ecke links (bis xB, bis unter W) schneidet der Zuschnitt nicht, sonst fehlte dem Punkt der Bühne das
+    // letzte Stück vor dem Tausch und der Linie ihr Ende. Dort liegt sonst nichts (Rand zwischen Feld und Text, links der Texte)
+    // (erst kurz vor der Ankunft des Punktes an W: vorher ragten im Zoom des Werdegangs Linien des Bildes dort unter das Feld)
+    const rkW = E.rk && y >= E.rk.sw - 30 ? E.rk.Wb + 9 : 0, xB = xs + 43, yK = Math.max(qf.y + qf.h, rkW);
+    const xz = xs + 1.2, ecke = ausg ? [[0, -400], [xs + 9, -400], [xs + 9, qf.y], [h.M.BW, qf.y], [h.M.BW, qf.y + qf.h], [xB, qf.y + qf.h], [xB, yK], [0, yK]]
+      : [[xz, qf.y], [h.M.BW, qf.y], [h.M.BW, qf.y + qf.h], [xB, qf.y + qf.h], [xB, yK], [xz, yK]];
     const clip = ecke.map(([x, yy]) => { const p = E.mi.transformPoint({ x, y: yy - top0 }); return `${f(p.x)},${f(p.y)}`; }).join(" ");
     if (clip !== E.clip) { E.clip = clip; E.poly.setAttribute("points", clip); }
     if (E.polyS) {
@@ -1835,8 +1951,9 @@ function erzaehlZeichnen() {
     h.art.knoten(h); knotenSicht(h);
     if (h.id === "mig") h.weg.knoten.forEach((c, j) => { const q = S(h, ["stecker", "fahrt-mit", "fahrt-mit"][j]), vor = yS < q.a - 1; if (c.kVor !== vor) { c.kVor = vor; c.style.visibility = vor ? "hidden" : ""; } });   // Ringe erst, wenn der Punkt zu ihnen aufbricht (ohne sie stünden sie schon im Anlauf im Leeren)
     h.kugel.style.display = "none";
-    const w0 = y < E.von ? 0 : 1 - sanft((y - E.fa) / (E.fe - E.fa));
-    let kp = null;                                                                 // Punkt der Bühne (in der Ebene), falls er steht
+    // Der Punkt der Bühne führt von E.von bis zur Wiedereinmündung des Rücklaufs (rk.sw), dort tauscht er hart mit dem der Schiene (kein Überblenden, kein Rücksprung an den Rand)
+    const rk = E.rk, w0 = y < E.von ? 0 : rk ? (y < rk.sw ? 1 : 0) : 1 - sanft((y - E.fa) / (E.fe - E.fa));
+    let kp = null;                                                                // Punkt der Bühne (in der Ebene), falls er steht
     if (w0 > 0 && punkt) {
       const { s, l } = punkt, drin = s.innen && l >= s.len - .5, ue = h.art.punktBei ? h.art.punktBei(h, s, l) : undefined;
       if (ue) kp = ue;
@@ -1846,17 +1963,31 @@ function erzaehlZeichnen() {
     // Schiene des Weges nicht auf der der Seite: der Punkt der Bühne führt nur, solange er rechts der Schiene im Bild steht; läuft er mit dem Bild links hinaus (Schnittstellen, Bildausschnitt
     // geraete), übernimmt der Punkt der Schiene (Randlinie mit Punkt statt eines Bildes ohne Linie)
     let v = 1;
-    if (!ausg) { const xp = kp && T0 ? T0.a * kp[0] + T0.c * kp[1] + T0.e : -Infinity; v = sanft((xp - xs - 4) / 24); }
+    if (!ausg && h.id !== "wer" && !(rk && y >= E.fa)) { const xp = kp && T0 ? T0.a * kp[0] + T0.c * kp[1] + T0.e : -Infinity; v = sanft((xp - xs - 4) / 24); }   // (im Rücklauf läuft der Punkt der Bühne an die Schiene und tauscht dort hart)
     const w = w0 * v;
     if (w > 0) { const o = f(w * 100) / 100; if (h.kugel.style.opacity !== String(o)) h.kugel.style.opacity = o; } else h.kugel.style.display = "none";
     // Decke der Schiene: führt die Bühne, endet die Schiene an der Einmündung ihres Weges (schieneBis), sonst an ihrem Punkt, und mindestens an der Einmündung, wenn die tiefer liegt
-    const yJ = schieneBis(h, ausg, qf);
+    let yJ = schieneBis(h, ausg, qf);
+    // Werdegang im Zoom, kein Weg kreuzt die Schiene im Feld (die Linie kommt unten aus dem Feld herauf): die Schiene läuft bis an den Fuß des Feldes, dort geht auch die Linie des Bildes weiter
+    if (yJ === null && E.zoom && w > 0) yJ = h.buehne.getBoundingClientRect().top + qf.y + qf.h;
     // Punkt der Schiene (unsichtbar, solange die Bühne führt): beim Tausch gleitet er zwischen seiner Höhe und der Einmündung, wo der Punkt der Bühne ein- und ausblendet
     const ziel = yJ !== null ? yJ : Math.max(0, h.buehne.getBoundingClientRect().top);
     if (yJ !== null) { const u = Math.max(hl.cy, yJ); dk = u + (yJ - u) * w; }
     else if (w > 0) dk = hl.cy + (ziel - hl.cy) * w;
     if (w > 0) pz = hl.cy + (ziel - hl.cy) * w;
     gew = Math.max(gew, w);
+    // Rücklauf zur Schiene: nach dem Kleben der Bühne (y ≥ fe) liegt die Decke auf der festen Höhe, die Lücke zwischen Einmündung und Wiedereinmündung deckt luecke (nichts läuft neben der Bühnenlinie).
+    // Nach dem Tausch steht der Punkt der Schiene auf der Stelle von W; liegt sie über der festen Höhe, gleitet er auf der Schiene bis zum Ende des Schritts dorthin
+    if (rk) {
+      if (w > 0 && y >= E.fe) dk = hl.cy;
+      let bf = false, bp = false;
+      if (w === 0 && y >= rk.sw && y < E.fe + 1) {
+        if (rk.gl) { const yW = rueckPunkt(rk), u = sanft((y - rk.sw) / Math.max(1, E.fe - rk.sw)); pz = yW + (hl.cy - yW) * u; dk = pz; }
+      }
+      if (y >= rk.sw) { if (y < E.fe) bf = true; else bp = true; }
+      if (w > 0 && y >= E.fe) bp = true;
+      lueckeSetzen(h, ausg, qf, bf, bp);
+    }
   }
   const o = String(f((1 - gew) * 100) / 100);
   if (erzaehlZeichnen.o !== o) { erzaehlZeichnen.o = o; kugel.style.opacity = o; if (festPunkt) festPunkt.style.opacity = o; }
@@ -1870,11 +2001,12 @@ function erzaehlZeichnen() {
 // beginnt deren Weg selbst auf der Schiene (erzaehlBauen) und liegt über der Decke (stil.css). Die Schiene der Seite endet, wo der gezeichnete Weg der Bühne sie verlässt (seine erste Ecke) oder,
 // solange er noch auf ihr läuft, an seiner Spitze. Steht die Schiene des Weges nicht auf der der Seite (ausg falsch: Schnittstellen groß), ist die Einmündung die oberste Stelle im Feld, an der
 // ein gezeichneter Weg die Schiene der Seite kreuzt (links davon schneidet ihn der Zuschnitt ab). Ergebnis: y im Fenster oder null (nichts gezeichnet, keine Einmündung)
-function schieneBis(h, ausg, qf) {
+// ganz: den ganzen Weg rechnen statt nur das Gezeichnete (luecke: Lage der Einmündung, wenn der Weg fertig ist)
+function schieneBis(h, ausg, qf, ganz = false) {
   const E = h.erz, s = h.str[0], T = s.el.getScreenCTM(); if (!T) return null;
-  const xs = HANDY.linie.x, sc = (el, l) => { const q = el.getPointAtLength(l); return [T.a * q.x + T.c * q.y + T.e, T.b * q.x + T.d * q.y + T.f]; };
+  const xs = HANDY.linie.x, sc = (el, l) => { const q = el.getPointAtLength(l); return [T.a * q.x + T.c * q.y + T.e, T.b * q.x + T.d * q.y + T.f]; }, ll = q => ganz ? q.len : q.l;
   if (ausg) {
-    if (!(s.l > 0)) return null;
+    if (!(ll(s) > 0)) return null;
     const dd = s.el.getAttribute("d");
     if (dd !== E.abD) {                                                            // Länge bis zur ersten Ecke (der Weg verlässt die Senkrechte seines Anfangs), je Pfad einmal
       E.abD = dd; const x0 = s.el.getPointAtLength(0).x, L = s.el.getTotalLength(), auf = l => Math.abs(s.el.getPointAtLength(l).x - x0) <= .3;
@@ -1882,15 +2014,15 @@ function schieneBis(h, ausg, qf) {
       if (hi < L || !auf(L)) for (let i = 0; i < 20; i++) { const m = (lo + hi) / 2; if (auf(m)) lo = m; else hi = m; } else lo = L;
       E.ab = lo;
     }
-    return sc(s.el, Math.min(s.l, E.ab))[1];
+    return sc(s.el, Math.min(ll(s), E.ab))[1];
   }
   const ob = h.buehne.getBoundingClientRect().top, y0 = ob + qf.y, y1 = ob + qf.y + qf.h;
   let best = null;
   for (const q of h.str) {
-    if (q.blende || !(q.l > 0)) continue;
-    const n = Math.max(2, Math.ceil(q.l / 4)); let a = 0, pa = sc(q.el, 0);
+    if (q.blende || !(ll(q) > 0)) continue;
+    const n = Math.max(2, Math.ceil(ll(q) / 4)); let a = 0, pa = sc(q.el, 0);
     for (let i = 1; i <= n; i++) {
-      const b = q.l * i / n, pb = sc(q.el, b);
+      const b = ll(q) * i / n, pb = sc(q.el, b);
       if ((pa[0] - xs) * (pb[0] - xs) <= 0 && pa[0] !== pb[0]) {
         let lo = a, hi = b, plo = pa;
         for (let k = 0; k < 16; k++) { const m = (lo + hi) / 2, pm = sc(q.el, m); if ((plo[0] - xs) * (pm[0] - xs) <= 0) hi = m; else { lo = m; plo = pm; } }
@@ -1916,6 +2048,7 @@ function zeichneLinieHandy() {
   // stehendes Bild der Eröffnung: die Ebene steht mit dem klebenden Feld fest im Fenster (position: fixed, top −V.er; vorher translateY je Bild: der Compositor scrollte, das Skript zog ein Bild später nach, die ganze Linie zitterte)
   const halt = V.er > 0 && y < V.er;
   if (halt !== hl.fest) { hl.fest = halt; svg.classList.toggle("fest", halt); svg.style.top = halt ? f(-V.er) + "px" : ""; }
+  if (hl.kon) konEnde(y);                                                         // Haken in den Schlusspunkt (Kontakt, in der Bühne)
   // Schiene: Punkt und Spitze stehen als feste Elemente im Fenster, hier ist nichts zu tun (siehe bauePfadHandy)
   if (!halt && y >= hl.ys && y <= hl.ye) {
     if (!hl.schiene) {
@@ -1929,11 +2062,6 @@ function zeichneLinieHandy() {
   // im Halt fährt der Punkt den Bogen um den Tisch (bis H.bogen des Halts), danach läuft er auf H.hoehe der Fensterhöhe die Schiene hinunter
   const lB = V.er > 0 ? hl.lK * sanft(y / (V.er * H.bogen)) : 0;
   let l = y < V.er ? lB : Math.max(lB, hl.lK + y + V.vh * H.hoehe - hl.yK);
-  // Haken in den Schlusspunkt (Kontakt): auf den letzten H.endeWeg Fensterhöhen vor dem Seitenende holt der Punkt den Rest so auf, dass er am Seitenende im Schlusspunkt sitzt
-  if (hl.haken > 0 && y > hl.yMax - (H.endeWeg + .3) * V.vh) {
-    const yM = Math.max(1, Math.min(hl.yMax, d.documentElement.scrollHeight - innerHeight)), y0 = yM - H.endeWeg * V.vh, l0 = hl.lK + y0 + V.vh * H.hoehe - hl.yK;   // Seitenende jetzt (Adressleiste)
-    if (y >= yM - .5) l = hl.len; else if (y > y0 && l0 < hl.len) l = Math.max(l, l0 + (hl.len - l0) * (y - y0) / (yM - y0));
-  }
   setzeLinie(kl(l, 0, hl.len));
 }
 // Linie und Punkt auf der Länge l (nur bei Änderung in die Seite schreiben)
@@ -2346,6 +2474,8 @@ function navStationen() {
     }
     const nl = $(".nachlauf", h.sec);
     if (nl) { const p = pos(nl); L.push({ y: p.y - Math.max(.08 * V.vh, (V.vh - p.h) / 2), name: "nachlauf", haus: h.id, w: wort(nl) }); }
+    // Handy: der Abflug in Kontakt (Flieger im Feld, ART.kon, FLIEGER.kon.handy) bekommt seinen Halt am Ende des Schritts; ohne ihn liefe der Wisch hinter der letzten Station nativ und bliebe mitten im Flug stehen
+    if (V.k && h.art.ende && S(h, "abflug")) L.push({ y: S(h, "abflug").e, name: "abflug", haus: h.id, w: 0 });
   }
   L.forEach(s => { s.y = Math.round(Math.max(0, Math.min(s.y, max))); });
   L.sort((a, b) => a.y - b.y);

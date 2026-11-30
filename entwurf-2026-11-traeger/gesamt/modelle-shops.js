@@ -464,7 +464,7 @@ export async function modelle(K, fmt) {
     const bump = Math.max(...PS.map(q => Math.sin(PI * K.win(q, .38, .3))));
     blatt.rotation.x = -KIPP - .035 * bump;
   });
-  // ---------- FLIEGER (20.11.2026, flieger3d.js): der Flieger bringt den Lieferschein (faltet sich vor der Halle, fliegt nach dem Hausbau zur Terrasse, entfaltet sich dort; nur Breitbild) ----------
+  // ---------- FLIEGER (20.11.2026, flieger3d.js): der Flieger bringt den Lieferschein (faltet sich vor der Halle, fliegt nach dem Hausbau zur Terrasse, entfaltet sich dort). Handy (30.11.2026): ebenso, er faltet sich bei SN (FLIEGER.shop.handy); solange er Flieger ist, ist der feste Lieferschein (slip, SN.weg/neu oben) aus, die Übergabe ist nahtlos (gleiche Lage ab SN, am Ende gleiche Lage bei XB) ----------
   fliegerShops(K, { slip, druck: lsBeleg.pr.map, G });
   return { G };
 }

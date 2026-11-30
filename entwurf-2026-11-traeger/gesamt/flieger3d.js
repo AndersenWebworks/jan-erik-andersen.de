@@ -417,21 +417,24 @@ export function fliegerMigration(K, o) {
 
 // Shops: der Flieger bringt den Lieferschein. Im Schritt heraus (der Punkt verlässt die Halle) faltet sich der Lieferschein vor dem Tor zum Flieger und legt sich dort hin; nach dem Hausbau (Schritt anflug,
 // ablauf.js SHOP_PLAN) fliegt er zur Terrasse und entfaltet sich vor ihr zum stehenden Lieferschein, dann kommt der Haken „geliefert“. Solange er Flieger ist, ist der Lieferschein (slip) aus.
-// o: { slip (Gruppe des Lieferscheins), druck (Textur seines Belegs), G (lage.js lageShop) }. Nur Breitbild (am Handy steht der Lieferschein fest).
+// o: { slip (Gruppe des Lieferscheins), druck (Textur seines Belegs), G (lage.js lageShop) }. Breitbild und Handy (dort FLIEGER.shop.handy; Start bei SN statt XT).
 export function fliegerShops(K, o) {
-  if (K.narrow) return null;
-  const G = o.G, M = FLIEGER.shop, tief = SHOP.schein.tief;
+  // Handy (30.11.2026, Erik: „Überall wie am Desktop“): der Lieferschein faltet sich dort, wo er am Handy steht (lage.js lageShop SN, hinter der mittleren Halle), im Schritt heraus zum Flieger, fliegt im
+  // schmalen Feld über die Hallen zur Terrasse und entfaltet sich vor ihr (XB), FLIEGER.shop.handy (Bahn, Anteile, Wartelage); der feste Lieferschein (modelle-shops.js slipXZ, SN.weg/neu) ist solange aus
+  const N = !!K.narrow;
+  if (N && !FLIEGER.shop.handy) return null;
+  const G = o.G, M = N ? { ...FLIEGER.shop, ...FLIEGER.shop.handy } : FLIEGER.shop, tief = SHOP.schein.tief, X0 = N ? G.SN.x : G.XT, Z0 = N ? G.SN.z : G.ZL;
   const fl = papierflieger(K, { breite: G.SW, hoehe: G.SHT2, druck: o.druck, nase: "oben" });
   // Lage des stehenden Blatts bei x (wie modelle-shops.js: Fußpunkt auf der Lauflinie, Blatt tief dahinter, um kipp nach hinten geneigt; die Vorderseite knapp vor dem Karton)
   const qS = new THREE.Quaternion().setFromAxisAngle(V3(1, 0, 0), -G.KIPP);
-  const blattBei = X => ({ p: V3(X, G.SHT2 / 2 * Math.cos(G.KIPP), G.ZL - tief - G.SHT2 / 2 * Math.sin(G.KIPP)).add(V3(0, 0, .011).applyQuaternion(qS)), q: qS });
+  const blattBei = (X, Z = G.ZL) => ({ p: V3(X, G.SHT2 / 2 * Math.cos(G.KIPP), Z - tief - G.SHT2 / 2 * Math.sin(G.KIPP)).add(V3(0, 0, .011).applyQuaternion(qS)), q: qS });
   const H = SHOP_PLAN.find(q => q.n === "heraus"), A = SHOP_PLAN.find(q => q.n === "anflug"), T0 = H.t0, T1 = A.t1, X = t => (t - T0) / (T1 - T0);
   const inH = u => X(H.t0 + (H.t1 - H.t0) * u), inA = u => X(A.t0 + (A.t1 - A.t0) * u);
-  const rast = { p: [G.XT + M.rast[0], M.rast[1], G.ZL + M.rast[2]], v: [1, 0, 0] };
+  const rast = { p: [X0 + M.rast[0], M.rast[1], Z0 + M.rast[2]], v: [1, 0, 0] };
   // Bahn: aus der wartenden Lage vor der Halle (links außerhalb des Bildes der Terrasse) hoch, oben quer ins Bild, in einer weiten Kurve über der Terrasse zurück und zum Ziel (Stützpunkte relativ zum Ziel)
   const ziel = blattBei(G.XB), r0 = V3(...rast.p), e = ziel.p.clone().add(V3(...M.anflug));
   const bahn = flugbahn([r0, ...M.bahn.map(d => ziel.p.clone().add(V3(...d))), e], { start: V3(1, .35, 0), ende: ziel.p.clone().sub(e), fenster: fl.laenge });
-  const plan = { blatt: () => blattBei(G.XT), falten: [inH(M.falten[0]), inH(M.falten[1])], heben: M.heben, rast, flug: [inA(M.flug[0]), inA(M.flug[1])], landen: [inA(M.landen[0]), 1], ziel: () => ziel, bahn };
+  const plan = { blatt: () => blattBei(X0, Z0), falten: [inH(M.falten[0]), inH(M.falten[1])], heben: M.heben, rast, flug: [inA(M.flug[0]), inA(M.flug[1])], landen: [inA(M.landen[0]), 1], ziel: () => ziel, bahn };
   K.anim(() => {
     const x = X(K.szT);
     if (!(x > plan.falten[0] && x < 1)) { fl.aus(); return; }
@@ -446,13 +449,16 @@ export function fliegerShops(K, o) {
 // Faltmodells ab, Schein und Keil auf der Tafel gehen mit. o: { G (lage.js lageKon), schein, keil (Drucke, modelle-kontakt.js), halbVon (Grad: das Blatt beginnt angelehnt wie das echte, KON.blatt.offen) }.
 // Druck der Karte: Überschrift links, Kontaktwege rechts (wie das HTML auf der Karte; der rote Schlusspunkt ist nicht gedruckt: den Punkt trägt die rote Kugel im Raum, flug3d.js fliegerKonRaum).
 export function fliegerKontakt(K, o) {
-  if (K.narrow) return null;
-  const G = o.G, M = FLIEGER.kon, [b0, b1] = KON_BZ.abflug;
-  const druck = karteDruck(G), fl = papierflieger(K, { breite: G.cw, hoehe: G.ch, druck, halb: true, halbVon: o.halbVon || 0 });
+  // Handy (30.11.2026, Erik: „Überall wie am Desktop“): die Karte im Feld faltet sich ebenso zum Flieger und fliegt im Feld hinaus (FLIEGER.kon.handy: eigene Bahn, kein Schlauch, keine Kugel, keine Schleife;
+  // der rote Punkt bleibt im Schlusspunkt hinter „geht“, seite.js). Die Karte ist dort leer (die Texte stehen als HTML unter dem Feld), der Flieger ohne Druck; die Bahn ist die des Fluges ohne Raum (auftritt)
+  const N = !!K.narrow;
+  if (N && !FLIEGER.kon.handy) return null;
+  const G = o.G, M = N ? { ...FLIEGER.kon, ...FLIEGER.kon.handy } : FLIEGER.kon, [b0, b1] = KON_BZ.abflug;
+  const druck = N ? null : karteDruck(G), fl = papierflieger(K, { breite: G.cw, hoehe: G.ch, druck, halb: true, halbVon: o.halbVon || 0 });
   // Druck aus der Lage der HTML-Texte (seite.js ART.kon.druckLage, bei jedem Neuaufbau); die Schriften der Karte laden erst bei Gebrauch: danach noch einmal
   let lage = null;
-  fl.drucken = L => { lage = L; karteDruck(G, druck, L); fl.druckNeu(); };
-  if (document.fonts && document.fonts.load) Promise.all(['400 54px "Newsreader N4"', 'italic 300 54px "Newsreader N4"', '500 20px "Inter"', '300 20px "Inter"'].map(f => document.fonts.load(f).catch(() => {})))
+  if (!N) fl.drucken = L => { lage = L; karteDruck(G, druck, L); fl.druckNeu(); };
+  if (!N && document.fonts && document.fonts.load) Promise.all(['400 54px "Newsreader N4"', 'italic 300 54px "Newsreader N4"', '500 20px "Inter"', '300 20px "Inter"'].map(f => document.fonts.load(f).catch(() => {})))
     .then(() => { karteDruck(G, druck, lage); fl.druckNeu(); });
   const mitte = V3((G.kx0 + G.kx1) / 2, (G.ky0 + G.ky1) / 2, G.ZB + M.z), q0 = new THREE.Quaternion();
   const deck = new THREE.Mesh(new THREE.PlaneGeometry(G.cw + .03, G.ch + .03), K.paperMaterial("#e9ecf1"));
@@ -477,7 +483,7 @@ export function fliegerKontakt(K, o) {
     qR.setFromAxisAngle(AX, LG.roll * w * GRAD); qG.setFromAxisAngle(AY, LG.gier * w * GRAD);
     return { p: mitte, q: qG.clone().multiply(qR) };
   };
-  const plan = { blatt: () => lageBei(xIst), falten: M.falten, heben: M.heben, flug: M.flug, bahn };
+  const plan = { blatt: () => lageBei(xIst), falten: M.falten, heben: M.heben, flug: M.flug, bahn, gross: N && M.gross ? u => M.gross[0] + (M.gross[1] - M.gross[0]) * weich(u) : undefined };
   // Polish P5 (A9): weicher Schatten des Fliegers auf der Tafel, sobald die Karte zu ist (vorher trugen Schein und Keil die Karte): er liegt um die Höhe des Fliegers über der Tafel nach rechts
   // unten versetzt (Licht von links oben wie lage.js/kern-klein.js SCHATTEN), wird mit der Höhe weicher und blasser und ist fort, bevor sich die Tafel zurücklegt (lage.js FLIEGER.kon.schatten)
   const SH = M.schatten, schatten = SH ? (() => {
