@@ -1,6 +1,6 @@
 # Jan-Erik Andersen
 
-> Jan-Erik Andersen baut Websites und Onlineshops, verbindet sie mit dem, was bei seinen Kunden schon läuft, und bleibt dran, solange sie laufen. Freiberuflich, remote, im Raum Plau am See. Firma: Andersen Webworks.
+> Jan-Erik Andersen baut Websites und Onlineshops, verbindet sie mit dem, was bei seinen Kunden schon läuft, und bleibt dran, solange sie laufen. Freiberuflich, remote, im Raum Plau am See.
 
 Die Website jan-erik-andersen.de besteht aus einer einzigen Scrollseite mit 3D-Darstellung. Der gesamte Text steht als HTML auf der Startseite, dazu kommen drei Rechtsseiten. Es gibt keine Preise auf der Seite.
 
@@ -39,14 +39,14 @@ Die Website jan-erik-andersen.de besteht aus einer einzigen Scrollseite mit 3D-D
 
 ## Werdegang
 
-Nach eigener Aussage seit 2000 dabei. Pixel Arrays und Zertifikat in Multimedia Design (HTK Hamburg), Gamersunity und eigene Spielprototypen, Spieletests bei Goodgame Studios und Deep Silver FISHLABS, MediaPunk und Commodule, kurz Support bei YOOtheme, 2017 bis 2023 Werbeagentur Tangram, seit 2018 Andersen Webworks, 2023 bis 2025 freier Partner der Runden Group.
+Nach eigener Aussage seit 2000 dabei. Pixel Arrays und Zertifikat in Multimedia Design (HTK Hamburg), Gamersunity und eigene Spielprototypen, Spieletests bei Goodgame Studios und Deep Silver FISHLABS, MediaPunk und Commodule, kurz Support bei YOOtheme, 2017 bis 2023 Werbeagentur Tangram, 2018 bis 2026 unter dem Namen Andersen Webworks, seitdem unter eigenem Namen, 2023 bis 2025 freier Partner der Runden Group.
 
 ## Kontakt
 
-- E-Mail: mail@andersen-webworks.de
+- E-Mail: moin@jan-erik-andersen.de
 - Telefon: +49 38733 270015
 - [LinkedIn](https://www.linkedin.com/in/andersen-erik/)
-- Anschrift: Andersen Webworks, Am Ahrendsberg 18, 19395 Ganzlin
+- Anschrift: Jan-Erik Andersen, Am Ahrendsberg 18, 19395 Ganzlin
 
 ## Optional
 

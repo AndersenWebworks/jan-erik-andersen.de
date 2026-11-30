@@ -29,8 +29,8 @@ export const STUFEN = [
     satz: "Danach habe ich wieder für Kunden gebaut: Websites für Künstler und Entertainer (MediaPunk) und Onlineshops (Commodule). Kurz war ich im Support bei YOOtheme, deren Baukasten ich bis heute einsetze."
   },
   {
-    halt: "stufe4", stufe: "Tangram · 2017 bis 2023 · Andersen Webworks · seit 2018",
-    satz: "Von 2017 bis 2023 habe ich bei der Werbeagentur Tangram gebaut, was Besucher auf den Seiten sehen, unter anderem für Nissen, EMPORE und den Shop von BIG Arbeitsschutz. Nebenher habe ich 2018 Andersen Webworks gegründet."
+    halt: "stufe4", stufe: "Tangram · 2017 bis 2023 · Andersen Webworks · 2018 bis 2026",
+    satz: "Von 2017 bis 2023 habe ich bei der Werbeagentur Tangram gebaut, was Besucher auf den Seiten sehen, unter anderem für Nissen, EMPORE und den Shop von BIG Arbeitsschutz. Nebenher war ich ab 2018 unter dem Namen Andersen Webworks selbstständig. Seit 2026 arbeite ich unter meinem eigenen Namen."
   },
   {
     halt: "stufe5", stufe: "Runden Group · 2023 bis 2025",
