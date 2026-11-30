@@ -50,7 +50,7 @@ li { margin-bottom: .45rem; }
 
 .schluss { margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--schatten); }
 .schluss h2 { margin-top: 0; }
-.post { font-weight: 600; font-size: 1.12rem; }
+.post { font-weight: 600; font-size: 1.12rem; white-space: nowrap; }
 
 .fuss { border-top: 1px solid var(--schatten); padding: 1.5rem clamp(1.25rem, 6vw, 4rem) 2.5rem; color: var(--grau); font-size: .95rem; }
 .fuss ul { list-style: none; margin: 0 0 .75rem; padding: 0; display: flex; flex-wrap: wrap; gap: .4rem 1.4rem; }
