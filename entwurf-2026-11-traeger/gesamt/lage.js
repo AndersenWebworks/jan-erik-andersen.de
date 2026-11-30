@@ -390,7 +390,12 @@ export const MIG = {
   // Runde Handy 25 (24.11.2026, Erik: „so einbauen“): am Handy stehen die Geräte quer (Format d, Breitbild-Maße) und diagonal (Röhrenmonitor links hinten, Flachbildschirm rechts vorn), die Kamera blickt
   // etwas steiler (el 24) und das Feld ist breiter als hoch (asp 1,3): die Geräte füllen die Feldbreite, statt hochkant klein in einem hohen Feld zu stehen. geraete und kamera gelten nur am Handy
   // (MIG.geraete.d und MIG.kamera bleiben dem Breitbild).
-  handy: { asp: 1.3, geraete: { roehre: { x: -1.95, z: -2.2 }, flach: { x: 2.15, z: 1.7 } }, kamera: { el: 24, fov: { d: 30 } }, masse: 2.0, rampe: .12, anteil: { spur: .22, roehre: .30, stecker: .04, nah: .04, katalog: .60, abgang: .12, "fahrt-mit": .12, flach: .12, transfer: .50, "wechsel-seite": .15, "wechsel-html": .08, "neu-bedienen": .55, "neu-flach": .30, ausgang: .08 } },
+  // Flug am Handy (30.11.2026, Erik: „Katalogseite hängt über dem linken Rahmen des Flachbildschirms und deckt den Ring zu, der Flieger durchsticht die leere Bildfläche, die Linie wirkt getrennt“):
+  //  - geraete.flach.x 2,75 statt 2,15: der Kopf des Flachbildschirms stand mit seiner linken Kante rund 6 px links der Linie am Ring des Röhrenmonitors (X1 + .2) und verdeckte sie (Maske flachKopf);
+  //    jetzt steht er rechts neben ihr, die Linie läuft vom Ring frei in der Lücke hinunter und unter dem Kopf in den Fuß (die Geräte werden dabei rund 6 % kleiner)
+  //  - transfer: die Stücke flogen mit den Werten des Breitbilds (hover 6,2 zum Betrachter, gross 1,9): am Handy stehen sie dabei weit vor allem und im Bild tief, über dem Ring und dem linken Rahmen des
+  //    Flachbildschirms; jetzt wenig Abstand zum Betrachter (gerade genug, dass sie vor dem schräg stehenden Kopf bleiben), mehr Höhe, kaum vergrößert (modelle-migration.js tauscht sie für den Bau ein)
+  handy: { asp: 1.3, geraete: { roehre: { x: -1.95, z: -2.2 }, flach: { x: 2.75, z: 1.7 } }, transfer: { hover: 2.3, rise: 1.7, seite: 0, gross: 1.2, breitMax: 1.9, dauer: .34, wende: [.45, .8] }, kamera: { el: 24, fov: { d: 30 } }, masse: 2.0, rampe: .12, anteil: { spur: .22, roehre: .30, stecker: .04, nah: .04, katalog: .60, abgang: .12, "fahrt-mit": .12, flach: .12, transfer: .50, "wechsel-seite": .15, "wechsel-html": .08, "neu-bedienen": .55, "neu-flach": .30, ausgang: .22 } },   // ausgang: Verbinder rechts und quer (seite.js verbMarken), der Punkt läuft das Feld hinaus, die rechte Schiene hinunter und quer; .08 → .22 (Handy, 30.11.2026, wie bei sst, ges, wer)
   // Ausschnitt am Halt alt im Breitbild (Polish C4/A3, Muss; Raumfassung migration-h02-alt: der Röhrenmonitor groß und frontal neben dem Text): Rechteck rechts der Schrift des Halts alt
   // (luft px Abstand), bis rechts px vor dem Spaltenrand, oben/unten als Anteil des Bildbands; der Röhrenmonitor füllt es (rand = Zugabe um ihn, Anteil), höchstens um gross vergrößert.
   // Das Bild wird als Ganzes verschoben und vergrößert (Bildausschnitt der Kamera, buehne3d.js migration fokusBei); die Linie wird dafür in der Bühne neu gebaut (seite.js ART.mig.vorher):
@@ -783,7 +788,7 @@ export const SST = {
   // Das Feld ist niedrig (asp 1,2); die Fahrten ohne Bewegung (vorspann, an-wbg, an-login, ausgang) sind auf einen Hauch gekürzt.
   // Runde 25 (Befund „am Handy zu blass“): die Kamera steht am Handy weit weg (Abstand 115, Breitbild 54: lange Brennweite), Papier und Linien verblassten dort zu Weiß (falt.js FAR 70 … 140, nur noch rund 30 %);
   // tiefe schiebt das Verblassen hinaus (kern-klein.js kern), linien macht die Haarlinien kräftiger (Deckkraft ×, Farbe × dunkler; am Handy liegt das Canvas auf höchstens 1,75 Pixeln je CSS-Pixel, eine Linie ist dünner als im Breitbild)
-  handy: { blende: BLENDE, tiefe: { far: [260, 420] }, linien: [1.5, .8], asp: 1.2, masse: 2.0, rampe: .12, anteil: { aufbau: .35, vorspann: .06, geraete: .5, "an-erp": .16, erp: .3, "an-wbg": .04, pan: .22, wbg: .5, "an-login": .06, login: .31, ausgang: .08 } },
+  handy: { blende: BLENDE, tiefe: { far: [260, 420] }, linien: [1.5, .8], asp: 1.2, masse: 2.0, rampe: .12, anteil: { aufbau: .35, vorspann: .06, geraete: .5, "an-erp": .16, erp: .3, "an-wbg": .04, pan: .22, wbg: .5, "an-login": .06, login: .31, ausgang: .22 } },
   rampe: .09
 };
 const C225 = Math.cos(22.5 * Math.PI / 180);
@@ -998,7 +1003,7 @@ export const GES = {
   strecke: 8.22,
   anteil: { aufbau: .52, lauf: .297, skizze: .28, baum: .28, "an-novum": .108, novum: .38, "an-audi": .108, audi: .38, "an-plakat": .108, plakat: .38, ausgang: .3 },
   // Handy: Fahrten gekürzt
-  handy: { asp: .8, masse: 2.0, rampe: .12, anteil: { aufbau: .52, lauf: .05, skizze: .28, baum: .28, "an-novum": .05, novum: .38, "an-audi": .05, audi: .38, "an-plakat": .05, plakat: .38, ausgang: .08 } },
+  handy: { asp: .8, masse: 2.0, rampe: .12, anteil: { aufbau: .52, lauf: .05, skizze: .28, baum: .28, "an-novum": .05, novum: .38, "an-audi": .05, audi: .38, "an-plakat": .05, plakat: .38, ausgang: .22 } },
   rampe: .09
 };
 // Lage aller Teile (lage() aus gestaltung-raum-masse.js ohne Überschrift; Wand und Fenster aus GES.wand, Baum aus GES.baum). Koordinaten: x rechts, z zum Betrachter, y oben.
@@ -1107,7 +1112,7 @@ export const WER = {
   // maskeRand 0: die Schere schneidet genau an der Unterkante des Feldes (= Unterkante der Setzstufe des Halts), keine Reste der tieferen Stufen über dem Text (20.11.2026)
   // splitter (Runde 2): das Zeichen zwei Stufen tiefer bleibt mit seinem rechten Rand so viele px links der Feldkante (hinter der Schere an der Schiene, HANDY.schere; buehne3d.js fokusWer)
   // linien (Runde 25, Befund „Gerüst zu blass“): Haarlinien am Handy kräftiger (falt.js uLin: Deckkraft ×, Farbe ×)
-  handy: { blende: BLENDE, linien: [1.8, .75], asp: 1.35, maskeRand: 0, splitter: 12, masse: 2.0, rampe: .12, anteil: { aufbau: .55, lauf: .12, bau1: .12, hoch1: .05, stufe1: .28, bau2: .12, hoch2: .06, stufe2: .28, bau3: .12, hoch3: .06, stufe3: .28, bau4: .12, hoch4: .06, stufe4: .28, bau5: .12, hoch5: .06, stufe5: .28, ausgang: .10 } },
+  handy: { blende: BLENDE, linien: [1.8, .75], asp: 1.35, maskeRand: 0, splitter: 12, masse: 2.0, rampe: .12, anteil: { aufbau: .55, lauf: .12, bau1: .12, hoch1: .05, stufe1: .28, bau2: .12, hoch2: .06, stufe2: .28, bau3: .12, hoch3: .06, stufe3: .28, bau4: .12, hoch4: .06, stufe4: .28, bau5: .12, hoch5: .06, stufe5: .28, ausgang: .24 } },
   rampe: .09,
   // je Stufe: ev = [Anfang, Ende] des Ereignisses als Anteil der Zeit des Halts (szT 10 · i … 10 · i + 10; modelle-werdegang.js und ablauf.js WER_PLAN: stufe<k> läuft in diesem Fenster, davor fährt der Punkt)
   phase: { stufe1: { ev: [.24, .78] }, stufe2: { ev: [.25, .75] }, stufe3: { ev: [.25, .75] }, stufe4: { ev: [.25, .75] }, stufe5: { ev: [.27, .75] } }
@@ -1446,7 +1451,9 @@ export const FLIEGER = {
   // flug bis .64 statt 1 (Feinschliff 20.11.2026: die zuletzt fliegenden Stücke, Leiste und Zeile Blau, verdeckten den Flieger beim Eintauchen; jetzt taucht er ein, während sie noch vor dem Röhrenmonitor sind)
   // 26.11.2026 (Erik: Flugbahnen organisch, nicht gerade und dann eine enge Kehre): bahn mit fünf Zwischenpunkten, der Scheitel liegt früher und flacher (engster Radius im Bild 91 statt 43 px bei 1440 × 900; docs/wiki/gesamtfassung.md „Flugbahnen organisch“)
   mig: { seite: 46, falten: [0, .22], flug: [.24, .66], ein: .14, heben: .9, lift: .035, gross: 1.3,
-    bahn: [[.3, .55, 2.0], [.48, 1.4, 2.4], [.66, 1.95, 2.0], [.82, 1.9, 1.3], [.94, 1.2, .7]] },
+    bahn: [[.3, .55, 2.0], [.48, 1.4, 2.4], [.66, 1.95, 2.0], [.82, 1.9, 1.3], [.94, 1.2, .7]],
+    // Handy (30.11.2026, flieger3d.js fliegerMigration o.handy): eigene Bahn und kaum Vergrößerung
+    handy: { gross: 1.05, bahn: [[.25, 1.16, 1.9], [.45, 1.73, 2.15], [.62, 1.91, 2.06], [.78, 1.51, 1.6], [.92, .69, .68]] } },
   // Runde 6 (22.11.2026, Befund „der Flieger kommt im anflug vom linken Fensterrand, die Schiene läuft quer über ihn“): seit Runde 4 (Terrassen-Ausschnitt 1,0 weiter links, Haus 3 weiter
   // rechts) lag bahn[0] (vorher [−6, 7, .2]) im Bild links der Schiene. Jetzt steigt er hoch und nach hinten ([−1,5, 15, −3,5]: rechts der Schiene weit über dem oberen Bildrand, er kreuzt
   // die Schiene nur außerhalb des Bildes, auch bei 2560) und kommt fast senkrecht von oben herein ([2,2, 6,4, −.2]). flug [−.9, .78] statt [0, .78]: der unsichtbare Steigflug beginnt schon
@@ -1518,11 +1525,18 @@ export const FLIEGER = {
       // Weg nach oben vom einen zum anderen schrumpft (er fliegt weg); 26.11.2026 (Eriks Linie): [1.8, .92] und [.5, .95]: er kommt auf den Betrachter zu und wird im Bild größer (bei 1280 × 720 bis rund 225 px
       // lang an der rechten Tafelkante, Nase-bis-Heck), in der Szene schrumpft er dabei schon; beim Austritt oben rechts ist er im Bild so groß wie der Flieger der Wiederkehr beim Eintritt in die Schleife
       // (SCHLEIFE.flug.punkte[0], Tiefe .12 vor dem Tisch: 1,14 mal die Länge der Eröffnung; gemessen 1,3 mal bei 1280, 1440 und 1920, gleiches Maß für Länge von Nase bis zur fernsten Ecke)
-      gross: [1.8, .92], schrumpf: [.5, .95] },
-    // Handy (30.11.2026, Erik: „Überall wie am Desktop“; flieger3d.js fliegerKontakt, Format n, Feld 346 px breit): dieselbe Karte, derselbe Flieger, aber ohne raum (kein Schlauch, keine Kugel, keine Schleife): der rote
-    // Punkt bleibt im Schlusspunkt hinter „geht“ (HTML unter dem Feld, seite.js zeichneLinieHandy). falten wie am Desktop (fliegerKonHalb), flug = Anteile des Schritts abflug, in denen er auf bahn fliegt (Abstände
-    // [x, y, z] von der gehobenen Lage in Welt; eine Einheit sind im Feld rund 35 px), ende = letzter Punkt außerhalb des Feldes (rechts, am Fensterrand: dort endet die Schere des Feldes, kein Schnitt im Bild), gross = Maßstab am Anfang und am Ende des Flugs
-    handy: { flug: [.36, 1], heben: [0, .3, 1.4], start: [.8, .25, .3], bahn: [[1.2, .5, .6], [2.6, .8, .8], [4.2, 1.0, .8], [5.8, 1.0, .6]], ende: [7.4, .9, .4], gross: [.92, .78] } }
+      gross: [1.8, .92], schrumpf: [.5, .95] } }
+};
+// Handy (30.11.2026, Erik: „Überall wie am Desktop“; flug3d.js fliegerKonRaum mit o.handy): derselbe Flug aus dem Schlusspunkt (Schlauch, Kugel, Querneigung), gerechnet fürs Feld (Format n, rund 346 × 220 px):
+//   welt = die Bahn des Breitbilds, in Welteinheiten (eine Einheit sind im Feld rund 37 px, im Breitbild 90) in x und y flacher gedrückt (x * wx, y * wy, z * wz): sie verlässt das Feld rechts am Fensterrand statt
+//   oben mitten im Weißen (dort schneidet die Schere des Feldes, ein Faden oder Flieger endete abgeschnitten im Bild); verlauf = Stand im Schritt abflug je Stützpunkt, der Flug endet bei ende (der Schritt hat am Handy
+//   kein „löst sich“ hinter x 1: die Zeiten hinter .42 sind auf [.42, ende] gestaucht); px = Länge des Fliegers im Bild in Anteilen der Bühnenhöhe (die Eröffnung hat am Handy keinen Flieger: ohne px fiele er auf
+//   .14 Fensterhöhen zurück, fast so hoch wie das Feld); lage: dicke (Strich der Linie 2,5 px) und punkt (Radius des Punktes) in px
+const KON_RAUM = FLIEGER.kon.raum, KON_H = { wx: 1, wy: .55, wz: .8, ende: .97, px: .075 };
+KON_RAUM.handy = {
+  welt: KON_RAUM.welt.map(([x, y, z]) => [+(x * KON_H.wx).toFixed(2), +(y * KON_H.wy).toFixed(2), +(z * KON_H.wz).toFixed(2)]),
+  verlauf: KON_RAUM.verlauf.map(([x, k]) => [+(.42 + (x - .42) * (KON_H.ende - .42) / (KON_RAUM.ende - .42 - .08)).toFixed(4), k]),
+  ende: KON_H.ende, px: KON_H.px, lage: { ...KON_RAUM.lage, dicke: 2.5, punkt: 2.5 }
 };
 // Kontakt: Fenster [von, bis] des Zuklappens der Karte in Anteilen des Schritts abflug (erstes Faltfenster halb innerhalb von kon.falten). Darin schließt das echte Blatt (modelle-kontakt.js),
 // geht der rote Punkt der Seite (seite.js ART.kon.punktBei: ab hier trägt ihn die Kugel im Raum, flug3d.js fliegerKonRaum) und gehen Schein und Keil der Karte (flieger3d.js fliegerKontakt).

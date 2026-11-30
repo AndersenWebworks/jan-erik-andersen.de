@@ -414,7 +414,7 @@ html:not(.js) .buehne { display: none; }
   .faden-fest.an { visibility: visible; }
   .fest-decke { fill: var(--licht); }
   .fest-punkt { fill: var(--rot); }
-  .luecke { fill: var(--licht); }         /* Lücke der Schiene zwischen Einmündung und Wiedereinmündung des Rücklaufs (seite.js lueckeSetzen): dort steht nur die Linie der Bühne */
+  .luecke { fill: var(--licht); }         /* Lücke der Schiene zwischen Einmündung und Wiedereinmündung W des Verbinders (seite.js lueckeSetzen): dort läuft die Linie in der Bühne (rechts hinaus, quer zurück), die Schiene der Seite fehlt */
   .b-faden { display: none !important; }
   /* Schnittstellen am Handy (30.11.2026, Rundgang: „KUNDENDATEN / BEWERBUNGEN / WARENWIRTSCHAFT fehlen“): die Linienebene der Bühne bleibt aus, nur die Namen der Geräte (.b-schilder) stehen über den Geräten; die Bühne schneidet sie an der Linie am Rand ab */
   #schnittstellen .b-faden { display: block !important; }

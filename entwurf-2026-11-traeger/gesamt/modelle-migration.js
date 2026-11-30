@@ -203,14 +203,19 @@ export async function modelle(K, fmt, handy = false) {
 
   // ---------- Transfer: von der Druckseite im Röhrenmonitor in die Felder der Produktseite (Ereignis mit, nach dem Hochklappen des Flachbildschirms) ----------
   // Das Fenster des Flugs beginnt, wenn der Flachbildschirm steht (b3(.2), Ende seines Hochklappens im Schritt flach): erst klappt er hoch, dann fliegen die Stücke (Schritt transfer), nie beides zugleich
-  const stuecke = stueckeFliegen(K, { crtFr: crt.fr, scr, uvAlt, uvNeu, kA, kN, fenster: { b1: b3(.2), e: BZ.mit - b3(.2) }, lift: .03 });
+  // Handy (30.11.2026): schirme.js liest MIG.transfer.d (die Szene baut im Format d); für den Bau stehen dort die Werte MIG.handy.transfer (lage.js), danach wieder die des Breitbilds
+  const TR0 = MIG.transfer.d, TRH = handy && MIG.handy.transfer;
+  if (TRH) MIG.transfer.d = { ...TR0, ...TRH };
+  let stuecke;
+  try { stuecke = stueckeFliegen(K, { crtFr: crt.fr, scr, uvAlt, uvNeu, kA, kN, fenster: { b1: b3(.2), e: BZ.mit - b3(.2) }, lift: .03 }); }
+  finally { if (TRH) MIG.transfer.d = TR0; }
 
   // ---------- Bleistiftspur auf den Flächen beider Geräte ----------
   F.spur({ tags: ["crt", "neu"], quiet: [crt.fr, scr], a: .3 });
   // Gerüst des Flachbildschirms (Reparaturrunde 3, M2: der Punkt fuhr ins leere Papier): Haarlinien des stehenden Geräts wie bei Neue Website. Sie zeichnen sich im Ereignis alt (b .2 … .27,
   // szT rund 22 … 28), während die Vorschau aus ist (lage.js MIG.vorschau), und kommen mit ihr zu Beginn der Fahrt zum Flachbildschirm als Ganzes; jede Kante geht, wenn ihr Teil steht
   F.geruest({ tags: ["neu"], t0: .2, t1: .27, du: .012, a: .5 });
-  // ---------- FLIEGER (20.11.2026, flieger3d.js): im Transfer faltet sich eine Katalogseite vor dem Röhrenmonitor zum Papierflieger und segelt mit hinüber in den Flachbildschirm (nur Breitbild) ----------
-  fliegerMigration(K, { crtFr: crt.fr, scr, uvAlt, neuMitte: uvNeu(NEU_R[fmt].W / 2, NEU_R[fmt].H / 2), kA });
+  // ---------- FLIEGER (20.11.2026, flieger3d.js): im Transfer faltet sich eine Katalogseite vor dem Röhrenmonitor zum Papierflieger und segelt mit hinüber in den Flachbildschirm (Breitbild und Handy, dort mit FLIEGER.mig.handy) ----------
+  fliegerMigration(K, { crtFr: crt.fr, scr, uvAlt, neuMitte: uvNeu(NEU_R[fmt].W / 2, NEU_R[fmt].H / 2), kA, handy });
   return { G, crt, MON, S, stuecke };
 }

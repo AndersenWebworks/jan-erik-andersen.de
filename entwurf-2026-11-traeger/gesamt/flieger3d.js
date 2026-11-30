@@ -391,10 +391,11 @@ const lageVon = obj => { const p = V3(), q = new THREE.Quaternion(), s = V3(); o
 const zwischen = (A, B, liste) => liste.map(([u, dy, dz]) => A.clone().lerp(B, u).add(V3(0, dy, dz)));
 
 // Migration: im Schritt transfer (ablauf.js MIG_PLAN, Ablauf und Stücke unverändert) löst sich die Katalogseite 46 vom Röhrenmonitor, faltet sich vor ihm zum Flieger, segelt in einem großen Bogen
-// über die Mitte zum Flachbildschirm und taucht in ihn ein (danach wechselt er zur Katalogseite). o: { crtFr, scr (Flächen der Bildschirme), uvAlt, neuMitte, kA } aus modelle-migration.js. Nur Breitbild.
+// über die Mitte zum Flachbildschirm und taucht in ihn ein (danach wechselt er zur Katalogseite). o: { crtFr, scr (Flächen der Bildschirme), uvAlt, neuMitte, kA } aus modelle-migration.js. o.handy: Handy (FLIEGER.mig.handy).
 export function fliegerMigration(K, o) {
   if (K.narrow) return null;
-  const { F } = K, M = FLIEGER.mig, R0 = altLage("d").l, w = R0.w * o.kA, h = R0.h * o.kA;
+  // Handy (o.handy, die Szene baut dort wie im Breitbild, K.narrow ist falsch): FLIEGER.mig.handy überstimmt die Werte (Bahn, Größe), die Geräte stehen anders (lage.js MIG.handy)
+  const { F } = K, M = o.handy && FLIEGER.mig.handy ? { ...FLIEGER.mig, ...FLIEGER.mig.handy } : FLIEGER.mig, R0 = altLage("d").l, w = R0.w * o.kA, h = R0.h * o.kA;
   const cv = document.createElement("canvas"); cv.width = 600; cv.height = Math.round(600 * R0.h / R0.w);
   const cx = cv.getContext("2d"); cx.fillStyle = "#f3f1ea"; cx.fillRect(0, 0, cv.width, cv.height);
   const fl = papierflieger(K, { breite: w, hoehe: h, druck: cv, nase: "oben" });
@@ -449,16 +450,14 @@ export function fliegerShops(K, o) {
 // Faltmodells ab, Schein und Keil auf der Tafel gehen mit. o: { G (lage.js lageKon), schein, keil (Drucke, modelle-kontakt.js), halbVon (Grad: das Blatt beginnt angelehnt wie das echte, KON.blatt.offen) }.
 // Druck der Karte: Überschrift links, Kontaktwege rechts (wie das HTML auf der Karte; der rote Schlusspunkt ist nicht gedruckt: den Punkt trägt die rote Kugel im Raum, flug3d.js fliegerKonRaum).
 export function fliegerKontakt(K, o) {
-  // Handy (30.11.2026, Erik: „Überall wie am Desktop“): die Karte im Feld faltet sich ebenso zum Flieger und fliegt im Feld hinaus (FLIEGER.kon.handy: eigene Bahn, kein Schlauch, keine Kugel, keine Schleife;
-  // der rote Punkt bleibt im Schlusspunkt hinter „geht“, seite.js). Die Karte ist dort leer (die Texte stehen als HTML unter dem Feld), der Flieger ohne Druck; die Bahn ist die des Fluges ohne Raum (auftritt)
-  const N = !!K.narrow;
-  if (N && !FLIEGER.kon.handy) return null;
-  const G = o.G, M = N ? { ...FLIEGER.kon, ...FLIEGER.kon.handy } : FLIEGER.kon, [b0, b1] = KON_BZ.abflug;
-  const druck = N ? null : karteDruck(G), fl = papierflieger(K, { breite: G.cw, hoehe: G.ch, druck, halb: true, halbVon: o.halbVon || 0 });
+  // Handy (30.11.2026, Erik: „Überall wie am Desktop“, „Überschrift auf die Karte“): wie im Breitbild steht die Überschrift auf der Karte im Feld (seite.js ART.kon.karteHandy), die Karte faltet sich mit ihrem
+  // Druck zum Flieger und fliegt aus dem Schlusspunkt wie am Desktop (flug3d.js fliegerKonRaum mit FLIEGER.kon.raum.handy: Bahn, Größe, Dicke und Punkt fürs kleine Feld); die Kontaktwege stehen unter dem Feld
+  const G = o.G, M = FLIEGER.kon, [b0, b1] = KON_BZ.abflug;
+  const druck = karteDruck(G), fl = papierflieger(K, { breite: G.cw, hoehe: G.ch, druck, halb: true, halbVon: o.halbVon || 0 });
   // Druck aus der Lage der HTML-Texte (seite.js ART.kon.druckLage, bei jedem Neuaufbau); die Schriften der Karte laden erst bei Gebrauch: danach noch einmal
   let lage = null;
-  if (!N) fl.drucken = L => { lage = L; karteDruck(G, druck, L); fl.druckNeu(); };
-  if (!N && document.fonts && document.fonts.load) Promise.all(['400 54px "Newsreader N4"', 'italic 300 54px "Newsreader N4"', '500 20px "Inter"', '300 20px "Inter"'].map(f => document.fonts.load(f).catch(() => {})))
+  fl.drucken = L => { lage = L; karteDruck(G, druck, L); fl.druckNeu(); };
+  if (document.fonts && document.fonts.load) Promise.all(['400 54px "Newsreader N4"', 'italic 300 54px "Newsreader N4"', '500 20px "Inter"', '300 20px "Inter"'].map(f => document.fonts.load(f).catch(() => {})))
     .then(() => { karteDruck(G, druck, lage); fl.druckNeu(); });
   const mitte = V3((G.kx0 + G.kx1) / 2, (G.ky0 + G.ky1) / 2, G.ZB + M.z), q0 = new THREE.Quaternion();
   const deck = new THREE.Mesh(new THREE.PlaneGeometry(G.cw + .03, G.ch + .03), K.paperMaterial("#e9ecf1"));
@@ -483,7 +482,7 @@ export function fliegerKontakt(K, o) {
     qR.setFromAxisAngle(AX, LG.roll * w * GRAD); qG.setFromAxisAngle(AY, LG.gier * w * GRAD);
     return { p: mitte, q: qG.clone().multiply(qR) };
   };
-  const plan = { blatt: () => lageBei(xIst), falten: M.falten, heben: M.heben, flug: M.flug, bahn, gross: N && M.gross ? u => M.gross[0] + (M.gross[1] - M.gross[0]) * weich(u) : undefined };
+  const plan = { blatt: () => lageBei(xIst), falten: M.falten, heben: M.heben, flug: M.flug, bahn };
   // Polish P5 (A9): weicher Schatten des Fliegers auf der Tafel, sobald die Karte zu ist (vorher trugen Schein und Keil die Karte): er liegt um die Höhe des Fliegers über der Tafel nach rechts
   // unten versetzt (Licht von links oben wie lage.js/kern-klein.js SCHATTEN), wird mit der Höhe weicher und blasser und ist fort, bevor sich die Tafel zurücklegt (lage.js FLIEGER.kon.schatten)
   const SH = M.schatten, schatten = SH ? (() => {

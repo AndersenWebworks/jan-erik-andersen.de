@@ -425,7 +425,8 @@ export function fliegerRaum(k, o) {
 // durch den Schlusspunkt, so weit davor, wie der Flieger lang ist: das Heck liegt dann im Schlusspunkt), danach die Punkte im Raum der Szene (lage.js raum.welt: Abstände vom Schlusspunkt in Welteinheiten).
 // Im Fenster des Zuklappens (lage.js fliegerKonHalb) liegt die Karte noch an ihrem Ort, danach hebt sich der Flieger (raum.heben) mit der Nase zum Stützpunkt 1.
 export function fliegerKonRaum(fl, eltern, o) {
-  const KR = FLIEGER.kon.raum, R = { ...EROEFFNUNG.flieger.raum, ...KR.lage }, M = FLIEGER.kon;
+  // Handy (30.11.2026): FLIEGER.kon.raum.handy überstimmt einzelne Werte (kleineres Feld: kürzere Bahn, Größe, Dicke und Punkt wie die Linie; o.handy)
+  const KR = o.handy ? { ...FLIEGER.kon.raum, ...FLIEGER.kon.raum.handy } : FLIEGER.kon.raum, R = { ...EROEFFNUNG.flieger.raum, ...KR.lage }, M = FLIEGER.kon;
   const T = flugTeile(eltern, fl, { n: KR.stuecke, R, cam: () => o.kamera().cam }), B = bildRaum(o.kamera);
   let anker = null, schl = "", wPx = 1, s1 = 1, S0 = null, R1 = null, tR = 0, dS = 1, hoch = 1;
   function bahn() {
