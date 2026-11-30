@@ -10,7 +10,7 @@
 // Je Abschnitt: n Name (Schlüssel in lage.js *.anteil), art (siehe oben), tx Text ab diesem Schritt (Name des Halts in der Seite; null = kein Text, fehlt = der Text bleibt), dt Länge in der Zeitachse (Einheit beliebig, nur
 // die Verhältnisse zählen; t: [von, bis] setzt sie von Hand) und die Kanäle, die er bewegt: b Bauzustand [von, bis], kam Kamerahalt [von, nach], pan Verschiebung des Bildes [0, 1], punkt Marken des
 // Weges [von, nach] (oder Folge [[Marke, Anteil]]). Alle Kanäle stehen, wo der Schritt sie nicht bewegt: kanal() bildet daraus die Folgen SHOP_B, SHOP_KAM, SHOP_PUNKT, SST_B, SST_PAN … für buehne3d.js.
-import { WER } from "./lage.js";
+import { WER, SCHMAL } from "./lage.js";
 const an = (n, o = {}) => ({ n, art: "anim", ...o });
 const fa = (n, o = {}) => ({ n, art: "fahrt", ...o });
 const ha = (n, o = {}) => ({ n, art: "halt", ...o });
@@ -20,6 +20,10 @@ function zeitplan(liste, t0 = 0, dt = 10) {
   return liste.map(q => { const [a, b] = q.t || [t, t + (q.dt === undefined ? dt : q.dt)]; t = b; return { ...q, t0: a, t1: b }; });
 }
 const tabelle = P => Object.fromEntries(P.map(q => [q.n, [q.t0, q.t1]]));
+// Handy (30.11.2026, Rundgang: „Station 27 hält mitten in der Überblendung, Station 29 mit halb umgeblättertem Kalender“): am Handy blendet der Text der Station eine Rampe vor dem Ende des
+// Abschnitts aus (lage.js HANDY.rampe), die Station liegt davor. Die Folge [[b, Anteil]] eines Ereignisses läuft darum bis zum Anteil f des Abschnitts und steht dann auf ihrem Endwert; im Breitbild unverändert.
+const HANDY_PLAN = typeof matchMedia === "function" && matchMedia(`(max-width: ${SCHMAL}px)`).matches;
+const frueher = (folge, f) => HANDY_PLAN ? [...folge.map(([b, a]) => [b, +(a * f).toFixed(4)]), [folge[folge.length - 1][0], 1]] : folge;
 // Folge [[t, Wert]] eines Kanals k aus den Schritten (am Anfang und am Ende jedes Schritts, der ihn bewegt; dazwischen steht der Kanal)
 function kanal(P, k) {
   const out = [];
@@ -276,13 +280,13 @@ export const BET_PLAN = (() => {
   return zeitplan([
     an("aufbau", { b: [0, Z.bau1], tx: "vorspann" }),
     fa("vorspann", { b: [Z.bau1, Z.schild] }),
-    an("titel", { b: [[Z.schild, 0], [Z.schild1, .189], [Z.balken1, .496], [Z.fehler1, .751], [Z.heil, 1]], punkt: ["monitor_in", "monitor_aus"], tx: "titel" }),
+    an("titel", { b: frueher([[Z.schild, 0], [Z.schild1, .189], [Z.balken1, .496], [Z.fehler1, .751], [Z.heil, 1]], .78), punkt: ["monitor_in", "monitor_aus"], tx: "titel" }),
     // Reparaturrunde 5 (S4, Befund Schlussdurchsicht 2: „der Punkt fährt in jeder Fahrt bis an den Spaltenrand ins Leere“, erst danach kam das nächste Motiv): keine eigene Fahrt des Punktes
     // mehr vor der Kamerafahrt; er fährt IN ihr im Takt der Kamera von Knoten zu Knoten (seite.js ART.bet strecken): das alte Motiv läuft links hinaus, das neue kommt ihm von rechts entgegen
     an("kamera-uhr", { kam: ["titel", "uhr"], punkt: ["monitor_aus", "uhr_in"], tx: null }),
-    an("uhr", { b: [[Z.heil, 0], [Z.heil + .14 * (Z.uhr - Z.heil), .1124], [Z.heil + .78 * (Z.uhr - Z.heil), .9213], [Z.uhr, 1]], punkt: ["uhr_in", "uhr_aus"], tx: "uhr" }),
+    an("uhr", { b: frueher([[Z.heil, 0], [Z.heil + .14 * (Z.uhr - Z.heil), .1124], [Z.heil + .78 * (Z.uhr - Z.heil), .9213], [Z.uhr, 1]], .8), punkt: ["uhr_in", "uhr_aus"], tx: "uhr" }),
     an("kamera-kalender", { kam: ["uhr", "kalender"], punkt: ["uhr_aus", "kal_in"], tx: null }),
-    an("kalender", { b: [[Z.uhr, 0], [Z.uhr + .71 * (Z.kalender - Z.uhr), .934], [Z.kalender, 1]], punkt: ["kal_in", "kal_aus"], tx: "kalender" }),
+    an("kalender", { b: frueher([[Z.uhr, 0], [Z.uhr + .71 * (Z.kalender - Z.uhr), .934], [Z.kalender, 1]], .72), punkt: ["kal_in", "kal_aus"], tx: "kalender" }),
     an("kamera-beleg", { kam: ["kalender", "beleg"], punkt: ["kal_aus", "beleg"], tx: null }),
     an("beleg", { b: [[Z.kalender, 0], [Z.kalender + .52 * (Z.beleg - Z.kalender), .88], [Z.beleg, 1]], tx: "beleg" }),
     fa("ausgang")

@@ -163,6 +163,10 @@ export const LINIE = { hoehe: .56, kFlug: .2, kWeg: .28, rand: 40, radius: 28,
 // leicht über der Mitte der Bühne. Die Linie läuft schmal am linken Rand (LINIE_H), die Modelle beginnen rechts davon.
 // Je Szene steht unter handy: asp, masse (Bildschirmhöhen Scrollweg je Anteil, kürzer als im Breitbild: mit dem Daumen wischt man schneller), anteil (alle Abschnitte; Fahrten, in denen am Handy nur der Punkt
 // führe, sind auf einen Hauch gekürzt: die Linie am Rand fährt nicht in die Modelle), rampe (Scrollweg des Textwechsels).
+// Weicher Rand des Modellfelds am Handy (30.11.2026, Rundgang A5: „Modelle werden seitlich oder unten hart beschnitten“): wo ein Brett, eine Treppe oder ein Boden über das Feld hinausreicht und
+// die Schere der GPU ihn schneidet (seite.js feldRand), blendet ein Papierstreifen über dem Rand (seite.js klammerHandy, Element .feldblende) die letzten px aus: rechts am Fensterrand, unten am
+// Fuß des Feldes. Die Modelle selbst stehen innerhalb (HANDY.rechts 18), der Streifen berührt sie nicht. Nur Szenen mit handy.blende (Schnittstellen, Werdegang, Zusammenarbeit).
+export const BLENDE = { rechts: 16, unten: 14 };
 export const HANDY = {
   links: 26, rechts: 18,       // Rand des Modellfelds (px); links bleibt Platz für die Linie
   oben: 24,                    // Abstand des Modellfelds zur Oberkante der Bühne (px, mindestens)
@@ -777,7 +781,7 @@ export const SST = {
   // Das Feld ist niedrig (asp 1,2); die Fahrten ohne Bewegung (vorspann, an-wbg, an-login, ausgang) sind auf einen Hauch gekürzt.
   // Runde 25 (Befund „am Handy zu blass“): die Kamera steht am Handy weit weg (Abstand 115, Breitbild 54: lange Brennweite), Papier und Linien verblassten dort zu Weiß (falt.js FAR 70 … 140, nur noch rund 30 %);
   // tiefe schiebt das Verblassen hinaus (kern-klein.js kern), linien macht die Haarlinien kräftiger (Deckkraft ×, Farbe × dunkler; am Handy liegt das Canvas auf höchstens 1,75 Pixeln je CSS-Pixel, eine Linie ist dünner als im Breitbild)
-  handy: { tiefe: { far: [260, 420] }, linien: [1.5, .8], asp: 1.2, masse: 2.0, rampe: .12, anteil: { aufbau: .35, vorspann: .06, geraete: .5, "an-erp": .16, erp: .3, "an-wbg": .04, pan: .22, wbg: .5, "an-login": .06, login: .31, ausgang: .08 } },
+  handy: { blende: BLENDE, tiefe: { far: [260, 420] }, linien: [1.5, .8], asp: 1.2, masse: 2.0, rampe: .12, anteil: { aufbau: .35, vorspann: .06, geraete: .5, "an-erp": .16, erp: .3, "an-wbg": .04, pan: .22, wbg: .5, "an-login": .06, login: .31, ausgang: .08 } },
   rampe: .09
 };
 const C225 = Math.cos(22.5 * Math.PI / 180);
@@ -1101,7 +1105,7 @@ export const WER = {
   // maskeRand 0: die Schere schneidet genau an der Unterkante des Feldes (= Unterkante der Setzstufe des Halts), keine Reste der tieferen Stufen über dem Text (20.11.2026)
   // splitter (Runde 2): das Zeichen zwei Stufen tiefer bleibt mit seinem rechten Rand so viele px links der Feldkante (hinter der Schere an der Schiene, HANDY.schere; buehne3d.js fokusWer)
   // linien (Runde 25, Befund „Gerüst zu blass“): Haarlinien am Handy kräftiger (falt.js uLin: Deckkraft ×, Farbe ×)
-  handy: { linien: [1.8, .75], asp: 1.35, maskeRand: 0, splitter: 12, masse: 2.0, rampe: .12, anteil: { aufbau: .55, lauf: .12, bau1: .12, hoch1: .05, stufe1: .28, bau2: .12, hoch2: .06, stufe2: .28, bau3: .12, hoch3: .06, stufe3: .28, bau4: .12, hoch4: .06, stufe4: .28, bau5: .12, hoch5: .06, stufe5: .28, ausgang: .10 } },
+  handy: { blende: BLENDE, linien: [1.8, .75], asp: 1.35, maskeRand: 0, splitter: 12, masse: 2.0, rampe: .12, anteil: { aufbau: .55, lauf: .12, bau1: .12, hoch1: .05, stufe1: .28, bau2: .12, hoch2: .06, stufe2: .28, bau3: .12, hoch3: .06, stufe3: .28, bau4: .12, hoch4: .06, stufe4: .28, bau5: .12, hoch5: .06, stufe5: .28, ausgang: .10 } },
   rampe: .09,
   // je Stufe: ev = [Anfang, Ende] des Ereignisses als Anteil der Zeit des Halts (szT 10 · i … 10 · i + 10; modelle-werdegang.js und ablauf.js WER_PLAN: stufe<k> läuft in diesem Fenster, davor fährt der Punkt)
   phase: { stufe1: { ev: [.24, .78] }, stufe2: { ev: [.25, .75] }, stufe3: { ev: [.25, .75] }, stufe4: { ev: [.25, .75] }, stufe5: { ev: [.27, .75] } }
@@ -1222,7 +1226,7 @@ export const ZUS = {
   // seite.js ART.zus.txIv). anteil.pan .6 statt .36: der Tisch braucht für seinen Aufbau Scrollweg (sonst rund 0,4 Fensterhöhen)
   // linie (Polish P5): ecke und heben der Linie am Handy (Werte vor Polish P5; das Breitbild hat eigene in ZUS.pan, seite.js ART.zus.geo)
   // schwenk (Reparaturrunde 3, S8: im Aufbau stand das Tor am Handy halb rechts außerhalb des Feldes): Drehung des Blicks um das Band zu Beginn des Aufbaus am Handy (Grad, statt ZUS.kamera.schwenk)
-  handy: { asp: 1.5, masse: 2.0, rampe: .12, schwenk: 3, pan: [.28, .36], tisch: .36, text: { band: .45, namen: .97 }, linie: { ecke: .3, heben: [.36, .9] },
+  handy: { blende: BLENDE, asp: 1.5, masse: 2.0, rampe: .12, schwenk: 3, pan: [.28, .36], tisch: .36, text: { band: .45, namen: .97 }, linie: { ecke: .3, heben: [.36, .9] },
     anteil: { aufbau: .46, vorspann: .05, band: .40, pan: .6, "an-agentur": .05, agentur: .24, "an-unternehmen": .05, unternehmen: .24, "an-team": .05, team: .24, ausgang: .08 } },
   rampe: .09
 };

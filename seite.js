@@ -1429,12 +1429,34 @@ function passenFeld(szene, M) {
   if (V.k) szene.passen(M.BW, M.bh, { x0: R.x0, x1: R.x1, y0: (M.bh - fh) / 2, y1: (M.bh + fh) / 2, ...(R.anker ? { anker: R.anker } : {}) });   // anker: nur die Eröffnung (EROEFFNUNG.handy.anker)
   else szene.passen(M.BW, M.bh, R);
 }
+// Handy (30.11.2026, Rundgang: „KUNDENDATEN / BEWERBUNGEN / WARENWIRTSCHAFT fehlen“): die Bühne hat hochkant keine Linie (h.weg null), die Namen der Geräte (Schnittstellen, ART.sst weg) stehen trotzdem über den
+// Geräten: Lage aus der Projektion der Szene wie im Breitbild, je Bild folgt die Ebene dem Bildausschnitt (schilderZeigen; stil.css #schnittstellen .b-faden: nur .b-schilder sichtbar)
+function schilderBauen(h) {
+  h.schilderH = null;
+  const g = h.svg.querySelector(".b-schilder"); if (!g || !h.szene || !h.szene.weg) return;
+  g.textContent = "";
+  const w = h.szene.weg(HANDY.linie.x, h.M.BW, LINIE.radius);
+  if (!w || !w.schilder) return;
+  h.svg.setAttribute("width", h.M.BW); h.svg.setAttribute("height", h.M.bh); h.svg.setAttribute("viewBox", `0 0 ${h.M.BW} ${h.M.bh}`);
+  h.schilderH = w.schilder.map(q => {
+    const t = d.createElementNS(NS, "text"); t.setAttribute("x", f(q.x)); t.setAttribute("y", f(q.y - 6)); t.textContent = q.text.toLocaleUpperCase("de-DE");   // 6 statt SST.buehne.schild: der Bildausschnitt am Handy vergrößert bis 3,8-fach, der Abstand wüchse mit
+    g.appendChild(t); return { el: t, on: q.on, an: null };
+  });
+  h.svg.classList.add("bereit"); h.pan = null;
+}
+function schilderZeigen(h) {
+  if (!h.schilderH || !h.M || h.M.gTop - yS > 2 * V.vh || yS - h.M.gBot > V.vh) return;
+  const R = h.M.region, dy = (R.y0 + R.y1 - h.M.bh) / 2;                         // der Rahmen der Kamera liegt mit seiner Mitte auf der Mitte des Feldes (passenFeld, zeichne3d)
+  const t = zeitVon(yS, h.M.zeit), g = h.szene.lage(t), b = h.szene.bAt(t), sk = g.k.toFixed(4), p = f(g.x) + "," + f(g.y + dy) + "," + sk;
+  if (p !== h.pan) { h.pan = p; const st = h.svg.style; st.transformOrigin = "0 0"; st.transform = `translate(${f(g.x)}px,${f(g.y + dy)}px) scale(${sk})`; st.setProperty("--sk", sk); }
+  for (const q of h.schilderH) { const an = b >= q.on; if (an !== q.an) { q.an = an; q.el.classList.toggle("an", an); } }
+}
 // Szene auf ihre Bühne rechnen und den Weg der Linie in der Bühne bauen (ohne 3D: einfacher Ersatzweg)
 function anpassen(h) {
   const M = h.M;
   if (h.szene) passenFeld(h.szene, M);
   if (h.szene && h.szene.maske) h.szene.maske(-1, -1);                          // Bildschirme ohne Blende (am Handy setzt sie maskeSetzen nur während einer Kamerafahrt)
-  if (V.k) { h.weg = null; return; }                                            // hochkant: keine Linie
+  if (V.k) { h.weg = null; schilderBauen(h); return; }                           // hochkant: keine Linie (nur die Namen der Geräte, Schnittstellen)
   h.svg.setAttribute("width", M.BW); h.svg.setAttribute("height", M.bh); h.svg.setAttribute("viewBox", `0 0 ${M.BW} ${M.bh}`);
   const w = h.art.weg(h, LINIE.radius);
   h.pfade.forEach((p, i) => p.setAttribute("d", w.d[i] || "M0,0"));
@@ -1947,6 +1969,20 @@ function klammerHandy(vis) {
     const q = feldRand(v);
     if (v.h.szene && v.h.szene.klammer) v.h.szene.klammer(`path("M${f(q.x)} ${f(q.y)}H${f(q.x + q.w)}V${f(q.y + q.h)}H${f(q.x)}Z")`);   // Lage im Fenster: die Wurzel der Bildschirme liegt auf dem Canvas
   }
+  blendeHandy(vis);
+}
+// Weicher Rand des Feldes (lage.js BLENDE): ein Papierstreifen je Szene mit handy.blende über Canvas und Bildschirmen (Ebene 4), unter den Linien der Bühne; rechts und unten blendet er die letzten px des Feldes aus
+const blenden = new Map();
+function blendeHandy(vis) {
+  const an = new Set();
+  for (const v of vis) {
+    const b = v.h.cfg && v.h.cfg.handy && v.h.cfg.handy.blende; if (!b || !v.h.id) continue;
+    let e = blenden.get(v.h.id); if (!e) { e = d.createElement("div"); e.className = "feldblende"; e.setAttribute("aria-hidden", "true"); d.body.appendChild(e); blenden.set(v.h.id, e); }
+    const q = feldRand(v);
+    e.style.cssText = `left:${f(q.x)}px;top:${f(q.y)}px;width:${f(q.w)}px;height:${f(q.h)}px;background-image:linear-gradient(to right,transparent calc(100% - ${b.rechts}px),var(--licht)),linear-gradient(to bottom,transparent calc(100% - ${b.unten}px),var(--licht))`;
+    an.add(v.h.id);
+  }
+  for (const [id, e] of blenden) e.style.display = an.has(id) ? "block" : "none";
 }
 // Deckung der Linien am Anfang des Anlaufs (Handy): 0 am Beginn des Aufbaus, 1 ab dem Anteil HANDY.einblenden[1] des Anlaufwegs (Beginn des Aufbaus … Anschlag der Bühne)
 const einblenden = h => {
@@ -1957,6 +1993,7 @@ const einblenden = h => {
 };
 function zeichne3d(jetzt) {
   if (!B3) return false;
+  if (V && V.k) for (const h of HAEUSER) if (h.schilderH) schilderZeigen(h);
   const vis = []; let aend = false, visSK = null;
   // ---------- SCHLEIFE (3D) ----------: der Tisch der Eröffnung in der Kopie unter Kontakt, im Zustand bei Scroll 0 (schleife.js, Punkt 3); nie zugleich mit dem echten im Bild
   if (SCH && ER.szene && ER.M) {
