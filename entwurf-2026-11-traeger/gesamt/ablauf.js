@@ -53,18 +53,22 @@ export const NW_BAU = {
 //  - Foto mit der Fahrt (Polish C3, Muss; Befund: der Text wechselte, während das Gerät noch leer war): das Bildschirmfoto eines Geräts blendet ein, während der Punkt zu ihm fährt (an-monitor,
 //    an-laptop, an-handy: b je ein Fenster von NW_BAU.foto), und steht ganz, wenn er ankommt. Die Halte monitor, laptop, handy sind Lesestrecken (nur die Drehung läuft).
 //  Die Zeit der Bühne ist szT (zeitplan, je Abschnitt 10); b und die Drehung kommen daraus (NW_B, nwDreh; modelle-neuewebsite.js bVon/drehVon).
+// fok (Handy, 01.12.2026, Eriks Wahl „Kamerafahrt je Gerät“; nur dort gelesen, buehne3d.js neueWebsite): Bildausschnitt als Folge von Stationen. Hochkant erschienen die Geräte rund ein Drittel so groß
+// wie am Rechner, die Bildschirme waren nicht zu lesen. Mit der Fahrt zu einem Gerät gleitet das Bild groß auf dessen Bildschirm (Station = Name des Geräts), am Ausgang zurück aufs ganze Bild (alle).
 export const NW_PLAN = zeitplan([
-  an("aufbau", { b: [0, .5], tx: "wand" }),
+  an("aufbau", { b: [0, .5], tx: "wand", fok: ["alle", "alle"] }),
   fa("vorspann", { b: [.5, .6] }),
-  fa("an-monitor", { tx: "onkologie", b: [.6, .7333] }),
+  fa("an-monitor", { tx: "onkologie", b: [.6, .7333], fok: ["alle", "monitor"] }),
   ha("monitor"),
-  fa("an-laptop", { tx: "soundhealing", b: [.7333, .8667] }),
+  fa("an-laptop", { tx: "soundhealing", b: [.7333, .8667], fok: ["monitor", "laptop"] }),
   ha("laptop"),
-  fa("an-handy", { tx: "baeckerei", b: [.8667, 1] }),
+  fa("an-handy", { tx: "baeckerei", b: [.8667, 1], fok: ["laptop", "handy"] }),
   ha("handy"),
-  fa("ausgang")
+  fa("ausgang", { fok: ["handy", "alle"] })
 ]);
 export const NW_B = kanal(NW_PLAN, "b");
+export const NW_FOKUS = kanal(NW_PLAN, "fok");
+export const nwFokusBei = t => kamFolge(NW_FOKUS, t);
 // Pseudokamera (lage.js NW.dreh): Anteil 0 … 1 der Drehung zur Zeit t, gleichmäßig vom Anfang des Aufbaus bis zum Ende des Halts handy, weich an beiden Enden
 const NW_T = tabelle(NW_PLAN);
 export const nwDreh = t => { const a = NW_T.aufbau[0], e = NW_T.handy[1], u = Math.min(1, Math.max(0, (t - a) / (e - a))); return u * u * (3 - 2 * u); };
@@ -114,20 +118,24 @@ export const MIG_PLAN = zeitplan([
   an("spur", { t: [0, 10], tx: "vorspann", fok: ["roehre", "roehre"], fokD: ["beide", "beide"] }),
   an("roehre", { t: [10, 18] }),
   fa("stecker", { t: [18, 20] }),
-  an("nah", { t: [20, 20.6], tx: "alt", fokD: ["beide", "roehre"] }),
-  an("katalog", { t: [20.6, 30] }),
+  an("nah", { t: [20, 20.6], tx: "alt", fokD: ["beide", "roehre"], fok: ["roehre", "katalog"] }),
+  an("katalog", { t: [20.6, 30], fok: [["katalog", 0], ["katalog", .62], ["blau", .9]] }),
   an("abgang", { t: [30, 32.6], fokD: ["roehre", "beide"] }),
-  fa("fahrt-mit", { t: [32.6, 40], fok: ["roehre", "beide"] }),
+  fa("fahrt-mit", { t: [32.6, 40], fok: ["blau", "beide"] }),
   an("flach", { t: [40, 42], tx: "mit" }),
-  an("transfer", { t: [42, 50] }),
+  an("transfer", { t: [42, 50], fok: [["beide", 0], ["beide", .6], ["online", 1]] }),
   an("wechsel-seite", { t: [53, 56], tx: "neu" }),
   an("wechsel-html", { t: [58, 60] }),
-  an("neu-bedienen", { t: [60, 67.2] }),
-  an("neu-flach", { t: [67.2, 70] }),
+  an("neu-bedienen", { t: [60, 67.2], fok: [["online", 0], ["suche", .28], ["suche", .6], ["zeile", .9]] }),
+  an("neu-flach", { t: [67.2, 70], fok: [["zeile", 0], ["beide", .3]] }),
   fa("ausgang", { t: [70, 80] })
 ]);
 
 // Bildausschnitt am Handy als Folge [szT, Station] (kamFolge): Station "roehre" = groß auf dem Röhrenmonitor, "beide" = ganzes Bild; breit: die Folge des Breitbilds (fokD)
+// Kamerafahrt je Gerät (Handy, 01.12.2026, Eriks Wahl; Befund: Katalog rund 10 px, Onlinekatalog rund 5 px Schrift): im Schritt nah gleitet das Bild vom Röhrenmonitor weiter auf seinen Bildschirm
+// (Station "katalog") und, während der Zeiger zum Kringel fährt, auf Tabelle und Kringel der Seite 47 ("blau"); am Ende des Transfers folgt es den Stücken groß auf den Bildschirm des Flachbildschirms (Station "online"); beim Bedienen geht es näher auf das Suchfeld ("suche", während
+// getippt wird) und dann auf die markierte Zeile ("zeile", während der Zeiger zu ihr fährt, schirme.js ZEIT.neu) und bleibt dort bis zum Ende von neu-bedienen; mit dem Zerfall
+// des Röhrenmonitors (neu-flach, bis .3, vor der Brücke der Linie lage.js MIG.bruecke) zieht es zurück aufs ganze Bild. Station des Halts neu am Handy: Ende von neu-bedienen (lage.js NAV.endeHandy).
 export const MIG_FOKUS = kanal(MIG_PLAN, "fok"), MIG_FOKUS_D = kanal(MIG_PLAN, "fokD");
 export const migFokusBei = (t, breit = false) => kamFolge(breit ? MIG_FOKUS_D : MIG_FOKUS, t);
 
@@ -234,10 +242,10 @@ export const SST_PLAN = zeitplan([
   // Reparatur R3 (S5, 23.11.2026, Befund „Verschub mit halbleerem Bild, der Punkt läuft eine halbe Fensterbreite ohne Modell“): das Portal steht schon auf, während das zweite Brett
   // hereinkommt (wie Palette und Hallen bei Shops in ihrer Kamerafahrt): b .50 → .54 in der zweiten Hälfte von pan (Hals und Bildschirm, modelle-schnittstellen.js TT.m2), wbg baut ab dort weiter
   an("pan", { pan: [0, 1], tx: null, fok: ["erp", "b2"], b: [[.50, .4], [.54, 1]] }),
-  an("wbg", { b: [.54, .70], tx: "wbg" }),
-  fa("an-login", { b: [.70, .716], tx: "login" }),
+  an("wbg", { b: [.54, .70], tx: "wbg", fok: [["b2", 0], ["wbg", .3]] }),
+  fa("an-login", { b: [.70, .716], tx: "login", fok: ["wbg", "login"] }),
   an("login", { b: [[.716, 0], [.7675, .478], [.7933, .495], [.843, .956], [.90, 1]] }),
-  fa("ausgang")
+  fa("ausgang", { fok: ["login", "b2"] })
 ], -10);
 export const SST_B = kanal(SST_PLAN, "b");
 // Bildausschnitt am Handy als Folge [szT, Station]

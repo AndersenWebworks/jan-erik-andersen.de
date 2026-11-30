@@ -83,6 +83,9 @@ export const NAV = {
   ruhe: .4,
   dicht: .04,
   ende: { kon: "einzug" },
+  // endeHandy (01.12.2026, Kamerafahrt je Gerät): wie ende, nur am Handy und zusätzlich. Migration: die Station des Halts neu liegt am Ende von neu-bedienen, solange das Bild groß auf dem
+  // Onlinekatalog steht; mit dem Zerfall danach zieht es zurück (ablauf.js MIG_PLAN fok)
+  endeHandy: { mig: "neu-flach" },
   laenge: .5, laengeMin: 240, laengeMax: 520,
   start: "Start",
   luecke: 17,
@@ -335,7 +338,10 @@ export const NW = {
   anteil: { aufbau: .7, vorspann: .19, "an-monitor": .324, monitor: .17, "an-laptop": .297, laptop: .17, "an-handy": .297, handy: .17, ausgang: .15 },
   // Handy: Fotos der Geräte am Scrollweg wie im Breitbild, die Fahrten des Punktes sind auf einen Hauch gekürzt (am Handy fährt nichts hinunter); vorspann: Lesestrecke wie im Breitbild, die Fotos
   // blenden in den (kurzen) Fahrten ein, darum dort etwas länger als vorher
-  handy: { asp: 1.18, masse: 2.1, rampe: .12, anteil: { aufbau: .70, vorspann: .18, "an-monitor": .14, monitor: .14, "an-laptop": .14, laptop: .14, "an-handy": .14, handy: .14, ausgang: .06 } },
+  handy: { asp: 1.18, masse: 2.1, rampe: .12, anteil: { aufbau: .70, vorspann: .18, "an-monitor": .14, monitor: .14, "an-laptop": .14, laptop: .14, "an-handy": .14, handy: .14, ausgang: .06 },
+    // Kamerafahrt je Gerät (01.12.2026, Erik: Bildschirme am Handy nicht lesbar, die Geräte standen rund ein Drittel so groß wie am Rechner): am Halt füllt der Bildschirm des Geräts das Feld
+    // bis auf rand px je Seite, höchstens um max vergrößert (buehne3d.js neueWebsite fokusNW, ablauf.js NW_PLAN fok)
+    fokus: { rand: 14, max: 4 } },
   rampe: .09,
   // Pseudokamera (Polish C3, Sollte; Muster GES.dreh): die Gruppe der Geräte dreht sich sparsam um die Senkrechte durch ihre Mitte, von gier[0] (Anfang des Aufbaus) gleichmäßig bis gier[1]
   // (Ende des Halts handy), Grad (positiv: die rechte Seite rückt nach hinten). Die Kamera ist auf alle Lagen der Drehung eingepasst (buehne3d.js neueWebsite), die Knoten wandern mit ihren Geräten.
@@ -390,7 +396,12 @@ export const MIG = {
   // Runde Handy 25 (24.11.2026, Erik: „so einbauen“): am Handy stehen die Geräte quer (Format d, Breitbild-Maße) und diagonal (Röhrenmonitor links hinten, Flachbildschirm rechts vorn), die Kamera blickt
   // etwas steiler (el 24) und das Feld ist breiter als hoch (asp 1,3): die Geräte füllen die Feldbreite, statt hochkant klein in einem hohen Feld zu stehen. geraete und kamera gelten nur am Handy
   // (MIG.geraete.d und MIG.kamera bleiben dem Breitbild).
-  handy: { asp: 1.3, geraete: { roehre: { x: -1.95, z: -2.2 }, flach: { x: 2.15, z: 1.7 } }, kamera: { el: 24, fov: { d: 30 } }, masse: 2.0, rampe: .12, anteil: { spur: .22, roehre: .30, stecker: .04, nah: .04, katalog: .60, abgang: .12, "fahrt-mit": .12, flach: .12, transfer: .50, "wechsel-seite": .15, "wechsel-html": .08, "neu-bedienen": .55, "neu-flach": .30, ausgang: .08 } },
+  // fokus (01.12.2026, Kamerafahrt je Gerät): am Halt füllt der jeweilige Bildschirm das Feld bis auf rand px, höchstens um max vergrößert (buehne3d.js migration fokusSchirme). Im Onlinekatalog
+  // ist die Seite ein Foto im Breitbildformat, ganz im Feld blieb ihre Schrift bei rund 6 px: das Bild geht darum beim Bedienen noch näher heran, erst auf das Suchfeld (suche), dann auf die
+  // markierte Zeile mit den Artikelnummern samt den Zeilen darüber (zeile); Rechtecke in Bildpunkten des Fotos (migration-katalog-breit.jpg, 2178 × 1239). Ebenso der Katalog: während der Zeiger
+  // zum Kringel fährt, geht das Bild auf die untere Hälfte der Seite 47 mit Tabelle und Kringel (blau, Anteile der Seite x0, y0, x1, y1). nah .04 → .10, damit
+  // das Gleiten auf den Bildschirm des Röhrenmonitors nicht springt
+  handy: { asp: 1.3, geraete: { roehre: { x: -1.95, z: -2.2 }, flach: { x: 2.15, z: 1.7 } }, kamera: { el: 24, fov: { d: 30 } }, masse: 2.0, rampe: .12, fokus: { rand: 10, max: 6, blau: [-.06, .5, 1.06, 1.02], suche: [421, 236, 1388, 356], zeile: [1001, 760, 1773, 1239] }, anteil: { spur: .22, roehre: .30, stecker: .04, nah: .10, katalog: .60, abgang: .12, "fahrt-mit": .12, flach: .12, transfer: .50, "wechsel-seite": .15, "wechsel-html": .08, "neu-bedienen": .55, "neu-flach": .30, ausgang: .08 } },
   // Ausschnitt am Halt alt im Breitbild (Polish C4/A3, Muss; Raumfassung migration-h02-alt: der Röhrenmonitor groß und frontal neben dem Text): Rechteck rechts der Schrift des Halts alt
   // (luft px Abstand), bis rechts px vor dem Spaltenrand, oben/unten als Anteil des Bildbands; der Röhrenmonitor füllt es (rand = Zugabe um ihn, Anteil), höchstens um gross vergrößert.
   // Das Bild wird als Ganzes verschoben und vergrößert (Bildausschnitt der Kamera, buehne3d.js migration fokusBei); die Linie wird dafür in der Bühne neu gebaut (seite.js ART.mig.vorher):

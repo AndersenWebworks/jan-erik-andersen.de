@@ -2326,7 +2326,7 @@ function navStationen() {
   if (ks) { const p = pos(ks); L.push({ y: Math.max(ER.flug ? ER.flug.yL : 0, p.y + p.h / 2 - V.vh / 2), name: "kernsatz", haus: "", w: wort(ks) }); }
   for (const h of HAEUSER) {
     const st = h.M.st, r = (V.k && h.cfg.handy && h.cfg.handy.rampe ? h.cfg.handy.rampe : h.cfg.rampe) * V.vh;
-    const ende = NAV.ende[h.id] && h.M.sN[NAV.ende[h.id]] ? h.M.sN[NAV.ende[h.id]].a : Infinity;
+    const en = NAV.ende[h.id] || (V.k && NAV.endeHandy ? NAV.endeHandy[h.id] : null), ende = en && h.M.sN[en] ? h.M.sN[en].a : Infinity;
     const iv = h.M.txIv.flatMap((fenster, j) => fenster.map(([von, bis]) => ({ j, von: von === -Infinity ? st[0].a : von, bis })));
     for (const q of iv) {
       const weiter = Math.min(Infinity, ...iv.map(p => p.von).filter(v => v > q.von + 1));

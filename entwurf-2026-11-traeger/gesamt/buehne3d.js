@@ -19,7 +19,7 @@ const modul = async f => { try { return await import(f); } catch (e) { await new
 import { kern } from "./kern-klein.js";
 export { bau } from "./kern-klein.js";
 import { modelle as modelleEr } from "./modelle-eroeffnung.js";
-import { HZ, bVon, zeitVon, SHOP_B, SHOP_PUNKT, SHOP_HAKEN, shopKamBei, SST_B, sstPan, sstFokusBei, migFokusBei, werFokusBei, SHOP_T, BET_T, BET_B, betKamBei, WER_B } from "./ablauf.js";
+import { HZ, bVon, zeitVon, SHOP_B, SHOP_PUNKT, SHOP_HAKEN, shopKamBei, SST_B, sstPan, sstFokusBei, migFokusBei, nwFokusBei, werFokusBei, SHOP_T, BET_T, BET_B, betKamBei, WER_B } from "./ablauf.js";
 import { NW, MIG, SHOP, SST, BET, fassungNW, linieNW, fassungMig, wegMig, migHebung, migPunkt, fassungShop, wegShop, fassungSst, wegSst, fassungBet, wegBet, KON, fassungKon, GES, fassungGes, WER, fassungWer, EROEFFNUNG, fassungEroeffnung, FLIEGER, HANDY } from "./lage.js";
 import { tronWeg } from "./tron.js";
 import { ecken as eckenK, eckSaetze, eckSatz, ECKE } from "./kurve.js";
@@ -268,13 +268,34 @@ export async function neueWebsite({ narrow }) {
     for (let i = 0; i < GS.length - 1; i++) xs[i] = Math.min(xs[i], px(dreh([GS[i + 1].box.x0, 0, GS[i + 1].box.z1], a))[0] - (NW.knotenLuft || 0));
     return xs;
   };
+  // Handy: Kamerafahrt je Gerät (01.12.2026, Eriks Wahl; ablauf.js NW_PLAN fok). Bildausschnitt wie bei Migration und Schnittstellen als 2D-Abbildung des fertigen Bildes (Bühnenpixel = x + k · Bildpunkt):
+  // je Gerät füllt sein Bildschirm samt Rand (lage.js NW.handy.fokus) das Feld, so weit Breite und Höhe es zulassen. Das HTML der Bildschirme folgt über den Bildausschnitt der Kamera.
+  let FK = null;
+  const schirmBox = i => {
+    const mesh = m.schirme[i].pr.mesh, b = new THREE.Box3().setFromObject(mesh);
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) { const q = cam.px(x, y, z); x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }
+    return { x0, y0, x1, y1 };
+  };
+  const fokusNW = reg => {
+    roh(); k.group.updateMatrixWorld(true);
+    const F = NW.handy.fokus, rw = reg.x1 - reg.x0, rh = reg.y1 - reg.y0, cx = (reg.x0 + reg.x1) / 2, cy = (reg.y0 + reg.y1) / 2;
+    const st = b => { const kk = Math.max(1, Math.min(F.max, (rw - 2 * F.rand) / (b.x1 - b.x0), (rh - 2 * F.rand) / (b.y1 - b.y0))); return { k: kk, x: cx - kk * (b.x0 + b.x1) / 2, y: cy - kk * (b.y0 + b.y1) / 2 }; };
+    const out = { alle: { k: 1, x: 0, y: 0 } };
+    GS.forEach((g, i) => { out[["monitor", "laptop", "handy"][i]] = st(schirmBox(i)); });
+    return out;
+  };
+  const fokusBei = t => { if (!FK) return null; const [a, b, u] = nwFokusBei(t), A = FK[a], B = FK[b]; return { k: A.k + (B.k - A.k) * u, x: A.x + (B.x - A.x) * u, y: A.y + (B.y - A.y) * u }; };
   return {
     fmt,
     passen(W, H, reg) {
       k.groesse(W, H);
       sx = !narrow && NW.mitte ? (reg.x0 + reg.x1) / 2 - W / 2 : 0;
       cam.passen(W, H, { ...reg, x0: reg.x0 - sx, x1: reg.x1 - sx });
+      FK = narrow && NW.handy && NW.handy.fokus ? fokusNW(reg) : null;
     },
+    // Bildausschnitt zur Zeit szT ({ k, x, y }; null im Breitbild)
+    fokusBei,
     // Linie in Bühnenpixeln: Schiene bei railX von oben (−6) bis zur Bodenlinie, darauf nach rechts an den drei Geräten vorbei (Halte), bei exitX hinunter unter den Rand der Bühne.
     // Ergebnis: d (SVG-Pfad), halte [{ x, y, l }] (l = Länge bis zum Halt, Lage der Drehung zur Zeit t), len, y, quer (Länge bis zum Ende der ersten Ecke), ecke (Setzstrecke der ersten Ecke)
     weg(railX, exitX, r = 28, t = 0) {
@@ -291,7 +312,7 @@ export async function neueWebsite({ narrow }) {
     },
     // Halte (Bildpunkte x) zur Zeit t: sie wandern mit der Drehung
     halteBei: t => halteX(gier(m.drehVon(t))),
-    zeichne(t, L) { lage(gier(m.drehVon(t))); k.zeichne(m.bVon(t), 0, sx ? { ...L, x: L.x + sx } : L); },
+    zeichne(t, L) { lage(gier(m.drehVon(t))); const g = fokusBei(t); k.zeichne(m.bVon(t), 0, g ? { ...L, W: L.W * g.k, H: L.H * g.k, x: L.x + g.x, y: L.y + g.y } : sx ? { ...L, x: L.x + sx } : L); },
     verbergen: k.verbergen, vorwaermen: k.vorwaermen, vorwaermenAsync: k.vorwaermenAsync, bewegt: k.bewegt, klammer: k.klammer, deck: k.deck
   };
 }
@@ -307,6 +328,7 @@ export async function migration({ narrow }) {
   const fmt = "d", k = kern(renderer, { narrow: false, name: "migration" }), K = k.K;
   K.hz = HZ; K.szT = 0;
   const m = await (await modul("./modelle-migration.js")).modelle(K, fmt, !!narrow);
+  const { NEU_R } = await modul("./migration-raum-layout.js"), { ALT, altLage } = await modul("./migration-schirme.js");   // schon geladen (schirme.js); Maße der Bildschirme für die Nahstationen am Handy (fokusSchirme)
   await k.zeichnen(); k.fertig();
   const G = m.G;
   const cam = kamera(k.camera, narrow ? MIG.handy.kamera : MIG.kamera, fmt, fassungMig(G), [(G.X0 + G.XN + G.SW / 2) / 2, 1.8, (G.ZF + G.ZFB) / 2]);
@@ -321,6 +343,23 @@ export async function migration({ narrow }) {
   const fokus = (R, z, kmax) => {
     const b = roehreBox(), kk = Math.min(kmax, (R.x1 - R.x0) / ((b.x1 - b.x0) * (1 + 2 * z)), (R.y1 - R.y0) / ((b.y1 - b.y0) * (1 + 2 * z)));
     return { beide: { k: 1, x: 0, y: 0 }, roehre: { k: kk, x: (R.x0 + R.x1) / 2 - kk * (b.x0 + b.x1) / 2, y: (R.y0 + R.y1) / 2 - kk * (b.y0 + b.y1) / 2 } };
+  };
+  // Handy, Kamerafahrt je Gerät (01.12.2026, Eriks Wahl; ablauf.js MIG_PLAN fok): Station "katalog" = der Bildschirm des Röhrenmonitors (Frontwand, Bildfläche ISX … ISX + DW, CHIN … CHIN + DH),
+  // Station "online" = der Kopf des aufgerichteten Flachbildschirms (flachKopf, aus den Maßen, nicht aus dem Bauzustand); jeder füllt das Feld bis auf rand px, höchstens um max vergrößert
+  const fokusSchirme = R => {
+    if (k.camera.view && k.camera.view.enabled) k.camera.clearViewOffset();
+    const F = MIG.handy.fokus, rw = R.x1 - R.x0, rh = R.y1 - R.y0, cx = (R.x0 + R.x1) / 2, cy = (R.y0 + R.y1) / 2;
+    const st = b => { const kk = Math.min(F.max, (rw - 2 * F.rand) / (b.x1 - b.x0), (rh - 2 * F.rand) / (b.y1 - b.y0)); return { k: kk, x: cx - kk * (b.x0 + b.x1) / 2, y: cy - kk * (b.y0 + b.y1) / 2 }; };
+    const xa = G.X0 + G.ISX, ka = [[xa, G.CHIN, G.ZF], [xa + G.DW, G.CHIN, G.ZF], [xa + G.DW, G.CHIN + G.DH, G.ZF], [xa, G.CHIN + G.DH, G.ZF]];
+    const x0 = G.XN - G.SW / 2, x1 = G.XN + G.SW / 2, yu = G.NH + G.SL * Math.cos(G.LEAN), zu = G.ZFB - G.SL * Math.sin(G.LEAN);
+    const kn = [[x0, G.NH, G.ZFB], [x1, G.NH, G.ZFB], [x1, yu, zu], [x0, yu, zu]];
+    // Ausschnitt der Anzeige (Rechteck im Foto der Seite, Bildpunkte der Datei; migration-raum-layout.js NEU_R, OFF) → Punkte im Raum: Anzeige DX × DY über dem Kinn CH, geneigt um LEAN
+    const N = NEU_R.d, kE = N.W / N.img[0], kN = G.DX / N.W, rx = (G.SW - G.DX) / 2;
+    const imRaum = ([a, b, c, d]) => [[a, b], [c, b], [c, d], [a, d]].map(([px, py]) => { const u = rx + px * kE * kN, v = G.CH + G.DY - (N.bar + py * kE) * kN; return [x0 + u, G.NH + v * Math.cos(G.LEAN), G.ZFB - v * Math.sin(G.LEAN)]; });
+    // Katalog: Ausschnitt der rechten Seite (47) in Anteilen der Seite (F.blau), Entwurfs-px des Röhrenmonitors → Frontwand (wie modelle-migration.js uvAlt)
+    const AL = altLage("d").r, kA = G.DW / ALT.d.W, [b0, b1, b2, b3] = F.blau;
+    const blau = [[b0, b1], [b2, b1], [b2, b3], [b0, b3]].map(([u, v]) => [xa + (AL.x + u * AL.w) * kA, G.CHIN + G.DH - (AL.y + v * AL.h) * kA, G.ZF]);
+    return { katalog: st(umriss(ka)), blau: st(umriss(blau)), online: st(umriss(kn)), suche: st(umriss(imRaum(F.suche))), zeile: st(umriss(imRaum(F.zeile))) };
   };
   // Breitbild: der Röhrenmonitor gleitet nie über den Text des Halts alt (oben links): hin zur Station roehre führt die Waagerechte (erst nach rechts, dann hinauf), zurück die Senkrechte
   // (erst hinunter, dann nach links); Maßstab dazwischen. u kommt schon weich aus kamFolge, hier nur wieder entzerrt und je Achse versetzt.
@@ -444,6 +483,7 @@ export async function migration({ narrow }) {
     fmt, G,
     passen(W, H, reg) {
       k.groesse(W, H); frei(W, H, reg); QB = roehreBox(); FK = narrow ? fokus(reg, .05, 2.4) : reg.nah ? fokus(reg.nah, MIG.fokus.rand, MIG.fokus.gross) : null;
+      if (narrow && MIG.handy.fokus) Object.assign(FK, fokusSchirme(reg));
       aufRechnen(!narrow && reg.texte ? reg.texte.filter(z => z.halt === "vorspann") : [], reg.luft || 0);
     },
     // Bildausschnitt zur Zeit szT ({ k, x, y }; null ohne Fokus)
@@ -686,7 +726,11 @@ export async function schnittstellen({ narrow }) {
     return { web: st(G.M1X - G.M1W / 2 - .3, G.DEVX[0] + G.DW + .2, web), alle: st(G.M1X - G.M1W / 2 - .3, G.BX1 + .2, FIT.g1), erp: st(G.DEVX[1] + G.DW + .3, G.BX1 + .1, dev(2), 3.8, 8),
       // b2 (30.11.2026, Befund bei 768 und 820 breit: die Linie kam unten aus dem Rand des Feldes, ohne Anschluss an die Schiene): auch hier mit der Ecke der Bodenlinie vorn vor dem ersten
       // Brett, an der die Linie zum zweiten Brett hinaufsteigt (lage.js wegSst, XP), samt Rand; so mündet sie im Feld in die Schiene der Seite (seite.js schieneBis)
-      geraete: st(G.DEVX[0] - .08, G.BX1 + .2, dev(1), 3.2, 8), b2: st(G.B2X0 - .2, G.B2X1 + .2, [...FIT.g2.filter(p => p[1] >= 0), [G.XP, G.c0, G.FL], [G.XP, G.c0, G.BZF + G.c0]], 3.2, 8) };
+      geraete: st(G.DEVX[0] - .08, G.BX1 + .2, dev(1), 3.2, 8), b2: st(G.B2X0 - .2, G.B2X1 + .2, [...FIT.g2.filter(p => p[1] >= 0), [G.XP, G.c0, G.FL], [G.XP, G.c0, G.BZF + G.c0]], 3.2, 8),
+      // Kamerafahrt je Gerät (01.12.2026, Eriks Wahl; Befund: Portal und Login-Tafel standen am Handy rund 55 px breit): wbg = Portal samt ganzem Drehteller (das Ereignis des Halts), login = die
+      // Login-Tafel; jeweils mit Boden und Bodenlinie davor (die Linie läuft dort von Gerät zu Gerät, seite.js ERZ), höchstens um 4,5 vergrößert (ablauf.js SST_PLAN fok)
+      wbg: st(G.M2X - G.M2W / 2 - .3, G.TX + G.TR + .3, quad(G.M2X - G.M2W / 2, G.TX + G.TR, G.M2TOP, G.ZR - .45, SST.drehteller + G.TR, Math.min(0, G.c0)), 4.5, 8),
+      login: st(G.LGX - G.LBW / 2 - .7, Math.min(G.LGX + G.LBW / 2 + .3, G.B2X1 + .2), quad(G.LGX - G.LBW / 2, G.LGX + G.LBW / 2, G.BH + G.LBH, G.ZL - .05, -1.6, Math.min(0, G.c0)), 4.5, 8) };
   };
   const cam = k.camera;
   return {

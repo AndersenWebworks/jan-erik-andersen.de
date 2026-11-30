@@ -169,6 +169,15 @@ Wie Schiene und Bühnenlinie jetzt zusammenspielen (`seite.js erzaehlZeichnen`, 
 - **Geprüft** (Chromium, Mausrad in Schritten von 12 % der Fensterhöhe durch alle vier Bühnen, rote Pixel ausgewertet: Lücken an der Schiene, Schiene ohne Punkt, Zahl der Punkte): 390 × 844, 430 × 932, 440 × 956, 768 × 1024, 820 × 1180 (Handy-Emulation) und 557 × 1130 (Desktop mit Bildlaufleiste); 1440 × 900 unverändert gegen den Stand davor. Übrig bleiben die gewollten Überblendungen (je ein Schritt mit zwei halb durchsichtigen Punkten) und in der Migration die Strecken ohne Punkt, solange er im Gerät ist (wie im Breitbild).
 - **Nicht nachgestellt:** Eriks Bilder von Bäckerei und Migration ohne Schiene (nur der feste Punkt bzw. die Ringe). Der feste Punkt stand dort auf der Höhe einer Fensterhöhe von rund 800 px, das Fenster war höher: ein Stand nach einem Neubau, in dem die Schiene ungezeichnet blieb. Weder Größenwechsel (auch im iframe, aus 0 px Höhe), Neuladen noch Mausrad lösten ihn aus; abgesichert ist nur der Neubau (oben).
 
+## Handy: Kamerafahrt je Gerät (01.12.2026, Eriks Wahl, Zweig `handy-bildschirme-2026-12`)
+
+Hochkant standen die Geräte rund ein Drittel so groß wie am Rechner, die Bildschirme waren nicht zu lesen. Am Handy gleitet das Bild darum am Halt groß auf den Bildschirm des Geräts (2D-Bildausschnitt wie bei Migration und Schnittstellen: Bühnenpixel = x + k · Bildpunkt; das HTML der Bildschirme folgt über `setViewOffset`). Folgen als Kanal `fok` in `ablauf.js`, nur am Handy gelesen; Breitbild unverändert.
+
+- **Neue Website:** Stationen `monitor`, `laptop`, `handy` (Bildschirm füllt das Feld, `lage.js NW.handy.fokus`), Fahrt mit dem Punkt zum Gerät, am Ausgang zurück auf `alle`. Textur hochkant 3,5fach (`modelle-neuewebsite.js`). Die Bildschirme sind Fotos der echten Seiten: Überschriften lesbar, Fließtext der Seiten bleibt unter 15 px.
+- **Migration:** `katalog` (Bildschirm des Röhrenmonitors), `blau` (Tabelle und Kringel auf Seite 47), `online` (Kopf des Flachbildschirms, am Ende des Transfers), `suche` (Suchfeld beim Tippen), `zeile` (markierte Zeile); Zerfall des Röhrenmonitors zieht zurück auf `beide` (bis .3 von `neu-flach`, vor der Brücke). Station des Halts neu am Handy am Ende von `neu-bedienen` (`lage.js NAV.endeHandy`). `MIG.handy.anteil.nah` .04 → .10.
+- **Schnittstellen (WBG):** `wbg` (Portal samt Drehteller) und `login` (Login-Tafel), jeweils mit Bodenlinie; am Ausgang zurück auf `b2`. Die Bildschirme sind Skizzen ohne Schrift; der Website-Bildschirm am Vorspann ist unverändert (Anlauf der Linie hängt an `web`).
+- **Offen:** Nachbargeräte werden am oberen Rand des Feldes hart angeschnitten (Laptop, Handy der Neuen Website). Ungeprüft: Echtgeräte, Fenster außer 390 × 844, die Linie der Bühnen (Migration, Schnittstellen) in den neuen Ausschnitten über den ganzen Weg.
+
 ## Bekannte Stolperfallen
 
 - Vorschau-Links im Webchat gelten 12 Stunden; fehlen Bilder (Ersatztafel „C“), Vorschau neu laden.
