@@ -659,7 +659,9 @@ export function fassungMig(G) {
 // rechts wieder hinaus (alt_aus), in den Fuß des Flachbildschirms (mit_in), nach dem Ereignis neu als Datenimpuls heraus (puls). Ab puls rechnet buehne3d.js den Rest in der Ebene des Bildes (rechts, dann hinunter).
 // Breitbild: rechts am Röhrenmonitor geht es hinunter und gleich nach vorn auf die Tiefe des Fußes (zm), dann auf dieser Linie in den Fuß; im Bild (buehne3d.js tron2d) ist das EINE Senkrechte und
 // EINE Waagerechte. Vorher lief der Weg erst auf der Lauflinie zL ein kurzes Stück nach rechts und dann nach vorn: zwei Ecken dicht hintereinander, im Bild ein S (Erik, 20.11.2026).
-export function wegMig(G, xs, u = 0) {
+// unter (Handy, 30.11.2026, Erik: „Unter dem Bild herum“): der Flachbildschirm steht dort vor der Bodenzeile des Röhrenmonitors; statt hinter seinem Kopf durch und rechts am Schirm vorbei geht es gleich
+// nach vorn, unter dem Kopf hindurch, und von links in den Fuß (die Biegung des Breitbilds)
+export function wegMig(G, xs, u = 0, unter = false) {
   const { X1, XN, ZFB, NH, FW, SW, c0, zL, crtPlugX, yIn } = G, RH = .15;
   const w = (x, y, z, o = {}) => ({ p: [x, y, z], ...o });
   // Hebung (u > 0, nur Breitbild, MIG.hebung): beide Geräte stehen verschoben und im Maßstab; die Punkte der Linie gehen mit (Höhe der Lauflinie c0 bleibt, die des Steckers wächst mit), dazu am Fuß des
@@ -676,7 +678,7 @@ export function wegMig(G, xs, u = 0) {
   const A = [w(xs, c0, zL, { name: "start" }), w(crtPlugX, c0, zL, { r: RH }), w(crtPlugX, yIn, zL, { name: "alt_in", aus: true, r: .09 }),
     w(X1 + .2, yIn, zL, { name: "alt_aus", an: true, r: .09 }), w(X1 + .2, c0, zL, { r: .09 })];
   const zm = ZFB + NH / 2, xl = XN - SW / 2 - .06;
-  if (xl >= X1 + .2 + .4) return [...A, w(X1 + .2, c0, zm, { r: .15 }), w(XN - FW / 2 - .05, c0, zm, { name: "mit_in", aus: true }), w(XN + FW / 2 + .06, c0, zm, { name: "puls", an: true })];
+  if (xl >= X1 + .2 + .4 || (unter && XN - FW / 2 - .05 >= X1 + .2 + .3)) return [...A, w(X1 + .2, c0, zm, { r: .15 }), w(XN - FW / 2 - .05, c0, zm, { name: "mit_in", aus: true }), w(XN + FW / 2 + .06, c0, zm, { name: "puls", an: true })];
   // hochkant: rechts am Schirm vorbei, von rechts in den Fuß
   const xv = Math.max(X1 + .2 + .6, XN + SW / 2 + .35);
   return [...A, w(xv, c0, zL, { r: .5 }), w(xv, c0, zm, { r: .5 }), w(XN + FW / 2 + .03, c0, zm, { name: "mit_in", aus: true }), w(XN, c0, zm, { r: .1 }), w(XN, c0, ZFB + NH + .06, { name: "puls", an: true })];

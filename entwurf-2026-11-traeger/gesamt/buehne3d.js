@@ -468,7 +468,7 @@ export async function migration({ narrow }) {
       const uH = !narrow && t !== null && t !== undefined ? migHebung(t) : 0, q0 = uH > 0 ? migPunkt(uH, "roehre", G, [G.X0 - 1, G.c0, G.zL]) : [G.X0 - 1, G.c0, G.zL];
       const yRow = cam.px(q0[0], G.c0, q0[2])[1];
       const xs = cam.aufEbeneZ(T ? (railX - T.x) / T.k : railX, yRow, q0[2]).x;
-      const wg = tronWeg(wegMig(G, xs, uH), { r: .3 });
+      const wg = tronWeg(wegMig(G, xs, uH, narrow), { r: .3 });
       if (wg.fehler && wg.fehler.length) console.warn("[gesamt] Weg der Linie (Migration):", wg.fehler);
       const WEG = wegPaket(wg), s = WEG.s, mk = wg.marken, pr = p => { const q = cam.px(...p); return T ? [T.x + T.k * q[0], T.y + T.k * q[1]] : q; };
       const bei = q => { let i = 1; while (i < s.length - 1 && s[i] < q) i++; const a = wg.pts[i - 1], b = wg.pts[i], u = (q - s[i - 1]) / Math.max(1e-9, s[i] - s[i - 1]); return a.map((v, j) => v + (b[j] - v) * u); };
