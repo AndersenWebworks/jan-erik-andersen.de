@@ -465,6 +465,7 @@ export async function migration({ narrow }) {
     U.x = mt.userData.lin0 * (1 - migHebung(t));
   };
   let QB = null;                                                          // Umriss des Röhrenmonitors im ungezoomten Bild (passen; beim Zeichnen steht der Bildausschnitt des letzten Bildes in der Kamera)
+  let RGn = null;                                                         // Handy: Feld der Modelle im Rahmen der Kamera (passen), der Rücklauf der Linie (weg, C) läuft darin
   function frei(W, H, reg) {
     cam.passen(W, H, reg);
     const Z = !narrow && reg.texte ? reg.texte : [], ZL = reg.luft || 0;
@@ -482,6 +483,7 @@ export async function migration({ narrow }) {
   return {
     fmt, G,
     passen(W, H, reg) {
+      RGn = narrow ? reg : null;
       k.groesse(W, H); frei(W, H, reg); QB = roehreBox(); FK = narrow ? fokus(reg, .05, 2.4) : reg.nah ? fokus(reg.nah, MIG.fokus.rand, MIG.fokus.gross) : null;
       if (narrow && MIG.handy.fokus) Object.assign(FK, fokusSchirme(reg));
       aufRechnen(!narrow && reg.texte ? reg.texte.filter(z => z.halt === "vorspann") : [], reg.luft || 0);
@@ -516,7 +518,11 @@ export async function migration({ narrow }) {
       const A = mitSchiene(railX, -6, yA, r, TA), da = TA ? TA.ende : [railX + eckSatz(r), yA];
       const TB = tron2d(WEG, pr, mk.alt_aus, mk.mit_in, r), B = TB ? TB.d : `M${f1(da[0])},${f1(da[1])}`, b0 = TB ? [TB.K[0].x, TB.K[0].y] : da;
       const p0 = pr(bei(mk.puls));
-      const C = `M${f1(p0[0])},${f1(p0[1])}` + ecken(p0, [[Math.max(exitX, p0[0] + 2 * r), p0[1]], [Math.max(exitX, p0[0] + 2 * r), H + 30]], r);
+      // Handy (30.11.2026, „Überall wie am Desktop“): C ist der Rücklauf zur Schiene: aus dem Fuß ein Stück nach rechts, hinunter unter den Fuß, auf einer Linie im Feld nach links bis an die Schiene
+      // (railX) und an ihr hinunter (seite.js rueckMarken). Die Linie unter dem Fuß liegt dicht über dem Rand des Feldes, nie in der Lücke zum Text.
+      const xv = p0[0] + 3 * r, yU = RGn ? Math.max(p0[1] + 4 * r, RGn.y1 - Math.max(10, .05 * (RGn.y1 - RGn.y0))) : 0;
+      const C = `M${f1(p0[0])},${f1(p0[1])}` + (RGn ? ecken(p0, [[xv, p0[1]], [xv, yU], [railX, yU], [railX, H + 30]], r)
+        : ecken(p0, [[Math.max(exitX, p0[0] + 2 * r), p0[1]], [Math.max(exitX, p0[0] + 2 * r), H + 30]], r));
       const D = `M${f1(da[0])},${f1(da[1])}L${f1(b0[0])},${f1(b0[1])}`;
       return { A, B, C, D, docks: { alt: da, mit: TB ? TB.ende : da, aus: b0 }, exitX: Math.max(exitX, p0[0] + 2 * r) };
     },
@@ -784,10 +790,19 @@ export async function schnittstellen({ narrow }) {
       const TA = tron2d(WEG, pr, 0, mk.m1_in, r, { x0: railX + eckSatz(r) }), kx = TA ? TA.ende[0] : railX + 2 * eckSatz(r), yK = pr([G.M1X - G.FW / 2, G.c0, G.FD])[1], yR = Math.min(yK - eckSatz(r), yA), kA = [kx, yK];
       const A = `M${f1(railX)},${f1(oben)}` + ecken([railX, oben], [[railX, yR], [kx, yR], [kx, yK]], an && an.r ? [an.r, r, r] : r);
       const TB = tron2d(WEG, pr, mk.m1_aus, mk.m2_in, r, { start: kA }), kB = TB ? TB.ende : kA;
-      const TC = tron2d(WEG, pr, mk.m2_aus, mk.ende, r / L2.k), pe = TC ? TC.ende : kB, X = Math.max(ausX, pe[0] + 2 * r / L2.k);
-      const C = (TC ? TC.d : `M${f1(pe[0])},${f1(pe[1])}`) + ecken(pe, [[X, pe[1]], [X, unten]], r / L2.k);
+      // Handy (30.11.2026, „Überall wie am Desktop“): im Bildausschnitt b2 (der bis zum Ende steht) liegt das Brett über den Fensterrand hinaus, die Brettkante ist nicht im Bild. C endet darum am Halt login und kehrt als
+      // Rücklauf zur Schiene zurück (seite.js rueckMarken): ein Stück nach rechts, über das Brett hinunter auf die Bodenlinie des Hinwegs (B, vor dem ersten Brett), auf ihr nach links bis an die Schiene der Seite
+      // (xr: ihre Lage im gedachten Bild, im Ausschnitt b2) und an ihr hinunter. Die Bodenlinie liegt unter den Brettern, nichts kreuzt Modelle.
+      const kb = narrow && FK ? FK.b2 : null, kc = kb ? kb.k : L2.k;
+      const TC = tron2d(WEG, pr, mk.m2_aus, kb ? mk.login : mk.ende, r / kc), pe = TC ? TC.ende : kB;
+      let X = Math.max(ausX, pe[0] + 2 * r / L2.k), C, xr = null;
+      if (kb) {
+        const yFl = proj([G.XP, G.c0, G.FL])[1];
+        X = pe[0] + 2.2 * eckSatz(r / kc); xr = (HANDY.linie.x - kb.x) / kc;
+        C = (TC ? TC.d : `M${f1(pe[0])},${f1(pe[1])}`) + ecken(pe, [[X, pe[1]], [X, yFl], [xr, yFl], [xr, yFl + 500 / kc]], r / kc);
+      } else C = (TC ? TC.d : `M${f1(pe[0])},${f1(pe[1])}`) + ecken(pe, [[X, pe[1]], [X, unten]], r / L2.k);
       const schilder = m.schilder.map(q => { const [x, y] = proj(q.p); return { text: q.text, x, y, on: q.on }; });
-      return { A, B: TB ? TB.d : `M${f1(kA[0])},${f1(kA[1])}`, C, lErp: TB ? TB.len(mk.erp) : 0, lLogin: TC ? TC.len(mk.login) : 0,
+      return { A, B: TB ? TB.d : `M${f1(kA[0])},${f1(kA[1])}`, C, lErp: TB ? TB.len(mk.erp) : 0, lLogin: TC ? TC.len(mk.login) : 0, xr,
         knoten: [kA, TB ? TB.at(mk.erp) : kA, kB, TC ? TC.at(mk.login) : pe], schilder, exitX: L2.x + L2.k * X };
     },
     bAt: t => zeitVon(t, SST_B),
@@ -1001,6 +1016,8 @@ export async function werdegang({ narrow }) {
       return { ...P, zeichen: hulle("zeichen"), stufen: hulle("stufen") };
     },
     drehBei,
+    // Bildausschnitt am Handy zur Zeit szT ({ k, x, y }; null im Breitbild): seite.js ART.wer vorher bildet die Linie damit ab (wie Migration)
+    fokusBei: t => FK ? fokusBei(t) : null,
     zeichne(t, L) { drehen(t); const g = FK ? fokusBei(t) : null; k.zeichne(zeitVon(t, WER_B), t, g ? { ...L, W: L.W * g.k, H: L.H * g.k, x: L.x + g.x, y: L.y + g.y } : L); },
     verbergen: k.verbergen, vorwaermen: k.vorwaermen, vorwaermenAsync: k.vorwaermenAsync, bewegt: k.bewegt, klammer: k.klammer, deck: k.deck
   };
@@ -1089,7 +1106,7 @@ export async function kontakt({ narrow }) {
   const quat = u => qa.setFromAxisAngle(AX, D.neigung * u * RAD).multiply(qb.setFromAxisAngle(AY, D.gier * u * RAD));
   // Loop-Flug (24.11.2026, flug3d.js fliegerKonRaum): ab dem Zuklappen fliegt der Flieger der Karte wie der der Eröffnung, mit Schlauch und Kugel; Bahn im Bild dieser Bühne (Kamera ohne Ausschnitt)
   let regIst = null;                                                                // Ausschnitt der Tafel (passen): die Bahn des Abflugs bleibt in seiner Breite (breite Fenster: in der Spalte)
-  const fl = m.flieger, raum = fl ? (await modul("./flug3d.js")).fliegerKonRaum(fl, fl.gruppe.parent || k.group, { kamera: () => ({ cam: k.camera, W: cam.W, H: cam.H, x0: regIst ? regIst.x0 : 0, x1: regIst ? regIst.x1 : cam.W }), z: G.ZB + FLIEGER.kon.z,
+  const fl = m.flieger, raum = fl && !narrow ? (await modul("./flug3d.js")).fliegerKonRaum(fl, fl.gruppe.parent || k.group, { kamera: () => ({ cam: k.camera, W: cam.W, H: cam.H, x0: regIst ? regIst.x0 : 0, x1: regIst ? regIst.x1 : cam.W }), z: G.ZB + FLIEGER.kon.z,
     mitte: new THREE.Vector3((G.kx0 + G.kx1) / 2, (G.ky0 + G.ky1) / 2, G.ZB + FLIEGER.kon.z) }) : null;
   if (fl) fl.raum = raum;
   const lage = b => {

@@ -69,7 +69,7 @@ export async function modelle(K) {
   // zu … auf: nur darin laufen die Bastellinien des Blatts (mit fn klappt es später, ohne dass sie wieder erscheinen)
   const ZU = PI - .05, w1 = KON.blatt.offen * PI / 180 / ZU, t0 = B.zu[0], dT = B.auf[0] + B.auf[1] - t0;
   const [bH0, bH1] = fliegerKonHalb().map(u => bA0 + (bA1 - bA0) * u);
-  const zuEnde = K.narrow ? 0 : PI / ZU - w1;                                   // Handy: kein Flieger, die Karte bleibt offen
+  const zuEnde = PI / ZU - w1;                                                  // auch am Handy (30.11.2026): die Karte schließt im Abflug, der Flieger im Feld faltet sich aus ihr (flieger3d.js fliegerKontakt, FLIEGER.kon.handy)
   const lauf = b => sm3((b - B.zu[0]) / B.zu[1]) - (1 - w1) * sm3((b - B.auf[0]) / B.auf[1]) + zuEnde * sm3((b - bH0) / (bH1 - bH0));
   const leaf = K.panel(flaeche, R2(xF, G.ky0), R2(xF, G.ky1), [1, 0], t0, dT, ZU, { over: 0, fn: lauf });
   F.poly(leaf, [R2(xF, G.ky0), R2(G.kx1, G.ky0), R2(G.kx1, G.ky1), R2(xF, G.ky1)], TILE, [.5, .5, .5, .35]);
@@ -151,7 +151,7 @@ export async function modelle(K) {
   // die Karte ist fort; die Tafel steht frontal). Deckkraft, Maus und Lage setzt dieser Lauf inline je Bild aus dem Scrollstand (x wie der Flieger: fl.xAussen, sonst aus b), nie mit Zeit; die Werte
   // von seite.js (--an, Klasse an) bleiben unberührt: vorher gilt deren Stand. Mit Tastatur bleibt alles erreichbar (stil.css :focus-within).
   const AH = KON.aushang, tk = document.querySelector("#kontakt .karte-kopf"), tw = document.querySelector("#kontakt .karte-wege"), ort = tw && tw.querySelector("li.ort");
-  if (AH && AH.an && fl && tk && tw) {
+  if (AH && AH.an && fl && tk && tw && !K.narrow) {                               // Handy: die Texte stehen unter dem Feld und bleiben stehen (kein Aushang auf der Tafel)
     // halo: die Spur des Fliegers (der rote Schlauch im Canvas, flug3d.js) bleibt, bis sich die Bühne löst, und quert die Tafel hinter den Kontaktwegen; ein Hof in der Farbe der Tafel um die Buchstaben
     // lässt sie dahinter durchlaufen, statt durch die Schrift zu schneiden (wirkt nur, wo sie sich kreuzen)
     const [b0, b1] = B.abflug, g = AH.grund, halo = `0 0 2px ${g}, 0 0 3px ${g}, 0 0 5px ${g}, 0 0 8px ${g}, 0 0 8px ${g}`; let alt = "";

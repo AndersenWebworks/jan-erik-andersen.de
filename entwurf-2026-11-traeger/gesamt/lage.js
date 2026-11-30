@@ -545,7 +545,7 @@ export const SHOP = {
   // Handy: die Fahrten des Punktes (vorspann, an-*, heraus, ausgang) sind gekürzt, Animationen und Kamerafahrten bleiben
   // vorspann (Runde 25, Befund „Vorspann: Laptop und Handy klein, darüber viel Papier“): am Handy passt die Kamera im Vorspann auf Laptop und Handy allein (fassungShop vorspann) und zieht im Schritt laptop auf den Halt laptop zurück
   // (Anteile des Schritts: bis von voll, bis bis wieder ganz die Kamera des Halts; die Steine legen sich dort erst)
-  handy: { vorspann: [.1, .7], asp: 1.17, masse: 2.0, rampe: .12, anteil: { aufbau: .35, vorspann: .06, laptop: .6, "an-palette": .05, "kamera-palette": .12, palette: .5, "an-hallen": .05, "kamera-hallen": .12, "hallen-bau": .36, "an-tor": .04, haendler: .1, heraus: .05, "kamera-terrasse": .12, "haus-bau": .3, anflug: .04, "terrasse-bau": .3, "an-haus": .04, geliefert: .15, ausgang: .08 } },
+  handy: { vorspann: [.1, .7], asp: 1.17, masse: 2.0, rampe: .12, anteil: { aufbau: .35, vorspann: .06, laptop: .6, "an-palette": .05, "kamera-palette": .12, palette: .5, "an-hallen": .05, "kamera-hallen": .12, "hallen-bau": .36, "an-tor": .04, haendler: .1, heraus: .22, "kamera-terrasse": .12, "haus-bau": .3, anflug: .2, "terrasse-bau": .3, "an-haus": .04, geliefert: .15, ausgang: .08 } },
   rampe: .09,
   // Pseudokamera (Erik, 25.11.2026: wählt Drehungen als Pseudokamera für Werdegang, Shops, Kontakt, Betreuung; Vorbild Neue Website NW.dreh): ab dem Terrassenbau (von = Anfang des Schritts, bis = Ende des
   // Schritts) dreht sich die ganze Welt der Szene gleichmäßig (weich an beiden Enden, am Scrollstand, vorwärts wie rückwärts) um gier Grad um die Senkrechte durch die Mitte von Haus und Terrasse
@@ -1325,7 +1325,7 @@ export const KON = {
   anteil: { aufbau: .45, lauf: .351, auf: .3, setzen: .12, wege: .15, einzug: .01, abflug: .79 },
   // Handy: Lauf gekürzt, die Kontaktwege bekommen Lesezeit (kein Flieger am Handy: einzug und abflug nur ein Hauch, die Karte bleibt offen, die Linie endet im Schlusspunkt)
   // text (Runde 2): am Handy erscheint die Überschrift unter dem Feld schon ab diesem Anteil des Schritts auf, bis dahin bleibt der Vorspann (vorher stand das Aufklappen lang ohne Text)
-  handy: { asp: 1.9, masse: 2.0, rampe: .12, text: .3, anteil: { aufbau: .45, lauf: .08, auf: .30, setzen: .04, wege: .20, einzug: .01, abflug: .04 } },
+  handy: { asp: 1.9, masse: 2.0, rampe: .12, text: .3, anteil: { aufbau: .45, lauf: .08, auf: .30, setzen: .04, wege: .20, einzug: .01, abflug: .4 } },
   rampe: .09,
   // Impressum · Datenschutz: mit Schleife blendet die Zeile mit dem Abbau der Tafel aus (fort bei abbau.bis; seite.js ART.kon.txIv). Bis Reparaturrunde 3 rechtBis = .3 Fensterhöhen nach dem Lösen des Bildes
   // text: Anteil des Schritts auf, ab dem die Überschrift auf der Karte erscheint
@@ -1470,7 +1470,13 @@ export const FLIEGER = {
   // den Anflugpunkt (z +1) und kehrte zum Ziel zurück, eine enge Kehre kurz vor der Landung. Jetzt kommt der Steigbogen vorn heraus und gleitet aus derselben Richtung an, in die er landet.
   // 26.11.2026: acht Zwischenpunkte, die Kehre über der Terrasse ist runder und weiter ausgeholt (engster Radius im Bild 138 statt 90 px bei 1440 × 900)
   shop: { falten: [.04, .45], rast: [0, .02, -.75], flug: [-3.25, .6], landen: [.6, 1], heben: [0, 1.2, -1.2],
-    bahn: [[-11.57, .51, .72], [-5.57, 1.11, .42], [-.6, 1.0, -.9], [3.2, 1.3, -2.3], [5.7, 1.25, -2.4], [7.3, 1.0, -.9], [7.2, .85, 1.2], [5.7, .7, 2.5], [3.3, 1.0, 2.4]], anflug: [1.0, 1.1, 1.0] },
+    bahn: [[-11.57, .51, .72], [-5.57, 1.11, .42], [-.6, 1.0, -.9], [3.2, 1.3, -2.3], [5.7, 1.25, -2.4], [7.3, 1.0, -.9], [7.2, .85, 1.2], [5.7, .7, 2.5], [3.3, 1.0, 2.4]], anflug: [1.0, 1.1, 1.0],
+    // Handy (30.11.2026, Erik: „Überall wie am Desktop“; flieger3d.js fliegerShops, Feld 346 px breit, Hochformat): er faltet sich dort, wo der Lieferschein am Handy steht (lageShop SN, hinter der mittleren
+    // Halle; die Anteile falten und flug laufen in heraus bzw. anflug wie am Desktop, nur anders gelegt: falten füllt heraus (handy.anteil.heraus, sonst nur rund 85 px Scrollweg), flug beginnt (in Anteilen von anflug, −2,75 = Ende von heraus) am Ende von
+    // heraus mit der Kamerafahrt zur Terrasse (kamera-terrasse, haus-bau: er kreist während des Hausbaus über der Terrasse) und endet in anflug, dann entfaltet er sich vor der Terrasse (landen); rast = wartende
+    // Lage ab SN [dx, Höhe, dz], bahn = Stützpunkte relativ zum Lieferschein am Ziel XB (Welt: Halle x 11 … 17, Terrasse x 20,6 … 25,8, eine Einheit sind im Feld rund 55 px), anflug wie am Desktop von rechts vorn
+    handy: { falten: [.04, .95], flug: [-2.75, .5], landen: [.5, 1], heben: [0, .3, .3], rast: [.5, 1.2, 0],
+      bahn: [[-3.34, .5, -3.6], [-1.14, .75, -3.0], [1.06, 1.0, -2.3], [3.66, .95, -1.9], [5.46, .7, -1.3], [4.26, .45, -.6], [2.46, .3, -.2]], anflug: [1.2, .8, .1] } },
   // flug bis 1.6 (Feinschliff 20.11.2026): der Flieger war bei rund 80 % des Schritts oben aus dem Bild, danach lief der Scrollweg leer. Der Flug ist auf den Schritt gerechnet, als ginge er
   // darüber hinaus: am Ende des Schritts ist er bei knapp der Hälfte der Bahn, also gerade hinter dem oberen Rand (1440 × 900, Sichtprüfung: die Nase verlässt das Bild bei rund 95 %),
   // der Rest der Bahn liegt außerhalb und wird nie gezeigt
@@ -1523,7 +1529,11 @@ export const FLIEGER = {
       // Weg nach oben vom einen zum anderen schrumpft (er fliegt weg); 26.11.2026 (Eriks Linie): [1.8, .92] und [.5, .95]: er kommt auf den Betrachter zu und wird im Bild größer (bei 1280 × 720 bis rund 225 px
       // lang an der rechten Tafelkante, Nase-bis-Heck), in der Szene schrumpft er dabei schon; beim Austritt oben rechts ist er im Bild so groß wie der Flieger der Wiederkehr beim Eintritt in die Schleife
       // (SCHLEIFE.flug.punkte[0], Tiefe .12 vor dem Tisch: 1,14 mal die Länge der Eröffnung; gemessen 1,3 mal bei 1280, 1440 und 1920, gleiches Maß für Länge von Nase bis zur fernsten Ecke)
-      gross: [1.8, .92], schrumpf: [.5, .95] } }
+      gross: [1.8, .92], schrumpf: [.5, .95] },
+    // Handy (30.11.2026, Erik: „Überall wie am Desktop“; flieger3d.js fliegerKontakt, Format n, Feld 346 px breit): dieselbe Karte, derselbe Flieger, aber ohne raum (kein Schlauch, keine Kugel, keine Schleife): der rote
+    // Punkt bleibt im Schlusspunkt hinter „geht“ (HTML unter dem Feld, seite.js zeichneLinieHandy). falten wie am Desktop (fliegerKonHalb), flug = Anteile des Schritts abflug, in denen er auf bahn fliegt (Abstände
+    // [x, y, z] von der gehobenen Lage in Welt; eine Einheit sind im Feld rund 35 px), ende = letzter Punkt außerhalb des Feldes (rechts, am Fensterrand: dort endet die Schere des Feldes, kein Schnitt im Bild), gross = Maßstab am Anfang und am Ende des Flugs
+    handy: { flug: [.36, 1], heben: [0, .3, 1.4], start: [.8, .25, .3], bahn: [[1.2, .5, .6], [2.6, .8, .8], [4.2, 1.0, .8], [5.8, 1.0, .6]], ende: [7.4, .9, .4], gross: [.92, .78] } }
 };
 // Kontakt: Fenster [von, bis] des Zuklappens der Karte in Anteilen des Schritts abflug (erstes Faltfenster halb innerhalb von kon.falten). Darin schließt das echte Blatt (modelle-kontakt.js),
 // geht der rote Punkt der Seite (seite.js ART.kon.punktBei: ab hier trägt ihn die Kugel im Raum, flug3d.js fliegerKonRaum) und gehen Schein und Keil der Karte (flieger3d.js fliegerKontakt).
