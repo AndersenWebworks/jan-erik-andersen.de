@@ -291,6 +291,17 @@ Reparatur der Befunde N1, N2, N3 aus `_pruefung/qa-handy-2-2026-12-01/BEFUNDE.md
 - **N2 Band:** `stil.css .kleinmarke::before` läuft 36 statt 18 px aus (deckend bis 40, weich bis 76 px, nach unten flacher). Die halbe Zeile des vorigen Kapitels an den `vorspann`-Stationen („etwas zweimal.“) verblasst zur Kante hin statt kräftig angeschnitten zu stehen; ganze Zeilen darunter bleiben lesbar. Stationen unverändert.
 - **N3 Zoom der Migration bei 320 × 568:** `lage.js MIG.handy.fokus.oben` 66: `buehne3d.js fokusSchirme` legt den Bildschirm frühestens dort hin, `seite.js zoomOben` setzt im Zoom (k > 1, gleitend bis 1,5) Schere des Canvas und Zuschnitt der HTML-Bildschirme (`klammerHandy`) frühestens auf diese Höhe. Ab 360 beginnt das Feld tiefer, dort ändert sich nichts. Offen: der links angeschnittene Röhrenmonitor am Halt `mit` bei 320.
 
+## Feinschliff Handy und 1024 (01.12.2026 nachts, Zweig `handy-feinschliff-2026-12`)
+
+Reste aus `qa-handy-2-2026-12-01` (Klein, Nachprüfung) und `qa-breit-2-2026-12-01`. Stationslisten 390 × 844, 412 × 915 und 1440 × 900 vorher und nachher gleich, 320 × 568 ebenfalls. Prüfbilder: `_pruefung/rep-feinschliff/` (unversioniert).
+
+- **Migration, Halt `mit` bei 320:** `buehne3d.js fokusSchirme` Station `online`: steht der Röhrenmonitor (plus 16 px für den Ring) mittig noch im Feld, rückt das Bild nach links, höchstens bis der Bildschirm 2 px vor der linken Feldkante steht. Bei 390/412 liegt er mittig schon draußen, dort bleibt alles gleich.
+- **Werdegang, Namenszeile auf der Wange am Handy:** `modelle-werdegang.js` bricht bei `fmt` n zuerst an `ZEILE_HANDY` um und verkleinert erst dann (Stufe 4 dreizeilig, „2018 bis 2026“ rund 10 statt 7–8 px). `ZEILE_HANDY` größer als 2,4 bringt nichts: die Zeile bleibt dann zweizeilig und läuft rechts aus dem Bild.
+- **Werdegang `stufe4` bei 320:** `stil.css` unter 360 px `#werdegang .halt p` Zeilenabstand 1,42 (Halte stehen absolut, Stationen bleiben).
+- **Rechtsseiten:** `.leiste a`, `.fuss a` am Handy 44 px hoch (`de/*.html`, `404.html`).
+- **1024, Halt `login`:** erster Absatz `text-wrap: balance` (nur ab 821 px, nur dieser Halt).
+- **Offen:** Migration `vorspann` bei 320 („von heute.“ fehlt): kleinere Sätze würden passen, verschieben aber alle späteren Stationen um rund 35–40 px, weil die Handy-Lage an den Texthöhen hängt (`seite.js handyLage`, negativer Rand der Gänge); zurückgenommen. Schnittstellen-Ecke (N6) nicht angefasst.
+
 ## Bekannte Stolperfallen
 
 - `F.geruest({ t0, t1, du })`: `falt.js geruestOf` verteilt die Striche auf `t1 − t0 − 1,9 · du`. Ist das negativ, beginnen die letzten (rechten) Striche vor `t0` und stehen als lose Skizze im Bild, solange das Teil noch nicht da ist (Haus Runde 6, Hallen und Palette 01.12.2026). Noch negativ, aber nur im Aufbau am Anfang ihrer Szene und ohne Befund (nicht geändert): Laptop der Shops, Staffelei und Wand der Gestaltung (`modelle-gestaltung.js` Zeilen um 327).
