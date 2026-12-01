@@ -207,6 +207,9 @@ h1, h2, h3, p { margin: 0; }
 .stufen span + span { margin-top: .4em; }
 .stufen span:nth-child(2) { padding-left: .9em; font-weight: 600; }
 .stufen span:nth-child(3) { padding-left: 1.8em; font-weight: 800; letter-spacing: -.03em; }
+/* Prüfung Breitbild 01.12.2026 (K1): unter rund 1140 px Breite stand die Schrift auf ihrem Mindestmaß (22,4 px), die Spalte wurde schmaler, jede Stufe brach in zwei Zeilen (die Treppe zerfiel).
+   Die längste Stufe ist samt Einzug rund 20,3 em breit: die Schrift wird höchstens so groß, dass sie in die Spalte passt; ab rund 1140 px unverändert, Handy hat eigene Regeln */
+@media (min-width: 821px) { #betreuung .halt p.stufen { font-size: min(clamp(1.4rem, calc(var(--vb) * .0188), max(1.9rem, calc(var(--vb) * 0.02))), calc(var(--spalte-m) / 20.6)); } }
 .js #betreuung .tafel .text { width: var(--spalte-m); }
 /* Der Auftakt ist der erste Halt der Bühne (wie Shops, kein Vorlauf): oben nur ein schmaler Abstand zur Gestaltung, darin quert der Verbinder der Linie (lage.js LINIE.quer).
    Die Überschrift steht in der Textspalte, so groß, wie die Spalte erlaubt („und Absicherung“ ist rund 7,1 em breit): rechts daneben bleibt der Ausschnitt für den Bildschirm */
@@ -235,6 +238,9 @@ h1, h2, h3, p { margin: 0; }
 .station b, .station span { white-space: nowrap; }   /* Umbruch nur an den Trennpunkten zwischen den Einträgen */
 .station i { font-style: normal; font-weight: 200; }
 .station i.aus { visibility: hidden; }   /* Trennpunkt am Ende einer Zeile, deren nächster Eintrag umbricht (seite.js stationen) */
+/* Prüfung Breitbild 01.12.2026 (K2): „Gamersunity · PahuPahu · / Games“ und „MediaPunk · Commodule · / YOOtheme“ (ein Eintrag allein in der letzten Zeile); ausgeglichen
+   „Gamersunity · / PahuPahu · Games“. Umbruch weiter nur zwischen den Einträgen; Handy unverändert */
+@media (min-width: 821px) { .station { text-wrap: balance; } }
 .nachlauf { padding: clamp(70px, 13vh, 150px) var(--rand) clamp(20px, 4vh, 50px); }
 .womit h3 { font: 800 clamp(2rem, calc(var(--vb) * .033), max(3.5rem, calc(var(--vb) * 0.03684)))/1 var(--sans); letter-spacing: -.045em; margin-left: -.04em; }
 /* Reparaturrunde 3 (K8, 23.11.2026: drei gleich graue Spalten waren der graueste Block der Seite): zwei Spalten. Links der Text als Vorspann (größer, in Tinte), darunter Leitzeile und Liste
