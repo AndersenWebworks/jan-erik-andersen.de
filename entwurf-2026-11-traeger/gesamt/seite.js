@@ -1761,6 +1761,7 @@ function bauePfad() {
     // endet die Linie in der letzten Bühne (Kontakt: im Schlusspunkt hinter „geht“, ART.kon.ende), kommt kein Verbinder danach (Erik, 20.11.2026; danach die Schleife, schleife.js)
     if (!HAEUSER[i + 1] && h.art.ende && h.weg) { VB[i].setAttribute("d", ""); return; }
     const v = verbinder(VB[i], h, HAEUSER[i + 1], h.M.gBot - LINIE.hoehe * V.vh, Hd); STR.push(v);
+    if (h.str.length) h.str[h.str.length - 1].uebergabe = true;                  // M1: letzte Strecke der Bühne endet an ihrer Unterkante (zeichneLinie, uebergabeL)
     // die nächste Bühne darf den Verbinder vor sich ausblenden lassen (Kontakt: während sich ihre Linie im Abflug in die Schiene zurückzieht, bleibt oben kein Stummel; Scrollbereich [von, bis])
     const nx = HAEUSER[i + 1], au = nx && nx.art.vorAus ? nx.art.vorAus(nx) : null; if (au) v.aus = au;
     s = v.kn[v.kn.length - 1][0];
@@ -2162,6 +2163,20 @@ function imBild(s, l) {
   return lo;
 }
 
+// Übergabe an den Verbinder (Breitbild-Reparatur 01.12.2026, M1: bei 1920 und 2560 verschwand der Punkt am Ausgang einer Bühne für 60 bis 240 px Scrollweg und kam 30 bis 70 px höher wieder):
+// der Weg der Bühne endet 30 px unter ihrer Unterkante (bh + 30), die Marken führten den Punkt bis dorthin; unter der Unterkante verdeckt ihn die nächste Szene, und der Verbinder beginnt an der
+// Unterkante. Jetzt läuft der Punkt auf der letzten Senkrechten (ab eckLaenge) nur bis zur Unterkante der Bühne (gleicher Scrollweg, gestaucht): beim Ende der Marken (gBot − LINIE.hoehe · vh) steht
+// er genau dort, wo der Verbinder beginnt (Unterkante = LINIE.hoehe der Fensterhöhe). Gilt für die letzte Strecke jeder Bühne mit Verbinder (bauePfad: uebergabe), nicht für Kontakt.
+function uebergabeL(s, l) {
+  if (!(l > .5) || !s.len) return l;
+  if (s.ueLen !== s.len) { s.ueLen = s.len; s.ueEck = eckLaenge(s.el, s.len); }
+  const eck = s.ueEck; if (l <= eck || s.len - eck < 1) return l;
+  const T = s.el.getScreenCTM(); if (!T || !(T.d > 0)) return l;
+  const pe = s.el.getPointAtLength(s.len), unter = (T.d * pe.y + T.f - s.h.buehne.getBoundingClientRect().bottom) / T.d;
+  if (!(unter > 0)) return l;
+  const bot = Math.max(eck, s.len - unter);
+  return eck + (l - eck) * (bot - eck) / (s.len - eck);
+}
 // Ort und Richtung auf dem Flug bei der Länge l (Tabelle)
 const bei = l => {
   const n = tab.length - 1, x = Math.min(n, Math.max(0, l / len1 * n)), i = Math.min(n - 1, Math.floor(x)), u = x - i, a = tab[i], b = tab[i + 1];
@@ -2192,6 +2207,7 @@ function zeichneLinie(t) {
       // fahrende Kamera: Länge des Pfads ändert sich, Strichmuster je Bild neu
       l = kl(s.h.art.laenge(s.h, s, v), 0, s.len);
       if (l > .5) l = imBild(s, l);
+      if (s.uebergabe) l = uebergabeL(s, l);                                      // M1: Punkt endet an der Unterkante der Bühne
       // Kopflinie (bauePfad, ab): gezeichnet erst ab der Einmündung des Verbinders, solange die Schiene in Ruhelage steht
       const ab = s.ab && !s.h.abAus ? s.ab : 0;
       if (s.ist === -2 || Math.abs(l - s.ist) > .05 || ab !== (s.abIst || 0)) {
@@ -2217,6 +2233,7 @@ function zeichneLinie(t) {
       }
     } else {
       if (s.h && l > .5) l = imBild(s, l);
+      if (s.uebergabe) l = uebergabeL(s, l);                                      // M1: Punkt endet an der Unterkante der Bühne
       // knS (Kontakt, Schritt einzug): der Anfang ist bis zur Länge t eingezogen, gezeichnet wird nur t … l (Strich l − t, um t verschoben); ganz eingezogen ist nichts zu sehen (auch keine Kappe)
       // Kopflinie (bauePfad, ab): der Anfang bis zur Einmündung des Verbinders bleibt ungezeichnet, solange die Schiene in Ruhelage steht
       const t = Math.max(s.knS ? kl(zeitVon(yy, s.knS), 0, l) : 0, s.ab && !s.h.abAus ? Math.min(s.ab, l) : 0);
@@ -2246,7 +2263,10 @@ function zeichneLinie(t) {
       if (fl && !fl.fertig && fl.falten > 0 && ER.szene) s.kugel.style.display = "none";
       else {
         const P = fl && !fl.fertig ? { x: erP0[0], y: erP0[1] } : s.eins ? (z && lz > z.lenD - z.gD.letzte ? { x: V.sL, y: z.yE - (z.lenD - lz) } : bei(l)) : s.el.getPointAtLength(lz);
-        s.kugel.style.display = ""; s.kugel.setAttribute("cx", f(P.x)); s.kugel.setAttribute("cy", f(P.y));
+        // M1: auf der letzten Senkrechten vor der Übergabe trägt die Ebene der Seite den Punkt (an derselben Bildstelle), sonst verdeckte die nächste Szene seine untere Hälfte an der Unterkante der Bühne
+        const T = s.uebergabe && s.kugel !== kugel && lz > s.ueEck + .5 ? s.el.getScreenCTM() : null, Ts = T ? svg.getScreenCTM() : null;
+        if (T && Ts) { const q = new DOMPoint(P.x, P.y).matrixTransform(T).matrixTransform(Ts.inverse()); kugel.style.display = ""; kugel.setAttribute("cx", f(q.x)); kugel.setAttribute("cy", f(q.y)); }
+        else { s.kugel.style.display = ""; s.kugel.setAttribute("cx", f(P.x)); s.kugel.setAttribute("cy", f(P.y)); }
       }
     }
   }
