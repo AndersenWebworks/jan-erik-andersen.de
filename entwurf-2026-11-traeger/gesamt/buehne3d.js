@@ -930,6 +930,14 @@ export async function betreuung({ narrow }) {
       const c = kamBei(t), cam = k.camera, se = Math.sin(c.el), ce = Math.cos(c.el), da = dreh0(t);
       if (da !== aIst) { aIst = da; const co = Math.cos(da), si = Math.sin(da); k.group.rotation.y = da; k.group.position.set(DPX - (co * DPX + si * DPZ), 0, DPZ - (-si * DPX + co * DPZ)); }   // BET.dreh
       cam.fov = fov / RAD; cam.position.set(c.T[0], c.T[1] + c.L * se, c.T[2] + c.L * ce); cam.lookAt(c.T[0], c.T[1], c.T[2]);
+      // Prüfung Breitbild 01.12.2026 (M8, 2560 × 1440 Halt uhr: halber Monitor mit abgeschnittenem „…hergestellt“ im Rand): ragt der Kasten des Bildschirms über den linken oder rechten
+      // Rand der Bühne, blendet seine Plugin-Liste aus (ganz aus, wenn 10 % seiner Breite draußen sind; modelle-betreuung.js K.schirmSicht). Am Halt titel steht er ganz im Bild. Nur Breitbild.
+      if (!narrow) {
+        let x0 = 1e9, x1 = -1e9; const [A, B] = G.kasten.monitor;
+        for (const x of [A[0], B[0]]) for (const y of [A[1], B[1]]) for (const z of [A[2], B[2]]) { const p = proj(c, drehP([x, y, z], da)); x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); }
+        const raus = Math.max(0, -x0, x1 - W) / Math.max(1, x1 - x0), u = Math.min(1, raus / .1);
+        K.schirmSicht = 1 - u * u * (3 - 2 * u);
+      }
       k.zeichne(zeitVon(t, BET_B), t, L);
     },
     verbergen: k.verbergen, vorwaermen: k.vorwaermen, vorwaermenAsync: k.vorwaermenAsync, bewegt: k.bewegt, klammer: k.klammer, deck: k.deck
