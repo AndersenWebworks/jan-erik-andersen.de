@@ -86,6 +86,11 @@ export const NAV = {
   // endeHandy (01.12.2026, Kamerafahrt je Gerät): wie ende, nur am Handy und zusätzlich. Migration: die Station des Halts neu liegt am Ende von neu-bedienen, solange das Bild groß auf dem
   // Onlinekatalog steht; mit dem Zerfall danach zieht es zurück (ablauf.js MIG_PLAN fok)
   endeHandy: { mig: "neu-flach" },
+  // seiteHandy (01.12.2026, Befund N1 der zweiten Handy-Prüfrunde: „Womit ich arbeite“ wurde in einem Wisch übersprungen): nur Handy. Ist ein .nachlauf-Block höher als das Fenster, bekommt er nach
+  // seiner ersten Station weitere, Seite für Seite (seite.js navStationen nachlaufSeiten). Eine Zeile gilt als lesbar, wenn sie ganz zwischen oben (px unter der Oberkante: unter dem Band hinter der
+  // kleinen Wortmarke, stil.css .kleinmarke::before, deckend bis 40, auslaufend bis 58 px) und unten (px über der Unterkante) steht. Die nächste Seite beginnt am Absatz (Überschrift, Feld,
+  // Leitzeile), in dem die erste nicht mehr lesbare Zeile steht, sonst eine Zeile vor ihr (Überlappung); schritt: kleinster Vorschub je Seite als Anteil der lesbaren Höhe
+  seiteHandy: { oben: 66, unten: 16, schritt: .4 },
   laenge: .5, laengeMin: 240, laengeMax: 520,
   start: "Start",
   luecke: 17,
