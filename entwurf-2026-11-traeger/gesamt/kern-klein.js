@@ -35,7 +35,7 @@ export function kern(renderer, { narrow, name, schlicht = true, tiefe = null, li
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, .4, 300), group = new THREE.Group();
   scene.add(group);
   const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy()), maxTex = Math.min(4096, renderer.capabilities.maxTextureSize || 4096);
-  const anims = [], posts = [], prints = [];
+  const anims = [], posts = [], prints = [], varianten = [];
   let ruheBis = 0;
 
   // Textur aus einer Leinwand: sRGB, Mipmaps, schräger Blick scharf
@@ -75,6 +75,7 @@ export function kern(renderer, { narrow, name, schlicht = true, tiefe = null, li
     schlicht, canvas: renderer.domElement, renderer, camera,
     anim: fn => anims.push(fn),
     post: fn => posts.push(fn),
+    variante: fn => varianten.push(fn),                  // fn(true): Materialien in den anderen Zustand, fn(false): zurück (vorwaermenAsync übersetzt beide)
     add: o => { group.add(o); return o; },
     decal,
     // Druck auf eine Fläche K.panel: Mitte bei (u entlang des Scharniers, v vom Scharnier weg); side wie bei F.attach
@@ -171,14 +172,33 @@ export function kern(renderer, { narrow, name, schlicht = true, tiefe = null, li
   }
   // Vorwärmen ohne den Hauptthread zu blockieren (Leistung, 25.11.2026): zuerst die Shader mit compileAsync übersetzen (KHR_parallel_shader_compile: der Browser übersetzt nebenher, das Warten auf den
   // Link im ersten Bild, am Handy 170 ms in einer Aufgabe, entfällt), dann wie vorwaermen() ein Pixel zeichnen (Geometrie und Texturen hochladen). Vorher alle Drucke sichtbar, damit compile sie sieht.
-  async function vorwaermenAsync() {
+  // Ruckler (01.12.2026, Zählung im Desktop-Chromium): (1) Varianten (K.variante): Materialien, die im Lauf der Szene ihre Programmparameter wechseln (Shops: Lieferschein beim Ein- und Ausblenden
+  // durchsichtig), werden in beiden Zuständen übersetzt; vorher linkte der durchsichtige Zustand erst mitten in der Szene. Der Wechsel geschieht in derselben Aufgabe, gezeichnet wird dazwischen nicht.
+  // (2) schritt (seite.js, optional): Texturen aller Materialien der Szene einzeln hochladen (initTexture), vor jeder auf schritt() warten (Pause im Scrollen); schritt() → false bricht ab, → "rest" lädt alle übrigen sofort. Auch Texturen von
+  // Teilen, die das Pixel des Vorwärmens nicht zeichnet (unsichtbar bei Bauzustand .5 oder außerhalb des Bildes), liegen dann schon auf der Grafikkarte.
+  async function vorwaermenAsync(schritt) {
     if (!M) return;
     if (renderer.compileAsync) {
       M.update(0.5, 0); group.updateMatrixWorld(true);
       for (const pr of prints) { pr.mat.opacity = 1; pr.mesh.visible = true; }
-      try { await renderer.compileAsync(scene, camera); } catch (e) { /* dann übersetzt vorwaermen() wie bisher beim Zeichnen */ }
+      try {
+        for (const v of varianten) { v(true); try { renderer.compile(scene, camera); } finally { v(false); } }
+        await renderer.compileAsync(scene, camera);
+      } catch (e) { /* dann übersetzt vorwaermen() wie bisher beim Zeichnen */ }
     }
+    if (schritt) { let rest = false; for (const t of texturen()) { if (!rest) { const w = await schritt(); if (!w) return; rest = w === "rest"; } renderer.initTexture(t); } }
     vorwaermen();
+  }
+  function texturen() {
+    const s = new Set(), auf = v => { if (v && v.isTexture && v.image && (v.image.width || v.image.naturalWidth)) s.add(v); };
+    scene.traverse(o => {
+      if (!o.material) return;
+      for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+        for (const k of ["map", "alphaMap"]) auf(m[k]);
+        if (m.uniforms) for (const k in m.uniforms) auf(m.uniforms[k] && m.uniforms[k].value);
+      }
+    });
+    return [...s];
   }
   // Handy: die Bildschirme dieser Szene (HTML) nur innerhalb des Feldes der Modelle zeigen (clip-path, "" hebt auf); das Feld des Canvas setzt seite.js maskeHandy
   const klammer = p => { const r = K.__bsWurzel; if (r) r.style.clipPath = r.style.webkitClipPath = p || ""; };

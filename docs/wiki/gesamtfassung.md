@@ -326,6 +326,31 @@ Bisher zog sich die Schiene im Zoom der Migration bis an die Oberkante des Felde
 - **Stolperfalle:** Liegt die Biegung an der Schiene unter der Unterkante des Feldes, findet `schieneBis` die Einmündung nicht und die Schiene der Seite fehlt über dem Feld (erster Anlauf mit `kante` 0 bei Stufe 5). Darum `kante`.
 - **Gesehen** (je ein Blick, Messskripte lokal `tmp/werdegang-treppe/`): 390 × 844 Lauf, Zoom auf Stufe 1, Gleiten Stufe 1 → 2 … 4 → 5, Stufe 5, Herauszoomen, Ausgang; 1440 × 900 Stufe 1 und 3. Nicht gesehen: 320, 768, Rückwärtsscrollen, die Bewegung selbst.
 
+## Ruckler am Handy: Bau und Vorwärmen nur in Pausen (01.12.2026, Zweig `ruckler-2026-12`)
+
+Anlass: Messung am Nothing Phone (1) (Adreno 642L, ohne parallele Shaderübersetzung): rund 40 Bilder über 33 ms bei 2.400, die größten 217 bis 384 ms, jeweils beim ersten Zeichnen einer Szene (Shader linken, Texturen hochladen); im Werdegang bei 31.200 px 134 ms, weil Zusammenarbeit mitten im Scrollen gebaut wurde.
+
+**Geändert:**
+- `seite.js bauAb`/`bauVormerken`: Eine Szene wird im Leerlauf und erst in einer Scrollpause gebaut, spätestens wenn sie näher als `BAU_NAH` (6) Fensterhöhen ist; „die Szene davor ist im Bild“ merkt den Bau nur noch vor. Sofort gebaut wird wie bisher unter 2,2 Fensterhöhen (und über den IntersectionObserver). `VORBAU` 2 statt 1: zwei Szenen voraus.
+- `seite.js pauseAb`: Das Vorwärmen wartet spätestens bis `WARM_NAH` (1,5 statt 0,9 Fensterhöhen). Im Breitbild gilt eine Bühne ab etwa 1,1 Fensterhöhen als sichtbar; wer ohne Pause scrollte, bekam dort nie ein Vorwärmen.
+- `kern-klein.js vorwaermenAsync(schritt)`: Texturen aller Materialien der Szene einzeln mit `renderer.initTexture` hochladen, jede nach einer Pause; ohne Pause (Szene näher als `WARM_NAH`) der Rest am Stück wie bisher, im Bild Abbruch. `K.variante(fn)`: Materialien, die ihre Programmparameter wechseln, werden in beiden Zuständen übersetzt (Shops: Lieferschein beim Ein- und Ausblenden durchsichtig, `modelle-shops.js`).
+- Programme zusammenlegen (Hebel 3): nicht gemacht. Auf der ganzen Seite gibt es 14 Shader-Programme; 9 bringt die Eröffnung beim Laden mit, danach Shops 2 (eins davon der durchsichtige Zustand des Lieferscheins), Schnittstellen 1, Betreuung 1, Kontakt 1, alle übrigen Szenen 0. Die Programme unterscheiden sich im Shader selbst (geschärfte gegen ungeschärfte Drucke, eigene Deckkraft des Lieferscheins) oder in Materialparametern; pixelgleiche Doppel gibt es nicht.
+
+**Gezählt (Desktop-Chromium, SwiftShader, `tmp/ruckler/zaehlen.mjs` im Hauptordner, Module beim Ausliefern um Zählzeilen ergänzt; scrollt mit 1.500 px/s bis vor die Schleife, „Pausen“ = 1,2 s nach je 1,5 Fensterhöhen):**
+
+| | vorher | nachher |
+|---|---|---|
+| Programme gesamt / beim echten Zeichnen gelinkt, 390 mit Pausen | 14 / 1 (Shops) | 14 / 0 |
+| dasselbe 390 ohne Pausen | 14 / 1 (Shops) | 14 / 0 |
+| dasselbe 1440 ohne Pausen | 14 / 3 (Shops 2, Kontakt 1) | 14 / 0 |
+| Szenentexturen erst beim echten Zeichnen hochgeladen, 390 | 12 (Migration, Shops, Werdegang, Kontakt) | 0 (390 und 1440, mit und ohne Pausen) |
+| Baubeginn vor der Szene, 390 mit Pausen | 3,7 bis 8,4 Fensterhöhen, mitten im Scrollen | 3,7 (Neue Website beim Laden) bis 13,9, alle in einer Pause |
+| Baubeginn, 390 / 1440 ohne Pausen | 3,7 bis 8,4 / 4,0 bis 14,1 | 3,7 bis 7,6 / 4,0 bis 14,0 |
+
+Was beim Zeichnen weiter hochlädt, sind die Bildschirme, deren Inhalt sich mit dem Scrollstand ändert (`bildschirm.js`, `schirme.js`; gewollt, in der Ruhe nachgezogen).
+
+**Offen:** Wirkung am Gerät ungemessen (macht der Messchat am Nothing Phone). Betreuung (12 Bilder 33 bis 50 ms bei 26.600 bis 27.200 px) nicht untersucht. Kein Bild angesehen: Aussehen und Ablauf sind nicht geändert, nur der Zeitpunkt von Bau und Vorwärmen; der Lieferschein wird beim Vorwärmen in derselben Aufgabe durchsichtig gestellt und zurückgesetzt, ohne dass dazwischen gezeichnet wird. Wer auf langsamer Leitung pausenlos scrollt, bekommt den Bau im ungünstigsten Fall rund 6 Fensterhöhen vorher (vorher zum Teil früher, sobald die Szene davor ins Bild kam).
+
 ## Bekannte Stolperfallen
 
 - `F.geruest({ t0, t1, du })`: `falt.js geruestOf` verteilt die Striche auf `t1 − t0 − 1,9 · du`. Ist das negativ, beginnen die letzten (rechten) Striche vor `t0` und stehen als lose Skizze im Bild, solange das Teil noch nicht da ist (Haus Runde 6, Hallen und Palette 01.12.2026). Noch negativ, aber nur im Aufbau am Anfang ihrer Szene und ohne Befund (nicht geändert): Laptop der Shops, Staffelei und Wand der Gestaltung (`modelle-gestaltung.js` Zeilen um 327).
