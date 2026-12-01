@@ -1721,6 +1721,9 @@ function verbinder(el, h, n, s0, Hd) {
 }
 
 function bauePfad() {
+  // Breitbild-Reparatur 01.12.2026 (M2: nach dem Verkleinern des Fensters blieb die Seite so lang wie im größeren Layout, Ende und Schleife landeten mitten in der Seite): die Ebene .faden ist
+  // absolut gesetzt und so hoch wie die Seite des vorigen Layouts; vor dem Messen der Seitenhöhe wird sie auf 0 gesetzt, sonst zählte sie selbst mit
+  svg.style.height = "0px"; svg.setAttribute("height", 0);
   const { W, sL } = V, r = LINIE.radius, Hd = Math.max(d.body.scrollHeight, d.documentElement.scrollHeight);
   svg.setAttribute("width", W); svg.setAttribute("height", Hd); svg.style.height = Hd + "px";
   // ---------- EROEFFNUNG: Flug im Raum (flug3d.js, lage.js EROEFFNUNG.flieger), danach die flache Linie ab der Landung ----------
