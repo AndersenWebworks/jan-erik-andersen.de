@@ -1442,6 +1442,10 @@ async function basis() {
   })();
   return B3laedt;
 }
+// Pause im Scrollen abwarten, bevor eine Szene vorgewärmt wird (Messung am Nothing Phone (1), 01.12.2026): beim ersten Zeichnen übersetzt und lädt die Grafikkarte (Adreno, ohne parallele Shaderübersetzung)
+// Shader und Texturen; das steht sie 100 bis 400 ms, ohne dass der Hauptthread arbeitet. Passierte das mitten im Scrollen (die Szene nach der aktuellen wird ab einem halben Fenster Scrollen gebaut und
+// gleich vorgewärmt), blieben Bilder aus. Jetzt wartet das Vorwärmen, bis das Scrollen eine Weile steht (bewegtBis), spätestens bis die Szene weniger als eine Fensterhöhe entfernt ist.
+const pauseAb = h => new Promise(r => { const f = () => { if (performance.now() > bewegtBis || h.sicht || !h.M || !V || h.M.gTop - scrollY < .9 * V.vh) r(); else setTimeout(f, 120); }; leer().then(f); });
 async function laden(h) {
   if (h.laedt) return; h.laedt = true;
   try {
@@ -1457,7 +1461,7 @@ async function laden(h) {
     // wenn die Bühne ins Bild kommt (kern-klein.js vorwaermen: ein Bild in ein Pixel am Rand)
     // Danach alles Sichtbare neu zeichnen (Abnahme 20.11.2026): der Canvas hat kein preserveDrawingBuffer, nach dem vorgewärmten Bild ist der Puffer leer; stand gerade ein ruhendes Bild (der Tisch der
     // Eröffnung, während Neue Website 2,2 Fensterhöhen vor ihrem Anschlag lädt), blieb es bis zum nächsten Scrollen weg
-    if (h.szene.vorwaermen) leer().then(async () => { if (!h.sicht) { if (h.szene.vorwaermenAsync) await h.szene.vorwaermenAsync(); else h.szene.vorwaermen(); schmutzig = true; ruf(); } });
+    if (h.szene.vorwaermen) pauseAb(h).then(async () => { if (!h.sicht) { if (h.szene.vorwaermenAsync) await h.szene.vorwaermenAsync(); else h.szene.vorwaermen(); schmutzig = true; ruf(); } });
     try { vorbauen(); } catch (e) { /* der Vorbau ist nur eine Beschleunigung */ }
   } catch (e) { h.fehler = true; console.error("[gesamt] 3D nicht gestartet:", e); d.documentElement.classList.add("kein3d"); alles(); }
 }
