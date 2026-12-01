@@ -2767,7 +2767,9 @@ let warten = 0, zuletzt = "";
 function neu() {
   clearTimeout(warten);
   warten = setTimeout(() => {
-    const k = d.documentElement.clientWidth + "x" + (klein.matches ? "" : innerHeight) + "|" + d.body.scrollHeight;     // Handy: die Höhe ändert sich beim Ein- und Ausfahren der Adressleiste, ohne dass sich etwas verschiebt
+    // Handy: die Höhe ändert sich beim Ein- und Ausfahren der Adressleiste, ohne dass sich etwas verschiebt. Reparatur 01.12.2026 (M4): ändert sich dagegen die Höhe der Bühnen (100svh, etwa Fenster
+    // geteilt, Emulation), muss neu gemessen werden; die Seitenlänge allein zeigt das nicht sicher an (die Gänge haben feste Pixelhöhen), daher zählt am Handy die Höhe der ersten Bühne mit
+    const k = d.documentElement.clientWidth + "x" + (klein.matches ? "b" + (HAEUSER[0] ? HAEUSER[0].buehne.offsetHeight : "") : innerHeight) + "|" + d.body.scrollHeight;
     if (k === zuletzt) {                                                       // Handy, nur die Höhe hat sich geändert (Adressleiste): die Bühne von Kontakt ist 100svh hoch und steht am Seitenende
       if (V.k && hl && innerHeight !== neu.ih) { neu.ih = innerHeight; bauePfadHandy(); zeichneLinieHandy(); }   // bei eingefahrener Leiste höher; das Ende der Linie in den Schlusspunkt neu legen
       return;
