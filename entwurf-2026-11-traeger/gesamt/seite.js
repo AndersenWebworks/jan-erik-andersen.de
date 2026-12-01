@@ -1587,7 +1587,7 @@ function schilderBauen(h) {
   h.svg.setAttribute("width", h.M.BW); h.svg.setAttribute("height", h.M.bh); h.svg.setAttribute("viewBox", `0 0 ${h.M.BW} ${h.M.bh}`);
   h.schilderH = w.schilder.map(q => {
     const t = d.createElementNS(NS, "text"); t.setAttribute("x", f(q.x)); t.setAttribute("y", f(q.y - 6)); t.textContent = q.text.toLocaleUpperCase("de-DE");   // 6 statt SST.buehne.schild: der Bildausschnitt am Handy vergrößert bis 3,8-fach, der Abstand wüchse mit
-    g.appendChild(t); return { el: t, on: q.on, an: null };
+    g.appendChild(t); return { el: t, on: q.on, an: null, x: q.x, bw: 0 };
   });
   h.svg.classList.add("bereit"); h.pan = null;
 }
@@ -1596,7 +1596,14 @@ function schilderZeigen(h) {
   const R = h.M.region, dy = (R.y0 + R.y1 - h.M.bh) / 2;                         // der Rahmen der Kamera liegt mit seiner Mitte auf der Mitte des Feldes (passenFeld, zeichne3d)
   const t = zeitVon(yS, h.M.zeit), g = h.szene.lage(t), b = h.szene.bAt(t), sk = g.k.toFixed(4), p = f(g.x) + "," + f(g.y + dy) + "," + sk;
   if (p !== h.pan) { h.pan = p; const st = h.svg.style; st.transformOrigin = "0 0"; st.transform = `translate(${f(g.x)}px,${f(g.y + dy)}px) scale(${sk})`; st.setProperty("--sk", sk); }
-  for (const q of h.schilderH) { const an = b >= q.on; if (an !== q.an) { q.an = an; q.el.classList.toggle("an", an); } }
+  // Prüfrunde Handy 01.12.2026 (M8): ein Name, der im Ausschnitt an der Schiene links oder am Fensterrand rechts angeschnitten wäre („UNGEN“ am Halt erp), bleibt aus; Breite auf dem Schirm
+  // ist fest (Schrift gegen --sk gerechnet), einmal gemessen
+  const xl = HANDY.linie.x + HANDY.schere.schiene, xr = h.M.BW;
+  for (const q of h.schilderH) {
+    if (!q.bw) { try { q.bw = q.el.getComputedTextLength() * g.k; } catch (e) { q.bw = 0; } }
+    const cx = g.x + q.x * g.k, ganz = !q.bw || (cx - q.bw / 2 >= xl && cx + q.bw / 2 <= xr);
+    const an = b >= q.on && ganz; if (an !== q.an) { q.an = an; q.el.classList.toggle("an", an); }
+  }
 }
 // Szene auf ihre Bühne rechnen und den Weg der Linie in der Bühne bauen (ohne 3D: einfacher Ersatzweg)
 function anpassen(h) {

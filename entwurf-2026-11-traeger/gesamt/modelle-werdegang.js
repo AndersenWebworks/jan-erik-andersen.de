@@ -170,7 +170,10 @@ export async function modelle(K, fmt) {
     // Prüfung Breitbild 01.12.2026 (M4): satzName lässt einen Zeitraum bis 15 % über max bei seinem Namen; auf Stufe 4 lief „Andersen Webworks · 2018 bis 2026“ dadurch über das Ende
     // der Wange (2,85 statt 2,73 Einheiten). Die gesetzte Zeile (samt Trennern) darf im Breitbild nie länger sein als der Platz auf der Wange; sonst wird der Name so weit kleiner (Umbruch bleibt;
     // Stufe 4 rund 4 % kleiner). Handy bewusst unverändert (Auftrag: Handy-Fassung bleibt; dort läuft dieselbe Zeile gleich weit über, offen für die Handy-Runde)
-    if (fmt !== "n" && sn.w / E * en > platz) en = platz * E / sn.w;
+    // Handy (Prüfrunde Handy 01.12.2026, M8): derselbe Weg; dort endet die Zeile nicht an der Wange, sondern am rechten Rand des Bildausschnitts (der Zoom auf die Stufe, buehne3d.js
+    // werdegang fokusBei, zeigt von der Wange rund ZEILE_HANDY Einheiten hinter dem Namensanfang): bei 320 und 390 Breite stand „Andersen Webworks · 2018 bis 20“, der Rest lag hinter dem Rand.
+    const ZEILE_HANDY = 2.4, lim = fmt === "n" ? Math.min(platz, ZEILE_HANDY) : platz;
+    if (sn.w / E * en > lim) en = lim * E / sn.w;
     const lh = en * DR.zeile, bas = (H + cap) / 2;                                                 // Grundlinie der Zahl und der letzten Namenszeile (von oben)
     const wName = sn.w / E * en, wp = DR.rand + zw + DR.luft + wName + .1;
     const zd = K.decal(Math.round(wp * PXD), Math.round(H * PXD), (x, cw) => {
