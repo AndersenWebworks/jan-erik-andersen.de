@@ -127,7 +127,10 @@ function start() {
   KAP.forEach((k, i) => { const li = el("li"); li.append(el("a", { href: k.ziel ? "#" + k.ziel : "#", "data-k": i }, k.name)); ul.append(li); });
   const rechtHref = new Set();
   $$(".haus .recht a").forEach(a => { const h = a.getAttribute("href"); if (a.closest(".schleife") || rechtHref.has(h)) return; rechtHref.add(h); const li = el("li"); li.append(el("a", { href: h }, a.textContent.trim())); recht.append(li); });
-  menue.append(ul); if (recht.children.length) menue.append(recht);
+  // Themenseiten (eigene Seiten ohne 3D, Erik 01.12.2026): abgesetzt zwischen Kapiteln und Rechtslinks
+  const themen = el("ul", { class: "nav-menue-recht" });
+  [["/bfsg-barrierefreiheit/", "Barrierefreiheit und BFSG"], ["/ki-sichtbarkeit/", "KI-Sichtbarkeit"], ["/shops/", "Onlineshops"]].forEach(([h, t]) => { const li = el("li"); li.append(el("a", { href: h }, t)); themen.append(li); });
+  menue.append(ul, themen); if (recht.children.length) menue.append(recht);
   let offen = false;
   function menueSchalten(an, zumKnopf = true) {
     if (an === offen) return; offen = an;
