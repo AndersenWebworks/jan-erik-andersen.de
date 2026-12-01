@@ -279,8 +279,12 @@ export async function neueWebsite({ narrow }) {
     for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) { const q = cam.px(x, y, z); x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }
     return { x0, y0, x1, y1 };
   };
+  // Gemessen wird am FERTIGEN Modell (b 1, alle Geräte stehen), nicht im zuletzt gesetzten Bauzustand (Handy-Prüfung 01.12.2026, S1): die Bildschirme hängen an den Flächen, die erst aufklappen
+  // (falt.js update setzt ihre Matrix je b). passen() läuft aus seite.js alles(), etwa wenn eine spätere Szene fertig gebaut ist; stand Neue Website da noch im Aufbau (zuletzt bei szT 0 gezeichnet,
+  // vorgewärmt mit b .5 oder noch nie gezeichnet), lagen Monitor und Handy flach oder halb, und der Ausschnitt saß bis zum nächsten alles() falsch (Monitor oben abgeschnitten, Handy viel zu groß).
+  // Das nächste Zeichnen setzt seinen eigenen Bauzustand wieder (kern-klein.js zeichne → M.update(b)).
   const fokusNW = reg => {
-    roh(); k.group.updateMatrixWorld(true);
+    roh(); if (k.modell) k.modell.update(1, 0); k.group.updateMatrixWorld(true);
     const F = NW.handy.fokus, rw = reg.x1 - reg.x0, rh = reg.y1 - reg.y0, cx = (reg.x0 + reg.x1) / 2, cy = (reg.y0 + reg.y1) / 2;
     const st = b => { const kk = Math.max(1, Math.min(F.max, (rw - 2 * F.rand) / (b.x1 - b.x0), (rh - 2 * F.rand) / (b.y1 - b.y0))); return { k: kk, x: cx - kk * (b.x0 + b.x1) / 2, y: cy - kk * (b.y0 + b.y1) / 2 }; };
     const out = { alle: { k: 1, x: 0, y: 0 } };
