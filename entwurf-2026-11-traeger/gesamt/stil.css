@@ -521,6 +521,9 @@ html:not(.js) .buehne { display: none; }
     .wege a { gap: 8px; }
     .wege .art { flex: 0 0 3.5rem; }
     .wege .wert { font-size: .9375rem; }
+    /* Feinschliff 01.12.2026 (320 × 568): im Werdegang verlor bei stufe4 die letzte Zeile ihre Unterlängen (Text endete 3 px unter dem Fenster). Nur unter 360 px Zeilenabstand 1,42
+       (Text endet 9 px über dem Rand); Stationen bleiben (die Halte stehen absolut in der Bühne). */
+    #werdegang .halt p { line-height: 1.42; }
   }
   .schlusspunkt { width: .15em; height: .15em; margin-left: .03em; }   /* erscheint, wenn die Schiene unten ankommt (seite.js zeichneLinieHandy) */
   .js #kontakt .karte-wege { transform: translateY(calc((1 - var(--an, 0)) * 16px)); }
