@@ -238,6 +238,12 @@ Am Handy endete die Seite nach dem Abflug in Kontakt als stehendes Schlussbild. 
 - **Gesehen:** 390 × 844 Bildfolgen vom Abflug bis zur Sprungstelle (`s3-schleife.png`, `s4-schleife.png`, Einzelbilder `s4-schleife/`), Wisch-Fahrt mit Sprung (`w1/`), rückwärts (`halte-390x844-rueck.png`); 360 × 800, 412 × 915, 430 × 932, 540 × 1130 je acht Stände vom Abflug bis zur Sprungstelle (`halte-*.png`). Breitbild 1440 × 900 an der Schleife (zwei Stände der Ankunft) gleich wie vorher.
 - **Offen / ungeprüft:** Echtgeräte (iOS Safari: Sprung mit `scrollTo` während des Gleitens der Wischfahrt, Adressleiste; Android Chrome), Größen über 540 Breite bis 820 (Tablet hochkant), der Flieger bei 320 Breite (dort rund 90 px rechts vom Punkt). In Einzelbildern während einer laufenden Wischfahrt stand oben einmal ein heller Streifen von rund 20 px; in Standbildern derselben Stellen nicht, vermutlich ein Effekt der Aufnahme mitten im Scrollen, nicht weiter untersucht.
 
+## Handy: Linie nach der Prüfrunde (01.12.2026, Zweig `handy-linie-2026-12`, Befunde aus `_pruefung/qa-handy-2026-12-01/BEFUNDE.md`)
+
+Nur Handy (`V.k`), Breitbild unverändert. Prüfbilder in `entwurf-2026-11-traeger/gesamt/_pruefung/rep-handy-linie/` (ignoriert).
+
+- **S2, Schnittstellen beim Zoom zwischen b2 und Login:** Beim Hinein- und Herauszoomen steckte die Linie dort, wo sie die Schiene der Seite kreuzen müsste, im Fuß des Portals (Ende von B links der Schiene, Anfang von C rechts davon, dazwischen verdeckt der Fuß sie). `schieneBis` fand keine Kreuzung, die Decke deckte die ganze Schiene ab (rund 100 px Scrollweg ohne Schiene, Linie frei an einem Ring). Neu `seite.js fugeBis`: die Fuge zwischen zwei Stücken (Ende des einen fertig, das nächste begonnen) gilt dann als Kreuzung; kreuzt auch sie nicht (540 breit, ein Zwischenstand von 20 px), läuft die Schiene wie im Werdegang bis an den Fuß des Feldes. Aufruf in `erzaehlZeichnen` nach `schieneBis`, nur Schnittstellen, nur wenn `schieneBis` nichts findet; `schieneBis` selbst ist unverändert. Gesehen bei 320 × 568, 390 × 844, 540 × 1130 (Bildfolgen), dk-Werte bei 360 × 800 und 412 × 915.
+
 ## Bekannte Stolperfallen
 
 - Vorschau-Links im Webchat gelten 12 Stunden; fehlen Bilder (Ersatztafel „C“), Vorschau neu laden.

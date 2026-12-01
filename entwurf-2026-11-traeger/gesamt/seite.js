@@ -2049,6 +2049,10 @@ function erzaehlZeichnen() {
     let yJ = schieneBis(h, ausg, qf);
     // Werdegang im Zoom, kein Weg kreuzt die Schiene im Feld (die Linie kommt unten aus dem Feld herauf): die Schiene läuft bis an den Fuß des Feldes, dort geht auch die Linie des Bildes weiter
     if (yJ === null && E.zoom && w > 0) yJ = h.buehne.getBoundingClientRect().top + qf.y + qf.h;
+    // Schnittstellen beim Zurückfahren aufs Ganze (Befund S2, 01.12.2026): die Linie steckt dort, wo sie die Schiene der Seite kreuzen müsste, im Fuß des Portals (Ende von B links der Schiene,
+    // Anfang von C rechts davon, dazwischen verdeckt der Fuß sie); dann gilt die Fuge zwischen den Stücken als Kreuzung, sonst fehlte die Schiene rund 100 px Scrollweg lang ganz.
+    // Kreuzt auch die Fuge nicht (540 breit, ein Zwischenstand: der Aufstieg zum zweiten Brett steht knapp rechts der Schiene, seine Ecke unter dem Feld), läuft die Schiene wie im Werdegang bis an den Fuß des Feldes
+    if (yJ === null && sst && !ausg && w > 0) { yJ = fugeBis(h, qf); if (yJ === null) yJ = h.buehne.getBoundingClientRect().top + qf.y + qf.h; }
     // Punkt der Schiene (unsichtbar, solange die Bühne führt): beim Tausch gleitet er zwischen seiner Höhe und der Einmündung, wo der Punkt der Bühne ein- und ausblendet
     const ziel = yJ !== null ? yJ : Math.max(0, h.buehne.getBoundingClientRect().top);
     if (yJ !== null) { const u = Math.max(hl.cy, yJ); dk = u + (yJ - u) * w; }
@@ -2110,6 +2114,22 @@ function schieneBis(h, ausg, qf, ganz = false) {
       }
       a = b; pa = pb;
     }
+  }
+  return best;
+}
+// Kreuzung der Schiene der Seite mit der Fuge zwischen zwei Stücken des Weges (Ende des einen fertig gezeichnet, das nächste begonnen; dazwischen läuft die Linie verdeckt durch ein Gerät):
+// y im Fenster, wenn die Fuge die Schiene innerhalb des Feldes kreuzt, sonst null (Befund S2, 01.12.2026; nur Schnittstellen, erzaehlZeichnen)
+function fugeBis(h, qf) {
+  const xs = HANDY.linie.x, ob = h.buehne.getBoundingClientRect().top, y0 = ob + qf.y, y1 = ob + qf.y + qf.h;
+  const sc = (el, l) => { const T = el.getScreenCTM(); if (!T) return null; const q = el.getPointAtLength(l); return [T.a * q.x + T.c * q.y + T.e, T.b * q.x + T.d * q.y + T.f]; };
+  let best = null;
+  for (let i = 0; i + 1 < h.str.length; i++) {
+    const a = h.str[i], b = h.str[i + 1];
+    if (a.blende || b.blende || !(a.len > 0) || !(a.l >= a.len - .5) || !(b.l > 0)) continue;
+    const pa = sc(a.el, a.len), pb = sc(b.el, 0);
+    if (!pa || !pb || pa[0] === pb[0] || (pa[0] - xs) * (pb[0] - xs) > 0) continue;
+    const yy = pa[1] + (pb[1] - pa[1]) * (xs - pa[0]) / (pb[0] - pa[0]);
+    if (yy >= y0 - 1 && yy <= y1 + 1 && (best === null || yy < best)) best = yy;
   }
   return best;
 }
