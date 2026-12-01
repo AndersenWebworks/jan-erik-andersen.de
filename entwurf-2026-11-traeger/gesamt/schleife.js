@@ -36,7 +36,7 @@
 // Rand dem Browser). Den Punkt hinter „Andersen“ zeigt am Handy der Punkt der Kopie selbst (.punkt, punkt(o)), nicht eine kopierte Linie: die Linie des Handys steht bei Scroll 0 nur als dieser Punkt da.
 import { SCHLEIFE } from "./lage.js";
 
-export function schleife({ wurzel, lenis, letzter, weck, startHtml = null, rot = null, bereit = null, lade = null }) {
+export function schleife({ wurzel, lenis, letzter, weck, startHtml = null, rot = null, bereit = null, lade = null, halt = null }) {
   const d = document;
   if (!wurzel) return null;
   const vor = wurzel.querySelector(".schleife-vor"), bild = wurzel.querySelector(".schleife-bild"), nach = wurzel.querySelector(".schleife-nach");
@@ -80,6 +80,15 @@ export function schleife({ wurzel, lenis, letzter, weck, startHtml = null, rot =
     if (e.deltaY < 0) absicht(-e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1), performance.now());
     else if (e.deltaY > 0) { summe = 0; letzte = performance.now(); }
   }, { passive: true });
+  // Tastatur (Barrierefreiheitsprüfung 01.12.2026): war die letzte Eingabe vor der Sprungstelle ein Bild ab, die Leertaste, Pfeil ab oder Ende, springt die Seite nicht an den Anfang (sprung()): wer mit der
+  // Tastatur liest, wurde ohne Ansage nach oben geworfen. Sie bleibt dann am Ende stehen (halt() = letzte Station, sonst unmittelbar vor der Sprungstelle). Rad, Wischen, Maus und Scrollleiste setzen das zurück.
+  const ABWAERTS = ["PageDown", " ", "Spacebar", "ArrowDown", "End"];
+  let tastatur = false;
+  addEventListener("keydown", e => {
+    if (e.ctrlKey || e.altKey || e.metaKey || e.shiftKey || !(e.target instanceof Element) || e.target.closest(TEXT)) return;
+    if (ABWAERTS.includes(e.key)) tastatur = true;
+  }, { passive: true, capture: true });
+  for (const art of ["wheel", "touchstart", "mousedown"]) addEventListener(art, () => { tastatur = false; }, { passive: true, capture: true });
   addEventListener("keydown", e => {
     if (e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey || !(e.target instanceof Element)) return;
     if (e.key !== "ArrowUp" && e.key !== "PageUp") return;
@@ -153,6 +162,11 @@ export function schleife({ wurzel, lenis, letzter, weck, startHtml = null, rot =
     if (sperre) { if (y < t - 1.5 || performance.now() - sperre > R.sperre) sperre = 0; else return false; }
     if (y < t - .5) return false;
     if (!lenis && finger) return false;                                       // Handy: erst nach dem Loslassen (fingerZaehlen weckt dann)
+    if (tastatur) {                                                           // Tastatur: nicht zurückspringen, am Ende stehen bleiben (siehe oben)
+      const h = halt ? halt() : null, ziel = h != null && h < t - 1 ? h : t - 1;
+      if (Math.abs(y - ziel) > .5) { if (lenis) lenis.scrollTo(ziel, { immediate: true, force: true }); else scrollTo({ top: ziel, behavior: "instant" }); }
+      return true;
+    }
     const ny = Math.max(0, y - t);
     if (lenis) {
       const rest = lenis.isScrolling === "smooth" ? lenis.targetScroll - lenis.animatedScroll : 0;

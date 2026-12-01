@@ -141,7 +141,7 @@ function start() {
   knopf.addEventListener("click", () => menueSchalten(!offen));
   menue.addEventListener("click", e => {
     const a = e.target instanceof Element && e.target.closest("a[data-k]"); if (!a) return;
-    e.preventDefault(); menueSchalten(false); if (K[+a.dataset.k]) springe(K[+a.dataset.k].y);
+    e.preventDefault(); menueSchalten(false); if (K[+a.dataset.k]) springe(K[+a.dataset.k].y, +a.dataset.k);
   });
   menue.addEventListener("keydown", e => {
     const L = $$("a", menue), i = L.indexOf(d.activeElement), k = e.key;
@@ -157,13 +157,22 @@ function start() {
   // Das Menü fährt nicht durch alle Sektionen: Papier blendet über die Seite, sie springt an das Ziel, Papier blendet wieder weg (lage.js NAV.sprung)
   const blende = el("div", { class: "nav-blende", "aria-hidden": "true" }); d.body.append(blende);
   let sprungId = 0;
-  function springe(y) {
+  // Fokus nach dem Sprung (Barrierefreiheitsprüfung 01.12.2026): ohne ihn blieb er auf dem Menüknopf bzw. der Wortmarke, und der nächste Tab zog die Seite dorthin zurück. Kapitel k (≥ 1): die h2 des
+  // Kapitels, k = 0: die h1 (Name). tabindex -1 erst jetzt, preventScroll, damit der Sprung nicht gestört wird; sichtbar nur bei Tastaturbedienung (stil.css). Ohne k bleibt der Fokus (Ende-Taste).
+  function fokusSetzen(k) {
+    const z = k ? $("h2", KAP[k] && KAP[k].sec) : $("h1.marke");
+    if (!z) return;
+    if (!z.hasAttribute("tabindex")) z.setAttribute("tabindex", "-1");
+    z.focus({ preventScroll: true });
+  }
+  function springe(y, fokusK) {
     const Q = NAV.sprung, id = ++sprungId;
     stop(); magnetStop();
     blende.style.transitionDuration = Q.aus + "s"; blende.classList.add("an");
     setTimeout(() => {
       if (id !== sprungId) return;
       if (lenis) lenis.scrollTo(y, { immediate: true, force: true }); else scrollTo({ top: y, left: 0, behavior: "instant" });
+      if (fokusK !== undefined) fokusSetzen(fokusK);
       seite.weck(); bald();
       setTimeout(() => { if (id !== sprungId) return; blende.style.transitionDuration = Q.ein + "s"; blende.classList.remove("an"); }, Q.warte * 1000);
     }, Q.aus * 1000);
@@ -181,7 +190,7 @@ function start() {
   const kleinBald = () => { if (!kleinWarte) kleinWarte = requestAnimationFrame(kleinPruefen); };
   if (wortmarke) {
     wortmarke.hidden = false; kleinPruefen();
-    wortmarke.addEventListener("click", e => { e.preventDefault(); springe(0); });
+    wortmarke.addEventListener("click", e => { e.preventDefault(); springe(0, 0); });
     addEventListener("scroll", kleinBald, { passive: true }); addEventListener("resize", kleinBald, { passive: true }); d.addEventListener("seite-neu", kleinBald);
   }
 
@@ -356,6 +365,25 @@ function start() {
   d.addEventListener("visibilitychange", () => { if (d.hidden) stop(); });
   d.addEventListener("seite-neu", () => { L = null; baue(); bald(); });
 
+  // ---------- Tastaturfokus auf einem Link in einem Text (Barrierefreiheitsprüfung 01.12.2026) ----------
+  // Die Texte der Bühnen sind durchsichtig (--an 0), bis man an ihre Stelle scrollt. Springt der Tastaturfokus auf einen Link darin (Tab, Umschalt+Tab, Vorlesegerät), stand die Seite bisher still: der Text erschien
+  // über dem noch sichtbaren anderen Text und die Szene blieb auf ihrem Bild. Jetzt fährt die Seite wie bei den Pfeilen (fahre, NAV.fahrt) zur Station dieses Textes (seite.js navStationen, Feld texte: auch
+  // Texte, deren Station mit einer nahen zusammengelegt wurde). Nur bei Tastaturfokus (:focus-visible; ein Mausklick trifft nur sichtbare Links) und nur, solange der Text nicht schon fast ganz steht
+  // (data-an von seite.js textStetig), sonst zitterte die Seite bei jedem Tab. Findet sich keine Station, bleibt alles wie bisher (Text per :focus-within-Regel in stil.css sichtbar).
+  d.addEventListener("focusin", e => {
+    const a = e.target instanceof Element && e.target.closest(".tafel .text a[href]");
+    if (!a || !a.matches(":focus-visible")) return;
+    // erst im nächsten Bild: der Browser rückt den Link beim Fokussieren selbst ins Bild; fahre() merkt sich den Stand, tick() bräche bei einem Sprung über 24 px ab
+    requestAnimationFrame(() => {
+      if (d.activeElement !== a) return;
+      const t = a.closest(".text"), sec = t && t.closest(".haus[data-haus]");
+      if (!sec || +(t.dataset.an || 0) > .98) return;
+      const S = stationen(), name = t.dataset.halt, s = S.find(q => q.haus === sec.dataset.haus && (q.texte ? q.texte.includes(name) : q.name === name));
+      if (!s || Math.abs(s.y - scrollY) < 1) return;
+      fahre(s.y, NAV.fahrt);
+    });
+  });
+
   const TEXT = "input, textarea, select, [contenteditable], [contenteditable] *, [role='textbox'], [role='slider'], [role='spinbutton'], [role='combobox']";
   const SCROLLTASTEN = ["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " ", "Spacebar"];
   addEventListener("keydown", e => {
@@ -370,6 +398,11 @@ function start() {
     // Breitbild-Reparatur 01.12.2026 (M6): Ende fuhr ans Seitenende, dort griff die Schleife und warf an den Anfang. Ende springt jetzt wie das Menü (Blende) auf die letzte Station (Kontakt,
     // Wege); Pos1 bleibt nativ (Seitenanfang). Nur Breitbild mit Lenis; am Handy und an Touchgeräten unverändert
     if (k === "End" && !imText && lenis && !klein.matches) { const S = stationen(); if (S.length) { e.preventDefault(); springe(S[S.length - 1].y); return; } }
+    // Tastatur am Seitenende (01.12.2026, schleife.js): ab der letzten Station bleibt die Seite bei Bild ab, Leertaste und Pfeil ab stehen, statt in die Schleife zu laufen (wie Ende; Tasten, die auf einem Knopf
+    // oder in einer Zusammenfassung etwas auslösen, bleiben unberührt, dort hält schleife.js die Seite vor der Sprungstelle). Nur Breitbild mit Lenis; Maus, Rad und Wischen ändert das nicht
+    if ((k === "PageDown" || k === "ArrowDown" || k === " " || k === "Spacebar") && !imText && lenis && !klein.matches && !t.closest("button, summary, audio, video, [role='button']")) {
+      const S = stationen(); if (S.length && scrollY >= S[S.length - 1].y - TOL) { e.preventDefault(); return; }
+    }
     if (SCROLLTASTEN.includes(k) && !imText) { stop(); eingabe(); }
   });
 

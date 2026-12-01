@@ -2716,7 +2716,7 @@ const lenis = klein.matches || matchMedia("(hover: none) and (pointer: coarse)")
 const SK = { szene: null, M: null, key: "", sicht: false };                            // der Tisch der Eröffnung in der Kopie (zeichne3d)
 let erHalter = null;                                                                  // wer die Szene der Eröffnung zuletzt gezeichnet hat (ER oder SK, zeichne3d)
 // Loop-Flug (24.11.2026): rot = Deckkraft der Linie der Kopie (dort nur der Punkt hinter „Andersen“): erst wenn der Flieger in ihm angekommen ist (vorher trägt er ihn als Kugel im Raum)
-const SCH = schleife({ wurzel: $(".schleife"), lenis, weck: () => ruf(), bereit: () => gebaut && !!ER.szene && HAEUSER.every(h => h.szene || h.fehler), lade: () => HAEUSER.forEach(h => laden(h)), letzter: () => $("#kontakt .schlusspunkt"), rot: () => (schleifeAnkunft(yS) ?? 1) >= 1 ? 1 : 0 });
+const SCH = schleife({ wurzel: $(".schleife"), lenis, halt: () => { const S = navStationen().filter(q => q.name !== "schleife"); return S.length ? S[S.length - 1].y : null; }, weck: () => ruf(), bereit: () => gebaut && !!ER.szene && HAEUSER.every(h => h.szene || h.fehler), lade: () => HAEUSER.forEach(h => laden(h)), letzter: () => $("#kontakt .schlusspunkt"), rot: () => (schleifeAnkunft(yS) ?? 1) >= 1 ? 1 : 0 });
 // Weg der Ankunft in der Kopie (lage.js SCHLEIFE.flug.weg Fensterhöhen vor der Sprungstelle bis zu ihr, 0 … 1) beim Scrollstand y; null ohne Schleife (Handy, ohne Lenis)
 // Handy (01.12.2026, Schleife am Handy): Weg lage.js SCHLEIFE.handy.weg
 const schleifeWeg = () => (V.k ? SCHLEIFE.handy.weg : SCHLEIFE.flug.weg) * V.vh;
@@ -2807,7 +2807,8 @@ function navStationen() {
   L.sort((a, b) => a.y - b.y);
   const aus = [], dicht = Math.max(24, NAV.dicht * V.vh);
   // Zusammenfassen: eine Seite des Nachlaufs (zusatz) weicht einer echten Station, die zu nah dahinter liegt (die echte bleibt auf ihrem y)
-  for (const s of L) { const v = aus[aus.length - 1]; if (v && s.y - v.y < dicht) { if (v.zusatz && !s.zusatz) aus[aus.length - 1] = { ...s, w: s.w + v.w }; else v.w += s.w; } else aus.push({ ...s }); }
+  // texte: Namen aller Texte, die an dieser Station stehen (auch der zusammengelegten; nav.js findet so die Station zu einem Link, der den Tastaturfokus bekommt)
+  for (const s of L) { const v = aus[aus.length - 1]; if (v && s.y - v.y < dicht) { if (v.zusatz && !s.zusatz) aus[aus.length - 1] = { ...s, w: s.w + v.w, texte: [...v.texte, s.name] }; else { v.w += s.w; v.texte.push(s.name); } } else aus.push({ ...s, texte: [s.name] }); }
   return aus;
 }
 // Handy, Befund N1 (01.12.2026): Seiten eines .nachlauf-Blocks, der höher ist als das Fenster (lage.js NAV.seiteHandy). Zeilen = Zeilenkästen aller Texte des Blocks (Dokumentkoordinaten), zu
