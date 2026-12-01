@@ -2053,6 +2053,18 @@ function erzaehlZeichnen() {
     // Anfang von C rechts davon, dazwischen verdeckt der Fuß sie); dann gilt die Fuge zwischen den Stücken als Kreuzung, sonst fehlte die Schiene rund 100 px Scrollweg lang ganz.
     // Kreuzt auch die Fuge nicht (540 breit, ein Zwischenstand: der Aufstieg zum zweiten Brett steht knapp rechts der Schiene, seine Ecke unter dem Feld), läuft die Schiene wie im Werdegang bis an den Fuß des Feldes
     if (yJ === null && sst && !ausg && w > 0) { yJ = fugeBis(h, qf); if (yJ === null) yJ = h.buehne.getBoundingClientRect().top + qf.y + qf.h; }
+    // Migration im Zoom auf ein Gerät (Befund M1, 01.12.2026): die Linie steckt dann im Gerät, das das Feld füllt; ihr Einstieg (erste Ecke) liegt unter dem Feld, die Schiene lief bis dorthin als
+    // Stummel ohne Punkt neben Überschrift und Text. Rückt die Ecke an den Fuß des Feldes, zieht sich die Schiene (samt dem Stück des Weges auf ihr) weich bis an die Oberkante des Feldes zurück:
+    // die Linie läuft von oben in das Bild. Nur im Zoom (fokusBei k > 1), sonst unverändert
+    if (h.id === "mig" && ausg && yJ !== null && w > 0 && h.szene.fokusBei) {
+      const g = h.szene.fokusBei(zeitVon(y, h.M.zeit)), ob = h.buehne.getBoundingClientRect().top, yo = ob + qf.y, fb = yo + qf.h, m = 30;
+      const u = g && g.k > 1.001 && yJ > yo ? sanft((yJ - fb) / m) : 0;               // (erst, wenn die Ecke samt Bogen unter dem Feld liegt: sonst stünde der Bogen ohne Schiene im Feld)
+      if (u > 0) {
+        yJ -= u * (yJ - yo);
+        const xc = xs + 2.5, cut = yJ - ob, c2 = zuV([[0, -400], [xs + 9, -400], [xs + 9, qf.y], [h.M.BW, qf.y], [h.M.BW, qf.y + qf.h], [xc, qf.y + qf.h], [xc, cut], [0, cut]]);   // (xc: ganz rechts am Strich vorbei, sonst bliebe ein Haarstrich)
+        if (c2 !== E.clip) { E.clip = c2; E.poly.setAttribute("points", c2); }
+      }
+    }
     // Punkt der Schiene (unsichtbar, solange die Bühne führt): beim Tausch gleitet er zwischen seiner Höhe und der Einmündung, wo der Punkt der Bühne ein- und ausblendet
     const ziel = yJ !== null ? yJ : Math.max(0, h.buehne.getBoundingClientRect().top);
     if (yJ !== null) { const u = Math.max(hl.cy, yJ); dk = u + (yJ - u) * w; }
