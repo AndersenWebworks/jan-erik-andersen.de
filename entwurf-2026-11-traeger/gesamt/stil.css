@@ -511,6 +511,13 @@ html:not(.js) .buehne { display: none; }
   .wege .art { flex: 0 0 5em; font-size: .875rem; }
   .wege .wert { white-space: normal; overflow-wrap: anywhere; }
   .wege .ort { padding-top: 14px; }
+  /* Prüfrunde Handy 01.12.2026 (M10): unter 360 px Breite brach die Mailadresse („moin@jan-erik-“ / „andersen.de“; sie braucht bei 16 px 215 px, neben der Spalte der Arten blieben bei
+     320 nur 183). Dort die Spalte so breit wie „LinkedIn“, engerer Abstand und die Werte 15 px: 56 + 8 + 202 px passen in 269 px. Der Umbruch irgendwo bleibt als Notnagel. */
+  @media (max-width: 359.98px) {
+    .wege a { gap: 8px; }
+    .wege .art { flex: 0 0 3.5rem; }
+    .wege .wert { font-size: .9375rem; }
+  }
   .schlusspunkt { width: .15em; height: .15em; margin-left: .03em; }   /* erscheint, wenn die Schiene unten ankommt (seite.js zeichneLinieHandy) */
   .js #kontakt .karte-wege { transform: translateY(calc((1 - var(--an, 0)) * 16px)); }
   .js #kontakt .karte-wege:focus-within { transform: none; }
@@ -593,11 +600,13 @@ html:not(.js) .buehne { display: none; }
 .nav-menue-recht a { padding: 7px 14px; font-size: .8125rem; color: var(--grau); }
 @media (max-width: 820px), (hover: none) and (pointer: coarse) {
   /* Erik 24.11.2026: am Handy keine Leiste, man wischt; nur der Menüknopf bleibt, fest oben rechts */
-  .nav { right: max(10px, env(safe-area-inset-right)); top: max(10px, env(safe-area-inset-top)); transform: none; padding: 0; gap: 0; opacity: 1; background: rgb(250, 251, 253); }   /* deckend: die rote Linie am oberen Rand schimmerte sonst durch den Knopf (30.11.2026) */
+  .nav { right: max(10px, env(safe-area-inset-right)); top: max(8px, env(safe-area-inset-top)); transform: none; padding: 0; gap: 0; opacity: 1; background: rgb(250, 251, 253); }   /* deckend: die rote Linie am oberen Rand schimmerte sonst durch den Knopf (30.11.2026) */
   .nav > :not(.nav-menue-knopf):not(.nav-menue) { display: none !important; }
-  .nav button.nav-menue-knopf { width: 40px; height: 40px; margin: 0; }
+  /* Prüfrunde Handy 01.12.2026 (K1): Knopf 44 × 44 statt 40 (oben 8 statt 10 px, die Mitte bleibt auf 30 px), Einträge mindestens 44 px hoch (vorher 43, Rechtslinks 40) */
+  .nav button.nav-menue-knopf { width: 44px; height: 44px; margin: 0; }
   .nav-menue { right: 0; top: calc(100% + 8px); transform: none; width: min(19rem, calc(100vw - 20px)); max-height: calc(100svh - 80px); }
-  .nav-menue a, .nav-menue .nav-menue-recht a { padding: 12px 14px; }
+  .nav-menue a, .nav-menue .nav-menue-recht a { padding: 12px 14px; min-height: 44px; box-sizing: border-box; }
+  .nav-menue .nav-menue-recht a { display: flex; align-items: center; }
 }
 /* Ausklappende Kapitelnamen an der Leiste aus (Erik, 24.11.2026: „dieser ausklapper kann weg der burger reicht“); Markup und Code bleiben, Marken und Punkt stehen weiter */
 .nav-namen { display: none !important; }
@@ -612,7 +621,7 @@ html:not(.js) .buehne { display: none; }
 .kleinmarke[hidden] { display: none; }
 @media (max-width: 820px), (hover: none) and (pointer: coarse) {
   /* Handy (30.11.2026): Block mit Zeilenhöhe statt Flex (Flex schluckte das Leerzeichen vor <em>: „Jan-ErikAndersen“). Papier hinter dem Namen (::before, an den Rändern weich ausgeblendet), damit er nicht über Text oder Linie darunter läuft: die Wisch-Stationen halten genau dort, wo der Schluss des vorigen Abschnitts noch am oberen Rand steht. Der Name bleibt an seiner Stelle (Innenabstand 12 px, Rand um 12 px zurück). */
-  .kleinmarke { top: max(10px, env(safe-area-inset-top)); right: calc(max(10px, env(safe-area-inset-right)) + 36px); height: 40px; padding: 0 12px; display: block; line-height: 40px; font-size: 17px; }
+  .kleinmarke { top: max(8px, env(safe-area-inset-top)); right: calc(max(10px, env(safe-area-inset-right)) + 40px); height: 44px; padding: 0 12px; display: block; line-height: 44px; font-size: 17px; }   /* K1 (01.12.2026): 44 px hoch wie der Menüknopf, Mitte unverändert auf 30 px */
   .kleinmarke.da { opacity: 1; }
   /* Prüfrunde 01.12.2026, S3: Das Papierfeld nur hinter dem Namen radierte mitten in der Zeile Wörter aus dem Schluss des vorigen Kapitels („Die Bäckerei Behrens i[…] Ecke“) und stand
      bei 320 × 568 als Fleck auf Monitor, Staffelei, Hallen. Jetzt ein Band über die ganze Breite, fest am oberen Fensterrand: deckend bis unter den Namen, darunter weich auslaufend.
