@@ -919,7 +919,10 @@ const ART = {
     geo(h, A) {
       const M = h.M, Z = h.zw, r = h.zr, s = A.s, X = x => s * x - A.P[0], Y = y => s * y - A.P[1], inv = ([x, y]) => [(x + A.P[0]) / s, (y + A.P[1]) / s];
       const P = klein.matches ? { ...ZUS.pan, ...ZUS.handy.linie } : ZUS.pan, u0 = sanft(P.heben[0]), u1 = sanft(P.heben[1]), w = sanft((A.u - u0) / (u1 - u0));
-      const yFl = Y(Z.yF), yB = Math.min(yFl, bandY(h, 1) - P.unten), xA = X(Z.xA), yN = Y(Z.yN), xB = X(Z.band);
+      // Breitbild-Reparatur 01.12.2026 (M9, 1280 und 1024: der Punkt stand am Halt agentur 15 bis 45 px rechts neben seinem Ring): liegt der Aufstieg rechts vom ersten Halt der Spalten (weg schiebt
+      // ihn hinter den Halt band), gleitet er beim Heben des Bodens (w 0 … 1) auf den Halt zurück; ist der Boden oben, steht seine Ecke genau am Halt und der Punkt kommt dort an (vorher blieb er am Aufstieg)
+      const xAF = Z.docks && Z.docks[0] < Z.xA ? Z.xA + (Z.docks[0] - Z.xA) * w : Z.xA;
+      const yFl = Y(Z.yF), yB = Math.min(yFl, bandY(h, 1) - P.unten), xA = X(xAF), yN = Y(Z.yN), xB = X(Z.band);
       const yH = Math.max(yN, yB + (yN - yB) * w), flach = yH - yN < .5;
       const a = inv([V.sL, -6]), c1 = [V.sL, yH], c2 = [xA, yH], c3 = [xA, yN], zu = flach ? [[V.sL, yN]] : [c1, c2, c3], T = eckSatz(r);
       const eF = [...zu, [V.exitX, yN], [V.exitX, M.bh + 30]].map(inv), TF = eckSaetze(a, eF, r / s);
@@ -974,7 +977,9 @@ const ART = {
       let xA = inv(V1, Math.max(V.sL + 2 * eckSatz(r), V1.s * P.tL - V1.P[0] - ZUS.spalten.aufstieg), 0)[0];
       // Reparaturrunde 3: ist der Tisch kleiner geworden (weg, Spalten in niedrigen Fenstern), liegen die px des Aufstiegs im Grundbild weiter links; dann rückt er still nach rechts. Eine Warnung nur,
       // wenn er dabei an oder in den Tisch geriete (dann stimmt lage.js ZUS.band.x nicht)
-      if (xA < P.band + (eckSatz(r) + 2 * r) / V0.s) { xA = P.band + (eckSatz(r) + 2 * r) / V0.s; if (xA > P.tL - 2 * r / V1.s) console.warn("[gesamt] Zusammenarbeit: Aufstieg rechts vom Halt band verschoben (lage.js ZUS.band.x)"); }
+      // Breitbild-Reparatur 01.12.2026 (M9): er rückt höchstens bis 2 r vor die linke Tischkante (vorher bei allen Größen bis in den Tisch, daher die Warnung, und bei 1280/1024 rechts am ersten Halt der
+      // Spalten vorbei); der Bogen hinter dem Halt band wird dann enger (ecken kürzt ihn auf die halbe Strecke). Warnung nur noch, wenn der Aufstieg links vom Halt band läge
+      if (xA < P.band + (eckSatz(r) + 2 * r) / V0.s) { xA = Math.max(xA, Math.min(P.band + (eckSatz(r) + 2 * r) / V0.s, P.tL - 2 * r / V1.s)); if (xA < P.band + r / V0.s) console.warn("[gesamt] Zusammenarbeit: Aufstieg dicht am Halt band (lage.js ZUS.band.x)"); }
       h.zw = { yF: P.boden, xA, yN, band: P.band, docks: T.x.map(x => inv(V1, x, 0)[0]) }; h.zr = r;
       const G = this.geo(h, { u: 0, s: V0.s, P: V0.P });
       h.zl = G.L;
