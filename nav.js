@@ -282,7 +282,7 @@ function start() {
   // Nächste Station in Fangweite: nur in einer Bühne, nur zwischen deren Stationen (vor der ersten bis zum Anschlag, nach der letzten nichts); Fang = Anteil der Strecke zum Nachbarn, höchstens max Bildschirmhöhen
   function magnetZiel(y, q) {
     const b = seite.buehne(y); if (!b) return null;
-    const T = stationen().filter(s => s.haus === b.id && s.name !== "nachlauf" && s.y >= b.oben - 1 && s.y <= b.unten);
+    const T = stationen().filter(s => s.haus === b.id && !s.name.startsWith("nachlauf") && s.y >= b.oben - 1 && s.y <= b.unten);
     let best = null;
     T.forEach((s, i) => {
       const dy = s.y - y, ab = Math.abs(dy);
@@ -397,6 +397,33 @@ function start() {
   }
   addEventListener("scroll", () => { if (!fahrt) merken(); }, { passive: true });
   d.addEventListener("seite-neu", () => { wiederher(); merken(); });
+
+  // ---------- Handy: Höhenwechsel (Reparatur 01.12.2026, M4) ----------
+  // Ändert sich am Handy die Höhe der Bühnen (100svh; die Adressleiste allein ändert sie nicht, seite.js neu), misst seite.js alles neu und die Stationen liegen an anderen Scrollständen. Die Seite
+  // stand danach an der alten Pixelstelle (bzw. dort, wohin die Verankerung des Browsers sie schob), eine laufende Fahrt brach ab oder fuhr auf das alte Ziel. Wie im Breitbild (merken/wiederher):
+  // Stand, Ziel der Fahrt und Grenzen eines laufenden Wischs werden über die Lage zwischen zwei Stationen (Haus, Name, Anteil) in die neuen Stationen umgerechnet; die Fahrt fährt von dort auf ihr
+  // umgerechnetes Ziel weiter. yH: letzter Scrollstand vor dem Neumessen (alte Lage). Nur Handy ohne Lenis; Breitbild unverändert.
+  let Sh = null, yH = scrollY;
+  addEventListener("scroll", () => { yH = scrollY; }, { passive: true });
+  d.addEventListener("seite-neu", () => {
+    const alt = Sh; Sh = stationen();
+    if (lenis || !klein.matches || !alt || !alt.length || !Sh.length) return;
+    if (alt.length === Sh.length && alt.every((s, i) => s.y === Sh[i].y && name(s) === name(Sh[i]))) return;   // nichts verschoben
+    const um = y => {
+      let i = -1; alt.forEach((s, j) => { if (s.y <= y + .5) i = j; });
+      const a0 = alt[i], b0 = alt[i + 1], a = a0 && Sh.find(s => name(s) === name(a0)), b = b0 && Sh.find(s => name(s) === name(b0));
+      if (a && b) return Math.round(a.y + (b.y - a.y) * (y - a0.y) / Math.max(1, b0.y - a0.y));
+      if (a) return a.y;
+      if (b) return Math.round(b.y * y / Math.max(1, b0.y));
+      return y;
+    };
+    const f = fahrt, y = um(f ? f.letzt : yH);
+    if (f) { cancelAnimationFrame(f.id); fahrt = null; }
+    scrollTo({ top: y, left: 0, behavior: "instant" }); yH = y;
+    if (w) { w.sy0 = um(w.sy0); if (w.vor) w.vor.nach = um(w.vor.nach); if (w.modus === "schritt") { w.ziel = um(w.ziel); w.unten = um(w.unten); w.oben = um(w.oben); } }
+    if (f) fahre(um(f.nach), SCHRITT.fahrt); else seite.weck();
+    bald();
+  });
 
   zustand();
   wurzel.hidden = false;

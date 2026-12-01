@@ -632,9 +632,12 @@ html:not(.js) .buehne { display: none; }
      Was oben noch steht, blendet gleichmäßig zum Rand hin aus wie unter einer Kopfzeile, statt dass ein Rechteck darin fehlt. Erscheint und geht mit der Marke (Deckkraft des Elternteils),
      der Menüknopf liegt darüber (.nav steht im Dokument danach). Fixiert (nicht absolut), weil die Marke links nicht am Rand steht; .kleinmarke hat keinen transform, das Band bleibt am Fenster.
      Deckend bis 40 px (Unterkante der Buchstaben rund 36 px), weich bis 58 px. Das Modellfeld beginnt am Handy darum frühestens 50 px unter der Oberkante der Bühne (lage.js HANDY.oben,
-     vorher 24: bei 320 × 568 stand das Feld dort und das Band hätte die Köpfe der Modelle verdeckt). */
-  .kleinmarke::before { content: ""; position: fixed; z-index: -1; left: 0; right: 0; top: 0; height: calc(max(10px, env(safe-area-inset-top)) + 48px); pointer-events: none;
-    background: linear-gradient(180deg, var(--licht) 0, var(--licht) calc(100% - 18px), rgba(248, 250, 253, .55) calc(100% - 10px), rgba(248, 250, 253, 0) 100%); }
+     vorher 24: bei 320 × 568 stand das Feld dort und das Band hätte die Köpfe der Modelle verdeckt).
+     Zweite Prüfrunde, N2 (01.12.2026): Der Auslauf von 18 px war zu kurz; eine Zeile des vorigen Kapitels, die über die Kante bei 40 px lief („etwas zweimal.“), stand unten halb und kräftig
+     da wie ein Fehlschnitt. Auslauf jetzt 36 px (deckend bis 40, weich bis 76 px, nach unten flacher): die angeschnittene Zeile verblasst zur Kante hin, ganze Zeilen darunter bleiben lesbar.
+     Deckend bleibt es bei 40 px, das Modellfeld ab 50 px liegt nur unter dem leichten Teil des Auslaufs (dort steht Papier). Seiten im Nachlauf beginnen darunter (lage.js NAV.seiteHandy.oben). */
+  .kleinmarke::before { content: ""; position: fixed; z-index: -1; left: 0; right: 0; top: 0; height: calc(max(10px, env(safe-area-inset-top)) + 66px); pointer-events: none;
+    background: linear-gradient(180deg, var(--licht) 0, var(--licht) calc(100% - 36px), rgba(248, 250, 253, .8) calc(100% - 29px), rgba(248, 250, 253, .5) calc(100% - 20px), rgba(248, 250, 253, .2) calc(100% - 10px), rgba(248, 250, 253, 0) 100%); }
 }
 @media print { .kleinmarke { display: none !important; } }
 /* Blende des Menüsprungs (nav.js springe, lage.js NAV.sprung): Papier über der ganzen Seite, unter Leiste und Menü */

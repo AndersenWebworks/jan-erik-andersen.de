@@ -132,7 +132,7 @@ export const MIG_PLAN = zeitplan([
   an("abgang", { t: [30, 32.6], fokD: ["roehre", "beide"] }),
   fa("fahrt-mit", { t: [32.6, 40], fok: [["blau", 0], ["beide", MIG.handy.streng["fahrt-mit"]]] }),
   an("flach", { t: [40, 42], tx: "mit" }),
-  an("transfer", { t: [42, 50], fok: [["beide", 0], ["beide", .6], ["online", 1]] }),
+  an("transfer", { t: [42, 50], fok: [["beide", 0], ["beide", .5], ["online", .8]] }),
   an("wechsel-seite", { t: [53, 56], tx: "neu" }),
   an("wechsel-html", { t: [58, 60] }),
   an("neu-bedienen", { t: [60, 67.2], fok: [["online", 0], ["suche", .28], ["suche", .6], ["zeile", .9]] }),
