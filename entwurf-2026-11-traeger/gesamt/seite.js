@@ -767,8 +767,12 @@ const ART = {
     bauen(h, P, r) {
       const M = h.M, X = V.exitX, a = [V.sL, -6], k = WER.linie.klein ?? r, p = h.pfade[0];
       // Ecken der Treppenfigur: an der Schiene, am Fuß der Setzstufe 1, dann je Stufe oben an der Setzstufe und am Fuß der nächsten
-      const E = [[V.sL, P.boden]], R = [r];
+      let E = [[V.sL, P.boden]], R = [r];
       P.xs.forEach((x, i) => { E.push([x, i ? P.ys[i - 1] : P.boden], [x, P.ys[i]]); R.push(k, k); });
+      // Handy im Zoom (Befund M3, 01.12.2026; P.ab aus vorher): stehen die ersten ab Setzstufen an oder links der Schiene, biegt die Schiene direkt auf die Trittfläche über ihnen ab. Vorher lief der Weg
+      // an der Schiene hinunter bis zum Boden unter dem Feld, zurück hinauf und erst dann in die Trittfläche: der Übergang lag unter dem Zuschnitt, unten tauchte die Treppe aus der Schnittkante auf
+      const ab = V.k && P.ab ? P.ab : 0;
+      if (ab) { E = [[V.sL, P.ys[ab - 1]], ...E.slice(1 + 2 * ab)]; R = [r, ...R.slice(1 + 2 * ab)]; }
       // Handy (30.11.2026, dritter Anlauf, Verbinder rechts): über die oberste Trittfläche hinaus an die rechte Schiene (X), dort hinunter am Text vorbei, in der Lücke unter dem Text quer nach links an die Schiene
       // der Seite (verbZiel, verbMarken) und an ihr weiter; der Verbinder gehört nicht zum Bild und bleibt beim Zoomen, wo er ist (Fenster der Bühne, nur die Treppe rückt mit dem Bildausschnitt). Ecken am
       // Verbinder mit dem Radius der Schiene; der Weg endet 60 px unter der Querung (unter der Schiene der Seite)
@@ -776,10 +780,14 @@ const ART = {
       const eF = V.k ? [...E, [z.x, P.ys[P.ys.length - 1]], [z.x, yQ], [V.sL, yQ], [V.sL, yQ + 60]] : [...E, [X, P.ys[P.ys.length - 1]], [X, M.bh + 30]], RF = V.k ? [...R, r, z.r, z.r, 0] : [...R, r, 0], d = `M${f(a[0])},${f(a[1])}` + ecken(a, eF, RF), TF = eckSaetze(a, eF, RF);
       // Länge bis zu jedem Halt: Teilweg bis vor das Zeichen der Stufe i (auf dem geraden Stück der Trittstufe); Halt vorspann: bis vor die Ecke am Fuß der Setzstufe 1. Die Ecken der Teilwege haben die
       // Setzstrecken des ganzen Weges (TF), sonst fielen sie bei kurzem Rest bis zum Halt kleiner aus als am wirklichen Weg
-      p.setAttribute("d", `M${f(a[0])},${f(a[1])}` + ecken(a, E.slice(0, 2), [TF[0], 0], { satz: true })); const lFuss = p.getTotalLength() - TF[1] - 1;
+      // (ab: lFuss und die Halte vor der ersten bleibenden Setzstufe liegen knapp vor dem Ende der Ecke an der Schiene, streng steigend: der Punkt wartet dort ganz im Feld auf der Linie, statt halb vom
+      // Zuschnitt an der Schiene abgeschnitten; ihre Ringe bleiben an ihrem Ort links der Schiene, dort schneidet der Zuschnitt sie ab)
+      const lE = ab ? Math.max(1, E[0][1] - a[1] - TF[0] + ECKE.laenge * TF[0]) : 0;
+      p.setAttribute("d", `M${f(a[0])},${f(a[1])}` + ecken(a, E.slice(0, 2), [TF[0], 0], { satz: true })); const lFuss = ab ? lE - (ab + 1) * .5 : p.getTotalLength() - TF[1] - 1;
       const halte = P.docks.map((x, i) => {
-        const e = [...E.slice(0, 3 + 2 * i), [x, P.ys[i]]];
-        p.setAttribute("d", `M${f(a[0])},${f(a[1])}` + ecken(a, e, [...TF.slice(0, 3 + 2 * i), 0], { satz: true }));
+        if (i < ab) return { x, y: P.ys[i], l: lE - (ab - i) * .5 };
+        const e = [...E.slice(0, 3 + 2 * (i - ab)), [x, P.ys[i]]];
+        p.setAttribute("d", `M${f(a[0])},${f(a[1])}` + ecken(a, e, [...TF.slice(0, 3 + 2 * (i - ab)), 0], { satz: true }));
         return { x, y: P.ys[i], l: p.getTotalLength() };
       });
       return { d, lFuss, halte };
@@ -809,6 +817,8 @@ const ART = {
       if (key === h.werKey) return; h.werKey = key;
       let P = h.szene.punkte(t);
       if (g) P = { ...P, boden: g.y + g.k * P.boden, xs: P.xs.map(x => g.x + g.k * x), ys: P.ys.map(v => g.y + g.k * v), docks: P.docks.map(x => g.x + g.k * x) };
+      // (Befund M3: Setzstufen an oder links der Schiene, gleiche Schwelle wie E.zoom in erzaehlZeichnen; höchstens alle bis auf die letzte)
+      if (g && V.k) { let ab = 0; while (ab < P.xs.length - 1 && P.xs[ab] < V.sL + 24) ab++; P.ab = ab; }
       const w = this.bauen(h, P, LINIE.radius), p = h.pfade[0], s = h.str[0];
       h.lFuss = w.lFuss; h.halte.forEach((q, i) => { q.x = w.halte[i].x; q.y = w.halte[i].y; q.l = w.halte[i].l; });
       p.setAttribute("d", w.d); s.len = h.weg.len[0] = p.getTotalLength(); s.ist = -2;
