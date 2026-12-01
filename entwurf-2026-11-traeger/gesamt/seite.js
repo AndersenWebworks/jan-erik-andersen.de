@@ -2101,17 +2101,26 @@ function erzaehlZeichnen() {
     // Migration im Zoom auf ein Gerät (Befund M1, 01.12.2026): die Linie steckt dann im Gerät, das das Feld füllt; ihr Einstieg (erste Ecke) liegt unter dem Feld, die Schiene lief bis dorthin als
     // Stummel ohne Punkt neben Überschrift und Text. Rückt die Ecke an den Fuß des Feldes, zieht sich die Schiene (samt dem Stück des Weges auf ihr) weich bis an die Oberkante des Feldes zurück:
     // die Linie läuft von oben in das Bild. Nur im Zoom (fokusBei k > 1), sonst unverändert
+    // Zoom der Migration neu geführt (01.12.2026, Erik: „wenn dann links die rote Linie verschwindet … teilweise so links abgehackt an der Seite“): die Schiene zog sich im Zoom bis an die
+    // Oberkante des Feldes zurück, die Linie endete dort am Bild (Katalog, Flachbildschirm), am Röhrenmonitor groß stand rechts daneben ein loses Stück der Abzweigung in den Stecker. Jetzt:
+    //  - Biegt der Weg im Zoom sichtbar ins Gerät ab (A reicht im Feld rechts über den Streifen an der Schiene hinaus, vA; Röhrenmonitor groß im Vorspann), bleibt es wie im ganzen Bild: Schiene bis
+    //    zur Ecke, Bogen und Weg in den Stecker sichtbar.
+    //  - Sonst (Stecker im Streifen an der Schiene oder die Ecke unter dem Feld: Katalog, Seite 47, Flachbildschirm) läuft die Schiene am Rand bis an den Fuß des Feldes durch und verlässt das Bild
+    //    dort mit dem Bildausschnitt; Ring und Haken der Ecke im Streifen nimmt der Zuschnitt weg (xc bis xs + 12, schon im ersten Drittel des Zoomanstiegs breit, sonst blitzte am Anfang der Fahrt
+    //    zum Flachbildschirm ein Rest des Steckers neben der Schiene auf), die Linie des Bildes links davon ebenso.
+    // Gewichtet mit dem Zoom (uZ, k 1 … 1,1 weich) und, wenn die Ecke unter dem Feld liegt, mit ihrem Abstand dazu (stetig an der Kante des Feldes); zwischen beiden Fällen gleitet vA.
     if (h.id === "mig" && ausg && yJ !== null && w > 0 && h.szene.fokusBei) {
       const g = h.szene.fokusBei(zeitVon(y, h.M.zeit)), ob = h.buehne.getBoundingClientRect().top, yo = ob + qf.y, fb = yo + qf.h, m = 30;
-      // Reparatur 01.12.2026 nachts (M1-Rest Halt mit, N4 Halt neu): im Zoom auf den Flachbildschirm (online, suche, zeile) liegt die Ecke im Feld, die Regel oben griff nicht; die Schiene endete
-      // mitten neben dem Feld (neu) bzw. blieb mit Ring und Haken der Ecke stehen und lief bis an den Fuß des Feldes (mit). Jetzt zieht sie sich auch dann zurück, gewichtet mit dem Zoom (uZ, k 1 … 1,1
-      // weich), und der Zuschnitt nimmt links neben ihr auch Ring und Bogen der Ecke mit (xc bis xs + 12). Steht die Ecke unter dem Feld, wirkt das Größere von beiden (stetig an der Kante des Feldes)
       const uZ = g && g.k > 1.001 && yJ > yo ? sanft((g.k - 1) / .1) : 0;
-      const u = g && g.k > 1.001 && yJ > yo ? Math.max(uZ, sanft((yJ - fb) / m)) : 0;   // (erst, wenn die Ecke samt Bogen unter dem Feld liegt: sonst stünde der Bogen ohne Schiene im Feld)
+      const u = g && g.k > 1.001 && yJ > yo ? Math.max(uZ, sanft((yJ - fb) / m)) : 0;
       if (u > 0) {
-        yJ -= u * (yJ - yo);
-        const xc = xs + 2.5 + 9.5 * uZ, cut = yJ - ob, c2 = zuV([[0, -400], [xs + 9, -400], [xs + 9, qf.y], [h.M.BW, qf.y], [h.M.BW, qf.y + qf.h], [xc, qf.y + qf.h], [xc, cut], [0, cut]]);   // (xc: ganz rechts am Strich vorbei, sonst bliebe ein Haarstrich)
-        if (c2 !== E.clip) { E.clip = c2; E.poly.setAttribute("points", c2); }
+        const vA = migAbzweig(h, yo, fb, xs + 16);
+        const yT = fb + vA * (Math.min(yJ, fb) - fb), cut = fb + u * (yo + vA * (fb - yo) - fb);
+        yJ += u * (yT - yJ);
+        if (cut < fb - .5) {
+          const xc = xs + 2.5 + 9.5 * sanft(3 * uZ), c2 =zuV([[0, -400], [xs + 9, -400], [xs + 9, qf.y], [h.M.BW, qf.y], [h.M.BW, qf.y + qf.h], [xc, qf.y + qf.h], [xc, cut - ob], [0, cut - ob]]);   // (xc: ganz rechts am Strich vorbei, sonst bliebe ein Haarstrich)
+          if (c2 !== E.clip) { E.clip = c2; E.poly.setAttribute("points", c2); }
+        }
       }
     }
     // Punkt der Schiene (unsichtbar, solange die Bühne führt): beim Tausch gleitet er zwischen seiner Höhe und der Einmündung, wo der Punkt der Bühne ein- und ausblendet
@@ -2244,6 +2253,14 @@ function schieneBis(h, ausg, qf, ganz = false) {
     }
   }
   return best;
+}
+// Migration im Zoom (erzaehlZeichnen): wie weit der ganze Weg A (Schiene → Boden → Stecker) im Feld (yo … fb, Fenster) rechts über xg hinausreicht, weich 0 … 1 auf 14 px. 1: die Abzweigung
+// in den Stecker steht sichtbar im Bild; 0: sie liegt im Streifen an der Schiene, links davon oder unter dem Feld
+function migAbzweig(h, yo, fb, xg) {
+  const s = h.str[0], T = s.el.getScreenCTM(); if (!T || !(s.len > 0)) return 0;
+  const o = ortAuf(s.el); let xm = -Infinity;
+  for (let l = 0; l <= s.len; l += 4) { const q = o(l), x = T.a * q.x + T.c * q.y + T.e, yy = T.b * q.x + T.d * q.y + T.f; if (yy >= yo && yy <= fb && x > xm) xm = x; }
+  return sanft((xm - xg) / 14);
 }
 // Kreuzung der Schiene der Seite mit der Fuge zwischen zwei Stücken des Weges (Ende des einen fertig gezeichnet, das nächste begonnen; dazwischen läuft die Linie verdeckt durch ein Gerät):
 // y im Fenster, wenn die Fuge die Schiene innerhalb des Feldes kreuzt, sonst null (Befund S2, 01.12.2026; nur Schnittstellen, erzaehlZeichnen)
