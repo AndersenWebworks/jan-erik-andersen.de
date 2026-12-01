@@ -300,6 +300,16 @@ Reparatur der Befunde N1, N2, N3 aus `_pruefung/qa-handy-2-2026-12-01/BEFUNDE.md
 - **Nicht geprüft:** echte Geräte, Safari, Firefox, echte Adressleiste, Bewegung im Breitbild (nur Standbilder), englische Fassung, 404-Seite am gebauten Stand (der lokale Prüfserver liefert sie bei unbekannten Adressen nicht aus; `/404.html` direkt aufrufen).
 - **Aufräumen:** Vorschlag in `docs/aufraeumen-2026-12-01.md` (Arbeitskopien, Zweige, alte Entwürfe, `tmp/`). Nichts gelöscht; jede Stufe braucht Eriks Freigabe.
 - **Entscheidungen bei Erik:** Größe der Modelle bei 1024 bis 1440 (nach der Reparatur rund 70 bis 85 % der alten Größe, damit die Linie die Wortmarke nicht kreuzt), Themenseiten (bleiben auf `noindex`, vier Inhaltsfragen offen), Tablet 768 × 1024 im Handy-Layout, Aufräumstufen.
+## Feinschliff Handy und 1024 (01.12.2026 nachts, Zweig `handy-feinschliff-2026-12`)
+
+Reste aus `qa-handy-2-2026-12-01` (Klein, Nachprüfung) und `qa-breit-2-2026-12-01`. Stationslisten 390 × 844, 412 × 915 und 1440 × 900 vorher und nachher gleich, 320 × 568 ebenfalls. Prüfbilder: `_pruefung/rep-feinschliff/` (unversioniert).
+
+- **Migration, Halt `mit` bei 320:** `buehne3d.js fokusSchirme` Station `online`: steht der Röhrenmonitor (plus 16 px für den Ring) mittig noch im Feld, rückt das Bild nach links, höchstens bis der Bildschirm 2 px vor der linken Feldkante steht. Bei 390/412 liegt er mittig schon draußen, dort bleibt alles gleich.
+- **Werdegang, Namenszeile auf der Wange am Handy:** `modelle-werdegang.js` bricht bei `fmt` n zuerst an `ZEILE_HANDY` um und verkleinert erst dann (Stufe 4 dreizeilig, „2018 bis 2026“ rund 10 statt 7–8 px). `ZEILE_HANDY` größer als 2,4 bringt nichts: die Zeile bleibt dann zweizeilig und läuft rechts aus dem Bild.
+- **Werdegang `stufe4` bei 320:** `stil.css` unter 360 px `#werdegang .halt p` Zeilenabstand 1,42 (Halte stehen absolut, Stationen bleiben).
+- **Rechtsseiten:** `.leiste a`, `.fuss a` am Handy 44 px hoch (`de/*.html`, `404.html`).
+- **1024, Halt `login`:** erster Absatz `text-wrap: balance` (nur ab 821 px, nur dieser Halt).
+- **Offen:** Migration `vorspann` bei 320 („von heute.“ fehlt): kleinere Sätze würden passen, verschieben aber alle späteren Stationen um rund 35–40 px, weil die Handy-Lage an den Texthöhen hängt (`seite.js handyLage`, negativer Rand der Gänge); zurückgenommen. Schnittstellen-Ecke (N6) nicht angefasst.
 
 ## Bekannte Stolperfallen
 

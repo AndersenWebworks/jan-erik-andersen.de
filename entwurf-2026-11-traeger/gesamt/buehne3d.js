@@ -357,7 +357,15 @@ export async function migration({ narrow }) {
     // N3 (01.12.2026, zweite Handy-Prüfrunde): der Bildschirm im Zoom steht frühestens F.oben px unter der Oberkante der Bühne (unter dem Band hinter der kleinen Wortmarke; dort schneidet
     // im Zoom auch die Schere, seite.js zeichne3d). Bei 320 × 568 lag er sonst mit seinen obersten Zeilen unter Band und Marke; ab 360 beginnt das Feld ohnehin tiefer
     const F = MIG.handy.fokus, y0 = Math.max(R.y0, F.oben || 0), rw = R.x1 - R.x0, rh = R.y1 - y0, cx = (R.x0 + R.x1) / 2, cy = (y0 + R.y1) / 2;
-    const st = b => { const kk = Math.min(F.max, (rw - 2 * F.rand) / (b.x1 - b.x0), (rh - 2 * F.rand) / (b.y1 - b.y0)); return { k: kk, x: cx - kk * (b.x0 + b.x1) / 2, y: cy - kk * (b.y0 + b.y1) / 2 }; };
+    // links (Feinschliff 01.12.2026, Halt mit bei 320 × 568): begrenzt die Feldhöhe den Zoom stärker, stand mittig links daneben noch der Röhrenmonitor samt Ring und Strich der Linie
+    // im Feld. Nur dann rückt das Bild nach links, bis die rechte Kante des Röhrenmonitors (plus 16 px für den Ring) vor der linken Kante des Felds liegt (dort schneidet die Schere),
+    // der Bildschirm aber höchstens bis 2 px an diese Kante. Liegt der Röhrenmonitor mittig schon draußen (390, 412), bleibt alles wie bisher.
+    const st = (b, links) => {
+      const kk = Math.min(F.max, (rw - 2 * F.rand) / (b.x1 - b.x0), (rh - 2 * F.rand) / (b.y1 - b.y0)), xm = cx - kk * (b.x0 + b.x1) / 2;
+      let x = xm;
+      if (links) { const xr = R.x0 - kk * roehreBox().x1 - 16; if (xm > xr) x = Math.min(xm, Math.max(xr, R.x0 + 2 - kk * b.x0)); }
+      return { k: kk, x, y: cy - kk * (b.y0 + b.y1) / 2 };
+    };
     const xa = G.X0 + G.ISX, ka = [[xa, G.CHIN, G.ZF], [xa + G.DW, G.CHIN, G.ZF], [xa + G.DW, G.CHIN + G.DH, G.ZF], [xa, G.CHIN + G.DH, G.ZF]];
     const x0 = G.XN - G.SW / 2, x1 = G.XN + G.SW / 2, yu = G.NH + G.SL * Math.cos(G.LEAN), zu = G.ZFB - G.SL * Math.sin(G.LEAN);
     const kn = [[x0, G.NH, G.ZFB], [x1, G.NH, G.ZFB], [x1, yu, zu], [x0, yu, zu]];
@@ -367,7 +375,7 @@ export async function migration({ narrow }) {
     // Katalog: Ausschnitt der rechten Seite (47) in Anteilen der Seite (F.blau), Entwurfs-px des Röhrenmonitors → Frontwand (wie modelle-migration.js uvAlt)
     const AL = altLage("d").r, kA = G.DW / ALT.d.W, [b0, b1, b2, b3] = F.blau;
     const blau = [[b0, b1], [b2, b1], [b2, b3], [b0, b3]].map(([u, v]) => [xa + (AL.x + u * AL.w) * kA, G.CHIN + G.DH - (AL.y + v * AL.h) * kA, G.ZF]);
-    return { katalog: st(umriss(ka)), blau: st(umriss(blau)), online: st(umriss(kn)), suche: st(umriss(imRaum(F.suche))), zeile: st(umriss(imRaum(F.zeile))) };
+    return { katalog: st(umriss(ka)), blau: st(umriss(blau)), online: st(umriss(kn), true), suche: st(umriss(imRaum(F.suche))), zeile: st(umriss(imRaum(F.zeile))) };
   };
   // Breitbild: der Röhrenmonitor gleitet nie über den Text des Halts alt (oben links): hin zur Station roehre führt die Waagerechte (erst nach rechts, dann hinauf), zurück die Senkrechte
   // (erst hinunter, dann nach links); Maßstab dazwischen. u kommt schon weich aus kamFolge, hier nur wieder entzerrt und je Achse versetzt.
