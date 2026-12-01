@@ -163,6 +163,8 @@ h1, h2, h3, p { margin: 0; }
   /* Reparatur R3 (S5, 23.11.2026): am Halt erp wartet der Punkt rechts vor der Warenwirtschaft; solange der Halt nur den Satz trägt (Kennzeile und Schlüsselzeile kommen mit dem neuen
      Inhalt), steht der Satz rechts unter ihm, im selben Maß --spalte-u (der Text folgt dem Punkt; sonst blieb die rechte untere Viertelfläche leer). Mit Kennzeile gilt wieder die Regel oben. */
   .js #schnittstellen .tafel .text.halt[data-halt="erp"]:not(:has(> .kennzeile, > .paar, > .schluessel)) > p { grid-column: 1 / -1; justify-self: end; width: 100%; max-width: var(--spalte-u); }
+  /* Feinschliff 01.12.2026 (1024 × 768): am Halt login stand „Bewerbersystem.“ allein in der letzten Zeile (pretty half dort nicht); nur dieser Satz wird ausgeglichen umbrochen */
+  .js #schnittstellen .tafel .text.halt[data-halt="login"] > p:first-child { text-wrap: balance; }
 }
 /* die Ebene der Linie hat den Maßstab des Bildes (--sk, seite.js ART.sst): Strich und Schrift dagegen rechnen, damit sie so stark bleiben wie die Linie der Seite */
 #schnittstellen .b-linie { stroke-width: calc(2.5px / var(--sk, 1)); }
