@@ -1521,7 +1521,10 @@ async function laden(h) {
     if (ER.laedt) await ER.laedt;                                               // zuerst der Schreibtisch der Eröffnung
     // nacheinander bauen: erst die Häuser darüber, die schon laden
     for (const v of HAEUSER) { if (v === h) break; if (v.laedt) await new Promise(r => { const t = setInterval(() => { if (v.szene || v.fehler) { clearInterval(t); r(); } }, 60); }); }
-    h.szene = await mod[h.art.bau]({ narrow: klein.matches }); modellKlein(h.szene, h.id);
+    // Ruckler (01.12.2026): Bau und das Neumessen der ganzen Seite (alles: Höhen, Linien, anpassen für alle Szenen) liefen in einer Aufgabe, am Handy zusammen weit über 100 ms; zwischen beiden kommt jetzt ein Leerlauf,
+    // die Szene gilt erst danach als da (kein Bild dazwischen sieht sie halb eingerichtet)
+    const sz = await mod[h.art.bau]({ narrow: klein.matches }); await leer();
+    h.szene = sz; modellKlein(h.szene, h.id);
     h.fmt = klein.matches ? "n" : "d";
     alles();
     // Vorwärmen (Feinschliff 20.11.2026: beim ersten Zeichnen einer Szene hakte es rund 0,3 s): Shader, Geometrie und Texturen gleich nach dem Bau im Leerlauf an die Grafikkarte geben, nicht erst,

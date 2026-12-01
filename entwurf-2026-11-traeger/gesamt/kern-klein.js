@@ -168,6 +168,7 @@ export function kern(renderer, { narrow, name, schlicht = true, tiefe = null, li
     renderer.setScissor(0, 0, 1, 1); renderer.setScissorTest(true);
     camera.clearViewOffset(); camera.aspect = s.x / Math.max(1, s.y); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
     renderer.render(scene, camera);
+    for (const p of renderer.info.programs || []) erstbenutzung(p);
     renderer.clear(); renderer.setScissorTest(false);
   }
   // Vorwärmen ohne den Hauptthread zu blockieren (Leistung, 25.11.2026): zuerst die Shader mit compileAsync übersetzen (KHR_parallel_shader_compile: der Browser übersetzt nebenher, das Warten auf den
@@ -176,6 +177,11 @@ export function kern(renderer, { narrow, name, schlicht = true, tiefe = null, li
   // durchsichtig), werden in beiden Zuständen übersetzt; vorher linkte der durchsichtige Zustand erst mitten in der Szene. Der Wechsel geschieht in derselben Aufgabe, gezeichnet wird dazwischen nicht.
   // (2) schritt (seite.js, optional): Texturen aller Materialien der Szene einzeln hochladen (initTexture), vor jeder auf schritt() warten (Pause im Scrollen); schritt() → false bricht ab, → "rest" lädt alle übrigen sofort. Auch Texturen von
   // Teilen, die das Pixel des Vorwärmens nicht zeichnet (unsichtbar bei Bauzustand .5 oder außerhalb des Bildes), liegen dann schon auf der Grafikkarte.
+  // Erstbenutzung (Ruckler, 01.12.2026): three.js prüft ein Programm (getProgramInfoLog/getShaderInfoLog, Aufbau der Uniform-Liste) erst, wenn es zum ersten Mal gebraucht wird; das war bisher im ersten echten Bild der Szene
+  // (Desktop-Zählung: 20 bis 130 ms je Programm mitten im Scrollen, auch wenn der Link beim Vorwärmen längst lief). Hier nach compileAsync, jedes Programm des Renderers für sich nach einer Scrollpause (schritt); ein zweiter Aufruf kostet nichts.
+  const erstGeprueft = new WeakSet();
+  const erstbenutzung = p => { if (erstGeprueft.has(p)) return; erstGeprueft.add(p); try { p.getUniforms(); p.getAttributes(); } catch (e) { /* dann prüft das erste Bild wie bisher */ } };
+  async function erstbenutzungAlle(schritt) { let rest = false; for (const p of renderer.info.programs || []) { if (erstGeprueft.has(p)) continue; if (schritt && !rest) { const w = await schritt(); if (!w) return false; rest = w === "rest"; } erstbenutzung(p); } return true; }
   async function vorwaermenAsync(schritt) {
     if (!M) return;
     if (renderer.compileAsync) {
@@ -184,6 +190,7 @@ export function kern(renderer, { narrow, name, schlicht = true, tiefe = null, li
       try {
         for (const v of varianten) { v(true); try { renderer.compile(scene, camera); } finally { v(false); } }
         await renderer.compileAsync(scene, camera);
+        if (!await erstbenutzungAlle(schritt)) return;
       } catch (e) { /* dann übersetzt vorwaermen() wie bisher beim Zeichnen */ }
     }
     if (schritt) { let rest = false; for (const t of texturen()) { if (!rest) { const w = await schritt(); if (!w) return; rest = w === "rest"; } renderer.initTexture(t); } }

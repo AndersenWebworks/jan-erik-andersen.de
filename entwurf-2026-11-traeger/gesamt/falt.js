@@ -404,12 +404,17 @@ export function Model() {
         return t > -1e-4 && t < 1 + 1e-4 && ex * ex + ez * ez < 1e-8;
       };
       const folds = hinges.filter(h => !h.nd.nofold);
-      const cutList = [], live = cuts.filter(c => !c.nd.nocut && !folds.some(h => onSeg(c.p, h) && onSeg(c.q, h)));
-      const asSeg = c => ({ a: c.p, b: c.q });
-      for (const c of live) {
+      // Ruckler (01.12.2026): die Prüfungen unten vergleichen jede Kante mit jeder (Shops: rund 40 ms am Desktop, am Handy gut das Vierfache in einer Aufgabe); vorab ein Kasten je Strecke (Rand um die Toleranz von onSeg erweitert),
+      // was außerhalb liegt, kann onSeg nicht bestehen. Gleiches Ergebnis, nur weniger Aufrufe von onSeg.
+      const kasten = (a, b) => { const px = 1e-4 * (1 + Math.abs(b[0] - a[0])) + 1e-9, pz = 1e-4 * (1 + Math.abs(b[1] - a[1])) + 1e-9; return { x0: Math.min(a[0], b[0]) - px, x1: Math.max(a[0], b[0]) + px, z0: Math.min(a[1], b[1]) - pz, z1: Math.max(a[1], b[1]) + pz }; };
+      const imKasten = (p, k) => p[0] >= k.x0 && p[0] <= k.x1 && p[1] >= k.z0 && p[1] <= k.z1;
+      const foldK = folds.map(h => ({ h, k: kasten(h.a, h.b) }));
+      const cutList = [], live = cuts.filter(c => !c.nd.nocut && !foldK.some(f => imKasten(c.p, f.k) && imKasten(c.q, f.k) && onSeg(c.p, f.h) && onSeg(c.q, f.h)));
+      const liveK = live.map(c => ({ c, s: { a: c.p, b: c.q }, k: kasten(c.p, c.q) }));
+      for (const { c, s } of liveK) {
         if (cutList.some(o => (near(o.p, c.p) && near(o.q, c.q)) || (near(o.p, c.q) && near(o.q, c.p)))) continue;
         // Kante, die ganz in einer längeren Schnittkante liegt (Nachbarteile), nur einmal zeichnen
-        if (live.some(o => o !== c && onSeg(c.p, asSeg(o)) && onSeg(c.q, asSeg(o)) && !(onSeg(o.p, asSeg(c)) && onSeg(o.q, asSeg(c))))) continue;
+        if (liveK.some(({ c: o, s: so, k }) => o !== c && imKasten(c.p, k) && imKasten(c.q, k) && onSeg(c.p, so) && onSeg(c.q, so) && !(onSeg(o.p, s) && onSeg(o.q, s)))) continue;
         cutList.push(c);
       }
       const segs = [];
