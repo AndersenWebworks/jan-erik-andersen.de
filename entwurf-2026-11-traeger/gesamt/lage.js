@@ -172,7 +172,7 @@ export const LINIE = { hoehe: .56, kFlug: .2, kWeg: .28, rand: 40, radius: 28,
 export const BLENDE = { rechts: 16, unten: 14 };
 export const HANDY = {
   links: 26, rechts: 18,       // Rand des Modellfelds (px); links bleibt Platz für die Linie
-  oben: 24,                    // Abstand des Modellfelds zur Oberkante der Bühne (px, mindestens)
+  oben: 50,                    // Abstand des Modellfelds zur Oberkante der Bühne (px, mindestens); 01.12.2026 (S3) 24 → 50: frei vom Band hinter der kleinen Wortmarke (stil.css .kleinmarke::before, deckend bis 40 px)
   luft: 18,                    // Abstand zwischen Modellfeld und Text (px)
   unten: 22,                   // Abstand des Textes zur Unterkante der Bühne (px, mindestens)
   minMod: .26, maxMod: .6,     // Höhe des Modellfelds in Anteilen der Bühnenhöhe (Grenzen)

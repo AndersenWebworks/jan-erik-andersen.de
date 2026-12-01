@@ -612,9 +612,14 @@ html:not(.js) .buehne { display: none; }
   /* Handy (30.11.2026): Block mit Zeilenhöhe statt Flex (Flex schluckte das Leerzeichen vor <em>: „Jan-ErikAndersen“). Papier hinter dem Namen (::before, an den Rändern weich ausgeblendet), damit er nicht über Text oder Linie darunter läuft: die Wisch-Stationen halten genau dort, wo der Schluss des vorigen Abschnitts noch am oberen Rand steht. Der Name bleibt an seiner Stelle (Innenabstand 12 px, Rand um 12 px zurück). */
   .kleinmarke { top: max(10px, env(safe-area-inset-top)); right: calc(max(10px, env(safe-area-inset-right)) + 36px); height: 40px; padding: 0 12px; display: block; line-height: 40px; font-size: 17px; }
   .kleinmarke.da { opacity: 1; }
-  .kleinmarke::before { content: ""; position: absolute; z-index: -1; inset: 0 -8px; background: var(--licht); pointer-events: none;
-    -webkit-mask-image: linear-gradient(90deg, transparent, #000 14px, #000 calc(100% - 14px), transparent), linear-gradient(180deg, transparent, #000 8px, #000 calc(100% - 8px), transparent); -webkit-mask-composite: source-in;
-    mask-image: linear-gradient(90deg, transparent, #000 14px, #000 calc(100% - 14px), transparent), linear-gradient(180deg, transparent, #000 8px, #000 calc(100% - 8px), transparent); mask-composite: intersect; }
+  /* Prüfrunde 01.12.2026, S3: Das Papierfeld nur hinter dem Namen radierte mitten in der Zeile Wörter aus dem Schluss des vorigen Kapitels („Die Bäckerei Behrens i[…] Ecke“) und stand
+     bei 320 × 568 als Fleck auf Monitor, Staffelei, Hallen. Jetzt ein Band über die ganze Breite, fest am oberen Fensterrand: deckend bis unter den Namen, darunter weich auslaufend.
+     Was oben noch steht, blendet gleichmäßig zum Rand hin aus wie unter einer Kopfzeile, statt dass ein Rechteck darin fehlt. Erscheint und geht mit der Marke (Deckkraft des Elternteils),
+     der Menüknopf liegt darüber (.nav steht im Dokument danach). Fixiert (nicht absolut), weil die Marke links nicht am Rand steht; .kleinmarke hat keinen transform, das Band bleibt am Fenster.
+     Deckend bis 40 px (Unterkante der Buchstaben rund 36 px), weich bis 58 px. Das Modellfeld beginnt am Handy darum frühestens 50 px unter der Oberkante der Bühne (lage.js HANDY.oben,
+     vorher 24: bei 320 × 568 stand das Feld dort und das Band hätte die Köpfe der Modelle verdeckt). */
+  .kleinmarke::before { content: ""; position: fixed; z-index: -1; left: 0; right: 0; top: 0; height: calc(max(10px, env(safe-area-inset-top)) + 48px); pointer-events: none;
+    background: linear-gradient(180deg, var(--licht) 0, var(--licht) calc(100% - 18px), rgba(248, 250, 253, .55) calc(100% - 10px), rgba(248, 250, 253, 0) 100%); }
 }
 @media print { .kleinmarke { display: none !important; } }
 /* Blende des Menüsprungs (nav.js springe, lage.js NAV.sprung): Papier über der ganzen Seite, unter Leiste und Menü */
