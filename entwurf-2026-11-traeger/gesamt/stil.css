@@ -437,7 +437,9 @@ html:not(.js) .buehne { display: none; }
   #migration .buehne, #schnittstellen .buehne, #werdegang .buehne, #gestaltung .buehne { z-index: 8; }
   #schnittstellen .b-linie { stroke-width: calc(2.5px / var(--sk, 1)); }
   #schnittstellen .buehne { overflow: hidden; }
-  #schnittstellen .b-schilder text { font-size: calc(9.5px / var(--sk, 1)); letter-spacing: .06em; }
+  /* Prüfrunde Handy 01.12.2026 (M8): 9,5 px waren zu klein; die Schrift wächst mit der Breite (die Geräte am Halt geraete stehen so weit auseinander, wie das Feld breit ist), Sperrung .03em,
+     damit „BEWERBUNGEN“ und „WARENWIRTSCHAFT“ bei 320 nicht ineinanderlaufen */
+  #schnittstellen .b-schilder text { font-size: calc(clamp(8.4px, 2.7vw, 12px) / var(--sk, 1)); letter-spacing: .025em; }
   .er-knoten { display: none; stroke-width: 1.6; }   /* Ursprung im Schlusspunkt des Namens, sobald der Punkt fort ist (seite.js zeichneLinieHandy); der Punkt selbst ist der Punkt der Linie */
 
   /* Eröffnung: Name und Unterzeile oben, das Feld des Tisches füllt den Rest der Bühne */
