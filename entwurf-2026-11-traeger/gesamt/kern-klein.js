@@ -182,6 +182,8 @@ export function kern(renderer, { narrow, name, schlicht = true, tiefe = null, li
   const erstGeprueft = new WeakSet();
   const erstbenutzung = p => { if (erstGeprueft.has(p)) return; erstGeprueft.add(p); try { p.getUniforms(); p.getAttributes(); } catch (e) { /* dann prüft das erste Bild wie bisher */ } };
   async function erstbenutzungAlle(schritt) { let rest = false; for (const p of renderer.info.programs || []) { if (erstGeprueft.has(p)) continue; if (schritt && !rest) { const w = await schritt(); if (!w) return false; rest = w === "rest"; } erstbenutzung(p); } return true; }
+  const TEX_BILD = 200000;
+  const bilder = n => new Promise(r => { let k = 0, t = setTimeout(r, 80 * n); const f = () => { if (++k >= n) { clearTimeout(t); r(); } else requestAnimationFrame(f); }; requestAnimationFrame(f); });
   async function vorwaermenAsync(schritt) {
     if (!M) return;
     if (renderer.compileAsync) {
@@ -193,7 +195,9 @@ export function kern(renderer, { narrow, name, schlicht = true, tiefe = null, li
         if (!await erstbenutzungAlle(schritt)) return;
       } catch (e) { /* dann übersetzt vorwaermen() wie bisher beim Zeichnen */ }
     }
-    if (schritt) { let rest = false; for (const t of texturen()) { if (!rest) { const w = await schritt(); if (!w) return; rest = w === "rest"; } renderer.initTexture(t); } }
+    // Ruckler (01.12.2026, Handy-Aufzeichnung der GL-Aufrufe vor jedem Hänger über 100 ms): alle Texturen einer Szene (20 bis 46 Stück, 6 bis 8 Megapixel samt Mipmaps) gingen innerhalb weniger hundert ms an die Grafikkarte,
+    // die danach 200 bis 300 ms an einem Stück arbeitete (Adreno, rund 50 ms je Megapixel), der Hauptthread stand still. Jetzt nach je rund 0,2 Megapixel ein Bild Pause, auch wenn die Szene schon eilt ("rest").
+    if (schritt) { let rest = false, px = 0; for (const t of texturen()) { if (!rest) { const w = await schritt(); if (!w) return; rest = w === "rest"; } renderer.initTexture(t); px += (t.image.width || t.image.naturalWidth || 0) * (t.image.height || t.image.naturalHeight || 0); if (px >= TEX_BILD) { await bilder(Math.ceil(px / TEX_BILD)); px = 0; } } }
     vorwaermen();
   }
   function texturen() {
