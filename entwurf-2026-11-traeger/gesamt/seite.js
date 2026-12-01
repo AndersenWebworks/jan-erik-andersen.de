@@ -1503,8 +1503,16 @@ async function basis() {
 }
 // Pause im Scrollen abwarten, bevor eine Szene vorgewärmt wird (Messung am Nothing Phone (1), 01.12.2026): beim ersten Zeichnen übersetzt und lädt die Grafikkarte (Adreno, ohne parallele Shaderübersetzung)
 // Shader und Texturen; das steht sie 100 bis 400 ms, ohne dass der Hauptthread arbeitet. Passierte das mitten im Scrollen (die Szene nach der aktuellen wird ab einem halben Fenster Scrollen gebaut und
-// gleich vorgewärmt), blieben Bilder aus. Jetzt wartet das Vorwärmen, bis das Scrollen eine Weile steht (bewegtBis), spätestens bis die Szene weniger als eine Fensterhöhe entfernt ist.
-const pauseAb = h => new Promise(r => { const f = () => { if (performance.now() > bewegtBis || h.sicht || !h.M || !V || h.M.gTop - scrollY < .9 * V.vh) r(); else setTimeout(f, 120); }; leer().then(f); });
+// gleich vorgewärmt), blieben Bilder aus. Jetzt wartet das Vorwärmen, bis das Scrollen eine Weile steht (bewegtBis), spätestens bis die Szene weniger als WARM_NAH Fensterhöhen entfernt ist.
+// Ruckler (01.12.2026): spätestens bei 1,5 statt 0,9 Fensterhöhen; im Breitbild gilt eine Bühne schon ab etwa 1,1 Fensterhöhen als sichtbar (h.sicht), wer ohne Pause scrollte, bekam dort nie ein Vorwärmen
+const WARM_NAH = 1.5;
+const pauseAb = h => new Promise(r => { const f = () => { if (performance.now() > bewegtBis || h.sicht || !h.M || !V || h.M.gTop - scrollY < WARM_NAH * V.vh) r(); else setTimeout(f, 120); }; leer().then(f); });
+// Bau ebenso (Ruckler, 01.12.2026; Messung Nothing Phone: im Werdegang bei 31.200 px ein Bild mit 134 ms, weil Zusammenarbeit mitten im Scrollen gebaut wurde; Desktop-Zählung: alle Szenen begannen
+// ihren Bau 4 bis 8 Fensterhöhen vorher, aber oft mitten im Scrollen, denn der Leerlauf kommt nach spätestens 1,2 s auch ohne Pause): eine Szene, die noch weit weg ist, wird im Leerlauf und erst in
+// einer Scrollpause gebaut, spätestens wenn sie näher als BAU_NAH Fensterhöhen ist (so nah wie vorher im ungünstigsten Fall: wer ohne Pause durchscrollt, baut wie bisher rund 6 Fensterhöhen vorher).
+const BAU_NAH = 6;
+const bauAb = h => new Promise(r => { const f = () => { if (h.laedt || performance.now() > bewegtBis || !h.M || !V || h.M.gTop - scrollY < BAU_NAH * V.vh) r(); else setTimeout(f, 120); }; leer().then(f); });
+const bauVormerken = h => { if (h.vorbau || h.laedt) return; h.vorbau = true; bauAb(h).then(() => laden(h)); };
 async function laden(h) {
   if (h.laedt) return; h.laedt = true;
   try {
@@ -1520,7 +1528,9 @@ async function laden(h) {
     // wenn die Bühne ins Bild kommt (kern-klein.js vorwaermen: ein Bild in ein Pixel am Rand)
     // Danach alles Sichtbare neu zeichnen (Abnahme 20.11.2026): der Canvas hat kein preserveDrawingBuffer, nach dem vorgewärmten Bild ist der Puffer leer; stand gerade ein ruhendes Bild (der Tisch der
     // Eröffnung, während Neue Website 2,2 Fensterhöhen vor ihrem Anschlag lädt), blieb es bis zum nächsten Scrollen weg
-    if (h.szene.vorwaermen) pauseAb(h).then(async () => { if (!h.sicht) { if (h.szene.vorwaermenAsync) await h.szene.vorwaermenAsync(); else h.szene.vorwaermen(); schmutzig = true; ruf(); } });
+    // Texturen lädt vorwaermenAsync einzeln hoch, jede nach einer eigenen Pause (Ruckler, 01.12.2026: am Handy stand die Grafikkarte sonst für alle Drucke einer Szene am Stück, Shops 45, Migration 33);
+    // steht das Scrollen nicht (pauseAb endete, weil die Szene näher als WARM_NAH ist), kommt der Rest am Stück wie bisher; ist die Szene schon im Bild, lädt ihn das erste echte Bild
+    if (h.szene.vorwaermen) pauseAb(h).then(async () => { if (!h.sicht) { if (h.szene.vorwaermenAsync) await h.szene.vorwaermenAsync(() => pauseAb(h).then(() => h.sicht ? false : performance.now() > bewegtBis ? true : "rest")); else h.szene.vorwaermen(); schmutzig = true; ruf(); } });
     try { vorbauen(); } catch (e) { /* der Vorbau ist nur eine Beschleunigung */ }
   } catch (e) { h.fehler = true; console.error("[gesamt] 3D nicht gestartet:", e); d.documentElement.classList.add("kein3d"); alles(); }
 }
@@ -1528,7 +1538,8 @@ async function laden(h) {
 // Vorbau (Leistung, 25.11.2026): die nächste Szene wird schon im Leerlauf gebaut, bevor man sie braucht (Messung Handy: Szenenbau mitten im Scrollen = Bilder von 250 bis 580 ms). Gebaut wird bis zu der Szene
 // nach der, in der man gerade steht (VORBAU; die übernächste ab einem halben Fenster Scrollen oder 8 s nach dem Laden); die Reihenfolge und der Bau selbst bleiben die von laden(). Eilig (bau.eilig): eine ungebaute Szene ist weniger als 3 Fensterhöhen entfernt, dann
 // zeichnet kern-klein.js zeichnen() ohne auf Leerlauf zu warten.
-const VORBAU = 1, VORBAU_ALTER = 8000;
+// Ruckler (01.12.2026): zwei Szenen voraus statt einer; gebaut wird nur in Scrollpausen (bauAb), je weiter voraus, desto eher fällt der Bau in eine Pause statt an die Grenze BAU_NAH
+const VORBAU = 2, VORBAU_ALTER = 8000;
 let vorbauUhr = 0;
 function vorbauen() {
   if (!ER.szene || !V || !B3) return;
@@ -1544,8 +1555,8 @@ function vorbauen() {
     const h = HAEUSER[i];
     if (!h.M) return;
     if (h.laedt) continue;
-    if (!h.vorbau) { h.vorbau = true; leer().then(() => laden(h)); }
-    return;                                                                       // eine Szene nach der anderen (laden() hängt sich an den Bau der vorigen)
+    bauVormerken(h);
+    return;                                                                      // eine Szene nach der anderen (laden() hängt sich an den Bau der vorigen)
   }
 }
 // Schreibtisch der Eröffnung laden (nach dem Auftakt der Linie, basis() wartet darauf); der Aufbau läuft ab dann in der Zeit, steht man schon tiefer in der Seite, ist er fertig
@@ -2674,11 +2685,13 @@ function rahmen(t) {
   const jetzt = performance.now();
   // 3D laden, wenn ein Abschnitt naht (zusätzlich zum IntersectionObserver: in einem iframe wirkt dessen rootMargin nicht). Polish B4 (P6, 23.11.2026; Messung 3G: Migration und Shops kamen
   // 2,5 … 2,8 s zu spät, die Bühne stand leer): die nächste Szene lädt schon, sobald die davor im Bild ist (die erste, sobald der Tisch der Eröffnung fertig aufgebaut ist; sein Aufbau in der
-  // Zeit soll nicht haken), also immer die nächste vor der übernächsten
+  // Zeit soll nicht haken), also immer die nächste vor der übernächsten. Ruckler (01.12.2026): „die davor im Bild“ merkt den Bau nur vor (bauAb: Leerlauf und Scrollpause, spätestens BAU_NAH);
+  // sofort gebaut wird erst, wenn die Szene näher als 2,2 Fensterhöhen ist
   HAEUSER.forEach((h, i) => {
     if (h.laedt || !h.M) return;
     const v = HAEUSER[i - 1], davor = v ? !!(v.M && v.laedt && v.M.gTop - scrollY < V.vh) : !!ER.szene && (ER.t0 <= 0 || jetzt >= ER.t0 + EA.dauer * 1000);
-    if (davor || h.M.gTop - scrollY < 2.2 * V.vh) laden(h);
+    if (h.M.gTop - scrollY < 2.2 * V.vh) laden(h);
+    else if (davor) bauVormerken(h);
   });
   if (B3) { B3.bau.eilig = HAEUSER.some(h => h.laedt && !h.szene && !h.fehler && h.M && h.M.gTop - scrollY < 3 * V.vh); vorbauen(); }
   let weiter = false;

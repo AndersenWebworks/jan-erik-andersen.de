@@ -425,6 +425,8 @@ export async function modelle(K, fmt) {
     for (const m of slipMats) { m.uniforms.uA.value = o; if (m.transparent !== t) { m.transparent = t; m.needsUpdate = true; } }
     for (const m of slipKanten) m.opacity = .4 * o;
   };
+  // Ruckler (01.12.2026): den durchsichtigen Zustand beim Vorwärmen mit übersetzen (kern-klein.js vorwaermenAsync), sonst linkt er erst beim ersten Einblenden
+  { let vor = 1; if (K.variante) K.variante(an => { if (an) { vor = slipOp; slipDeckkraft(.5); } else slipDeckkraft(vor); }); }
   let PS = ROWS.map(() => 0);
   const lsBeleg = bildschirm(K, { name: "shops-lieferschein", W: SCW, H: SCH, w: SW, h: SHT2, layout: z => lieferscheinBeleg(LS, z.ps).el, zustand: () => ({ ps: PS.map(q => Math.round(q * 40) / 40) }),
     sicht: () => 0, textur: 3,
