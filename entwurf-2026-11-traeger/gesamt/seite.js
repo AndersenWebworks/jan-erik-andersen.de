@@ -90,6 +90,7 @@
 //    der Punkt fährt mit dem Bild gleich weich mit. Muster: zus.
 import { zeitVon, steigend, PLAN, SHOP_PUNKT, BET_PUNKT, WER_BZ, WER_B, shopKamBei, betKamBei, SHOP_B } from "./ablauf.js";
 import { NW, MIG, SHOP, SST, GES, BET, WER, KON, ZUS, LINIE, EROEFFNUNG, SCHMAL, WEICH, HANDY, SEITE, ANLAUF, FLIEGER, fliegerKonHalb, SCHLEIFE, NAV } from "./lage.js";
+import { AUSGANG } from "./lage.js";
 import Lenis from "./vendor/lenis.mjs";
 import { schleife } from "./schleife.js";
 import { ecken, eckSaetze, eckSatz, geraden, ECKE } from "./kurve.js";
@@ -337,7 +338,12 @@ const ART = {
       const rM = klein.matches ? 7 : 22;                                              // Handy: die Schiene steht nur 16 px links des Steckers, mit Ecken von 22 px käme der Weg nicht bis in ihn (kleiner Radius, Setzstrecke 1,5 · r)
       // Handy: vz = Ziel des Verbinders im Rahmen der Kamera (verbZiel; C läuft aus dem Fuß nach rechts, die rechte Schiene hinunter und in der Lücke unter dem Text nach links an die Schiene)
       const vz = h.vz = V.k ? (z => ({ x: z.x, y: z.y - z.dy }))(verbZiel(h)) : null;
-      const w = h.migW = h.szene.weg(V.sL, AUS_NAH, rM, null, null, vz), wE = h.migWE = h.szene.hebungBei && h.szene.hebungBei(MIG.hebung.t[1]) > 0 ? h.szene.weg(V.sL, AUS_NAH, rM, null, MIG.hebung.t[1], vz) : w;   // Ausgang dicht hinter dem Fuß des Flachbildschirms (AUS_NAH)
+      let w = h.migW = h.szene.weg(V.sL, AUS_NAH, rM, null, null, vz), wE = h.migWE = h.szene.hebungBei && h.szene.hebungBei(MIG.hebung.t[1]) > 0 ? h.szene.weg(V.sL, AUS_NAH, rM, null, MIG.hebung.t[1], vz) : w;   // Ausgang dicht hinter dem Fuß des Flachbildschirms (AUS_NAH)
+      // Breitbild-Reparatur 01.12.2026 (S1, 1024: der Ausgang hinter dem Fuß lag rechts von V.exitX und lief durch die Wortmarke): dann rückt der Ausschnitt rechts ein (wie Neue Website)
+      for (let i = 0; i < 4 && !V.k && wE.exitX > V.exitX + .5; i++) {
+        h.M.region.x1 -= wE.exitX - V.exitX + 1; h.szene.passen(h.M.BW, h.M.bh, h.M.region);
+        w = h.migW = h.szene.weg(V.sL, AUS_NAH, rM, null, null, vz); wE = h.migWE = h.szene.hebungBei && h.szene.hebungBei(MIG.hebung.t[1]) > 0 ? h.szene.weg(V.sL, AUS_NAH, rM, null, MIG.hebung.t[1], vz) : w;
+      }
       h.migZ = migZerfall(wE); h.migKey = null;
       // Runde 4 (22.11.2026, C1 „die Linie tritt unter dem Röhrenmonitor ohne Knoten hervor“): Knoten am Ausstieg (Anfang von B rechts neben dem Gehäuse), geht wie der des Steckers mit der Brücke
       return { d: [w.A, w.B, wE.C, w.D], knoten: [w.docks.alt, w.docks.mit, w.docks.aus], exitX: wE.exitX };
@@ -926,7 +932,10 @@ const ART = {
     geo(h, A) {
       const M = h.M, Z = h.zw, r = h.zr, s = A.s, X = x => s * x - A.P[0], Y = y => s * y - A.P[1], inv = ([x, y]) => [(x + A.P[0]) / s, (y + A.P[1]) / s];
       const P = klein.matches ? { ...ZUS.pan, ...ZUS.handy.linie } : ZUS.pan, u0 = sanft(P.heben[0]), u1 = sanft(P.heben[1]), w = sanft((A.u - u0) / (u1 - u0));
-      const yFl = Y(Z.yF), yB = Math.min(yFl, bandY(h, 1) - P.unten), xA = X(Z.xA), yN = Y(Z.yN), xB = X(Z.band);
+      // Breitbild-Reparatur 01.12.2026 (M9, 1280 und 1024: der Punkt stand am Halt agentur 15 bis 45 px rechts neben seinem Ring): liegt der Aufstieg rechts vom ersten Halt der Spalten (weg schiebt
+      // ihn hinter den Halt band), gleitet er beim Heben des Bodens (w 0 … 1) auf den Halt zurück; ist der Boden oben, steht seine Ecke genau am Halt und der Punkt kommt dort an (vorher blieb er am Aufstieg)
+      const xAF = Z.docks && Z.docks[0] < Z.xA ? Z.xA + (Z.docks[0] - Z.xA) * w : Z.xA;
+      const yFl = Y(Z.yF), yB = Math.min(yFl, bandY(h, 1) - P.unten), xA = X(xAF), yN = Y(Z.yN), xB = X(Z.band);
       const yH = Math.max(yN, yB + (yN - yB) * w), flach = yH - yN < .5;
       const a = inv([V.sL, -6]), c1 = [V.sL, yH], c2 = [xA, yH], c3 = [xA, yN], zu = flach ? [[V.sL, yN]] : [c1, c2, c3], T = eckSatz(r);
       const eF = [...zu, [V.exitX, yN], [V.exitX, M.bh + 30]].map(inv), TF = eckSaetze(a, eF, r / s);
@@ -981,7 +990,9 @@ const ART = {
       let xA = inv(V1, Math.max(V.sL + 2 * eckSatz(r), V1.s * P.tL - V1.P[0] - ZUS.spalten.aufstieg), 0)[0];
       // Reparaturrunde 3: ist der Tisch kleiner geworden (weg, Spalten in niedrigen Fenstern), liegen die px des Aufstiegs im Grundbild weiter links; dann rückt er still nach rechts. Eine Warnung nur,
       // wenn er dabei an oder in den Tisch geriete (dann stimmt lage.js ZUS.band.x nicht)
-      if (xA < P.band + (eckSatz(r) + 2 * r) / V0.s) { xA = P.band + (eckSatz(r) + 2 * r) / V0.s; if (xA > P.tL - 2 * r / V1.s) console.warn("[gesamt] Zusammenarbeit: Aufstieg rechts vom Halt band verschoben (lage.js ZUS.band.x)"); }
+      // Breitbild-Reparatur 01.12.2026 (M9): er rückt höchstens bis 2 r vor die linke Tischkante (vorher bei allen Größen bis in den Tisch, daher die Warnung, und bei 1280/1024 rechts am ersten Halt der
+      // Spalten vorbei); der Bogen hinter dem Halt band wird dann enger (ecken kürzt ihn auf die halbe Strecke). Warnung nur noch, wenn der Aufstieg links vom Halt band läge
+      if (xA < P.band + (eckSatz(r) + 2 * r) / V0.s) { xA = Math.max(xA, Math.min(P.band + (eckSatz(r) + 2 * r) / V0.s, P.tL - 2 * r / V1.s)); if (xA < P.band + r / V0.s) console.warn("[gesamt] Zusammenarbeit: Aufstieg dicht am Halt band (lage.js ZUS.band.x)"); }
       h.zw = { yF: P.boden, xA, yN, band: P.band, docks: T.x.map(x => inv(V1, x, 0)[0]) }; h.zr = r;
       const G = this.geo(h, { u: 0, s: V0.s, P: V0.P });
       h.zl = G.L;
@@ -1067,7 +1078,8 @@ const ART = {
     cfg: KON, bau: "kontakt", ende: true,
     region(h) {
       const B = KON.buehne;
-      return { x0: V.sL + LINIE.radius + B.innen, x1: V.exitX - LINIE.radius - B.innen, y0: Math.max(bandY(h, B.oben), vorspannUnten(h) + B.luftV), y1: bandY(h, 1 - B.unten) };
+      // rechts spiegelbildlich zur Schiene wie vor der Reparatur S1/S2 (Kontakt hat keinen Ausgang; V.exitX weicht bei 1024 bis 1440 der Wortmarke aus, die Tafel bleibt so groß wie vorher)
+      return { x0: V.sL + LINIE.radius + B.innen, x1: (V.k ? V.exitX : V.W - V.sL) - LINIE.radius - B.innen, y0: Math.max(bandY(h, B.oben), vorspannUnten(h) + B.luftV), y1: bandY(h, 1 - B.unten) };
     },
     // Scrollstand → b aus den Schritten (ablauf.js KON_PLAN, lage.js KON): Aufbau (die Tafel steht auf, das Blatt klappt zu), im Schritt auf klappt die Karte auf, im Schritt abflug läuft b weiter (KON_BZ.abflug)
     zeit(h) { return stuetz(h.M, q => q.b); },
@@ -1340,6 +1352,17 @@ function handyLage(h, bh, BW) {
   tf.style.setProperty("--ht", textTop + "px");
   return { region: { x0, x1, y0, y1: y0 + hm }, textTop, tmax, hm, ueber: textTop + tmax + unten - bh };
 }
+// Ausgang rechts (Breitbild-Reparatur 01.12.2026, S1/S2; lage.js AUSGANG): höchstens AUSGANG.luft px links von Wortmarke und Leiste (beide fest am rechten Rand, z-index über der Linie). Gemessen am
+// Element; vor nav.js sind beide noch verborgen (hidden), dann kurz sichtbar gemessen. Ohne Maß bleibt x.
+function ausgangX(x) {
+  for (const el of [$(".kleinmarke"), $(".nav")]) {
+    if (!el) continue;
+    const war = el.hidden; if (war) el.hidden = false;
+    const r = el.getBoundingClientRect(); if (war) el.hidden = true;
+    if (r.width > 0 && r.height > 0) x = Math.min(x, Math.floor(r.left) - AUSGANG.luft);
+  }
+  return x;
+}
 function messen() {
   const vh = innerHeight, W = d.documentElement.clientWidth, k = klein.matches;
   // stehendes Bild der Eröffnung: das Feld .kopf klebt sticky für EROEFFNUNG.halt.strecke Bildschirmhöhen; der Wrapper ist so viel höher
@@ -1368,7 +1391,8 @@ function messen() {
   // Spalte der Seite (lage.js SEITE.breite, stil.css --vb): x0 … x1 in Seitenpixeln, bis zur Höchstbreite das ganze Fenster; der Ausgang der Linie liegt spiegelbildlich zur Schiene
   // Reparaturrunde 4 (S2): über SEITE.breite wächst die Spalte um SEITE.wachsen der Mehrbreite (gerechnet auf innerWidth wie 100vw in stil.css --vb)
   const vw = innerWidth || W, B = Math.min(W, Math.round(SEITE.breite + Math.max(0, vw - SEITE.breite) * (SEITE.wachsen || 0))), x0 = Math.round((W - B) / 2);
-  V = { vh, W, k, sL, rand, exitX: W - sL, er, x0, x1: W - x0 };
+  V = { vh, W, k, sL, rand, exitX: k ? W - sL : ausgangX(W - sL), er, x0, x1: W - x0 };
+  d.documentElement.style.setProperty("--aus-rechts", k ? "0px" : W - V.exitX + "px");   // stil.css .womit .spalten: Felder enden links vom Ausgang (S1/S2)
   spalteSetzen();
   for (const h of HAEUSER) {
     const g = pos(h.gang), bh = h.buehne.offsetHeight || vh, BW = h.buehne.clientWidth || W;
@@ -1715,6 +1739,9 @@ function verbinder(el, h, n, s0, Hd) {
 }
 
 function bauePfad() {
+  // Breitbild-Reparatur 01.12.2026 (M2: nach dem Verkleinern des Fensters blieb die Seite so lang wie im größeren Layout, Ende und Schleife landeten mitten in der Seite): die Ebene .faden ist
+  // absolut gesetzt und so hoch wie die Seite des vorigen Layouts; vor dem Messen der Seitenhöhe wird sie auf 0 gesetzt, sonst zählte sie selbst mit
+  svg.style.height = "0px"; svg.setAttribute("height", 0);
   const { W, sL } = V, r = LINIE.radius, Hd = Math.max(d.body.scrollHeight, d.documentElement.scrollHeight);
   svg.setAttribute("width", W); svg.setAttribute("height", Hd); svg.style.height = Hd + "px";
   // ---------- EROEFFNUNG: Flug im Raum (flug3d.js, lage.js EROEFFNUNG.flieger), danach die flache Linie ab der Landung ----------
@@ -1755,6 +1782,7 @@ function bauePfad() {
     // endet die Linie in der letzten Bühne (Kontakt: im Schlusspunkt hinter „geht“, ART.kon.ende), kommt kein Verbinder danach (Erik, 20.11.2026; danach die Schleife, schleife.js)
     if (!HAEUSER[i + 1] && h.art.ende && h.weg) { VB[i].setAttribute("d", ""); return; }
     const v = verbinder(VB[i], h, HAEUSER[i + 1], h.M.gBot - LINIE.hoehe * V.vh, Hd); STR.push(v);
+    if (h.str.length) h.str[h.str.length - 1].uebergabe = true;                  // M1: letzte Strecke der Bühne endet an ihrer Unterkante (zeichneLinie, uebergabeL)
     // die nächste Bühne darf den Verbinder vor sich ausblenden lassen (Kontakt: während sich ihre Linie im Abflug in die Schiene zurückzieht, bleibt oben kein Stummel; Scrollbereich [von, bis])
     const nx = HAEUSER[i + 1], au = nx && nx.art.vorAus ? nx.art.vorAus(nx) : null; if (au) v.aus = au;
     s = v.kn[v.kn.length - 1][0];
@@ -2242,6 +2270,20 @@ function imBild(s, l) {
   return lo;
 }
 
+// Übergabe an den Verbinder (Breitbild-Reparatur 01.12.2026, M1: bei 1920 und 2560 verschwand der Punkt am Ausgang einer Bühne für 60 bis 240 px Scrollweg und kam 30 bis 70 px höher wieder):
+// der Weg der Bühne endet 30 px unter ihrer Unterkante (bh + 30), die Marken führten den Punkt bis dorthin; unter der Unterkante verdeckt ihn die nächste Szene, und der Verbinder beginnt an der
+// Unterkante. Jetzt läuft der Punkt auf der letzten Senkrechten (ab eckLaenge) nur bis zur Unterkante der Bühne (gleicher Scrollweg, gestaucht): beim Ende der Marken (gBot − LINIE.hoehe · vh) steht
+// er genau dort, wo der Verbinder beginnt (Unterkante = LINIE.hoehe der Fensterhöhe). Gilt für die letzte Strecke jeder Bühne mit Verbinder (bauePfad: uebergabe), nicht für Kontakt.
+function uebergabeL(s, l) {
+  if (!(l > .5) || !s.len) return l;
+  if (s.ueLen !== s.len) { s.ueLen = s.len; s.ueEck = eckLaenge(s.el, s.len); }
+  const eck = s.ueEck; if (l <= eck || s.len - eck < 1) return l;
+  const T = s.el.getScreenCTM(); if (!T || !(T.d > 0)) return l;
+  const pe = s.el.getPointAtLength(s.len), unter = (T.d * pe.y + T.f - s.h.buehne.getBoundingClientRect().bottom) / T.d;
+  if (!(unter > 0)) return l;
+  const bot = Math.max(eck, s.len - unter);
+  return eck + (l - eck) * (bot - eck) / (s.len - eck);
+}
 // Ort und Richtung auf dem Flug bei der Länge l (Tabelle)
 const bei = l => {
   const n = tab.length - 1, x = Math.min(n, Math.max(0, l / len1 * n)), i = Math.min(n - 1, Math.floor(x)), u = x - i, a = tab[i], b = tab[i + 1];
@@ -2272,6 +2314,7 @@ function zeichneLinie(t) {
       // fahrende Kamera: Länge des Pfads ändert sich, Strichmuster je Bild neu
       l = kl(s.h.art.laenge(s.h, s, v), 0, s.len);
       if (l > .5) l = imBild(s, l);
+      if (s.uebergabe) l = uebergabeL(s, l);                                      // M1: Punkt endet an der Unterkante der Bühne
       // Kopflinie (bauePfad, ab): gezeichnet erst ab der Einmündung des Verbinders, solange die Schiene in Ruhelage steht
       const ab = s.ab && !s.h.abAus ? s.ab : 0;
       if (s.ist === -2 || Math.abs(l - s.ist) > .05 || ab !== (s.abIst || 0)) {
@@ -2297,6 +2340,7 @@ function zeichneLinie(t) {
       }
     } else {
       if (s.h && l > .5) l = imBild(s, l);
+      if (s.uebergabe) l = uebergabeL(s, l);                                      // M1: Punkt endet an der Unterkante der Bühne
       // knS (Kontakt, Schritt einzug): der Anfang ist bis zur Länge t eingezogen, gezeichnet wird nur t … l (Strich l − t, um t verschoben); ganz eingezogen ist nichts zu sehen (auch keine Kappe)
       // Kopflinie (bauePfad, ab): der Anfang bis zur Einmündung des Verbinders bleibt ungezeichnet, solange die Schiene in Ruhelage steht
       const t = Math.max(s.knS ? kl(zeitVon(yy, s.knS), 0, l) : 0, s.ab && !s.h.abAus ? Math.min(s.ab, l) : 0);
@@ -2326,7 +2370,10 @@ function zeichneLinie(t) {
       if (fl && !fl.fertig && fl.falten > 0 && ER.szene) s.kugel.style.display = "none";
       else {
         const P = fl && !fl.fertig ? { x: erP0[0], y: erP0[1] } : s.eins ? (z && lz > z.lenD - z.gD.letzte ? { x: V.sL, y: z.yE - (z.lenD - lz) } : bei(l)) : s.el.getPointAtLength(lz);
-        s.kugel.style.display = ""; s.kugel.setAttribute("cx", f(P.x)); s.kugel.setAttribute("cy", f(P.y));
+        // M1: auf der letzten Senkrechten vor der Übergabe trägt die Ebene der Seite den Punkt (an derselben Bildstelle), sonst verdeckte die nächste Szene seine untere Hälfte an der Unterkante der Bühne
+        const T = s.uebergabe && s.kugel !== kugel && lz > s.ueEck + .5 ? s.el.getScreenCTM() : null, Ts = T ? svg.getScreenCTM() : null;
+        if (T && Ts) { const q = new DOMPoint(P.x, P.y).matrixTransform(T).matrixTransform(Ts.inverse()); kugel.style.display = ""; kugel.setAttribute("cx", f(q.x)); kugel.setAttribute("cy", f(q.y)); }
+        else { s.kugel.style.display = ""; s.kugel.setAttribute("cx", f(P.x)); s.kugel.setAttribute("cy", f(P.y)); }
       }
     }
   }
