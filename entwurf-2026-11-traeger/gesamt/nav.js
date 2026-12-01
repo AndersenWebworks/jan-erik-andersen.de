@@ -364,8 +364,39 @@ function start() {
       if (!e.repeat) schritt(k === "ArrowRight" ? 1 : -1);
       return;
     }
+    // Breitbild-Reparatur 01.12.2026 (M6): Ende fuhr ans Seitenende, dort griff die Schleife und warf an den Anfang. Ende springt jetzt wie das Menü (Blende) auf die letzte Station (Kontakt,
+    // Wege); Pos1 bleibt nativ (Seitenanfang). Nur Breitbild mit Lenis; am Handy und an Touchgeräten unverändert
+    if (k === "End" && !imText && lenis && !klein.matches) { const S = stationen(); if (S.length) { e.preventDefault(); springe(S[S.length - 1].y); return; } }
     if (SCROLLTASTEN.includes(k) && !imText) { stop(); eingabe(); }
   });
+
+  // ---------- Größenwechsel (Breitbild-Reparatur 01.12.2026, M7) ----------
+  // Nach einem Größenwechsel stand die Seite an derselben Pixelstelle, im neuen Layout also zwischen zwei Halten (halb ausgeblendeter Text, anderer Halt). Gemerkt wird beim Scrollen die Lage zwischen
+  // zwei Stationen (Haus und Name der Station davor und danach, Anteil dazwischen) samt Fenstergröße; nach dem Neumessen (seite-neu) mit anderer Größe steht die Seite sofort an derselben Stelle des
+  // neuen Layouts (am Halt also am Halt). Während eines Größenwechsels bleibt die alte Lage gemerkt. Nur Breitbild mit Lenis; am Handy (Adressleiste, ein Wisch ein Schritt) unverändert.
+  let merk = null;
+  const name = s => s ? (s.haus || "") + ":" + s.name : null;
+  function merken() {
+    if (!lenis || klein.matches) { merk = null; return; }
+    if (merk && (merk.w !== innerWidth || merk.h !== innerHeight)) return;
+    const S = stationen(), y = scrollY;
+    if (!S.length || y >= seite.schleifeOben() - 1) { merk = null; return; }
+    let i = -1; S.forEach((s, j) => { if (s.y <= y + .5) i = j; });
+    const a = S[i], b = S[i + 1];
+    merk = { w: innerWidth, h: innerHeight, a: name(a), b: name(b), u: a && b ? (y - a.y) / Math.max(1, b.y - a.y) : 0, y, max: Math.max(1, d.documentElement.scrollHeight - innerHeight) };
+  }
+  function wiederher() {
+    const m = merk; merk = null;
+    if (!m || !lenis || klein.matches || (m.w === innerWidth && m.h === innerHeight)) return;
+    const S = stationen(), a = S.find(s => name(s) === m.a), b = S.find(s => name(s) === m.b);
+    const y = a && b ? a.y + (b.y - a.y) * m.u : a ? a.y : m.y * Math.max(1, d.documentElement.scrollHeight - innerHeight) / m.max;
+    stop(); magnetStop();
+    lenis.resize();                                                // Lenis kennt die neue Seitenlänge sonst noch nicht und begrenzte das Ziel auf die alte
+    lenis.scrollTo(Math.round(y), { immediate: true, force: true });
+    seite.weck(); bald();
+  }
+  addEventListener("scroll", () => { if (!fahrt) merken(); }, { passive: true });
+  d.addEventListener("seite-neu", () => { wiederher(); merken(); });
 
   zustand();
   wurzel.hidden = false;

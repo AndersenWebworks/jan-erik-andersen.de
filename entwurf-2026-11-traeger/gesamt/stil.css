@@ -153,7 +153,9 @@ h1, h2, h3, p { margin: 0; }
 /* Polish P3 (C6, „die rechte untere Viertelfläche ist in jedem Bild leer“): die Halte stehen in zwei Spalten unter dem Fries – links der Satz im Maß --spalte-u, rechts Kennzeile und
    Schlüsselzeile (Bausteine .kennzeile, .paar/.schluessel), oben bündig mit der ersten Zeile des Satzes; der Fries darüber reicht über beide. Handy: eine Spalte wie bisher (Block unten). */
 @media (min-width: 821px) {
-  .js #schnittstellen .tafel .text.halt { width: calc(100vw - 2 * var(--rand)); display: grid; grid-template-columns: minmax(0, var(--spalte-u)) minmax(0, 1fr); column-gap: clamp(36px, calc(var(--vb) * .065), max(110px, calc(var(--vb) * 0.07237))); align-items: start; }
+  /* Breitbild-Reparatur 01.12.2026 (S1/S2): rechts höchstens bis 40 px vor den Ausgang der Linie (--aus-rechts, seite.js messen); bei 1024 lief er sonst durch „etwas zweimal.“. Die rechte
+     Spalte behält dabei ihre Breite (max-content), enger wird dann der Satz links */
+  .js #schnittstellen .tafel .text.halt { width: min(calc(100vw - 2 * var(--rand)), calc(100vw - var(--rand) - var(--aus-rechts, 0px) - 40px)); display: grid; grid-template-columns: minmax(0, var(--spalte-u)) minmax(max-content, 1fr); column-gap: clamp(36px, calc(var(--vb) * .065), max(110px, calc(var(--vb) * 0.07237))); align-items: start; }
   .js #schnittstellen .tafel .text.halt > p { grid-column: 1; grid-row: 1 / span 3; }
   .js #schnittstellen .tafel .text.halt > p.kennzeile, .js #schnittstellen .tafel .text.halt > p.paar, .js #schnittstellen .tafel .text.halt > p.schluessel { grid-column: 2; grid-row: auto; }
   .js #schnittstellen .tafel .text.halt > p.paar, .js #schnittstellen .tafel .text.halt > p.schluessel { margin-top: -.12em; }
@@ -244,8 +246,10 @@ h1, h2, h3, p { margin: 0; }
 .nachlauf { padding: clamp(70px, 13vh, 150px) var(--rand) clamp(20px, 4vh, 50px); }
 .womit h3 { font: 800 clamp(2rem, calc(var(--vb) * .033), max(3.5rem, calc(var(--vb) * 0.03684)))/1 var(--sans); letter-spacing: -.045em; margin-left: -.04em; }
 /* Reparaturrunde 3 (K8, 23.11.2026: drei gleich graue Spalten waren der graueste Block der Seite): zwei Spalten. Links der Text als Vorspann (größer, in Tinte), darunter Leitzeile und Liste
-   (breiter, also weniger Zeilen); rechts die fünf Felder, durch Haarlinien getrennt wie die Kontaktwege, mit Luft dazwischen. Rechts endet alles mit Abstand vor der Ausgangslinie */
-.womit .spalten { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); column-gap: clamp(44px, calc(var(--vb) * .075), max(130px, calc(var(--vb) * 0.08553))); row-gap: clamp(30px, calc(var(--vb) * .032), max(52px, calc(var(--vb) * 0.03421))); align-items: start; margin-top: clamp(26px, calc(var(--vb) * .034), max(52px, calc(var(--vb) * 0.03421))); padding-right: clamp(24px, 3.2vw, 64px); font-size: clamp(1rem, calc(var(--vb) * .0116), max(1.14rem, calc(var(--vb) * 0.012))); line-height: 1.6; }
+   (breiter, also weniger Zeilen); rechts die fünf Felder, durch Haarlinien getrennt wie die Kontaktwege, mit Luft dazwischen. Rechts endet alles mit Abstand vor der Ausgangslinie
+   (Breitbild-Reparatur 01.12.2026, S1/S2: der Ausgang weicht bei 1024 bis 1440 der Wortmarke aus und liegt weiter links; seite.js messen setzt --aus-rechts = Abstand der Linie vom rechten Rand,
+   die Felder enden mindestens 40 px links von ihr. Wo der Ausgang spiegelbildlich zur Schiene liegt, ergibt das höchstens 0 und es gilt der alte Wert) */
+.womit .spalten { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); column-gap: clamp(44px, calc(var(--vb) * .075), max(130px, calc(var(--vb) * 0.08553))); row-gap: clamp(30px, calc(var(--vb) * .032), max(52px, calc(var(--vb) * 0.03421))); align-items: start; margin-top: clamp(26px, calc(var(--vb) * .034), max(52px, calc(var(--vb) * 0.03421))); padding-right: max(clamp(24px, 3.2vw, 64px), calc(var(--aus-rechts, 0px) + 40px - var(--rand))); font-size: clamp(1rem, calc(var(--vb) * .0116), max(1.14rem, calc(var(--vb) * 0.012))); line-height: 1.6; }
 .womit .spalten > p:first-child { grid-column: 1; grid-row: 1; max-width: 32em; font-size: clamp(1.1rem, calc(var(--vb) * .0142), max(1.38rem, calc(var(--vb) * 0.01453))); line-height: 1.55; color: var(--tinte); }
 .felder { grid-column: 2; grid-row: 1 / span 2; margin: 0; }
 .felder dt { font-weight: 700; padding-top: .95em; border-top: 1px solid rgba(48, 48, 51, .13); }
