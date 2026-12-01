@@ -55,10 +55,29 @@ export async function modelle(K, fmt) {
   let scr = null;
   if (mitMonitor) {
     F.part("blatt", .05, .06);
+    // Zeiten (01.12.2026, Erik: „der monitor baut sich noch nicht schön auf“): gegenüber eroeffnung.js um .02 nach hinten, Beine und Zarge (bis .37) sind unten, bevor der Fuß aufklappt;
+    // Fuß, Hals, heller Rahmen, Schirm folgen nacheinander; danach (ZB_) baut sich die Seite auf dem Schirm auf. Der Scrollweg dafür: lage.js EROEFFNUNG.aufbau.plan.
+    const ZM = { fuss: [.365, .04], hals: [.39, .07], schirm: [.455, .04], rahmen: [.425, .05] }, ZB_ = [.495, .085];
     const FW = 1.5, ZFB = -1.78, NH = .8, NW = .34, CH = .58, DX = N ? 1.6 : 3.2, DY = N ? 1.85 : DX / 1.6, SW = DX + .3, SL = CH + DY + .1;
     const MON = monitor(K, { par: top, x: MX, z: ZFB, breite: DX, hoehe: DY, kinn: CH, hals: NH, halsBreite: NW, fuss: FW, fussTiefe: NH, rand: { x: (SW - DX) / 2, y: SL - CH - DY }, rahmen: .04, neigung: .1, px: 500,
-      zeit: { fuss: [.345, .04], hals: [.37, .07], schirm: [.435, .04], rahmen: [.405, .05] }, inhalt: im ? fuellen(im) : undefined, name: "eroeffnung" });
+      zeit: ZM, name: "eroeffnung" });
     scr = MON.scr;
+    // Bildschirmfoto: eigener Druck über dem hellen Rahmen, er baut sich von oben nach unten auf, sobald der Schirm steht (kurz die Kopfzeile, dann der Rest, mit weichem Rand);
+    // am Scrollstand wie alles andere, rückwärts baut er sich wieder ab. Ohne Bild bleibt die Anzeige hell.
+    if (im) {
+      const pr = K.decal(Math.round(DX * 500), Math.round(DY * 500), fuellen(im), DX, DY, -1), uR = { value: 0 }, vor = pr.mat.onBeforeCompile;
+      pr.mat.onBeforeCompile = sh => {
+        vor(sh); sh.uniforms.uR = uR;
+        sh.fragmentShader = "uniform float uR;\n" + sh.fragmentShader.replace("diffuseColor *= sdc;", "diffuseColor *= sdc;\n\tdiffuseColor.a *= clamp((uR * 1.2 - (1.0 - vMapUv.y)) / .2, 0.0, 1.0);");
+      };
+      pr.mat.customProgramCacheKey = () => "modelle-druck-aufbau";
+      pr.sched = b => {
+        const t = Math.min(1, Math.max(0, (b - ZB_[0]) / ZB_[1]));
+        uR.value = t < .22 ? .14 * (t / .22) : .14 + .86 * sm((t - .22) / .78);
+        return b > ZB_[0] - .01 ? 1 : 0;
+      };
+      MON.aufsetzen(pr, .02);
+    }
     const yO = HT + MON.M.hoeheOben, zO = ZFB - MON.M.zurueck;
     hoch.push([MX - SW / 2, yO, zO], [MX + SW / 2, yO, zO]);
   }

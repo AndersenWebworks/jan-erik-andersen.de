@@ -238,7 +238,7 @@ export const EROEFFNUNG = {
   // plan: [Anteil des stehenden Bildes, b] – ab dem ersten Scrollen hebt sich die Platte, schwenken Beine und Zarge (b bis .37, fertig bei .3 des Weges); die Lücke, in der früher der Monitor
   // aufklappte (b .37 … .5), ist auf einen Hauch zusammengezogen; dann kommt die Deko (Lampe, Tastatur, Tablett, Stiftebecher, Pflanze, Tasse; b .5 … .69) bis .58 des Weges, während er sich noch dreht.
   // Ohne stehendes Bild (halt.an false): der Rest baut sich beim Weiterscrollen in scroll Fensterhöhen.
-  aufbau: { dauer: 2.2, b: [.085, .7], skizze: .47, scroll: .25, plan: [[0, .177], [.3, .372], [.33, .5], [.58, .69]] },
+  aufbau: { dauer: 2.2, b: [.085, .7], skizze: .47, scroll: .25, plan: [[0, .177], [.28, .372], [.58, .69]] },
   // Stehendes Bild der Eröffnung: das Feld .kopf (eine Fensterhöhe) klebt sticky (Name und Tisch bleiben stehen) für strecke Bildschirmhöhen; der Scrollstand baut den Tisch
   // stufenlos auf, dreht ihn und führt den Flieger um den Tisch (flieger), vorwärts wie rückwärts; danach löst sich das Bild, und der Flieger faltet sich am Kernsatz in den Punkt.
   // an false = ohne stehendes Bild (Aufbau beim Wegscrollen über aufbau.scroll).
