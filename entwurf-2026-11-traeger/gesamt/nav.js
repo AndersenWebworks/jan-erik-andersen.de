@@ -403,13 +403,21 @@ function start() {
   // stand danach an der alten Pixelstelle (bzw. dort, wohin die Verankerung des Browsers sie schob), eine laufende Fahrt brach ab oder fuhr auf das alte Ziel. Wie im Breitbild (merken/wiederher):
   // Stand, Ziel der Fahrt und Grenzen eines laufenden Wischs werden über die Lage zwischen zwei Stationen (Haus, Name, Anteil) in die neuen Stationen umgerechnet; die Fahrt fährt von dort auf ihr
   // umgerechnetes Ziel weiter. yH: letzter Scrollstand vor dem Neumessen (alte Lage). Nur Handy ohne Lenis; Breitbild unverändert.
-  let Sh = null, yH = scrollY;
-  addEventListener("scroll", () => { yH = scrollY; }, { passive: true });
+  // Ruhig auf einer Station (Schlussprüfung 01.12.2026, Punkt C): schon beim Größenwechsel, vor dem Neumessen, schob die Verankerung des Browsers den Stand um 14 bis 16 px; yH merkte diesen Stand
+  // und die Seite landete so weit neben der Station. Darum zählen nach einem resize (höchstens yHfrei ms, bis zum Neumessen) kleine Verschiebungen bis yHklein px nicht, solange keine Eingabe kam
+  // (Finger, Rad, Taste); größere Sprünge und jedes Scrollen des Nutzers zählen. Dazu gilt ein Stand bis TOL an einer Station als diese Station
+  let Sh = null, yH = scrollY, yHfest = 0;
+  const yHfrei = 600, yHklein = 60, los = () => { yHfest = 0; };
+  addEventListener("resize", () => { if (!lenis && klein.matches) yHfest = performance.now() + yHfrei; }, { passive: true });
+  for (const e of ["touchstart", "wheel", "keydown", "mousedown"]) addEventListener(e, los, { passive: true, capture: true });
+  addEventListener("scroll", () => { if (performance.now() >= yHfest || Math.abs(scrollY - yH) > yHklein) yH = scrollY; }, { passive: true });
   d.addEventListener("seite-neu", () => {
-    const alt = Sh; Sh = stationen();
+    const alt = Sh; Sh = stationen(); yHfest = 0;
     if (lenis || !klein.matches || !alt || !alt.length || !Sh.length) return;
     if (alt.length === Sh.length && alt.every((s, i) => s.y === Sh[i].y && name(s) === name(Sh[i]))) return;   // nichts verschoben
     const um = y => {
+      const st = alt.find(s => Math.abs(s.y - y) <= TOL), sn = st && Sh.find(s => name(s) === name(st));
+      if (sn) return sn.y;                                                         // auf einer Station: genau auf dieselbe (über den Namen)
       let i = -1; alt.forEach((s, j) => { if (s.y <= y + .5) i = j; });
       const a0 = alt[i], b0 = alt[i + 1], a = a0 && Sh.find(s => name(s) === name(a0)), b = b0 && Sh.find(s => name(s) === name(b0));
       if (a && b) return Math.round(a.y + (b.y - a.y) * (y - a0.y) / Math.max(1, b0.y - a0.y));
