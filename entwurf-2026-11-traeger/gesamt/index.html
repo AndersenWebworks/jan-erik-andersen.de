@@ -112,6 +112,20 @@
 </head>
 <body>
 <a class="sprunglink" href="#inhalt">Zum Inhalt springen</a>
+<!-- Prüfung Breitbild 01.12.2026 (K4, Tab-Reihenfolge): Wortmarke und Leiste stehen gleich nach dem Sprunglink (vorher am Ende der Seite: Menü und Pfeile erst nach rund elf Tabstopps).
+     Beide liegen fest im Fenster (stil.css), an ihrer Lage und Ebene ändert die Stelle im Dokument nichts. -->
+<!-- Zeitleiste und Menü (nav.js, lage.js NAV, stil.css „Stationsnavigation“; Erik, 24.11.2026): senkrecht am rechten Rand. Oben der Menüknopf (Liste der Kapitel, Impressum, Datenschutz, Barrierefreiheit), dann Pfeil hoch (vorige Station),
+     die Zeitleiste (Kapitelmarken, Stationen, roter Punkt; beim Überfahren klappen die Kapitelnamen links auf), Pfeil runter (nächste Station). Marken, Namen und Menüliste baut nav.js aus den Überschriften der
+     Sektionen .haus und den Rechtslinks (.recht) dieser Seite (keine Namen doppelt gepflegt). Handy: nur der Menüknopf, fest oben rechts. Bleibt verborgen, bis nav.js läuft. -->
+<!-- Kleine Wortmarke oben rechts über der Leiste (Erik, 24.11.2026: „Oben rechts über der Leiste“): steht nur, solange kein großer Name (.marke, auch die Kopie der Schleife) im Fenster ist; Klick springt an den Anfang (nav.js) -->
+<a class="kleinmarke" href="#" aria-label="Jan-Erik Andersen, zum Anfang" hidden>Jan-Erik <em>Andersen</em></a>
+<nav class="nav" aria-label="Kapitel und Stationen" hidden>
+  <button type="button" class="nav-menue-knopf" id="nav-menue-knopf" aria-expanded="false" aria-controls="nav-menue" aria-label="Menü" title="Menü"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.5 8.5h11M6.5 12h11M6.5 15.5h11"/></svg></button>
+  <div class="nav-menue" id="nav-menue" hidden></div>
+  <button type="button" class="nav-zurueck" aria-label="Vorige Station" title="Vorige Station (Pfeil links)"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.5 14 12 8.5l5.5 5.5"/></svg></button>
+  <span class="nav-mitte"><span class="nav-skala"><span class="nav-linie" aria-hidden="true"></span><span class="nav-marken" aria-hidden="true"></span><span class="nav-punkt" aria-hidden="true"></span><ol class="nav-namen" aria-label="Kapitel"></ol></span></span>
+  <button type="button" class="nav-vor" aria-label="Nächste Station" title="Nächste Station (Pfeil rechts)"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.5 10 12 15.5 17.5 10"/></svg></button>
+</nav>
 <!-- Gesamtfassung (19.11.2026): Eröffnung, Haus 1 „Neue Website“, Haus 2 „Modernisierung und Migration“ als eine ruhige Scrollseite im Stil von entwurf-2026-11-einfach.
      Die Papiermodelle der Szenen stehen frei auf dem Papier (ein WebGL-Renderer, buehne3d.js) und bauen sich am Scrollweg auf, vorwärts wie rückwärts. Daneben echter Text.
      Eine rote Linie mit Punkt führt durch die ganze Seite (seite.js): vom Punkt des Namens mit dem Flieger am Schreibtisch vorbei, an den Geräten entlang bis ans Ende.
@@ -532,19 +546,6 @@
 </svg>
 <!-- Nur Handy (seite.js bauePfadHandy, festSetzen): Punkt und Decke der Schiene stehen fest im Fenster, solange der Punkt auf der senkrechten Schiene läuft (kein Nachziehen je Bild, das beim Wischen ruckelt) -->
 <svg class="faden-fest" aria-hidden="true" focusable="false"><rect class="fest-decke"/><circle class="fest-punkt" r="7"/></svg>
-
-<!-- Zeitleiste und Menü (nav.js, lage.js NAV, stil.css „Stationsnavigation“; Erik, 24.11.2026): senkrecht am rechten Rand. Oben der Menüknopf (Liste der Kapitel, Impressum, Datenschutz, Barrierefreiheit), dann Pfeil hoch (vorige Station),
-     die Zeitleiste (Kapitelmarken, Stationen, roter Punkt; beim Überfahren klappen die Kapitelnamen links auf), Pfeil runter (nächste Station). Marken, Namen und Menüliste baut nav.js aus den Überschriften der
-     Sektionen .haus und den Rechtslinks (.recht) dieser Seite (keine Namen doppelt gepflegt). Handy: nur der Menüknopf, fest oben rechts. Bleibt verborgen, bis nav.js läuft. -->
-<!-- Kleine Wortmarke oben rechts über der Leiste (Erik, 24.11.2026: „Oben rechts über der Leiste“): steht nur, solange kein großer Name (.marke, auch die Kopie der Schleife) im Fenster ist; Klick springt an den Anfang (nav.js) -->
-<a class="kleinmarke" href="#" aria-label="Jan-Erik Andersen, zum Anfang" hidden>Jan-Erik <em>Andersen</em></a>
-<nav class="nav" aria-label="Kapitel und Stationen" hidden>
-  <button type="button" class="nav-menue-knopf" id="nav-menue-knopf" aria-expanded="false" aria-controls="nav-menue" aria-label="Menü" title="Menü"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.5 8.5h11M6.5 12h11M6.5 15.5h11"/></svg></button>
-  <div class="nav-menue" id="nav-menue" hidden></div>
-  <button type="button" class="nav-zurueck" aria-label="Vorige Station" title="Vorige Station (Pfeil links)"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.5 14 12 8.5l5.5 5.5"/></svg></button>
-  <span class="nav-mitte"><span class="nav-skala"><span class="nav-linie" aria-hidden="true"></span><span class="nav-marken" aria-hidden="true"></span><span class="nav-punkt" aria-hidden="true"></span><ol class="nav-namen" aria-label="Kapitel"></ol></span></span>
-  <button type="button" class="nav-vor" aria-label="Nächste Station" title="Nächste Station (Pfeil rechts)"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.5 10 12 15.5 17.5 10"/></svg></button>
-</nav>
 
 <script type="module" src="seite.js"></script>
 <script type="module" src="nav.js"></script>
