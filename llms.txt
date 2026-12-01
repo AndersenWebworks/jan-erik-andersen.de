@@ -2,11 +2,14 @@
 
 > Jan-Erik Andersen baut Websites und Onlineshops, verbindet sie mit dem, was bei seinen Kunden schon läuft, und bleibt dran, solange sie laufen. Freiberuflich, remote, im Raum Plau am See.
 
-Die Website jan-erik-andersen.de besteht aus einer einzigen Scrollseite mit 3D-Darstellung. Der gesamte Text steht als HTML auf der Startseite, dazu kommen drei Rechtsseiten. Es gibt keine Preise auf der Seite.
+Die Website jan-erik-andersen.de besteht aus einer einzigen Scrollseite mit 3D-Darstellung. Der gesamte Text steht als HTML auf der Startseite, dazu kommen drei Themenseiten und drei Rechtsseiten. Es gibt keine Preise auf der Seite.
 
 ## Seiten
 
 - [Startseite](https://jan-erik-andersen.de/): Leistungen, Referenzen, Werdegang, Zusammenarbeit und Kontakt auf einer Seite
+- [Barrierefreiheit und BFSG](https://jan-erik-andersen.de/bfsg-barrierefreiheit/): wen das Barrierefreiheitsstärkungsgesetz betrifft und wie eine Website technisch barrierearm wird
+- [KI-Sichtbarkeit](https://jan-erik-andersen.de/ki-sichtbarkeit/): wie eine Website in KI-Suchen und Antwortmaschinen auffindbar und richtig wiedergegeben wird
+- [Onlineshops](https://jan-erik-andersen.de/shops/): Shops über den Standard hinaus, am Beispiel Gerwing
 - [Impressum](https://jan-erik-andersen.de/de/impressum.html): Anbieterkennzeichnung mit Anschrift, Telefon und E-Mail
 - [Datenschutz](https://jan-erik-andersen.de/de/datenschutz.html): keine Cookies, keine Analyse, Hosting bei GitHub Pages
 - [Barrierefreiheit](https://jan-erik-andersen.de/de/barrierefreiheit.html): freiwillige Erklärung, Ziel WCAG 2.2 AA, bekannte Einschränkungen
