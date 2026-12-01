@@ -160,10 +160,14 @@ export async function modelle(K, fmt) {
     const name = "stufe" + st.k, T = STUFEN[st.k - 1], lb = SB - st.x, E = 100;                  // E: Messgröße in px je Einheit Schrift
     const zahl = String(st.k).padStart(2, "0"), zw = breite(zahl, 100, E) / E * DR.zahl, cap = .727 * DR.zahl;
     // Platz für den Namen: bis vor das Ende der Wange (oberste Stufe: kurz), höchstens DR.breit; passt ein Teil nicht, wird der Name kleiner
-    const max = Math.min(DR.breit, lb - DR.rand - DR.ende - zw - DR.luft);
+    const platz = lb - DR.rand - DR.ende - zw - DR.luft, max = Math.min(DR.breit, platz);
     let en = DR.name, sn = satzName(T.stufe, E, max / en * E);
     const teilMax = Math.max(...T.stufe.split(" · ").map(t => breite(t, istZeitraum(t) ? 300 : 800, E) / E));
     if (teilMax * en > max) { en = max / teilMax; sn = satzName(T.stufe, E, max / en * E); }
+    // Prüfung Breitbild 01.12.2026 (M4): satzName lässt einen Zeitraum bis 15 % über max bei seinem Namen; auf Stufe 4 lief „Andersen Webworks · 2018 bis 2026“ dadurch über das Ende
+    // der Wange (2,85 statt 2,73 Einheiten). Die gesetzte Zeile (samt Trennern) darf im Breitbild nie länger sein als der Platz auf der Wange; sonst wird der Name so weit kleiner (Umbruch bleibt;
+    // Stufe 4 rund 4 % kleiner). Handy bewusst unverändert (Auftrag: Handy-Fassung bleibt; dort läuft dieselbe Zeile gleich weit über, offen für die Handy-Runde)
+    if (fmt !== "n" && sn.w / E * en > platz) en = platz * E / sn.w;
     const lh = en * DR.zeile, bas = (H + cap) / 2;                                                 // Grundlinie der Zahl und der letzten Namenszeile (von oben)
     const wName = sn.w / E * en, wp = DR.rand + zw + DR.luft + wName + .1;
     const zd = K.decal(Math.round(wp * PXD), Math.round(H * PXD), (x, cw) => {
