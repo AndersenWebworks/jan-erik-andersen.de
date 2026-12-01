@@ -149,6 +149,10 @@ Dazu die Helferzweige dieser Nacht (`worktree-agent-…`, `handy-…-2026-12`, `
 
 ## Alte Entwürfe und Altbestand im Stamm des Quellzweigs (Stufe 4)
 
+**Erledigt am 01.12.2026 (Erik: „ja archivieren aber ich will sie mir noch ansehen können“).** Git-Marke `entwuerfe-archiv-2026-12` gesetzt, danach 1632 Dateien in `entwurf-…` (ohne `entwurf-2026-11-traeger/gesamt/`), `probe-…`, `neubau/` und `standalone/` aus dem Zweig genommen. Der Probebau (`live-bauen.mjs --trocken`) liefert vorher und nachher dasselbe. Die übrigen Ordner der Tabelle (`ai/`, `logos/`, `marke/`, `en/` usw.) blieben.
+
+Zum Ansehen: Arbeitskopie `../jea-entwuerfe-archiv` auf der Marke, gegen Entfernen gesperrt. Darin `ansehen.cmd` (Server auf Port 8472) und die Übersicht `entwuerfe.html` mit allen 53 Entwurfsseiten; die ungetrackten Prüfordner und tmp-Reste der alten Entwürfe liegen dort am selben Pfad. Zurückholen eines Ordners: `git checkout entwuerfe-archiv-2026-12 -- <ordner>`.
+
 Die neue Website braucht aus dem Quellzweig nur `entwurf-2026-11-traeger/gesamt/`, `de/`, `404.html`, `scripts/`, `docs/` und die Dateien, die `scripts/live-bauen.liste` nennt. Alles Übrige ist Entwurfsgeschichte:
 
 | Ordner | Dateien |
