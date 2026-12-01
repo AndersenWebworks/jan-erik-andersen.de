@@ -89,6 +89,7 @@
 //    der Punkt fährt mit dem Bild gleich weich mit. Muster: zus.
 import { zeitVon, steigend, PLAN, SHOP_PUNKT, BET_PUNKT, WER_BZ, WER_B, shopKamBei, betKamBei, SHOP_B } from "./ablauf.js";
 import { NW, MIG, SHOP, SST, GES, BET, WER, KON, ZUS, LINIE, EROEFFNUNG, SCHMAL, WEICH, HANDY, SEITE, ANLAUF, FLIEGER, fliegerKonHalb, SCHLEIFE, NAV } from "./lage.js";
+import { AUSGANG } from "./lage.js";
 import Lenis from "./vendor/lenis.mjs";
 import { schleife } from "./schleife.js";
 import { ecken, eckSaetze, eckSatz, geraden, ECKE } from "./kurve.js";
@@ -1059,7 +1060,8 @@ const ART = {
     cfg: KON, bau: "kontakt", ende: true,
     region(h) {
       const B = KON.buehne;
-      return { x0: V.sL + LINIE.radius + B.innen, x1: V.exitX - LINIE.radius - B.innen, y0: Math.max(bandY(h, B.oben), vorspannUnten(h) + B.luftV), y1: bandY(h, 1 - B.unten) };
+      // rechts spiegelbildlich zur Schiene wie vor der Reparatur S1/S2 (Kontakt hat keinen Ausgang; V.exitX weicht bei 1024 bis 1440 der Wortmarke aus, die Tafel bleibt so groß wie vorher)
+      return { x0: V.sL + LINIE.radius + B.innen, x1: (V.k ? V.exitX : V.W - V.sL) - LINIE.radius - B.innen, y0: Math.max(bandY(h, B.oben), vorspannUnten(h) + B.luftV), y1: bandY(h, 1 - B.unten) };
     },
     // Scrollstand → b aus den Schritten (ablauf.js KON_PLAN, lage.js KON): Aufbau (die Tafel steht auf, das Blatt klappt zu), im Schritt auf klappt die Karte auf, im Schritt abflug läuft b weiter (KON_BZ.abflug)
     zeit(h) { return stuetz(h.M, q => q.b); },
@@ -1332,6 +1334,17 @@ function handyLage(h, bh, BW) {
   tf.style.setProperty("--ht", textTop + "px");
   return { region: { x0, x1, y0, y1: y0 + hm }, textTop, tmax, hm, ueber: textTop + tmax + unten - bh };
 }
+// Ausgang rechts (Breitbild-Reparatur 01.12.2026, S1/S2; lage.js AUSGANG): höchstens AUSGANG.luft px links von Wortmarke und Leiste (beide fest am rechten Rand, z-index über der Linie). Gemessen am
+// Element; vor nav.js sind beide noch verborgen (hidden), dann kurz sichtbar gemessen. Ohne Maß bleibt x.
+function ausgangX(x) {
+  for (const el of [$(".kleinmarke"), $(".nav")]) {
+    if (!el) continue;
+    const war = el.hidden; if (war) el.hidden = false;
+    const r = el.getBoundingClientRect(); if (war) el.hidden = true;
+    if (r.width > 0 && r.height > 0) x = Math.min(x, Math.floor(r.left) - AUSGANG.luft);
+  }
+  return x;
+}
 function messen() {
   const vh = innerHeight, W = d.documentElement.clientWidth, k = klein.matches;
   // stehendes Bild der Eröffnung: das Feld .kopf klebt sticky für EROEFFNUNG.halt.strecke Bildschirmhöhen; der Wrapper ist so viel höher
@@ -1360,7 +1373,8 @@ function messen() {
   // Spalte der Seite (lage.js SEITE.breite, stil.css --vb): x0 … x1 in Seitenpixeln, bis zur Höchstbreite das ganze Fenster; der Ausgang der Linie liegt spiegelbildlich zur Schiene
   // Reparaturrunde 4 (S2): über SEITE.breite wächst die Spalte um SEITE.wachsen der Mehrbreite (gerechnet auf innerWidth wie 100vw in stil.css --vb)
   const vw = innerWidth || W, B = Math.min(W, Math.round(SEITE.breite + Math.max(0, vw - SEITE.breite) * (SEITE.wachsen || 0))), x0 = Math.round((W - B) / 2);
-  V = { vh, W, k, sL, rand, exitX: W - sL, er, x0, x1: W - x0 };
+  V = { vh, W, k, sL, rand, exitX: k ? W - sL : ausgangX(W - sL), er, x0, x1: W - x0 };
+  d.documentElement.style.setProperty("--aus-rechts", k ? "0px" : W - V.exitX + "px");   // stil.css .womit .spalten: Felder enden links vom Ausgang (S1/S2)
   spalteSetzen();
   for (const h of HAEUSER) {
     const g = pos(h.gang), bh = h.buehne.offsetHeight || vh, BW = h.buehne.clientWidth || W;
