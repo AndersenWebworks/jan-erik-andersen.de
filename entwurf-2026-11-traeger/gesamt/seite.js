@@ -2103,10 +2103,14 @@ function erzaehlZeichnen() {
     // die Linie läuft von oben in das Bild. Nur im Zoom (fokusBei k > 1), sonst unverändert
     if (h.id === "mig" && ausg && yJ !== null && w > 0 && h.szene.fokusBei) {
       const g = h.szene.fokusBei(zeitVon(y, h.M.zeit)), ob = h.buehne.getBoundingClientRect().top, yo = ob + qf.y, fb = yo + qf.h, m = 30;
-      const u = g && g.k > 1.001 && yJ > yo ? sanft((yJ - fb) / m) : 0;               // (erst, wenn die Ecke samt Bogen unter dem Feld liegt: sonst stünde der Bogen ohne Schiene im Feld)
+      // Reparatur 01.12.2026 nachts (M1-Rest Halt mit, N4 Halt neu): im Zoom auf den Flachbildschirm (online, suche, zeile) liegt die Ecke im Feld, die Regel oben griff nicht; die Schiene endete
+      // mitten neben dem Feld (neu) bzw. blieb mit Ring und Haken der Ecke stehen und lief bis an den Fuß des Feldes (mit). Jetzt zieht sie sich auch dann zurück, gewichtet mit dem Zoom (uZ, k 1 … 1,1
+      // weich), und der Zuschnitt nimmt links neben ihr auch Ring und Bogen der Ecke mit (xc bis xs + 12). Steht die Ecke unter dem Feld, wirkt das Größere von beiden (stetig an der Kante des Feldes)
+      const uZ = g && g.k > 1.001 && yJ > yo ? sanft((g.k - 1) / .1) : 0;
+      const u = g && g.k > 1.001 && yJ > yo ? Math.max(uZ, sanft((yJ - fb) / m)) : 0;   // (erst, wenn die Ecke samt Bogen unter dem Feld liegt: sonst stünde der Bogen ohne Schiene im Feld)
       if (u > 0) {
         yJ -= u * (yJ - yo);
-        const xc = xs + 2.5, cut = yJ - ob, c2 = zuV([[0, -400], [xs + 9, -400], [xs + 9, qf.y], [h.M.BW, qf.y], [h.M.BW, qf.y + qf.h], [xc, qf.y + qf.h], [xc, cut], [0, cut]]);   // (xc: ganz rechts am Strich vorbei, sonst bliebe ein Haarstrich)
+        const xc = xs + 2.5 + 9.5 * uZ, cut = yJ - ob, c2 = zuV([[0, -400], [xs + 9, -400], [xs + 9, qf.y], [h.M.BW, qf.y], [h.M.BW, qf.y + qf.h], [xc, qf.y + qf.h], [xc, cut], [0, cut]]);   // (xc: ganz rechts am Strich vorbei, sonst bliebe ein Haarstrich)
         if (c2 !== E.clip) { E.clip = c2; E.poly.setAttribute("points", c2); }
       }
     }
