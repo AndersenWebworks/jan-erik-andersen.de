@@ -211,9 +211,11 @@ export const HANDY = {
 // Modell: modelle-eroeffnung.js, Bühne: buehne3d.js eroeffnung(), Aufbau, Drehung und Flug: seite.js (ER, bauePfad).
 export const EROEFFNUNG = {
   // Monitor auf dem Tisch: "aus" = Tisch mit Tastatur, Maus, Tablett, Tasse, Stiftebecher, Pflanze und Lampe, ohne Monitor; "bild" = dazu der Monitor der Eröffnung (monitor.js),
-  // die Anzeige zeigt das Bild unter bild (oben bündig, auf 16:10 beschnitten; leer oder nicht ladbar = helle Anzeige). Ein Bildschirmfoto der alten andersen-webworks.de liegt noch nicht im Repo.
-  monitor: "aus",
-  bild: "",
+  // die Anzeige zeigt das Bild unter bild je Format (d Breitbild, n hochkant; oben bündig, auf das Seitenverhältnis der Anzeige beschnitten; leer oder nicht ladbar = helle Anzeige).
+  // Stand 01.12.2026 (Erik: „kommt doch wieder ein Screen hin … mit einem Screenshot von meiner alten Jan-Erik-Andersen.de, mein Foto drauf“): die alte Startseite aus main (index.html, portrait.webp);
+  // d = Fenster 1280 × 800, n = Fenster 1100 × 1272 (Seitenverhältnis der hochkanten Anzeige; schmaler stapelt die alte Seite das Foto unter die Texte, dann trüge der Ausschnitt es nicht).
+  monitor: "bild",
+  bild: { d: "bilder/eroeffnung-startseite-d.jpg", n: "bilder/eroeffnung-startseite-n.jpg" },
   // Maße wie eroeffnung.js: Platte x ±x1, Vorderkante zf, Hinterkante zb, Höhe ht, Beine lw (L-Profil), Zarge ap; der Monitor steht ab mx nach rechts
   tisch: { x1: { d: 3.6, n: 2.65 }, zf: 1.7, zb: -1.9, ht: 2.4, lw: .2, ap: .46, mx: 1.0 },
   // Lage der Teile ohne Monitor (Breitbild; schreibtisch.js L): Lampe und Pflanze rücken nach rechts hinten auf den Platz des Monitors, der Lampenarm lädt nach links aus (lampe).
@@ -252,7 +254,7 @@ export const EROEFFNUNG = {
   // Runde 27 (30.11.2026, Erik wählt „c, Name als Bühne“): der Name steht groß in zwei Zeilen (stil.css), darunter nur ein Ausschnitt des Tisches. rand < 0: der Tisch ragt links über das Fenster hinaus; rechts (px Abstand
   // zum Feldrand) endet er vor der Linie, die rechts neben ihm hinunterläuft (HANDY.linie.rechts), sie kreuzt keine Platte; unten: Abstand der Füße zur Unterkante des Feldes (die Linie quert 26 px darunter).
   // Blick am Anfang steiler (46°), Sichtfeld enger (EROEFFNUNG.kamera.fov.n 30): der Tisch steht größer im Bild
-  handy: { asp: 1.2, rand: -12, rechts: 36, unten: 90, strecke: 2.2, tempo: .8, annaeherung: true, anker: "unten", schatten: false, neigung: [46, 14] },
+  handy: { asp: 1.02, rand: -12, rechts: 36, unten: 90, strecke: 2.2, tempo: .8, annaeherung: true, anker: "unten", schatten: false, neigung: [46, 14] },
   // Ausschnitt des Tisches im Feld .kopf (Breitbild; seite.js messen, ER.M.region): links = linke Kante in Anteilen der Spalte (--vb) ab ihrem Rand, oben = Abstand unter der Unterzeile (px),
   // luft = Abstand zur Bahn des Fliegers rechts und unten (px; Bahn: flieger.rechts, flieger.unten), hoch = höchstens so hoch wie breit · hoch (breite Fenster: der Tisch steht dann mittig in
   // der Höhe). Der Tisch wird so eingepasst, dass er in JEDER Lage der Drehung hineinpasst, unten bündig (seine Füße stehen knapp über der Bahn, auf der der Flieger vorn vorbeizieht).

@@ -30,7 +30,7 @@ export async function modelle(K, fmt) {
   // Papierfarben wie eroeffnung.js: Tisch, Beine und Zarge eine Spur tiefer
   const DESK = c3("#dee1e6"), LEG = c3("#d7d9df");
   const X1 = T.x1[fmt], X0 = -X1, ZF = T.zf, ZB = T.zb, HT = T.ht, LW = T.lw, AP = T.ap, MX = T.mx;
-  const mitMonitor = E.monitor === "bild", im = mitMonitor ? await ladeBild(E.bild) : null;
+  const mitMonitor = E.monitor === "bild", im = mitMonitor ? await ladeBild(E.bild[fmt]) : null;
 
   // ---------- Schreibtisch: Platte hebt sich, L-Beine und Zarge schwenken nach unten (eroeffnung.js, Zeiten unverändert) ----------
   F.part("tisch", .015, .08);
