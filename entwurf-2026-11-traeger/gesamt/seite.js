@@ -100,6 +100,12 @@ const pos = el => { const r = el.getBoundingClientRect(); return { x: r.left + s
 const NS = "http://www.w3.org/2000/svg";
 // Abschnitt einer Bühne nach Namen: { n, art, a / e (Scrollstand von / bis), w (px), t0 / t1 (Zeit szT), tx (Text) }; messen() baut sie aus ablauf.js *_PLAN und lage.js *.strecke / *.anteil
 const S = (h, n) => h.M.sN[n];
+// Handy, streng nacheinander (01.12.2026, Erik: Zoom und Linie „wie zwei gegenläufige ideen“, Wahl „Streng nacheinander“): beginnt eine Fahrt mit dem Zurückfahren der Kamera aufs ganze Bild
+// (lage.js *.handy.streng[Name] = Anteil des Schritts, ablauf.js fok), läuft der Punkt erst danach: der Schritt gilt für ihn ab dort ({ a, e, w } wie S, a später). Sonst und im Breitbild S selbst.
+const fahrtAb = (h, n) => {
+  const q = S(h, n), z = q && V.k && h.cfg.handy && h.cfg.handy.streng ? h.cfg.handy.streng[n] : 0;
+  return z ? { ...q, a: q.a + z * q.w, w: (1 - z) * q.w } : q;
+};
 // Ausgang einer Bühne (Polish R2, 23.11.2026, A6/B2): Szenen, deren letztes Motiv in der Mitte steht (Migration, Shops, Betreuung; Gestaltung in ART.ges.weg), führen die Linie zwei Radien hinter
 // dem letzten Gerät bzw. Halt hinunter statt am Boden bis an den rechten Spaltenrand (V.exitX). Die Baufunktion nimmt max(exitX, Ende + 2 r); 0 heißt „so nah wie möglich“.
 // Nicht in Neue Website (letztes Gerät steht rechts), Schnittstellen und Zusammenarbeit (unter der Linie stehen Texte, die eine Senkrechte schneiden würde), Werdegang (oberste Stufe rechts).
@@ -155,7 +161,7 @@ function verbLaenge(el, len, ab, xr = V.sL) {
 // dorthin ab). Merkt h.verb. xr: die Schiene im Pfad (Schnittstellen: der Pfad liegt in der Ebene des Bildes). Ohne den Schritt ausgang oder ohne Pfad: kn bleibt, h.verb null
 function verbMarken(h, kn, el, len, lHalt, tf, xr = V.sL, lHf = null) {
   h.verb = null;
-  const au = h.M.sN.ausgang; if (!au || !(len > lHalt)) return kn;
+  const au = fahrtAb(h, "ausgang"); if (!au || !(len > lHalt)) return kn;          // (Handy, streng nacheinander: ab dem Ende des Zooms, fahrtAb)
   const lW = verbLaenge(el, len, lHalt, xr), Wb = tf(el.getPointAtLength(lW).y), m = Wb - hl.cy, gl = m < 0;
   const sw = Math.round(gl ? au.a + .65 * (au.e - au.a) : au.e + m);
   kn.push([au.a, lHalt]); if (gl) kn.push([sw, lW]); else { kn.push([au.e, lW]); if (m > 1) kn.push([sw, lW]); }
@@ -207,7 +213,8 @@ let V = null;                                    // Maße der Seite (messen)
 // Shops (SHOP.knotenAb), Migration, Werdegang und Zusammenarbeit schalten ihre Ringe selbst (Gerät steht, Bild am Tisch).
 function knotenSicht(h) {
   const v = h.art.knotenVon; if (!v || !h.szene || !h.M || !h.M.sN) return;
-  h.weg.knoten.forEach((c, j) => { const q = v[j] && S(h, v[j]); if (!q) return; const vor = yS < q.a - 1; if (c.kVor !== vor) { c.kVor = vor; c.classList.toggle("vor", vor); } });
+  // (Handy, streng nacheinander: fahrtAb, der Ring erscheint erst, wenn der Punkt aufbricht, nicht schon im Zoom davor)
+  h.weg.knoten.forEach((c, j) => { const q = v[j] && fahrtAb(h, v[j]); if (!q) return; const vor = yS < q.a - 1; if (c.kVor !== vor) { c.kVor = vor; c.classList.toggle("vor", vor); } });
 }
 // Stützstellen Scrollstand → Wert aus den Schritten der Bühne: wert(q) liefert [von, bis] des Schritts (Wert am Anfang und am Ende); liefert sie nichts, steht der Wert des Schritts davor
 function stuetz(M, wert) {
@@ -335,7 +342,7 @@ const ART = {
       return { d: [w.A, w.B, wE.C, w.D], knoten: [w.docks.alt, w.docks.mit, w.docks.aus], exitX: wE.exitX };
     },
     strecken(h, s0) {
-      const M = h.M, L = h.weg.len, P = h.pfade, Br = MIG.bruecke, n = S(h, "neu-flach"), fm = S(h, "fahrt-mit"), au = S(h, "ausgang"), k = h.kugel;
+      const M = h.M, L = h.weg.len, P = h.pfade, Br = MIG.bruecke, n = S(h, "neu-flach"), fm = fahrtAb(h, "fahrt-mit"), au = S(h, "ausgang"), k = h.kugel;
       h.migKey = null;                                                               // vorher setzt die Pfade für den Scrollstand neu (Längen L sind die vor dem Zerfall und ohne Fokus)
       // Handy (ERZ): A fährt im Anlauf ungekappt mit dem Punkt der Schiene (marken); C ist dort der Verbinder (aus dem Fuß nach rechts, die rechte Schiene hinunter, in der Lücke unter dem Text nach links an
       // die Schiene, buehne3d.js migration weg, verbMarken): der Punkt bleibt in der Szene und tauscht an der Wiedereinmündung mit dem der Schiene (erzaehlZeichnen)
@@ -523,7 +530,7 @@ const ART = {
     strecken(h, s0) {
       const M = h.M, P = h.pfade, k = h.kugel, L = h.weg.len, ende = M.gBot - LINIE.hoehe * V.vh;
       if (!h.szene) return [{ el: P[0], len: L[0], kn: steigend([[s0, 0], [ende, L[0]]]), kugel: k }];
-      const w = h.wegS, a = S(h, "an-erp"), b = S(h, "an-wbg"), c = S(h, "an-login"), lR = Math.max(w.lErp, randLaenge(P[1], L[1], spitzeRand(h)));
+      const w = h.wegS, a = S(h, "an-erp"), b = fahrtAb(h, "an-wbg"), c = fahrtAb(h, "an-login"), lR = Math.max(w.lErp, randLaenge(P[1], L[1], spitzeRand(h)));
       // Runde 4 (Regel „genau ein roter Punkt“): A und B ohne innen – am Ende von A und B sitzt der Punkt sichtbar im Andockring (Fuß des Website-Bildschirms, Fuß des Portals) statt unsichtbar im Gerät;
       // C beginnt erst nach dem ersten Anteil durchFuss des Schritts an-login, so lange gleitet der Punkt durch den Fuß des Portals an den Anfang von C (punktBei)
       return [
@@ -546,7 +553,7 @@ const ART = {
     // (Ein- und Ausstieg liegen am Portal weit auseinander); sonst undefined = auf der Linie
     punktBei(h, s, l) {
       if (!h.szene || !h.str || s !== h.str[1] || l < s.len - .5) return undefined;
-      const c = S(h, "an-login"), u = (yS - c.a) / Math.max(1, c.w * SST.punkt.durchFuss);
+      const c = fahrtAb(h, "an-login"), u = (yS - c.a) / Math.max(1, c.w * SST.punkt.durchFuss);
       if (u <= 0) return undefined;
       const v = kl(u), e = v * v * (3 - 2 * v), [ax, ay] = h.wegS.knoten[2], P = h.pfade[2].getPointAtLength(0);
       return [ax + (P.x - ax) * e, ay + (P.y - ay) * e];
@@ -559,7 +566,7 @@ const ART = {
       // Runde 6 (C5 „zwei Ringe am Portal-Fuß“): am Fuß des Portals steht immer nur ein Ring, der mit dem Punkt geht – bis zum Schritt an-login der Andockring (Einstieg, Punkt darin), während
       // der Punkt durch den Fuß gleitet (SST.punkt.durchFuss), blendet er in den Austrittsring über, danach nur dieser (C kommt aus ihm). B endet dann im Fuß, nicht im Leeren.
       if (K[2] && K[4]) {
-        const c = S(h, "an-login"), v = kl((yS - c.a) / Math.max(1, c.w * SST.punkt.durchFuss)), e = v * v * (3 - 2 * v), op = [, , 1 - e, , e];
+        const c = fahrtAb(h, "an-login"), v = kl((yS - c.a) / Math.max(1, c.w * SST.punkt.durchFuss)), e = v * v * (3 - 2 * v), op = [, , 1 - e, , e];
         for (const j of [2, 4]) {
           const t = op[j] >= 1 ? null : String(f(op[j] * 100) / 100);
           if (K[j].getAttribute("opacity") !== t) { if (t === null) K[j].removeAttribute("opacity"); else K[j].setAttribute("opacity", t); }
@@ -1908,7 +1915,7 @@ function erzaehlBauen() {
     }
     // Ausgang (30.11.2026, Verbinder rechts): im Schritt ausgang läuft der Weg als Verbinder auf die Schiene zurück (h.verb, verbMarken), die Punkte tauschen erst dort, hart (vb.sw); fehlt der Verbinder,
     // blendet der Punkt der Bühne wie früher im Schritt aus und der der Schiene ein (fa … fe)
-    const au = S(h, "ausgang") || h.M.st[h.M.st.length - 1];
+    const au = fahrtAb(h, "ausgang") || h.M.st[h.M.st.length - 1];                // (streng nacheinander: fa erst nach dem Zoom zurück aufs Ganze, fahrtAb)
     h.erz = { von: h.str[0].kn[0][0], fa: au.a, fe: au.e, vb: h.verb || null, vz: V.k ? verbZiel(h) : null, zoom: false, w: 0, sicht: false, tr: "", sk: 0, clip: "", poly: cp.firstChild, polyV: cp.firstChild.nextSibling, clipV: "", polyS: cs ? cs.firstChild : null, clipS: "", kopf, kopfKey: "", abD: null, ab: 0, lueckeP: null, lueckeF: null, lk: "" };
     // Lücke zwischen Einmündung und Wiedereinmündung (lueckeSetzen): zwei Rechtecke in Papierfarbe über der Schiene der Seite, eines in der Seite (nach dem Kleben der Bühne), eines fest im Fenster (solange sie klebt)
     if (h.verb && festSvg) {
@@ -1998,7 +2005,7 @@ function erzaehlZeichnen() {
       if (vk !== E.clipV) { E.clipV = vk; E.polyV.setAttribute("points", vk); }
     }
     h.art.knoten(h); knotenSicht(h);
-    if (h.id === "mig") h.weg.knoten.forEach((c, j) => { const q = S(h, ["stecker", "fahrt-mit", "fahrt-mit"][j]), vor = yS < q.a - 1; if (c.kVor !== vor) { c.kVor = vor; c.style.visibility = vor ? "hidden" : ""; } });   // Ringe erst, wenn der Punkt zu ihnen aufbricht (ohne sie stünden sie schon im Anlauf im Leeren)
+    if (h.id === "mig") h.weg.knoten.forEach((c, j) => { const q = fahrtAb(h, ["stecker", "fahrt-mit", "fahrt-mit"][j]), vor = yS < q.a - 1; if (c.kVor !== vor) { c.kVor = vor; c.style.visibility = vor ? "hidden" : ""; } });   // Ringe erst, wenn der Punkt zu ihnen aufbricht (ohne sie stünden sie schon im Anlauf im Leeren)
     h.kugel.style.display = "none";
     // Der Punkt der Bühne führt von E.von bis zur Wiedereinmündung W des Verbinders (rk.sw), dort tauscht er hart mit dem der Schiene (kein Überblenden, kein Rücksprung an den Rand)
     const rk = E.vb, w0 = y < E.von ? 0 : rk ? (y < rk.sw ? 1 : 0) : 1 - sanft((y - E.fa) / (E.fe - E.fa));

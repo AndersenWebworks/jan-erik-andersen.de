@@ -341,7 +341,11 @@ export const NW = {
   anteil: { aufbau: .7, vorspann: .19, "an-monitor": .324, monitor: .17, "an-laptop": .297, laptop: .17, "an-handy": .297, handy: .17, ausgang: .15 },
   // Handy: Fotos der Geräte am Scrollweg wie im Breitbild, die Fahrten des Punktes sind auf einen Hauch gekürzt (am Handy fährt nichts hinunter); vorspann: Lesestrecke wie im Breitbild, die Fotos
   // blenden in den (kurzen) Fahrten ein, darum dort etwas länger als vorher
-  handy: { asp: 1.18, masse: 2.1, rampe: .12, anteil: { aufbau: .70, vorspann: .18, "an-monitor": .14, monitor: .14, "an-laptop": .14, laptop: .14, "an-handy": .14, handy: .14, ausgang: .06 },
+  // Streng nacheinander (01.12.2026, Erik: „irgendwie beissen sich deine zooms jetzt hart mit der linie … wie zwei gegenläufige ideen“, Wahl „Streng nacheinander“): die Kamera fährt nicht mehr
+  // von Gerät zu Gerät, sondern in an-laptop und an-handy erst zurück aufs ganze Bild (0 … streng.aus des Schritts), steht dort kurz (aus … ein) und fährt dann zum nächsten Gerät (ein … 1);
+  // ausgang zieht zurück aufs Ganze. Dafür an-laptop und an-handy .14 → .24 (rund 180 px je Zoom bei 390 × 844), ausgang .06 → .14 (rund 250 statt 105 px). ablauf.js NW_PLAN fok
+  handy: { asp: 1.18, masse: 2.1, rampe: .12, anteil: { aufbau: .70, vorspann: .18, "an-monitor": .14, monitor: .14, "an-laptop": .24, laptop: .14, "an-handy": .24, handy: .14, ausgang: .14 },
+    streng: { aus: .42, ein: .58 },
     // Kamerafahrt je Gerät (01.12.2026, Erik: Bildschirme am Handy nicht lesbar, die Geräte standen rund ein Drittel so groß wie am Rechner): am Halt füllt der Bildschirm des Geräts das Feld
     // bis auf rand px je Seite, höchstens um max vergrößert (buehne3d.js neueWebsite fokusNW, ablauf.js NW_PLAN fok)
     fokus: { rand: 14, max: 4 } },
@@ -409,7 +413,10 @@ export const MIG = {
   // markierte Zeile mit den Artikelnummern samt den Zeilen darüber (zeile); Rechtecke in Bildpunkten des Fotos (migration-katalog-breit.jpg, 2178 × 1239). Ebenso der Katalog: während der Zeiger
   // zum Kringel fährt, geht das Bild auf die untere Hälfte der Seite 47 mit Tabelle und Kringel (blau, Anteile der Seite x0, y0, x1, y1). nah .04 → .10, damit
   // das Gleiten auf den Bildschirm des Röhrenmonitors nicht springt
-  handy: { asp: 1.3, geraete: { roehre: { x: -1.95, z: -2.2 }, flach: { x: 2.75, z: 1.7 } }, transfer: { hover: 2.3, rise: 1.7, seite: 0, gross: 1.2, breitMax: 1.9, dauer: .34, wende: [.45, .8] }, kamera: { el: 24, fov: { d: 30 } }, masse: 2.0, rampe: .12, fokus: { rand: 10, max: 6, blau: [-.06, .5, 1.06, 1.02], suche: [421, 236, 1388, 356], zeile: [1001, 760, 1773, 1239] }, anteil: { spur: .22, roehre: .30, stecker: .04, nah: .10, katalog: .60, abgang: .12, "fahrt-mit": .12, flach: .12, transfer: .50, "wechsel-seite": .15, "wechsel-html": .08, "neu-bedienen": .55, "neu-flach": .30, ausgang: .22 } },   // ausgang: Verbinder rechts und quer (seite.js verbMarken), der Punkt läuft das Feld hinaus, die rechte Schiene hinunter und quer; .08 → .22 (Handy, 30.11.2026, wie bei sst, ges, wer); nah .04 → .10 (Kamerafahrt je Gerät, 01.12.2026)
+  // Streng nacheinander (01.12.2026, Erik, siehe NW.handy): in fahrt-mit zieht das Bild erst zurück auf beide Geräte (0 … streng["fahrt-mit"] des Schritts; der Punkt steckt noch im Röhrenmonitor),
+  // dann fährt der Punkt im stehenden ganzen Bild zum Flachbildschirm (ablauf.js MIG_PLAN fok, seite.js fahrtAb); vorher zog es über die ganze Fahrt zurück, während der Punkt schon lief.
+  // fahrt-mit .12 → .24 (Zoom und Fahrt je rund 200 px wie vorher die Fahrt allein)
+  handy: { asp: 1.3, geraete: { roehre: { x: -1.95, z: -2.2 }, flach: { x: 2.75, z: 1.7 } }, transfer: { hover: 2.3, rise: 1.7, seite: 0, gross: 1.2, breitMax: 1.9, dauer: .34, wende: [.45, .8] }, kamera: { el: 24, fov: { d: 30 } }, masse: 2.0, rampe: .12, streng: { "fahrt-mit": .5 }, fokus: { rand: 10, max: 6, blau: [-.06, .5, 1.06, 1.02], suche: [421, 236, 1388, 356], zeile: [1001, 760, 1773, 1239] }, anteil: { spur: .22, roehre: .30, stecker: .04, nah: .10, katalog: .60, abgang: .12, "fahrt-mit": .24, flach: .12, transfer: .50, "wechsel-seite": .15, "wechsel-html": .08, "neu-bedienen": .55, "neu-flach": .30, ausgang: .22 } },   // ausgang: Verbinder rechts und quer (seite.js verbMarken), der Punkt läuft das Feld hinaus, die rechte Schiene hinunter und quer; .08 → .22 (Handy, 30.11.2026, wie bei sst, ges, wer); nah .04 → .10 (Kamerafahrt je Gerät, 01.12.2026)
   // Ausschnitt am Halt alt im Breitbild (Polish C4/A3, Muss; Raumfassung migration-h02-alt: der Röhrenmonitor groß und frontal neben dem Text): Rechteck rechts der Schrift des Halts alt
   // (luft px Abstand), bis rechts px vor dem Spaltenrand, oben/unten als Anteil des Bildbands; der Röhrenmonitor füllt es (rand = Zugabe um ihn, Anteil), höchstens um gross vergrößert.
   // Das Bild wird als Ganzes verschoben und vergrößert (Bildausschnitt der Kamera, buehne3d.js migration fokusBei); die Linie wird dafür in der Bühne neu gebaut (seite.js ART.mig.vorher):
@@ -427,7 +434,9 @@ export const MIG = {
   // Handy: wie vorher (dort gibt es keine Linie, und bis zum Ende der Fahrt steht das Bild groß auf dem Röhrenmonitor: das Gerüst stünde angeschnitten am Rand)
   // Reparaturrunde 5 (S8, Befund Schlussdurchsicht 2: im Anlauf standen Fuß und Standrohr als Haarlinien unten rechts, gingen bei szT 18 … 20 und kamen bei 32,6 wieder – ein Ding erscheint,
   // verschwindet und kommt ohne Grund wieder): aus liegt vor dem Anfang der Szene (szT ab 0), die Vorschau ist im Anlauf nie da und erscheint einmal, stetig, mit der Fahrt zum Flachbildschirm
-  vorschau: { aus: [-2, -1], an: [32.6, 34.6], handy: { aus: [18, 20], an: [38, 40.3] } },
+  // Handy (01.12.2026, streng nacheinander): an [38, 40.3] → [34.4, 36.3]: das ganze Bild steht jetzt nach der ersten Hälfte von fahrt-mit (szT 36,3), danach fährt der Punkt; Fuß und Gerüst
+  // kommen, während das Bild zurückzieht, und stehen, bevor er losfährt (vorher fuhr er fast die ganze Fahrt auf leeres Papier zu)
+  vorschau: { aus: [-2, -1], an: [32.6, 34.6], handy: { aus: [18, 20], an: [34.4, 36.3] } },
   // Zerfall des Röhrenmonitors (modelle-migration.js), Zeiten als Anteile des Abschnitts neu-flach (0 … 1). Die Teile gehen nacheinander, jedes für sich: es löst sich (kippt um kipp seines
   // Winkels, fängt sich zu vier Zehnteln wieder: Zögern), fällt mit Gewicht (beschleunigt, Fenster fall) und prallt zweimal ab (Höhen prall als Anteil des Stehwinkels, Dauer des ersten
   // Pralls prallZeit · Wurzel(Höhe / .1), jeder weitere ballistisch kürzer). Liegt es, gehen Farbe, Kanten und Bleistiftspur in blass weg (es wird wieder Papier der Seite, nichts bleibt liegen).
@@ -802,7 +811,13 @@ export const SST = {
   // Das Feld ist niedrig (asp 1,2); die Fahrten ohne Bewegung (vorspann, an-wbg, an-login, ausgang) sind auf einen Hauch gekürzt.
   // Runde 25 (Befund „am Handy zu blass“): die Kamera steht am Handy weit weg (Abstand 115, Breitbild 54: lange Brennweite), Papier und Linien verblassten dort zu Weiß (falt.js FAR 70 … 140, nur noch rund 30 %);
   // tiefe schiebt das Verblassen hinaus (kern-klein.js kern), linien macht die Haarlinien kräftiger (Deckkraft ×, Farbe × dunkler; am Handy liegt das Canvas auf höchstens 1,75 Pixeln je CSS-Pixel, eine Linie ist dünner als im Breitbild)
-  handy: { blende: BLENDE, tiefe: { far: [260, 420] }, linien: [1.5, .8], asp: 1.2, masse: 2.0, rampe: .12, anteil: { aufbau: .35, vorspann: .06, geraete: .5, "an-erp": .16, erp: .3, "an-wbg": .04, pan: .22, wbg: .5, "an-login": .06, login: .31, ausgang: .22 } },
+  // Streng nacheinander (01.12.2026, Erik, siehe NW.handy): Zoom und Linie nie zugleich. Der Punkt fährt nur im ganzen Bild (geraete, b2), die Kamera fährt nur, solange er steht:
+  //   an-erp (Punkt zur Warenwirtschaft, Bild steht auf geraete), erp (Zoom auf die Warenwirtschaft im ersten Anteil streng.ein des Ereignisses), an-wbg (erst zurück auf geraete bis
+  //   streng["an-wbg"], dann fährt der Punkt zum Rand), pan (das Bild folgt dem Punkt zum zweiten Brett, wie vorher im Takt, aber aus geraete statt aus der Nähe), wbg (Zoom im ersten Anteil),
+  //   an-login (zurück auf b2, dann der Punkt zur Tafel), login (Zoom im ersten Anteil), ausgang (zurück auf b2, dann der Verbinder). seite.js fahrtAb lässt den Punkt in diesen Fahrten erst ab dem Anteil laufen.
+  //   Scrollweg: an-wbg .04 → .2, an-login .06 → .24, ausgang .22 → .3 (Zoom und Fahrt je rund 170 bis 200 px)
+  handy: { blende: BLENDE, tiefe: { far: [260, 420] }, linien: [1.5, .8], asp: 1.2, masse: 2.0, rampe: .12, anteil: { aufbau: .35, vorspann: .06, geraete: .5, "an-erp": .16, erp: .3, "an-wbg": .2, pan: .22, wbg: .5, "an-login": .24, login: .31, ausgang: .3 },
+    streng: { ein: .3, "an-wbg": .5, "an-login": .5, ausgang: .4 } },
   rampe: .09
 };
 const C225 = Math.cos(22.5 * Math.PI / 180);
