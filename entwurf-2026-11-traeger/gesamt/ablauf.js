@@ -364,17 +364,20 @@ export const WER_BZ = { B0: .1, S: .17, fertig: .95, ruhe: .025 };
 // Schiene hinunter und am Boden bis an den Fuß der Setzstufe 1), dann je Stufe k bau<k> (Animation: Gerüst, die Stufe hebt sich aus der vorigen, der Text des Halts kommt), hoch<k> (Fahrt: der Punkt
 // klettert die Setzstufe hinauf bis vor das Zeichen) und stufe<k> (das Zeichen steht auf, der Druck auf der Wange erscheint: Zeit im Fenster WER.phase[stufe<k>].ev des Halts), zuletzt ausgang
 // (Fahrt über die oberste Trittfläche hinaus). bau<k> nimmt den Anteil lage.js WER.bauZeit der Zeit vor dem Ereignis, hoch<k> den Rest.
-// fok: Bildausschnitt am Handy (nur dort gelesen, buehne3d.js werdegang): alle (die ganze Treppe), s1 … s5 (groß auf dem Zeichen der Stufe, mit den Nachbarn); die Fahrt lauf zoomt auf Stufe 1, bau<k> gleitet
-// zur neuen Stufe, hoch<k> steht dort
+// fok: Bildausschnitt am Handy (nur dort gelesen, buehne3d.js werdegang): alle (die ganze Treppe), s1 … s5 (groß auf dem Zeichen der Stufe, mit den Nachbarn). Zoom nur bei stehendem Punkt (01.12.2026,
+// wie NW, MIG, SST): lauf fährt im ganzen Bild, bau1 zoomt auf Stufe 1, bau<k> gleitet zur neuen Stufe, hoch<k> steht dort; am Handy zieht weit (Animation, nach stufe5) zurück aufs ganze Bild,
+// danach fährt der Punkt hinaus (ausgang). Im Breitbild gibt es weit nicht (lage.js WER.anteil unverändert)
 export const WER_PLAN = (() => {
   const { B0, S, ruhe, fertig } = WER_BZ, p0 = k => B0 + (k - 1) * S;
-  const liste = [an("aufbau", { t: [-10, 0], tx: "vorspann", b: [0, B0 - ruhe], fok: ["alle", "alle"] }), fa("lauf", { t: [0, 10], fok: ["alle", "s1"] })];
+  const liste = [an("aufbau", { t: [-10, 0], tx: "vorspann", b: [0, B0 - ruhe], fok: ["alle", "alle"] }), fa("lauf", { t: [0, 10], fok: ["alle", "alle"] })];
   for (let k = 1; k <= 5; k++) {
     const n = "stufe" + k, i = WER.halte.findIndex(q => q.name === n), e = WER.phase[n].ev, tb = 10 * i + 10 * e[0] * WER.bauZeit;
-    liste.push(an("bau" + k, { t: [10 * i, tb], tx: n, b: [p0(k) - ruhe, k === 5 ? fertig : p0(k + 1) - ruhe], fok: ["s" + Math.max(1, k - 1), "s" + k] }),
+    liste.push(an("bau" + k, { t: [10 * i, tb], tx: n, b: [p0(k) - ruhe, k === 5 ? fertig : p0(k + 1) - ruhe], fok: [k === 1 ? "alle" : "s" + (k - 1), "s" + k] }),
       fa("hoch" + k, { t: [tb, 10 * i + 10 * e[0]], fok: ["s" + k, "s" + k] }), an(n, { t: [10 * i + 10 * e[0], 10 * i + 10 * e[1]] }));
   }
-  liste.push(fa("ausgang", { t: [10 * WER.halte.length, 10 * WER.halte.length + 10], fok: ["s5", "alle"] }));
+  const e5 = 10 * (WER.halte.length - 1) + 10 * WER.phase.stufe5.ev[1];
+  if (HANDY_PLAN) liste.push(an("weit", { t: [e5, 10 * WER.halte.length], fok: ["s5", "alle"] }));
+  liste.push(fa("ausgang", { t: [10 * WER.halte.length, 10 * WER.halte.length + 10], fok: ["alle", "alle"] }));
   return zeitplan(liste);
 })();
 export const WER_B = kanal(WER_PLAN, "b");

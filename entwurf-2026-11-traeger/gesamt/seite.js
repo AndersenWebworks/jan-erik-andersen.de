@@ -775,27 +775,44 @@ const ART = {
       // Ecken der Treppenfigur: an der Schiene, am Fuß der Setzstufe 1, dann je Stufe oben an der Setzstufe und am Fuß der nächsten
       let E = [[V.sL, P.boden]], R = [r];
       P.xs.forEach((x, i) => { E.push([x, i ? P.ys[i - 1] : P.boden], [x, P.ys[i]]); R.push(k, k); });
-      // Handy im Zoom (Befund M3, 01.12.2026; P.ab aus vorher): stehen die ersten ab Setzstufen an oder links der Schiene, biegt die Schiene direkt auf die Trittfläche über ihnen ab. Vorher lief der Weg
-      // an der Schiene hinunter bis zum Boden unter dem Feld, zurück hinauf und erst dann in die Trittfläche: der Übergang lag unter dem Zuschnitt, unten tauchte die Treppe aus der Schnittkante auf
-      const ab = V.k && P.ab ? P.ab : 0;
-      if (ab) { E = [[V.sL, P.ys[ab - 1]], ...E.slice(1 + 2 * ab)]; R = [r, ...R.slice(1 + 2 * ab)]; }
+      // Handy im Zoom (01.12.2026, Erik: „auch beim Werdegang mit der Treppe ist das immer noch problematisch … sauberen Übergang“; vorher Befund M3 mit Schwelle ab): der Weg folgt der Treppe stetig.
+      // Unter der Unterkante des Feldes (P.C, dort schneidet die Schere) läuft er nicht hinunter, sondern an ihr entlang; Setzstufen links der Schiene entfallen, und eine Setzstufe, die sich der Schiene
+      // nähert, sinkt auf den letzten WER.handy.band px auf die Höhe ihrer Trittfläche. So biegt die Schiene immer an der Unterkante des Feldes oder auf der untersten sichtbaren Trittfläche ab, und beim
+      // Gleiten von Stufe zu Stufe springt nichts (vorher fiel eine Setzstufe bei 24 px vor der Schiene schlagartig weg, und der wartende Punkt sprang an die Schiene zurück)
+      const zoom = V.k && P.C != null;
+      let lE = 0, lFuss, halte, j = 0, yB = 0;
+      const auf = [];
+      if (zoom) {
+        const N = P.xs.length, lv = i => Math.min(i ? P.ys[i - 1] : P.boden, P.C);
+        while (j < N - 1 && P.xs[j] <= V.sL) j++;
+        const u = Math.min(1, Math.max(0, (P.xs[j] - V.sL) / WER.handy.band));
+        yB = lv(j + 1) + (lv(j) - lv(j + 1)) * u;
+        E = [[V.sL, yB]]; R = [r];
+        for (let m = j; m < N; m++) { const lo = m === j ? yB : lv(m), hi = lv(m + 1); if (lo - hi > .5) { E.push([P.xs[m], lo], [P.xs[m], hi]); R.push(k, k); } auf[m] = E.length; }
+      }
       // Handy (30.11.2026, dritter Anlauf, Verbinder rechts): über die oberste Trittfläche hinaus an die rechte Schiene (X), dort hinunter am Text vorbei, in der Lücke unter dem Text quer nach links an die Schiene
       // der Seite (verbZiel, verbMarken) und an ihr weiter; der Verbinder gehört nicht zum Bild und bleibt beim Zoomen, wo er ist (Fenster der Bühne, nur die Treppe rückt mit dem Bildausschnitt). Ecken am
       // Verbinder mit dem Radius der Schiene; der Weg endet 60 px unter der Querung (unter der Schiene der Seite)
-      const z = V.k ? verbZiel(h) : null, yQ = z ? z.y - z.dy : 0;
-      const eF = V.k ? [...E, [z.x, P.ys[P.ys.length - 1]], [z.x, yQ], [V.sL, yQ], [V.sL, yQ + 60]] : [...E, [X, P.ys[P.ys.length - 1]], [X, M.bh + 30]], RF = V.k ? [...R, r, z.r, z.r, 0] : [...R, r, 0], d = `M${f(a[0])},${f(a[1])}` + ecken(a, eF, RF), TF = eckSaetze(a, eF, RF);
-      // Länge bis zu jedem Halt: Teilweg bis vor das Zeichen der Stufe i (auf dem geraden Stück der Trittstufe); Halt vorspann: bis vor die Ecke am Fuß der Setzstufe 1. Die Ecken der Teilwege haben die
-      // Setzstrecken des ganzen Weges (TF), sonst fielen sie bei kurzem Rest bis zum Halt kleiner aus als am wirklichen Weg
-      // (ab: lFuss und die Halte vor der ersten bleibenden Setzstufe liegen knapp vor dem Ende der Ecke an der Schiene, streng steigend: der Punkt wartet dort ganz im Feld auf der Linie, statt halb vom
-      // Zuschnitt an der Schiene abgeschnitten; ihre Ringe bleiben an ihrem Ort links der Schiene, dort schneidet der Zuschnitt sie ab)
-      const lE = ab ? Math.max(1, E[0][1] - a[1] - TF[0] + ECKE.laenge * TF[0]) : 0;
-      p.setAttribute("d", `M${f(a[0])},${f(a[1])}` + ecken(a, E.slice(0, 2), [TF[0], 0], { satz: true })); const lFuss = ab ? lE - (ab + 1) * .5 : p.getTotalLength() - TF[1] - 1;
-      const halte = P.docks.map((x, i) => {
-        if (i < ab) return { x, y: P.ys[i], l: lE - (ab - i) * .5 };
-        const e = [...E.slice(0, 3 + 2 * (i - ab)), [x, P.ys[i]]];
-        p.setAttribute("d", `M${f(a[0])},${f(a[1])}` + ecken(a, e, [...TF.slice(0, 3 + 2 * (i - ab)), 0], { satz: true }));
-        return { x, y: P.ys[i], l: p.getTotalLength() };
-      });
+      const z = V.k ? verbZiel(h) : null, yQ = z ? z.y - z.dy : 0, yO = E[E.length - 1][1];
+      const eF = V.k ? [...E, [z.x, yO], [z.x, yQ], [V.sL, yQ], [V.sL, yQ + 60]] : [...E, [X, P.ys[P.ys.length - 1]], [X, M.bh + 30]], RF = V.k ? [...R, r, z.r, z.r, 0] : [...R, r, 0], d = `M${f(a[0])},${f(a[1])}` + ecken(a, eF, RF), TF = eckSaetze(a, eF, RF);
+      // Länge eines Teilweges: die ersten n Ecken des Weges, dann gerade bis q (Setzstrecken des ganzen Weges, TF, sonst fielen die Ecken bei kurzem Rest bis zum Halt kleiner aus als am wirklichen Weg)
+      const teil = (n, q) => { p.setAttribute("d", `M${f(a[0])},${f(a[1])}` + ecken(a, [...E.slice(0, n), q], [...TF.slice(0, n), 0], { satz: true })); return p.getTotalLength(); };
+      if (zoom) {
+        // Halte links der Schiene (ihre Trittfläche ist abgeschnitten) liegen knapp vor dem Ende der Ecke an der Schiene, streng steigend: der Punkt wartet dort ganz im Feld auf der Linie; ihre Ringe bleiben
+        // an ihrem Ort links der Schiene, dort schneidet der Zuschnitt sie ab. Das Zeichen auf der Trittfläche, auf die die Schiene biegt, bleibt, wo es steht (der Punkt wartet beim Gleiten vor ihm)
+        lE = Math.max(1, E[0][1] - a[1] - TF[0] + ECKE.laenge * TF[0]);
+        const vorE = (n, i) => lE - n * .5 - (j - 1 - i) * .5;
+        lFuss = j === 0 ? teil(1, [P.xs[0], yB]) - (E.length > 1 && E[1][0] === P.xs[0] ? TF[1] : 0) - 1 : vorE(1, -1);
+        halte = P.docks.map((x, i) => {
+          if (i >= j) return { x, y: E[auf[i] - 1][1], l: teil(auf[i], [x, E[auf[i] - 1][1]]) };
+          if (i === j - 1 && x > V.sL + 1) return { x, y: yB, l: Math.max(lE - .25, teil(1, [x, yB])) };
+          return { x, y: P.ys[i], l: vorE(0, i) };
+        });
+      } else {
+        p.setAttribute("d", `M${f(a[0])},${f(a[1])}` + ecken(a, E.slice(0, 2), [TF[0], 0], { satz: true })); lFuss = p.getTotalLength() - TF[1] - 1;
+        // Länge bis zu jedem Halt: Teilweg bis vor das Zeichen der Stufe i (auf dem geraden Stück der Trittstufe); Halt vorspann: bis vor die Ecke am Fuß der Setzstufe 1
+        halte = P.docks.map((x, i) => ({ x, y: P.ys[i], l: teil(3 + 2 * i, [x, P.ys[i]]) }));
+      }
       return { d, lFuss, halte };
     },
     weg(h, r) {
@@ -823,8 +840,8 @@ const ART = {
       if (key === h.werKey) return; h.werKey = key;
       let P = h.szene.punkte(t);
       if (g) P = { ...P, boden: g.y + g.k * P.boden, xs: P.xs.map(x => g.x + g.k * x), ys: P.ys.map(v => g.y + g.k * v), docks: P.docks.map(x => g.x + g.k * x) };
-      // (Befund M3: Setzstufen an oder links der Schiene, gleiche Schwelle wie E.zoom in erzaehlZeichnen; höchstens alle bis auf die letzte)
-      if (g && V.k) { let ab = 0; while (ab < P.xs.length - 1 && P.xs[ab] < V.sL + 24) ab++; P.ab = ab; }
+      // (im Zoom: Unterkante des Feldes, bauen führt den Weg stetig an ihr und an der Schiene entlang)
+      if (g && V.k && Math.abs(g.k - 1) + Math.abs(g.x) + Math.abs(g.y) > 1e-3 && h.szene.feldUnten) P.C = h.szene.feldUnten() - WER.handy.kante;
       const w = this.bauen(h, P, LINIE.radius), p = h.pfade[0], s = h.str[0];
       h.lFuss = w.lFuss; h.halte.forEach((q, i) => { q.x = w.halte[i].x; q.y = w.halte[i].y; q.l = w.halte[i].l; });
       p.setAttribute("d", w.d); s.len = h.weg.len[0] = p.getTotalLength(); s.ist = -2;
