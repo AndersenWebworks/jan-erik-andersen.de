@@ -101,8 +101,13 @@ export async function modelle(K, fmt) {
   const schilder = [];
   function device(i, label, socks) {
     const x0 = DEVX[i], tFr = TT.dev.fr[i], tFront = TT.dev.fe[i];
-    const dk = TT.dev.en[i] - tFr, bx = K.box(BOARD_T, x0, x0 + DW, 0, -DD, DH, tFr, dk, { col: DEV, roof: DECK, over: .05, walls: i === 0 ? "fbr" : "fblr" });
+    // Breitbild, Prüfung 01.12.2026 (M5): die rechte Wand der Warenwirtschaft lag bis zu ihrem Aufstehen flach rechts neben dem Gerät und ragte 1,2 Einheiten über die Brettkante hinaus
+    // (am Halt vorspann ein halbdurchsichtiger Balken bis an den Fensterrand). Sie ist jetzt erst kurz vor ihrem Aufstehen da (opt.vor wie die Hallen der Shops) und klappt aus dem Brett auf.
+    // Handy unverändert (dort steht die Warenwirtschaft am Halt vorspann nicht im Bild).
+    const rechtsSpaet = i === IE && !N;
+    const dk = TT.dev.en[i] - tFr, bx = K.box(BOARD_T, x0, x0 + DW, 0, -DD, DH, tFr, dk, { col: DEV, roof: DECK, over: .05, walls: i === 0 ? "fbr" : rechtsSpaet ? "fbl" : "fblr" });
     if (i === 0) K.P(K.panel(BOARD_T, [x0, 0], [x0, -DD], [1, 0], tFr + dk * .12, dk * .55, Q, { over: .05 }), [[0, 0], [DD, 0], [DD, DH], [0, DH]], DEV);
+    if (rechtsSpaet) K.P(K.panel(BOARD_T, [x0 + DW, 0], [x0 + DW, -DD], [1, 0], tFr + dk * .12, dk * .55, Q, { over: .05, vor: .002 }), [[0, 0], [DD, 0], [DD, DH], [0, DH]], DEV);
     K.onPanel(bx.fr, K.decal(Math.round(DW * 300), Math.round(DH * 300), (x, W, H) => deviceFront(socks)(x, W, H, DW, DH), DW, DH, tFront), DW / 2, DH / 2, -1);
     schilder.push({ text: label, p: [x0 + DW / 2, BH + DH, -DD], on: tFront + .01 });          // über der hinteren Oberkante
     return { fr: bx.fr, dk: bx.top, x0 };

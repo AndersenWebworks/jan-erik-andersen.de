@@ -154,6 +154,10 @@ export const LINIE = { hoehe: .56, kFlug: .2, kWeg: .28, rand: 40, radius: 28,
   // Spitze der Linie in einer Bühne (seite.js imBild, spitzeRand): fährt sie der Kamera oder dem Bild voraus, endet sie höchstens so viele px rechts vom Ausschnitt der Modelle (region.x1)
   // und nie über den rechten Spaltenrand (SEITE, V.x1) hinaus, bis die Kamera folgt; vorher lief sie bis an den Fensterrand (Erik, 20.11.2026: „endet mitten im Leeren“)
   spitze: 24 };
+// Ausgang rechts (Breitbild-Reparatur 01.12.2026, Prüfung S1/S2: bei 1024 bis 1440 Breite lief die Senkrechte des Ausgangs, V.exitX = Fensterbreite − Schiene, durch die kleine Wortmarke oben rechts und
+// bei 1024 hinter die Leiste): der Ausgang liegt höchstens so weit links, dass zwischen der Linie und der linken Kante von Wortmarke (.kleinmarke) und Leiste (.nav) luft px bleiben (seite.js messen,
+// ausgangX). Ab rund 1600 px Breite liegt der Ausgang ohnehin links davon, dort ändert sich nichts. Kontakt rechnet seinen Ausschnitt weiter spiegelbildlich (dort gibt es keinen Ausgang). Handy unberührt.
+export const AUSGANG = { luft: 24 };
 // Andocken (Erik, 20.11.2026, Tron-Prinzip auch in der Bühne): Die Linie in einer Bühne besteht im BILD nur aus Waagerechten, Senkrechten und Viertelkreisen (buehne3d.js tron2d), auch wenn ihr
 // Weg im Raum (weg*, tron.js) in die Tiefe geht: eine Strecke in die Tiefe oder Höhe wird eine Senkrechte am Bildpunkt des Geräts. Je Gerät EIN Knoten: wo Ein- und Ausstieg des Raumwegs nahe
 // beieinander liegen (Shops Laptop und Tor, Betreuung, Schnittstellen Website-Bildschirm), kommt die Linie aus demselben Knoten wieder heraus (Senkrechte hinunter, dann weiter); nur wo der
@@ -172,7 +176,7 @@ export const LINIE = { hoehe: .56, kFlug: .2, kWeg: .28, rand: 40, radius: 28,
 export const BLENDE = { rechts: 16, unten: 14 };
 export const HANDY = {
   links: 26, rechts: 18,       // Rand des Modellfelds (px); links bleibt Platz für die Linie
-  oben: 24,                    // Abstand des Modellfelds zur Oberkante der Bühne (px, mindestens)
+  oben: 50,                    // Abstand des Modellfelds zur Oberkante der Bühne (px, mindestens); 01.12.2026 (S3) 24 → 50: frei vom Band hinter der kleinen Wortmarke (stil.css .kleinmarke::before, deckend bis 40 px)
   luft: 18,                    // Abstand zwischen Modellfeld und Text (px)
   unten: 22,                   // Abstand des Textes zur Unterkante der Bühne (px, mindestens)
   minMod: .26, maxMod: .6,     // Höhe des Modellfelds in Anteilen der Bühnenhöhe (Grenzen)
@@ -341,7 +345,11 @@ export const NW = {
   anteil: { aufbau: .7, vorspann: .19, "an-monitor": .324, monitor: .17, "an-laptop": .297, laptop: .17, "an-handy": .297, handy: .17, ausgang: .15 },
   // Handy: Fotos der Geräte am Scrollweg wie im Breitbild, die Fahrten des Punktes sind auf einen Hauch gekürzt (am Handy fährt nichts hinunter); vorspann: Lesestrecke wie im Breitbild, die Fotos
   // blenden in den (kurzen) Fahrten ein, darum dort etwas länger als vorher
-  handy: { asp: 1.18, masse: 2.1, rampe: .12, anteil: { aufbau: .70, vorspann: .18, "an-monitor": .14, monitor: .14, "an-laptop": .14, laptop: .14, "an-handy": .14, handy: .14, ausgang: .06 },
+  // Streng nacheinander (01.12.2026, Erik: „irgendwie beissen sich deine zooms jetzt hart mit der linie … wie zwei gegenläufige ideen“, Wahl „Streng nacheinander“): die Kamera fährt nicht mehr
+  // von Gerät zu Gerät, sondern in an-laptop und an-handy erst zurück aufs ganze Bild (0 … streng.aus des Schritts), steht dort kurz (aus … ein) und fährt dann zum nächsten Gerät (ein … 1);
+  // ausgang zieht zurück aufs Ganze. Dafür an-laptop und an-handy .14 → .24 (rund 180 px je Zoom bei 390 × 844), ausgang .06 → .14 (rund 250 statt 105 px). ablauf.js NW_PLAN fok
+  handy: { asp: 1.18, masse: 2.1, rampe: .12, anteil: { aufbau: .70, vorspann: .18, "an-monitor": .14, monitor: .14, "an-laptop": .24, laptop: .14, "an-handy": .24, handy: .14, ausgang: .14 },
+    streng: { aus: .42, ein: .58 },
     // Kamerafahrt je Gerät (01.12.2026, Erik: Bildschirme am Handy nicht lesbar, die Geräte standen rund ein Drittel so groß wie am Rechner): am Halt füllt der Bildschirm des Geräts das Feld
     // bis auf rand px je Seite, höchstens um max vergrößert (buehne3d.js neueWebsite fokusNW, ablauf.js NW_PLAN fok)
     fokus: { rand: 14, max: 4 } },
@@ -409,7 +417,10 @@ export const MIG = {
   // markierte Zeile mit den Artikelnummern samt den Zeilen darüber (zeile); Rechtecke in Bildpunkten des Fotos (migration-katalog-breit.jpg, 2178 × 1239). Ebenso der Katalog: während der Zeiger
   // zum Kringel fährt, geht das Bild auf die untere Hälfte der Seite 47 mit Tabelle und Kringel (blau, Anteile der Seite x0, y0, x1, y1). nah .04 → .10, damit
   // das Gleiten auf den Bildschirm des Röhrenmonitors nicht springt
-  handy: { asp: 1.3, geraete: { roehre: { x: -1.95, z: -2.2 }, flach: { x: 2.75, z: 1.7 } }, transfer: { hover: 2.3, rise: 1.7, seite: 0, gross: 1.2, breitMax: 1.9, dauer: .34, wende: [.45, .8] }, kamera: { el: 24, fov: { d: 30 } }, masse: 2.0, rampe: .12, fokus: { rand: 10, max: 6, blau: [-.06, .5, 1.06, 1.02], suche: [421, 236, 1388, 356], zeile: [1001, 760, 1773, 1239] }, anteil: { spur: .22, roehre: .30, stecker: .04, nah: .10, katalog: .60, abgang: .12, "fahrt-mit": .12, flach: .12, transfer: .50, "wechsel-seite": .15, "wechsel-html": .08, "neu-bedienen": .55, "neu-flach": .30, ausgang: .22 } },   // ausgang: Verbinder rechts und quer (seite.js verbMarken), der Punkt läuft das Feld hinaus, die rechte Schiene hinunter und quer; .08 → .22 (Handy, 30.11.2026, wie bei sst, ges, wer); nah .04 → .10 (Kamerafahrt je Gerät, 01.12.2026)
+  // Streng nacheinander (01.12.2026, Erik, siehe NW.handy): in fahrt-mit zieht das Bild erst zurück auf beide Geräte (0 … streng["fahrt-mit"] des Schritts; der Punkt steckt noch im Röhrenmonitor),
+  // dann fährt der Punkt im stehenden ganzen Bild zum Flachbildschirm (ablauf.js MIG_PLAN fok, seite.js fahrtAb); vorher zog es über die ganze Fahrt zurück, während der Punkt schon lief.
+  // fahrt-mit .12 → .24 (Zoom und Fahrt je rund 200 px wie vorher die Fahrt allein)
+  handy: { asp: 1.3, geraete: { roehre: { x: -1.95, z: -2.2 }, flach: { x: 2.75, z: 1.7 } }, transfer: { hover: 2.3, rise: 1.7, seite: 0, gross: 1.2, breitMax: 1.9, dauer: .34, wende: [.45, .8] }, kamera: { el: 24, fov: { d: 30 } }, masse: 2.0, rampe: .12, streng: { "fahrt-mit": .5 }, fokus: { rand: 10, max: 6, blau: [-.06, .5, 1.06, 1.02], suche: [421, 236, 1388, 356], zeile: [1001, 760, 1773, 1239] }, anteil: { spur: .22, roehre: .30, stecker: .04, nah: .10, katalog: .60, abgang: .12, "fahrt-mit": .24, flach: .12, transfer: .50, "wechsel-seite": .15, "wechsel-html": .08, "neu-bedienen": .55, "neu-flach": .30, ausgang: .22 } },   // ausgang: Verbinder rechts und quer (seite.js verbMarken), der Punkt läuft das Feld hinaus, die rechte Schiene hinunter und quer; .08 → .22 (Handy, 30.11.2026, wie bei sst, ges, wer); nah .04 → .10 (Kamerafahrt je Gerät, 01.12.2026)
   // Ausschnitt am Halt alt im Breitbild (Polish C4/A3, Muss; Raumfassung migration-h02-alt: der Röhrenmonitor groß und frontal neben dem Text): Rechteck rechts der Schrift des Halts alt
   // (luft px Abstand), bis rechts px vor dem Spaltenrand, oben/unten als Anteil des Bildbands; der Röhrenmonitor füllt es (rand = Zugabe um ihn, Anteil), höchstens um gross vergrößert.
   // Das Bild wird als Ganzes verschoben und vergrößert (Bildausschnitt der Kamera, buehne3d.js migration fokusBei); die Linie wird dafür in der Bühne neu gebaut (seite.js ART.mig.vorher):
@@ -427,7 +438,9 @@ export const MIG = {
   // Handy: wie vorher (dort gibt es keine Linie, und bis zum Ende der Fahrt steht das Bild groß auf dem Röhrenmonitor: das Gerüst stünde angeschnitten am Rand)
   // Reparaturrunde 5 (S8, Befund Schlussdurchsicht 2: im Anlauf standen Fuß und Standrohr als Haarlinien unten rechts, gingen bei szT 18 … 20 und kamen bei 32,6 wieder – ein Ding erscheint,
   // verschwindet und kommt ohne Grund wieder): aus liegt vor dem Anfang der Szene (szT ab 0), die Vorschau ist im Anlauf nie da und erscheint einmal, stetig, mit der Fahrt zum Flachbildschirm
-  vorschau: { aus: [-2, -1], an: [32.6, 34.6], handy: { aus: [18, 20], an: [38, 40.3] } },
+  // Handy (01.12.2026, streng nacheinander): an [38, 40.3] → [34.4, 36.3]: das ganze Bild steht jetzt nach der ersten Hälfte von fahrt-mit (szT 36,3), danach fährt der Punkt; Fuß und Gerüst
+  // kommen, während das Bild zurückzieht, und stehen, bevor er losfährt (vorher fuhr er fast die ganze Fahrt auf leeres Papier zu)
+  vorschau: { aus: [-2, -1], an: [32.6, 34.6], handy: { aus: [18, 20], an: [34.4, 36.3] } },
   // Zerfall des Röhrenmonitors (modelle-migration.js), Zeiten als Anteile des Abschnitts neu-flach (0 … 1). Die Teile gehen nacheinander, jedes für sich: es löst sich (kippt um kipp seines
   // Winkels, fängt sich zu vier Zehnteln wieder: Zögern), fällt mit Gewicht (beschleunigt, Fenster fall) und prallt zweimal ab (Höhen prall als Anteil des Stehwinkels, Dauer des ersten
   // Pralls prallZeit · Wurzel(Höhe / .1), jeder weitere ballistisch kürzer). Liegt es, gehen Farbe, Kanten und Bleistiftspur in blass weg (es wird wieder Papier der Seite, nichts bleibt liegen).
@@ -694,7 +707,10 @@ export function wegMig(G, xs, u = 0, unter = false) {
     return [...A, ...(Math.abs(zz - a0.p[2]) > 1e-6 ? [w(a0.p[0], c0, zz, { r: .15 })] : []), w(d1[0], c0, zz, { name: "mit_in", aus: true }),
       ...(z2 !== zz ? [w(d2[0], c0, zz, { r: .05 })] : []), w(d2[0], c0, z2, { name: "puls", an: true })];
   }
-  const A = [w(xs, c0, zL, { name: "start" }), w(crtPlugX, c0, zL, { r: RH }), w(crtPlugX, yIn, zL, { name: "alt_in", aus: true, r: .09 }),
+  // Handy im Zoom (Befund M1/K2, 01.12.2026): die Schiene steht dann im Raum fast am Stecker (Abstand bis unter .01), die Gerade davor war kürzer als der Radius (30 bis 50 Warnungen
+  // „Gerade 0 → 1 zu kurz“ je Durchgang); der Radius dort ist darum höchstens so groß wie der Abstand, unter dem Mindestradius (tron.js TRON.R_MIN .045) eine scharfe Ecke. Breitbild unverändert
+  const dP = Math.abs(crtPlugX - xs), rP = !unter || dP >= RH ? RH : dP >= .045 ? dP : 0;
+  const A = [w(xs, c0, zL, { name: "start" }), w(crtPlugX, c0, zL, { r: rP }), w(crtPlugX, yIn, zL, { name: "alt_in", aus: true, r: .09 }),
     w(X1 + .2, yIn, zL, { name: "alt_aus", an: true, r: .09 }), w(X1 + .2, c0, zL, { r: .09 })];
   const zm = ZFB + NH / 2, xl = XN - SW / 2 - .06;
   if (xl >= X1 + .2 + .4 || (unter && XN - FW / 2 - .05 >= X1 + .2 + .3)) return [...A, w(X1 + .2, c0, zm, { r: .15 }), w(XN - FW / 2 - .05, c0, zm, { name: "mit_in", aus: true }), w(XN + FW / 2 + .06, c0, zm, { name: "puls", an: true })];
@@ -802,7 +818,13 @@ export const SST = {
   // Das Feld ist niedrig (asp 1,2); die Fahrten ohne Bewegung (vorspann, an-wbg, an-login, ausgang) sind auf einen Hauch gekürzt.
   // Runde 25 (Befund „am Handy zu blass“): die Kamera steht am Handy weit weg (Abstand 115, Breitbild 54: lange Brennweite), Papier und Linien verblassten dort zu Weiß (falt.js FAR 70 … 140, nur noch rund 30 %);
   // tiefe schiebt das Verblassen hinaus (kern-klein.js kern), linien macht die Haarlinien kräftiger (Deckkraft ×, Farbe × dunkler; am Handy liegt das Canvas auf höchstens 1,75 Pixeln je CSS-Pixel, eine Linie ist dünner als im Breitbild)
-  handy: { blende: BLENDE, tiefe: { far: [260, 420] }, linien: [1.5, .8], asp: 1.2, masse: 2.0, rampe: .12, anteil: { aufbau: .35, vorspann: .06, geraete: .5, "an-erp": .16, erp: .3, "an-wbg": .04, pan: .22, wbg: .5, "an-login": .06, login: .31, ausgang: .22 } },
+  // Streng nacheinander (01.12.2026, Erik, siehe NW.handy): Zoom und Linie nie zugleich. Der Punkt fährt nur im ganzen Bild (geraete, b2), die Kamera fährt nur, solange er steht:
+  //   an-erp (Punkt zur Warenwirtschaft, Bild steht auf geraete), erp (Zoom auf die Warenwirtschaft im ersten Anteil streng.ein des Ereignisses), an-wbg (erst zurück auf geraete bis
+  //   streng["an-wbg"], dann fährt der Punkt zum Rand), pan (das Bild folgt dem Punkt zum zweiten Brett, wie vorher im Takt, aber aus geraete statt aus der Nähe), wbg (Zoom im ersten Anteil),
+  //   an-login (zurück auf b2, dann der Punkt zur Tafel), login (Zoom im ersten Anteil), ausgang (zurück auf b2, dann der Verbinder). seite.js fahrtAb lässt den Punkt in diesen Fahrten erst ab dem Anteil laufen.
+  //   Scrollweg: an-wbg .04 → .2, an-login .06 → .24, ausgang .22 → .3 (Zoom und Fahrt je rund 170 bis 200 px)
+  handy: { blende: BLENDE, tiefe: { far: [260, 420] }, linien: [1.5, .8], asp: 1.2, masse: 2.0, rampe: .12, anteil: { aufbau: .35, vorspann: .06, geraete: .5, "an-erp": .16, erp: .3, "an-wbg": .2, pan: .22, wbg: .5, "an-login": .24, login: .31, ausgang: .3 },
+    streng: { ein: .3, "an-wbg": .5, "an-login": .5, ausgang: .4 } },
   rampe: .09
 };
 const C225 = Math.cos(22.5 * Math.PI / 180);
@@ -1399,7 +1421,19 @@ export function fassungKon(G) {
 //   sperre: ms, in denen direkt nach dem Sprung der Vorwärtssprung nicht auslöst (er greift an der Sprungstelle selbst; sonst Ping-Pong), endet früher, sobald die Seite darüber steht
 export const SCHLEIFE = { an: true, vor: .12, nach: .6,
   rueck: { an: true, ruck: 80, fenster: 400, pause: 200, rand: 250, touch: 80, pfeil: 40, seite: .875, mit: 1, sperre: 700 },
-  flug: { weg: 1.35, punkte: [[.6, .08, .12], [.32, .04, .08], [.12, .012, .04]], aussen: [.3, .02, .12], verlauf: [[0, 0], [.1, 1], [.25, 2], [.7, 3], [1, 4]], landen: .2, ein: [.84, .99], stuecke: 360, mit: [.6, 1], start: .06 } };
+  flug: { weg: 1.35, punkte: [[.6, .08, .12], [.32, .04, .08], [.12, .012, .04]], aussen: [.3, .02, .12], verlauf: [[0, 0], [.1, 1], [.25, 2], [.7, 3], [1, 4]], landen: .2, ein: [.84, .99], stuecke: 360, mit: [.6, 1], start: .06 },
+  // Handy (01.12.2026, Erik: „das ist als letztes bild der seite nicht gut, sollte doch auch ein loop sein?“): dieselbe Schleife wie im Breitbild (Kopie des ersten Fensters unter Kontakt, Sprung an den
+  // Anfang, wenn sie genau im Fenster steht), am Handy ohne Lenis: die Seite springt mit window.scrollTo, erst wenn kein Finger mehr liegt (schleife.js); der letzte Wisch fährt von der Station abflug
+  // auf die Sprungstelle (Station schleife, seite.js navStationen). Rückwärts von Scroll 0 aus gibt es am Handy nicht (am oberen Rand gehört der Zug nach unten dem Browser). Die Linie der Seite endet
+  // weiter im Schlusspunkt hinter „geht.“; der Flieger des Abflugs ist am rechten Rand hinaus, der Flieger der Ankunft kommt rechts wieder herein und faltet sich in den Punkt hinter „Andersen.“.
+  //   an: ein / aus · weg: Weg der Ankunft in Fensterhöhen vor der Sprungstelle (q 0 … 1, seite.js schleifeAnkunft) · frei: ab diesem Anteil von q gibt es Flieger und Faden (davor steht die Kopie noch
+  //   zu tief, sein Eintritt läge unter dem Fenster) · punkte: Stützpunkte IN der Kopie (sie steigt mit ihr, kein Versatz wie im Breitbild: über die Kontaktwege, die oben aus dem Bild gehen, flöge er sonst
+  //   samt Faden hinweg) als [Anteil des Raums rechts vom Punkt bis zum Fensterrand, dy in px bei 390 Breite (− = über dem Punkt), Tiefe]; Stützpunkt 0 liegt rechts außerhalb (aussen, px hinter dem
+  //   Rand): er kommt von rechts oben neben „Jan-Erik“ herein, gleitet flach abwärts und faltet sich von rechts in den Punkt (links vom Punkt steht der Name, darunter die Unterzeile). Rechts vom Punkt
+  //   bleiben bei 390 Breite nur rund 110 px: der erste Teil der Bahn liegt darum außerhalb des Fensters (Stützpunkt 1 knapp hinter dem Rand), im Bild fliegt er nur das letzte Stück, dafür ruhig
+  //   (verlauf: bis zum Anteil .25 des Weges hinter frei außerhalb; ein erster Versuch mit dem ganzen Weg im Bild ließ ihn lange halb am Rand stehen, mit .4 war er nur rund 250 px Scrollweg im Bild). px: Länge des Fliegers in Anteilen der Fensterhöhe (wie der des Abflugs,
+  //   FLIEGER.kon.raum.handy px .075); dicke: Strich wie die Linie am Handy (der Punkt nimmt die Größe des Punktes hinter „Andersen“, seite.js bauePfadHandy)
+  handy: { an: true, weg: .8, frei: .1, start: 0, aussen: 120, punkte: [[1.15, -46, .04], [.62, -30, .03], [.27, -12, .015]], verlauf: [[0, 0], [.25, 1], [.55, 2], [.82, 3], [1, 4]], landen: .25, ein: [.8, .98], px: .07, dicke: 2.5 } };
 // Ein Flieger (Erik, 26.11.2026: „das ist ein Timing-Fehler, es ist nur ein Flieger, es können ja nicht zwei zur selben Zeit sichtbar sein“; Befund: bei 1280 × 720 war der Flieger der Ankunft ab x .95 im Bild, der Kontakt-Flieger bis x 1,0:
 // Überlappung rund .06 Fensterhöhen Scrollweg, bei 1920 × 1080 .09, bei 2560 × 1440 .24; bei 1024 × 768 und 1440 × 900 keine oder knapp keine): die Ankunft beginnt erst, wenn der Kontakt-Flieger ganz aus dem Fenster ist (seite.js
 // schleifeFrei: Stand des Kontakt-Fliegers, flug3d.js fliegerKonRaum austritt, je Layout gerechnet), rückwärts ebenso (nur vom Scrollstand abhängig). Bis dahin gibt es weder Flieger noch Spur der Ankunft (sie stünde sonst schon
@@ -1546,7 +1580,8 @@ export const FLIEGER = {
 //   oben mitten im Weißen (dort schneidet die Schere des Feldes, ein Faden oder Flieger endete abgeschnitten im Bild); verlauf = Stand im Schritt abflug je Stützpunkt, der Flug endet bei ende (der Schritt hat am Handy
 //   kein „löst sich“ hinter x 1: die Zeiten hinter .42 sind auf [.42, ende] gestaucht); px = Länge des Fliegers im Bild in Anteilen der Bühnenhöhe (die Eröffnung hat am Handy keinen Flieger: ohne px fiele er auf
 //   .14 Fensterhöhen zurück, fast so hoch wie das Feld); lage: dicke (Strich der Linie 2,5 px) und punkt (Radius des Punktes) in px
-const KON_RAUM = FLIEGER.kon.raum, KON_H = { wx: 1, wy: .55, wz: .8, ende: .97, px: .075 };
+// Prüfrunde Handy 01.12.2026 (M5): px .075 → .1 (mitten im Flug stand bei 390 × 844 nur ein „V“ von rund 40 px auf der großen Tafel)
+const KON_RAUM = FLIEGER.kon.raum, KON_H = { wx: 1, wy: .55, wz: .8, ende: .97, px: .1 };
 KON_RAUM.handy = {
   welt: KON_RAUM.welt.map(([x, y, z]) => [+(x * KON_H.wx).toFixed(2), +(y * KON_H.wy).toFixed(2), +(z * KON_H.wz).toFixed(2)]),
   verlauf: KON_RAUM.verlauf.map(([x, k]) => [+(.42 + (x - .42) * (KON_H.ende - .42) / (KON_RAUM.ende - .42 - .08)).toFixed(4), k]),

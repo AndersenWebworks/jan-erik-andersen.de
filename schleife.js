@@ -3,8 +3,8 @@
 // ersten Fensters der Seite, wie es bei Scroll 0 aussieht, darunter etwas Scrollweg (.schleife-nach). Steht die Oberkante von .schleife-bild an der Oberkante des Fensters (oder darüber), füllt die
 // Kopie das Fenster genau wie die Seite bei Scroll 0: die Seite springt im selben Bild unsichtbar an den Anfang (Scrollstand − Oberkante, ein Rest der Lenis-Gleitfahrt läuft weiter), man scrollt
 // einfach weiter. Rückwärts (24.11.2026) siehe unten; während die Scrollleiste gezogen wird, wartet sie bis zum Loslassen (sonst zöge die Leiste die
-// Seite immer wieder hinunter). Ende-Taste: landet in .schleife-nach und springt mit. Nur Breitbild mit Lenis (Maus); am Handy und an Touchgeräten nicht (der Sprung bräche dort den Schwung des Fingers ab),
-// dort ist .schleife ausgeblendet und die Seite endet nach Kontakt. Impressum und Datenschutz stehen vorher im Kontakt (index.html #kontakt .recht).
+// Seite immer wieder hinunter). Ende-Taste: landet in .schleife-nach und springt mit. Breitbild nur mit Lenis (Maus); an breiten Touchgeräten nicht (der Sprung bräche dort den Schwung des Fingers ab),
+// dort ist .schleife ausgeblendet und die Seite endet nach Kontakt. Am Handy seit 01.12.2026 wieder an (siehe „Handy“ unten: dort führen die Schritte des Wischens, kein Schwung). Impressum und Datenschutz stehen vorher im Kontakt (index.html #kontakt .recht).
 //
 // Schnittstelle zur Eröffnung (generisch, keine festen Bilder; wer die Eröffnung umbaut, hält nur diese Punkte ein):
 //  1. HTML: kopiert werden .eroeffnung und alle Blöcke in <main>, die bei Scroll 0 im ersten Fenster beginnen (tief geklont, ohne id, aria-hidden, inert). Sie müssen ihr Bild bei Scroll 0 aus Markup
@@ -29,6 +29,11 @@
 // (Ping-Pong); er wartet, bis die Seite darüber steht (oder sperre ms). Sprung nur, wenn alle Szenen gebaut sind (sonst lädt schleife.lade sie, ein zweiter Ruck springt; die Szenen laden von oben
 // nach unten, Kontakt als letzte). Stationen (nav.js) rechnen aus scrollY, ihre Fahrt bricht bei einem Sprung von selbst ab; Pfeil links an Station 0 springt nicht.
 // Stellgrößen: lage.js SCHLEIFE (an, vor, nach, rueck, flug).
+//
+// Handy (01.12.2026, Erik: „das ist als letztes bild der seite nicht gut, sollte doch auch ein loop sein?“; lage.js SCHLEIFE.handy): dieselbe Schleife auch ohne Lenis, wenn das Fenster schmal ist
+// (V.k). Der Sprung geschieht mit window.scrollTo, aber nie, solange ein Finger liegt: „Ein Wisch, ein Schritt“ (nav.js) zieht die Seite beim Wischen bis an die Sprungstelle, spränge sie dann, holte
+// der nächste touchmove sie zurück. Mit dem Loslassen weckt die Schleife die Bildschleife, die springt im nächsten Bild. Rückwärts von Scroll 0 aus nur mit Lenis (am Handy gehört der Zug am oberen
+// Rand dem Browser). Den Punkt hinter „Andersen“ zeigt am Handy der Punkt der Kopie selbst (.punkt, punkt(o)), nicht eine kopierte Linie: die Linie des Handys steht bei Scroll 0 nur als dieser Punkt da.
 import { SCHLEIFE } from "./lage.js";
 
 export function schleife({ wurzel, lenis, letzter, weck, startHtml = null, rot = null, bereit = null, lade = null }) {
@@ -37,7 +42,12 @@ export function schleife({ wurzel, lenis, letzter, weck, startHtml = null, rot =
   const vor = wurzel.querySelector(".schleife-vor"), bild = wurzel.querySelector(".schleife-bild"), nach = wurzel.querySelector(".schleife-nach");
   let aktiv = false, gen = 0, linieGen = -1, klonSvg = null, tisch = null, zieht = false, opIst = -1;
   const R = SCHLEIFE.rueck;
-  let summe = 0, letzte = 0, anfang = 0, scharf = false, bitte = 0, sperre = 0, touchY = null;
+  let summe = 0, letzte = 0, anfang = 0, scharf = false, bitte = 0, sperre = 0, touchY = null, finger = 0, punktK = null, punktO = -1;
+  // Handy: liegt ein Finger, wartet der Sprung (siehe oben); beim Loslassen an oder hinter der Sprungstelle die Bildschleife wecken
+  const fingerZaehlen = e => { const vor = finger; finger = e.touches.length; if (vor && !finger && aktiv && !lenis && weck && scrollY >= oben() - .5) weck(); };
+  addEventListener("touchstart", fingerZaehlen, { passive: true, capture: true });
+  addEventListener("touchend", fingerZaehlen, { passive: true, capture: true });
+  addEventListener("touchcancel", fingerZaehlen, { passive: true, capture: true });
   // seit wann die Seite oben steht (ms; 0 = nicht oben): wer weiter nach oben scrollt, muss nicht erst innehalten, rand ms oben genügen (Erik, 24.11.2026: „zuviel nach oben scrollen“)
   let randSeit = scrollY <= .5 ? performance.now() : 0;
   addEventListener("scroll", () => { if (scrollY > .5) randSeit = 0; else if (!randSeit) randSeit = performance.now(); }, { passive: true });
@@ -50,7 +60,7 @@ export function schleife({ wurzel, lenis, letzter, weck, startHtml = null, rot =
   const amRand = () => scrollY <= .5 && (!lenis || lenis.targetScroll <= .5);
   // px > 0: Weg nach oben. Eine Geste beginnt nach pause ms Stille, sie zählt nur, wenn sie am Rand beginnt und dort bleibt
   function absicht(px, jetzt) {
-    if (!R || !R.an || !aktiv || zieht || api.pause) return;
+    if (!R || !R.an || !aktiv || !lenis || zieht || api.pause) return;
     // Zeitfenster der Geste (fenster ms): sie beginnt nur nach pause ms Stille der Eingabe und am Rand; fortlaufender Schwung (Abstände unter pause) beginnt nie eine neue
     const lange = R.rand !== undefined && randSeit && jetzt - randSeit > R.rand;
     if (jetzt - anfang > R.fenster) { summe = 0; anfang = jetzt; scharf = amRand() && (jetzt - letzte > R.pause || lange); }
@@ -76,7 +86,7 @@ export function schleife({ wurzel, lenis, letzter, weck, startHtml = null, rot =
     if (e.target.closest(TEXT)) return;
     absicht(e.key === "PageUp" ? R.seite * innerHeight : R.pfeil, performance.now());
   }, { passive: true });
-  addEventListener("touchstart", e => { touchY = e.touches.length === 1 && aktiv && amRand() ? e.touches[0].clientY : null; }, { passive: true });
+  addEventListener("touchstart", e => { touchY = e.touches.length === 1 && aktiv && lenis && amRand() ? e.touches[0].clientY : null; }, { passive: true });
   addEventListener("touchmove", e => {
     if (touchY === null) return;
     if (e.touches.length !== 1 || !amRand()) { touchY = null; return; }
@@ -93,9 +103,9 @@ export function schleife({ wurzel, lenis, letzter, weck, startHtml = null, rot =
 
   // Neuaufbau (seite.js alles, nach messen): Höhen, Kopie des ersten Fensters
   function neu(V) {
-    aktiv = SCHLEIFE.an && !V.k && !!lenis;
+    aktiv = SCHLEIFE.an && (V.k ? !!(SCHLEIFE.handy && SCHLEIFE.handy.an) : !!lenis);       // Handy (01.12.2026): auch ohne Lenis
     wurzel.classList.toggle("aus", !aktiv);
-    gen++; klonSvg = null; tisch = null;
+    gen++; klonSvg = null; tisch = null; punktK = null; punktO = -1;
     if (!aktiv) { bild.textContent = ""; return; }
     const hv = Math.round(SCHLEIFE.vor * V.vh);
     vor.style.height = hv + "px";
@@ -121,6 +131,7 @@ export function schleife({ wurzel, lenis, letzter, weck, startHtml = null, rot =
     bild.textContent = ""; bild.appendChild(frag);
     if (startHtml) startHtml(bild);
     tisch = bild.querySelector(".tisch");
+    punktK = V.k ? bild.querySelector(".marke .punkt") : null;
   }
 
   // Rückwärtssprung: an die Sprungstelle im Abbild, die gesammelte Bewegung nach oben läuft als weiches Weitergleiten weiter
@@ -141,6 +152,7 @@ export function schleife({ wurzel, lenis, letzter, weck, startHtml = null, rot =
     const y = scrollY, t = oben();
     if (sperre) { if (y < t - 1.5 || performance.now() - sperre > R.sperre) sperre = 0; else return false; }
     if (y < t - .5) return false;
+    if (!lenis && finger) return false;                                       // Handy: erst nach dem Loslassen (fingerZaehlen weckt dann)
     const ny = Math.max(0, y - t);
     if (lenis) {
       const rest = lenis.isScrolling === "smooth" ? lenis.targetScroll - lenis.animatedScroll : 0;
@@ -178,7 +190,20 @@ export function schleife({ wurzel, lenis, letzter, weck, startHtml = null, rot =
     if (o !== opIst) { opIst = o; klonSvg.style.opacity = o; }
   }
 
+  // Handy: Punkt hinter „Andersen“ in der Kopie (seite.js rahmen, o = 1, sobald der Flieger der Ankunft in ihm angekommen ist; vorher trägt er ihn als Kugel). Bei Scroll 0 zeichnet ihn die Linie
+  // als Kreis (seite.js setzeLinie); die Kopie zeigt denselben Kreis an derselben Stelle (k = { x, y, r } im Fenster bei Scroll 0 = in der Kopie an der Sprungstelle), nicht den Punkt der Schrift:
+  // dessen runde Ecken glätten anders, der Punkt sah an der Sprungstelle um rund einen Pixel größer aus (gemessen bei 390 × 844)
+  function punkt(o, k) {
+    if (!aktiv || !punktK || !k) return;
+    if (!punktK.kreis) {
+      const NS = "http://www.w3.org/2000/svg", s = d.createElementNS(NS, "svg"), c = d.createElementNS(NS, "circle");
+      s.setAttribute("class", "schleife-punkt"); s.setAttribute("aria-hidden", "true"); c.setAttribute("class", "kugel"); s.appendChild(c); bild.appendChild(s); punktK.kreis = c; punktO = -1;
+    }
+    const c = punktK.kreis, key = o + "|" + k.x + "|" + k.y + "|" + k.r;
+    if (key === punktO) return; punktO = key;
+    c.setAttribute("cx", k.x); c.setAttribute("cy", k.y); c.setAttribute("r", k.r); c.style.opacity = String(o);
+  }
   // pause: Prüfhilfe (tmp/, Standbild der Kopie an der Sprungstelle ohne Sprung)
-  const api = { neu, sprung, tischFeld, linie, get aktiv() { return aktiv; }, oben, pause: false };
+  const api = { neu, sprung, tischFeld, linie, punkt, get aktiv() { return aktiv; }, oben, pause: false };
   return api;
 }
