@@ -151,8 +151,8 @@ function verbStart(h) {
 }
 // Länge auf dem Pfad el (Länge len), an der er nach der Querung wieder auf der Schiene xr läuft (Wiedereinmündung W, Ende der letzten Ecke); ab: Länge des letzten Halts. Davor ist x immer größer
 function verbLaenge(el, len, ab, xr = V.sL) {
-  let lo = Math.max(0, Math.min(ab, len)), hi = len;
-  for (let i = 0; i < 26; i++) { const m = (lo + hi) / 2; if (el.getPointAtLength(m).x <= xr + .3) hi = m; else lo = m; }
+  let lo = Math.max(0, Math.min(ab, len)), hi = len; const o = ortAuf(el);         // (Ort aus dem Zwischenspeicher des Pfades: im Werdegang je Bild, anker)
+  for (let i = 0; i < 26; i++) { const m = (lo + hi) / 2; if (o(m).x <= xr + .3) hi = m; else lo = m; }
   return hi;
 }
 // Marken des Verbinders, an kn angehängt: der Punkt läuft im Schritt ausgang (am Handy verlängert, lage.js *.handy.anteil.ausgang) vom letzten Halt (lHalt) durch das Feld hinaus, die rechte Schiene hinunter und
@@ -1996,7 +1996,7 @@ function erzaehlZeichnen() {
     // Steht die Schiene des Weges nicht auf der Schiene der Seite (Schnittstellen, groß an den Geräten: sie läuft mit dem Bild links hinaus; ausg: Anfang des Weges auf x = HANDY.linie.x),
     // endet der Weg links an der Schiene der Seite, nicht davor (dort mündet er in sie, schieneBis); sonst bliebe links neben ihr ein Stummel
     const trS = h.svg.style.transform; if (trS !== E.trS) { E.trS = trS; E.mi = trS && trS !== "none" ? new DOMMatrixReadOnly(trS).inverse() : new DOMMatrixReadOnly(); }
-    const T0 = h.str[0].el.getScreenCTM(), p0 = h.str[0].el.getPointAtLength(0), ausg = !E.zoom && (!T0 || Math.abs(T0.a * p0.x + T0.c * p0.y + T0.e - HANDY.linie.x) <= 1.5);
+    const T0 = h.str[0].el.getScreenCTM(), p0 = ortAuf(h.str[0].el)(0), ausg = !E.zoom && (!T0 || Math.abs(T0.a * p0.x + T0.c * p0.y + T0.e - HANDY.linie.x) <= 1.5);
     const qf = feldRand({ h, r: { left: 0, top: 0, width: h.M.BW } }), top0 = sst ? 0 : dy, xs = HANDY.linie.x;
     // (rechts neben dem Strich der Schiene, 1,2 px: auch ein Ring, der mit dem Bild an ihr vorbeigleitet, deckt sie mit seiner Füllung nicht ab)
     const xz = xs + 1.2, ecke = ausg ? [[0, -400], [xs + 9, -400], [xs + 9, qf.y], [h.M.BW, qf.y], [h.M.BW, qf.y + qf.h], [0, qf.y + qf.h]]
@@ -2022,7 +2022,7 @@ function erzaehlZeichnen() {
     // das Feld). Rechts ein Streifen vom Fuß des Feldes bis unter die Querung, ab dem Schritt ausgang; dazu ein Band über die ganze Breite um die Querung (die Ecken rechts und links reichen eine Setzstrecke darüber
     // und darunter), erst wenn die gezeichnete Linie die Ecke rechts über der Querung erreicht hat (Lage der Spitze im Fenster, bezogen auf die Oberkante der Bühne)
     if (E.vb) {
-      const z = E.vz, T = eckSatz(z.r), fb = qf.y + qf.h, sV = h.str[h.str.length - 1], Tm = sV.el.getScreenCTM(), Pq = sV.el.getPointAtLength(sV.l);
+      const z = E.vz, T = eckSatz(z.r), fb = qf.y + qf.h, sV = h.str[h.str.length - 1], Tm = sV.el.getScreenCTM(), Pq = ortAuf(sV.el)(sV.l);
       const quer = y >= E.fa - 1 && !!Tm && Tm.b * Pq.x + Tm.d * Pq.y + Tm.f - h.buehne.getBoundingClientRect().top >= z.y - T - 2;
       const yo = z.y - T - 3, vk = y < E.fa - 1 ? "0,0 0,0 0,0" : zuV(quer ? [[z.x - 7, fb - 1], [h.M.BW, fb - 1], [h.M.BW, z.y + T + 5], [0, z.y + T + 5], [0, yo], [z.x - 7, yo]] : [[z.x - 7, fb - 1], [h.M.BW, fb - 1], [h.M.BW, yo], [z.x - 7, yo]]);
       if (vk !== E.clipV) { E.clipV = vk; E.polyV.setAttribute("points", vk); }
@@ -2075,6 +2075,72 @@ function erzaehlZeichnen() {
   const dks = f(dk) + "," + f(pz);
   if (festDecke && dks !== hl.dk) { hl.dk = dks; festDecke.setAttribute("y", f(dk)); if (festPunkt) festPunkt.setAttribute("cy", f(pz)); }
 }
+// Ort auf einem SVG-Pfad je Länge, in JS gerechnet (Leistung, 01.12.2026, Befund S4 der Handy-Prüfrunde: getPointAtLength kostet je Aufruf mit der Länge des Pfades; schieneBis rief es im Werdegang
+// je Bild über tausendmal, bis 2,7 s je Bild bei vierfacher Drosselung). Der Pfad wird einmal je d zerlegt (Kurven halbiert, bis ihre Griffe höchstens 1/1000 px neben der Sehne liegen; Länge = Summe der
+// Sehnen, Ort = Kurve beim anteiligen t): gemessen höchstens 0,01 px neben getPointAtLength (Chrome rechnet die Bogenlänge). Zwischenspeicher je Element, ungültig, sobald sich d ändert (Werdegang: vorher()
+// baut d im Zoom und in der Drehung je Bild neu; das kostet ein Zerlegen, nicht Hunderte Abfragen). Befehle außer M L H V C Q Z (auch klein): zurück auf getPointAtLength.
+// Der Speicher hängt am Element (el.ortZ: d und Auswerter); wer d setzt, muss nichts tun, ortAuf vergleicht d bei jedem Aufruf
+function ortAuf(el) {
+  const d = el.getAttribute("d") || "", c = el.ortZ;
+  if (c && c.d === d) return c.bei;
+  const bei = ortZerlegen(d) || (l => el.getPointAtLength(l));
+  el.ortZ = { d, bei }; return bei;
+}
+function ortZerlegen(d) {
+  const tk = d.match(/[a-zA-Z]|[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?/g) || [];
+  const seg = [], TOL = .001, TMAX = 0x3FFFFFFF;                                   // seg: [Länge am Ende, t am Ende (0 … 1), Stück]; Stück: { k: 2 Linie | 3 Quad | 4 Kubik, p: Punkte }
+  let i = 0, cmd = "", x = 0, y = 0, sx = 0, sy = 0, L = 0;
+  const num = () => +tk[i++], zu = (k, p) => {
+    const st = { k, p };
+    if (k === 2) { const dd = Math.hypot(p[2] - p[0], p[3] - p[1]); if (dd > 0) { L += dd; seg.push([L, 1, st]); } return; }
+    const teil = (q, t0, t1) => {
+      let krumm;
+      if (k === 3) krumm = Math.max(Math.abs(q[2] / 2 - (q[0] + q[4]) / 4), Math.abs(q[3] / 2 - (q[1] + q[5]) / 4)) > TOL;
+      else krumm = Math.max(Math.abs(q[2] - (q[0] + (q[6] - q[0]) / 3)), Math.abs(q[3] - (q[1] + (q[7] - q[1]) / 3))) > TOL || Math.max(Math.abs(q[4] - (q[0] + (q[6] - q[0]) * 2 / 3)), Math.abs(q[5] - (q[1] + (q[7] - q[1]) * 2 / 3))) > TOL;
+      if (((t1 - t0) >> 10) !== 0 && krumm) {
+        const h = (t0 + t1) >> 1, m = (a, b) => (a + b) / 2;
+        if (k === 3) {
+          const ax = m(q[0], q[2]), ay = m(q[1], q[3]), bx = m(q[2], q[4]), by = m(q[3], q[5]), cx = m(ax, bx), cy = m(ay, by);
+          teil([q[0], q[1], ax, ay, cx, cy], t0, h); teil([cx, cy, bx, by, q[4], q[5]], h, t1);
+        } else {
+          const ax = m(q[0], q[2]), ay = m(q[1], q[3]), bx = m(q[2], q[4]), by = m(q[3], q[5]), cx = m(q[4], q[6]), cy = m(q[5], q[7]);
+          const abx = m(ax, bx), aby = m(ay, by), bcx = m(bx, cx), bcy = m(by, cy), mx = m(abx, bcx), my = m(aby, bcy);
+          teil([q[0], q[1], ax, ay, abx, aby, mx, my], t0, h); teil([mx, my, bcx, bcy, cx, cy, q[6], q[7]], h, t1);
+        }
+        return;
+      }
+      const n = q.length, dd = Math.hypot(q[n - 2] - q[0], q[n - 1] - q[1]);
+      if (dd > 0) { L += dd; seg.push([L, t1 / TMAX, st]); }
+    };
+    teil(p, 0, TMAX);
+  };
+  while (i < tk.length) {
+    if (/[a-zA-Z]/.test(tk[i])) cmd = tk[i++];
+    else if (!cmd) return null;
+    const r = cmd === cmd.toLowerCase(), C = cmd.toUpperCase(), ox = r ? x : 0, oy = r ? y : 0;
+    if (C === "M") { x = ox + num(); y = oy + num(); sx = x; sy = y; cmd = r ? "l" : "L"; }
+    else if (C === "L") { const nx = ox + num(), ny = oy + num(); zu(2, [x, y, nx, ny]); x = nx; y = ny; }
+    else if (C === "H") { const nx = ox + num(); zu(2, [x, y, nx, y]); x = nx; }
+    else if (C === "V") { const ny = oy + num(); zu(2, [x, y, x, ny]); y = ny; }
+    else if (C === "C") { const p = [x, y, ox + num(), oy + num(), ox + num(), oy + num(), ox + num(), oy + num()]; zu(4, p); x = p[6]; y = p[7]; }
+    else if (C === "Q") { const p = [x, y, ox + num(), oy + num(), ox + num(), oy + num()]; zu(3, p); x = p[4]; y = p[5]; }
+    else if (C === "Z") { zu(2, [x, y, sx, sy]); x = sx; y = sy; cmd = ""; if (i < tk.length && !/[a-zA-Z]/.test(tk[i])) return null; }
+    else return null;
+    if (tk.length < i || Number.isNaN(x) || Number.isNaN(y)) return null;
+  }
+  const n = seg.length, x0 = tk.length > 2 ? +tk[1] : 0, y0 = tk.length > 2 ? +tk[2] : 0;
+  return l => {
+    if (!n) return { x: x0, y: y0 };
+    if (!(l > 0)) l = 0; else if (l > L) l = L;
+    let lo = 0, hi = n - 1;                                                        // erstes Stück mit Länge am Ende ≥ l
+    while (lo < hi) { const m = (lo + hi) >> 1; if (seg[m][0] < l) lo = m + 1; else hi = m; }
+    const [lE, tE, st] = seg[lo], vor = lo > 0 ? seg[lo - 1] : null, lA = vor ? vor[0] : 0, tA = vor && vor[2] === st ? vor[1] : 0;
+    const t = tA + (tE - tA) * (lE > lA ? (l - lA) / (lE - lA) : 0), u = 1 - t, p = st.p;
+    if (st.k === 2) return { x: p[0] + (p[2] - p[0]) * t, y: p[1] + (p[3] - p[1]) * t };
+    if (st.k === 3) return { x: u * u * p[0] + 2 * u * t * p[2] + t * t * p[4], y: u * u * p[1] + 2 * u * t * p[3] + t * t * p[5] };
+    return { x: u * u * u * p[0] + 3 * u * u * t * p[2] + 3 * u * t * t * p[4] + t * t * t * p[6], y: u * u * u * p[1] + 3 * u * u * t * p[3] + 3 * u * t * t * p[5] + t * t * t * p[7] };
+  };
+}
 // Einmündung des Weges einer Bühne in die Schiene der Seite (30.11.2026, Befunde „Lücke zwischen Schiene und Szenenlinie“, „Schiene läuft unter der Abzweigung ohne Punkt weiter“,
 // „zweite Linie neben der Schiene“): die Schiene der Seite ist bis zum Ende gezeichnet, die Decke (.fest-decke) verbirgt sie ab dem festen Punkt (hl.cy). In den Bühnen mit erzählender Linie
 // beginnt deren Weg selbst auf der Schiene (erzaehlBauen) und liegt über der Decke (stil.css). Die Schiene der Seite endet, wo der gezeichnete Weg der Bühne sie verlässt (seine erste Ecke) oder,
@@ -2083,12 +2149,13 @@ function erzaehlZeichnen() {
 // ganz: den ganzen Weg rechnen statt nur das Gezeichnete (luecke: Lage der Einmündung, wenn der Weg fertig ist)
 function schieneBis(h, ausg, qf, ganz = false) {
   const E = h.erz, s = h.str[0], T = s.el.getScreenCTM(); if (!T) return null;
-  const xs = HANDY.linie.x, sc = (el, l) => { const q = el.getPointAtLength(l); return [T.a * q.x + T.c * q.y + T.e, T.b * q.x + T.d * q.y + T.f]; }, ll = q => ganz ? q.len : q.l;
+  let bE = null, bO = null;                                                        // Ort je Länge aus dem Zwischenspeicher des Pfades (ortAuf), nicht getPointAtLength: hier je Bild Hunderte Abfragen
+  const xs = HANDY.linie.x, sc = (el, l) => { if (el !== bE) { bE = el; bO = ortAuf(el); } const q = bO(l); return [T.a * q.x + T.c * q.y + T.e, T.b * q.x + T.d * q.y + T.f]; }, ll = q => ganz ? q.len : q.l;
   if (ausg) {
     if (!(ll(s) > 0)) return null;
     const dd = s.el.getAttribute("d");
     if (dd !== E.abD) {                                                            // Länge bis zur ersten Ecke (der Weg verlässt die Senkrechte seines Anfangs), je Pfad einmal
-      E.abD = dd; const x0 = s.el.getPointAtLength(0).x, L = s.el.getTotalLength(), auf = l => Math.abs(s.el.getPointAtLength(l).x - x0) <= .3;
+      E.abD = dd; const oA = ortAuf(s.el), x0 = oA(0).x, L = s.el.getTotalLength(), auf = l => Math.abs(oA(l).x - x0) <= .3;
       let lo = 0, hi = L; for (let l = 4; l <= L; l += 4) { if (!auf(l)) { hi = l; break; } lo = l; }
       if (hi < L || !auf(L)) for (let i = 0; i < 20; i++) { const m = (lo + hi) / 2; if (auf(m)) lo = m; else hi = m; } else lo = L;
       E.ab = lo;
