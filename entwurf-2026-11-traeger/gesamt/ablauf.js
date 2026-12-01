@@ -10,7 +10,7 @@
 // Je Abschnitt: n Name (Schlüssel in lage.js *.anteil), art (siehe oben), tx Text ab diesem Schritt (Name des Halts in der Seite; null = kein Text, fehlt = der Text bleibt), dt Länge in der Zeitachse (Einheit beliebig, nur
 // die Verhältnisse zählen; t: [von, bis] setzt sie von Hand) und die Kanäle, die er bewegt: b Bauzustand [von, bis], kam Kamerahalt [von, nach], pan Verschiebung des Bildes [0, 1], punkt Marken des
 // Weges [von, nach] (oder Folge [[Marke, Anteil]]). Alle Kanäle stehen, wo der Schritt sie nicht bewegt: kanal() bildet daraus die Folgen SHOP_B, SHOP_KAM, SHOP_PUNKT, SST_B, SST_PAN … für buehne3d.js.
-import { WER, SCHMAL } from "./lage.js";
+import { WER, SCHMAL, NW, MIG, SST } from "./lage.js";
 const an = (n, o = {}) => ({ n, art: "anim", ...o });
 const fa = (n, o = {}) => ({ n, art: "fahrt", ...o });
 const ha = (n, o = {}) => ({ n, art: "halt", ...o });
@@ -24,6 +24,10 @@ const tabelle = P => Object.fromEntries(P.map(q => [q.n, [q.t0, q.t1]]));
 // Abschnitts aus (lage.js HANDY.rampe), die Station liegt davor. Die Folge [[b, Anteil]] eines Ereignisses läuft darum bis zum Anteil f des Abschnitts und steht dann auf ihrem Endwert; im Breitbild unverändert.
 const HANDY_PLAN = typeof matchMedia === "function" && matchMedia(`(max-width: ${SCHMAL}px)`).matches;
 const frueher = (folge, f) => HANDY_PLAN ? [...folge.map(([b, a]) => [b, +(a * f).toFixed(4)]), [folge[folge.length - 1][0], 1]] : folge;
+// Handy, streng nacheinander (01.12.2026, Erik: „irgendwie beissen sich deine zooms jetzt hart mit der linie die durch die szene läuf teilweise wie zwei gegenläufige ideen“, Wahl „Streng nacheinander“):
+// am Halt fährt die Kamera zum Gerät, während die Linie ruht; danach fährt sie zurück aufs Ganze, und erst dann läuft die Linie weiter. Kanal fok (nur am Handy gelesen) als Folge [[Station, Anteil]]:
+//   zwischen(a, ganz, b, aus, ein): in einer Fahrt von Gerät a zu Gerät b erst zurück aufs Ganze (0 … aus), dort stehen (aus … ein), dann groß auf b (ein … 1)
+const zwischen = (a, ganz, b, aus, ein) => [[a, 0], [ganz, aus], [ganz, ein], [b, 1]];
 // Folge [[t, Wert]] eines Kanals k aus den Schritten (am Anfang und am Ende jedes Schritts, der ihn bewegt; dazwischen steht der Kanal)
 function kanal(P, k) {
   const out = [];
@@ -55,14 +59,16 @@ export const NW_BAU = {
 //  Die Zeit der Bühne ist szT (zeitplan, je Abschnitt 10); b und die Drehung kommen daraus (NW_B, nwDreh; modelle-neuewebsite.js bVon/drehVon).
 // fok (Handy, 01.12.2026, Eriks Wahl „Kamerafahrt je Gerät“; nur dort gelesen, buehne3d.js neueWebsite): Bildausschnitt als Folge von Stationen. Hochkant erschienen die Geräte rund ein Drittel so groß
 // wie am Rechner, die Bildschirme waren nicht zu lesen. Mit der Fahrt zu einem Gerät gleitet das Bild groß auf dessen Bildschirm (Station = Name des Geräts), am Ausgang zurück aufs ganze Bild (alle).
+// Streng nacheinander (Handy, 01.12.2026): von Gerät zu Gerät erst zurück aufs ganze Bild, dann zum nächsten (zwischen, lage.js NW.handy.streng); vorher glitt das Bild direkt von Bildschirm zu Bildschirm
+const NW_ST = NW.handy.streng;
 export const NW_PLAN = zeitplan([
   an("aufbau", { b: [0, .5], tx: "wand", fok: ["alle", "alle"] }),
   fa("vorspann", { b: [.5, .6] }),
   fa("an-monitor", { tx: "onkologie", b: [.6, .7333], fok: ["alle", "monitor"] }),
   ha("monitor"),
-  fa("an-laptop", { tx: "soundhealing", b: [.7333, .8667], fok: ["monitor", "laptop"] }),
+  fa("an-laptop", { tx: "soundhealing", b: [.7333, .8667], fok: zwischen("monitor", "alle", "laptop", NW_ST.aus, NW_ST.ein) }),
   ha("laptop"),
-  fa("an-handy", { tx: "baeckerei", b: [.8667, 1], fok: ["laptop", "handy"] }),
+  fa("an-handy", { tx: "baeckerei", b: [.8667, 1], fok: zwischen("laptop", "alle", "handy", NW_ST.aus, NW_ST.ein) }),
   ha("handy"),
   fa("ausgang", { fok: ["handy", "alle"] })
 ]);
@@ -120,8 +126,11 @@ export const MIG_PLAN = zeitplan([
   fa("stecker", { t: [18, 20] }),
   an("nah", { t: [20, 20.6], tx: "alt", fokD: ["beide", "roehre"], fok: ["roehre", "katalog"] }),
   an("katalog", { t: [20.6, 30], fok: [["katalog", 0], ["katalog", .62], ["blau", .9]] }),
+  // Streng nacheinander (Handy, 01.12.2026; lage.js MIG.handy.streng): in fahrt-mit zieht das Bild erst zurück auf beide Geräte (der Punkt steckt noch im Röhrenmonitor), dann fährt der Punkt
+  // im stehenden ganzen Bild zum Flachbildschirm (seite.js fahrtAb); vorher zog es über die ganze Fahrt zurück, während der Punkt schon lief. Im Schritt abgang bleibt das Bild groß
+  // (dort liegt die Station des Halts alt, seite.js navStationen: Ende der letzten Animation im Fenster des Textes)
   an("abgang", { t: [30, 32.6], fokD: ["roehre", "beide"] }),
-  fa("fahrt-mit", { t: [32.6, 40], fok: ["blau", "beide"] }),
+  fa("fahrt-mit", { t: [32.6, 40], fok: [["blau", 0], ["beide", MIG.handy.streng["fahrt-mit"]]] }),
   an("flach", { t: [40, 42], tx: "mit" }),
   an("transfer", { t: [42, 50], fok: [["beide", 0], ["beide", .6], ["online", 1]] }),
   an("wechsel-seite", { t: [53, 56], tx: "neu" }),
@@ -231,21 +240,26 @@ export function steigend(pts) { for (let i = 1; i < pts.length; i++) if (pts[i][
 // sichtbar: b läuft in ihr von .70 auf .716, wo die Uhr des Ereignisses login beginnt). Feinschliff 20.11.2026: in erp ist das Zwischenstück ab b .452 gesteckt, in login stehen die Bilder von b .767
 // bis .793 und ab .843 still; diese Strecken laufen schneller (Folge [[b, Anteil des Abschnitts]]).
 // fok: Bildausschnitt am Handy (nur dort gelesen, buehne3d.js schnittstellen): web (Website-Bildschirm groß), geraete (die drei Geräte), alle (das erste Brett ganz; ungenutzt), erp (Warenwirtschaft), b2 (zweites Brett ganz, bis zum Ende)
+// Streng nacheinander (Handy, 01.12.2026; lage.js SST.handy.streng): der Punkt fährt nur im ganzen Bild (geraete am ersten, b2 am zweiten Brett), die Kamera nur, solange er steht. Am Gerät
+// fährt sie im ersten Teil des Ereignisses groß heran (bis streng.ein; das Ereignis beginnt damit, sonst stünde die Login-Tafel während des Zooms als leeres Blatt im Bild), in der Fahrt danach erst
+// zurück aufs Ganze, dann läuft der Punkt (seite.js fahrtAb). Die Verschiebung zum zweiten Brett (pan) bleibt eine Fahrt hinter dem Punkt her (er führt, das Bild folgt ihm in seiner Richtung),
+// sie beginnt jetzt im ganzen ersten Brett statt groß an der Warenwirtschaft.
+const SST_ST = SST.handy.streng;
 export const SST_PLAN = zeitplan([
   an("aufbau", { b: [0, .10], tx: "vorspann", fok: ["web", "web"] }),
   fa("vorspann"),
   // Handy (Abnahme 20.11.2026): statt auf das ganze erste Brett hinauszuzoomen (die Geräte wären rund 50 px hoch) fährt der Blick vom Bildschirm an den drei Geräten entlang (fok geraete, buehne3d.js fokusSst)
   an("geraete", { b: [.10, .30], tx: "geraete", fok: [["web", 0], ["web", .3], ["geraete", .75], ["geraete", 1]] }),
-  fa("an-erp", { tx: "erp", fok: ["geraete", "erp"] }),
-  an("erp", { b: [[.30, 0], [.452, .9], [.50, 1]] }),
-  fa("an-wbg"),
+  fa("an-erp", { tx: "erp", fok: ["geraete", "geraete"] }),
+  an("erp", { b: [[.30, 0], [.452, .9], [.50, 1]], fok: [["geraete", 0], ["erp", SST_ST.ein]] }),
+  fa("an-wbg", { fok: [["erp", 0], ["geraete", SST_ST["an-wbg"]]] }),
   // Reparatur R3 (S5, 23.11.2026, Befund „Verschub mit halbleerem Bild, der Punkt läuft eine halbe Fensterbreite ohne Modell“): das Portal steht schon auf, während das zweite Brett
   // hereinkommt (wie Palette und Hallen bei Shops in ihrer Kamerafahrt): b .50 → .54 in der zweiten Hälfte von pan (Hals und Bildschirm, modelle-schnittstellen.js TT.m2), wbg baut ab dort weiter
-  an("pan", { pan: [0, 1], tx: null, fok: ["erp", "b2"], b: [[.50, .4], [.54, 1]] }),
-  an("wbg", { b: [.54, .70], tx: "wbg", fok: [["b2", 0], ["wbg", .3]] }),
-  fa("an-login", { b: [.70, .716], tx: "login", fok: ["wbg", "login"] }),
-  an("login", { b: [[.716, 0], [.7675, .478], [.7933, .495], [.843, .956], [.90, 1]] }),
-  fa("ausgang", { fok: ["login", "b2"] })
+  an("pan", { pan: [0, 1], tx: null, fok: ["geraete", "b2"], b: [[.50, .4], [.54, 1]] }),
+  an("wbg", { b: [.54, .70], tx: "wbg", fok: [["b2", 0], ["wbg", SST_ST.ein]] }),
+  fa("an-login", { b: [.70, .716], tx: "login", fok: [["wbg", 0], ["b2", SST_ST["an-login"]]] }),
+  an("login", { b: [[.716, 0], [.7675, .478], [.7933, .495], [.843, .956], [.90, 1]], fok: [["b2", 0], ["login", SST_ST.ein]] }),
+  fa("ausgang", { fok: [["login", 0], ["b2", SST_ST.ausgang]] })
 ], -10);
 export const SST_B = kanal(SST_PLAN, "b");
 // Bildausschnitt am Handy als Folge [szT, Station]

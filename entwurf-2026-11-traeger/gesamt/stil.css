@@ -322,7 +322,7 @@ h1, h2, h3, p { margin: 0; }
 .recht a:focus-visible { outline: 2px solid var(--tinte); outline-offset: 3px; border-radius: 2px; }
 
 /* Schleife (schleife.js, lage.js SCHLEIFE): nach Kontakt das erste Fenster der Seite als Kopie (Höhen setzt das Skript), davor geht das Papier in den Himmel der Eröffnung über;
-   steht die Kopie genau im Fenster, springt die Seite an den Anfang. Nur Breitbild mit Maus; ohne Skript, am Handy und an Touchgeräten aus (.aus). */
+   steht die Kopie genau im Fenster, springt die Seite an den Anfang. Breitbild mit Maus und Handy (seit 01.12.2026); ohne Skript und an breiten Touchgeräten aus (.aus). */
 .schleife { position: relative; }
 /* Himmel ohne Kante (Erik, 24.11.2026: beim Hereinsteigen des Abbilds sah man mitten im Bild eine waagerechte Grenze zwischen Papier und Himmel): der Übergang Papier → Himmel lief nur über die
    Höhe von .schleife-vor (.12 Fensterhöhen, rund 110 px) und endete in vollem Himmelblau am Rand der Kopie. Jetzt läuft er zusätzlich über --himmel-lang nach oben (hinter den Inhalt der Seite, durchsichtig
@@ -335,6 +335,8 @@ h1, h2, h3, p { margin: 0; }
     rgba(218, 231, 248, .68) 74%, rgba(218, 231, 248, .9) 88%, rgba(218, 231, 248, .985) 96%, #dae7f8 100%); }
 .schleife-bild { position: relative; overflow: hidden; }
 .schleife-bild .eroeffnung { height: var(--er-gang, auto); }
+/* Handy (01.12.2026): der Punkt hinter „Andersen“ in der Kopie als Kreis wie die Linie bei Scroll 0 (schleife.js punkt) */
+.schleife-punkt { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 6; }
 html:not(.js) .schleife, .schleife.aus { display: none; }
 
 /* ---------- Gang: Bühne und Texte teilen sich eine Rasterzelle (Höhe des Gangs: seite.js aus lage.js). Sticky ist nur der Träger: seite.js schiebt Tafel und Bühne
@@ -505,7 +507,7 @@ html:not(.js) .buehne { display: none; }
   .recht { font-size: .9375rem; display: flex; flex-wrap: wrap; column-gap: 18px; }
   .recht > span[aria-hidden="true"] { display: none; }
   .recht a { padding: 12px 0; }
-  .schleife { display: none; }
+  /* Schleife am Handy (01.12.2026, Erik: „sollte doch auch ein loop sein?“; schleife.js, lage.js SCHLEIFE.handy): an, wie im Breitbild; aus (.aus) nur, wenn SCHLEIFE.handy.an falsch ist */
 }
 
 /* Womit ich arbeite, unter 340 px Breite (Prüfung 25.11.2026: bei 320 px war der Text rechts rund 17 px abgeschnitten, weil die längsten Einträge der Liste, etwa „Adobe Photoshop, Illustrator und InDesign ·“, die Spalte über den Rand schoben):
