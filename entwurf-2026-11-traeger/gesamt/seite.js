@@ -2522,12 +2522,19 @@ const feldRand = (v, pad = v.h.cfg && v.h.cfg.handy && v.h.cfg.handy.maskeRand !
   const R = v.h.M.region, y0 = Math.max(0, R.y0 - HANDY.maskeOben), weit = !!v.h.art, er = v.h === ER && EROEFFNUNG.handy.schatten === false, xa = er ? 0 : weit ? Math.min(R.x0 - 4, HANDY.linie.x + HANDY.schere.schiene) : R.x0 - 4, xb = er ? v.r.width : weit ? Math.max(R.x1 + 6, v.h.M.BW || v.r.width) : R.x1 + 6;   // Eröffnung (Runde 25): der Schatten des Tisches reicht bis an den Fensterrand
   return { x: v.r.left + xa, y: v.r.top + y0, w: xb - xa, h: R.y1 + pad - y0 };
 };
+// N3 (01.12.2026, zweite Handy-Prüfrunde): im Zoom der Migration (buehne3d.js fokusSchirme, Bild größer als 1) beginnen Schere und Zuschnitt der Bildschirme frühestens MIG.handy.fokus.oben px
+// unter der Oberkante des Fensters, gleitend mit der Vergrößerung (ab k = 1,5 ganz); bei 320 × 568 lagen Katalog und Onlinekatalog sonst mit ihren obersten Zeilen unter Band und Wortmarke
+const zoomOben = (v, q) => {
+  if (v.h.id !== "mig" || !v.h.szene || !v.h.szene.fokusBei || !MIG.handy.fokus.oben || v.z === undefined) return q;
+  const g = v.h.szene.fokusBei(v.z), u = g ? kl((g.k - 1) / .5) : 0, y0 = Math.max(q.y, q.y + (MIG.handy.fokus.oben - q.y) * u);
+  return y0 > q.y ? { ...q, y: y0, h: Math.max(0, q.y + q.h - y0) } : q;
+};
 let klammerH = "";
 function klammerHandy(vis) {
   if (!V || !V.k) return;
-  const key = vis.map(v => { const q = feldRand(v); return [f(q.x), f(q.y), f(q.w), f(q.h)].join(","); }).join("|"); if (key === klammerH) return; klammerH = key;
+  const key = vis.map(v => { const q = zoomOben(v, feldRand(v)); return [f(q.x), f(q.y), f(q.w), f(q.h)].join(","); }).join("|"); if (key === klammerH) return; klammerH = key;
   for (const v of vis) {
-    const q = feldRand(v);
+    const q = zoomOben(v, feldRand(v));
     if (v.h.szene && v.h.szene.klammer) v.h.szene.klammer(`path("M${f(q.x)} ${f(q.y)}H${f(q.x + q.w)}V${f(q.y + q.h)}H${f(q.x)}Z")`);   // Lage im Fenster: die Wurzel der Bildschirme liegt auf dem Canvas
   }
   blendeHandy(vis);
@@ -2609,6 +2616,9 @@ function zeichne3d(jetzt) {
         // Schleife am Handy (01.12.2026): in der Kopie fliegt der Flieger der Ankunft über dem Feld des Tisches auf den Namen zu; die Schere reicht dort vom oberen Rand der Kopie über die ganze Breite
         // (der Tisch steht im Startzustand flach im Feld, über dessen Oberkante ragt nichts)
         if (v.h === SK) { const y0 = Math.max(0, SCH.oben() - yS); q = { x: v.r.left, y: y0, w: v.r.width, h: Math.max(0, q.y + q.h - y0) }; }
+        // N3 (01.12.2026, zweite Handy-Prüfrunde): im Zoom der Migration (fokusSchirme, Bild größer als 1) beginnt die Schere frühestens MIG.handy.fokus.oben px unter der Oberkante des Fensters,
+        // gleitend mit der Vergrößerung (bis k = 1,5 ganz); bei 320 × 568 lag der vergrößerte Bildschirm sonst unter Band und Wortmarke (stil.css .kleinmarke::before)
+        else q = zoomOben(v, q);
         B3.klemme(q.x, q.y, q.w, q.h);
       }
       else if (v.h.cfg && v.h.cfg.klemme) B3.klemme(v.r.left, v.r.top, v.r.width, v.r.height);   // Breitbild, Szenen mit Verschub (lage.js *.klemme, Zusammenarbeit): nur in der Bühne
