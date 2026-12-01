@@ -173,6 +173,8 @@ export async function modelle(K, fmt) {
     // Handy (Prüfrunde Handy 01.12.2026, M8): derselbe Weg; dort endet die Zeile nicht an der Wange, sondern am rechten Rand des Bildausschnitts (der Zoom auf die Stufe, buehne3d.js
     // werdegang fokusBei, zeigt von der Wange rund ZEILE_HANDY Einheiten hinter dem Namensanfang): bei 320 und 390 Breite stand „Andersen Webworks · 2018 bis 20“, der Rest lag hinter dem Rand.
     const ZEILE_HANDY = 2.4, lim = fmt === "n" ? Math.min(platz, ZEILE_HANDY) : platz;
+    // Handy (Feinschliff 01.12.2026): statt die ganze Zeile auf lim zu verkleinern (Stufe 4: „2018 bis 2026“ nur 7–8 px), erst am Handy-Rand umbrechen, dann nur so weit verkleinern wie nötig
+    if (fmt === "n" && sn.w / E * en > lim) sn = satzName(T.stufe, E, lim / en * E);
     if (sn.w / E * en > lim) en = lim * E / sn.w;
     const lh = en * DR.zeile, bas = (H + cap) / 2;                                                 // Grundlinie der Zahl und der letzten Namenszeile (von oben)
     const wName = sn.w / E * en, wp = DR.rand + zw + DR.luft + wName + .1;
