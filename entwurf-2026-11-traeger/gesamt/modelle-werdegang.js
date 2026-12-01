@@ -156,6 +156,9 @@ export async function modelle(K, fmt) {
   // ---------- Drucke auf den vorderen Wangen: Ordnungszahl und Stationsname mit Zeiträumen, je Stufe im Ereignis ihres Halts (Zahl zuerst, dann der Name) ----------
   if (document.fonts) { try { await Promise.all([100, 300, 800].map(wt => document.fonts.load(schrift(wt, 64)))); } catch (e) { /* Ersatzschrift */ } }
   const DR = WER.druck, PXD = DR.px;
+  // Prüfung Breitbild 01.12.2026 (K3): die dünnen Zeiträume (Inter 300) standen in Tinte .78 und kamen im Bild bei 1280 × 720 auf rund 4,66 : 1, bei 1024 × 768 darunter (Erklärung zur
+  // Barrierefreiheit: mindestens rund 4,7 : 1). Im Breitbild jetzt .9 wie die Namen (dünn bleiben sie durch das Gewicht), die Trennpunkte im selben Verhältnis dunkler; Handy unverändert
+  const TON = fmt === "n" ? { zeit: .78, trenner: .5 } : { zeit: .9, trenner: .6 };
   for (const st of steps) {
     const name = "stufe" + st.k, T = STUFEN[st.k - 1], lb = SB - st.x, E = 100;                  // E: Messgröße in px je Einheit Schrift
     const zahl = String(st.k).padStart(2, "0"), zw = breite(zahl, 100, E) / E * DR.zahl, cap = .727 * DR.zahl;
@@ -178,8 +181,8 @@ export async function modelle(K, fmt) {
       sn.zeilen.forEach((z, i) => {
         let u = x0; const y = (bas - (sn.zeilen.length - 1 - i) * lh) * s;
         z.teile.forEach((q, j) => {
-          if (j) { x.font = schrift(300, e); x.fillStyle = ink(.5); x.fillText(" · ", u, y); u += x.measureText(" · ").width; }
-          x.font = schrift(q.wt, e); x.fillStyle = ink(q.wt === 300 ? .78 : .9); x.fillText(q.t, u, y); u += x.measureText(q.t).width;
+          if (j) { x.font = schrift(300, e); x.fillStyle = ink(TON.trenner); x.fillText(" · ", u, y); u += x.measureText(" · ").width; }
+          x.font = schrift(q.wt, e); x.fillStyle = ink(q.wt === 300 ? TON.zeit : .9); x.fillText(q.t, u, y); u += x.measureText(q.t).width;
         });
       });
     }, wp, H, 0);
