@@ -1414,7 +1414,19 @@ export function fassungKon(G) {
 //   sperre: ms, in denen direkt nach dem Sprung der Vorwärtssprung nicht auslöst (er greift an der Sprungstelle selbst; sonst Ping-Pong), endet früher, sobald die Seite darüber steht
 export const SCHLEIFE = { an: true, vor: .12, nach: .6,
   rueck: { an: true, ruck: 80, fenster: 400, pause: 200, rand: 250, touch: 80, pfeil: 40, seite: .875, mit: 1, sperre: 700 },
-  flug: { weg: 1.35, punkte: [[.6, .08, .12], [.32, .04, .08], [.12, .012, .04]], aussen: [.3, .02, .12], verlauf: [[0, 0], [.1, 1], [.25, 2], [.7, 3], [1, 4]], landen: .2, ein: [.84, .99], stuecke: 360, mit: [.6, 1], start: .06 } };
+  flug: { weg: 1.35, punkte: [[.6, .08, .12], [.32, .04, .08], [.12, .012, .04]], aussen: [.3, .02, .12], verlauf: [[0, 0], [.1, 1], [.25, 2], [.7, 3], [1, 4]], landen: .2, ein: [.84, .99], stuecke: 360, mit: [.6, 1], start: .06 },
+  // Handy (01.12.2026, Erik: „das ist als letztes bild der seite nicht gut, sollte doch auch ein loop sein?“): dieselbe Schleife wie im Breitbild (Kopie des ersten Fensters unter Kontakt, Sprung an den
+  // Anfang, wenn sie genau im Fenster steht), am Handy ohne Lenis: die Seite springt mit window.scrollTo, erst wenn kein Finger mehr liegt (schleife.js); der letzte Wisch fährt von der Station abflug
+  // auf die Sprungstelle (Station schleife, seite.js navStationen). Rückwärts von Scroll 0 aus gibt es am Handy nicht (am oberen Rand gehört der Zug nach unten dem Browser). Die Linie der Seite endet
+  // weiter im Schlusspunkt hinter „geht.“; der Flieger des Abflugs ist am rechten Rand hinaus, der Flieger der Ankunft kommt rechts wieder herein und faltet sich in den Punkt hinter „Andersen.“.
+  //   an: ein / aus · weg: Weg der Ankunft in Fensterhöhen vor der Sprungstelle (q 0 … 1, seite.js schleifeAnkunft) · frei: ab diesem Anteil von q gibt es Flieger und Faden (davor steht die Kopie noch
+  //   zu tief, sein Eintritt läge unter dem Fenster) · punkte: Stützpunkte IN der Kopie (sie steigt mit ihr, kein Versatz wie im Breitbild: über die Kontaktwege, die oben aus dem Bild gehen, flöge er sonst
+  //   samt Faden hinweg) als [Anteil des Raums rechts vom Punkt bis zum Fensterrand, dy in px bei 390 Breite (− = über dem Punkt), Tiefe]; Stützpunkt 0 liegt rechts außerhalb (aussen, px hinter dem
+  //   Rand): er kommt von rechts oben neben „Jan-Erik“ herein, gleitet flach abwärts und faltet sich von rechts in den Punkt (links vom Punkt steht der Name, darunter die Unterzeile). Rechts vom Punkt
+  //   bleiben bei 390 Breite nur rund 110 px: der erste Teil der Bahn liegt darum außerhalb des Fensters (Stützpunkt 1 knapp hinter dem Rand), im Bild fliegt er nur das letzte Stück, dafür ruhig
+  //   (verlauf: bis zum Anteil .25 des Weges hinter frei außerhalb; ein erster Versuch mit dem ganzen Weg im Bild ließ ihn lange halb am Rand stehen, mit .4 war er nur rund 250 px Scrollweg im Bild). px: Länge des Fliegers in Anteilen der Fensterhöhe (wie der des Abflugs,
+  //   FLIEGER.kon.raum.handy px .075); dicke: Strich wie die Linie am Handy (der Punkt nimmt die Größe des Punktes hinter „Andersen“, seite.js bauePfadHandy)
+  handy: { an: true, weg: .8, frei: .1, start: 0, aussen: 120, punkte: [[1.15, -46, .04], [.62, -30, .03], [.27, -12, .015]], verlauf: [[0, 0], [.25, 1], [.55, 2], [.82, 3], [1, 4]], landen: .25, ein: [.8, .98], px: .07, dicke: 2.5 } };
 // Ein Flieger (Erik, 26.11.2026: „das ist ein Timing-Fehler, es ist nur ein Flieger, es können ja nicht zwei zur selben Zeit sichtbar sein“; Befund: bei 1280 × 720 war der Flieger der Ankunft ab x .95 im Bild, der Kontakt-Flieger bis x 1,0:
 // Überlappung rund .06 Fensterhöhen Scrollweg, bei 1920 × 1080 .09, bei 2560 × 1440 .24; bei 1024 × 768 und 1440 × 900 keine oder knapp keine): die Ankunft beginnt erst, wenn der Kontakt-Flieger ganz aus dem Fenster ist (seite.js
 // schleifeFrei: Stand des Kontakt-Fliegers, flug3d.js fliegerKonRaum austritt, je Layout gerechnet), rückwärts ebenso (nur vom Scrollstand abhängig). Bis dahin gibt es weder Flieger noch Spur der Ankunft (sie stünde sonst schon

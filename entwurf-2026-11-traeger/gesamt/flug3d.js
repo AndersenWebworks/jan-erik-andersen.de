@@ -262,8 +262,11 @@ const verlaufBei = (VL, x) => { if (x <= VL[0][0]) return VL[0][1]; for (let i =
 // hinunter in die Schiene), so gehen Raum und Papier ohne Knick ineinander über.
 // Ankunft (Loop-Flug, lage.js SCHLEIFE.flug): in der Kopie des Seitenkopfs unter Kontakt (seite.js zeichne3d, Halter SK) gleitet derselbe Flieger von rechts oben auf den Namen zu und faltet sich
 // genau im Punkt hinter „Andersen“ zusammen (gespiegelt zum Start oben); sein Schlauch zieht sich dabei ein, am Ende bleibt nur der Punkt. Eigene Bahn und eigener Schlauch, derselbe Flieger.
+// Handy (01.12.2026, Schleife am Handy, lage.js SCHLEIFE.handy; o.handy): die Eröffnung fliegt dort nicht, gebraucht wird nur die Ankunft. Ihre Bahn liegt IN der Kopie (kein Versatz), Stützpunkte relativ zum
+// Punkt hinter „Andersen“ (Anteil des Raums bis zum rechten Fensterrand, px bei 390 Breite), Größe des Fliegers aus SCHLEIFE.handy.px (Anteil der Fensterhöhe), Strich und Punkt wie die Linie am Handy.
 export function fliegerRaum(k, o) {
-  const R = EROEFFNUNG.flieger.raum, n = R.stuecke, SF = SCHLEIFE.flug;
+  const R0 = EROEFFNUNG.flieger.raum, n = R0.stuecke, SH = o.handy ? SCHLEIFE.handy : null, SF = SH ? { ...SCHLEIFE.flug, ...SH } : SCHLEIFE.flug;
+  let R = R0;
   const fl = papierflieger(k.K, { breite: 1, hoehe: 1.3, druck: null, nase: "oben" });
   k.scene.add(fl.gruppe);                                                           // nicht in der Gruppe des Tisches: die Lage wird in Welt gesetzt
   const cam = () => o.kamera().cam, B = bildRaum(o.kamera), strahl = B.strahl, bild = B.bild;
@@ -340,6 +343,13 @@ export function fliegerRaum(k, o) {
     if (key === schlA) return true; schlA = key;
     const K = o.kamera(), d = dA = c.position.distanceTo(o.mitte), [sx, sy] = anker.start;
     wA = 2 * d * Math.tan(c.fov * Math.PI / 360) / K.H;
+    if (SH) {
+      // Handy: Größe, Strich und Punkt in Bildpixeln (R gilt dann für ankunft), Bahn in der Kopie vom rechten Rand in den Punkt
+      R = { ...R0, gross: SH.px * innerHeight * wA / fl.laenge, dicke: SH.dicke, punkt: anker.punkt || R0.punkt };
+      const s = K.W / 390, rr = Math.max(20, K.W - sx), [, y0, z0] = SH.punkte[0];
+      A.bahn([strahl(K.W + SH.aussen * s, sy + (y0 - 6) * s, d * (1 - z0)), ...SH.punkte.map(([fx, fy, fz]) => strahl(sx + fx * rr, sy + fy * s, d * (1 - fz))), strahl(sx, sy, d)], R.dicke / 2 * wA);
+      return true;
+    }
     if (u === 0) pxNull = R.gross * fl.laenge / wA;
     const [ax, ay, az] = SF.aussen;                                                    // Stützpunkt 0: rechts außerhalb des Fensters (die Spur kommt aus dem Bild herein)
     A.bahn([strahl(K.W + ax * K.H, sy + ay * K.H, d * (1 - az)), ...SF.punkte.map(([fx, fy, fz]) => strahl(sx + fx * K.H, sy + fy * K.H, d * (1 - fz))), strahl(sx, sy, d)], R.dicke / 2 * wA);
@@ -366,7 +376,7 @@ export function fliegerRaum(k, o) {
   function ankunft(u, q, frei = 0) {
     E.aus();
     if (!(q > frei && q < 1) || !bahnA(u)) { fl.aus(); A.aus(); return null; }
-    A.verschiebe(versatz(q));
+    A.verschiebe(SH ? null : versatz(q));                                              // Handy: die Bahn steigt mit der Kopie (kein Versatz)
     // mit frei beginnt der Verlauf erst bei SF.start (der unsichtbare Anlauf von außerhalb des Fensters bis an den Rand entfällt: sonst liefe er dort ins Leere und der Rest müsste umso schneller fliegen)
     const qf = (q - frei) / Math.max(1e-6, 1 - frei), t = A.tVonK(verlaufBei(SF.verlauf, frei > 0 ? SF.start + (1 - SF.start) * qf : qf)), landen = kl((t - (1 - SF.landen)) / SF.landen), K = o.kamera();
     const gr = Math.min(1 - weich(landen), (1 - t) * A.laenge / (R.gross * R.frei) + .01);
@@ -399,7 +409,8 @@ export function fliegerRaum(k, o) {
   }
   return {
     // Anker in Bühnenpixeln: start = Punkt hinter „Andersen“, land = Landepunkt vor dem Kernsatz (Lage nach dem stehenden Bild, wie die Linie der Seite)
-    anker(a) { anker = { start: a.start, land: a.land, key: [...a.start, ...a.land].map(v => v.toFixed(1)).join() }; schl = schlA = ""; },
+    // punkt (Handy): Radius des Punktes hinter „Andersen“ in Bildpixeln (die Kugel der Ankunft faltet sich in seine Größe)
+    anker(a) { anker = { start: a.start, land: a.land, punkt: a.punkt, key: [...a.start, ...a.land, a.punkt || 0].map(v => v.toFixed(1)).join() }; schl = schlA = ""; },
     stand, aus() { fl.aus(); E.aus(); A.aus(); },
     // Länge des Fliegers im Bild (px), wie er in der Kopie bei Scroll 0 ankommt (sonst wie zuletzt gezeichnet); 0, solange nichts gerechnet ist
     px: () => pxNull || pxIst,

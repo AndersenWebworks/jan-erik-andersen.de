@@ -24,7 +24,7 @@ import { NW, MIG, SHOP, SST, BET, fassungNW, linieNW, fassungMig, wegMig, migHeb
 import { tronWeg } from "./tron.js";
 import { ecken as eckenK, eckSaetze, eckSatz, ECKE } from "./kurve.js";
 import { ZUS_B, zusPan, zusPanIn, zusSchwenk, KON_BZ, konAbflug } from "./ablauf.js";
-import { ZUS, fassungZus } from "./lage.js";
+import { ZUS, fassungZus, SCHLEIFE } from "./lage.js";
 import { BZ } from "./ablauf.js";
 import { EPS as EPS_F } from "./falt.js";
 
@@ -208,7 +208,8 @@ export async function eroeffnung({ narrow }) {
     cam.passen(reg.W, reg.H, reg.r);
   };
   let uIst = -1;
-  const flug = narrow ? null : (await modul("./flug3d.js")).fliegerRaum(k, { kamera: () => ({ cam: k.camera, W: cam.W, H: cam.H }), dreh, mitte });
+  // Handy (01.12.2026, Schleife am Handy): der Flieger fliegt dort nur die Ankunft in der Kopie unter Kontakt (flug3d.js fliegerRaum o.handy), die Eröffnung selbst bleibt ohne Flug
+  const flug = narrow && !(SCHLEIFE.handy && SCHLEIFE.handy.an) ? null : (await modul("./flug3d.js")).fliegerRaum(k, { kamera: () => ({ cam: k.camera, W: cam.W, H: cam.H }), dreh, mitte, handy: !!narrow });
   const lage = u => {
     if (u === uIst) return; uIst = u;
     k.group.quaternion.copy(winkel(u));
