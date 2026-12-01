@@ -66,6 +66,11 @@ Dazu die Helferzweige dieser Nacht (`worktree-agent-…`, `handy-…-2026-12`, `
 
 ## Arbeitskopien, enthalten und sauber (Stufe 1)
 
+**Erledigt am 01.12.2026 (Erik: „aufräumen … aber archivieren“).** Die Liste unten enthielt irrtümlich den Hauptordner und die zwei losen Arbeitskopien `agent-a15a919d3a4338136` und `agent-a8c19d0c8cc095f18`; diese drei blieben unangetastet. Die übrigen 70 Arbeitskopien sind abgemeldet, ihre Zweige bestehen weiter.
+
+- Ungetrackte Reste (Prüfordner, `tmp/` u. a., ohne `node_modules`) liegen in `tmp/archiv-arbeitskopien-2026-12-01/<zweig>/` mit gleichem relativem Pfad, rund 1,7 GB; Verzeichnis in `protokoll.tsv`. Drei gesperrte Ordner wurden kopiert und mit dem Original verglichen statt verschoben.
+- 22 Ordner unter `.claude/worktrees/` konnten wegen Windows-Sperren nicht ganz gelöscht werden. Ihr Inhalt stimmt Datei für Datei mit dem Zweig überein (plus `node_modules`); Löschen liegt Erik als Aufräumkarte vor.
+
 | Zweig | letzter Commit | Ort |
 |---|---|---|
 | `kern-kreis` | 2026-11-09 | `jan-erik-andersen.de/.claude/worktrees/kern-kreis` |
