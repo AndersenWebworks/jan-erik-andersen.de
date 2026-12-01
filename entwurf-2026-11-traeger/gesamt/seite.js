@@ -2522,12 +2522,19 @@ const feldRand = (v, pad = v.h.cfg && v.h.cfg.handy && v.h.cfg.handy.maskeRand !
   const R = v.h.M.region, y0 = Math.max(0, R.y0 - HANDY.maskeOben), weit = !!v.h.art, er = v.h === ER && EROEFFNUNG.handy.schatten === false, xa = er ? 0 : weit ? Math.min(R.x0 - 4, HANDY.linie.x + HANDY.schere.schiene) : R.x0 - 4, xb = er ? v.r.width : weit ? Math.max(R.x1 + 6, v.h.M.BW || v.r.width) : R.x1 + 6;   // Eröffnung (Runde 25): der Schatten des Tisches reicht bis an den Fensterrand
   return { x: v.r.left + xa, y: v.r.top + y0, w: xb - xa, h: R.y1 + pad - y0 };
 };
+// N3 (01.12.2026, zweite Handy-Prüfrunde): im Zoom der Migration (buehne3d.js fokusSchirme, Bild größer als 1) beginnen Schere und Zuschnitt der Bildschirme frühestens MIG.handy.fokus.oben px
+// unter der Oberkante des Fensters, gleitend mit der Vergrößerung (ab k = 1,5 ganz); bei 320 × 568 lagen Katalog und Onlinekatalog sonst mit ihren obersten Zeilen unter Band und Wortmarke
+const zoomOben = (v, q) => {
+  if (v.h.id !== "mig" || !v.h.szene || !v.h.szene.fokusBei || !MIG.handy.fokus.oben || v.z === undefined) return q;
+  const g = v.h.szene.fokusBei(v.z), u = g ? kl((g.k - 1) / .5) : 0, y0 = Math.max(q.y, q.y + (MIG.handy.fokus.oben - q.y) * u);
+  return y0 > q.y ? { ...q, y: y0, h: Math.max(0, q.y + q.h - y0) } : q;
+};
 let klammerH = "";
 function klammerHandy(vis) {
   if (!V || !V.k) return;
-  const key = vis.map(v => { const q = feldRand(v); return [f(q.x), f(q.y), f(q.w), f(q.h)].join(","); }).join("|"); if (key === klammerH) return; klammerH = key;
+  const key = vis.map(v => { const q = zoomOben(v, feldRand(v)); return [f(q.x), f(q.y), f(q.w), f(q.h)].join(","); }).join("|"); if (key === klammerH) return; klammerH = key;
   for (const v of vis) {
-    const q = feldRand(v);
+    const q = zoomOben(v, feldRand(v));
     if (v.h.szene && v.h.szene.klammer) v.h.szene.klammer(`path("M${f(q.x)} ${f(q.y)}H${f(q.x + q.w)}V${f(q.y + q.h)}H${f(q.x)}Z")`);   // Lage im Fenster: die Wurzel der Bildschirme liegt auf dem Canvas
   }
   blendeHandy(vis);
@@ -2609,6 +2616,9 @@ function zeichne3d(jetzt) {
         // Schleife am Handy (01.12.2026): in der Kopie fliegt der Flieger der Ankunft über dem Feld des Tisches auf den Namen zu; die Schere reicht dort vom oberen Rand der Kopie über die ganze Breite
         // (der Tisch steht im Startzustand flach im Feld, über dessen Oberkante ragt nichts)
         if (v.h === SK) { const y0 = Math.max(0, SCH.oben() - yS); q = { x: v.r.left, y: y0, w: v.r.width, h: Math.max(0, q.y + q.h - y0) }; }
+        // N3 (01.12.2026, zweite Handy-Prüfrunde): im Zoom der Migration (fokusSchirme, Bild größer als 1) beginnt die Schere frühestens MIG.handy.fokus.oben px unter der Oberkante des Fensters,
+        // gleitend mit der Vergrößerung (bis k = 1,5 ganz); bei 320 × 568 lag der vergrößerte Bildschirm sonst unter Band und Wortmarke (stil.css .kleinmarke::before)
+        else q = zoomOben(v, q);
         B3.klemme(q.x, q.y, q.w, q.h);
       }
       else if (v.h.cfg && v.h.cfg.klemme) B3.klemme(v.r.left, v.r.top, v.r.width, v.r.height);   // Breitbild, Szenen mit Verschub (lage.js *.klemme, Zusammenarbeit): nur in der Bühne
@@ -2732,7 +2742,11 @@ function navStationen() {
       L.push({ y: Math.max(q.von, Math.min(y, hi)), name, haus: h.id, w: wort(h.texte[q.j]) });
     }
     const nl = $(".nachlauf", h.sec);
-    if (nl) { const p = pos(nl); L.push({ y: p.y - Math.max(.08 * V.vh, (V.vh - p.h) / 2), name: "nachlauf", haus: h.id, w: wort(nl) }); }
+    if (nl) {
+      const p = pos(nl), s0 = { y: p.y - Math.max(.08 * V.vh, (V.vh - p.h) / 2), name: "nachlauf", haus: h.id, w: wort(nl) };
+      L.push(s0);
+      if (V.k) for (const s of nachlaufSeiten(nl, s0)) L.push(s);   // Handy: weitere Seiten des Blocks (N1), Wörter von s0 darauf verteilt
+    }
     // Handy: der Abflug in Kontakt (Flieger im Feld, ART.kon, FLIEGER.kon.handy) bekommt seinen Halt am Ende des Schritts; ohne ihn liefe der Wisch hinter der letzten Station nativ und bliebe mitten im Flug stehen
     if (V.k && h.art.ende && S(h, "abflug")) L.push({ y: S(h, "abflug").e, name: "abflug", haus: h.id, w: 0 });
   }
@@ -2742,7 +2756,52 @@ function navStationen() {
   L.forEach(s => { s.y = Math.round(Math.max(0, Math.min(s.y, max))); });
   L.sort((a, b) => a.y - b.y);
   const aus = [], dicht = Math.max(24, NAV.dicht * V.vh);
-  for (const s of L) { const v = aus[aus.length - 1]; if (v && s.y - v.y < dicht) v.w += s.w; else aus.push({ ...s }); }
+  // Zusammenfassen: eine Seite des Nachlaufs (zusatz) weicht einer echten Station, die zu nah dahinter liegt (die echte bleibt auf ihrem y)
+  for (const s of L) { const v = aus[aus.length - 1]; if (v && s.y - v.y < dicht) { if (v.zusatz && !s.zusatz) aus[aus.length - 1] = { ...s, w: s.w + v.w }; else v.w += s.w; } else aus.push({ ...s }); }
+  return aus;
+}
+// Handy, Befund N1 (01.12.2026): Seiten eines .nachlauf-Blocks, der höher ist als das Fenster (lage.js NAV.seiteHandy). Zeilen = Zeilenkästen aller Texte des Blocks (Dokumentkoordinaten), zu
+// Reihen gleicher Höhe vereint; Absätze = Oberkanten von Überschrift, Absätzen, Feldern (dt) und Leitzeile. Von der ersten Station s0 aus: erste Reihe, die nicht ganz im lesbaren Streifen steht →
+// nächste Seite am Anfang ihres Absatzes (wenn der unter dem Band begann und der Vorschub reicht), sonst eine Reihe davor; nie hinter der Stelle, an der das Blockende unten ganz steht.
+// Wörter: jede Textstelle zählt bei der ersten Seite, an der sie ganz steht; s0 behält den Rest. Rückgabe: neue Stationen { y, name "nachlauf-2", "nachlauf-3" … (eindeutig: nav.js findet Stationen nach Höhenwechsel über den Namen wieder), haus, w, zusatz }.
+function nachlaufSeiten(nl, s0) {
+  const G = NAV.seiteHandy, ob = G.oben, un = G.unten, lesbar = V.vh - ob - un;
+  const zeilen = [], stellen = [];
+  const wk = d.createTreeWalker(nl, NodeFilter.SHOW_TEXT);
+  for (let n = wk.nextNode(); n; n = wk.nextNode()) {
+    const wz = (n.textContent.match(/\S+/g) || []).length; if (!wz) continue;
+    const rg = d.createRange(); rg.selectNodeContents(n);
+    const rs = [...rg.getClientRects()].filter(q => q.height > 1 && q.width > 1);
+    if (!rs.length) continue;
+    rs.forEach(q => zeilen.push([q.top + scrollY, q.bottom + scrollY]));
+    stellen.push({ unten: Math.max(...rs.map(q => q.bottom)) + scrollY, w: wz });
+  }
+  if (!zeilen.length) return [];
+  zeilen.sort((a, b) => a[0] - b[0]);
+  const reihen = [];
+  for (const [o, u] of zeilen) { const r = reihen[reihen.length - 1]; if (r && o < r[1] - 2) r[1] = Math.max(r[1], u); else reihen.push([o, u]); }
+  const absaetze = [...nl.querySelectorAll("h3, p, dt")].map(e => e.getBoundingClientRect().top + scrollY).sort((a, b) => a - b);
+  const ende = reihen[reihen.length - 1][1], letzte = ende + un - V.vh;   // ab hier steht das Blockende unten ganz im Bild
+  const aus = [];
+  let y = s0.y;
+  for (let k = 0; k < 20 && y < letzte - 1; k++) {
+    const i = reihen.findIndex(r => r[1] > y + V.vh - un); if (i < 0) break;
+    const a = absaetze.filter(t => t <= reihen[i][0] + 1).pop();
+    let ny = a !== undefined && a >= y + ob - 1 && a - ob >= y + G.schritt * lesbar ? a - ob : (i > 0 ? reihen[i - 1][0] : reihen[i][0]) - ob;
+    ny = Math.min(ny, letzte);
+    if (ny <= y + 24) ny = Math.min(y + lesbar - (reihen[i][1] - reihen[i][0]), letzte);   // eine Reihe höher als der Streifen (gibt es hier nicht): blinder Vorschub
+    if (ny <= y + 1) break;
+    aus.push({ y: ny, name: "nachlauf-" + (aus.length + 2), haus: s0.haus, w: 0, zusatz: true });
+    y = ny;
+  }
+  if (!aus.length) return aus;
+  let rest = s0.w;
+  for (const q of stellen) {
+    if (q.unten <= s0.y + V.vh - un) continue;
+    const s = aus.find(t => q.unten <= t.y + V.vh - un) || aus[aus.length - 1];
+    s.w += q.w; rest -= q.w;
+  }
+  s0.w = Math.max(0, rest);
   return aus;
 }
 // Schnittstelle zu nav.js: Stationen, Lenis (oder null), Aufwecken der Bildschleife; Ereignis „seite-neu“ am Dokument nach jedem Neumessen (alles)

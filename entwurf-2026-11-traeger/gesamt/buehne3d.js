@@ -354,7 +354,9 @@ export async function migration({ narrow }) {
   // Station "online" = der Kopf des aufgerichteten Flachbildschirms (flachKopf, aus den Maßen, nicht aus dem Bauzustand); jeder füllt das Feld bis auf rand px, höchstens um max vergrößert
   const fokusSchirme = R => {
     if (k.camera.view && k.camera.view.enabled) k.camera.clearViewOffset();
-    const F = MIG.handy.fokus, rw = R.x1 - R.x0, rh = R.y1 - R.y0, cx = (R.x0 + R.x1) / 2, cy = (R.y0 + R.y1) / 2;
+    // N3 (01.12.2026, zweite Handy-Prüfrunde): der Bildschirm im Zoom steht frühestens F.oben px unter der Oberkante der Bühne (unter dem Band hinter der kleinen Wortmarke; dort schneidet
+    // im Zoom auch die Schere, seite.js zeichne3d). Bei 320 × 568 lag er sonst mit seinen obersten Zeilen unter Band und Marke; ab 360 beginnt das Feld ohnehin tiefer
+    const F = MIG.handy.fokus, y0 = Math.max(R.y0, F.oben || 0), rw = R.x1 - R.x0, rh = R.y1 - y0, cx = (R.x0 + R.x1) / 2, cy = (y0 + R.y1) / 2;
     const st = b => { const kk = Math.min(F.max, (rw - 2 * F.rand) / (b.x1 - b.x0), (rh - 2 * F.rand) / (b.y1 - b.y0)); return { k: kk, x: cx - kk * (b.x0 + b.x1) / 2, y: cy - kk * (b.y0 + b.y1) / 2 }; };
     const xa = G.X0 + G.ISX, ka = [[xa, G.CHIN, G.ZF], [xa + G.DW, G.CHIN, G.ZF], [xa + G.DW, G.CHIN + G.DH, G.ZF], [xa, G.CHIN + G.DH, G.ZF]];
     const x0 = G.XN - G.SW / 2, x1 = G.XN + G.SW / 2, yu = G.NH + G.SL * Math.cos(G.LEAN), zu = G.ZFB - G.SL * Math.sin(G.LEAN);

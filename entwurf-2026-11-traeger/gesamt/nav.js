@@ -282,7 +282,7 @@ function start() {
   // Nächste Station in Fangweite: nur in einer Bühne, nur zwischen deren Stationen (vor der ersten bis zum Anschlag, nach der letzten nichts); Fang = Anteil der Strecke zum Nachbarn, höchstens max Bildschirmhöhen
   function magnetZiel(y, q) {
     const b = seite.buehne(y); if (!b) return null;
-    const T = stationen().filter(s => s.haus === b.id && s.name !== "nachlauf" && s.y >= b.oben - 1 && s.y <= b.unten);
+    const T = stationen().filter(s => s.haus === b.id && !s.name.startsWith("nachlauf") && s.y >= b.oben - 1 && s.y <= b.unten);
     let best = null;
     T.forEach((s, i) => {
       const dy = s.y - y, ab = Math.abs(dy);
