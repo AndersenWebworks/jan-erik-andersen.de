@@ -381,8 +381,12 @@ export async function modelle(K, fmt) {
 
   // ---------- Konstruktionsphase: Gerüst je Bauabschnitt kurz vor dem Hochklappen, Bleistiftspur auf den Flächen ----------
   F.geruest({ tags: ["laptop"], t0: .095, t1: .13, du: .025, a: .5 });
-  F.geruest({ tags: ["palette"], t0: .445, t1: .48, du: .025, a: .5 });
-  F.geruest({ tags: ["haendler"], t0: .625, t1: .665, du: .03, a: .5 });
+  // Prüfung Breitbild 01.12.2026 (M8, 2560 × 1440 Halt palette: freie Skizzenstriche rechts neben der Leiste): derselbe Fehler wie beim Haus (Runde 6, unten): t1 − t0 − 1,9 · du war
+  // bei den Hallen negativ (.04 − .057), die Striche der rechten Halle begannen ab b ≈ .608, also schon am Halt palette (b .62), wo die Hallen im breiten Rand angeschnitten stehen; bei
+  // der Palette ebenso (ab b ≈ .4325, am Halt laptop b .435). Im Breitbild du so, dass kein Strich vor t0 beginnt; Handy unverändert
+  const DU = fmt === "n" ? { palette: .025, haendler: .03 } : { palette: .018, haendler: .02 };
+  F.geruest({ tags: ["palette"], t0: .445, t1: .48, du: DU.palette, a: .5 });
+  F.geruest({ tags: ["haendler"], t0: .625, t1: .665, du: DU.haendler, a: .5 });
   // t0 .745 statt .735 (Abnahme 20.11.2026): das Gerüst stand sonst im Blick auf die Hallen (b .735, ablauf.js) rechts angeschnitten.
   // Runde 6 (22.11.2026, Befund „zwei Haarlinien oben rechts in kamera-terrasse“): t1 .80 statt .78, du .02 statt .03. falt.js geruestOf verteilt die Striche auf t1 − t0 − 1,9 · du;
   // mit .78/.03 war das negativ, die rechten Kanten des Hauses begannen schon bei b ≈ .723, also während der Fahrt (b .735) ohne Haus

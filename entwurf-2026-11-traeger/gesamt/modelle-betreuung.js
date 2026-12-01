@@ -81,7 +81,9 @@ export async function modelle(K, fmt) {
     };
   };
   bildschirm(K, { name: "betreuung-plugins", W: SCHIRM.W, H: SCHIRM.H, w: DX, h: DY, textur: 2.5, layout: z => skizzenstil(listeLayout(z)), zustand: listeZ, sicht: () => 0,
-    aufsetzen: pr => { pr.on = SCR_ON; pr.fade = kb(.04); MONI.aufsetzen(pr, .02); } });
+    // Prüfung Breitbild 01.12.2026 (M8): K.schirmSicht (0 … 1, buehne3d.js betreuung, nur Breitbild) blendet die Plugin-Liste aus, solange der Bildschirm vom Fensterrand angeschnitten
+    // ist (bei 2560 stand am Halt uhr ein halber Monitor mit abgeschnittenem „…hergestellt“ im Rand); der Monitor selbst bleibt als Bruchstück ohne Schrift
+    aufsetzen: pr => { pr.on = SCR_ON; pr.fade = kb(.04); MONI.aufsetzen(pr, .02); pr.sched = b => sm((b - pr.on) / pr.fade) * (K.schirmSicht === undefined ? 1 : K.schirmSicht); } });
 
   // ---------- Tischuhr (Faltschachtel), Zeiger rasen im Ereignis des Halts uhr ----------
   F.part("uhr", kb(.07), kb(.08));

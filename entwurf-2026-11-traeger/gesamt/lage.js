@@ -154,6 +154,10 @@ export const LINIE = { hoehe: .56, kFlug: .2, kWeg: .28, rand: 40, radius: 28,
   // Spitze der Linie in einer Bühne (seite.js imBild, spitzeRand): fährt sie der Kamera oder dem Bild voraus, endet sie höchstens so viele px rechts vom Ausschnitt der Modelle (region.x1)
   // und nie über den rechten Spaltenrand (SEITE, V.x1) hinaus, bis die Kamera folgt; vorher lief sie bis an den Fensterrand (Erik, 20.11.2026: „endet mitten im Leeren“)
   spitze: 24 };
+// Ausgang rechts (Breitbild-Reparatur 01.12.2026, Prüfung S1/S2: bei 1024 bis 1440 Breite lief die Senkrechte des Ausgangs, V.exitX = Fensterbreite − Schiene, durch die kleine Wortmarke oben rechts und
+// bei 1024 hinter die Leiste): der Ausgang liegt höchstens so weit links, dass zwischen der Linie und der linken Kante von Wortmarke (.kleinmarke) und Leiste (.nav) luft px bleiben (seite.js messen,
+// ausgangX). Ab rund 1600 px Breite liegt der Ausgang ohnehin links davon, dort ändert sich nichts. Kontakt rechnet seinen Ausschnitt weiter spiegelbildlich (dort gibt es keinen Ausgang). Handy unberührt.
+export const AUSGANG = { luft: 24 };
 // Andocken (Erik, 20.11.2026, Tron-Prinzip auch in der Bühne): Die Linie in einer Bühne besteht im BILD nur aus Waagerechten, Senkrechten und Viertelkreisen (buehne3d.js tron2d), auch wenn ihr
 // Weg im Raum (weg*, tron.js) in die Tiefe geht: eine Strecke in die Tiefe oder Höhe wird eine Senkrechte am Bildpunkt des Geräts. Je Gerät EIN Knoten: wo Ein- und Ausstieg des Raumwegs nahe
 // beieinander liegen (Shops Laptop und Tor, Betreuung, Schnittstellen Website-Bildschirm), kommt die Linie aus demselben Knoten wieder heraus (Senkrechte hinunter, dann weiter); nur wo der

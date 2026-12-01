@@ -279,8 +279,12 @@ export async function neueWebsite({ narrow }) {
     for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) { const q = cam.px(x, y, z); x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }
     return { x0, y0, x1, y1 };
   };
+  // Gemessen wird am FERTIGEN Modell (b 1, alle Geräte stehen), nicht im zuletzt gesetzten Bauzustand (Handy-Prüfung 01.12.2026, S1): die Bildschirme hängen an den Flächen, die erst aufklappen
+  // (falt.js update setzt ihre Matrix je b). passen() läuft aus seite.js alles(), etwa wenn eine spätere Szene fertig gebaut ist; stand Neue Website da noch im Aufbau (zuletzt bei szT 0 gezeichnet,
+  // vorgewärmt mit b .5 oder noch nie gezeichnet), lagen Monitor und Handy flach oder halb, und der Ausschnitt saß bis zum nächsten alles() falsch (Monitor oben abgeschnitten, Handy viel zu groß).
+  // Das nächste Zeichnen setzt seinen eigenen Bauzustand wieder (kern-klein.js zeichne → M.update(b)).
   const fokusNW = reg => {
-    roh(); k.group.updateMatrixWorld(true);
+    roh(); if (k.modell) k.modell.update(1, 0); k.group.updateMatrixWorld(true);
     const F = NW.handy.fokus, rw = reg.x1 - reg.x0, rh = reg.y1 - reg.y0, cx = (reg.x0 + reg.x1) / 2, cy = (reg.y0 + reg.y1) / 2;
     const st = b => { const kk = Math.max(1, Math.min(F.max, (rw - 2 * F.rand) / (b.x1 - b.x0), (rh - 2 * F.rand) / (b.y1 - b.y0))); return { k: kk, x: cx - kk * (b.x0 + b.x1) / 2, y: cy - kk * (b.y0 + b.y1) / 2 }; };
     const out = { alle: { k: 1, x: 0, y: 0 } };
@@ -931,6 +935,14 @@ export async function betreuung({ narrow }) {
       const c = kamBei(t), cam = k.camera, se = Math.sin(c.el), ce = Math.cos(c.el), da = dreh0(t);
       if (da !== aIst) { aIst = da; const co = Math.cos(da), si = Math.sin(da); k.group.rotation.y = da; k.group.position.set(DPX - (co * DPX + si * DPZ), 0, DPZ - (-si * DPX + co * DPZ)); }   // BET.dreh
       cam.fov = fov / RAD; cam.position.set(c.T[0], c.T[1] + c.L * se, c.T[2] + c.L * ce); cam.lookAt(c.T[0], c.T[1], c.T[2]);
+      // Prüfung Breitbild 01.12.2026 (M8, 2560 × 1440 Halt uhr: halber Monitor mit abgeschnittenem „…hergestellt“ im Rand): ragt der Kasten des Bildschirms über den linken oder rechten
+      // Rand der Bühne, blendet seine Plugin-Liste aus (ganz aus, wenn 10 % seiner Breite draußen sind; modelle-betreuung.js K.schirmSicht). Am Halt titel steht er ganz im Bild. Nur Breitbild.
+      if (!narrow) {
+        let x0 = 1e9, x1 = -1e9; const [A, B] = G.kasten.monitor;
+        for (const x of [A[0], B[0]]) for (const y of [A[1], B[1]]) for (const z of [A[2], B[2]]) { const p = proj(c, drehP([x, y, z], da)); x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); }
+        const raus = Math.max(0, -x0, x1 - W) / Math.max(1, x1 - x0), u = Math.min(1, raus / .1);
+        K.schirmSicht = 1 - u * u * (3 - 2 * u);
+      }
       k.zeichne(zeitVon(t, BET_B), t, L);
     },
     verbergen: k.verbergen, vorwaermen: k.vorwaermen, vorwaermenAsync: k.vorwaermenAsync, bewegt: k.bewegt, klammer: k.klammer, deck: k.deck
