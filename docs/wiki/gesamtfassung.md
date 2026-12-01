@@ -146,6 +146,8 @@ Auftrag von Erik: flüssiger, ohne dass sich das Bild ändert (Nachladeruckler a
 
 ## Handy: die Linie erzählt in vier Bühnen (30.11.2026, Eriks Wahl „An den wichtigsten Stellen“)
 
+> **Überholt (30.11.2026, später am Tag):** Erik hat entschieden, dass die Linie am Handy überall derselben Logik folgt wie am Desktop („Überall wie am Desktop“); die Randlinie nur an den unwichtigeren Stellen entfällt. Maßgeblich sind die späteren Abschnitte „Linie: rechts hinaus, quer zurück“ und „Zoom und Linie streng nacheinander“. Die Gedächtnisnotiz zur Handy-Linie hat Erik bewusst gelöscht (01.12.2026); dieser Abschnitt bleibt als Verlauf.
+
 Am Handy läuft die Linie als Schiene am Rand durch die Seite (`bauePfadHandy`). In vier Bühnen zeichnet sie zusätzlich ihren Weg im Modellfeld: **Migration** (hinein in den Röhrenmonitor, unter dem Kopf des Flachbildschirms hindurch und von links in dessen Fuß), **Schnittstellen** (Bodenlinie von Gerät zu Gerät), **Werdegang** (die Treppe) und **Gestaltung** (die Marken unter den Tafeln der Staffelei). Betreuung, Shops, Neue Website, Zusammenarbeit und Kontakt bleiben bei der Randlinie.
 
 - **Warum diese vier:** Dort verliert die Szene ohne die Linie ihre Aussage (Weg durch die Geräte, Stufen, Marken). Zusammenarbeit bleibt aus, weil ihr Linienweg an den Spalten über den Monitoren hängt (Textlage des Breitbilds), die es am Handy nicht gibt; das Bild trägt die Aussage allein. Betreuung und Shops fahren mit der Kamera von Gerät zu Gerät und erzählen auch ohne Linie.
