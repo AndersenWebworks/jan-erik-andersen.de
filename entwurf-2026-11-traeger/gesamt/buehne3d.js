@@ -987,7 +987,7 @@ export async function werdegang({ narrow }) {
   const cpx = (x, y, z, n, g) => { const p = lagePkt([x, y, z], n, g); return cam.px(p[0], p[1], p[2]); };
   // Handy: die ganze Treppe ist nur rund 360 px breit, die Zeichen wären 60 px klein. Der Bildausschnitt (reine 2D-Abbildung, wie bei Migration und Schnittstellen; ablauf.js WER_PLAN fok) steht groß auf dem Zeichen der Stufe:
   // das Zeichen mit seinen Nachbarn (nichts davon angeschnitten) füllt die Breite des Feldes, das Zeichen steht senkrecht mittig; „alle“ ist das ganze Bild
-  let FK = null;
+  let FK = null, FU = null;
   const fokusWer = reg => {
     const rw = reg.x1 - reg.x0, rh = reg.y1 - reg.y0, cx = (reg.x0 + reg.x1) / 2, cy = (reg.y0 + reg.y1) / 2, S = { alle: { k: 1, x: 0, y: 0 } };
     const bx = z => { const w = z.br * z.sc / 2; return [cam.px(z.x - w, 0, z.z)[0], cam.px(z.x + w, 0, z.z)[0]]; };
@@ -1023,7 +1023,9 @@ export async function werdegang({ narrow }) {
   const drehBei = t => { const [n, g] = winkelBei(t); return n.toFixed(2) + "," + g.toFixed(2); };
   return {
     fmt, G,
-    passen(W, H, reg) { k.groesse(W, H); cam.passen(W, H, { ...reg, anker: "unten" }); FK = narrow ? fokusWer(reg) : null; },
+    passen(W, H, reg) { k.groesse(W, H); cam.passen(W, H, { ...reg, anker: "unten" }); FK = narrow ? fokusWer(reg) : null; FU = reg.y1; },
+    // Unterkante des Feldes (Bildpunkte der Bühne; am Handy schneidet dort die Schere, seite.js ART.wer.bauen führt die Linie im Zoom höchstens bis hierhin hinunter)
+    feldUnten: () => FU,
     // Bildpunkte der Treppe in der Lage der Zeit t (ohne t: frontal); Linie: seite.js ART.wer.weg / vorher
     punkte(t) {
       if (k.camera.view && k.camera.view.enabled) k.camera.clearViewOffset();                 // Bildpunkte der Bühne ohne den Bildausschnitt des letzten Zeichnens (kern-klein.js zeichne; Aufruf je Bild aus ART.wer.vorher)

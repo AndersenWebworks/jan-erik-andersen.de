@@ -85,7 +85,8 @@ export const NAV = {
   ende: { kon: "einzug" },
   // endeHandy (01.12.2026, Kamerafahrt je Gerät): wie ende, nur am Handy und zusätzlich. Migration: die Station des Halts neu liegt am Ende von neu-bedienen, solange das Bild groß auf dem
   // Onlinekatalog steht; mit dem Zerfall danach zieht es zurück (ablauf.js MIG_PLAN fok)
-  endeHandy: { mig: "neu-flach" },
+  // Werdegang: die Station der Stufe 5 liegt vor weit, solange das Bild groß auf dem obersten Zeichen steht (ablauf.js WER_PLAN, nur am Handy)
+  endeHandy: { mig: "neu-flach", wer: "weit" },
   // seiteHandy (01.12.2026, Befund N1 der zweiten Handy-Prüfrunde: „Womit ich arbeite“ wurde in einem Wisch übersprungen): nur Handy. Ist ein .nachlauf-Block höher als das Fenster, bekommt er nach
   // seiner ersten Station weitere, Seite für Seite (seite.js navStationen nachlaufSeiten). Eine Zeile gilt als lesbar, wenn sie ganz zwischen oben (px unter der Oberkante: unter dem Band hinter der
   // kleinen Wortmarke, stil.css .kleinmarke::before, deckend bis 40, auslaufend bis 76 px) und unten (px über der Unterkante) steht. Die nächste Seite beginnt am Absatz (Überschrift, Feld,
@@ -1149,11 +1150,15 @@ export const WER = {
   anteil: { aufbau: .55, lauf: .27, bau1: .12, hoch1: .1, stufe1: .25, bau2: .12, hoch2: .1, stufe2: .25, bau3: .12, hoch3: .1, stufe3: .25, bau4: .12, hoch4: .1, stufe4: .25, bau5: .12, hoch5: .1, stufe5: .25, ausgang: .16 },
   bauZeit: .55,
   // Handy: die Treppe ist nur rund 360 px breit, die Zeichen wären 60 px klein; der Bildausschnitt steht groß auf dem Zeichen der Stufe mit seinen Nachbarn (ablauf.js WER_PLAN fok, buehne3d.js fokusWer, Rechnung tmp/handy/wer.mjs) und folgt
-  // dem Punkt in den Fahrten (lauf zoomt auf Stufe 1, hoch2 … hoch5 gleiten von Zeichen zu Zeichen, ausgang zoomt heraus); darum haben diese Fahrten am Handy Weg.
+  // dem Punkt von Stufe zu Stufe. Zoom nur bei stehendem Punkt (01.12.2026, Erik: „auch beim Werdegang mit der Treppe ist das immer noch problematisch … sauberen Übergang“; wie Neue Website, Migration,
+  // Schnittstellen): lauf fährt im ganzen Bild an den Fuß der Treppe, bau1 zoomt auf Stufe 1, während sie sich hebt; bau2 … bau5 gleiten zur nächsten Stufe, während der Punkt vor dem Zeichen wartet
+  // (kein Zurück aufs ganze Bild dazwischen: das Klettern bleibt im Zoom ganz im Feld); weit zoomt heraus, erst dann fährt der Punkt hinaus (ausgang). bau1 .12 → .18, weit .12 neu, ausgang .24 → .18.
   // maskeRand 0: die Schere schneidet genau an der Unterkante des Feldes (= Unterkante der Setzstufe des Halts), keine Reste der tieferen Stufen über dem Text (20.11.2026)
   // splitter (Runde 2): das Zeichen zwei Stufen tiefer bleibt mit seinem rechten Rand so viele px links der Feldkante (hinter der Schere an der Schiene, HANDY.schere; buehne3d.js fokusWer)
   // linien (Runde 25, Befund „Gerüst zu blass“): Haarlinien am Handy kräftiger (falt.js uLin: Deckkraft ×, Farbe ×)
-  handy: { blende: BLENDE, linien: [1.8, .75], asp: 1.35, maskeRand: 0, splitter: 12, masse: 2.0, rampe: .12, anteil: { aufbau: .55, lauf: .12, bau1: .12, hoch1: .05, stufe1: .28, bau2: .12, hoch2: .06, stufe2: .28, bau3: .12, hoch3: .06, stufe3: .28, bau4: .12, hoch4: .06, stufe4: .28, bau5: .12, hoch5: .06, stufe5: .28, ausgang: .24 } },
+  // band (01.12.2026): auf so vielen px vor der Schiene sinkt eine Setzstufe im Zoom auf die Höhe ihrer Trittfläche, dann entfällt sie (seite.js ART.wer.bauen; der Weg bleibt stetig); kante: so viele px
+  // über der Unterkante des Feldes läuft der Weg im Zoom höchstens (dort, wo er an den Halten ohnehin auf der Trittfläche abbiegt; tiefer fände schieneBis seine Einmündung nicht mehr im Feld)
+  handy: { blende: BLENDE, linien: [1.8, .75], asp: 1.35, maskeRand: 0, splitter: 12, band: 12, kante: 6, masse: 2.0, rampe: .12, anteil: { aufbau: .55, lauf: .12, bau1: .18, hoch1: .05, stufe1: .28, bau2: .12, hoch2: .06, stufe2: .28, bau3: .12, hoch3: .06, stufe3: .28, bau4: .12, hoch4: .06, stufe4: .28, bau5: .12, hoch5: .06, stufe5: .28, weit: .12, ausgang: .18 } },
   rampe: .09,
   // je Stufe: ev = [Anfang, Ende] des Ereignisses als Anteil der Zeit des Halts (szT 10 · i … 10 · i + 10; modelle-werdegang.js und ablauf.js WER_PLAN: stufe<k> läuft in diesem Fenster, davor fährt der Punkt)
   phase: { stufe1: { ev: [.24, .78] }, stufe2: { ev: [.25, .75] }, stufe3: { ev: [.25, .75] }, stufe4: { ev: [.25, .75] }, stufe5: { ev: [.27, .75] } }
