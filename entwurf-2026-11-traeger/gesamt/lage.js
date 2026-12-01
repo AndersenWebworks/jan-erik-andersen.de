@@ -707,7 +707,10 @@ export function wegMig(G, xs, u = 0, unter = false) {
     return [...A, ...(Math.abs(zz - a0.p[2]) > 1e-6 ? [w(a0.p[0], c0, zz, { r: .15 })] : []), w(d1[0], c0, zz, { name: "mit_in", aus: true }),
       ...(z2 !== zz ? [w(d2[0], c0, zz, { r: .05 })] : []), w(d2[0], c0, z2, { name: "puls", an: true })];
   }
-  const A = [w(xs, c0, zL, { name: "start" }), w(crtPlugX, c0, zL, { r: RH }), w(crtPlugX, yIn, zL, { name: "alt_in", aus: true, r: .09 }),
+  // Handy im Zoom (Befund M1/K2, 01.12.2026): die Schiene steht dann im Raum fast am Stecker (Abstand bis unter .01), die Gerade davor war kürzer als der Radius (30 bis 50 Warnungen
+  // „Gerade 0 → 1 zu kurz“ je Durchgang); der Radius dort ist darum höchstens so groß wie der Abstand, unter dem Mindestradius (tron.js TRON.R_MIN .045) eine scharfe Ecke. Breitbild unverändert
+  const dP = Math.abs(crtPlugX - xs), rP = !unter || dP >= RH ? RH : dP >= .045 ? dP : 0;
+  const A = [w(xs, c0, zL, { name: "start" }), w(crtPlugX, c0, zL, { r: rP }), w(crtPlugX, yIn, zL, { name: "alt_in", aus: true, r: .09 }),
     w(X1 + .2, yIn, zL, { name: "alt_aus", an: true, r: .09 }), w(X1 + .2, c0, zL, { r: .09 })];
   const zm = ZFB + NH / 2, xl = XN - SW / 2 - .06;
   if (xl >= X1 + .2 + .4 || (unter && XN - FW / 2 - .05 >= X1 + .2 + .3)) return [...A, w(X1 + .2, c0, zm, { r: .15 }), w(XN - FW / 2 - .05, c0, zm, { name: "mit_in", aus: true }), w(XN + FW / 2 + .06, c0, zm, { name: "puls", an: true })];
