@@ -330,7 +330,12 @@ const ART = {
       const rM = klein.matches ? 7 : 22;                                              // Handy: die Schiene steht nur 16 px links des Steckers, mit Ecken von 22 px käme der Weg nicht bis in ihn (kleiner Radius, Setzstrecke 1,5 · r)
       // Handy: vz = Ziel des Verbinders im Rahmen der Kamera (verbZiel; C läuft aus dem Fuß nach rechts, die rechte Schiene hinunter und in der Lücke unter dem Text nach links an die Schiene)
       const vz = h.vz = V.k ? (z => ({ x: z.x, y: z.y - z.dy }))(verbZiel(h)) : null;
-      const w = h.migW = h.szene.weg(V.sL, AUS_NAH, rM, null, null, vz), wE = h.migWE = h.szene.hebungBei && h.szene.hebungBei(MIG.hebung.t[1]) > 0 ? h.szene.weg(V.sL, AUS_NAH, rM, null, MIG.hebung.t[1], vz) : w;   // Ausgang dicht hinter dem Fuß des Flachbildschirms (AUS_NAH)
+      let w = h.migW = h.szene.weg(V.sL, AUS_NAH, rM, null, null, vz), wE = h.migWE = h.szene.hebungBei && h.szene.hebungBei(MIG.hebung.t[1]) > 0 ? h.szene.weg(V.sL, AUS_NAH, rM, null, MIG.hebung.t[1], vz) : w;   // Ausgang dicht hinter dem Fuß des Flachbildschirms (AUS_NAH)
+      // Breitbild-Reparatur 01.12.2026 (S1, 1024: der Ausgang hinter dem Fuß lag rechts von V.exitX und lief durch die Wortmarke): dann rückt der Ausschnitt rechts ein (wie Neue Website)
+      for (let i = 0; i < 4 && !V.k && wE.exitX > V.exitX + .5; i++) {
+        h.M.region.x1 -= wE.exitX - V.exitX + 1; h.szene.passen(h.M.BW, h.M.bh, h.M.region);
+        w = h.migW = h.szene.weg(V.sL, AUS_NAH, rM, null, null, vz); wE = h.migWE = h.szene.hebungBei && h.szene.hebungBei(MIG.hebung.t[1]) > 0 ? h.szene.weg(V.sL, AUS_NAH, rM, null, MIG.hebung.t[1], vz) : w;
+      }
       h.migZ = migZerfall(wE); h.migKey = null;
       // Runde 4 (22.11.2026, C1 „die Linie tritt unter dem Röhrenmonitor ohne Knoten hervor“): Knoten am Ausstieg (Anfang von B rechts neben dem Gehäuse), geht wie der des Steckers mit der Brücke
       return { d: [w.A, w.B, wE.C, w.D], knoten: [w.docks.alt, w.docks.mit, w.docks.aus], exitX: wE.exitX };

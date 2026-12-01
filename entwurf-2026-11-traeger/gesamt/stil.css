@@ -153,7 +153,9 @@ h1, h2, h3, p { margin: 0; }
 /* Polish P3 (C6, „die rechte untere Viertelfläche ist in jedem Bild leer“): die Halte stehen in zwei Spalten unter dem Fries – links der Satz im Maß --spalte-u, rechts Kennzeile und
    Schlüsselzeile (Bausteine .kennzeile, .paar/.schluessel), oben bündig mit der ersten Zeile des Satzes; der Fries darüber reicht über beide. Handy: eine Spalte wie bisher (Block unten). */
 @media (min-width: 821px) {
-  .js #schnittstellen .tafel .text.halt { width: calc(100vw - 2 * var(--rand)); display: grid; grid-template-columns: minmax(0, var(--spalte-u)) minmax(0, 1fr); column-gap: clamp(36px, calc(var(--vb) * .065), max(110px, calc(var(--vb) * 0.07237))); align-items: start; }
+  /* Breitbild-Reparatur 01.12.2026 (S1/S2): rechts höchstens bis 40 px vor den Ausgang der Linie (--aus-rechts, seite.js messen); bei 1024 lief er sonst durch „etwas zweimal.“. Die rechte
+     Spalte behält dabei ihre Breite (max-content), enger wird dann der Satz links */
+  .js #schnittstellen .tafel .text.halt { width: min(calc(100vw - 2 * var(--rand)), calc(100vw - var(--rand) - var(--aus-rechts, 0px) - 40px)); display: grid; grid-template-columns: minmax(0, var(--spalte-u)) minmax(max-content, 1fr); column-gap: clamp(36px, calc(var(--vb) * .065), max(110px, calc(var(--vb) * 0.07237))); align-items: start; }
   .js #schnittstellen .tafel .text.halt > p { grid-column: 1; grid-row: 1 / span 3; }
   .js #schnittstellen .tafel .text.halt > p.kennzeile, .js #schnittstellen .tafel .text.halt > p.paar, .js #schnittstellen .tafel .text.halt > p.schluessel { grid-column: 2; grid-row: auto; }
   .js #schnittstellen .tafel .text.halt > p.paar, .js #schnittstellen .tafel .text.halt > p.schluessel { margin-top: -.12em; }
