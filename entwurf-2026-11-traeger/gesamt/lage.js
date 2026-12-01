@@ -1577,7 +1577,8 @@ export const FLIEGER = {
 //   oben mitten im Weißen (dort schneidet die Schere des Feldes, ein Faden oder Flieger endete abgeschnitten im Bild); verlauf = Stand im Schritt abflug je Stützpunkt, der Flug endet bei ende (der Schritt hat am Handy
 //   kein „löst sich“ hinter x 1: die Zeiten hinter .42 sind auf [.42, ende] gestaucht); px = Länge des Fliegers im Bild in Anteilen der Bühnenhöhe (die Eröffnung hat am Handy keinen Flieger: ohne px fiele er auf
 //   .14 Fensterhöhen zurück, fast so hoch wie das Feld); lage: dicke (Strich der Linie 2,5 px) und punkt (Radius des Punktes) in px
-const KON_RAUM = FLIEGER.kon.raum, KON_H = { wx: 1, wy: .55, wz: .8, ende: .97, px: .075 };
+// Prüfrunde Handy 01.12.2026 (M5): px .075 → .1 (mitten im Flug stand bei 390 × 844 nur ein „V“ von rund 40 px auf der großen Tafel)
+const KON_RAUM = FLIEGER.kon.raum, KON_H = { wx: 1, wy: .55, wz: .8, ende: .97, px: .1 };
 KON_RAUM.handy = {
   welt: KON_RAUM.welt.map(([x, y, z]) => [+(x * KON_H.wx).toFixed(2), +(y * KON_H.wy).toFixed(2), +(z * KON_H.wz).toFixed(2)]),
   verlauf: KON_RAUM.verlauf.map(([x, k]) => [+(.42 + (x - .42) * (KON_H.ende - .42) / (KON_RAUM.ende - .42 - .08)).toFixed(4), k]),
