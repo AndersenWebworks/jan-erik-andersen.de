@@ -215,3 +215,13 @@ Der Live-Bau (`scripts/live-bauen.mjs`) holt seine 77 Dateien aus `entwurf-2026-
 
 - Die englische Fassung (`en/`), die alten Seiten im Stamm (`css/`, alte `index.html`) und die Weiterleitungsseiten auf `main` gehören nicht zu diesem Vorschlag.
 - Die zwei Word-Dateien im Hauptordner (Texte zur Überarbeitung, Briefing und Vergleich, 25.11.2026) sind Arbeitsmaterial und bleiben liegen.
+
+## Nachtrag 02.12.2026: Fragen 1 bis 5 mit Erik
+
+Alles Gesicherte liegt im Archivordner `../jea-entwuerfe-archiv/` (nicht in Git).
+
+1. **Reste der 22 halb abgebauten Arbeitskopien** (Erik: „Ja, weg damit“): über `tmp/papierkorb-werkbaenke-2026-12-02/` entfernt; Inhalt war gleich dem jeweiligen Zweig.
+2. **Zweignamen** (Erik: „Ja, weg damit“): 84 Zweige gelöscht, die vollständig in `fundament-2026-11` enthalten waren. Name und Stand je Zweig in `tmp/zweige-geloescht-2026-12-02.txt`; zurückholen mit `git branch <name> <sha>`. `entwuerfe-2026-10` hat `git branch -d` verweigert und bleibt.
+3. **Acht Arbeitskopien mit offenen Änderungen** (`umbau-*`, `zusammen-2026-11`; Erik: „Ja, sichern und abbauen“): Änderungen als `aenderungen.patch`, Reste und Stand je Arbeitskopie unter `werkbank-zettel/<zweig>/`; bei `zusammen-2026-11` waren nur Zeilenenden geändert, die Dateien liegen unter `dateien/`. Arbeitskopien entfernt, Zweige bleiben. Ein leerer Ordnerrest `.claude/worktrees/umbau-neuewebsite/tmp` ist von Windows noch gesperrt; sein Inhalt liegt im Archiv.
+4. **tmp-Ordner** (Erik: „Ins Archiv packen“): 180 Einträge nach `rumpelkammer-2026-12-02/` verschoben. In `tmp/` bleiben die Sicherung `archiv-arbeitskopien-2026-12-01/`, `projekt-fotos/` und die Listen dieser Aufräumrunde.
+5. **Ladezeit-Werkstatt** (Erik: „Zettel auf die Board-Karte“): Arbeitskopien `../jea-tbt`, `../jea-tbt-live` und `ladezeit-2026-12` entfernt, offene Änderungen, Messungen (`tmp/lh-ladezeit`, `tmp/ladezeit`) unter `ladezeit-werkstatt-2026-12/`. Zwei nie getestete Verbesserungen (Bilder vor dem Zeigen dekodieren, Pause vor dem ersten Messen in `seite.js`) stehen als Karte „zwei Ladezeit-Zettel am Handy ausprobieren“ auf dem Board „Clautz“.
